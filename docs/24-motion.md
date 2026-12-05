@@ -3964,7 +3964,7 @@ non-flyer anywhere ([42-selection.md](42-selection.md#a-valid-place--read-and-me
 | link | cost | where |
 |---|---|---|
 | areal to areal across an edge | the distance between the two records' centres, across the ground, + 1 | `0x1002342b` |
-| a walkable areal and a building's exit over it | 1 | `0x1002363f` |
+| a walkable areal to a building's exit over it, and the exit back to it — two links, made at different times ([below](#who-relinks-a-hall-way--read)) | 1 | `0x1002363f` (in), `0x1000b56f` (out) |
 | hall-way vertex to vertex | 3 × the distance + 5; 10 when either vertex has flag 2 | `0x1000a1dd` |
 | a vertex with flag 4 to another building's with flag 4, closer than 50 | 0.1 | `0x1000b663`, `0x1000b6bc` |
 
@@ -4052,17 +4052,77 @@ child's class and, on class 12, `CICLS_DOOR`, opens it.
 
 #### Who relinks a hall way — *read*
 
-`MHallWay` slot 11 (`0x1000b390`; the vtable is `0x10039420`, installed by
-`CreateHallWay` at `0x10009749`) fetches the system areal map and walks the
-hall way's own vertex array at `+0x28`. **Two sites in the whole install call
-it**, both in `ArealMap.dll` and both at the end of the same pass: `OnAddStatic`
-(`0x10022cae`) and `OnRemoveStatic` (`0x10023168`). Each asks the world for
-its scene objects of kind 3 — the buildings — and, for every one that answers
-interface `0x303`, runs slot 11 on its hall way. So a building's exits are
-joined to the areals under them **when the map is built and again whenever a
-tree or a stone is added or taken away**
+A link between the ground and an exit is two links, one each way, and they are
+made in different places at different times (*read* 2026-12-05).
+
+**The way out: `MHallWay` slot 11** (`0x1000b390`; the vtable is `0x10039420`,
+installed by `CreateHallWay` at `0x10009749`). It walks the hall way's exit list
+(`+0x50`, `+0x48` records of 56 bytes, each naming a vertex of the array at
+`+0x28`) and gives each record its links afresh:
+- its own vertex (`0x1000b49c`);
+- for a vertex with flag 1, **the walkable areal or sub-areal under it**, a
+  place of kind 1 or 2 whose areal's word is not 0, at a cost of 1
+  (`0x1000b4db`–`0x1000b56f`);
+- for a vertex with flag 4, every vertex with flag 4 of every other building,
+  closer than 50, at 0.1 (`0x1000b593`–`0x1000b719`);
+- for a vertex with flag `0x20000` or `0x40000`, a third pass over the buildings
+  that adds no link at all (`0x1000b745`–`0x1000b7df`).
+
+A hall way whose own building answers no id is passed over (`0x1000b3e4`).
+**Two sites in the whole install call slot 11**, both in `ArealMap.dll` and
+both at the end of the same pass: `OnAddStatic` (`0x10022cae`) and
+`OnRemoveStatic` (`0x10023168`). Each takes the game queue's class-3 list,
+every building, and runs slot 11 on the hall way of every one that answers
+interface `0x303`: no flag or kind of building is chosen among them. So **every
+building's exits are linked out to the ground whenever a tree or a stone is
+added or taken away**
 ([below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)),
-right after the broken areals themselves have been relinked by `0x10023240`.
+and at no other time — not as the map loads, and not as a building is made.
+
+**The way in: the areal link pass** (`0x10023240`). The only links from the
+ground to an exit are made there, as the pass relinks one areal: for every
+building in the class-3 list with a hall way and an id, each vertex with flag 1
+that resolves to this areal itself (kind 1, logged *"LINK: Areal-Out"*,
+`0x10023666`) or to one of its sub-areals (kind 2, *"LINK: SA-Out"*,
+`0x10023db5`) gets a link from it at a cost of 1. Those are the module's only
+two `LINK:` lines, and the pass has three calls and no pointer kept to it:
+- **the map's load**, every areal (`0x1001e657`), inside `CreateSystemArealMap`,
+  which the landscape's constructor calls (`Terrain.dll:0x10017369`).
+  `iron3d.dll` makes the landscape (`0x100a2322`) before it makes any building
+  (`0x100a26c3`, [below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)),
+  so **at load there is no building to link in**;
+- **`OnAddStatic` and `OnRemoveStatic`** (`0x10022c70`, `0x1002312a`), on the
+  areals the static breaks, their walkable neighbours, one step out
+  (`0x10022b1c`–`0x10022ba7`), and the areals under the static's own hall-way
+  vertices — the static looked up by its own id (the game queue's slot 11,
+  `0x10022bbc`), and a tree or a stone has none.
+
+**The search runs from the unit's end.** The walker hands it the unit's place
+first and the goal second (`Behavior.dll:0x10036865`–`0x1003695a`), it starts
+from the first (`0x10020915`–`0x10020986`), and each step takes the links of the
+node it is on (`0x10042c80`). So a walk **into** a building needs a link in,
+and a walk out a link out.
+
+*Measured*, over the 28 missions with a hero to play, with the engine's placing
+of the footprints and the hall ways and an areal counted broken where its
+polygon meets a footprint: **266 of the 1047** exits over walkable areals stand
+on an areal a placed tree or stone relinks, and 7 of the missions place none.
+**On Tut_4 the read and the recording disagree.** Its one tree, `s_tree_58`,
+relinks the areal under the Large Factory's exit 70 and no other exit's; exit
+67, at (733.1, 1022.2) on areal 66, lies two steps from the tree's broken
+areals. The engine's search, given links
+in only at exit 70, finds no way from the helicopter's landing corner to the pod
+in 200 of 200 plans, flying or walking; given them at every exit it goes in by 67
+in 194 of 200. The recording's helicopter goes in by exit 67 and takes the
+factory ([31-packages.md](31-packages.md#against-the-recording--seen)). So
+something unread links the ground to exit 67
+([Not established](#not-established)).
+
+**The engine** joins a live bridge's hall way to the search, every exit both
+ways and the halves' flag-4 vertices to each other, and the building a unit is
+bound into for that walk alone
+([How a walk joins a hall way](#how-a-walk-joins-a-hall-way--read-and-measured)):
+a stand-in, which the read as it stands would not improve on.
 
 **Where a walker may be sent.** `MWalker::SetTarget` first empties the three
 queues, and answers 1 only once the global path is found (`0x1003bfdf`).
@@ -4567,7 +4627,10 @@ patrol runs past it.
   remains a stand-in ([What a wall does to a walk](#what-a-wall-does-to-a-walk--measured-and-a-stand-in)). ~~Who calls
   `MHallWay` slot 11 (`0x1000b390`, which links a building's exits)~~ —
   **read**: `OnAddStatic` and `OnRemoveStatic` alone, on every building
-  ([Who relinks a hall way](#who-relinks-a-hall-way--read)); ~~what a
+  ([Who relinks a hall way](#who-relinks-a-hall-way--read)); and it links them
+  only **out**: the links **in** are the areal link pass's, on the areals it runs
+  on with the building standing — at load there is none — and **what links
+  Tut_4's Large Factory exit 67 in is not read**, below; ~~what a
   vertex's size gate reads from the unit (`+0x960`) and its record (`+0x28`),
   what the link flags `0x10000` and `0x20000` mean~~ — **read**, and
   **measured**: the unit's size class against the vertex's own flag word, and
@@ -4586,6 +4649,21 @@ patrol runs past it.
   the ground under each point, as the behaviour's ground routine answers it, and
   15 — 115 over a building, a tree or a stone — and for an animal 45 to 95
   ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+- **What links the ground to Tut_4's Large Factory exit 67.** Read, a link
+  from the ground into an exit is made only by the areal link pass
+  (`ArealMap.dll:0x10023240`), on the areal it runs on and with the building in
+  the game: at the map's load, before any building is made, and on the areals a
+  tree or a stone breaks as it is added or taken away and on their walkable
+  neighbours. The search runs from the unit's end, so a walk in needs that link.
+  On Tut_4 the one tree relinks the areal under exit 70 alone, and from there the
+  search finds no way to the pod; yet the recording's helicopter goes in by exit
+  67, on areal 66, two steps from the tree, and takes the factory
+  ([Who relinks a hall way](#who-relinks-a-hall-way--read)). Unread candidates:
+  a static added or taken away in play before the helicopter plans its way in at
+  136 s, or a link the searches for `0xfff3` and for the pass's three calls did
+  not see. Until it is read the
+  engine keeps its stand-in: a live bridge's hall way joins the search both
+  ways, and the building a unit is bound into for that walk.
 - ~~**Whether the walk-face query reads a door's faces.** A large walker that
   reaches the Large Factory's front leaf while it is still sinking is lifted
   5.6 m onto the leaf's top by its feet's up pass, whose bound is 7.5, and rides

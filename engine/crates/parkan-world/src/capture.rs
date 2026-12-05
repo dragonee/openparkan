@@ -357,9 +357,13 @@ impl Play {
     /// Every live bridge's hall way in the world, with its target, as the walker's search links
     /// it: each vertex that has a point, and the links between them.
     ///
-    /// STAND-IN: docs/24-motion.md#the-global-path--read -- the areal map links the exits of
-    /// every building's hall way to the areals under them; only a bridge's are linked here,
-    /// since a way through any other building's inside is not walked.
+    /// STAND-IN: docs/24-motion.md#who-relinks-a-hall-way--read -- the areal map links every
+    /// building's exits out to the ground each time a tree or a stone is added or taken away
+    /// (`MHallWay` slot 11), but the ground in to an exit only on the areals a tree or a stone
+    /// cuts and their neighbours (`ArealMap.dll:0x10023240`), and what links Tut_4's Large
+    /// Factory exit 67 in, which the game's helicopter takes, is not read. Only a bridge's are
+    /// linked here, each exit both ways, since a way through any other building's inside is not
+    /// walked.
     pub fn bridge_ways(&mut self) -> Vec<(usize, Way)> {
         let bridges: Vec<usize> = (0..self.units.len())
             .filter(|&t| {

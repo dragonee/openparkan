@@ -76,6 +76,15 @@ refused a goal on one that does not; the engine's strings call the others
 *Non-Walkable*. Only 3% to 53% of a map's area is walkable. See
 [24-motion.md](24-motion.md#the-global-path--read-and-measured).
 
+**An areal links to a building's exits only when its links are made again with
+the building standing** (*read*). The pass that links an areal
+(`ArealMap.dll:0x10023240`) also links it to every building exit over it, and it
+runs over every areal once, as the map loads, before any building is in the
+game; after that only for the areals a tree or a stone cuts and their walkable
+neighbours, as it is added or taken away. The exits' own links back to the
+ground are made at each of those adds and removes, for every building. See
+[24-motion.md](24-motion.md#who-relinks-a-hall-way--read).
+
 **A walkable areal is flat ground** (*measured*). Of the level-0 land faces off water
 whose centre lies on an areal, across all 33 maps, 85 of 21700 on word 1 are tilted past
 0.6 rad, the cone a mode-2 chassis brakes at, against 75804 of 150291 on word 0. The game
