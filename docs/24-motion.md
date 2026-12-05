@@ -1013,9 +1013,14 @@ the liquid surface above it lies less than r below the sphere's centre
 machine touching no face keeps the last rate it read, as it keeps G.
 
 **When it is spent** (*read*). The machine's tick runs a **life update** once
-250 ms have passed since the last, give or take 125: the wait is 250
-(`0x10006364`) plus a 16-bit random times 250/65536, less 125
-(`0x1000c774`–`0x1000c7c1`). The update's dt is the elapsed milliseconds ×
+218.75 to 281.25 ms have passed since the last: the wait is 250 (written to
+`0x10042480` at `0x10006364`) less an eighth of it, plus a 16-bit draw of the
+shift register times a quarter of it over 65536 (`0x1000c756`–`0x1000c7b5`; the
+quarter is `0x1003b378`'s 0.25, the 1/65536 `0x1003b374`'s and the half
+`0x1003b190`'s), so 31.25 either side of 250. This page had it as 250 give or
+take 125 until 2026-12-05, reading the quarter as a whole
+([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
+The update's dt is the elapsed milliseconds ×
 0.001 (`0x1000c7e6`), and it hands that to the node update and to the power
 tick (`0x1000c7f5`, `0x1000c7fd`). The node update (`0x10012a40`):
 
@@ -1058,7 +1063,9 @@ player's own hero is never given the difficulty ratio
   previous update, and that one may have been on dry ground, so up to one
   interval before the hero reached the bed is charged too. An even 250 ms
   cadence kills on the **third** update in the lake, 2500 each: 0.5–0.75 s after
-  the feet are wet. With the ±125 ms jitter the span is about 0.4–1.1 s.
+  the feet are wet. With the read's 218.75–281.25 ms the third update kills when
+  its three intervals reach 0.74 s and the fourth otherwise, so the span is about
+  0.45–1.0 s.
 - **Wading** (*derived*). A bed reads wet once the water surface is less than
   r = 2.18 below the sphere's centre. Where the engine puts the hero's sphere,
   that is feet within about 0.9 of the water line. Walking onto a lake's bed is
