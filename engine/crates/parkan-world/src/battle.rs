@@ -541,6 +541,8 @@ impl Battle {
                     rotation: 0.0,
                     scale: 1.0,
                     hidden: true,
+                    // A round is class 9, which the mirror's mask leaves out.
+                    in_mirror: false,
                 });
                 objects.placed.push(usize::MAX);
                 self.pools[k].push(objects.instances.len() - 1);

@@ -147,6 +147,22 @@ struct WaterUniform {
     bump: [f32; 4],
 }
 
+/// How every pass draws the ground's triangles: from both sides. The device's cull mode is set
+/// only by `Ngi32.dll`'s three draws, to `NONE` where the draw's flags carry 4 and to `CW`
+/// where they do not (`0x100074a1`, `0x10007662`, `0x100077a5`); the pass that draws the
+/// landscape's shared buffer hands them 4 outright (`Terrain.dll:0x1003e6fc`, `0x1003ee66`), and
+/// a landscape item is built with flags `0x414` (`0x10044627`), the water's own surface with
+/// those less `0x400` (`0x1002cd82`). Nothing sets the cull mode for the mirror, which has none
+/// to change (docs/03-terrain.md, "Nothing is culled").
+fn ground_primitive() -> wgpu::PrimitiveState {
+    wgpu::PrimitiveState {
+        topology: wgpu::PrimitiveTopology::TriangleList,
+        front_face: wgpu::FrontFace::Ccw,
+        cull_mode: None,
+        ..Default::default()
+    }
+}
+
 /// The reflection's side on a `width` × `height` screen.
 pub fn reflection_size(width: u32, height: u32) -> u32 {
     let side = width.min(height).max(1);
@@ -199,7 +215,7 @@ pub struct TerrainRenderer {
     groups: Vec<DrawGroup>,
     format: wgpu::TextureFormat,
     water_box: Option<WaterBox>,
-    /// The mirrored frame draws the faces that face the mirrored eye.
+    /// The ground through the mirror's camera, from both sides as every pass draws it.
     reflection_pipeline: wgpu::RenderPipeline,
     reflection_frame: wgpu::Buffer,
     reflection_frame_bind_group: wgpu::BindGroup,
@@ -289,7 +305,7 @@ impl TerrainRenderer {
             bind_group_layouts: &[Some(&frame_layout), Some(&group_layout), Some(&water_layout)],
             immediate_size: 0,
         });
-        let make = |label: &str, layout: &wgpu::PipelineLayout, fragment: &str, cull: wgpu::Face| {
+        let make = |label: &str, layout: &wgpu::PipelineLayout, fragment: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -305,12 +321,7 @@ impl TerrainRenderer {
                         ],
                     })],
                 },
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::TriangleList,
-                    front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: Some(cull),
-                    ..Default::default()
-                },
+                primitive: ground_primitive(),
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: DEPTH_FORMAT,
                     depth_write_enabled: Some(true),
@@ -334,12 +345,9 @@ impl TerrainRenderer {
                 cache: None,
             })
         };
-        let pipeline = make("terrain", &pipeline_layout, "fs_main", wgpu::Face::Back);
-        // STAND-IN: docs/03-terrain.md#not-established -- whether a cull mode changes for the
-        // mirrored reflection frame is not found; the faces that face the mirrored eye draw,
-        // as a mirror shows them.
-        let reflection_pipeline = make("terrain reflection", &pipeline_layout, "fs_main", wgpu::Face::Front);
-        let water_pipeline = make("water", &water_pipeline_layout, "fs_water", wgpu::Face::Back);
+        let pipeline = make("terrain", &pipeline_layout, "fs_main");
+        let reflection_pipeline = make("terrain reflection", &pipeline_layout, "fs_main");
+        let water_pipeline = make("water", &water_pipeline_layout, "fs_water");
 
         let frame = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("terrain frame"),
@@ -598,15 +606,15 @@ impl TerrainRenderer {
         }
     }
 
-    /// The ground into the reflection: every face but the water's and the beds', through the
-    /// reflection camera.
+    /// The ground into the reflection: every face but the beds' -- which the game's mirror
+    /// passes over wherever its eye stands, its under-water flag never set
+    /// (`Terrain.dll:0x10043cea`, `0x10046658`) -- and but the water's, through the reflection
+    /// camera.
     ///
-    /// STAND-IN: docs/03-terrain.md#not-established -- the game's reflection camera, its mode
-    /// word not 0, passes over the beds and draws the water faces too, as ordinary surfaces of
-    /// group 1, while its eye is under no liquid, and draws the beds alone while it is
-    /// (`Terrain.dll:0x10043ccc`-`0x10043d11`). How the liquid's own surface and the mirrored
-    /// scene behind it share that picture is not read, so here the water is left out wherever
-    /// the eye stands and the ground is drawn wherever it stands.
+    /// STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- the game's
+    /// mirror draws the water faces too, as ordinary depth-tested surfaces of group 1, and
+    /// read so they would hide everything they mirror; Mission 01's lake and C03 M01's lava
+    /// both show a mirrored image in the recordings, so here the water is left out.
     pub fn draw_reflection(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_pipeline(&self.reflection_pipeline);
         pass.set_bind_group(0, &self.reflection_frame_bind_group, &[]);
@@ -656,6 +664,32 @@ mod tests {
         let over = look([1.0; 3], [0.0; 3]);
         let u = LayersUniform::new(&lava, false, Some(&over), true, [0.0; 4], [0.0; 4]);
         assert_eq!((u.diffuse1[3], u.diffuse2, u.ambient2[3], u.alpha[0]), (0.0, [1.0; 4], 1.0, 1.0));
+    }
+
+    /// The mirror's frame is a mirror: its handedness is the scene camera's turned round. So a
+    /// face lying on the shore, seen from above by the scene and from beneath by the mirror,
+    /// winds the same way in both, and a cull mode that kept it in the scene would keep its
+    /// underside in the mirror. The game sets none for either -- the landscape's draws carry
+    /// flag 4, culling off -- and every ground pass here culls nothing.
+    #[test]
+    fn the_ground_is_drawn_from_both_sides_in_the_scene_and_in_the_mirror() {
+        let eye = Vec3::new(700.0, 600.0, 30.0);
+        let scene = Mat4::perspective_infinite_reverse_rh(1.0, 4.0 / 3.0, 0.5)
+            * Mat4::look_at_rh(eye, Vec3::new(900.0, 1000.0, TUT_1.level), Vec3::Z);
+        let mirror = reflection_view_proj(eye, &TUT_1).unwrap();
+        let handedness = |m: Mat4| {
+            let r = m.transpose();
+            glam::Mat3::from_cols(r.x_axis.truncate(), r.y_axis.truncate(), r.w_axis.truncate()).determinant()
+        };
+        assert!(handedness(scene) * handedness(mirror) < 0.0, "a mirror");
+        let face =
+            [Vec3::new(880.0, 980.0, 2.0), Vec3::new(920.0, 980.0, 2.0), Vec3::new(900.0, 1010.0, 2.0)];
+        let winding = |m: Mat4| {
+            let [a, b, c] = face.map(|p| m.project_point3(p).truncate());
+            (b - a).perp_dot(c - a)
+        };
+        assert!(winding(scene) * winding(mirror) > 0.0, "its top and its underside wind alike");
+        assert_eq!(ground_primitive().cull_mode, None);
     }
 
     #[test]

@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use anyhow::Result;
 use glam::{Mat4, Vec3, Vec4};
 use parkan_formats::mesh::{Mesh, NO_SLOT, Node, SLOTS_PER_VARIANT};
-use parkan_formats::mission::Mission;
+use parkan_formats::mission::{self, Mission};
 use parkan_formats::pose::{Pose, rotate};
 
 use parkan_formats::wea::Wear;
@@ -384,6 +384,35 @@ pub struct Instance {
     pub scale: f32,
     /// Not drawn: a pooled instance waiting for use, or something destroyed.
     pub hidden: bool,
+    /// Drawn by the water's mirror too ([`in_mirror`]).
+    pub in_mirror: bool,
+}
+
+/// The world classes the water's mirror draws: the landscape (1), a building (3), the sky (7)
+/// and scenery (10), bit *n* for class *n*. A buffering camera keeps an object mask by its type
+/// (`CBufferingCamera::GetObjectMask`, `Terrain.dll:0x100830b0`), filled in its constructor:
+/// every class 0 to 11 for a scene camera and for `REFLECTION` (`0x100814ed`-`0x10081542`, the
+/// mask the initialiser at `0x10083390` makes), and these four alone for `REFLECTION_SHIFTED`
+/// (`0x10081544`-`0x1008157f`). A mesh draws its nodes, its shadow and its effects only where
+/// its class's bit is in the camera's mask (`AniMesh.dll:0x10014ccc`-`0x10014cda`), so no robot
+/// (class 4) and no round (9) is in the mirror, and none of their sprites (docs/03-terrain.md,
+/// "What the mirror draws").
+pub const MIRROR_CLASSES: u32 = 1 << 1 | 1 << 3 | 1 << 7 | 1 << 10;
+
+/// The world class an object placed with `kind` is loaded as: a building's agent takes its
+/// building's 3, a unit's `BTLU` record 4, a tree's or a stone's `STAT` 10
+/// (`AniMesh.dll:0x10003174`-`0x100031c5`).
+pub fn world_class(kind: u32) -> u32 {
+    match kind {
+        mission::KIND_BUILDING => 3,
+        mission::KIND_UNIT => 4,
+        _ => 10,
+    }
+}
+
+/// Whether an object placed with `kind` is drawn by the water's mirror ([`MIRROR_CLASSES`]).
+pub fn in_mirror(kind: u32) -> bool {
+    MIRROR_CLASSES & 1 << world_class(kind) != 0
 }
 
 #[derive(Clone)]
@@ -527,6 +556,7 @@ pub fn build(assembly: &mut Assembly, store: &mut TextureStore, mission: &Missio
                 rotation: object.rotation,
                 scale: object.placed_scale(),
                 hidden: false,
+                in_mirror: in_mirror(object.kind),
             });
             placed.push(i);
         }
@@ -629,6 +659,17 @@ mod tests {
         fn lightmap(&mut self, _page: &str) -> Result<Option<usize>> {
             Ok(Some(7))
         }
+    }
+
+    /// `REFLECTION_SHIFTED`'s object mask is `0x48a`, and a building and a tree or stone are in
+    /// it, a unit is not.
+    #[test]
+    fn the_mirror_draws_buildings_and_scenery_and_no_unit() {
+        assert_eq!(MIRROR_CLASSES, 0x48a);
+        assert!(in_mirror(mission::KIND_BUILDING));
+        assert!(in_mirror(mission::KIND_VEGETATION) && in_mirror(mission::KIND_ROCK));
+        assert!(!in_mirror(mission::KIND_UNIT));
+        assert_eq!(MIRROR_CLASSES & 1 << 9, 0, "nor a round");
     }
 
     #[test]

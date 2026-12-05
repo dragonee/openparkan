@@ -613,10 +613,14 @@ impl Renderer {
         let clear = sky_quad(&self.lighting);
         let mut encoder = device.create_command_encoder(&Default::default());
         // The water's reflection first (`Terrain.dll:0x100844c0`): the dome, the ground and the
-        // objects through the mirrored camera into the reflection's texture.
+        // objects the mirror's object mask takes -- buildings and scenery, no unit and no round
+        // (`0x10081544`, docs/03, "What the mirror draws") -- through the mirrored camera into the
+        // reflection's texture.
         //
-        // STAND-IN: docs/03-terrain.md#not-established -- what the reflection camera's pass
-        // flags 0x120 leave out is not read; the effects' sprites are left out.
+        // STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- the game's
+        // mirror draws the landscape's and the atmosphere's sprites and a building's and a
+        // tree's (`0x1001c93e`, `0x10070cec`), and of the sky its layers and clouds as well as
+        // the gradient; here no sprite and the gradient alone.
         if let (Some(terrain), Some(_)) = (&self.terrain, &reflection)
             && let Some((colour, depth)) = terrain.reflection_targets()
         {

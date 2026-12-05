@@ -1238,11 +1238,18 @@ argument it was called with itself (`0x1001ff0e`) — the one call in the game
 that gives a view a type other than 0 — and then sets its flag word to 1
 (`0x1001fff7`). So:
 
-| type | camera | the sky's quad | the weather | a body | its flare |
-|---:|---|---|---|---|---|
-| 0 | every scene camera | drawn | drawn | drawn | drawn |
-| 1 | `REFLECTION`, the water's mirror drawn into the frame | **skipped** (`0x1007a328`) | not drawn | drawn | not drawn |
-| 2 | `REFLECTION_SHIFTED`, the mirror drawn into a texture, which the install runs ([03-terrain.md](03-terrain.md#the-reflection-camera--read)) | drawn | not drawn | **not drawn** (`0x1007d8f6`) | not drawn |
+| type | camera | the sky's quad | the weather | a body | its flare | object mask |
+|---:|---|---|---|---|---|---|
+| 0 | every scene camera | drawn | drawn | drawn | drawn | classes 0–11, `0xfff` |
+| 1 | `REFLECTION`, the water's mirror drawn into the frame | **skipped** (`0x1007a328`) | not drawn | drawn | not drawn | classes 0–11 |
+| 2 | `REFLECTION_SHIFTED`, the mirror drawn into a texture, which the install runs ([03-terrain.md](03-terrain.md#the-reflection-camera--read)) | drawn | not drawn | **not drawn** (`0x1007d8f6`) | not drawn | **classes 1, 3, 7, 10, `0x48a`** |
+
+The object mask is what `GetObjectMask` hands out, one a type, filled in the
+buffering camera's constructor (`0x100814ed`–`0x1008157f`; the full one is made
+by the static initialiser at `0x10083390`), and a mesh draws nothing of itself
+whose class is not in it (`AniMesh.dll:0x10014ccc`): the install's mirror
+holds the landscape, buildings, the sky and scenery, and no robot and no round
+([03-terrain.md](03-terrain.md#what-the-mirror-draws--read-and-measured)).
 
 The weather's two draws and `RenderFlare` return at any type but 0
 (`0x100759d3`, `0x10076353`, `0x1007d558`), and `CShade` keeps the type of the

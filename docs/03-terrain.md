@@ -1038,7 +1038,7 @@ two ways of doing that, and the shipped `Iron_3D.ini` picks the second:
 - **`REFLECTION`**: the mirrored scene is drawn into the frame, and the
   scene's camera leaves the water faces out, so the lake is a hole in the
   ground the mirrored frame shows through. The mirrored camera draws them
-  itself, in a pass of their own, while its eye is under no liquid.
+  itself, in a pass of their own, wherever its eye stands.
 - **`REFLECTION_SHIFTED`**: the mirrored scene is drawn into a small texture,
   and each water face draws that texture through an environment-mapped bump
   map, tinted by its lit colour.
@@ -1107,7 +1107,8 @@ and up as y (`0x10009450`).
 4. the world, and the `0x1000` pass.
 
 The reflection camera itself hands the world the pass flags `0x120`
-(`0x10084762`) and never reflects.
+(`0x10084762`) and never reflects. What those flags, and the camera's own object
+mask, leave out of the mirror is [below](#what-the-mirror-draws--read-and-measured).
 
 **The reflection draw** (`0x10083e20`) does nothing when the map has no
 water — `ITerrain` slot 11 answers −1 (`0x10083e7d`) — or when no water face
@@ -1198,8 +1199,10 @@ mirrored camera draws the liquid and the scene's camera leaves it out, where
 this page had the liquid drawn by neither. **That is the one path read here
 on which a liquid's own texture and its reflection share a frame.** How they
 share it is not: the liquid's plane lies between the mirrored eye and all it
-mirrors, so an opaque, depth-tested surface would hide the lot, and what pass
-type 5 does with an item is not read.
+mirrors, the item is filed with its depth test off (`0x10044984`), and pass
+type 5 is type 2's draw behind `UseReflections` (`0x10032940`), so read so far
+the liquid is drawn over the lot
+([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
 
 **What the reflection camera draws of the landscape** (`0x10043bff`–
 `0x10043d11`). The bed and under-water tests above are the scene camera's:
@@ -1208,12 +1211,15 @@ mode is asked less. With the under-water flag `+0xbb0` clear it passes over
 the beds and draws every other face, **the water's among them**
 (`0x10043cea`–`0x10043cff`) — as an ordinary surface, the flush having the
 `REFLECTION_SHIFTED` one only for the scene's camera; with the flag set it
-draws the beds and nothing else (`0x10043d01`–`0x10043d11`). So what the
-mirror holds of a lake depends on where the eye stands: over the liquid, the
-objects and the sky; off it, the ground and the liquid's own surface as well,
-in group 1. The engine leaves the water out of the reflection wherever the
-eye is, and what the liquid's surface does to the mirrored scene behind it —
-it is the nearer of the two to the mirrored eye — is not read.
+would draw the beds and nothing else (`0x10043d01`–`0x10043d11`). **For the
+mirror's camera the flag is never set**: the shade works it out as each
+camera's draw begins, and only while the mode word is 0 — with the word set
+it stores 0 and asks nothing (`0x10046658`–`0x1004666e`; *Under the water it
+turns round*, below). An earlier reading here had the
+mirror draw the beds alone while its eye stood over a lake. So the mirror's
+camera draws every face but the beds, the liquid's own among them, **wherever
+the eye stands**; what that does to the picture, and why the recordings show
+otherwise, is [below](#what-the-mirror-draws--read-and-measured).
 
 **Which mode a machine runs is its `Iron_3D.ini`'s, and nothing else's.**
 `CShade` copies settings 26 and 30 as they stand (`0x10046d94`–`0x10046dbc`),
@@ -1252,9 +1258,11 @@ is set when `IWorld` slot 8's vertical search for class-2 faces — the liquid
 surface Control.dll asks for too ([24-motion.md](24-motion.md)) — finds one at
 the camera's position (`+0xb98`, column 3 of the camera's matrix) not below
 the camera. Then, with `UseReflections` on, only bed faces that are not water
-draw; with it off, beds and water. The camera it tests is the one drawing, so
-the reflection camera, under the water by construction, sets it whenever its
-eye is over a lake (*derived*).
+draw; with it off, beds and water. **The search runs only for a camera whose
+mode word is 0**: under any other the shade stores 0 and asks nothing
+(`0x10046658`–`0x1004666e`), so the mirror's camera, under the water by
+construction, never sets the flag. An earlier reading here *derived* the
+opposite, that it set it whenever its eye stood over a lake.
 
 ### The ground draws opaque — *read*, and *measured*
 
@@ -1312,6 +1320,136 @@ Phase 10's own record turns the alpha test on (`GREATEREQUAL`, against the
 device's `ALPHAREF` of 1) while the blend stays off; the alpha it tests is the
 face's diffuse, which is opaque, so nothing is dropped.
 
+### Nothing is culled — *read*
+
+The device's cull mode is render state 22, and the install sets it in four
+places, all in `Ngi32.dll`. The render's three draws set it from their flags
+argument — **`NONE` (1) where the flags carry 4, `CW` (2) where they do not** —
+before they draw: slot 18 (`0x10007470`, the set at `0x1000748f`–`0x100074aa`),
+slot 8 (`0x100075e0`, `0x1000764f`–`0x1000766b`) and slot 27 (`0x10007740`,
+`0x10007793`–`0x100077ae`); the text draw sets `NONE` (`0x10007b66`,
+[12-rsli.md](12-rsli.md)). Each keeps the value at the render's `+0x174`, the
+cache's entry for state 22 (`+0x11c` + 4 × 22).
+
+*Measured*: of the install's **1221** indirect calls through `+0xc` — the
+offset of the render's cached setter, slot 3 (`0x10008700`) — and **140**
+through `+0x50`, the device's own `SetRenderState`'s, **7** have 22 among the
+instructions since the call before: those four, two thiscalls in `Behavior.dll` that push one word
+(`0x10011e0e`, `0x10011ee1`), and one in `iron3d.dll` whose 22 is a field of a
+block it hands on (`0x1007953a`). The control is the same sweep for 152,
+`CLIPPLANEENABLE`, which returns the reflection draw's two and nothing else
+(`Terrain.dll:0x10084448`, `0x10084483`), and for 7, `ZENABLE`, which returns
+the item render's (`0x100302fb`) among `Terrain.dll`'s nine. The tables that
+set states without naming them in code name others: the 20 phase records at
+`0x10036a30` set render states 15 and 25 alone, and the six blend records at
+`0x100346e0` states 19, 20, 25, 15 and 27.
+
+So the cull mode is the draw's own, and it is flag 4 of the item's flags word,
+which the item render hands the draw less its bit 0 (`0x10030542`–`0x10030585`).
+Every draw of the world carries it:
+
+- a landscape item is built with flags `0x414` (`0x10044627`), and the pass that
+  draws group 0 by the shared vertex buffer hands the draw a 4 of its own
+  (`0x1003e6fc`, `0x1003ee66`);
+- the water's `REFLECTION_SHIFTED` surface takes the landscape item's flags
+  less `0x400` (`0x1002cd82`), as the ground's second surfaces do
+  (`0x1002b8ce`, `0x1002c6cb`);
+- a mesh batch `0x404` (`0x100455d1`,
+  [07-objects.md](07-objects.md#how-a-material-reaches-the-device--read-and-measured)),
+  the sky's draws `0xc`, 4 and `0x14`
+  ([10-sky.md](10-sky.md#the-dome)), an effect's sprite 4 (`0x100282a3`).
+
+**The ground and all that stands on it are drawn from both sides, in the scene
+and in the mirror alike**, and nothing sets a cull mode for the mirror because
+there is none to change. The one item found without the 4 is a robot's shadow
+(`0x100544b4`, `0x10`), which the mirror does not draw
+([below](#what-the-mirror-draws--read-and-measured)). The mirror's frame is a
+mirror all the same — its handedness is the scene camera's turned round — so a
+face on the shore that the scene sees from above winds the same way to the
+mirror, which sees its underside; with nothing culled, the depth test alone
+decides what either shows.
+
+### What the mirror draws — *read*, and *measured*
+
+**The pass flags.** The mirror's camera hands the world `0x120` where a scene
+camera hands 0 (`0x10084755`–`0x1008477e`), and the landscape's draw hands its
+own flags to every object of its map as they are, or with 1 for one it holds
+unseen (`0x1001c89d`–`0x1001c900`,
+[11-effects.md](11-effects.md#who-passes-the-draws-pass-argument--read)). Two
+draws in the install read either bit:
+
+| bit | where | what it leaves out of the mirror |
+|---|---|---|
+| `0x20` | the mesh's draw (`AniMesh.dll:0x10014d2d`) | the mesh's second pass, through its `+0x3c`: slots 3, 4 and 5 of the shade's interface at its `+4` (vtable `0x1009b15c`, installed at `Terrain.dll:0x10041fa0`), whose 3 and 5 are `CShade::BeginDraw` and `CShade::EndDraw` (`0x10051590`, `0x10052630`, named by their panics) — **the robot's shadow** ([07-objects.md](07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured)) |
+| `0x100` | `CBuilding::Render` (`Terrain.dll:0x100599df`) | the `0x200` a building gives a camera standing in one of its rooms, which holds back the weather's pass ([10-sky.md](10-sky.md#the-weather--read-and-seen)); the mirror runs none |
+| `0x100` | the same (`0x10059abb`) | the queue of cells the drawn portals name: through a doorway the mirror shows nothing of a building's inside ([24-motion.md](24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)) |
+
+*Measured*, the control on "two": every function in the install at slot 11 of
+a run of twelve or more code pointers that returns with `ret 0x10` — the shape
+of an object's draw, (object, camera, flags, word) — searched for an `and`,
+`test`, `or` or `cmp` against `0x20`, `0x100`, `0x120`, `0x800`, `0x1000` or
+`0x1800`, or of a register's second byte against 1. The search returns the
+three draws known to read the pass flags — the landscape's (`0x1001b7b0`,
+`0x1800`; it tests 1, 8 and `0x40` besides), the mesh's and
+`CBuilding::Render` — and `CAtmosphere`'s (`0x10070b90`: `0x800`, `0x1000`),
+and beyond them two debug draws in `Control.dll` testing a word of their own
+(`0x10017a44`, `0x10018005`) and two routines in `Ngi32.dll` that take an index
+range and a flags word for records of the render's own (`0x1000dc59`,
+`0x1000de0b`); every other hit is an FPU compare's status word.
+
+**The camera's object mask.** What leaves the most out is not the flags. A
+buffering camera keeps an object mask for each of its three types
+(`CBufferingCamera::GetObjectMask`, `0x100830b0`, which panics *"Invalid camera
+type"* past 2), filled in its constructor: types 0 and 1 take every class 0 to
+11 (`0x100814ed`–`0x10081542`; the mask the static initialiser at `0x10083390`
+makes), **type 2, `REFLECTION_SHIFTED`, classes 1, 3, 7 and 10 alone —
+`0x48a`** (`0x10081544`–`0x1008157f`, class *n*'s bit from the table at
+`0x1009c2a8`). The mesh's draw ANDs its object's class bit with that mask
+(`AniMesh.dll:0x10014ccc`–`0x10014cda`), and draws its nodes (`0x10014d1c`),
+its shadow (`0x10014d6d`) and its effects (`0x10015188`) only where the bit is
+set. An agent's class is its building's 3 when it hangs on one, else `BTLU` 4,
+`BULL` 9, `STAT` 10 (`0x10003174`–`0x100031c5`,
+[32-builder.md](32-builder.md#what-the-buildings-controller-does-with-the-codes--read-and-measured)).
+So **the install's mirror holds no robot and no round, and none of their
+sprites**: the landscape, buildings, trees and stones, each with its own
+sprites. The landscape's own effect manager is drawn with no class asked
+(`0x1001c921`–`0x1001c93e`), and the atmosphere's in the `0x800` pass
+(`0x10070cd5`–`0x10070cec`), which the mirror runs.
+
+**The sky.** The mirror runs the sky's `0x800` pass
+([10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)): the
+quad, the layers at the camera and the clouds, and no body, no flare and no
+weather.
+
+**The ground**, as [above](#how-a-water-face-draws--read): every face but the
+beds, from both sides, clipped below *h* − 0.5, and the liquid's own faces
+among them wherever the eye stands — ordinary opaque surfaces of group 1's
+layer 1, depth-tested (the item's `ZENABLE` byte 1 where `UseEMBMReflections`
+is on, `0x10044966`–`0x100449af`).
+
+**Read so, the mirror holds the liquid and nothing behind it.** The liquid's
+plane lies between the mirrored eye and all it mirrors, each point of the
+water box lands on its own texel, and the liquid's faces are tested against
+what group 0 left: wherever a water face is, the reflection holds that face,
+lit, and the scene's water draws it back times its lit colour. `REFLECTION` is
+no different: its mirror files the water at layer 12 with its depth test off
+(`+0x12c` 0, `0x10044984`), after the mirrored scene, and pass type 5 is type
+2's draw behind `UseReflections` (`0x10032940`–`0x10032963`; the factory's case
+at `0x10031a4e`, vtable `0x1009accc`), with nothing of its own that blends.
+*Seen*, against that: Mission 01's lake mirrors a smoke column and the island's
+cliff ([below](#what-the-recording-shows--measured)), and C03 M01's lava the
+plant over it. A cliff is ground, which the read puts in the mirror — but
+behind the lake's own surface. So a step between the filing and the device is
+not read: what keeps a liquid's own face out of its mirror, or lets the
+mirrored scene through it.
+
+*Measured*, the engine with the liquid drawn into its mirror as read: Tut_1's
+lake loses every image it held, the hills' and the sky's, and darkens — from
+(46, 15, 28) to (35, 11, 23) seen from its south shore, from (41, 14, 28) to
+(32, 10, 22) from over it; C03 M01's lava at briefing time 38 s goes from
+(142, 13, 18) to (98, 3, 6), where the recording has (208, 7, 4). The engine
+keeps the liquid out of its mirror, a stand-in on the recordings' word.
+
 ### What the recording shows — *measured*
 
 Mission 01's recording (960 × 720):
@@ -1367,27 +1505,45 @@ yet reproduced (below).
   mean is (174, 23, 0): the texture by that colour is (113, 4, 0), and
   doubled through `LAV07.0`, whose mean is (175, 23, 0), (155, 1, 0). The
   recording's (208, 7, 4) is the texture at about 1.2 of itself, or the first
-  of those with half a red sky added; neither blend is read. Not found: what
-  pass type 5 does with an item — how the liquid and the mirrored scene
-  behind it share the frame — and which mode the recording's machine ran.
+  of those with half a red sky added; neither blend is read. Read since: pass
+  type 5 is type 2's draw behind `UseReflections` (`0x10032940`), with nothing
+  of its own that blends, and the mirror's camera never sets its under-water
+  flag, so in **neither** mode does the read yet put a mirrored image under a
+  liquid's own surface
+  ([What the mirror draws](#what-the-mirror-draws--read-and-measured)); the
+  recording shows both. Not found: the step between the filing and the device
+  that lets the two share the frame, and which mode the recording's machine ran.
 - **The microtexture on a liquid drawn without its reflection.** A water face
   skips the one-pass second stage (`0x1002b49d`) and takes the microtexture
   in passes of their own, within 260 units of the eye over the field of view
   and at an alpha of at most 0.3 (`0x1002b512` on, the 0.3 at `0x1004f065`);
   those passes were not followed, and the engine draws none.
-- **What the pass flags `0x120` leave out of the reflection** — the world
-  draw passes them on to what it draws (`0x1001c8a8`), and their tests were
-  not followed.
-- **The liquid in its own reflection.** With the eye off the liquid the
-  reflection camera draws the water faces as ordinary surfaces of group 1
-  ([How a water face draws](#how-a-water-face-draws--read)); the engine
-  draws none. The liquid's plane is nearer the mirrored eye than anything it
-  mirrors, so how the two share the picture turns on the pass the item is
-  filed in — type 2 at layer 1, type 5 at layer 12 — and neither render is
-  read.
-- **Culling in a mirrored frame.** Both reflection transforms have a
-  determinant of −1, which turns every triangle's winding round on screen;
-  whether a cull mode is changed for the reflection was not found.
+- ~~**What the pass flags `0x120` leave out of the reflection**~~ — **read**:
+  two draws test them. `0x20` keeps the mesh's shadow out
+  (`AniMesh.dll:0x10014d2d`, `CShade::BeginDraw` and `EndDraw` through the
+  shade's interface at `+4`), and `0x100` keeps a building from marking the
+  camera as in a room (`Terrain.dll:0x100599df`) and from drawing the cells its
+  portals name (`0x10059abb`). What leaves the most out is the mirror's object
+  mask: `REFLECTION_SHIFTED`'s is classes 1, 3, 7 and 10, `0x48a`
+  (`0x10081544`–`0x1008157f`), so no robot, no round and none of their sprites
+  is in the mirror, where a building, a tree and a stone are, with theirs
+  ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
+- ~~**The liquid in its own reflection.**~~ — *narrowed*. The mirror's camera
+  never sets its under-water flag (`0x10046658`–`0x1004666e`), so it draws the
+  liquid's faces as ordinary, depth-tested surfaces of group 1's layer 1
+  **wherever the eye stands**, and pass type 5, `REFLECTION`'s layer 12, is
+  type 2's draw (`0x10032940`). Read so, the mirror holds the liquid's own lit
+  face wherever there is one, and nothing behind it; Mission 01's and C03 M01's
+  recordings both show a mirrored image in a liquid. Not read: what keeps a
+  liquid's own face out of its mirror, or lets what it mirrors through
+  ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
+- ~~**Culling in a mirrored frame.**~~ — **nothing is culled, in any frame.**
+  The cull mode is set only by `Ngi32.dll`'s three draws, `NONE` where the
+  draw's flags carry 4 (`0x1000748f`, `0x1000764f`, `0x10007793`), and every
+  draw of the ground, the water, a mesh, the sky and a sprite carries it; no
+  module, phase record or blend record sets render state 22
+  ([Nothing is culled](#nothing-is-culled--read)). The mirror's transform is a
+  mirror, but there is no cull mode for it to turn round.
 - ~~**How the water blends.**~~ — it does not: the `REFLECTION_SHIFTED`
   surface sets blend mode 0 outright at `0x1002cdd0`, and the ordinary ground
   takes mode 0 from `CShade+0xbf4`, so nothing under a lake shows through

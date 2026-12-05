@@ -164,6 +164,9 @@ struct GpuInstance {
     owner: Cell<u32>,
     /// It takes neither of the sun's two lights ([`ModelRenderer::set_instance_sunless`]).
     sunless: Cell<bool>,
+    /// The water's mirror draws it too: its class is in the mirror's object mask
+    /// (`parkan_world::models::MIRROR_CLASSES`).
+    in_mirror: bool,
 }
 
 /// The frame uniforms of a second look at some instances, as [`ModelRenderer::view_frame`]
@@ -466,6 +469,7 @@ impl ModelRenderer {
                     matrix: Cell::new(matrix),
                     owner: Cell::new(0),
                     sunless: Cell::new(false),
+                    in_mirror: i.in_mirror,
                 }
             })
             .collect();
@@ -593,10 +597,16 @@ impl ModelRenderer {
         self.draw_instances(pass, self.instances.iter().filter(|i| i.visible), self.eye.get());
     }
 
-    /// Every shown instance through a view's uniforms, as the water's reflection draws them.
+    /// Every shown instance the water's mirror draws, through its uniforms: a building and a
+    /// piece of scenery, and no unit or round, by the mirror's object mask
+    /// (`parkan_world::models::MIRROR_CLASSES`).
     pub fn draw_through(&self, pass: &mut wgpu::RenderPass<'_>, frame: &ViewFrame) {
         pass.set_bind_group(0, &frame.bind_group, &[]);
-        self.draw_instances(pass, self.instances.iter().filter(|i| i.visible), frame.eye.get());
+        self.draw_instances(
+            pass,
+            self.instances.iter().filter(|i| i.visible && i.in_mirror),
+            frame.eye.get(),
+        );
     }
 
     /// Only `indices`, shown or hidden, through a view's uniforms; a painted view draws every

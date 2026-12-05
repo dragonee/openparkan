@@ -579,6 +579,7 @@ fn previews(
                 rotation: 0.0,
                 scale: 1.0,
                 hidden: false,
+                in_mirror: false,
             });
             objects.placed.push(usize::MAX);
         }
@@ -690,6 +691,12 @@ fn unit_instances(
         }
     }
     (instances, paints)
+}
+
+/// Whether target `t`'s nodes are drawn by the water's mirror: a building's and a tree's or a
+/// stone's are, a unit's is not (`models::in_mirror`).
+fn target_in_mirror(play: &Play, t: usize) -> bool {
+    play.battle.placed_kinds.get(t).is_none_or(|&kind| models::in_mirror(kind))
 }
 
 /// The instance a whole placed object draws with, if it has one.
@@ -974,6 +981,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
                 rotation: 0.0,
                 scale: 1.0,
                 hidden: true,
+                in_mirror: false,
             });
             objects.placed.push(usize::MAX);
             nodes.push((objects.instances.len() - 1, mount, node));
@@ -999,6 +1007,8 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
                     rotation: 0.0,
                     scale: 1.0,
                     hidden: true,
+                    // The hero is a robot, class 4, which the mirror's mask leaves out.
+                    in_mirror: false,
                 });
                 objects.placed.push(usize::MAX);
                 outside.push((objects.instances.len() - 1, mount, node, variant));
@@ -1028,6 +1038,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
                         rotation: 0.0,
                         scale: 1.0,
                         hidden: true,
+                        in_mirror: target_in_mirror(play, t),
                     });
                     objects.placed.push(usize::MAX);
                     targets.push((objects.instances.len() - 1, t, p, node, variant));
@@ -1101,6 +1112,7 @@ pub fn add_targets(
                     rotation: 0.0,
                     scale: 1.0,
                     hidden: true,
+                    in_mirror: false,
                 });
                 objects.placed.push(usize::MAX);
                 view.placed.push(usize::MAX);
@@ -1143,6 +1155,7 @@ pub fn add_targets(
                         rotation: 0.0,
                         scale: 1.0,
                         hidden: true,
+                        in_mirror: target_in_mirror(play, t),
                     });
                     objects.placed.push(usize::MAX);
                     view.placed.push(usize::MAX);
