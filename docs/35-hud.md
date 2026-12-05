@@ -1055,7 +1055,7 @@ rgb = knee( max( self-light + diffuse × Σ light colour × (−n · d),  scene 
 | bit | what it does |
 |---|---|
 | `0x10` | the mesh's effects are not drawn (`0x10015197`) |
-| `0x20` | the mesh's second pass, through its `+0x3c`, is not drawn (`0x10014d2d`): its shadow, by the kinds and levels the pass asks for (*inferred*) |
+| `0x20` | the mesh's second pass, through its `+0x3c`, is not drawn (`0x10014d2d`): its shadow, *read* since 2026-12-05 — the pass goes through the shade's interface at `+4`, whose slots 3 and 5 are `CShade::BeginDraw` and `EndDraw` ([03-terrain.md](03-terrain.md#what-the-mirror-draws--read-and-measured)) |
 | `0x40` | the objects attached to it are not drawn (`0x100151f4`) |
 | `0x80` | the level is not picked by distance or by the view (`0x10014bd3`) |
 | `0x100` | nothing in this routine: none of its reads of the flags tests it, where they test 1, 8, `0x10`, `0x20`, `0x40`, `0x80`, `0x200` and `0x400` |
@@ -1146,7 +1146,10 @@ the game was attached twice** (*read*). That is the second pair.
    what its guns emit (`0x1002a58f`), class 9. `iron3d.dll` has six
    calls of `AddNewObjectToGame`: the sky, class 7; the scenery, class 10, twice;
    a camera, class 5; and class 11 ([22-settings.md](22-settings.md)). The
-   sixth, `0x100a2322`, was not read here.
+   sixth, `0x100a2322`, makes the landscape, class 1: it pushes 1 where the
+   sky's pushes 7 (`0x100a24b2`) and the scenery's `0xa` (`0x100a4331`),
+   at `0x100a220f` (*read* 2026-12-05, from the mission load's order in
+   [24-motion.md](24-motion.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)).
 
 So **every unit and building a mission places or a factory builds holds
 sixteen lights: two pairs flagged `0x84000000`, both on, pointing the same two

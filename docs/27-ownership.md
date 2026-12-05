@@ -681,8 +681,11 @@ For each occupant, every tick (`0x10018c84`–`0x10019132`), these must all hold
     neither a round nor a blast can reach, no building controller carries the kill, and the
     sphere's kill passes class 3 by; but under a fifth of its total the burn takes it from
     the last node down to node 0 ([26-damage.md](26-damage.md#hit-points--read-and-measured)).
-    So a generator shot that far and left to burn out shuts the teleport for good, whoever
-    holds the others (*derived*; no recording of it was looked for).
+    Nothing puts the burn out but life given back over the mark, and a building has no dock
+    to give it and its own repair is switched off while it burns, so in single play only
+    invulnerability spares it ([26-damage.md](26-damage.md#hit-points--read-and-measured)).
+    A generator shot that far burns out and shuts the teleport for good, whoever holds the
+    others (*derived*; no recording of it was looked for).
 - **Property `0x208` is 0.** `0x208` is the behaviour's `+0xa64` (the getter's
   table, `0x1000aa2c`), which `MBehaviour`'s mode message sets for mode 2
   (`0x10006266`) and clears for 0 and 1. It sits beside the "Switch from Mirror

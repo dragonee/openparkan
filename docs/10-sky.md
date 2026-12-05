@@ -464,9 +464,13 @@ rectangle (slot 15, `0x100820c0`, the four ints at view `+0x10`), takes
 angle in radians: `Ngi32` halves it and takes its sine and cosine
 (`0x10007055`, `ngiGetSinCos`), writing `cos(fov/2)` into the projection's
 `m[0]`, `(width/height)·cos(fov/2)` into `m[5]` and `sin(fov/2)` into `m[11]` —
-a cotangent projection with a full horizontal field of view of `fov`. The game
-sets it to **1.7 rad**, 97°, at `0x1001ffd7` (view slot 10, `0x10081f60`; the
-constructor's default is 1.0).
+a cotangent projection with a full horizontal field of view of `fov`. The
+reflection camera sets it to **1.7 rad**, 97°, at `0x1001ffd7` (view slot 10,
+`0x10081f60`; the constructor's default is 1.0), and the hero's camera part
+hands its view 1.3 ([30-turrets.md](30-turrets.md)). This page had the 1.7 as
+the game's until 2026-12-05
+([11-effects.md](11-effects.md#an-instances-level--read-and-measured)); the
+conclusion below does not turn on it.
 
 The screen width and the field of view therefore cancel: a body's **half-width
 is `extent × 0.1625 radians`**, whatever the resolution and whatever the view
