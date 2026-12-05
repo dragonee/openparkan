@@ -1036,11 +1036,17 @@ impl Play {
             description: String::new(),
             viewpoints: Vec::new(),
         };
+        let mut emplaced = false;
         if let Ok(Some(mut robot)) = Robot::load_placed(&mut self.assembly, &object, index) {
             robot.arm(&mut self.battle, &mut self.assembly);
             if !robot.guns.is_empty() {
                 self.emplacements.push((t, robot));
+                emplaced = true;
             }
+        }
+        if !emplaced {
+            let heft = crate::robot::Heft::weigh_placed(&mut self.assembly, KIND_BUILDING, &path);
+            self.weights.insert(t, heft);
         }
         self.units.push(Unit {
             clan: Some(clan),

@@ -565,7 +565,12 @@ rectangle's alpha is forced to 255.
   - **Seen, 150 s.** `helic`, a flyer, is a grey cross.
   - **Seen, 230 s.** Both captured flyers are light-blue crosses and the
     current target is outlined; `tut1_e1` is a red square.
-  - **Seen, 128 s.** The target dummies do not show at all.
+  - **Seen, 128 s.** The target dummies do not show at all — **because none is in range**:
+    the hero's Small sensor module reaches 300 m and it starts 613 to 854 m from them, and
+    the target panel holds nothing either. **Seen, 136.1 s**: the first comes on, a magenta
+    square at the disc's rim as the panel names it *SSW-1 Warrior* at 286 m, and at 141 s it
+    stands 220 m off, inside the disc
+    ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)).
 
 **The sweep ring and its ping** (`0x10040094`).
 - **When it runs.** Only while the unit answers property `0xa9`. The machine
@@ -732,12 +737,16 @@ dot. Which strafe key sent it to which side is not seen.
 - Where text's `(x, y)` sits on a glyph: the font's slot 7 takes it as given.
 - Slot 30's stage sets 1 and 7.
 - What slot 3's `CState` modes 0 and 1 mean to the player.
-- Why the target dummies are not on the radar. The list holds radar contacts
-  only. ~~So they are presumably never detected (*guess*: a dummy gives off no
+- ~~Why the target dummies are not on the radar. The list holds radar contacts
+  only. So they are presumably never detected (*guess*: a dummy gives off no
   signature).~~ **Measured** against that: `l_targ` and `M_targ` weigh 8,025 and 74,538 kg,
   seen by mass alone to 0.9988 and 0.9999 of a radar part's range
-  ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)). What keeps them off is
-  not established.
+  ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)). ~~What keeps them off is
+  not established.~~ **Nothing keeps them off** (*seen*): at 128 s every dummy stood
+  beyond the hero's 300 m, and the first comes on at 136.1 s, 286 m off, magenta at the
+  disc's rim, with the target panel on it
+  ([The radar](#the-radar--read-and-seen)). They are units, world class 4, which the list
+  asks its radar for ([25-sensors.md](25-sensors.md#a-scan-is-a-sphere-a-falloff-and-three-tests--read)).
 
 ## The target panel and the player's own unit
 

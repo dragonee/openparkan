@@ -57,7 +57,7 @@ use crate::models::Objects;
 use crate::progress::{
     Progression, STRING_VACANT_VEHICLE, Say, TARGET_SELECTED, VOICE_ENEMY_DETECTED, VOICE_UNIT_DETECTED,
 };
-use crate::robot::Robot;
+use crate::robot::{Heft, Robot};
 use crate::textures::TextureStore;
 use crate::{settings, terrain};
 
@@ -110,8 +110,6 @@ pub const ANIMAL_FLIGHT_SPREAD: f32 = 50.0;
 pub const SPEED_MAXIMUM_FACTOR: f32 = 1.0;
 /// The channel a radar draws on (`Control.dll:0x1003ccc8`, docs/23).
 const RADAR_CHANNEL: usize = 2;
-/// The mass an unweighed building is taken to have: enough that 0.05 of it is seen to the rim.
-pub const BUILDING_SIGNATURE: f32 = 1.0e6;
 /// A plant's `Type`: its pod opens the factory screen for the player (docs/27, "Capture").
 pub const BUILDING_PLANT: u32 = 0x8000_0010;
 /// A generator's `Type` (docs/27, "Capture").
@@ -338,6 +336,10 @@ pub struct Play {
     /// Every building that carries guns on a turret, as a robot that does not move, with its
     /// target in the battle (docs/31, "Which objects run a behaviour").
     pub emplacements: Vec<(usize, Robot)>,
+    /// What every other building and unit weighs, by target: a building through the agent its
+    /// `FORT` record names, a target dummy as its chassis alone. A radar weighs their mass as
+    /// any unit's (docs/25, "Who the rule hides").
+    pub weights: HashMap<usize, Heft>,
     /// Each target's name, for the wingman panel.
     pub names: Vec<String>,
     pub selector: Selector,
@@ -1076,20 +1078,27 @@ impl Play {
         battle.combat.hero = Some(hero_target(&hero, hero_shield, hero_devices, hero_gear));
         let mut robots = Vec::new();
         let mut emplacements = Vec::new();
+        let mut weights = HashMap::new();
         for t in 0..battle.objects.len() {
             let o = battle.objects[t];
-            if mission.objects[o].kind == KIND_UNIT
+            let placed = &mission.objects[o];
+            if placed.kind == KIND_UNIT
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
             {
                 robot.arm(&mut battle, &mut assembly);
                 robots.push((t, robot));
-            } else if mission.objects[o].kind == KIND_BUILDING
+                continue;
+            } else if placed.kind == KIND_BUILDING
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
             {
                 robot.arm(&mut battle, &mut assembly);
                 if !robot.guns.is_empty() {
                     emplacements.push((t, robot));
+                    continue;
                 }
+            }
+            if matches!(placed.kind, KIND_UNIT | KIND_BUILDING) {
+                weights.insert(t, Heft::weigh_placed(&mut assembly, placed.kind, &placed.path));
             }
         }
         let materials = Library::open(&gamedir::resolve(game, "Material.lib").context("no Material.lib")?)?;
@@ -1297,6 +1306,7 @@ impl Play {
             deleted: vec![false; target_count],
             robots,
             emplacements,
+            weights,
             buildings,
             modes: vec![Mode::OnFoot],
             selected: Vec::new(),
@@ -1890,9 +1900,10 @@ impl Play {
 
     /// What the target list knows of every target.
     ///
-    /// STAND-IN: docs/25-sensors.md#the-players-target--read-and-measured -- whether scenery
-    /// is among the radar's contacts is not read: a target must have a unit record, and
-    /// trees and rocks have none, so they are never listed.
+    /// Trees and rocks are never among the contacts: the list asks its radar for world classes
+    /// 3 and 4, buildings and units, alone (mask `0x18`, `iron3d.dll:0x10090bd9`), and a
+    /// `STAT` agent is class 10 (`AniMesh.dll:0x1000317f`-`0x100031c5`; docs/25, "The player's
+    /// target").
     pub fn contacts(&self) -> Vec<Contact> {
         let signatures = self.signatures();
         self.battle
@@ -1904,13 +1915,8 @@ impl Play {
             .map(|(i, (t, u))| {
                 let friend = u.clan == Some(self.player_clan);
                 Contact {
-                    signature: signatures.get(&i).copied().unwrap_or_else(|| {
-                        // STAND-IN: docs/25-sensors.md#who-the-rule-hides--measured -- a building
-                        // that runs no device of its own is not weighed. 71 of the 76 assemblies
-                        // weigh 20,000 kg or more, seen to 0.9995 of the range by mass alone; a
-                        // mast and the ruins weigh nothing, and the ruins are never listed.
-                        [BUILDING_SIGNATURE, 0.0, 0.0]
-                    }),
+                    // Scenery alone is weighed by nobody, and is never a contact anyway.
+                    signature: signatures.get(&i).copied().unwrap_or([0.0; 3]),
                     position: t.position,
                     centre: t.centre,
                     radius: t.radius,
@@ -1928,20 +1934,28 @@ impl Play {
             .collect()
     }
 
-    /// What every robot and emplacement gives away now, by target (docs/25, "What a target
-    /// gives away").
+    /// What every robot, emplacement, building and dummy gives away now, by target (docs/25,
+    /// "What a target gives away").
+    ///
+    /// A building's is weighed through its agent (docs/25, "Who the rule hides"). Its other two
+    /// are left at 0: they come of a power tick openparkan runs for a building's site, not its
+    /// device list, and its mass alone, 75.8 million kg at the least, shows it to all but
+    /// 1.3 × 10⁻⁷ of a radar part's range, so neither could show it a millimetre further. A
+    /// dummy asks for nothing standing, its one device an engine, so its mass is all it gives.
     fn signatures(&self) -> HashMap<usize, [f32; 3]> {
-        self.robots
-            .iter()
-            .chain(&self.emplacements)
-            .filter_map(|(t, r)| {
-                let target = self.battle.combat.targets.get(*t)?;
-                let life =
-                    |p: usize, n: usize| node_share(target.parts.get(p).and_then(|x| x.life.as_ref()), n);
-                let shield = detect_shield_share(r.power.as_ref(), &life);
-                Some((*t, r.heft.signature(life, r.power.as_ref(), shield)))
-            })
-            .collect()
+        let life_of = |t: usize| {
+            let target = self.battle.combat.targets.get(t);
+            move |p: usize, n: usize| {
+                node_share(target.and_then(|x| x.parts.get(p)).and_then(|x| x.life.as_ref()), n)
+            }
+        };
+        let machines = self.robots.iter().chain(&self.emplacements).map(|(t, r)| {
+            let life = life_of(*t);
+            let shield = detect_shield_share(r.power.as_ref(), life);
+            (*t, r.heft.signature(life, r.power.as_ref(), shield))
+        });
+        let weighed = self.weights.iter().map(|(&t, heft)| (t, heft.signature(life_of(t), None, 0.0)));
+        machines.chain(weighed).collect()
     }
 
     /// A new target: `TARGET_SELECTED`, and the guided guns take it (`0x10090a70`).

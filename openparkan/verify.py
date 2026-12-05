@@ -15802,6 +15802,68 @@ def check_ai_aim(check, game: Path) -> None:
     _check_fire_line_remainders(game, check, ctl)
     _check_radar_signatures(game, check, dats)
     _check_round_flight(game, check, ctl)
+    _check_radar_classes(game, check)
+
+
+def _check_round_flight(game, check, ctl) -> None:
+    """How a round's velocity flies: its own frame, a missile's thrust, and no clamp (docs/29)."""
+    armoury = weapons.Armoury(game)
+    states = boxes = 0
+    unbounded = open_box = 0
+    thrust: dict[str, tuple] = {}
+    elsewhere = 0
+    for record in armoury.library.by_tag("BULL"):
+        ref = record.slot_with_suffix("ctl")
+        try:
+            parsed = control.parse(armoury.read(ref))
+        except KeyError:
+            continue
+        for s in parsed.states:
+            states += 1
+            unbounded += bool(s.mode & control.STATE_UNBOUNDED)
+            boxes += 1
+            open_box += s.velocity == ((-control.FLT_MAX,) * 3, (control.FLT_MAX,) * 3)
+        load = parsed.group(0)
+        sets = [r for r in load if r.action == control.ACT_SET_COMMAND]
+        elsewhere += sum(1 for r in parsed.references if r.action in (12, 13) and r not in sets)
+        if sets:
+            thrust[record.name.lower()] = (
+                tuple(v * control.COMMAND_SCALE for v in sets[-1].args[:3]),
+                parsed.triples[control.TRIPLE_ACCELERATION])
+    commands = {c for c, _ in thrust.values()}
+    along = sorted(a[1] for _, a in thrust.values())
+    across = {(a[0], a[2]) for _, a in thrust.values()}
+    # The integrator's clamp tests the state's bit 18 first; the step makes it so; the move's
+    # clamp tests it too; the recompute leaves kind 9 out; the launch hands a command back.
+    code = (ctl(0x100158C4, 12) == bytes.fromhex("8a8424b80000005b84c07527")
+            and ctl(0x100053F4, 5) == bytes.fromhex("c1e8122401")
+            and ctl(0x10014610, 4) == bytes.fromhex("8a44240c")
+            and ctl(0x1000FCA6, 6) == bytes.fromhex("837e50090f84")
+            and ctl(0x1002A4D8, 3) == bytes.fromhex("ff5218") and ctl(0x1002A4EB, 3) == bytes.fromhex("ff520c")
+            and ctl(0x100034E8, 3) == bytes.fromhex("ff520c")
+            and abs(struct.unpack("<f", ctl(0x1003B238, 4))[0] - 0.001) < 1e-9)
+    check("weapon.rlb: every round flies unclamped, and 14 thrust to their top from their shooter's speed",
+          code and states == 70 and unbounded == 70 and open_box == 70 and len(thrust) == 14
+          and commands == {(0.0, 1.0, 0.0)} and across == {(0.0, 0.0)} and elsewhere == 0
+          and along[0] == 10.0 and along[-1] == 150.0,
+          f"{unbounded} of {states} states carry 0x40000, which 0x100158c4 and 0x1001461e pass over "
+          f"the top-speed clamp for, and {open_box} of {boxes} velocity boxes are open; "
+          f"{len(thrust)} load groups set the command {sorted(commands)} by action 12, "
+          f"{sorted(thrust)}, accelerating {along[0]:g} to {along[-1]:g} m/s2 along y and "
+          f"{sorted(across)} across; {elsewhere} other action-12 or 13 records")
+
+
+def _check_radar_classes(game, check) -> None:
+    """The world classes each radar query asks for (docs/25, "A scan is a sphere")."""
+    iron = _image_at((game / "iron3d.dll").read_bytes())
+    behavior = _image_at((game / "Behavior.dll").read_bytes())
+    player = iron(0x10090BC7, 5) == bytes.fromhex("680000f000") and iron(0x10090BD9, 2) == bytes.fromhex("6a18")
+    ai = behavior(0x1002336B, 5) == bytes.fromhex("ba10000000")
+    check("iron3d.dll, Behavior.dll: the player's list asks its radar for classes 3 and 4, the AI's for 4",
+          player and ai,
+          "push 0x18 at iron3d.dll:0x10090bd9 into ILifeSystem slot 9, which hands it to the radar "
+          "query in edx; mov edx, 0x10 at Behavior.dll:0x1002336b; a STAT agent, a tree or a "
+          "stone, is class 10")
 
 
 def _check_fire_line_remainders(game, check, ctl) -> None:
@@ -15854,59 +15916,13 @@ def _check_fire_line_remainders(game, check, ctl) -> None:
           f"dword at this + 0x54 (0x1001a531)")
 
 
-def _check_round_flight(game, check, ctl) -> None:
-    """How a round's velocity flies: its own frame, a missile's thrust, and no clamp (docs/29)."""
-    armoury = weapons.Armoury(game)
-    states = boxes = 0
-    unbounded = open_box = 0
-    thrust: dict[str, tuple] = {}
-    elsewhere = 0
-    for record in armoury.library.by_tag("BULL"):
-        ref = record.slot_with_suffix("ctl")
-        try:
-            parsed = control.parse(armoury.read(ref))
-        except KeyError:
-            continue
-        for s in parsed.states:
-            states += 1
-            unbounded += bool(s.mode & control.STATE_UNBOUNDED)
-            boxes += 1
-            open_box += s.velocity == ((-control.FLT_MAX,) * 3, (control.FLT_MAX,) * 3)
-        load = parsed.group(0)
-        sets = [r for r in load if r.action == control.ACT_SET_COMMAND]
-        elsewhere += sum(1 for r in parsed.references if r.action in (12, 13) and r not in sets)
-        if sets:
-            thrust[record.name.lower()] = (
-                tuple(v * control.COMMAND_SCALE for v in sets[-1].args[:3]),
-                parsed.triples[control.TRIPLE_ACCELERATION])
-    commands = {c for c, _ in thrust.values()}
-    along = sorted(a[1] for _, a in thrust.values())
-    across = {(a[0], a[2]) for _, a in thrust.values()}
-    # The integrator's clamp tests the state's bit 18 first; the step makes it so; the move's
-    # clamp tests it too; the recompute leaves kind 9 out; the launch hands a command back.
-    code = (ctl(0x100158C4, 12) == bytes.fromhex("8a8424b80000005b84c07527")
-            and ctl(0x100053F4, 5) == bytes.fromhex("c1e8122401")
-            and ctl(0x10014610, 4) == bytes.fromhex("8a44240c")
-            and ctl(0x1000FCA6, 6) == bytes.fromhex("837e50090f84")
-            and ctl(0x1002A4D8, 3) == bytes.fromhex("ff5218") and ctl(0x1002A4EB, 3) == bytes.fromhex("ff520c")
-            and ctl(0x100034E8, 3) == bytes.fromhex("ff520c")
-            and abs(struct.unpack("<f", ctl(0x1003B238, 4))[0] - 0.001) < 1e-9)
-    check("weapon.rlb: every round flies unclamped, and 14 thrust to their top from their shooter's speed",
-          code and states == 70 and unbounded == 70 and open_box == 70 and len(thrust) == 14
-          and commands == {(0.0, 1.0, 0.0)} and across == {(0.0, 0.0)} and elsewhere == 0
-          and along[0] == 10.0 and along[-1] == 150.0,
-          f"{unbounded} of {states} states carry 0x40000, which 0x100158c4 and 0x1001461e pass over "
-          f"the top-speed clamp for, and {open_box} of {boxes} velocity boxes are open; "
-          f"{len(thrust)} load groups set the command {sorted(commands)} by action 12, "
-          f"{sorted(thrust)}, accelerating {along[0]:g} to {along[-1]:g} m/s2 along y and "
-          f"{sorted(across)} across; {elsewhere} other action-12 or 13 records")
-
-
 def _check_radar_signatures(game, check, dats) -> None:
     """Who the radar's rule hides, over the shipped assemblies."""
     shop = units.Workshop(game)
     assemblies = {}
-    lightest: dict[str, float] = {}
+    # A building, weighed through the agent its FORT record names, as the radar weighs it
+    # (Terrain.dll:0x10055e95, 0x10057cf6); None where that record is missing.
+    buildings: dict[str, float | None] = {}
     for path in dats:
         unit = objects.load_unit(path)
         built = shop.assemble(unit)
@@ -15914,15 +15930,8 @@ def _check_radar_signatures(game, check, dats) -> None:
         if built is not None:
             assemblies[name] = built
             continue
-        total = 0.0
-        for i, c in enumerate(unit.components):
-            record = shop.library.get(c.ref.member.lower())
-            if record is None:
-                continue
-            total += sum(n.density * n.volume for n in shop._node_weights(record, i == 0))
-            parsed = shop.armoury.controller(c.ref.member.lower())
-            total += sum(d.mass for d in parsed.components) if parsed else 0.0
-        lightest[name] = total
+        body = shop.assemble(unit, buildings=True)
+        buildings[name] = body.load.total if body else None
 
     def reaches(camouflage: bool, running: bool) -> list[float]:
         return sorted(units.radar_reach(a.signature(camouflage, running))
@@ -15939,8 +15948,8 @@ def _check_radar_signatures(game, check, dats) -> None:
                           for a in assemblies.values()) for flag in (False, True)}
     hero_reach = units.radar_reach(hero.signature(True, False))
     mass_alone = sorted(a.signature()[0] * sense[0] for a in assemblies.values())
-    weightless = sorted(n for n, m in lightest.items() if m == 0.0)
-    heavy = sum(1 for m in lightest.values() if m >= 20000.0)
+    unloadable = sorted(n for n, m in buildings.items() if m is None)
+    weighed = sorted((m, n) for n, m in buildings.items() if m is not None)
     check("UNITS: with its shield on no unit is hidden from a radar part but a rim of its range",
           len(assemblies) == 382 and rest[0] > 0.95 and going[0] > 0.95 and mass_alone[0] > 1.0,
           f"over {len(assemblies)} assemblies at a whole radar's level, seen by the best of three "
@@ -15960,9 +15969,15 @@ def _check_radar_signatures(game, check, dats) -> None:
           f"{hidden[0]:.3f}, {sum(1 for r in hidden if r < 0.9)} under 0.9 and "
           f"{sum(1 for r in hidden if r < 0.95)} under 0.95; running "
           f"{sum(1 for r in hidden_going if r < 0.9)} under 0.9; the hero {hero_reach:.3f}")
-    check("UNITS: 71 of the 76 buildings weigh 20,000 kg or more; a mast and the ruins nothing",
-          len(lightest) == 76 and heavy == 71 and len(weightless) == 5,
-          f"{heavy} of {len(lightest)} at 20,000 kg or more; none at all: {weightless}")
+    least = units.radar_reach((weighed[0][0], 0.0, 0.0)) if weighed else 0.0
+    check("UNITS: 74 of the 76 buildings weigh 75.8 million kg or more through their agent",
+          len(buildings) == 76 and len(weighed) == 74
+          and unloadable == ["builds/mast/mas_l_n1.dat", "builds/teleport/tel_l_n1.dat"]
+          and 75.8e6 < weighed[0][0] < 75.9e6 and 1.0 - least < 2e-7,
+          f"{len(weighed)} of {len(buildings)} weighed, the lightest {weighed[0][1]} at "
+          f"{weighed[0][0]:,.0f} kg, seen by mass alone to 1 - {1.0 - least:.1e} of a radar "
+          f"part's range, the heaviest {weighed[-1][1]} at {weighed[-1][0]:.3g}; their FORT "
+          f"record missing: {unloadable}")
 
 
 #: The patrol block's constants, by offset: name and compiled default

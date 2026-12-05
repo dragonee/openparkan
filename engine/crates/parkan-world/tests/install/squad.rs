@@ -1818,10 +1818,15 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
     play.progression = None;
     // Nor is it a test of a fight. The enemy's units about the bridge fire on the two as they
     // come, and a follower hit before the deck turns on who hit it and is gone (docs/15), which
-    // turns on how every round flies: a round held to its top speed (docs/29, "The round's
-    // start") hits one of them 20 s sooner. So only the two stay to think.
+    // turns on how every round flies (docs/29, "The round's start"): a change to it once had one
+    // of them hit 20 s sooner. So only the two stay to think.
+    // What stops thinking still stands and still weighs, so the followers' radars find it as
+    // they would: a target with no robot behind it is weighed from `weights`.
     let player = play.player_clan;
-    let Play { robots, units, emplacements, .. } = &mut play;
+    let Play { robots, units, emplacements, weights, .. } = &mut play;
+    for (t, r) in robots.iter().chain(emplacements.iter()).filter(|(t, _)| units[*t].clan != Some(player)) {
+        weights.insert(*t, r.heft.clone());
+    }
     robots.retain(|(t, _)| units[*t].clan == Some(player));
     emplacements.retain(|(t, _)| units[*t].clan == Some(player));
     let graph = play.graph.clone().expect("KM_4 has an areal map");

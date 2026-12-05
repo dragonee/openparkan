@@ -335,16 +335,38 @@ class Workshop:
                                 slot.area if slot else 0.0, row.durability, root))
         return out
 
-    def assemble(self, unit: objects.UnitDefinition) -> Assembly | None:
+    def body(self, member: str) -> objects.ObjectRecord | None:
+        """The record a building's agent is loaded from, or ``member``'s own record.
+
+        A ``FORT`` record carries no model or controller of its own: ``CBuilding`` loads its
+        agent from the record its first slot names (``Terrain.dll:0x10055e95``), ``bu_b_plant``
+        for ``fr_b_plant``, and that agent's control system is what the building answers as
+        (``0x10057cf6``).
+        """
+        record = self.library.get(member.lower())
+        hops = 0
+        while record is not None and record.tag == "FORT" and hops < 3:
+            named = next((s for s in record.slots if s and not s.suffix), None)
+            record = self.library.get(named.member.lower()) if named else None
+            hops += 1
+        return record
+
+    def assemble(self, unit: objects.UnitDefinition,
+                 buildings: bool = False) -> Assembly | None:
         """The assembly's merged nodes and devices; None without a root controller.
 
-        Parts join in the file's order.
+        Parts join in the file's order.  With ``buildings`` a ``FORT`` root is taken through to
+        its agent's record (:meth:`body`), as the game loads it; without, a building has no root
+        controller and comes back None.
         """
         parents = unit.parents()
         assembly = None
         first_device: dict[int, int] = {}
         for i, c in enumerate(unit.components):
             member = c.ref.member.lower()
+            if buildings and i == 0:
+                body = self.body(member)
+                member = body.name.lower() if body else member
             record = self.library.get(member)
             parsed = self.armoury.controller(member)
             if record is None or parsed is None:

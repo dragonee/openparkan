@@ -196,6 +196,22 @@ pub struct Heft {
 }
 
 impl Heft {
+    /// What a placed object that is no robot weighs, its parts as [`Assembly::parts`] lists
+    /// them, the one on no host the root: a building, through the agent its `FORT` record names
+    /// (docs/25, "Who the rule hides"), or a unit with no turret, a target dummy.
+    pub fn weigh_placed(assembly: &mut Assembly, kind: u32, path: &str) -> Heft {
+        let parts: Vec<RobotPart> = assembly
+            .parts(kind, path)
+            .into_iter()
+            .filter_map(|p| {
+                let mesh = assembly.mesh(&p.reference)?;
+                Some(RobotPart { record: p.record, mesh, host: p.host, node: p.node })
+            })
+            .collect();
+        let root = parts.iter().position(|p| p.host == -1).unwrap_or(0);
+        Heft::weigh(assembly, path, &parts, root)
+    }
+
     /// What the unit at `path` weighs, with `parts` its external parts in the robot's order and
     /// `root` the chassis among them.
     pub fn weigh(assembly: &mut Assembly, path: &str, parts: &[RobotPart], root: usize) -> Heft {

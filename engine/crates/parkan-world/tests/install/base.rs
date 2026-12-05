@@ -2454,6 +2454,64 @@ fn every_devices_mass_sits_on_a_node_of_its_unit_and_the_total_is_the_weighs() {
     assert!(carried > 0, "some unit carries a device off its node 0");
 }
 
+/// A radar weighs a building through the agent its `FORT` record names: `CBuilding` loads that
+/// agent from the record's first slot (`Terrain.dll:0x10055e95`) and answers interface `0x16`,
+/// the life system the radar asks for the mass, with the agent's (`0x10057cf6`). So a building's
+/// mass is its body's nodes, density × level-0 volume, its parts' and its devices', which
+/// `openparkan`'s `units.Workshop.assemble(.., buildings=True)` measures on the same files: on
+/// Mission 03 the Small Bunker 156,091,113 kg, the Large Factory 401,017,500, the storage
+/// 190,447,053 and the generator 543,570,492. A target dummy is its chassis alone and no robot,
+/// and weighs 8,024.7 kg (`l_targ`) and 74,538.4 (`M_targ`) on Mission 01; it asks for nothing
+/// standing, so its mass is all it gives, and the hero's 300 m Small sensor module, 0.05 of it,
+/// finds an `l_targ` to 0.99875 of its range (docs/25, "Who the rule hides").
+#[test]
+#[ignore = "needs the game install"]
+fn a_radar_weighs_a_building_through_its_agent_and_a_dummy_as_its_chassis() {
+    let (play, m) = mission_03_play();
+    let contacts = play.contacts();
+    let mass_of = |name: &str| {
+        let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with(name)).unwrap();
+        let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+        contacts[t].signature[0]
+    };
+    for (name, kg) in [
+        ("sbunk01.dat", 156_091_113.0),
+        ("lplant01.dat", 401_017_500.0),
+        ("sstore01.dat", 190_447_053.0),
+        ("gener01.dat", 543_570_492.0),
+    ] {
+        let mass = mass_of(name);
+        assert!((mass - kg).abs() <= kg * 1e-5, "{name} weighs {mass} kg, not {kg}");
+    }
+
+    let (play, m) = mission_01_play();
+    let contacts = play.contacts();
+    let dummies: Vec<usize> = (0..m.objects.len())
+        .filter(|&o| m.objects[o].path.to_ascii_lowercase().contains("targ.dat"))
+        .map(|o| play.battle.objects.iter().position(|&b| b == o).unwrap())
+        .collect();
+    assert_eq!(dummies.len(), 5);
+    for &t in &dummies {
+        let large = m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("m_targ.dat");
+        let kg = if large { 74_538.4 } else { 8_024.7 };
+        let [mass, electronics, drive] = contacts[t].signature;
+        assert!((mass - kg).abs() < 0.5 && electronics == 0.0 && drive == 0.0, "{:?}", contacts[t].signature);
+    }
+    // The hero's radar finds an `l_targ` inside 0.99875 of its 300 m and not beyond.
+    let small = dummies
+        .iter()
+        .copied()
+        .find(|&t| m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("l_targ.dat"))
+        .unwrap();
+    let at = contacts[small].position;
+    let radar = &play.hero.radar;
+    assert_eq!((radar.range, radar.sensitivity[0], radar.level), (300.0, 0.05, 1.0));
+    let reach = 300.0 * (1.0 - 1.0 / (0.05 * 8_024.7_f32)).sqrt();
+    assert!((reach - 299.626).abs() < 0.01, "{reach}");
+    assert!(radar.sees(at - glam::Vec3::X * (reach - 0.05), &contacts[small]));
+    assert!(!radar.sees(at - glam::Vec3::X * (reach + 0.05), &contacts[small]));
+}
+
 /// A transport's mine pick passes over a mine whose loading vertex hangs on a hidden node
 /// (`Behavior.dll:0x10032ad8`), and reads nothing else of a building going up; the route asks
 /// what it picked for `0x20c` and, while it reads 1, stands in state 0 with its walker cleared

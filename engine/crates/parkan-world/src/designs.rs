@@ -45,6 +45,10 @@ pub const CLASS_CLIP: u32 = 5;
 /// The record tags of a part that hangs outside and of one fitted into a slot.
 pub const EXTERNAL_TAG: &str = "EXTO";
 pub const INTERNAL_TAG: &str = "INTO";
+/// A building's record: it carries no model or controller of its own, and `CBuilding` loads
+/// its agent from the record its first slot names (`Terrain.dll:0x10055e95`), `bu_b_plant` for
+/// `fr_b_plant`.
+pub const BUILDING_TAG: &str = "FORT";
 /// A unit's class words (`iron3d.dll:0x10076490`): strings 6200–6204, else 6205.
 pub const UNKNOWN_WORD: u32 = 6205;
 /// What an unbuilt design numbers itself (`0x100765e0`).
@@ -1058,6 +1062,16 @@ impl Assembled {
     }
 }
 
+/// The slot of `record` that `suffix` names, a building's taken from its agent's record
+/// ([`BUILDING_TAG`]); any other record's from itself alone.
+fn slot_of(assembly: &Assembly, record: &Record, suffix: &str) -> Option<objects::ResourceRef> {
+    if record.tag == BUILDING_TAG {
+        assembly.library.record_slot(Some(record), suffix, 0)
+    } else {
+        record.slot_with_suffix(suffix).cloned()
+    }
+}
+
 impl Weigher {
     fn data(&mut self, assembly: &mut Assembly, part: &str) -> &PartData {
         let key = part.to_ascii_lowercase();
@@ -1065,11 +1079,11 @@ impl Weigher {
             let record = assembly.library.get(&key).cloned();
             let controller = record
                 .as_ref()
-                .and_then(|r| r.slot_with_suffix("ctl").cloned())
+                .and_then(|r| slot_of(assembly, r, "ctl"))
                 .and_then(|slot| read(assembly, &slot).and_then(|b| control::parse(&b, &slot.member).ok()));
             let labels = record
                 .as_ref()
-                .and_then(|r| r.mesh().cloned())
+                .and_then(|r| slot_of(assembly, r, "msh"))
                 .and_then(|m| read(assembly, &m).and_then(|b| mesh::labels(&b, &m.member).ok()))
                 .unwrap_or_default();
             self.parts.insert(key.clone(), PartData { record, controller, labels });
@@ -1077,14 +1091,13 @@ impl Weigher {
         &self.parts[&key]
     }
 
-    /// Each node's density, level-0 volume and area, and life, for a part's record.
+    /// Each node's density, level-0 volume and area, and life, for a part's record: a
+    /// building's from its agent's (docs/25, "Who the rule hides").
     pub fn node_masses(&mut self, assembly: &mut Assembly, part: &str, root: bool) -> Vec<NodeMass> {
         let Some(record) = self.data(assembly, part).record.clone() else { return Vec::new() };
-        let Some(mesh_ref) = record.mesh().cloned() else { return Vec::new() };
+        let Some(mesh_ref) = slot_of(assembly, &record, "msh") else { return Vec::new() };
         let Some(loaded) = assembly.mesh(&mesh_ref) else { return Vec::new() };
-        let rows = record
-            .slot_with_suffix("ndp")
-            .cloned()
+        let rows = slot_of(assembly, &record, "ndp")
             .and_then(|slot| read(assembly, &slot).and_then(|b| ndp::parse(&b, &slot.member).ok()))
             .unwrap_or_default();
         loaded

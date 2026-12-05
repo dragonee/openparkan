@@ -57,7 +57,13 @@ after engines and the miscellaneous channel
 2. **The last answer, if it is fresh**: until `value 4` has passed since the
    last scan. Every shipped radar says 750.
 3. **Otherwise a sphere**: the world's objects within `value 3` of the radar
-   (`0x1002446c`), less the radar's own object.
+   (`0x1002446c`), less the radar's own object, **of the classes the caller asks
+   for** (*read*). The query hands its second argument, a class mask, to the
+   world's slot 3 (`Terrain.dll:0x10025f40`), whose walk from the landscape takes an
+   object whose `1 << class` meets it (`0x10025d23`–`0x10025d31`), as the sight ray's
+   walk does ([29-weapons.md](29-weapons.md#where-the-round-leaves-and-which-way)). A
+   fresh answer is kept only for the same mask (`0x100243c9`). Each object found must
+   then answer `ILifeSystem`, interface `0x16`, or it is passed over (`0x100244cc`).
 4. **Each is tested** (`0x10024620`). With `d` the distance and `R` the range,
    a target is detected when `d < R` and, for any of the three,
 
@@ -76,6 +82,23 @@ product `v·s` of 10 is seen at 95% of the range, 2 at 71%, and 1 or less not
 at all. **Nothing in the test involves a third object**: no line of sight, no
 terrain, no other unit's equipment. What a radar sees depends on the radar, the
 target and the distance between them.
+
+**Who asks for what** (*read*). Two callers ask the query, and neither asks for scenery:
+
+| caller | mask | classes | where |
+|---|---|---|---|
+| the player's target list, through `ILifeSystem` slot 9 | `0x18` | 3 and 4: buildings and units | `iron3d.dll:0x10090bd9`, handed on in `edx` at `Control.dll:0x1000ef6f` |
+| the AI's radar module | `0x10` | 4: units | `Behavior.dll:0x1002336b` |
+
+A world class is the object's slot 11: a `CBuilding` answers 3 (`Terrain.dll:0x10057da0`), and
+an agent its `objects.rlb` tag's, `BTLU` 4, `BULL` 9 and `STAT` 10
+(`AniMesh.dll:0x1000317f`–`0x100031c5`;
+[32-builder.md](32-builder.md#what-the-buildings-controller-does-with-the-codes--read-and-measured)). So **a tree or a
+stone is never a contact**, nor a round, on either list. The control is the walk itself: the
+construction sphere hands the same world query `0x414`, classes 2, 4 and 10, and takes the trees
+and stones in it ([32-builder.md](32-builder.md#what-the-buildings-controller-does-with-the-codes--read-and-measured)).
+The third argument `iron3d.dll` passes slot 9, `0xf00000`, is read nowhere in it
+(`0x1000ef50`–`0x1000f1be`, which returns `ret 0x14`); no other module names the constant.
 
 **Only one radar counts per control system** — *read*. The component factory
 keeps a single radar pointer, overwritten by each class-8 record it builds
@@ -198,14 +221,40 @@ the three shows them, with every idling device on, full guns, and an engine only
   to show them through it.
 - **A power-starved or damaged radar loses more.** The level and the life multiply all
   three sensitivities (`0x10024620`): at 0.4 the same T-2 shows to 0.895 of the range.
-- **Buildings have no shield.** 71 of the 76 assemblies with no root controller weigh 20,000
-  kg or more, the lightest `l_bridge` at 20,000, so 1000 × and more: seen to 0.9995 of the
-  range and beyond. The other five weigh nothing and show nowhere, the power mast and the
-  four ruins. openparkan does not weigh a building and takes it for seen to the rim.
+- **A building weighs what its agent weighs** (*read*, and *measured*). A building has no root
+  controller in its `.dat`: its root is a `FORT` record, which names no model or controller of
+  its own. `CBuilding` loads its agent from the record that record's first slot names
+  (`Terrain.dll:0x10055e95`), the `bu_*` `BTLU` record of the same suffix (`bu_b_plant` for
+  `fr_b_plant`), and takes the agent's `ILifeSystem` for its own (`0x1005602b`, panicking
+  *"Could not obtain ILifeSystem"* without it). Asked for interface `0x16`, its own
+  `QueryInterface` has no case for it and hands the request to the agent (`0x10057c20`, the
+  byte map at `0x10057d2b` sending `0x16` to the default at `0x10057cf6`). So the radar's
+  property `0x45` is the agent's control `+0x538` (`Control.dll:0x1000e1fe`), which the weigh
+  sums as for any machine (`0x1000fac0`): its body's nodes, the `.ndp` density × the level-0
+  slot's volume, out of `fortif.rlb`'s `fr_*.msh` and `fr_*.ndp`, the parts' nodes but their
+  node 0, and every device's mass. *Measured* over the 76 building assemblies weighed that
+  way (`units.Workshop.assemble(.., buildings=True)`): every body's density is 1000, and its
+  boxes run to tens of thousands of m³, so **74 weigh 75.8 million kg or more** — the lightest
+  the tower `mtow01.dat` and its three twins, 75,848,287; the Small Bunker 156 million; the
+  heaviest the ruin `b_ruin.dat`, 2.3 × 10¹² — **seen by mass alone to all but 1.3 × 10⁻⁷ of a
+  radar part's range**. The other two, the mast `mas_l_n1.dat` and the teleport
+  `tel_l_n1.dat`, root on `FORT` records `objects.rlb` does not hold (`fr_l_mast`,
+  `fr_l_tele`): no mission places either, and all 167 placed buildings of the 29 missions
+  weigh. This page had 71 of 76 at 20,000 kg or more and the ruins at nothing: it had summed
+  each component's own model, which the `FORT` record has not got, and so weighed only the
+  devices. openparkan took an unweighed building for 1,000,000 kg, and now weighs it through
+  its agent. Its two power figures it leaves at 0, which cannot show it a millimetre further.
 - **The target dummies are not hidden by this.** `l_targ` and `M_targ` carry no shield and
-  weigh 8,025 and 74,538 kg, 401 and 3,727 against 0.05, seen to 0.9988 and 0.9999. So the
-  *guess* in [35-hud.md](35-hud.md#not-established-1) that they give off no signature is
-  wrong, and why they are not on the recording's radar is not established.
+  weigh 8,024.7 and 74,538.4 kg, 401 and 3,727 against 0.05, seen to 0.99875 and 0.99987 of the
+  range. Their one device is an engine, which asks nothing standing, so mass is all they give.
+  The *guess* in [35-hud.md](35-hud.md#not-established-1) that they give off no signature is
+  wrong, and **they are on the recording's radar** (*seen*): in *Line of Fire* the first
+  dummy comes on at 136.1 s, 286 m off, as a magenta mark at the disc's rim, the target panel
+  naming it *SSW-1 Warrior*, inside the hero's Small sensor module's 300 m. At 128 s, where
+  [35-hud.md](35-hud.md#the-radar--read-and-seen) has them not showing, every one stood
+  beyond it — the hero starts 613 to 854 m from them — and the panel holds no target at all.
+  openparkan, which has no turret on them to make them robots, took them for 1,000,000 kg;
+  it now weighs them as their chassis.
 - **Against the recording.** At the scale of the satellite map the rim is a pixel or less,
   and no frame of the recordings has been set against it. The one *seen* limit is the target
   list's: in *Outflanking Maneuver* at 164–166.3 s the hero's own SWW-2 reads 218, 223,
@@ -216,7 +265,9 @@ the three shows them, with every idling device on, full guns, and an engine only
 
 openparkan now asks all of this: the sensitivities and the radar's level, each unit's
 signature from its weight, its last power tick's asks and its shield, and camouflage's cut,
-on the hero and on any bot the player switches it on.
+on the hero and on any bot the player switches it on; and a building's mass through its
+agent, a bunker's and a tower's with the rest, which it had weighed at nothing and so shown on
+no radar at all.
 
 ## The detection shield hides all three, and camouflage hides them again — *read*, and *measured*
 
@@ -879,6 +930,17 @@ offsets above.
 - ~~The three signatures, and who the rule hides at a radar's range.~~ **Measured**: 0 of
   382 go unseen; a rim of at most 4% with the shield on, and down to 0.33 of the range under
   camouflage ([Who the rule hides](#who-the-rule-hides--measured)).
+- ~~How much a building weighs, for the mass a radar weighs: it has no root controller.~~
+  **Read**, and **measured**: its agent's, the `bu_*` record its `FORT` record names, whose
+  life system the building hands out for its own (`Terrain.dll:0x10055e95`, `0x10057cf6`);
+  74 of the 76 assemblies weigh 75.8 million kg or more, and the other two cannot be loaded
+  and are placed nowhere ([Who the rule hides](#who-the-rule-hides--measured)).
+- ~~Whether scenery is among a radar's contacts.~~ **Read**: never. The player's list asks its
+  radar for world classes 3 and 4, the AI's for 4 alone, and a tree or a stone is class 10
+  ([A scan is a sphere](#a-scan-is-a-sphere-a-falloff-and-three-tests--read)).
+- ~~Why the target dummies are not on the recording's radar.~~ **Seen**: they are, from
+  136.1 s, once inside the hero's 300 m; at 128 s none was
+  ([Who the rule hides](#who-the-rule-hides--measured)).
 - ~~Where the radar module's list of every kept contact (`+0x3c`) is
   emptied.~~ Answered: nowhere, and its only reader is dead code
   ([above](#what-the-ai-does-with-it--read)).
