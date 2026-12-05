@@ -133,6 +133,11 @@ ACT_EXPLODE_NODE = 27
 #: (``Terrain.dll:0x1000df10``).
 ACT_STOP = ACT_CALL
 ACT_PLACE_BUILDING = 20
+#: Action 12 sets the command, ``IControl`` slot 3, to v4..v6 x 0.001
+#: (``0x100034ac``): (0, 1000, 0) in the load group of the 14 missiles and
+#: rockets, which so thrust to their top speed (docs/29-weapons.md).
+ACT_SET_COMMAND = 12
+COMMAND_SCALE = 0.001
 
 #: A record's int 0 and ints 1-2 gate it (``Control.dll:0x100022c0``,
 #: ``0x100028b2``).  Ints 1 and 2 are a mask and an inversion over the

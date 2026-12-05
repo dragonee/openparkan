@@ -429,29 +429,62 @@ The round is created facing its direction with z up (`CreateObject` 9,
   The call before it gives the round its gun's owner word, the clan
   (`ILifeSystem` slot 10, `0x1002a3dc`).
 - **Level ratio:** property `0xb4`, the gun's `+0x180`.
-- **Velocity:** its top speed along its own y, plus the shooter's world
-  velocity (`+0x200`, which the body adds to its position each step,
-  `0x10015920`). It is set with `SetWorldSpeed` (`0x1002a4b4`).
-  - `SetTangSpeed` behind it sets the **free-flight** byte (`0x100044a0`), and
-    while that byte is set the integrator does not pull the velocity toward
-    the command (`0x100153f4`). So a round is not sped up.
-  - **It is held to its top speed all the same**, on each axis of its own frame
-    (*read*). The integrator's last act, in free flight too, is the clamp to the
-    block at `+0x1b0` (`0x100158c4`–`0x100158f2`, `0x10016810`), skipped only for a
-    mirror (`+0x618`). A round's block is its authored one: the load copies it
-    (`0x10008ef0`) and the recompute leaves kind 9 out (`0x1000fca6`). 65 of the 66
-    rounds have a top speed of 0 across and up their frame, and `bp_b_04` has 2
-    (*measured*). So **what a round took of its shooter's velocity is gone at its
-    first step**, unless the shooter was backing away, which takes speed off it for
-    good. openparkan kept it, which sent a winged SSM from a raider at 57 m/s and
-    skewed by the raider's own swing, and now holds it.
-  - A mode-0 round's sideways components of that velocity, in its own frame,
-    bleed off at 0.003 m/s per elapsed ms (`0x1000ceec`), which only `bp_b_04`
-    has any left for.
+- **Velocity** (*read*, `0x1002a44b`–`0x1002a4eb`). The gun asks the new round for
+  its command, property `0x20`, the control's `+0x1bc` (`0x1002a414`,
+  `Control.dll:0x1000ddc9`), and two kinds of round leave differently:
+  - **One with no command** leaves at its top speed along its own y, the gun's kept
+    `+0x94`, plus the shooter's world velocity (`+0x200`, which the body adds to its
+    position each step, `0x10015920`). It is set with `SetWorldSpeed` (slot 6,
+    `0x100045b0`).
+  - **One with a command** leaves at the **shooter's velocity alone**, and is handed
+    its command through `SetTangAccel` after it (slot 3, `0x1002a4eb`). **14 of the
+    66 rounds** have one, all (0, 1, 0): the seven `bm_*` missiles and `fm_h_01`,
+    and the six rockets `br_*` and `fr_l_01` (*measured*). Their load group, block
+    entry 0, which runs as the round's controller loads (`0x10009408`), sets it with
+    action 12, `IControl` slot 3 with v4..v6 × 0.001 (`0x100034ac`); none of the 66
+    sets it anywhere else, and no round names action 13. This page once said no such
+    round was found.
+  - `SetWorldSpeed` takes the velocity **into the round's own frame**, through the
+    transpose of its matrix `+0xb0` (`0x100144d0`, `g_FastProc`'s `+0x8c`), and
+    stores it through `SetTangSpeed` (slot 5, `0x100044a0`) at control `+0x1c8`,
+    where a machine keeps its velocity too
+    ([24-motion.md](24-motion.md#the-pieces--read)). `SetTangSpeed` sets the
+    **free-flight** byte, and while it is set the integrator does not pull the
+    velocity toward the command (`0x100153f4`). A round with a command has it
+    cleared at once: its `SetTangAccel` writes and clears whenever the byte is set
+    (`0x10004407`–`0x1000442b`).
+  - **So a missile thrusts.** From then the integrator moves each axis of its
+    velocity toward command × top speed by at most the acceleration × the step, and
+    stops there (`0x100153fa`–`0x10015626`). A round's live block is its authored
+    one, copied at load (`0x10008ef0`) and left out of the recompute that doubles the
+    acceleration (`0x1000fca6`, kind 9). All 14 accelerate along y alone, 10 to
+    150 m/s² (*measured*): a winged SSM (`bm_m_04`) takes 4.5 s to reach its 45 m/s
+    from rest, a rocket 0.4 to 0.8 s.
+  - **Nothing holds a round to its top speed** (*read*). Every state of every
+    round's controller, all 70 of the 66, carries `0x40000` (*measured*), which the
+    step hands its three body routines as their third argument (bit 18 of the state's
+    `+0x04`, `0x100053f4`, kept at `[esp + 0x34]` and read back for the attitude and the
+    velocity at `0x1000588f` and `0x100058c5`). The integrator's last
+    act, the clamp to the live block (`0x100158e7`–`0x100158f2`, `0x10016810`), tests
+    that argument first, at `0x100158c4`, and so does the clamp where the step turns
+    the velocity into the world (`0x1001461e`). The state's own velocity box, which
+    that step does clamp to (`0x10001160`), is ±`FLT_MAX` on all 70. **Corrected**:
+    this page said the integrator's clamp held a round to its top in free flight
+    too, skipped only for a mirror; it read the free-flight and mirror test
+    (`0x100158d0`–`0x100158e5`) and not the one before it. So a round with no command keeps what its shooter's velocity
+    added along its axis for good, and a missile is pulled back to its top only by
+    its own command.
+  - A mode-0 round's sideways components, in its own frame, bleed off at 0.003 m/s
+    per elapsed ms in its takt (`0x1000ceec`), unless its velocity is exactly its
+    top-speed triple (`0x1000cebc`). A missile's acceleration across is 0 on all 14,
+    so the bleed is all that takes a shooter's swing off it too.
   - A seeker's turn comes down with the round's speed along its axis over its top
-    (`0x1000ce6c`–`0x1000ce98`), the same 1 for any round not fired backing away.
-  - A round whose command (property `0x20`) is already non-zero at spawn gets
-    `SetTangAccel` with it too. No such round was found.
+    (`0x1000ce6c`–`0x1000ce98`): a missile leaving a raider at 12 m/s turns at a
+    quarter of its rate until its thrust brings it up.
+  - *Against the recording*: the raid in Part 6 has a winged SSM strike 9.7 s after
+    leaving a raider 405 m off. The read, the raider closing at 12.7, takes 10.2 s;
+    the clamp this page once had, 9.0
+    ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
 - **Target:** the gun's target, through the round's interface `0x204` slot 16
   (`0x1002a514`), which sets its seeker's target (`0x1002cb00`).
 
@@ -957,6 +990,27 @@ winged SSMs look wide but turn slowly.
 - **One tick.** Each angle is divided by the tick (× −1000 ÷ ms,
   `0x1000cd7d`) and clamped to the turn rate. A round asks to swing onto its
   target within one tick, and the turn rate is what slows it.
+
+**The velocity turns with the round** (*read*). The two angles are a **spin**, not a
+heading: the round hands them to its own `IControl` slot 4 (`0x1000cea8`), which writes
+the control's `+0x1d4` (`0x10004440`), and with no answer from the seeker it hands it
+zeros (`0x1000cc94`–`0x1000ccbd`, `0x1000cea0`). The round's takt then runs its state
+steps (`0x1000cbf9`–`0x1000cc7c`), each through the machine's own step (`0x10005370`):
+
+1. the frame `+0xb0` is kept as the step's start, `+0xf0` (`0x100145b0`, at
+   `0x1000539a`);
+2. the velocity, kept in the round's own frame at `+0x1c8`, is turned into the world
+   by that start frame (`0x10014610` at `0x10005406`, `g_FastProc`'s `+0x1c` at
+   `0x10014756`);
+3. the spin turns the frame: `+0xb0` becomes the step's rotation × `+0xf0`
+   (`0x10014780` at `0x100058c0`, `0x10014e43`);
+4. the velocity is integrated in the frame (`0x100153c0` at `0x100058ce`), and
+5. the body moves by the world velocity of step 2 (`0x10015920` at `0x10005914`).
+
+Nothing turns the velocity back into the old frame: so whatever the frame turns, the
+velocity turns with it, a step behind. There is no lag for thrust to pull round, and a
+missile does not slide outward in a turn. openparkan kept it in the frame already, as a
+stand-in, and has it right; its hit rate does not move on this count.
 
 **Value 2 is the gun's lock**, in ms. The seeker's own methods read value 0
 (`0x100247a0`) and value 1 (`0x100248d6`), and no request for value `0x302`
@@ -1473,8 +1527,11 @@ sight is on the raider from 823 s on:
   orange light beside the raider's marker at 824.5 s and two from 824.6 s, drawing away from it
   as it walks, a yellow frame on them from 826.25 s, and by 829 s one ball with a grey trail.
 - **It strikes at 834.2 s**, the raider about **290 m** off, and the mission fails. So 405 m
-  took 9.7 s, 42 m/s: **45 m/s and no more**, and nothing like the 57 m/s the raider's own speed
-  would add ([The round's start](#the-rounds-start)).
+  took 9.7 s, 42 m/s on average: nothing like the 57 m/s the raider's own speed would add to a
+  launch at 45. The read's launch is neither: the missile leaves at the raider's velocity and
+  thrusts at 10 m/s² to 45, which takes 10.2 s over the 405 m
+  ([The round's start](#the-rounds-start)). This page once read the 9.7 s as *45 m/s and no
+  more*, the clamp it then had.
 - **Nothing meets the rise.** A winged SSM's strike whites out the frame. The three flashes on
   the raider's marker in those 11 s (825.3, 832.3 and 833.0 s) follow the bunker's own guns'
   blue flares and carry its marker with them, so they are the player's hits; none stands between the raider
@@ -1499,24 +1556,27 @@ and the launcher's gate has opened long before, at its value 8 of 500 m. What ho
    the wait is spent and another set (the timer is asked before the line, above);
 3. the **half second of the stroke**.
 
-So the read puts the launch where those waits fall, and the stream decides it. Over 32 draws of
+So the read puts the launch where those waits fall, and the stream decides it. Over 24 draws of
 the behaviour's stream in openparkan, each launch of the first pair measured at C03 M02, **the
-first leaves 396 to 433 m off, a median of 415**, which has the recording's 405 in it:
+first leaves 396 to 432 m off**, which has the recording's 405 in it. Where the pair goes is
+another matter:
 
-| of 32 | first leaves | of the first pair falling short | strikes with the raider |
+| of 24 | first leaves | the first pair | strikes |
 |---:|---|---|---|
-| 29 | 396 to 421 m | 0 | 272 to 293 m |
-| 3 | 431 to 433 m | 2 | 253 to 307 m, off the second pair |
+| 9 | 396 to 414 m | lands | 9.9 to 10.5 s after it leaves, the raider 255 to 268 m off |
+| 15 | 409 to 432 m | meets the rise | off the second pair, the raider 259 to 310 m off |
 
-Three draws launch before the line to the roof has cleared the rise for a muzzle, 1.7 m aside and lower
-than the turret it is asked from. That a game's draw can do it is what the read says; the one
-raid watched did not.
-
-**The first pair and the raider's speed** (*measured*). A launch used to take the raider's
-velocity with it, and it swings as it tops the rise: 3 m/s across instead of the 10 of its aim, at
-one launch here. That skew and the extra 12 m/s took the first pair into the rise on 16 of 24
-draws, 12 of them losing one missile and 4 both, and the strike moved 60 m with it. Holding the round to its top
-speed leaves 3 of 32.
+**The first pair and the raider's swing** (*measured*). A missile leaves at its shooter's
+velocity, and openparkan's raider swings as it tops the rise. On the install test's draw it
+is going 14.3 m/s, 43° off its aim, as the first leaves: 9.7 m/s across the missile's axis,
+which no thrust takes off and the bleed only at 3 m/s a second. 2.5 s and 58 m on, the missile
+is 13 m left of the line it was aimed along, which cleared the rise by fractions of a metre, and
+meets the ground there; its 45 m blast ends the second a step later, 4 m off. The strike is then
+the second pair's. The one raid watched lost none, and its flight was 0.5 s shorter than the
+read's at the same range; whether the game's raider tops the rise swinging so, which turns on its
+path rather than its missile, is not established. The clamp this page once read sent every
+missile off at 45 along its aim and lost the first pair on 3 of 32 draws; it was a misread
+([The round's start](#the-rounds-start)).
 
 **The second pair** (*read*). The launcher's interval is 13,000 ms and its stroke 667 ms
 (`e_gun_ml_18`), and the lock, put back as the stroke starts, runs out first, at 7 s: so the next
@@ -1770,9 +1830,22 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     the recording's, 365 to 390 m (*derived*)~~ — **there were none**. *Seen*, the pair
     leaves about 405 m off and strikes 9.7 s later, the raider about 290 m off; the
     derivation had the missile's speed and the raider's wrong. The read's launch is
-    spread by its waits, 396 to 433 m over 32 draws, and a strike lands 272 to 293 m off on 29 of
-    them, once a round is held to its top speed
+    spread by its waits, 396 to 432 m over 24 draws. ~~A strike lands 272 to 293 m off on 29 of
+    32, once a round is held to its top speed.~~ **No round is held to it**: a missile leaves at
+    its shooter's velocity and thrusts to its top, and the first pair lands on 9 of 24 draws,
+    the raider 255 to 268 m off, and meets the rise on 15
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
+    Still open: **whether the game's raider tops the rise swinging off its aim**, as
+    openparkan's does on those 15 — the recording's one raid lost none, and its missile flew
+    405 m in 9.7 s where the read takes 10.2.
+- ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
+  it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,
+  `0x1000cea8`), the velocity is kept in the round's frame (`+0x1c8`), and each step turns it
+  into the world by the frame it starts with and then turns the frame (`0x10005370`,
+  `0x10014610`, `0x10014e43`). openparkan's stand-in had it so
+  ([Guided rounds differ in how hard they steer](#guided-rounds-differ-in-how-hard-they-steer--read-and-measured)).
+  Read with it: a missile thrusts from its shooter's velocity, and nothing holds any round to
+  its top speed ([The round's start](#the-rounds-start)).
 - ~~The turret's property `0xf00` (`Control.dll:0x10028bb0`), the share of its aim
   the turret factor's *θ* takes at stage 1, and the gun's report codes 2 to 8:
   openparkan stands a settled turret and a run-out lock in for them~~ — **read**:

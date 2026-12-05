@@ -15801,6 +15801,7 @@ def check_ai_aim(check, game: Path) -> None:
 
     _check_fire_line_remainders(game, check, ctl)
     _check_radar_signatures(game, check, dats)
+    _check_round_flight(game, check, ctl)
 
 
 def _check_fire_line_remainders(game, check, ctl) -> None:
@@ -15851,6 +15852,54 @@ def _check_fire_line_remainders(game, check, ctl) -> None:
           f"answers 3 and slot 15 ({forwards[15]:#x}) walks the agent's children; the landscape's "
           f"face query ({query:#x}) answers this + 0x18 (0x1001b0f5), and stores the face's first "
           f"dword at this + 0x54 (0x1001a531)")
+
+
+def _check_round_flight(game, check, ctl) -> None:
+    """How a round's velocity flies: its own frame, a missile's thrust, and no clamp (docs/29)."""
+    armoury = weapons.Armoury(game)
+    states = boxes = 0
+    unbounded = open_box = 0
+    thrust: dict[str, tuple] = {}
+    elsewhere = 0
+    for record in armoury.library.by_tag("BULL"):
+        ref = record.slot_with_suffix("ctl")
+        try:
+            parsed = control.parse(armoury.read(ref))
+        except KeyError:
+            continue
+        for s in parsed.states:
+            states += 1
+            unbounded += bool(s.mode & control.STATE_UNBOUNDED)
+            boxes += 1
+            open_box += s.velocity == ((-control.FLT_MAX,) * 3, (control.FLT_MAX,) * 3)
+        load = parsed.group(0)
+        sets = [r for r in load if r.action == control.ACT_SET_COMMAND]
+        elsewhere += sum(1 for r in parsed.references if r.action in (12, 13) and r not in sets)
+        if sets:
+            thrust[record.name.lower()] = (
+                tuple(v * control.COMMAND_SCALE for v in sets[-1].args[:3]),
+                parsed.triples[control.TRIPLE_ACCELERATION])
+    commands = {c for c, _ in thrust.values()}
+    along = sorted(a[1] for _, a in thrust.values())
+    across = {(a[0], a[2]) for _, a in thrust.values()}
+    # The integrator's clamp tests the state's bit 18 first; the step makes it so; the move's
+    # clamp tests it too; the recompute leaves kind 9 out; the launch hands a command back.
+    code = (ctl(0x100158C4, 12) == bytes.fromhex("8a8424b80000005b84c07527")
+            and ctl(0x100053F4, 5) == bytes.fromhex("c1e8122401")
+            and ctl(0x10014610, 4) == bytes.fromhex("8a44240c")
+            and ctl(0x1000FCA6, 6) == bytes.fromhex("837e50090f84")
+            and ctl(0x1002A4D8, 3) == bytes.fromhex("ff5218") and ctl(0x1002A4EB, 3) == bytes.fromhex("ff520c")
+            and ctl(0x100034E8, 3) == bytes.fromhex("ff520c")
+            and abs(struct.unpack("<f", ctl(0x1003B238, 4))[0] - 0.001) < 1e-9)
+    check("weapon.rlb: every round flies unclamped, and 14 thrust to their top from their shooter's speed",
+          code and states == 70 and unbounded == 70 and open_box == 70 and len(thrust) == 14
+          and commands == {(0.0, 1.0, 0.0)} and across == {(0.0, 0.0)} and elsewhere == 0
+          and along[0] == 10.0 and along[-1] == 150.0,
+          f"{unbounded} of {states} states carry 0x40000, which 0x100158c4 and 0x1001461e pass over "
+          f"the top-speed clamp for, and {open_box} of {boxes} velocity boxes are open; "
+          f"{len(thrust)} load groups set the command {sorted(commands)} by action 12, "
+          f"{sorted(thrust)}, accelerating {along[0]:g} to {along[-1]:g} m/s2 along y and "
+          f"{sorted(across)} across; {elsewhere} other action-12 or 13 records")
 
 
 def _check_radar_signatures(game, check, dats) -> None:

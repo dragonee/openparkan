@@ -45,8 +45,17 @@ pub struct RoundKind {
     /// The controller's top speed along y.
     pub top_speed: f32,
     /// Its top speed across its frame and up it, x and z of the same triple: 0 on 65 of the 66
-    /// rounds, and 2 on `bp_b_04` (docs/29, "The round's start").
+    /// rounds, and 2 on `bp_b_04` (docs/29, "The round's start"). Nothing holds a round to
+    /// either: it is only what a command pulls toward.
     pub side_speed: [f32; 2],
+    /// The controller's first triple, x, y and z: the acceleration a command pulls each axis
+    /// of the round's velocity at. A round's live block is its authored one, kind 9 being left
+    /// out of the recompute that doubles it (`Control.dll:0x1000fca6`).
+    pub acceleration: [f32; 3],
+    /// The command its load group sets (block entry 0, action 12: `IControl` slot 3 with
+    /// v4..v6 × 0.001, `0x100034ac`): (0, 1, 0) on the 14 missiles and rockets, nothing on the
+    /// other 52 rounds (docs/29, "The round's start").
+    pub command: [f32; 3],
     /// File +108.
     pub range: f32,
     /// The collision radius: the mesh's stream-2 header sphere times the object's
@@ -86,6 +95,15 @@ pub struct RoundNode {
     pub hit_points: f32,
     pub blast: Option<Explosion>,
     pub centre: Vec3,
+}
+
+impl RoundKind {
+    /// Whether it thrusts: a command set at load, which the gun finds non-zero as the round
+    /// leaves (`Control.dll:0x1002a44f`) and hands back through `SetTangAccel` after the
+    /// velocity, so the round is no longer in free flight (`0x100043d0`).
+    pub fn thrusts(&self) -> bool {
+        self.command != [0.0; 3]
+    }
 }
 
 /// The controller mode whose velocity integrator adds gravity (`0x10015879`).
@@ -560,9 +578,11 @@ fn kill(target: &mut Target) {
 /// turn when the target is abeam. Each is asked for within the tick and held to the
 /// turn rate about its axis.
 ///
-/// STAND-IN: docs/29-weapons.md#guided-rounds-differ-in-how-hard-they-steer--read-and-measured
-/// -- whether a round's velocity turns with it is not read: it is kept in the round's
-/// frame, as a machine's is, so it turns with the round.
+/// The two become the round's spin (`IControl` slot 4, `0x10004440`, written at `0x1000cea8`),
+/// which the step turns its frame by (`0x10014e43`). The velocity is kept in that frame
+/// (control `+0x1c8`) and turned into the world by the frame each step starts with
+/// (`0x10014610`, `0x10014756`), so **it turns with the round**: docs/29, "Guided rounds differ
+/// in how hard they steer".
 fn steer(r: &mut Round, seeker: Seeker, turn: [f32; 3], target: Vec3, dt: f32) {
     let to = target - r.position;
     let distance = to.length();
@@ -720,8 +740,10 @@ impl Combat {
         self.targets.iter().chain(self.hero.as_ref()).enumerate().filter(|(t, _)| !self.absent.contains(t))
     }
 
-    /// A round leaves a muzzle (`0x1002a387`): facing `direction` with z up, at its top
-    /// speed plus the shooter's world velocity, in free flight, with its gun's `target`.
+    /// A round leaves a muzzle (`0x1002a387`): facing `direction` with z up, with its gun's
+    /// `target`. A round that sets no command leaves at its top speed plus the shooter's world
+    /// velocity, in free flight; one that thrusts leaves at the shooter's velocity alone and is
+    /// handed its command after it (`0x1002a467`-`0x1002a4eb`).
     #[allow(clippy::too_many_arguments)]
     pub fn fire(
         &mut self,
@@ -742,7 +764,7 @@ impl Combat {
             owner,
             previous: muzzle,
             position: muzzle,
-            velocity: forward * k.top_speed + shooter_velocity,
+            velocity: if k.thrusts() { shooter_velocity } else { forward * k.top_speed + shooter_velocity },
             forward,
             remaining: k.range,
             ratio,
@@ -918,6 +940,53 @@ impl Combat {
         Some(point)
     }
 
+    /// A round's velocity over `dt` seconds, and the move it makes along it, spending its range.
+    ///
+    /// The velocity is kept in the round's own frame (control `+0x1c8`), so what the steering
+    /// turns, it turns ([`steer`]). Every round's state carries `0x40000`, which passes over the
+    /// clamp to the top speed both where the step turns the velocity into the world
+    /// (`Control.dll:0x1001461e`) and at the integrator's end (`0x100158c4`): nothing holds a round
+    /// to its top. A round that thrusts is pulled on each axis toward its command × its top at its
+    /// acceleration, and stops there (`0x100153fa`-`0x10015626`); one in free flight is not pulled
+    /// at all (`0x100153f4`). A mode-0 round's x and z then bleed (`0x1000ceec`).
+    pub fn fly(k: &RoundKind, r: &mut Round, dt: f32) {
+        if k.mode == MODE_FALLING {
+            // A lobbed round falls, and turns along its flight.
+            r.velocity.z -= GRAVITY * dt;
+            r.forward = r.velocity.normalize_or(r.forward);
+        } else {
+            let side = r.forward.cross(Vec3::Z).normalize_or(Vec3::X);
+            let up = side.cross(r.forward).normalize_or(Vec3::Z);
+            let bleed = SIDEWAYS_BLEED * dt * 1000.0;
+            let toward_zero = |v: f32| if v.abs() <= bleed { 0.0 } else { v - bleed.copysign(v) };
+            let (mut along, mut x, mut z) =
+                (r.velocity.dot(r.forward), r.velocity.dot(side), r.velocity.dot(up));
+            if k.thrusts() {
+                let toward = |v: f32, target: f32, step: f32| {
+                    if (target - v).abs() <= step { target } else { v + step.copysign(target - v) }
+                };
+                let [ax, ay, az] = k.acceleration.map(|a| a * dt);
+                let [sx, sz] = k.side_speed;
+                along = toward(along, k.command[1] * k.top_speed, ay);
+                x = toward(x, k.command[0] * sx, ax);
+                z = toward(z, k.command[2] * sz, az);
+            }
+            r.velocity = r.forward * along + side * toward_zero(x) + up * toward_zero(z);
+        }
+        r.previous = r.position;
+        let moved = r.velocity * dt;
+        let length = moved.length();
+        if length >= r.remaining {
+            // Clamped at the range end (`0x1000cfd0`).
+            r.position += moved * (r.remaining / length.max(f32::MIN_POSITIVE));
+            r.remaining = 0.0;
+            r.expired = true;
+        } else {
+            r.position += moved;
+            r.remaining -= length;
+        }
+    }
+
     /// One frame of `dt` seconds.
     pub fn tick(&mut self, dt: f32, ground: &Ground) -> Vec<Event> {
         let mut events = Vec::new();
@@ -992,37 +1061,7 @@ impl Combat {
                     steer(r, seeker, k.turn_rate.map(|t| t * share), point, dt);
                 }
             }
-            if k.mode == MODE_FALLING {
-                // A lobbed round falls, and turns along its flight.
-                r.velocity.z -= GRAVITY * dt;
-                r.forward = r.velocity.normalize_or(r.forward);
-            } else {
-                let side = r.forward.cross(Vec3::Z).normalize_or(Vec3::X);
-                let up = side.cross(r.forward).normalize_or(Vec3::Z);
-                let bleed = SIDEWAYS_BLEED * dt * 1000.0;
-                let toward_zero = |v: f32| if v.abs() <= bleed { 0.0 } else { v - bleed.copysign(v) };
-                let (along, x, z) = (r.velocity.dot(r.forward), r.velocity.dot(side), r.velocity.dot(up));
-                // The integrator holds every axis of its frame to the top speed, in free flight
-                // too (`0x100158c4`-`0x100158f2`, `0x10016810`); a round's block is the authored
-                // one, kind 9 being left out of the recompute (`0x1000fca6`). So what it took of
-                // its shooter's velocity is gone at its first step, but for a shooter backing away.
-                let [sx, sz] = k.side_speed;
-                r.velocity = r.forward * along.clamp(-k.top_speed, k.top_speed)
-                    + side * toward_zero(x).clamp(-sx, sx)
-                    + up * toward_zero(z).clamp(-sz, sz);
-            }
-            r.previous = r.position;
-            let moved = r.velocity * dt;
-            let length = moved.length();
-            if length >= r.remaining {
-                // Clamped at the range end (`0x1000cfd0`).
-                r.position += moved * (r.remaining / length.max(f32::MIN_POSITIVE));
-                r.remaining = 0.0;
-                r.expired = true;
-            } else {
-                r.position += moved;
-                r.remaining -= length;
-            }
+            Self::fly(k, r, dt);
         }
 
         // The collision pass, and the range groups before the contacts are delivered.
@@ -2552,21 +2591,64 @@ mod tests {
         assert!((v.x - 0.5).abs() < 1e-4 && (v.y - 10.0).abs() < 1e-4, "{v}");
     }
 
-    /// A winged SSM's 45 m/s is its top on its one axis: what a raider's 12 m/s adds as it leaves
-    /// is gone at its first step (`Control.dll:0x10016810`), which is how it takes the 9 s the
-    /// recording has it take from 405 m, where 57 m/s would take 7.
+    /// Every round's state carries `0x40000`, which passes over the clamp to the top speed
+    /// (`Control.dll:0x100158c4`), and a round that sets no command is in free flight, which
+    /// nothing pulls: a bolt keeps what its shooter's speed added along its axis, and loses what
+    /// it added across only to the bleed.
     #[test]
-    fn a_round_takes_nothing_of_its_shooters_speed_past_its_own_top() {
+    fn a_round_in_free_flight_keeps_its_shooters_speed_along_its_axis() {
         let g = floor();
         let mut c = Combat { kinds: vec![laser()], ..Default::default() };
         c.kinds[0].top_speed = 45.0;
-        c.fire(0, None, Vec3::new(10.0, 10.0, 30.0), Vec3::Y, Vec3::new(5.0, 12.0, 1.0), 1.0, None);
-        c.tick(0.01, &g);
-        assert_eq!(c.rounds[0].velocity, Vec3::new(0.0, 45.0, 0.0));
-        // Backing away, a shooter's speed comes off it and nothing brings it back.
-        c.rounds.clear();
-        c.fire(0, None, Vec3::new(10.0, 10.0, 30.0), Vec3::Y, Vec3::new(0.0, -12.0, 0.0), 1.0, None);
-        c.tick(0.01, &g);
-        assert_eq!(c.rounds[0].velocity, Vec3::new(0.0, 33.0, 0.0));
+        c.fire(0, None, Vec3::new(10.0, 10.0, 30.0), Vec3::Y, Vec3::new(2.0, 12.0, 0.0), 1.0, None);
+        c.tick(0.25, &g);
+        let v = c.rounds[0].velocity;
+        assert!((v.y - 57.0).abs() < 1e-3, "45 and the shooter's 12: {v}");
+        assert!((v.x - 1.25).abs() < 1e-3, "2 across, less 0.75 in a quarter second: {v}");
+    }
+
+    /// A winged SSM (`bm_m_04`) sets its command at load, (0, 1, 0), so it leaves at its
+    /// shooter's velocity alone and its 10 m/s² takes it to 45 along its axis, which it then
+    /// holds; across, its acceleration is 0, and only the bleed takes the shooter's swing off.
+    /// From 405 m with a raider closing at 12.7 that is about 10.2 s, where the recording has
+    /// 9.7 and a launch at 45 would take 9.0 (docs/29, "The round's start").
+    #[test]
+    fn a_missile_leaves_at_its_shooters_speed_and_thrusts_to_its_top_along_its_axis() {
+        let g = floor();
+        let ssm = RoundKind {
+            name: "bm_m_04".into(),
+            top_speed: 45.0,
+            range: 700.0,
+            radius: 0.4,
+            acceleration: [0.0, 10.0, 0.0],
+            command: [0.0, 1.0, 0.0],
+            ..RoundKind::default()
+        };
+        let mut c = Combat { kinds: vec![ssm], ..Default::default() };
+        let from = Vec3::new(10.0, 10.0, 30.0);
+        c.fire(0, None, from, Vec3::Y, Vec3::new(3.0, 12.0, 0.0), 1.0, None);
+        assert_eq!(c.rounds[0].velocity, Vec3::new(3.0, 12.0, 0.0), "the shooter's velocity alone");
+        c.tick(0.5, &g);
+        let v = c.rounds[0].velocity;
+        assert!((v.y - 17.0).abs() < 1e-3 && (v.x - 1.5).abs() < 1e-3, "{v}");
+        // Free of the floor's edge, flown out to 405 m.
+        let mut r = c.rounds[0];
+        r.position = from;
+        r.velocity = Vec3::new(0.0, 12.7, 0.0);
+        r.remaining = 1.0e6;
+        c.rounds = vec![r];
+        let dt = 1.0 / 60.0;
+        let mut t = 0.0;
+        let mut ticks = 0;
+        while c.rounds[0].position.y - from.y < 405.0 && ticks < 60 * 30 {
+            let mut round = c.rounds[0];
+            let k = c.kinds[0].clone();
+            Combat::fly(&k, &mut round, dt);
+            c.rounds[0] = round;
+            t += dt;
+            ticks += 1;
+        }
+        assert!((c.rounds[0].velocity.y - 45.0).abs() < 1e-3, "held at its top");
+        assert!((10.0..10.4).contains(&t), "405 m in {t} s");
     }
 }

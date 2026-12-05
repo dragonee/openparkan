@@ -44,6 +44,10 @@ pub const ACT_RESTART_EFFECT: i32 = 11;
 pub const ACT_DELETE_EFFECT: i32 = 8;
 pub const ACT_EFFECT_ON: i32 = 18;
 pub const ACT_EFFECT_OFF: i32 = 19;
+/// Action 12 sets the command, `IControl` slot 3, to v4..v6 × [`ACT_COMMAND_SCALE`]
+/// (`Control.dll:0x100034ac`): (0, 1000, 0) in the load group of the 14 missiles and rockets.
+pub const ACT_SET_COMMAND: i32 = 12;
+pub const ACT_COMMAND_SCALE: f32 = 0.001;
 /// A record's int 0: 0x40000000 runs it when any masked condition holds, 0x20000000 when
 /// all do, a record with neither always runs; 0x80000000 opens a run and 0x10000000
 /// closes it (`0x100022c0`, `0x100028b2`). Ints 1 and 2 are the mask and the inversion.

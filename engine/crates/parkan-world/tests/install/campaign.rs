@@ -658,17 +658,23 @@ fn c03_m02s_raider_lands_its_winged_ssm_on_the_bunker_from_afar_and_spends_none_
     // raider about 405 m off, nothing meets the rise, and it strikes at 834.2 s with the raider
     // about 290 m off (docs/29, "What the recording has of the raid"). The read lets the launch
     // fall anywhere in the waits after the 7 s lock and the line, so the draw of the behaviour's
-    // stream decides it: over 32 draws the first leaves 396 to 433 m off. On 29 the pair clears
-    // the rise and lands with the raider 272 to 293 m off, and 3 leave 431 m off or more and lose
-    // the pair to it. This run's draw is one of the 29. A change that moves it onto one of the 3
-    // moves these bars for that reason alone; one that moves the 29 has found something.
+    // stream decides it: over 24 draws the first leaves 396 to 432 m off.
     assert!(from > 390.0, "the first leaves {from:.0} m off the bunker");
     assert!(from < 430.0, "and not before the line clears: {from:.0} m");
     assert!(point.distance(aimed_at) < 5.0, "it lands on the part aimed at: {point} against {aimed_at}");
-    // The 45 m/s holds a round to 9 s over the 405 m, where the raider's 13 m/s added to it would
-    // be 7, and the raider covers about 115 m of them (`Control.dll:0x10016810`).
+    // A winged SSM leaves at its shooter's velocity alone and thrusts to its 45 m/s along its
+    // axis; across, only the bleed takes the shooter's swing off (`Control.dll:0x1002a467`,
+    // `0x100153fa`; docs/29, "The round's start"). On this draw the raider tops the rise at
+    // 14.3 m/s, 43° off its aim, so its first missile leaves 9.7 m/s across its axis: 2.5 s and
+    // 58 m on it is 13 m left of the line it was aimed along, and meets the rise there; its blast
+    // ends the second a step later, 4 m off. The second pair lands. Over 24 draws the first pair
+    // is lost so on 15; on the other 9 it lands 9.9 to 10.5 s after it leaves, with the raider
+    // 255 to 268 m off. The recording's one raid lost none, and struck 9.7 s after with the
+    // raider 290 m off: whether the game's raider tops the rise swinging like this one is queued
+    // (docs/29, "Not established"). A round held to its top speed, which this test once pinned,
+    // was a misread of `0x100158c4`, which every round's state passes over.
     assert!(at > 270.0 && at < 300.0, "with the raider {at:.0} m off, where the recording has 292");
-    assert_eq!(short, 0, "nothing of the pair meets the rise");
+    assert_eq!(short, 1, "the first of the pair meets the rise, and its blast ends the other in the air");
 }
 
 /// C03 Mission 02's raider outlives its own winged SSM. A hit names the object that fired it and

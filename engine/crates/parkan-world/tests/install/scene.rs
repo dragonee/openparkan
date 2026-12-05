@@ -1067,12 +1067,15 @@ fn c03_m02s_blast_lights_the_ground_and_the_lamps_do_not() {
 
     let kind = play.battle.combat.kinds.iter().position(|k| k.name.eq_ignore_ascii_case("bm_m_04")).unwrap();
     let at = play.hero.walker.body.position + glam::Vec3::new(40.0, 0.0, 0.0);
+    // A missile leaves at its shooter's velocity and thrusts to its top (docs/29, "The round's
+    // start"): this one is dropped already at its 45 m/s, as one arriving would be, so that it
+    // bursts inside the second the test plays rather than 2.4 s on.
     play.battle.combat.fire(
         kind,
         None,
         at + glam::Vec3::new(0.0, 0.0, 30.0),
         -glam::Vec3::Z,
-        glam::Vec3::ZERO,
+        -glam::Vec3::Z * 45.0,
         1.0,
         None,
     );

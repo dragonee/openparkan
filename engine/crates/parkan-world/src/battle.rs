@@ -7,9 +7,9 @@ use std::rc::Rc;
 use anyhow::Result;
 use glam::{Mat4, Vec3};
 use parkan_formats::control::{
-    self, ACT_DELETE_EFFECT, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS, ACT_EXPLODE_NODE,
-    ACT_START_EFFECT, ENTRY_EDGE, ENTRY_HIT, ENTRY_LOAD, ENTRY_RANGE, SEEKER_CONE, SEEKER_LOCK, SEEKER_REACH,
-    SEEKER_TYPE, TRIPLE_TOP_SPEED, TRIPLE_TURN,
+    self, ACT_COMMAND_SCALE, ACT_DELETE_EFFECT, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS,
+    ACT_EXPLODE_NODE, ACT_SET_COMMAND, ACT_START_EFFECT, ENTRY_EDGE, ENTRY_HIT, ENTRY_LOAD, ENTRY_RANGE,
+    SEEKER_CONE, SEEKER_LOCK, SEEKER_REACH, SEEKER_TYPE, TRIPLE_ACCELERATION, TRIPLE_TOP_SPEED, TRIPLE_TURN,
 };
 use parkan_formats::cpt::{self, ControlPoint};
 use parkan_formats::exp::{self, Explosion};
@@ -504,10 +504,19 @@ impl Battle {
             .map(|m| m.wear.materials.clone())
             .unwrap_or_default()
             .into();
+        // The load group runs as the round is made, and a missile's sets its command there
+        // (`Control.dll:0x10009408`, `0x100034ac`); the last one it runs stands.
+        let command = controller
+            .group(ENTRY_LOAD)
+            .into_iter()
+            .rfind(|r| r.action() == ACT_SET_COMMAND)
+            .map_or([0.0; 3], |r| [4, 5, 6].map(|k| r.values[k] as f32 * ACT_COMMAND_SCALE));
         self.combat.kinds.push(RoundKind {
             name: record.to_owned(),
             top_speed: controller.triples[TRIPLE_TOP_SPEED][1],
             side_speed: [controller.triples[TRIPLE_TOP_SPEED][0], controller.triples[TRIPLE_TOP_SPEED][2]],
+            acceleration: controller.triples[TRIPLE_ACCELERATION],
+            command,
             range: controller.bounds[0],
             radius,
             hit_points,
