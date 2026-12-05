@@ -157,12 +157,17 @@ pub const TRANSPORT_SPEED: f32 = 1.0;
 /// compiled 0.25 rather than `Transport_SpeedPercent` (`0x1003232a`, the float at `0x10059aa4`).
 pub const TRANSPORT_ASIDE_SPEED: f32 = 0.25;
 
-/// A refit (`M_Task_Reload`, docs/27, "What sends a bot to a dock"): it stands in its dock
-/// until life, charge and ammunition are all at 98% (`0x1002ed3b`).
+/// A refit (`M_Task_Reload`, docs/27, "What sends a bot to a dock"): it waits at its dock
+/// until life, charge and ammunition are all over 98% (`0x1002ed3b`, the float at `0x10059aa0`).
 pub const REFIT_FULL: f32 = 0.98;
-/// The largest size class `MakeInsideDest` routes into a building (*"TypedSizes missmached"*,
-/// `0x10001270`): a bigger unit fits through no door, so only a ground-level dock serves it.
-pub const INSIDE_SIZE_MAX: u8 = 2;
+/// How long a refit waits at its dock before it picks again and walks there again, unfilled
+/// (`0x1002edae`, the 10 at `0x10059144`), and how long its walk off may run before, still on a
+/// building, it draws another (`0x1002f038`, the 20 at `0x1005960c`).
+pub const REFIT_WAIT_MS: f64 = 10_000.0;
+pub const REFIT_LEAVE_WAIT_MS: f64 = 20_000.0;
+/// Where a refitted unit walks off to (`0x1002ee9b`-`0x1002efcb`): the first of 100 points in the
+/// square of half-width 100 about it the walker takes, then of 100 in one of half-width 300.
+pub const REFIT_LEAVE: [(f32, usize); 2] = [(100.0, 100), (300.0, 100)];
 /// What sends a bot to a dock on its own (`0x10017d50`, docs/27): its life under half (under
 /// 90% for a building, `0x1001c700`), its charge under half (`0x1001cbe0`), or more than 80%
 /// of its guns under 20% of their magazine (`0x1001ca40`).
@@ -261,26 +266,38 @@ pub struct Places {
     pub contour: Vec<Vec3>,
 }
 
-/// A dock a refit may go to (docs/27, "The places"), in the world: a hall-way vertex that
-/// charges, repairs and rearms who stands in it. Only the docks of a building that would
-/// charge this unit — its own clan's or an ally's — are handed to it.
+/// A dock a refit may go to (docs/27, "Which dock a refit picks"), in the world: a hall-way
+/// vertex that charges, repairs and rearms who stands in it. The world hands a unit one for
+/// each Outpost, factory and generator of its clan or an ally's (`Behavior.dll:0x100156b0`),
+/// that building's first ground-level dock.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dock {
     /// The building's logic id.
     pub id: i32,
-    /// Which of that building's docks, as the world lists them.
+    /// Which of that building's places, as the world lists them.
     pub index: usize,
     /// Where it stands, its vertex carried into the world through its node.
     pub at: Vec3,
-    /// Ground level (`0x10000000`): a place 10 across and 12 high, outside the building, which
-    /// any unit may stand in. An indoor dock is 5 and 3, and only a unit that fits inside may
-    /// be routed to it.
+    /// Ground level (`0x10000000`): a place 10 across and 12 high, outside the building. The
+    /// pick takes no other (`0x10023ccd`).
     pub ground_level: bool,
     /// The place's own cylinder about its vertex (`0x100184f0`): how far across, how far above
     /// and how far below a unit's origin may stand and still be in it.
     pub radius: f32,
     pub height: f32,
     pub below: f32,
+    /// Of the unit's own clan, not an ally's: the walk to a dock ends at once at another clan's
+    /// building, an ally's too (`0x1002ebe5`).
+    pub own: bool,
+    /// On a damaged node of more than one stage: the walk to it ends (`0x1002ec88`), and a
+    /// flyer's second pick passes it over (`0x1002f31e`).
+    pub damaged: bool,
+    /// What the walker's own search costs to reach it from where the unit stands, the score the
+    /// pick takes the least of (`0x100364a0`); `None` where it finds no way, or was not asked.
+    pub reach: Option<f32>,
+    /// For a flyer, the corner of the building's contour nearest it across the ground, where
+    /// the second pick sends it before it walks in (`0x1002e960`).
+    pub corner: Option<Vec3>,
 }
 
 impl Dock {
@@ -335,9 +352,10 @@ impl Condition {
         self.life < bar || self.charge < SERVICE_CHARGE || self.guns_dry
     }
 
-    /// Whether a refit is over: life, charge and ammunition all at 98% (`0x1002ed3b`).
+    /// Whether a refit is over: life, charge and ammunition each over 98% (`0x1002ed3b`, a figure
+    /// at 0.98 or under keeping it).
     pub fn refitted(&self) -> bool {
-        self.life >= REFIT_FULL && self.charge >= REFIT_FULL && self.ammo >= REFIT_FULL
+        self.life > REFIT_FULL && self.charge > REFIT_FULL && self.ammo > REFIT_FULL
     }
 }
 
@@ -375,9 +393,12 @@ pub struct Senses<'a> {
     pub seen: &'a [Seen],
     /// The buildings' places, for a capture; empty when the unit runs none.
     pub places: &'a [Places],
-    /// Every dock that would charge this unit, for a refit (docs/27, "What sends a bot to a
-    /// dock").
+    /// Every dock a refit of this unit may pick, for a refit (docs/27, "Which dock a refit
+    /// picks"), each weighed by its reach where the takt may pick one.
     pub docks: &'a [Dock],
+    /// The building the unit stands on, by logic id: the object its placement hangs on, as the
+    /// takt's record carries it at `+0x30` (`Behavior.dll:0x10014d00`).
+    pub on_building: Option<i32>,
     /// What its own systems report: what a refit waits for, and what sends it to a dock.
     pub condition: Condition,
     /// The unit's size class (`+0x30`, variable `0x201`) and whether its chassis has `CanFly`.
@@ -495,21 +516,26 @@ impl Senses<'_> {
         self.seen.iter().find(|s| s.id == id)
     }
 
-    /// The dock a refit goes to (`0x10023b60`): the nearest one this unit fits, by the dock's
-    /// own distance. A ground-level dock stands outside the building and takes any unit; an
-    /// indoor one is reached along the hall way, so only a unit of size class at most
-    /// [`INSIDE_SIZE_MAX`] is routed to one (*"TypedSizes missmached"*, `0x10001270`).
-    ///
-    /// STAND-IN: docs/27-ownership.md#what-sends-a-bot-to-a-dock--read -- the pick
-    /// (`0x10023b60`) is not read, and the game's own refit asks `MakeInsideDest` for the
-    /// ground-level bit on every dock, so it never sends anybody indoors: here a tiny or small
-    /// unit takes whichever dock is nearest, indoors or out, and a medium or large one only a
-    /// ground-level dock.
+    /// The dock a refit goes to (`0x10023b60`), of those the world lists, by its reach: the least of what the walker's own search costs to reach each, the first listed
+    /// winning a tie, and none the search finds no way to (`0x10023d98`-`0x10023dcc`, a cost
+    /// under −0.7 passed over). The unit's size class is handed to the list and read by nothing
+    /// (`0x10023cc6`): every unit, tiny or large, goes to a ground-level dock.
     pub fn dock(&self) -> Option<&Dock> {
-        self.docks
-            .iter()
-            .filter(|d| d.ground_level || self.size_class <= INSIDE_SIZE_MAX)
-            .min_by(|a, b| a.at.distance(self.position).total_cmp(&b.at.distance(self.position)))
+        let mut best: Option<&Dock> = None;
+        for d in self.docks {
+            let Some(reach) = d.reach else { continue };
+            if best.and_then(|b| b.reach).is_none_or(|b| reach < b) {
+                best = Some(d);
+            }
+        }
+        best
+    }
+
+    /// A flyer's second pick, once the first finds none (slot 15, `0x1002f1c0`): the dock
+    /// nearest it across the ground, of one on no damaged node.
+    pub fn dock_near(&self) -> Option<&Dock> {
+        let across = |d: &Dock| d.at.truncate().distance(self.position.truncate());
+        self.docks.iter().filter(|d| !d.damaged).min_by(|a, b| across(a).total_cmp(&across(b)))
     }
 
     fn nearest(&self, pick: impl Fn(&Seen) -> bool, within: f32) -> Option<&Seen> {
@@ -632,12 +658,14 @@ pub enum Task {
         started: bool,
     },
     /// Refit (order 8, `M_Task_Reload`, vtable `0x10059be0`, which `ORDER_ROBOT_REPARE` builds
-    /// too): a trip to a dock, where it stands until life, charge and ammunition are all at
-    /// 98%. `dock` is the one picked at its start, by building and index, and `walking`
-    /// whether the walker has been sent there.
+    /// too): a trip to a dock, a wait there until life, charge and ammunition are all over 98%,
+    /// and a walk off. `dock` is the one picked at its start (`+0x64`), by building and index,
+    /// `None` until it has started; `state` how far it has got (`+0x58`) and `since_ms` when it
+    /// got there (the timer `+0x5c`).
     Reload {
         dock: Option<(i32, usize)>,
-        walking: bool,
+        state: Refit,
+        since_ms: f64,
     },
     Attack {
         target: Option<i32>,
@@ -688,7 +716,25 @@ pub enum Task {
     },
 }
 
+/// How far a refit has got (`M_Task_Reload`'s `+0x58`, its takt's jump table at `0x1002f1a4`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refit {
+    /// 1: walking to the dock (`0x1002ebad`).
+    Walking,
+    /// 2: at the dock, waiting to be full (`0x1002edab`).
+    Docked,
+    /// 3: walking off (`0x1002f010`).
+    Leaving,
+    /// 4: a flyer on its way to the corner of the building's contour (`0x1002eae8`).
+    Landing,
+}
+
 impl Task {
+    /// A refit not yet started.
+    pub fn reload() -> Task {
+        Task::Reload { dock: None, state: Refit::Walking, since_ms: 0.0 }
+    }
+
     /// The interrupt priority for an engagement, reason 0 (docs/31, "Between orders").
     ///
     /// STAND-IN: docs/31-packages.md#between-orders--read -- follow's and refit's
@@ -777,7 +823,7 @@ impl Task {
             // "The orders").
             (orders::SEARCH | orders::CAPTURE, Target::LogicId(id)) => Task::search(Search::Building(id)),
             (orders::SEARCH, _) => Task::search(Search::Enemies),
-            (orders::RELOAD | orders::REPARE, _) => Task::Reload { dock: None, walking: false },
+            (orders::RELOAD | orders::REPARE, _) => Task::reload(),
             (orders::LEAVE, _) => Task::Leave { goal: None },
             (orders::ATTACK, Target::LogicId(id)) => {
                 Task::Attack { target: Some(id), fighting: false, next_ms: 0.0, limit: None, ordered: true }
@@ -1045,9 +1091,10 @@ impl Behaviour {
 
     /// The self-refit (`0x10017d50`, docs/27, "What sends a bot to a dock"), inserted as a
     /// reason-3 task: a unit that needs service — its life or its charge under half, or its
-    /// guns mostly dry — sends itself to a dock, provided its task lets a refit through, a dock
-    /// that would take it is in the world, and the interrupt gate's pause has run out. A
-    /// building, an animal and a neutral clan's unit ask for none. Answers whether one was
+    /// guns mostly dry — sends itself to a dock, provided its task lets a refit through, the
+    /// world lists a building whose dock it may pick (the base priority asks the pick's own list
+    /// for one, `0x100018ff`, and asks no way to it), and the interrupt gate's pause has run out.
+    /// A building, an animal and a neutral clan's unit ask for none. Answers whether one was
     /// taken up.
     fn self_refit(&mut self, senses: &Senses) -> bool {
         let task = self.task();
@@ -1056,14 +1103,31 @@ impl Behaviour {
             || senses.neutral
             || !senses.condition.needs_service(false)
             || task.refit_priority(senses.condition) <= ENGAGE_BAR
-            || senses.dock().is_none()
+            || senses.docks.is_empty()
             || !self.pause_passed(senses.now_ms)
         {
             return false;
         }
-        self.tasks.push(Task::Reload { dock: None, walking: false });
+        self.tasks.push(Task::reload());
         self.repair = false;
         true
+    }
+
+    /// Whether this takt may pick a dock (`0x10023b60`), so that the world weighs each dock by
+    /// its reach: a refit about to start, or one whose wait at its dock has run out and starts
+    /// again, or a unit that needs service whose self-refit may go through
+    /// ([`Behaviour::self_refit`]).
+    pub fn may_pick_dock(&self, now_ms: f64, condition: Condition, animal: bool) -> bool {
+        match self.task() {
+            Task::Reload { dock: None, .. } => true,
+            Task::Reload { state: Refit::Docked, since_ms, .. } => now_ms - since_ms > REFIT_WAIT_MS,
+            task => {
+                !animal
+                    && condition.needs_service(false)
+                    && task.refit_priority(condition) > ENGAGE_BAR
+                    && now_ms >= self.interrupt_ms
+            }
+        }
     }
 
     /// The AI's repair decision (`0x10017c70`, docs/26), as [`repair_switch`] makes it.
@@ -1358,7 +1422,11 @@ impl Behaviour {
             Some(Takt { walk, target: me.fire_target(senses), fire_freely: false })
         };
         match self.task() {
-            Task::Stop => at_rest(FireMode::Nearest, Walk::Keep, self),
+            // `Task_Stop` (vtable `0x100596ac`): its start and its takt each ask the fire control
+            // for mode 2 and clear the walker (`0x10031db0`, `0x10031e10`, both through
+            // `0x1003c540`, which leaves a walk out of a hole running), so a unit whose task ends
+            // with nothing beneath holds where it is.
+            Task::Stop => at_rest(FireMode::Nearest, Walk::Clear, self),
             // Migrate (its start `0x1002c9d0`, each tick `0x1002ca60`): the fire control asked
             // for nothing. As it starts and whenever its long timer runs out it asks for its
             // clan's pasture, walks to a new point of it and starts both timers again. Otherwise
@@ -1411,38 +1479,67 @@ impl Behaviour {
                 *self.tasks.last_mut()? = Task::Patrol { guarded, radius, speed, index, next_loop_ms: next };
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
-            // Refit (`M_Task_Reload`, docs/27, "What sends a bot to a dock"): it walks to the
-            // dock picked at its start and stands in it until life, charge and ammunition are
-            // all at 98%, then leaves. With no dock to go to it fails at once ("No Where to
-            // reX..."), and so does one whose dock has gone.
-            Task::Reload { dock, walking } => {
-                let (id, index) = match dock {
-                    Some(key) => key,
-                    None => senses.dock().map(|d| (d.id, d.index))?,
-                };
-                let &found = senses.docks.iter().find(|d| (d.id, d.index) == (id, index))?;
-                // It is there once it stands in the place itself: a unit must stand still to
-                // be in one (docs/27), so it holds there and the dock's own tick charges it.
-                //
-                // STAND-IN: docs/27-ownership.md#what-sends-a-bot-to-a-dock--read -- where the
-                // walk to a dock is counted over is not read: the place the unit is to stand
-                // in, a cylinder 10 across at a ground-level dock and 5 indoors.
-                let arrived = found.holds(at);
-                if arrived && senses.condition.refitted() {
-                    return None;
-                }
-                let mut walking = walking;
+            // Refit (`M_Task_Reload`, docs/27, "Which dock a refit picks"): its start picks a
+            // dock and walks there; its takt (`0x1002eaa0`) waits there until life, charge and
+            // ammunition are all over 98%, walks off, and ends once the walk off is done.
+            Task::Reload { dock: None, .. } => self.refit_start(senses),
+            Task::Reload { dock: Some(key), state, since_ms } => {
+                let found = senses.docks.iter().find(|d| (d.id, d.index) == key).copied();
+                let (mut state, mut since_ms) = (state, since_ms);
                 let mut walk = Walk::Keep;
-                if !arrived && (!walking || senses.walker_idle) {
-                    // The walk runs along the building's hall way, which reaches an indoor
-                    // dock through its doors and a ground-level one from its exits.
-                    walk = Walk::Inside(found.id, found.at, GO_SPEED);
-                    walking = true;
-                } else if arrived && walking {
-                    walk = Walk::Clear;
-                    walking = false;
+                match state {
+                    // On the way, the building is looked up every takt: gone, going up or of
+                    // any clan but the unit's own -- an ally's too -- and the refit ends
+                    // (`0x1002eb05`-`0x1002ec0e`, `0x1002ebca`-`0x1002ec2c`).
+                    Refit::Landing | Refit::Walking => {
+                        let found = found.filter(|d| d.own)?;
+                        if state == Refit::Landing {
+                            // A flyer at its corner walks in (`0x1002eb5b`).
+                            if senses.walker_idle {
+                                (state, since_ms) = (Refit::Walking, now);
+                                walk = Walk::Inside(found.id, found.at, GO_SPEED);
+                            }
+                        } else if found.damaged {
+                            // Its dock on a damaged node (`0x1002ec88`).
+                            return None;
+                        } else if senses.walker_idle
+                            || (senses.condition.refitted() && senses.on_building == Some(found.id))
+                        {
+                            // There once the walker has nothing left to do, wherever it stopped,
+                            // or full and standing on the building (`0x1002ed2e`, `0x1002ed7c`).
+                            (state, since_ms) = (Refit::Docked, now);
+                        }
+                    }
+                    Refit::Docked => {
+                        // Ten seconds unfilled, and it starts again: a new pick, and the walk
+                        // there (`0x1002edc2`, slot 6).
+                        if now - since_ms > REFIT_WAIT_MS {
+                            return self.refit_start(senses);
+                        }
+                        if senses.condition.refitted() {
+                            // Full: it walks off, or stays where it is ("*** Error!!! Cannot
+                            // leave ReXer", `0x1002efcd`) until its ten seconds are out.
+                            if let Some(off) = self.refit_leave(senses) {
+                                (state, since_ms) = (Refit::Leaving, now);
+                                walk = Walk::To(off, GO_SPEED);
+                            }
+                        }
+                    }
+                    Refit::Leaving => {
+                        // Done once the walk off is (`0x1002f020`); twenty seconds on and still
+                        // on a building, it draws another point (`0x1002f04b`).
+                        if senses.walker_idle {
+                            return None;
+                        }
+                        if now - since_ms > REFIT_LEAVE_WAIT_MS && senses.on_building.is_some() {
+                            since_ms = now;
+                            if let Some(off) = self.refit_leave(senses) {
+                                walk = Walk::To(off, GO_SPEED);
+                            }
+                        }
+                    }
                 }
-                *self.tasks.last_mut()? = Task::Reload { dock: Some((id, index)), walking };
+                *self.tasks.last_mut()? = Task::Reload { dock: Some(key), state, since_ms };
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
@@ -1681,6 +1778,46 @@ impl Behaviour {
             let point = p.centre + Vec3::new(u * p.inner, v * p.inner, 0.0);
             if senses.flyer || senses.usable.at(point) {
                 return Some(point);
+            }
+        }
+        None
+    }
+
+    /// A refit's start (slot 6, `0x1002e800`): it picks a dock ([`Senses::dock`]) and walks there
+    /// along the building's hall way (`0x10001ab0`, `MakeInsideDest` taking the same first
+    /// ground-level dock). With none, a walker fails ("No Where to reX..."); a flyer picks again
+    /// by distance alone ([`Senses::dock_near`]) and goes first to the corner of the building's
+    /// contour nearest it, failing with none ("No Where to reX(for flyeing)...").
+    fn refit_start(&mut self, senses: &Senses) -> Option<Takt> {
+        let now = senses.now_ms;
+        let (dock, state, walk) = match senses.dock() {
+            Some(d) => (*d, Refit::Walking, Walk::Inside(d.id, d.at, GO_SPEED)),
+            None if senses.flyer => {
+                let d = *senses.dock_near()?;
+                (d, Refit::Landing, Walk::To(d.corner.unwrap_or(d.at), GO_SPEED))
+            }
+            None => return None,
+        };
+        *self.tasks.last_mut()? = Task::Reload { dock: Some((dock.id, dock.index)), state, since_ms: now };
+        self.fire = FireMode::Nearest;
+        Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
+    }
+
+    /// Where a refitted unit walks off to (`0x1002ee9b`-`0x1002efcb`): the first point of
+    /// [`REFIT_LEAVE`]'s two squares about it that the walker takes; none from either.
+    ///
+    /// STAND-IN: docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured -- the go's
+    /// acceptance is `SetTarget`'s, the global path found (`0x1003bfdf`): here the areal under
+    /// the point, as a flyer's by none, as the follower's spot is tested.
+    fn refit_leave(&mut self, senses: &Senses) -> Option<Vec3> {
+        let at = senses.position;
+        for (reach, tries) in REFIT_LEAVE {
+            for _ in 0..tries {
+                let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
+                let p = at + Vec3::new(dx * reach, dy * reach, 0.0);
+                if senses.flyer || senses.usable.at(p) {
+                    return Some(p);
+                }
             }
         }
         None
@@ -1965,6 +2102,7 @@ mod tests {
             seen,
             places: &[],
             docks: &[],
+            on_building: None,
             condition: Condition::default(),
             size_class: 2,
             flyer: false,
@@ -1993,6 +2131,26 @@ mod tests {
         );
         let t = b.takt(&senses(&[enemy], 0.0, Vec3::ZERO, true));
         assert_eq!((t.walk, t.target, b.task()), (Walk::Clear, None, Task::Shutdown));
+    }
+
+    #[test]
+    fn a_unit_with_no_order_holds_where_it_is_and_still_aims_at_the_nearest_hostile() {
+        // `Task_Stop`'s takt clears the walker and asks for fire mode 2 (`0x10031e10`): a task
+        // ending over an empty stack leaves the unit standing, not walking out its last walk.
+        let far = Seen { hostile: true, ..unit(9, 600.0, 0.0) };
+        let mut b = Behaviour::new(3);
+        let t = b.takt(&senses(&[far], 0.0, Vec3::ZERO, false));
+        assert_eq!((t.walk, b.task(), b.fire), (Walk::Clear, Task::Stop, FireMode::Nearest));
+        // An attack that ends over it: the next takt holds.
+        b.tasks.push(Task::Attack {
+            target: Some(77),
+            fighting: false,
+            next_ms: 0.0,
+            limit: None,
+            ordered: false,
+        });
+        let t = b.takt(&senses(&[far], 100.0, Vec3::ZERO, false));
+        assert_eq!((t.walk, b.task()), (Walk::Clear, Task::Stop), "its target gone, it holds");
     }
 
     #[test]
@@ -2482,79 +2640,138 @@ mod tests {
         assert_eq!(refit.task(), Task::Stop, "with no dock a refit fails at its start");
     }
 
-    #[test]
-    fn a_refit_walks_to_the_nearest_dock_its_size_fits_and_ends_once_it_is_charged() {
-        let dock = |id: i32, index: usize, x: f32, ground_level: bool| Dock {
+    /// A building's first ground-level dock, of the unit's own clan unless `own` is false, at x,
+    /// reached at `reach` by the walker's search.
+    fn dock(id: i32, x: f32, own: bool, reach: Option<f32>) -> Dock {
+        Dock {
             id,
-            index,
-            at: Vec3::new(x, 0.0, 0.0),
-            ground_level,
-            radius: if ground_level { 10.0 } else { 5.0 },
-            height: if ground_level { 12.0 } else { 3.0 },
-            below: if ground_level { 8.4 } else { 2.1 },
-        };
-        // A bunker's indoor dock at 100, and the Outpost's ground-level one at 300.
-        let docks = [dock(-1, 0, 100.0, false), dock(-2, 0, 300.0, true)];
-        let hurt = Condition { life: 0.4, charge: 0.5, ammo: 0.5, guns_dry: false };
-        let refitting = |x: f32, size: u8, idle: bool, condition: Condition| Senses {
-            docks: &docks,
-            condition,
-            size_class: size,
-            ..senses(&[], 0.0, Vec3::new(x, 0.0, 0.0), idle)
-        };
-        let order = Order { code: orders::RELOAD, parameter: 0, target: Target::NotDefined };
-
-        // A small unit takes the nearer dock, indoors, and walks in along the hall way.
-        let mut small = Behaviour::new(5);
-        small.order(&order);
-        let t = small.takt(&refitting(0.0, 2, true, hurt));
-        assert_eq!(t.walk, Walk::Inside(-1, docks[0].at, GO_SPEED));
-        assert!(matches!(small.task(), Task::Reload { dock: Some((-1, 0)), walking: true }));
-        // On the dock it holds still, so the dock's own tick may charge it.
-        assert_eq!(small.takt(&refitting(100.0, 2, true, hurt)).walk, Walk::Clear);
-        assert_eq!(small.takt(&refitting(100.0, 2, true, hurt)).walk, Walk::Keep);
-        // Charged, it leaves: the task ends and the one beneath it runs.
-        small.takt(&refitting(100.0, 2, true, Condition::default()));
-        assert_eq!(small.task(), Task::Stop);
-
-        // A medium or large unit fits through no door: only the ground-level dock serves it.
-        for size in [3, 4] {
-            let mut big = Behaviour::new(7);
-            big.order(&order);
-            let t = big.takt(&refitting(0.0, size, true, hurt));
-            assert_eq!(t.walk, Walk::Inside(-2, docks[1].at, GO_SPEED), "size {size}");
-            assert!(matches!(big.task(), Task::Reload { dock: Some((-2, 0)), .. }));
-        }
-        // With none it fits, a refit fails at its start.
-        let indoor = [docks[0]];
-        let mut big = Behaviour::new(7);
-        big.order(&order);
-        big.takt(&Senses {
-            docks: &indoor,
-            condition: hurt,
-            size_class: 4,
-            ..senses(&[], 0.0, Vec3::ZERO, true)
-        });
-        assert_eq!(big.task(), Task::Stop);
-        // A dock that has gone ends the trip.
-        let mut small = Behaviour::new(5);
-        small.order(&order);
-        small.takt(&refitting(0.0, 2, true, hurt));
-        small.takt(&Senses { docks: &[], condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
-        assert_eq!(small.task(), Task::Stop);
-    }
-
-    #[test]
-    fn a_unit_that_needs_service_sends_itself_to_a_dock_and_repairs_itself_while_it_is_scratched() {
-        let docks = [Dock {
-            id: -1,
             index: 0,
-            at: Vec3::new(100.0, 0.0, 0.0),
+            at: Vec3::new(x, 0.0, 0.0),
             ground_level: true,
             radius: 10.0,
             height: 12.0,
             below: 8.4,
-        }];
+            own,
+            damaged: false,
+            reach,
+            corner: None,
+        }
+    }
+
+    #[test]
+    fn a_refit_picks_the_dock_its_walk_costs_least_waits_there_walks_off_and_ends() {
+        // The Outpost at 100, the search's way to it dear; a generator at 300 the cheapest; an
+        // ally's factory at 50 with no way to it.
+        let docks = [
+            dock(-1, 100.0, true, Some(500.0)),
+            dock(-2, 300.0, true, Some(200.0)),
+            dock(-3, 50.0, false, None),
+        ];
+        let hurt = Condition { life: 0.4, charge: 0.5, ammo: 0.5, guns_dry: false };
+        let refitting = |now: f64, x: f32, size: u8, idle: bool, condition: Condition| Senses {
+            docks: &docks,
+            condition,
+            size_class: size,
+            ..senses(&[], now, Vec3::new(x, 0.0, 0.0), idle)
+        };
+        let order = Order { code: orders::RELOAD, parameter: 0, target: Target::NotDefined };
+
+        // Tiny or large, the least reach wins, though it lies farthest: the size is read by nothing.
+        for size in [1, 2, 4] {
+            let mut b = Behaviour::new(5);
+            b.order(&order);
+            let t = b.takt(&refitting(0.0, 0.0, size, true, hurt));
+            assert_eq!(t.walk, Walk::Inside(-2, docks[1].at, GO_SPEED), "size {size}");
+            assert!(matches!(b.task(), Task::Reload { dock: Some((-2, 0)), state: Refit::Walking, .. }));
+        }
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&refitting(0.0, 0.0, 2, true, hurt));
+        // On the way it keeps the walk; there once the walker has nothing left, wherever it is.
+        assert_eq!(b.takt(&refitting(100.0, 150.0, 2, false, hurt)).walk, Walk::Keep);
+        b.takt(&refitting(200.0, 250.0, 2, true, hurt));
+        assert!(
+            matches!(b.task(), Task::Reload { state: Refit::Docked, since_ms: 200.0, .. }),
+            "{:?}",
+            b.task()
+        );
+        // Waiting, it holds; full, it walks off to a point within 100 of it, and is done once that
+        // walk is.
+        assert_eq!(b.takt(&refitting(5_000.0, 300.0, 2, true, hurt)).walk, Walk::Keep);
+        let t = b.takt(&refitting(6_000.0, 300.0, 2, true, Condition::default()));
+        let Walk::To(off, _) = t.walk else { panic!("{:?}", t.walk) };
+        assert!((off.x - 300.0).abs() <= 100.0 && off.y.abs() <= 100.0, "walks off to {off}");
+        assert!(matches!(b.task(), Task::Reload { state: Refit::Leaving, .. }));
+        assert_eq!(b.takt(&refitting(7_000.0, 310.0, 2, false, Condition::default())).walk, Walk::Keep);
+        b.takt(&refitting(8_000.0, 320.0, 2, true, Condition::default()));
+        assert_eq!(b.task(), Task::Stop, "the walk off done, the refit is over");
+
+        // Ten seconds unfilled at the dock, it picks again and walks there again.
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&refitting(0.0, 0.0, 2, true, hurt));
+        b.takt(&refitting(1_000.0, 290.0, 2, true, hurt));
+        assert_eq!(b.takt(&refitting(10_900.0, 290.0, 2, true, hurt)).walk, Walk::Keep);
+        let t = b.takt(&refitting(11_100.0, 290.0, 2, true, hurt));
+        assert_eq!(t.walk, Walk::Inside(-2, docks[1].at, GO_SPEED));
+        assert!(matches!(b.task(), Task::Reload { state: Refit::Walking, since_ms: 11_100.0, .. }));
+
+        // A dock that has gone, or turned damaged, ends the walk to it.
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&refitting(0.0, 0.0, 2, false, hurt));
+        b.takt(&Senses { docks: &[], condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, false) });
+        assert_eq!(b.task(), Task::Stop);
+        let damaged = [Dock { damaged: true, ..docks[1] }];
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&Senses { docks: &damaged, condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, false) });
+        b.takt(&Senses { docks: &damaged, condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, false) });
+        assert_eq!(b.task(), Task::Stop, "its dock on a damaged node");
+    }
+
+    #[test]
+    fn a_refit_picked_at_an_allys_dock_ends_at_its_first_takt_and_one_with_no_way_fails() {
+        let hurt = Condition { life: 0.4, ..Condition::default() };
+        let order = Order { code: orders::RELOAD, parameter: 0, target: Target::NotDefined };
+        // The ally's factory the cheapest: picked, and the walk's first takt ends the refit.
+        let docks = [dock(-1, 300.0, true, Some(900.0)), dock(-3, 50.0, false, Some(100.0))];
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        let t = b.takt(&Senses { docks: &docks, condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
+        assert_eq!(t.walk, Walk::Inside(-3, docks[1].at, GO_SPEED), "an ally's dock is picked");
+        b.takt(&Senses { docks: &docks, condition: hurt, ..senses(&[], 100.0, Vec3::ZERO, false) });
+        assert_eq!(b.task(), Task::Stop, "and the refit ends at once: another clan's building");
+
+        // No way to any dock: a walker fails at its start ("No Where to reX...").
+        let docks = [dock(-1, 300.0, true, None), dock(-2, 60.0, true, None)];
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&Senses { docks: &docks, condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
+        assert_eq!(b.task(), Task::Stop);
+        // A flyer picks again by distance across the ground, and goes to the building's corner
+        // first; there, it walks in.
+        let corner = Vec3::new(40.0, 20.0, 0.0);
+        let docks =
+            [dock(-1, 300.0, true, None), Dock { corner: Some(corner), ..dock(-2, 60.0, true, None) }];
+        let flying = |now: f64, idle: bool| Senses {
+            docks: &docks,
+            condition: hurt,
+            flyer: true,
+            ..senses(&[], now, Vec3::ZERO, idle)
+        };
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        assert_eq!(b.takt(&flying(0.0, true)).walk, Walk::To(corner, GO_SPEED));
+        assert!(matches!(b.task(), Task::Reload { dock: Some((-2, 0)), state: Refit::Landing, .. }));
+        assert_eq!(b.takt(&flying(100.0, false)).walk, Walk::Keep);
+        assert_eq!(b.takt(&flying(200.0, true)).walk, Walk::Inside(-2, docks[1].at, GO_SPEED));
+        assert!(matches!(b.task(), Task::Reload { state: Refit::Walking, .. }));
+    }
+
+    #[test]
+    fn a_unit_that_needs_service_sends_itself_to_a_dock_and_repairs_itself_while_it_is_scratched() {
+        let docks = [dock(-1, 100.0, true, Some(100.0))];
         let of = |condition: Condition| Senses {
             docks: &docks,
             condition,

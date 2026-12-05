@@ -131,14 +131,16 @@ The orders `ORDER_ROBOT_RELOAD` (8) and `ORDER_ROBOT_REPARE` (9) of
 `varset.var` make the same task, `M_Task_Reload` (vtable `0x10059be0`, built by
 `MTaskStack::CreateTaskFromOrder`). It walks to a place with any bit of
 `0x620` (`0x1002ea87`), waits there until life, charge and ammunition are all
-at 98% (`0x1002ed3b`), and leaves. **With no dock to go to, it fails at its
+over 98% (`0x1002ed3b`), and walks off. **With no dock to go to, it fails at its
 start** (`0x1002e800`: "No Where to reX...", or "(for flyeing)" for a flyer
 after a second try). The unit is not left waiting
-([31-packages.md](31-packages.md)).
+([31-packages.md](31-packages.md)). Which dock, and when it is there, is
+[below](#which-dock-a-refit-picks--read-and-measured).
 
-**It only picks a ground-level dock.** `MakeInsideDest` (`0x10001270`) asks for
-the ground-level bit on every place except the pod (`0x10001357`). So a bot
-sent to reload goes to a generator's two outdoor docks, an Outpost's, or a
+**It only picks a ground-level dock.** The pick asks for the ground-level bit on
+every building's docks itself (`0x10023ccd`), and `MakeInsideDest`
+(`0x10001270`) asks for it again on every place except the pod (`0x10001357`).
+So a bot sent to reload goes to a generator's outdoor dock, an Outpost's, or a
 factory's — never to a bunker's or a tower's, which serve whoever walks in.
 
 **A bot orders itself there** (`0x10017d50`) when any of these holds:
@@ -150,6 +152,93 @@ factory's — never to a bunker's or a tower's, which serve whoever walks in.
 — provided `Behavior.ini`'s `DeterminMode` is 0, as shipped (`0x10003384`), and
 its clan is neither neutral nor nature (clan type 3 or 0, below). The self-order
 becomes the same `M_Task_Reload` (`0x10034510`, reason 3).
+
+## Which dock a refit picks — *read*, and *measured*
+
+The task's start (slot 6, `0x1002e800`) asks `0x10023b60`, on the behaviour's
+`+0x7c`, for a building, from the unit's position.
+
+**The list** (`0x100156b0`, called at `0x10023c55`). It walks the world's class-3
+objects and keeps one that
+- is not going up: property `0x20c` is not 1 (`0x10015732`–`0x10015740`);
+- is the unit's clan's, or a clan the unit's behaviour calls friendly, relation
+  word 2 (`MBehaviour` slot 53, `0x1000d4f0`, at `0x10015768`): an ally's;
+- is an Outpost, a factory or a generator, Type `0x80000040`, `0x80000010` or
+  `0x80000002` (`0x10015772`–`0x10015788`).
+
+Bunkers, towers and the large ruin are not on it. The unit's size class is
+handed to it and read by nothing. The same list is the whole of the base
+priority's test for a refit (`0x100018ff`, a count above 0 answering 1): *a dock
+is reachable* means only that the clan or an ally holds one of the three.
+
+**The dock** (`0x10023c80`–`0x10023d63`). Of each building's hall way it asks
+`GetBestVertexOfType` for the first vertex with any bit of `0x620` and the
+ground-level bit (`0x10023cf9`, `ArealMap.dll:0x1000a7e0`). The unit's size class
+is compared with 2 just before (`0x10023cc6`) and nothing reads the flags, so the
+same dock serves a tiny unit and a large one. A vertex on a hidden node, a
+building going up, is passed over (`0x10023d5e`). *Measured*
+(`openparkan verify`): that is vertex 6 of the Outpost (`0x10000620`), vertex 40
+of the generator (`0x10000620`; vertex 48, `0x10000020`, is never picked), and
+each factory's one `0x10000400` dock (vertices 72, 73 and 72); the 10 models whose
+docks are all indoors are the bunkers, the towers and the large ruin.
+
+**The score** (`0x100364a0`, the walker's). It is the walker's own global search
+([24-motion.md](24-motion.md#the-global-path--read-and-measured)) from the
+unit's place — its position, with the building and vertex the walker counts
+itself at, `MBehaviour` `+0x140` and `+0x144` — to the dock's vertex as a node of
+kind 6, the graph's `CanFly` and size words set from the unit's own
+(`0x1003660c`, `0x10036625`). It answers the cost so far at which the search
+reached the goal, the node record's `+8` (`0x10020c05`), or −1 when the search
+fails or comes back empty (`0x10036655`). A score under −0.7 is passed over
+(`0x10023da1`); **the least wins**, the first listed on a tie
+(`0x10023dbd`–`0x10023dcc`). The building goes to `+0x34`, its distance across
+the ground to `+0x30` (`0x10023dff`, `0x10023e19`). **Nothing asks whether
+another unit stands in the dock or holds its vertex, or how busy the building
+is.** The cost carries the search's random factor, which compounds along the
+way, so the pick weighs the number of links to a dock more than the distance.
+
+**The start.** With −1, a unit that cannot fly fails: *"No Where to reX..."*. A
+flyer asks slot 15 (`0x1002f1c0`): the same list and vertex, but passing over a
+vertex on a damaged node (slot 16, `0x1002f31e`) where the first pick passes
+over a hidden one, and the nearest across the ground (`0x1002f363`); with none,
+*"No Where to reX(for flyeing)..."*. A flyer whose dock comes from slot 15 goes
+first to the vertex of the building's contour (`0x203`) nearest it across the
+ground, by the go (`0x1002e960`–`0x1002ea02`), and walks in from there. Any
+other start logs *"ReXing in"* and walks in (`0x10001ab0`): `MakeInsideDest`,
+handed `0x620`, wants the ground-level bit and tests no size for a dock
+(`0x10001364`), so it finds the very vertex the pick did, and `SetTarget` is
+handed it with its answer unchecked.
+
+**When the walk is over** (slot 7, `0x1002eaa0`: the state at `+0x58`, a timer
+in seconds at `+0x5c`, the jump table at `0x1002f1a4`):
+
+| state | each takt |
+|---|---|
+| 1, walking (`0x1002ebad`) | the building is looked up: gone, **of any clan but the unit's own** (`0x1002ebe5`), going up, or with no hall way, and the task ends. A walker's goal on a vertex of it (`MBehaviour` `+0x18c`, `+0x190`) on a damaged node ends it too (`0x1002ec88`). It is there **once the walker has nothing left to do** (`0x1003dd80`, its three queues empty), wherever the unit stopped; or once life, charge and ammunition are all over 0.98 and the unit stands on that building, the object its placement hangs on, which the takt's record carries at `+0x30` (`0x10014cf9`–`0x10014d03`). Then state 2. |
+| 2, at the dock (`0x1002edab`) | ten seconds on, it starts again: a new pick and a new walk (`0x1002edc2`). Full, it walks off: the first of 100 points in the square of half-width 100 about it that the go accepts, then of 100 in one of half-width 300 (`0x1002ee9b`–`0x1002efcb`), and state 3. With none, *"\*\*\* Error!!! Cannot leave ReXer"*, and it waits on. |
+| 3, walking off (`0x1002f010`) | done once the walker has nothing left to do. Twenty seconds on and still standing on a building, it draws another point. |
+| 4, a flyer to the corner (`0x1002eae8`) | the building looked up as in state 1; at the corner, the walk in, and state 1. |
+
+So **the place's cylinder is not what a refit waits for.** It counts itself
+there once its walk is done, and the dock's own tick charges it only if it
+stands in the place ([What a dock gives](#what-a-dock-gives--read)). A walk the
+walker refuses leaves its queues empty and counts as there; ten seconds on the
+pick runs again, and a dock the search finds no way to scores −1 and is passed
+over.
+
+**An ally's dock is picked and never reached** (*read*, and *derived*). The list
+keeps an ally's buildings, and a dock serves an ally's units
+([What a dock gives](#what-a-dock-gives--read)), but the walk's first takt ends
+the refit at any building not of the unit's own clan. With nothing beneath it,
+`Task_Stop` takes over and clears the walker
+([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)), so the
+unit holds where it stood, and asks again when the interrupt gate's pause runs
+out. A unit whose least cost is an ally's dock stands, its refit starting and
+ending, until its repair system mends it or the search's draw favours a dock of
+its own.
+
+**The engine** picks and waits as read. What the go accepts as a refitted unit
+walks off is the areal under the point there, as for the follower's spot.
 
 ## Capture — *read*
 

@@ -4341,6 +4341,7 @@ impl Play {
                 seen: &others,
                 places: &[],
                 docks: &[],
+                on_building: None,
                 condition,
                 size_class: robot.size_class,
                 flyer: robot.flyer,
@@ -4720,6 +4721,7 @@ impl Play {
                     seen: &others,
                     places: &[],
                     docks: &[],
+                    on_building: None,
                     condition: Condition::default(),
                     size_class: robot.size_class,
                     flyer: robot.flyer,
@@ -4918,10 +4920,20 @@ impl Play {
         );
         let places = if capturing { self.capture_places() } else { Vec::new() };
         // The docks are only wanted by a refit, and by a unit that needs service and so may
-        // send itself to one (docs/27, "What sends a bot to a dock").
+        // send itself to one (docs/27, "What sends a bot to a dock"); and each is weighed by
+        // what the walker's search costs to reach it only where this takt may pick one.
         let condition = self.condition(t);
         let refitting = matches!(self.robots[r].1.behaviour.task(), Task::Reload { .. });
-        let docks = if refitting || condition.needs_service(false) { self.docks_for(t) } else { Vec::new() };
+        let mut docks =
+            if refitting || condition.needs_service(false) { self.docks_for(t) } else { Vec::new() };
+        let picking = {
+            let robot = &self.robots[r].1;
+            robot.behaviour.may_pick_dock(robot.time_ms, condition, animal)
+        };
+        if picking && !docks.is_empty() {
+            self.dock_reach(t, &mut docks);
+        }
+        let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
         let graph = &self.graph;
         // What the walker takes: an areal it may be sent to, and no hole in it (docs/24, "A goal
         // in a hole").
@@ -4945,6 +4957,7 @@ impl Play {
             seen: &others,
             places: &places,
             docks: &docks,
+            on_building,
             condition,
             size_class: robot.size_class,
             flyer: robot.flyer,

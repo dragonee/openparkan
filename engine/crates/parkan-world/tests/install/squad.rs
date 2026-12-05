@@ -849,9 +849,83 @@ fn a_refit_walks_mission_02s_warbot_to_the_outposts_dock_and_one_under_half_its_
     assert!(life(&play) > 0.98, "and is charged again: {}", life(&play));
 }
 
+/// The queue's standstill on the way to a refit, whose takt the engine had: a walk the walker
+/// refuses leaves it idle, and the engine's refit handed it the same walk every takt, so a unit
+/// with no way to its dock stood for good with its refit walking. On Mission 02 a large wheeled
+/// warbot of the player's clan on the mainland shore, under half its life, sends itself to a
+/// dock, and the walker's search finds no way to the Outpost's on its island nor to the other
+/// dock the player holds. The game's pick weighs each dock by that search and passes over one it
+/// finds no way to, and with none the refit fails at its start ("No Where to reX...",
+/// `Behavior.dll:0x1002e88a`); a walk refused after the pick is counted as there, waited at for
+/// ten seconds and picked again (docs/27, "Which dock a refit picks").
 #[test]
 #[ignore = "needs the game install"]
-fn a_small_warbots_refit_walks_it_into_mission_03s_bunker_to_the_dock_a_large_one_cannot_reach() {
+fn a_hurt_warbot_with_no_way_to_any_dock_is_not_left_standing_on_a_refit_that_walks() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::damage::{Life, share_loss};
+    use parkan_world::factory::Project;
+
+    let (mut play, _) = mission_02_play();
+    let tick = |play: &mut parkan_world::play::Play, seconds: f32| {
+        for _ in 0..(seconds * 60.0) as usize {
+            play.update_input();
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+        }
+    };
+    tick(&mut play, 0.5);
+    let outpost = play.buildings.iter().find(|b| b.doors.is_empty()).unwrap().target;
+    assert!(play.stand_on_pod(outpost));
+    tick(&mut play, 6.0);
+    assert_eq!(play.units[outpost].clan, Some(play.player_clan));
+    let _ = play.roll_back();
+    let project = Project {
+        path: "UNITS\\AUTO\\22lwhl1.dat".into(),
+        name: "LWW-X Warrior".into(),
+        type_word: 0x0100_8000,
+        chassis_size: 4,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let (x, y) = (1207.7, 654.2);
+    let z = play.ground.below(x, y, 1e5).map_or(0.0, |h| h.point.z);
+    let t = play.spawn(&project, play.player_clan, glam::Vec3::new(x, y, z + 2.0), 0.0).expect("the LWW");
+    tick(&mut play, 2.0);
+    let from = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
+    let docks = play.docks_for(t);
+    assert!(!docks.is_empty(), "the player holds docks");
+    for d in &docks {
+        assert!(
+            !matches!(play.walker_search(t, from, d.at), Some(Ok(_))),
+            "the walker's search finds no way from {from} to the dock at {}",
+            d.at
+        );
+    }
+    let mut lives: Vec<&mut Life> =
+        play.battle.combat.targets[t].parts.iter_mut().filter_map(|p| p.life.as_mut()).collect();
+    let (left, full): (f32, f32) = lives.iter().fold((0.0, 0.0), |(l, f), x| (l + x.total(), f + x.full()));
+    share_loss(&mut lives, left - full * 0.45);
+
+    // Two minutes, each second: never on a refit while its walker has nothing to follow, for
+    // more than the ten seconds a refit waits at a dock.
+    let mut idle_refit = 0;
+    let mut longest = 0;
+    for _ in 0..120 {
+        tick(&mut play, 1.0);
+        let (_, r) = play.robots.iter().find(|(rt, _)| *rt == t).unwrap();
+        let on_refit = matches!(r.behaviour.task(), Task::Reload { .. });
+        idle_refit = if on_refit && r.wizard.idle(r.time_ms) { idle_refit + 1 } else { 0 };
+        longest = longest.max(idle_refit);
+    }
+    assert!(play.battle.combat.targets[t].alive);
+    assert!(longest <= 11, "it stood {longest} s on a refit its walker had no walk for");
+}
+
+#[test]
+#[ignore = "needs the game install"]
+fn a_small_warbots_refit_passes_mission_03s_bunker_by_for_the_factorys_ground_level_dock_as_a_large_ones_does()
+ {
     use parkan_sim::behaviour::Task;
     use parkan_sim::damage::{Life, share_loss};
     use parkan_sim::orders::{Order, Target};
@@ -864,8 +938,9 @@ fn a_small_warbots_refit_walks_it_into_mission_03s_bunker_to_the_dock_a_large_on
             play.tick(1000.0 / 60.0, [0.0; 2]);
         }
     };
-    // The Small Bunker taken: its one place is an indoor dock, `0x620`, which only a unit of
-    // size class 1 or 2 is routed to (docs/27, "The places").
+    // The Small Bunker taken: its one place is an indoor dock, `0x620`, which charges whoever
+    // walks in, but a refit's pick lists Outposts, factories and generators alone, and their
+    // first ground-level dock (docs/27, "Which dock a refit picks").
     let bunker = object_target(&play, &m, "sbunk01.dat");
     assert!(play.stand_on_pod(bunker));
     tick(&mut play, 6.0);
@@ -894,12 +969,8 @@ fn a_small_warbots_refit_walks_it_into_mission_03s_bunker_to_the_dock_a_large_on
     let mut lives: Vec<&mut Life> =
         play.battle.combat.targets[t].parts.iter_mut().filter_map(|p| p.life.as_mut()).collect();
     let (left, full): (f32, f32) = lives.iter().fold((0.0, 0.0), |(l, f), x| (l + x.total(), f + x.full()));
-    // Under half its life, so its own repair system runs on the way in, `Decision_RepairOn`
-    // being 0.5 (docs/26, "What the AI does with the switch"). The walk through the bunker's
-    // door is timed by the stand-in points of docs/31's hall-way walk, and at the pace a unit
-    // scratched to 0.6 keeps with its repair system off -- 4.31 m/s, where a running one mends
-    // it up past 4.7 -- it stops on the ramp 11 m short of the door, waits out its points and
-    // turns back to the exit, again and again.
+    // Under half its life, so its own repair system runs on the way, `Decision_RepairOn` being
+    // 0.5 (docs/26, "What the AI does with the switch").
     share_loss(&mut lives, left - full * 0.45);
     let life = |play: &parkan_world::play::Play| {
         let (l, f): (f32, f32) = play.battle.combat.targets[t]
@@ -913,29 +984,38 @@ fn a_small_warbots_refit_walks_it_into_mission_03s_bunker_to_the_dock_a_large_on
         play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.behaviour.task()
     };
 
-    // Told to refit, it walks in along the bunker's hall way and charges at the dock inside.
+    // The world lists the player's factory's ground-level dock and never the bunker's.
+    let docks = play.docks_for(t);
+    assert!(!docks.is_empty(), "the player's own factory");
+    assert!(docks.iter().all(|d| d.ground_level && d.own), "{docks:?}");
+    assert!(docks.iter().all(|d| d.id != play.units[bunker].logical_id), "the bunker's dock is never picked");
+    let part = &play.battle.combat.targets[bunker].parts[dock_part];
+    let bunker_dock = parkan_world::factory::vertex_world(&dock_vertex, part).unwrap();
+
+    // Told to refit, the small warbot walks past the bunker's door to the factory's dock, is
+    // charged there, and walks off.
     let order = Order { code: parkan_sim::orders::RELOAD, parameter: 0, target: Target::NotDefined };
     play.robots.iter_mut().find(|(rt, _)| *rt == t).unwrap().1.behaviour.order(&order);
     tick(&mut play, 0.1);
-    assert!(matches!(task(&play), Task::Reload { dock: Some(_), .. }), "{:?}", task(&play));
-    let part = &play.battle.combat.targets[bunker].parts[dock_part];
-    let dockpt = parkan_world::factory::vertex_world(&dock_vertex, part).unwrap();
-    let mut inside = None;
-    for k in 0..120 {
+    let Task::Reload { dock: Some((id, index)), .. } = task(&play) else { panic!("{:?}", task(&play)) };
+    let picked = *docks.iter().find(|d| (d.id, d.index) == (id, index)).expect("a listed dock");
+    let mut docked = None;
+    for k in 0..240 {
         tick(&mut play, 1.0);
         let p = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
-        if inside.is_none() && p.distance(dockpt) < 5.0 {
-            inside = Some(k);
+        assert!(p.distance(bunker_dock) > 5.0, "it never walks down into the bunker");
+        if docked.is_none() && picked.holds(p) {
+            docked = Some(k);
         }
         if !matches!(task(&play), Task::Reload { .. }) {
             break;
         }
     }
-    let seconds = inside.expect("it walks down the ramp to the dock inside");
-    assert!(life(&play) > 0.98, "charged at the bunker's indoor dock {seconds} s in: {}", life(&play));
+    let seconds = docked.expect("it stands in the factory's ground-level dock");
+    assert!(!matches!(task(&play), Task::Reload { .. }), "the refit is over: {:?}", task(&play));
+    assert!(life(&play) > 0.98, "charged at the factory's dock {seconds} s in: {}", life(&play));
 
-    // A large unit fits through no door: it passes the bunker's dock by and takes a
-    // ground-level one, the player's own Large Factory's.
+    // A large unit takes the same dock: the pick reads no size.
     let large = Project { chassis_size: 4, path: "UNITS\\bld_unit_-2147483647.dat".to_owned(), ..project };
     let big =
         play.spawn(&large, play.player_clan, spot + glam::Vec3::new(0.0, 40.0, 0.0), 0.0).expect("the L-2f");
@@ -943,12 +1023,8 @@ fn a_small_warbots_refit_walks_it_into_mission_03s_bunker_to_the_dock_a_large_on
     play.robots.iter_mut().find(|(rt, _)| *rt == big).unwrap().1.behaviour.order(&order);
     tick(&mut play, 0.5);
     let big_task = play.robots.iter().find(|(rt, _)| *rt == big).unwrap().1.behaviour.task();
-    let Task::Reload { dock: Some((id, index)), .. } = big_task else { panic!("{big_task:?}") };
-    assert_ne!(id, play.units[bunker].logical_id, "never the bunker's indoor dock");
-    let docks = play.docks_for(big);
-    assert!(docks.iter().any(|d| !d.ground_level), "the bunker's indoor dock is in the world");
-    let picked = docks.iter().find(|d| (d.id, d.index) == (id, index)).expect("the dock it picked");
-    assert!(picked.ground_level, "a large unit takes a ground-level dock");
+    let Task::Reload { dock: Some(key), .. } = big_task else { panic!("{big_task:?}") };
+    assert_eq!(key, (picked.id, picked.index), "the same ground-level dock");
 }
 
 #[test]

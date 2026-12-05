@@ -11243,6 +11243,24 @@ def check_ownership(check, game: Path) -> None:
                             "fr_b_plant": 1, "fr_m_plant": 1, "fr_l_plant": 1},
           ", ".join(f"{r} {n}" for r, n in sorted(ground_models.items())))
 
+    # A refit's pick (Behavior.dll:0x10023b60) lists Outposts, plants and generators alone and
+    # takes each one's first dock with the ground-level bit in hall-way order
+    # (ArealMap.dll:0x1000a7e0 asked for any of 0x620 and all of 0x10000000).
+    picked = {}
+    for root, (folder, flags) in places.items():
+        if folder in ("HANGAR", "PLANT", "GENER"):
+            picked[root] = next((hex(a) for a in flags
+                                 if a & objmesh.PLACE_DOCK and a & objmesh.PLACE_GROUND), None)
+    never = sorted(r for r in places if inside[r] and not ground[r])
+    check("fortif.rlb: a refit picks each Outpost's, plant's and generator's first "
+          "ground-level dock, and a dock indoors nowhere",
+          picked == {"fr_l_angar": "0x10000620", "fr_l_gener": "0x10000620",
+                     "fr_b_plant": "0x10000400", "fr_m_plant": "0x10000400",
+                     "fr_l_plant": "0x10000400"}
+          and {places[r][0] for r in never} == {"BUNKER", "TOWER", "RUIN"},
+          f"picked {picked}; the generator's second, 0x10000020, never; control: "
+          f"{len(never)} models whose docks are all indoors, in {sorted({places[r][0] for r in never})}")
+
     inside_models = sorted(r for r, n in inside.items() if n)
     check("fortif.rlb: an indoor dock in bunkers, towers, plants, generator, big ruin",
           all(inside[r] == 1 for r in inside_models)

@@ -58,6 +58,10 @@ pub struct Ways {
 /// hall way (the float at `Behavior.dll:0x1005960c`, tested at `0x1002c222`).
 pub const LEAVE_TOO_LONG_MS: f64 = 20_000.0;
 
+/// The ways a search into a building runs over, which of them is the building's, the vertex it
+/// ends at, the bridge the unit stands on, and the unit's size class ([`Play::ways_into`]).
+type WaysInto = (Vec<Way>, usize, usize, Option<usize>, u8);
+
 /// `IAnimation` slot 16 for a node (`AniMesh.dll:0x100057f0`): its stage held below its count, 0
 /// on a node with a single stage however hurt it is, and on a node no life knows of.
 pub fn node_value(life: Option<&parkan_sim::damage::Life>, node: usize) -> usize {
@@ -470,7 +474,47 @@ impl Play {
     /// walker does with an exit on an upper storey is not read: for one, an exit standing more
     /// than [`WAY_DOOR_STEP`] over the ground under it is no exit. The areal map carries no way up
     /// a building's own ramps.
-    pub fn search_in(&mut self, t: usize, b: usize, from: Vec3, goal: Vec3) -> Option<(Vec<Vec3>, Vec<Vec3>)> {
+    pub fn search_in(
+        &mut self,
+        t: usize,
+        b: usize,
+        from: Vec3,
+        goal: Vec3,
+    ) -> Option<(Vec<Vec3>, Vec<Vec3>)> {
+        let flyer = self.flies(t);
+        let (ways, at, vertex, aboard, size) = self.ways_into(t, b, goal)?;
+        let Play { graph, walk_seed, .. } = self;
+        let graph = graph.as_ref()?;
+        let legs = graph
+            .route_into(from, at, vertex, &ways, aboard, CORNER_CLEARANCE, size, &mut || xorshift(walk_seed))
+            .ok()?;
+        // The first point on the way itself is the exit, its approach just before it.
+        let exit = legs.iter().position(|p| ways[at].points.contains(p))?;
+        let (mut outside, inner) = (legs[..exit].to_vec(), legs[exit..].to_vec());
+        if flyer {
+            for p in &mut outside {
+                p.z = self.flight_height(p.x, p.y, false);
+            }
+        }
+        Some((outside, inner))
+    }
+
+    /// What the search's way for robot target `t` from `from` into building `b`, to the
+    /// hall-way vertex nearest `goal`, costs (`Behavior.dll:0x100364a0`): the goal's cost so far
+    /// as the search reaches it, the same search [`Play::search_in`] walks, gated for the unit's
+    /// own size and `CanFly` as the pick sets the graph's two words (`0x1003660c`,
+    /// `0x10036625`). `None` where it finds no way, or no search runs.
+    pub fn reach_in(&mut self, t: usize, b: usize, from: Vec3, goal: Vec3) -> Option<f32> {
+        let (ways, at, vertex, aboard, size) = self.ways_into(t, b, goal)?;
+        let Play { graph, walk_seed, .. } = self;
+        let graph = graph.as_ref()?;
+        graph.cost_into(from, at, vertex, &ways, aboard, size, &mut || xorshift(walk_seed)).ok()
+    }
+
+    /// The ways the search for robot target `t` runs over into building `b`: the bridges'
+    /// and `b`'s own, each vertex's gate and link flags as they stand for it; which of them is
+    /// `b`'s, its vertex nearest `goal`, the bridge the unit stands on, and the unit's size.
+    fn ways_into(&mut self, t: usize, b: usize, goal: Vec3) -> Option<WaysInto> {
         let (_, robot) = self.robots.iter().find(|(rt, _)| *rt == t)?;
         let (size, flyer) = (robot.size_class, robot.flyer);
         let standing = robot.walker.ground.and_then(|h| h.solid).map(|s| s.0);
@@ -495,20 +539,7 @@ impl Play {
         let vertex = (0..way.points.len())
             .min_by(|&i, &j| way.points[i].distance(goal).total_cmp(&way.points[j].distance(goal)))?;
         ways.push(way);
-        let Play { graph, walk_seed, .. } = self;
-        let graph = graph.as_ref()?;
-        let legs = graph
-            .route_into(from, at, vertex, &ways, aboard, CORNER_CLEARANCE, size, &mut || xorshift(walk_seed))
-            .ok()?;
-        // The first point on the way itself is the exit, its approach just before it.
-        let exit = legs.iter().position(|p| ways[at].points.contains(p))?;
-        let (mut outside, inner) = (legs[..exit].to_vec(), legs[exit..].to_vec());
-        if flyer {
-            for p in &mut outside {
-                p.z = self.flight_height(p.x, p.y, false);
-            }
-        }
-        Some((outside, inner))
+        Some((ways, at, vertex, aboard, size))
     }
 
     /// The building a robot stands on and its part and node: the face the ground contact holds
@@ -585,7 +616,7 @@ impl Play {
     }
 
     /// Whether robot target `t` flies, and so may cross a hall-way link only a flyer crosses.
-    fn flies(&self, t: usize) -> bool {
+    pub(crate) fn flies(&self, t: usize) -> bool {
         self.robots.iter().find(|(rt, _)| *rt == t).is_some_and(|(_, r)| r.flyer)
     }
 

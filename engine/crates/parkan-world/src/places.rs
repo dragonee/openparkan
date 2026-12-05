@@ -34,6 +34,11 @@ pub const TELEPORT_LANDING: u32 = 0x1_0000;
 /// places"). The bunkers, towers and the large ruin carry `0x620`, the factories `0x600`, and a
 /// generator's and the Outpost's outdoor ones ride with [`GROUND_LEVEL`].
 pub const PLACE_DOCK: u32 = 0x20 | 0x200 | 0x400;
+/// The Outpost's `Type` (`fr_l_angar`, `BUILDING_HANGAR`, docs/27, "The places").
+pub const BUILDING_OUTPOST: u32 = 0x8000_0040;
+/// The buildings a refit's pick lists (`Behavior.dll:0x10015772`-`0x10015788`): the Outpost,
+/// the factories and the generator, the three that carry a ground-level dock.
+pub const REFIT_BUILDINGS: [u32; 3] = [BUILDING_OUTPOST, crate::play::BUILDING_PLANT, BUILDING_GENERATOR];
 /// What a dock gives a second: a tenth of a full battery (`0x10019372`), of full life
 /// (`0x10018100`) and of each gun's magazine and capacitor (`0x100181e0`). So a unit standing
 /// in one is full in ten seconds, whatever it is (docs/27, "What a dock gives").
@@ -405,9 +410,14 @@ impl Play {
         crate::capture::node_value(life, joint as usize) != 0
     }
 
-    /// Every dock a refit of unit `t` may go to (docs/27, "What sends a bot to a dock"): the
-    /// docks of every live, finished building whose clan would charge that unit — its own or an
-    /// ally's (`0x10019318`) — each with its vertex carried into the world.
+    /// Every dock a refit of unit `t` may pick (docs/27, "Which dock a refit picks"): one for
+    /// each live, finished Outpost, factory or generator of the unit's clan or an ally's
+    /// (`Behavior.dll:0x100156b0`), its first ground-level dock in the hall way's order, the
+    /// vertex `MakeInsideDest` routes to as well (`ArealMap.dll:0x1000a7e0`, any bit of `0x620`
+    /// and the ground-level bit, `0x10023ccd`, `0x10001357`). A bunker's, a tower's and the large
+    /// ruin's docks, all indoors, serve whoever walks in and are never picked. Each is carried
+    /// into the world, with whether it is the unit's own clan's and whether its node is damaged;
+    /// what the walker's search would cost to reach it is not asked here ([`Play::dock_reach`]).
     pub fn docks_for(&self, t: usize) -> Vec<Dock> {
         let clan = self.units.get(t).and_then(|u| u.clan);
         let mut out = Vec::new();
@@ -416,23 +426,65 @@ impl Play {
             if !self.battle.combat.targets.get(b).is_some_and(|x| x.alive) || self.building_itself(b) {
                 continue;
             }
+            if !REFIT_BUILDINGS.contains(&self.units.get(b).map_or(0, |u| u.type_word)) {
+                continue;
+            }
             let owner = self.units.get(b).and_then(|u| u.clan);
-            if owner != clan && !self.allied_to(owner, clan) {
+            let own = owner.is_some() && owner == clan;
+            if !own && !self.allied_to(clan, owner) {
                 continue;
             }
             let Some(part) = self.battle.combat.targets[b].parts.get(set.part) else { continue };
             let id = self.units[b].logical_id;
-            for (index, place) in set.places.iter().enumerate() {
-                if place.vertex.flags & PLACE_DOCK == 0 {
-                    continue;
-                }
-                let Some(at) = crate::factory::vertex_world(&place.vertex, part) else { continue };
-                let ground_level = place.vertex.flags & GROUND_LEVEL != 0;
-                let (radius, height, below) = extent(place.vertex.flags);
-                out.push(Dock { id, index, at, ground_level, radius, height, below });
-            }
+            let first = set
+                .places
+                .iter()
+                .enumerate()
+                .find(|(_, p)| p.vertex.flags & PLACE_DOCK != 0 && p.vertex.flags & GROUND_LEVEL != 0);
+            let Some((index, place)) = first else { continue };
+            let Some(at) = crate::factory::vertex_world(&place.vertex, part) else { continue };
+            let (radius, height, below) = extent(place.vertex.flags);
+            let damaged = self.place_on_damaged_node(b, set.part, place.vertex.joint);
+            out.push(Dock {
+                id,
+                index,
+                at,
+                ground_level: true,
+                radius,
+                height,
+                below,
+                own,
+                damaged,
+                reach: None,
+                corner: None,
+            });
         }
         out
+    }
+
+    /// The docks [`Play::docks_for`] lists for robot target `t`, each with what a pick weighs
+    /// it by (`Behavior.dll:0x10023b60`): the cost the walker's own search puts on the way from
+    /// where `t` stands to it, `None` where it finds none ([`Play::reach_in`]); and, for a flyer,
+    /// the corner of the building's contour nearest it across the ground, where the second
+    /// pick sends it first (`0x1002e960`).
+    pub fn dock_reach(&mut self, t: usize, docks: &mut [Dock]) {
+        let Some(from) = self.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.walker.body.position)
+        else {
+            return;
+        };
+        let flyer = self.flies(t);
+        for d in docks.iter_mut() {
+            let Some(b) =
+                self.units.iter().position(|u| u.logical_id == d.id && u.kind == mission::KIND_BUILDING)
+            else {
+                continue;
+            };
+            d.reach = self.reach_in(t, b, from, d.at);
+            if flyer {
+                let across = |p: &Vec3| p.truncate().distance(from.truncate());
+                d.corner = self.contour(b).into_iter().min_by(|a, c| across(a).total_cmp(&across(c)));
+            }
+        }
     }
 
     /// The ore a mine's loading place (`0x8`, "Mined", `Behavior.dll:0x10019482`) or a

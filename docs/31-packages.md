@@ -495,9 +495,12 @@ readers were not traced, that is marked.
   `0x10003ea3`;
   [15-behaviour.md](15-behaviour.md#what-ends-a-problem--read-and-measured)).
   **With no dock it fails at once** (`0x1002e800`). The start asks
-  `0x10023b60` (not read) for a building. When the answer is −1, a walking unit
+  `0x10023b60` for a building: an Outpost, factory or generator of the clan or
+  an ally, the one whose first ground-level dock the walker's own search costs
+  least to reach ([27-ownership.md](27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
+  When the answer is −1, a walking unit
   logs "No Where to reX..." and the task fails. A flying unit first tries a
-  second pick from where it is (task slot 15). If that is also −1, it logs
+  second pick from where it is (task slot 15), by distance alone. If that is also −1, it logs
   "No Where to reX(for flyeing)..." and fails.
 - **Follow me — follow.** It keeps near the logic id it is given, within a
   radius taken from the order's parameter (`0x1002ad80`, "FollowRadius").
@@ -1732,7 +1735,11 @@ control shoots only at units.
   default score within 500, and the base priority with its 1000 limit. **An
   idle unit engages whatever hostile unit comes within 500**, and its attack
   may take it 1000 from where it stood. A new warbot's escape ends that way
-  ([36-factory.md](36-factory.md)).
+  ([36-factory.md](36-factory.md)). **Its start and its takt each clear the
+  walker** (`0x10031db0`, `0x10031e10`, each asking the fire control for mode 2
+  and then calling `0x1003c540`, which leaves a walk out of a hole running; the
+  takt answers 0, which an embedded task's caller ignores): a unit whose last
+  task ends holds where it is, and does not walk out the walk that task gave it.
 - **Shut down** (order 19, vtable `0x10059eec`): its start resets the fight
   module and asks for fire mode 0; its takt asks again and clears the walker;
   its priority is 0 for every reason, retaliation included
@@ -2026,8 +2033,13 @@ captures by logic id 34 times.
 - The attack's other unread pieces:
   - the time at behaviour `+0xb4` that the unstuck test compares;
   - the task's `+0x54`, which skips the weapon test;
-  - what `0x10023b60` picks as a Refit's dock, and from which clan's
-    buildings.
+  - ~~what `0x10023b60` picks as a Refit's dock, and from which clan's
+    buildings.~~ — **read**: of the Outposts, factories and generators of the
+    unit's clan and its allies, not going up, the one whose first ground-level
+    dock the walker's own search costs least to reach, whatever the unit's size;
+    nothing asks who else stands there. A walk to an ally's ends at its first takt,
+    and a walk is over once the walker has nothing left to do
+    ([27-ownership.md](27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
 - ~~What a fire-control request's third value, 0.5, does, and what sets `+0x5c`
   and `+0x60` to lock a unit's fire mode.~~ Nothing, and nothing: 0.5 is the
   constructor's own `+0x30`, which every request rewrites and no reader ever

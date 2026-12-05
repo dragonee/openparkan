@@ -793,8 +793,29 @@ impl Graph {
             .find(|&t| self.triangles[t].holds(goal.truncate(), 1e-3))
             .map(|t| Node::Piece(self.piece_of[t]))
             .ok_or(Refusal::NoWay)?;
-        let nodes = self.search(start, end, ways, size, random).ok_or(Refusal::NoWay)?;
+        let (nodes, _) = self.search(start, end, ways, size, random).ok_or(Refusal::NoWay)?;
         Ok(self.walk(&nodes, from, goal, ways, clearance))
+    }
+
+    /// What the search's way from `from` to vertex `vertex` of way `way` costs, as a refit's
+    /// dock pick asks it (`Behavior.dll:0x100364a0`): the goal's cost so far as the search
+    /// reaches it (`0x10020c05`), its random factor and all, or why it finds none.
+    #[allow(clippy::too_many_arguments)]
+    pub fn cost_into(
+        &self,
+        from: Vec3,
+        way: usize,
+        vertex: usize,
+        ways: &[Way],
+        aboard: Option<usize>,
+        size: u8,
+        random: &mut dyn FnMut() -> f32,
+    ) -> Result<f32, Refusal> {
+        ways.get(way).and_then(|w| w.points.get(vertex)).ok_or(Refusal::Goal)?;
+        let start = self.start_node(from, ways, aboard)?;
+        let (_, cost) =
+            self.search(start, Node::Vertex(way, vertex), ways, size, random).ok_or(Refusal::NoWay)?;
+        Ok(cost as f32)
     }
 
     /// The points a walker passes from `from` to vertex `vertex` of way `way`, a place on a
@@ -815,7 +836,8 @@ impl Graph {
     ) -> Result<Vec<Vec3>, Refusal> {
         let goal = *ways.get(way).and_then(|w| w.points.get(vertex)).ok_or(Refusal::Goal)?;
         let start = self.start_node(from, ways, aboard)?;
-        let nodes = self.search(start, Node::Vertex(way, vertex), ways, size, random).ok_or(Refusal::NoWay)?;
+        let (nodes, _) =
+            self.search(start, Node::Vertex(way, vertex), ways, size, random).ok_or(Refusal::NoWay)?;
         let mut legs = self.walk(&nodes, from, goal, ways, clearance);
         // The goal's vertex is the last node, and its point the walk's end already.
         if legs.len() >= 2 && legs[legs.len() - 1] == legs[legs.len() - 2] {
@@ -855,7 +877,7 @@ impl Graph {
     /// The nodes from `start` to `end` (`MWorldGraph`, `Behavior.dll:0x10042c10`): A* ordered
     /// by the cost so far and the distance between centres, each link's new cost the old and
     /// the link's scaled by 1 + random × 0.7. It stops as the goal is reached, and fails once it
-    /// has taken 2048 nodes.
+    /// has taken 2048 nodes. With the nodes, the goal's cost so far as it was reached.
     ///
     /// A vertex is reached only where its size gate lets `size` through
     /// (docs/24, "The global path").
@@ -866,9 +888,9 @@ impl Graph {
         ways: &[Way],
         size: u8,
         random: &mut dyn FnMut() -> f32,
-    ) -> Option<Vec<Node>> {
+    ) -> Option<(Vec<Node>, f64)> {
         if start == end {
-            return Some(vec![start]);
+            return Some((vec![start], 0.0));
         }
         // Each way's exits by the walkable piece under them.
         let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
@@ -983,7 +1005,7 @@ impl Graph {
                         nodes.push(n);
                     }
                     nodes.reverse();
-                    return Some(nodes);
+                    return Some((nodes, reached));
                 }
                 let estimate = reached + f64::from(self.node_centre(to, ways).distance(goal));
                 open.push(Open { estimate, node: to });

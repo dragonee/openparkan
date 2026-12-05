@@ -2751,3 +2751,96 @@ fn c02_m03s_patrol_to_its_far_end_keeps_to_the_straight_line_past_the_gun_that_k
     assert_eq!(none, 0);
     assert!(by * 3 > PLANS, "a good share of the plans run past it: {by} of {PLANS}");
 }
+
+/// C03 Mission 02's refit across the map, where the engine showed a standstill on 2026-10-01:
+/// Enemy 2's small wheeled warbot hurt under half its life where that one stood, at (727, 950),
+/// sends itself to a dock. The engine sent it to the nearest dock its size fitted, Enemy 1's
+/// Large Factory's indoor one, which it now reaches. The game's pick lists Outposts, factories
+/// and generators of the clan and its allies, takes their first ground-level dock whatever the
+/// unit's size, and weighs each by what the walker's own search costs to reach it; and a walk to
+/// another clan's building, an ally's too, ends at its first takt (docs/27, "Which dock a refit
+/// picks"). So it heads only for ground-level docks of its own clan's, never stands a minute on
+/// the way, and is refitted.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_hurt_enemy_2_warbot_refits_at_a_ground_level_dock_of_its_own_clan() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::damage::{Life, share_loss};
+    use parkan_world::factory::Project;
+
+    let mut play = campaign_play_at(gamedir::C03_MISSION_02, Some(0));
+    assert!(play.allied_to(Some(2), Some(1)), "Enemy 2 is Enemy 1's ally");
+    let project = Project {
+        path: "UNITS\\UNITS\\PREBLD\\tut3_p1.dat".into(),
+        name: "SSW-X Warrior".into(),
+        type_word: 0x0100_8000,
+        chassis_size: 2,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let (x, y) = (727.0, 950.0);
+    let z = play.ground.below(x, y, 1e5).map_or(0.0, |h| h.point.z);
+    let t = play.spawn(&project, 2, glam::Vec3::new(x, y, z + 2.0), 0.0).expect("an Enemy 2 warbot");
+    for _ in 0..30 {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+    }
+    let mut lives: Vec<&mut Life> =
+        play.battle.combat.targets[t].parts.iter_mut().filter_map(|p| p.life.as_mut()).collect();
+    let (left, full): (f32, f32) = lives.iter().fold((0.0, 0.0), |(l, f), x| (l + x.total(), f + x.full()));
+    share_loss(&mut lives, left - full * 0.45);
+    let life = |play: &parkan_world::play::Play| {
+        let (l, f): (f32, f32) = play.battle.combat.targets[t]
+            .parts
+            .iter()
+            .filter_map(|p| p.life.as_ref())
+            .fold((0.0, 0.0), |(l, f), x| (l + x.total(), f + x.full()));
+        l / f
+    };
+
+    // Sampled each second for ten minutes: every dock it heads for, and how far it moved over
+    // each minute it spent on a refit with its walker busy.
+    let mut picked = Vec::new();
+    let mut track: std::collections::VecDeque<glam::Vec3> = Default::default();
+    let mut held = None;
+    let mut refitted = None;
+    for s in 0..600 {
+        for _ in 0..30 {
+            play.tick(1000.0 / 30.0, [0.0; 2]);
+        }
+        let (_, r) = play.robots.iter().find(|(rt, _)| *rt == t).expect("still a robot");
+        let at = r.walker.body.position;
+        let task = r.behaviour.task();
+        if let Task::Reload { dock: Some(key), .. } = task {
+            let docks = play.docks_for(t);
+            let ground_level = docks.iter().find(|d| (d.id, d.index) == key).map(|d| d.ground_level);
+            if !picked.contains(&(key, ground_level)) {
+                picked.push((key, ground_level));
+            }
+            track.push_back(at);
+            if track.len() > 60 {
+                track.pop_front();
+                let moved = track.front().expect("sixty").distance(at);
+                if moved < 1.0 && !r.wizard.idle(r.time_ms) && held.is_none() {
+                    held = Some((s, at));
+                }
+            }
+        } else {
+            track.clear();
+        }
+        if life(&play) > 0.98 && !matches!(task, Task::Reload { .. }) {
+            refitted = Some(s);
+            break;
+        }
+    }
+    eprintln!("docks headed for {picked:?}, refitted at {refitted:?} s");
+    assert!(held.is_none(), "it stood a minute on its way, its walker busy: {held:?}");
+    assert!(!picked.is_empty(), "it sent itself to a dock");
+    for (key, ground_level) in &picked {
+        assert_eq!(*ground_level, Some(true), "a ground-level dock, whatever its size: {key:?}");
+        let b = play.units.iter().position(|u| u.logical_id == key.0).expect("the dock's building");
+        assert_eq!(play.units[b].clan, Some(2), "one of its own clan's buildings: {key:?}");
+    }
+    assert!(refitted.is_some(), "and is refitted there within ten minutes: life {}", life(&play));
+}
