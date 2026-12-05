@@ -1129,9 +1129,41 @@ size = pixels per radian × atan2(r, sqrt(d² − r²))
 
 (`0x100480d9`–`0x10048146`) — the angle the sphere's radius subtends, times
 camera slot 27, the viewport's width over its field of view
-([10-sky.md](10-sky.md#the-sun-and-the-moon-are-drawn)). So the
-level follows the **resolution**: at the game's 1.7 rad a 1024-pixel view has 602
-pixels to the radian and a 640-pixel one 376.
+([10-sky.md](10-sky.md#the-sun-and-the-moon-are-drawn)).
+
+**The window is the drawing camera's own** (*read*). The camera is the one the draw was
+handed — the instance's draw passes its own first argument (`0x10007d66`, pushed at
+`0x10007e6b`), which the manager's draw had from the landscape's, the atmosphere's or a
+mesh's draw — and both of its slots ask the camera's own view, the `CBufferingCamera` at
+its `+0x19c`: slot 4 (`0x10083de0`) copies out the view's rectangle (view slot 15,
+`0x100820c0`, the four ints at `+0x10`), and slot 27 (`0x100851c0`) divides that rectangle's
+width by the view's field (slot 17, `0x10082120`, the float at `+0x234`). Nothing is fixed:
+
+- **the rectangle** is written by view slot 8 (`0x10081ed0`), which camera slot 3
+  (`0x10083db0`) forwards to; the view's constructor leaves it (0, 0, 320, 200)
+  (`0x100817b1`–`0x100817d8`). `iron3d.dll` gives the cameras it makes — `World3D.dll`'s
+  `AddNewObjectToGame` type 5, asked for interface 8 — the rectangle (0, 0, *w*, *h*) of the
+  display, `IDisplay` slots 7 and 8 (`services.dll:0x10004ab0`, `0x10004ac0`, its `+0x504` and
+  `+0x508`, which the display mode writes at `0x10004eb8`): at `0x10036700`–`0x10036732`, and
+  its twin at `0x100369f8`–`0x10036a2a`. Those are two of the ten calls at slot 3 that
+  `analysis/slotcalls.py 8 3` finds on a pointer that may be a camera, and the other eight,
+  read one by one, set no rectangle: four post message `0x53` or read a float, one draws a
+  frame in a colour, two set render states, and one (`Terrain.dll:0x10046917`) pushes three
+  arguments where the camera's slot takes one. The landscape sets its reflection camera's
+  through the view's own slot 8 (`Terrain.dll:0x1001ff95`), the square of its texture, 256
+  under `REFLECTION_SHIFTED` ([03-terrain.md](03-terrain.md#the-reflection-camera--read));
+- **the field** is the view's own: 1.0 from its constructor (`0x100814c3`), the value its
+  camera part hands it — 1.3 by the hero's camera part's numbers
+  ([30-turrets.md](30-turrets.md#a-turret-is-a-turret-a-radar-a-camera-and-a-deflector--measured-and-read)) — and what
+  the zoom steps it to through view slot 10 (`0x10081f60`), down to 0.2
+  ([30-turrets.md](30-turrets.md#the-zoom--read-and-measured)). The 1.7 this page had for
+  "the game's" is the reflection camera's start (`Terrain.dll:0x1001ffd7`), which its draw
+  replaces with the scene camera's.
+
+So the level follows the **resolution and the zoom**: through the hero's 1.3 a 1024-pixel
+view has 788 pixels to the radian and a 640-pixel one 492, and zoomed to 0.2 every effect
+stands 6.5 times the pixels it did. A reflection's draw, if it reaches the managers, cuts its
+levels from its own 256 pixels; whether it does is not followed here.
 
 **Two arms, by the owner's class** (`0x10048174`, the table at `0x10048291`):
 
@@ -1187,7 +1219,9 @@ them; **531** in 132 effects are in group 2 and thin only at level 3; and **812*
 in 279 effects are in group 3 and never do — group 3's `0x311` "Explode" alone is
 on 237 effects. All **266** domes take their detail from it.
 
-How far that is, at 1024 pixels across. A sphere of 5 m on a robot is whole
+How far that is, at 1024 pixels across a field of 1.7, 602 to the radian — through the
+hero's 1.3 every distance below is 1.31 times as far, and zoomed to 0.2 6.5 times. A sphere
+of 5 m on a robot is whole
 within 43 m, at level 1 to 100 m, 2 to 376 m, 3 to 752 m and gone past that; on a
 building it is whole within 25 m, at 1 to 38 m, 2 to 75 m, 3 to 301 m and gone
 past that. A chimney's smoke is far larger: `smoke_fr_02`'s block answers

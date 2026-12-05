@@ -482,7 +482,10 @@ pub enum Arm {
 
 /// What the level's query asks of the camera: the viewport's width in pixels (camera slot 4,
 /// its right less its left, `Terrain.dll:0x10047ff9`) and its **pixels per radian** (slot 27,
-/// that width over the view's field of view; docs/10, "The sun and the moon are drawn").
+/// that width over the view's field of view; docs/10, "The sun and the moon are drawn"). Both
+/// are the drawing camera's own view's -- its rectangle at `+0x10`, which `iron3d.dll` sets to
+/// the display's (`0x10036700`), and its field at `+0x234`, which the zoom steps -- so the
+/// window's width and the eye's field, as the frame is drawn, are the game's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lens {
     pub width: f32,
@@ -497,8 +500,11 @@ impl Lens {
 }
 
 impl Default for Lens {
-    /// 1024 pixels across the game's own 1.7 rad (`Terrain.dll:0x1001ffd7`): what a caller
-    /// with no window of its own asks with.
+    /// 1024 pixels across 1.7 rad: what a caller that draws no picture asks with. The game
+    /// always asks the camera it draws through -- its view's own rectangle and field, the
+    /// display's width and the unit camera's field, zoom and all (docs/11, "An instance's
+    /// level") -- as the window does here; 1.7 is the reflection camera's starting field
+    /// (`Terrain.dll:0x1001ffd7`), kept so the tests' distances hold.
     fn default() -> Self {
         Lens::new(1024.0, 1.7)
     }
