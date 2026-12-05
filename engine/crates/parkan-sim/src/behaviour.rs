@@ -185,12 +185,18 @@ pub const REPAIR_OFF: f32 = 1.0;
 pub const REPAIR_CHARGE_ON: f32 = 0.3;
 pub const REPAIR_CHARGE_OFF: f32 = 0.1;
 
-/// An upgrade (`M_Task_Upgrade`, docs/32, "Upgrading a building"): the builder walks to a point
-/// beside the building, this far out past its sphere, and counts itself there within this of
-/// the point it picked. It tries this many points on that ring for one on usable ground.
-pub const UPGRADE_BESIDE: f32 = 20.0;
-pub const UPGRADE_ARRIVED: f32 = 10.0;
-pub const UPGRADE_TRIES: usize = 77;
+/// Where an upgrade (`M_Task_Upgrade`, docs/32, "Upgrading a building") walks to, about the
+/// building's construction sphere and across the ground (`0x100338a0`): a builder already
+/// further out than the first of [`UPGRADE_HERE`] past the sphere and nearer than the second
+/// stays where it is (the 20 and 70 at `0x1005960c`, `0x10059aa8`); otherwise it tries up to
+/// [`UPGRADE_TRIES`] points, each at a random bearing over [`UPGRADE_TURN`] radians and
+/// [`UPGRADE_RING`]`.0` plus up to [`UPGRADE_RING`]`.1` past the sphere (the 30 and 35 at
+/// `0x10059768`, `0x10059a70`), and walks to the first its walker takes.
+pub const UPGRADE_HERE: (f32, f32) = (20.0, 70.0);
+pub const UPGRADE_RING: (f32, f32) = (30.0, 35.0);
+pub const UPGRADE_TRIES: usize = 100;
+/// The bearing's span, two turns (the float at `0x10059a4c`, 4 × 3.141598).
+pub const UPGRADE_TURN: f32 = 12.566_392;
 
 /// How far an upgrade has got (`+0x5c`, `0x100332e0`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -391,6 +397,33 @@ pub struct Senses<'a> {
     pub animal: bool,
     /// Where a migrating animal asks for its clan's pasture.
     pub pastures: Pastures<'a>,
+    /// A building's construction sphere, which an upgrade's point is drawn about.
+    pub spheres: Spheres<'a>,
+}
+
+/// A building's construction sphere in the world, by logic id, as `IBuilding` slot 15 answers
+/// it asked with 2 (`Terrain.dll:0x1005c540`, `CBuilding::GetConstructionSphere`).
+#[derive(Clone, Copy)]
+pub struct Spheres<'a>(pub &'a dyn Fn(i32) -> Option<(Vec3, f32)>);
+
+fn no_sphere(_: i32) -> Option<(Vec3, f32)> {
+    None
+}
+
+impl Spheres<'_> {
+    /// No building answers: each is taken by its own sphere.
+    pub const NONE: Spheres<'static> = Spheres(&no_sphere);
+
+    /// Building `id`'s construction sphere, or with none its own, `seen`'s.
+    pub fn of(&self, seen: &Seen) -> (Vec3, f32) {
+        (self.0)(seen.id).unwrap_or((seen.position, seen.radius))
+    }
+}
+
+impl std::fmt::Debug for Spheres<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Spheres")
+    }
 }
 
 /// A nature clan's zone an animal grazes in (docs/31, "Migrate: an animal's pasture").
@@ -1533,28 +1566,26 @@ impl Behaviour {
                 *self.tasks.last_mut()? = Task::Build { type_word, site, state };
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
-            // The upgrade (`0x100338a0`, docs/32): it walks to a point beside the building and
-            // stands there; the play takes it from there and ends the task when it is done. A
-            // building gone, lost to another clan or no longer seen ends it ("dead, enemy or
-            // fully upgraded building").
+            // The upgrade (docs/32): its start (`0x100333b0`) sends it beside the building
+            // (`0x100338a0`), and fails with nowhere to go; its takt (`0x10033502`) counts it
+            // there once its walker is done, wherever that leaves it. The play takes it from
+            // there and ends the task when it is done. A building gone, lost to another clan or
+            // no longer seen ends it ("dead, enemy or fully upgraded building").
             Task::Upgrade { building, state, goal } => {
                 let it = *senses.find(building).filter(|s| s.building && s.own)?;
                 let (mut state, mut goal) = (state, goal);
                 let mut walk = Walk::Keep;
                 if state == UpgradeState::Going {
-                    let spot = match goal {
-                        Some(spot) => spot,
+                    match goal {
                         None => {
-                            let spot = self.beside(&it, senses);
-                            walk = Walk::To(spot, GO_SPEED);
-                            spot
+                            let spot = self.beside(&it, senses)?;
+                            if let Some(spot) = spot {
+                                walk = Walk::To(spot, GO_SPEED);
+                            }
+                            goal = Some(spot.unwrap_or(at));
                         }
-                    };
-                    goal = Some(spot);
-                    if at.truncate().distance(spot.truncate()) <= UPGRADE_ARRIVED {
-                        (state, walk) = (UpgradeState::Arrived, Walk::Clear);
-                    } else if senses.walker_idle && walk == Walk::Keep {
-                        walk = Walk::To(spot, GO_SPEED);
+                        Some(_) if senses.walker_idle => state = UpgradeState::Arrived,
+                        Some(_) => {}
                     }
                 }
                 *self.tasks.last_mut()? = Task::Upgrade { building, state, goal };
@@ -1807,23 +1838,30 @@ impl Behaviour {
         Walk::To(self.roam(senses, at), GO_SPEED)
     }
 
-    /// A point beside building `it` for an upgrade (`0x100338a0`): the first of
-    /// [`UPGRADE_TRIES`] on the ring [`UPGRADE_BESIDE`] out past its sphere that stands on
-    /// usable ground, and the last tried with none.
+    /// Where an upgrade of building `it` goes (`0x100338a0`), about its construction sphere
+    /// and across the ground: `Some(None)` for a builder already between the two of
+    /// [`UPGRADE_HERE`] past the sphere, which takes no walk; otherwise the first of
+    /// [`UPGRADE_TRIES`] points that the walker takes, each at a random bearing and
+    /// [`UPGRADE_RING`] past the sphere; and `None` when it takes none, which fails the task's
+    /// start (*"\*\*\* Error!!! Cannot find place where to upgrade"*, `0x10033a11`).
     ///
-    /// STAND-IN: docs/32-builder.md#upgrading-a-building--read -- how the point beside the
-    /// building is drawn is not read: a random one on that ring, as the attack draws its own.
-    fn beside(&mut self, it: &Seen, senses: &Senses) -> Vec3 {
-        let reach = it.radius + UPGRADE_BESIDE;
-        let mut spot = it.position;
+    /// The draws are the behaviour's random source and the walker's taking a point is its areal
+    /// alone, the stand-ins [`Self::random`] and [`Self::graze`] name.
+    fn beside(&mut self, it: &Seen, senses: &Senses) -> Option<Option<Vec3>> {
+        let (centre, r) = senses.spheres.of(it);
+        let off = senses.position.truncate().distance(centre.truncate());
+        if off > r + UPGRADE_HERE.0 && off < r + UPGRADE_HERE.1 {
+            return Some(None);
+        }
         for _ in 0..UPGRADE_TRIES {
-            let a = self.random() * std::f32::consts::TAU;
-            spot = it.position + Vec3::new(a.cos(), a.sin(), 0.0) * reach;
+            let a = self.random() * UPGRADE_TURN;
+            let reach = self.random() * UPGRADE_RING.1 + r + UPGRADE_RING.0;
+            let spot = centre + Vec3::new(a.cos(), a.sin(), 0.0) * reach;
             if senses.flyer || senses.usable.at(spot) {
-                break;
+                return Some(Some(spot));
             }
         }
-        spot
+        None
     }
 }
 
@@ -1930,6 +1968,7 @@ mod tests {
             building: false,
             animal: false,
             pastures: Pastures::NONE,
+            spheres: Spheres::NONE,
         }
     }
 
@@ -2678,6 +2717,105 @@ mod tests {
         assert_eq!(b.takt(&senses(&[], 10.0, Vec3::ZERO, true)).walk, Walk::To(Vec3::X, 1.0));
         b.takt(&senses(&[], 20.0, Vec3::X, true));
         assert_eq!(b.task(), Task::Transport { goal: Some(Vec3::X), going: false, arrived: true });
+    }
+
+    /// A building of the unit's own clan at `(x, y)`, its sphere `radius` about it.
+    fn own_building(id: i32, x: f32, y: f32, radius: f32) -> Seen {
+        Seen { building: true, own: true, radius, ..unit(id, x, y) }
+    }
+
+    fn upgrade(id: i32) -> Order {
+        Order { code: orders::UPGRADE, parameter: 0, target: Target::LogicId(id) }
+    }
+
+    #[test]
+    fn an_upgrade_walks_to_a_point_30_to_65_past_the_sphere_and_is_there_once_its_walker_is_done() {
+        let hall = own_building(40, 500.0, 500.0, 50.0);
+        let from = Vec3::new(500.0, 300.0, 0.0);
+        let mut seen = Vec::new();
+        for seed in 1..60 {
+            let mut b = Behaviour::new(seed);
+            b.order(&upgrade(40));
+            let t = b.takt(&senses(&[hall], 0.0, from, true));
+            let Walk::To(p, speed) = t.walk else { panic!("{:?}", t.walk) };
+            assert_eq!(speed, GO_SPEED, "Go_SpeedPercent, the patrol block's +0x34");
+            let d = p.truncate().distance(hall.position.truncate());
+            assert!((80.0..=115.0).contains(&d), "r + 30 + up to 35: {d}");
+            seen.push(d);
+            // Standing on the point is not arriving: the walker's being done is.
+            b.takt(&senses(&[hall], 100.0, p, false));
+            assert!(matches!(b.task(), Task::Upgrade { state: UpgradeState::Going, .. }), "{:?}", b.task());
+            let t = b.takt(&senses(&[hall], 200.0, from, true));
+            assert!(matches!(b.task(), Task::Upgrade { state: UpgradeState::Arrived, .. }), "{:?}", b.task());
+            assert_eq!(t.walk, Walk::Keep, "wherever its walk ended");
+        }
+        // The draw spreads over the band, not one ring.
+        let (lo, hi) = seen.iter().fold((f32::MAX, f32::MIN), |(a, b), &d| (a.min(d), b.max(d)));
+        assert!(lo < 90.0 && hi > 105.0, "{lo}..{hi}");
+    }
+
+    #[test]
+    fn a_builder_already_between_20_and_70_past_the_sphere_takes_no_walk_for_its_upgrade() {
+        let hall = own_building(40, 500.0, 500.0, 50.0);
+        // Across the ground: its height over the building does not count (`0x10020f70`).
+        for (d, walks) in
+            [(70.0, true), (70.5, false), (95.0, false), (119.5, false), (120.0, true), (300.0, true)]
+        {
+            let at = Vec3::new(500.0 + d, 500.0, 40.0);
+            let mut b = Behaviour::new(3);
+            b.order(&upgrade(40));
+            let t = b.takt(&senses(&[hall], 0.0, at, true));
+            assert_eq!(matches!(t.walk, Walk::To(..)), walks, "{d}: {:?}", t.walk);
+            if !walks {
+                b.takt(&senses(&[hall], 100.0, at, true));
+                assert!(matches!(b.task(), Task::Upgrade { state: UpgradeState::Arrived, .. }), "{d}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_upgrades_point_is_drawn_about_the_buildings_construction_sphere() {
+        // The building's own sphere at (500, 500), r 50; its construction sphere 200 east, r 10.
+        let hall = own_building(40, 500.0, 500.0, 50.0);
+        let sphere = |id: i32| (id == 40).then_some((Vec3::new(700.0, 500.0, 7.0), 10.0));
+        for seed in 1..30 {
+            let mut b = Behaviour::new(seed);
+            b.order(&upgrade(40));
+            let s = Senses {
+                spheres: Spheres(&sphere),
+                ..senses(std::slice::from_ref(&hall), 0.0, Vec3::new(500.0, 300.0, 0.0), true)
+            };
+            let Walk::To(p, _) = b.takt(&s).walk else { panic!() };
+            let d = p.truncate().distance(glam::Vec2::new(700.0, 500.0));
+            assert!((40.0..=75.0).contains(&d), "{d}");
+        }
+        // And the builder standing 30 past it stays.
+        let mut b = Behaviour::new(1);
+        b.order(&upgrade(40));
+        let s = Senses {
+            spheres: Spheres(&sphere),
+            ..senses(std::slice::from_ref(&hall), 0.0, Vec3::new(740.0, 500.0, 0.0), true)
+        };
+        assert_eq!(b.takt(&s).walk, Walk::Keep);
+    }
+
+    #[test]
+    fn an_upgrade_with_no_point_its_walker_takes_in_100_tries_ends_as_it_starts() {
+        let hall = own_building(40, 500.0, 500.0, 50.0);
+        let tries = std::cell::Cell::new(0);
+        let nowhere = |_: f32, _: f32| {
+            tries.set(tries.get() + 1);
+            false
+        };
+        let mut b = Behaviour::new(3);
+        b.order(&upgrade(40));
+        let t = b.takt(&Senses {
+            usable: Usable(&nowhere),
+            ..senses(&[hall], 0.0, Vec3::new(500.0, 300.0, 0.0), true)
+        });
+        assert_eq!(tries.get(), 100, "\"*** Error!!! Cannot find place where to upgrade\"");
+        assert_eq!(b.task(), Task::Stop);
+        assert!(!matches!(t.walk, Walk::To(..)), "{:?}", t.walk);
     }
 
     #[test]

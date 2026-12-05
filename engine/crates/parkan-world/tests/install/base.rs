@@ -741,6 +741,13 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
             play.tick(1000.0 / 60.0, [0.0; 2]);
         }
     };
+    // Its start draws a point 30 to 65 past the factory's construction sphere, across the ground
+    // (`0x100338a0`).
+    let (centre, r) = play.battle.combat.targets[factory].construction.expect("the factory's sphere");
+    let past = |p: glam::Vec3| p.truncate().distance(centre.truncate()) - r;
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let Task::Upgrade { goal: Some(goal), .. } = task(&play) else { panic!("{:?}", task(&play)) };
+    assert!((30.0..=65.0).contains(&past(goal)), "{} past the sphere of {r}", past(goal));
     let mut working = None;
     for s in 0..90 {
         run(&mut play, 1);
@@ -751,6 +758,9 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
     }
     let arrived = working.unwrap_or_else(|| panic!("it never reached the factory: {:?}", task(&play)));
     assert!(play.construction.spheres.iter().any(|s| s.target == factory), "the factory's sphere runs");
+    // It stands where its walk ended, beside the sphere.
+    let off = past(play.battle.combat.targets[builder].position);
+    assert!((20.0..70.0).contains(&off), "{off} past the sphere of {r}");
 
     // 50 s on, the small factory goes and the scheme's next stands where it did, the player's.
     for _ in 0..90 {
@@ -783,6 +793,66 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
     panel.update(&mut play, 0.0);
     panel.turn(&mut play, 3, 0.0);
     assert!(!panel.menu.contains(&19), "no Upgrade Factory left: {:?}", panel.menu);
+}
+
+/// A builder already 20 to 70 past the building's construction sphere takes no walk for its
+/// upgrade: the task's start leaves it there and its first takt finds its walker done
+/// (`Behavior.dll:0x1003393d`-`0x10033975`, docs/32, "The point beside the building").
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_builder_already_beside_the_factorys_sphere_upgrades_it_where_it_stands() {
+    use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};
+    use parkan_sim::behaviour::{Task, UpgradeState};
+    use parkan_sim::orders::{Order, Target, UPGRADE};
+
+    let mut play = campaign_play(gamedir::C03_MISSION_01);
+    play.progression = None;
+    let player = play.player_clan;
+    let of = |play: &parkan_world::play::Play, kind: u32, which: u32| {
+        (0..play.units.len())
+            .find(|&t| {
+                play.units[t].kind == which
+                    && play.units[t].type_word == kind
+                    && play.units[t].clan == Some(2)
+            })
+            .unwrap_or_else(|| panic!("the neutral clan's 0x{kind:08x}"))
+    };
+    let factory = of(&play, 0x8000_0010, KIND_BUILDING);
+    let builder = of(&play, 0x0100_4000, KIND_UNIT);
+    for t in [factory, builder] {
+        play.units[t].clan = Some(player);
+    }
+    // 40 past the factory's construction sphere, on the first bearing whose ground is walkable.
+    let (centre, r) = play.battle.combat.targets[factory].construction.expect("the factory's sphere");
+    let graph = play.graph.as_ref().expect("an areal map");
+    let at = (0..64)
+        .map(|i| {
+            let a = i as f32 * std::f32::consts::TAU / 64.0;
+            centre.truncate() + glam::Vec2::new(a.cos(), a.sin()) * (r + 40.0)
+        })
+        .find(|p| graph.usable(p.x, p.y) && !graph.in_footprint(p.x, p.y))
+        .expect("walkable ground beside the factory");
+    let at = at.extend(play.ground.below(at.x, at.y, 1.0e5).unwrap().point.z + 1.0);
+    let index = play.robots.iter().position(|(t, _)| *t == builder).unwrap();
+    play.robots[index].1.walker.body.position = at;
+    for _ in 0..60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let stood = play.battle.combat.targets[builder].position;
+
+    let order =
+        Order { code: UPGRADE, parameter: 0, target: Target::LogicId(play.units[factory].logical_id) };
+    let robot = &mut play.robots[index].1;
+    robot.order = Some(order);
+    robot.behaviour.order(&order);
+    for _ in 0..30 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let task = play.robots[index].1.behaviour.task();
+    assert!(matches!(task, Task::Upgrade { state: UpgradeState::Working, .. }), "{task:?}");
+    let moved = play.battle.combat.targets[builder].position.truncate().distance(stood.truncate());
+    assert!(moved < 1.0, "it stays where it stood: {moved} m");
+    assert!(play.construction.spheres.iter().any(|s| s.target == factory), "the factory's sphere runs");
 }
 
 /// A click on an Upgrade row sends each builder to the nearest building of the row's Type it

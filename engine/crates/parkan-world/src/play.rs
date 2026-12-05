@@ -4278,6 +4278,7 @@ impl Play {
                 building: false,
                 animal,
                 pastures: parkan_sim::behaviour::Pastures::NONE,
+                spheres: parkan_sim::behaviour::Spheres::NONE,
             };
             robot.behaviour.hurt_now(firer, &senses);
         } else {
@@ -4656,6 +4657,7 @@ impl Play {
                     building: true,
                     animal: false,
                     pastures: parkan_sim::behaviour::Pastures::NONE,
+                    spheres: parkan_sim::behaviour::Spheres::NONE,
                 };
                 let takt = robot.behaviour.takt(&senses);
                 aim_and_fire(
@@ -4852,6 +4854,13 @@ impl Play {
         let usable =
             |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y) && !g.in_footprint(x, y));
         let grazing = &self.grazing;
+        // A building's construction sphere, which an upgrade's point is drawn about (`IBuilding`
+        // slot 15, docs/32, "Upgrading a building").
+        let (units, targets) = (&self.units, &self.battle.combat.targets);
+        let sphere = |id: i32| {
+            let b = units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING)?;
+            targets.get(b)?.construction
+        };
         let (_, robot) = &mut self.robots[r];
         let now = robot.time_ms;
         let ask = || clan.and_then(|c| grazing.borrow_mut().ask(c, &zones, now));
@@ -4873,6 +4882,7 @@ impl Play {
             building: false,
             animal,
             pastures: parkan_sim::behaviour::Pastures(&ask),
+            spheres: parkan_sim::behaviour::Spheres(&sphere),
         };
         let takt = robot.behaviour.takt(&senses);
         let (flyer, top, low) = (

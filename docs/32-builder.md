@@ -707,7 +707,8 @@ it. Unplaced, the site shows both, as the recording does.
 - **Target** (`0x100332e0`): a building of the builder's own clan, by logic id,
   whose level (property `0x209`) + 1 is still inside its scheme — else "dead,
   enemy or fully upgraded building". It needs an intact beam.
-- **GoToBuild**: a random point beside the building (`0x100338a0`).
+- **GoToBuild**: a point beside the building, which the task's start draws
+  (`0x100333b0` → `0x100338a0`; *read*, below).
 - **On arrival** the builder becomes **invulnerable** (property 162) and the
   **old building** is given order 18 with parameter 1 (`0x100335a1`) — the
   construction sphere below.
@@ -736,6 +737,47 @@ by `Behavior.dll`'s own tasks and systems:
 it. None of these is on an upgrade's path but `M_Task_Upgrade`. If the
 building changes hands on the way, or reads `0x20c` = 1 before the builder
 arrives, the builder drops its invulnerability and stops.
+
+### The point beside the building — *read*
+
+The task's start (`0x100333b0`) calls `0x100338a0` and is the walk it gives:
+
+1. **The sphere.** The building is looked up by its logic id and asked for
+   `IBuilding` (`0x17`); its slot 15, asked with 2, gives its **construction
+   sphere** in the world (`0x10033905`), the sphere the order-18 phases clear
+   about ([below](#the-construction-sphere--read-and-measured)). No building or
+   no `IBuilding` fails the start.
+2. **Already beside it.** The builder's distance from the sphere's centre is
+   taken across the ground (`0x10020f70`, x and y alone). More than 20 and less
+   than 70 past the sphere (the floats at `0x1005960c` and `0x10059aa8`), the
+   start succeeds there and then, with no walk given (`0x1003393d`–`0x10033975`).
+3. **Otherwise up to 100 points** (`0x10033a08`), each at a bearing of
+   `rand()` ÷ 32767 × 12.566392 radians — two turns, the float at
+   `0x10059a4c` — and `rand()` ÷ 32767 × 35 + r + 30 from the sphere's centre
+   (`0x10059a70`, `0x10059768`): **30 to 65 past the sphere**, the two draws in
+   that order from `Behavior.dll`'s own `rand()` (`0x1004ce3c`), the module's one
+   stream
+   ([23-economy.md](23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)).
+   Each goes to the tasks' walk to a point (`0x10001960`) at the unit's top speed ×
+   `Go_SpeedPercent` (`0x100339ea`, the patrol block's `+0x34`, 1.0), and that
+   routine answers with `MWalker::SetTarget`'s own answer: an areal under the
+   point, walkable unless the unit flies, and a way found to it
+   ([24-motion.md](24-motion.md#the-global-path--read-and-measured)). The first
+   it takes is the walk, *"Place to upgrade where found"*. The point keeps no
+   height of its own — the routine leaves in it the builder's height over the
+   sphere's centre, from the distance it took first — and the walk gives every
+   point the ground under it.
+4. **None taken** logs *"\*\*\* Error!!! Cannot find place where to upgrade"*
+   (`0x10033a11`), and the start fails: the behaviour's world object is told
+   message `0x101` (its slot 51, `0x100333f6`) and the task ends before it runs.
+
+**Arriving is the walker being done** (`0x10033502`, `0x1003dd80`), wherever that
+leaves the builder; nothing measures how near the point it stands. A builder
+the start left where it stood is there at its first takt.
+
+On *C03 M01*, the engine's builder sent to upgrade the captured Small Factory
+stands 62.6 past its construction sphere of 118.8 as the sphere starts
+(*measured on openparkan's engine*, `c03_m01s_builder_upgrades_…`).
 
 ## The construction sphere — *read*, and *measured*
 
@@ -1117,6 +1159,13 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
   the distance.
 - ~~What a transport does after waiting at a full storage.~~ Goes back to the
   mine once the storage has more than 0.5 free.
+- ~~How the point beside a building an upgrade walks to is drawn
+  (`0x100338a0`).~~ — **read**: about the building's construction sphere, across
+  the ground. A builder already 20 to 70 past it stays; otherwise up to 100
+  points at a random bearing, 30 to 65 past the sphere, the first the walker takes
+  at `Go_SpeedPercent`; with none the task fails at its start. It has arrived once
+  its walker is done
+  ([The point beside the building](#the-point-beside-the-building--read)).
 - ~~What a mine's "ToMine", the amount of the lodes within 250, does to its
   output ([31-packages.md](31-packages.md#mineral-lodes--read-and-measured)).~~
   It bounds the digging and never scales it: the task ends, "All Ore mined...",
