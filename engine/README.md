@@ -1248,7 +1248,8 @@ out of the ground.
   warbots over on C02 M01. It is the patrol that loses it. `Problems0` raises `PBM_PLACE_PROTECT` about three
   places, and one of them, (265, 1540), is **not on walkable ground at all** — 0 of 400 points
   sampled within its 150 m radius are usable, its centre included — so the patrol's 350 tries
-  all fail and it takes the last point tried, the stand-in the table below carries from M14.
+  all fail and it takes the last point tried, as the game's patrol does (`Behavior.dll:0x1002df74`,
+  read 2026-12-05, docs/31, "Where a search looks"); on today's engine no unit patrols that place.
   By the time the capture is raised its nearest capturer is already standing off the areal map
   at (1341, 997); from there the route is one escape leg, walked straight into the gorge wall,
   and the machine stands at 0 m/s for the rest of the mission. Reaching the player's base on
