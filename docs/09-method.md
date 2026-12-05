@@ -144,6 +144,12 @@ find.
   `+0x724 + 0x68 i`, and store at `[reg + 0x14]`; and the constructor's zero is in
   the record's own routine, with no mission offset at all
   ([07-objects.md](07-objects.md#in-a-network-game-and-after-a-load--read-and-seen)).
+  A record's own method is the same trap a call deeper: "nothing clears a SuperAI
+  list entry's id" stood for a round on a sweep of stores within twelve
+  instructions of the list's `operator[]`, and the store is in a method entered
+  with the entry as `this`, from a walk that reaches the list off another
+  object's offset (`ai.dll:0x10003ffc`,
+  [34-progression.md](34-progression.md#what-takes-an-object-off-the-clans-own-takt--read)).
 - **Looking for a flag by its immediate.** A plain immediate scan finds a mask
   only where the compiler kept it as one. `Ngi32.dll`'s texture loader isolates
   bit 21 of its load flags with a shift and an `and 1`, so the constant

@@ -52,7 +52,11 @@ fn a_neutral_warbot_makes_itself_the_target_and_enter_captures_both_for_the_seco
         );
     }
     assert!(play.says.contains(&Say::Text(Sender::System, vacant)));
-    for _ in 0..130 {
+    // Enter files each on the player's list at once (`iron3d.dll:0x1007204d`); Ntrl counts
+    // them until its own takt walks its list and finds them the player's, 7 to 8 s apart.
+    let p = play.progression.as_ref().unwrap();
+    assert_eq!(p.progress.robots(0, 0x0100_0000), 3);
+    for _ in 0..(10 * 60) {
         play.tick(tick, [0.0; 2]);
     }
     let p = play.progression.as_ref().unwrap();

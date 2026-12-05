@@ -23,7 +23,8 @@ fn mission_01_greets_the_hero_and_completes_its_first_objective_once_the_targets
     assert_eq!(voices, 2, "{:?}", play.says);
     play.says.clear();
 
-    // The five targets go: Trgt's robots count down, and the next run completes objective 0.
+    // The five targets go: Trgt's robots count down at Trgt's next takt, which walks its list
+    // (`ai.dll:0x10005910`), and the run after that completes objective 0.
     let trgt: Vec<i32> = play
         .progression
         .as_ref()
@@ -38,7 +39,15 @@ fn mission_01_greets_the_hero_and_completes_its_first_objective_once_the_targets
     for id in trgt {
         play.progression.as_mut().unwrap().progress.destroyed(id);
     }
+    // Trgt's first takt ran with the first tick; the next is 7 to 8 s on, and until it the
+    // targets are still on its list.
     for _ in 0..130 {
+        play.tick(tick, [0.0; 2]);
+    }
+    let p = play.progression.as_ref().unwrap();
+    assert_eq!(p.progress.robots(1, 0x0100_0000), 5, "counted until Trgt's takt");
+    assert_eq!(p.progress.objectives.iter().map(|o| o.state).collect::<Vec<_>>(), vec![0, 0, 0]);
+    for _ in 0..(10 * 60) {
         play.tick(tick, [0.0; 2]);
     }
     let p = play.progression.as_ref().unwrap();

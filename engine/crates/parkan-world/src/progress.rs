@@ -1290,13 +1290,18 @@ impl Progression {
     pub fn tick(&mut self, now_ms: f64, position: impl Fn(i32) -> Option<Vec3>) -> Vec<Notice> {
         self.progress.takt(now_ms, position);
         let mut notices = Vec::new();
+        // A takt walks its clan's list first (`ai.dll:0x1000182d`): what has died or been taken
+        // since the last leaves the clan's count here, before its handlers ask for it.
         if self.takt.due(now_ms) {
+            self.progress.walk(self.clan);
             self.sweep(self.clan);
             notices.extend(self.clan_takt(Which::Player));
         }
         for i in 0..self.others.len() {
             if self.others[i].takt.due(now_ms) {
-                self.sweep(self.others[i].clan);
+                let clan = self.others[i].clan;
+                self.progress.walk(clan);
+                self.sweep(clan);
                 notices.extend(self.clan_takt(Which::Other(i)));
             }
         }

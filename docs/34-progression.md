@@ -92,6 +92,9 @@ logical ids per tactical areal.
   - A unit is re-placed at most every 2 to 5 s, and only once it has moved
     5 m or crossed into another areal.
   - A unit that stops stays on the list where it was last reported.
+  - A dead unit reports no more. What takes it off a route's list, if anything
+    does, is not read: the one removal that logs itself is the report's own
+    (`ArealMap.dll:0x1001fbd6`).
 - **The player's hero reports too** (*derived*). Taking a unit over clears
   only the AI's flags `0x10`, `0x20` and `0x40`
   ([29-weapons.md](29-weapons.md#who-may-drive-a-units-guns--read)), not
@@ -123,8 +126,9 @@ resolved to its pool constant or the literal its handler last wrote to it:
 - **The count.** `fn31(clan, mask)` takes the SuperAI that clan *clan*
   created (the per-clan table `0x10055398`, filled by the constructor at
   `0x100016ae`). It counts the entries of that SuperAI's unit list (`+0x8c`)
-  whose logical id is set and whose type shares a bit with *mask*
-  (`0x1000c2fd`).
+  whose logical id is set — not −1, which is what the clan's takt leaves in an
+  entry it has found lost ([below](#what-takes-an-object-off-the-clans-own-takt--read))
+  — and whose type shares a bit with *mask* (`0x1000c2fd`).
 - **How units join.** A placed unit joins its clan's list when it is created:
   `iron3d.dll:0x10077511` sends that clan's SuperAI slot 4 event 1 with the
   unit's id.
@@ -143,58 +147,16 @@ resolved to its pool constant or the literal its handler last wrote to it:
   (Single.01) and `scr_pl_2` (Single.02) pair it with `CLASS_ROBOT`, for an
   objective that wants the enemy gone entirely. A count that leaves the
   buildings out completes the four bonus objectives as the mission starts.
-- **Units never leave** — *read*, as a search, and this is the surprise. The
-  list is an `MArray` (the class names itself in its own bounds assert,
-  `MArray<T>(%d)::operator[%d]` at `0x10038cd0`). `ai.dll` names the offset
-  `0x8c` in 135 instructions; of the calls that follow one straight away, **99
-  are `operator[]` (`0x10002e20`) and 23 are the count (`0x10002970`)**, and the
-  rest are slot 4's own two. The one insert (`0x10002da0`, add-if-absent) has
-  exactly **two** call sites, slot 4's events 1 and 2, and there is no erase and
-  no clear. The only write of −1 to a
-  record's id is the record constructor's *object not found* path
-  (`0x10003db9`), and slot 4 then refuses to insert such a record at all
-  (`0x10001913`, `0x10001a1b`). Nothing afterwards writes a record's `+4`: a
-  sweep of every store to a `+4` within twelve instructions of an
-  `operator[]` on any of these lists returns nothing.
-  - **The control.** The same sweep does find the *other* field of the same
-    records being cleared — the task slot `+0x14` is set to −1 at `0x1000511a`
-    and `0x1000e0be` and to `0xfffe` at `0x10002568` and `0x1000e0d9` — so the
-    search can see a field of these records go. It sees nothing for the id.
-- **A captured object is counted twice** — *read*. Changing an object's clan
-  (`iron3d.dll:0x10032fd0`) looks up the **new** clan's SuperAI in the level's
-  clan table (`+0x774`) and files the object on it as slot 4's event 2
-  (`0x10032ffa`); the old clan is told nothing. So a captured warbot is on both
-  clans' lists, and `fn31` counts it for both
-  ([27-ownership.md](27-ownership.md)).
-- **What follows.** `fn31` and `fn34` count every object a clan was ever told
-  about, alive or not. `scr_pl_1`'s (Single.01) `Mission` handler completes an
-  objective on `fn31(1, CLASS_ROBOT) == 0` and *un*completes it with
-  `OBJECTIVE_PROGRESS` when the count rises again — which reads as an author
-  expecting a falling count. On this reading it never falls, so that objective
-  and the `CLASS_BUILDING` one beside it never complete, and the four campaign
-  missions' bonus objectives do not either. Whether the shipped game really
-  behaves that way has not been watched; the reading is of the code alone.
-  - **Seen against it**, on C03 M02, in "Let's Play - Parkan: Iron Strategy,
-    Part 6" (-yNnsqudMzw) and its bonus "Part 6.5" (9SBZOCWv_vE).
-    - **For a captured building.** `c3m2p` completes its first objective on
-      `fn34(BUILDING_GENERATOR) == 3` and calls `OBJECTIVE_PROGRESS` when the
-      count is anything else. The objective completes at 53:57 in Part 6, once
-      the third generator is the player's. Enemy 2 takes its generator back,
-      and *"Objective is completed"* shows again a second or two after the
-      player retakes it (59:17). Part 6.5 does the same: complete at 24:35,
-      and again at 32:21. So the player's count fell when the building left it.
-    - **For a destroyed unit.** In Part 6.5 a lone *"Objective is completed"*
-      shows at 33:32, after objective 1 at 32:21 and before the warbot is
-      taken at 36:10. The one objective it can be is the bonus, which
-      `c3m2p` completes on `fn31(1, CLASS_ROBOT) == 0` and `fn31(2,
-      CLASS_ROBOT) == 0`. So both enemies' robot counts fell to 0 as their
-      robots were destroyed.
-    - Both counts fall as the engine's do. What in the game takes an object
-      off is not read.
+- **An object leaves the count at its clan's next takt** — *read*: the takt
+  walks the list and marks lost every entry whose object is gone or no longer
+  the clan's, and a capture files the object with its taker at once. This page
+  read the opposite for a round — that nothing ever takes an entry off — from a
+  search that could not see the store
+  ([below](#what-takes-an-object-off-the-clans-own-takt--read)).
 - **What Mission 01 needs** (*derived* from the objectives' text): destroyed
   and captured robots leave their old clan's count, and a captured one joins
-  the player's. That is what the engine does, against the reading above, so
-  that those objectives stay reachable ([engine/README](../engine/README.md)).
+  the player's. That is what the game does, and the engine does it the same
+  way.
 
 *Measured*, on Mission 01:
 
@@ -205,6 +167,105 @@ resolved to its pool constant or the literal its handler last wrote to it:
   - Trgt, the five targets: 5;
   - Enm, one warrior: 1;
   - Ntrl: 2, both warriors (`tut1_mf1.dat` and `helic.dat`).
+
+### What takes an object off: the clan's own takt — *read*
+
+**The list is never shortened.** It is an `MArray` (the class names itself in its
+own bounds assert, `MArray<T>(%d)::operator[%d]` at `0x10038cd0`) of 32-byte
+records. `ai.dll` names the offset `0x8c` in 135 instructions; of the calls that
+follow one straight away, **99 are `operator[]` (`0x10002e20`) and 23 are the
+count (`0x10002970`)**, and the rest are slot 4's own two. The one insert
+(`0x10002da0`, add-if-absent) has exactly **two** call sites, slot 4's events 1
+and 2, and there is no erase and no clear.
+
+**What empties an entry is the clan's takt.** Slot 3 (`0x10001780`), once its
+deadline has passed, calls `0x10005910` on the clan's brain (`0x1000182d`)
+before it runs any handler. That routine walks the list — as the brain's
+`+0x10`, the brain sitting at the SuperAI's `+0x7c` — and hands every entry
+whose id is not −1 (`0x1000593f`) to `0x10003e40`:
+
+1. it asks the clan areal map's slot 7 for the object by the entry's id
+   (`0x10003e55`), and the object's slot 17 for its owner word (`0x10003e61`);
+2. an object that answers and whose owner is the brain's own clan number
+   (`0x10003e64`) is kept, and handed to `0x100040a0`, which the record's
+   constructor calls on a found object too (`0x10003dcb`; not followed);
+3. any other entry is **lost** (`0x10003fc0`): its mind is freed (`0x10006530`,
+   [23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)),
+   it leaves its problem (`0x10004010`), and **−1 goes into its id and its type
+   word** (`0x10003ffc`–`0x10004003`).
+
+`fn31` and `fn34` pass over an entry whose id is −1 (`0x1000c408`,
+`0x10009cd2`), so that is where an object leaves the count. A destroyed
+object's owner word reads 65534
+([15-behaviour.md](15-behaviour.md#65534-is-a-destroyed-objects-owner--read-and-measured)),
+a deleted unit answers no id, and a captured object's owner word is its
+taker's: each is lost at its clan's **first takt after it went**, 7 to 8 s at
+most, and is counted until then (*derived*). Every clan's SuperAI is started,
+with 1 or 2 (`iron3d.dll:0x100a2750`), so every clan's takt runs and every
+list is walked; all 101 clans of the 29 missions carry a script (*measured*).
+
+**The taker counts it at once.** A capture files the object on the new clan's
+list as it happens: a building's record does it as slot 4's event 2
+(`iron3d.dll:0x10032ffa`, from its owner change `0x10032fd0`), and the hero's
+Enter does it for a neutral unit as event 1 (`0x1007204d`), straight after the
+record takes the player's clan (`0x10072035`) — the "not followed" site
+`0x10071cd0` of the table under Mission 03. Slot 4 files nothing an entry of the
+clan's still names (`0x100018d5`): a building given back before its old clan's
+takt has found it lost is the same entry, counted once; one given back after it
+takes a new entry, and event 2 steps function 11's count of its type again
+([15-behaviour.md](15-behaviour.md#function-11s-two-bars--read-and-measured)).
+
+**The lost routine has two more callers**, both on an object no id answers: the
+let-go (`0x10003e80` at `0x10003ebc`), as a problem lets a unit go, and
+`0x10003f20` (`0x10003f54`), which has no direct caller. For the hero's type,
+`0x1020000`, it also calls the mission callback with channel 1, kind 2 and the
+clan's number (`0x10003fe0`–`0x10003ff3`); `iron3d.dll`'s callback acts on
+channels 0 and 2 alone (`0x10060d15`–`0x10060d22`), so that call does nothing.
+The game fails a mission on the hero's loss itself
+([After the outcome](#after-the-outcome--read-and-measured)).
+
+**Why this page read the opposite for a round.** The search was every store to
+a `+4` within twelve instructions of an `operator[]` on one of these lists. The
+store is in a method of the record, entered with the record as `this` two calls
+below the `operator[]` that found it, and the walk reaches the list as the
+brain's `+0x10`, not the SuperAI's `+0x8c`: the trap
+[09-method.md](09-method.md#searches-that-do-not-discriminate-so-nobody-repeats-them)
+calls the wrong coordinates, twice over. Its control was no control for a
+record's method either: it found the task slot `+0x14` set to −1 at
+`0x1000511a` and `0x1000e0be`, and not at `0x10004073`, where `0x10004010` sets
+it from inside the record. The only write of −1 to an id the first reading did
+find stands: the record constructor's *object not found* path (`0x10003db9`),
+whose record slot 4 refuses to insert (`0x10001913`, `0x10001a1b`).
+
+**Seen**, on C03 M02, in "Let's Play - Parkan: Iron Strategy, Part 6"
+(-yNnsqudMzw) and its bonus "Part 6.5" (9SBZOCWv_vE) — both counts fall, as the
+walk has them:
+
+- **For a captured building.** `c3m2p` completes its first objective on
+  `fn34(BUILDING_GENERATOR) == 3` and calls `OBJECTIVE_PROGRESS` when the count
+  is anything else. The objective completes at 53:57 in Part 6, once the third
+  generator is the player's. Enemy 2 takes its generator back, and *"Objective
+  is completed"* shows again a second or two after the player retakes it
+  (59:17). Part 6.5 does the same: complete at 24:35, and again at 32:21. So
+  the player's count fell when the building left it, and rose at once when it
+  came back: the taker's filing is immediate, and the next `Mission` run, at
+  most 2 s on, sees it.
+- **For a destroyed unit.** In Part 6.5 a lone *"Objective is completed"* shows
+  at 33:32, after objective 1 at 32:21 and before the warbot is taken at 36:10.
+  The one objective it can be is the bonus, which `c3m2p` completes on
+  `fn31(1, CLASS_ROBOT) == 0` and `fn31(2, CLASS_ROBOT) == 0`. So both enemies'
+  robot counts fell to 0 as their robots were destroyed.
+- What the recordings cannot show is the lag: a count that falls goes
+  unannounced (`OBJECTIVE_PROGRESS` reopens without a word), and when the last
+  robot died before 33:32 is not established.
+
+So the objectives that end on a count of 0 are reachable as authored:
+`scr_pl_1`'s (Single.01), which completes on `fn31(1, CLASS_ROBOT) == 0` and
+*un*completes with `OBJECTIVE_PROGRESS` when the count rises again, the
+`CLASS_BUILDING` one beside it and `scr_pl_2`'s pair, and the four campaign
+missions' bonus objectives. The engine keeps each clan's list as the game does,
+walks it at the head of the clan's takt, and files a capture with the taker at
+once (`parkan-sim`, `Progress::walk`).
 
 ## When the Mission handler runs — *read*
 
@@ -613,8 +674,10 @@ established, and the recording's flight *"high over the ground"* from 195 s,
 read before the player's account, wants its frames looked at again.
 
 **Destroying both** empties `Anml`'s count, which completes the bonus
-objective with `T02_I04`. How a dead unit leaves the count is not read; the
-recording below shows it happen.
+objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt
+after it dies, its owner word then 65534
+([What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read));
+the recording below shows it happen.
 
 ### Seen in a recording
 
@@ -665,7 +728,7 @@ Three things follow from it.
 1. **Answer function 52**: by logical id, the owner's clan index — 65534
    once destroyed, `ERROR` for an id with no object.
 2. **Count what the missions count.** A bot the factory builds joins `Plr`,
-   and a dead medusa leaves `Anml`.
+   and a dead medusa leaves `Anml` at `Anml`'s next takt.
 3. **Report the hero's route from the bot** while it rides one: from the bot's
    place with its y lowered by the bot's node-sphere radius, 11.84 on the L-2f,
    where the game frame puts the hero's object every frame
@@ -845,7 +908,7 @@ followed by a call through slot 4 are:
 | `0x100333f6` | 2 | a building record's first pass through the game frame (`0x10033020`, once, behind its byte `+0xa4`) |
 | `0x10077511` | 1 | a placed unit's record at the load |
 | `0x1006058d` | 1 | game message 1 for a class-4 id, in a network game |
-| `0x100334f5`, `0x1007204d` | 1 | a building's message-2 handler (`0x10033490`), and `0x10071cd0`, not followed |
+| `0x100334f5`, `0x1007204d` | 1 | a building's message-2 handler (`0x10033490`); and the hero's Enter taking a neutral unit (`0x10071cd0`), which files it with the player's clan ([What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read)) |
 | `0x1003d560` | 1 | the console's `create`, the unit it has just made ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)) |
 | `0x1003dad8` | 2 | the console's `bcreate`, the building it has just made |
 
@@ -1578,8 +1641,10 @@ in this order:
    - it is within 20 of the hero across the ground;
    - its clan's type is 3, neutral.
 4. **`MBehaviour::Capture`** gives it the player's clan, SuperAI and areal
-   map. It then joins the player's count and leaves the neutrals'
-   (*derived*, above).
+   map. It joins the player's count at once, Enter filing it as slot 4's
+   event 1 (`iron3d.dll:0x1007204d`), and leaves the neutrals' at their next
+   takt (*read*,
+   [What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read)).
 5. **If the bot can be boarded**, the hero boards it: its record's `+0x30` is
    4 and its class-1 turret still has life. The view goes to state 1 with that
    bot, and the player drives the bot from then on
@@ -1747,12 +1812,17 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   ([Who stands in a route](#who-stands-in-a-route--read)). Its `rand8` is the
   low byte of `Behavior.dll`'s own never-seeded `rand()`, and a unit's first
   takt runs at once.
-- ~~How a destroyed or captured unit leaves function 31's list.~~ Answered: it
-  does not. Nothing in `ai.dll` shortens a SuperAI's list or clears an entry's
-  id, and a capture files the object with its new clan without telling the old
-  one ([Function 31](#function-31-how-many-robots-a-clan-has--read)). What is
-  still open is whether the shipped game plays that way -- the reading is of
-  the code alone, and it would leave six missions' objectives unreachable.
+- ~~How a destroyed or captured unit leaves function 31's list.~~ Answered, at
+  the second reading: at its clan's next takt, whose first walk
+  (`ai.dll:0x10005910`) looks every entry up by its id and writes −1 into the id
+  and the type of one whose object is gone or whose owner word is no longer the
+  clan's (`0x10003e40`, `0x10003ffc`–`0x10004003`); functions 31 and 34 pass
+  over a −1. A capture files the object with its taker at once. The list is
+  never shortened. The first answer here, *it does not*, came from a search
+  that could not see a store made through the record's own `this`, and would
+  have left six missions' objectives unreachable; the recordings of C03 M02 show
+  both counts fall
+  ([What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read)).
 - ~~Where a message's text is drawn and for how long.~~ Answered: in the
   message box at the top, for 20 seconds
   ([35-hud.md](35-hud.md#the-message-box--read-and-measured)).
@@ -1804,6 +1874,10 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   as read, a grazing medusa holds its hover.
 - What the behaviour does with the message 6 it sends itself for each tactical
   areal it is in.
+- What takes a dead unit off the route lists function 32 reads, if anything
+  does: only its own report moves an id, and it reports no more
+  ([Who stands in a route](#who-stands-in-a-route--read)). It was folded into
+  the question of the SuperAI list until that one was read.
 - ~~The ambient variations' schedule.~~ Answered: one every 10 + `rand()` % 10
   seconds from the first frame on, picked from the part of the day's list by a
   two-word generator that never repeats the last

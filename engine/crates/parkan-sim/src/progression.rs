@@ -206,6 +206,26 @@ pub struct Unit {
     next_takt_ms: f64,
 }
 
+/// One entry of a clan's SuperAI list (`+0x8c`, an `MArray` of 32-byte records): the object's
+/// logical id at `+4` and its type word at `+8`, which are all functions 31 and 34 read of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub id: i32,
+    pub type_word: u32,
+}
+
+impl Entry {
+    /// What the clan's takt leaves in an entry whose object it finds gone or another clan's:
+    /// −1 in both words (`ai.dll:0x10003ffc`–`0x10004003`). The list is never shortened.
+    pub const LOST: Entry = Entry { id: -1, type_word: u32::MAX };
+
+    /// Whether functions 31 and 34 count it at all: its id is not −1 (`0x1000c408`,
+    /// `0x10009cd2`).
+    pub fn listed(&self) -> bool {
+        self.id != -1
+    }
+}
+
 /// A placed object with a logical id that is not a unit: a building, whose owner function
 /// 52 reads. It never reports, so where it was placed is where it stands.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -303,6 +323,10 @@ pub struct Progress {
     /// SuperAI's event 2 counts among them (`ai.dll:0x1000194f`-`0x100019a9`): nothing lowers
     /// them.
     pub filed: BTreeMap<(i64, u32), u32>,
+    /// Each clan's SuperAI list, what functions 31 and 34 count: every object the clan was
+    /// ever told of, in the order it was filed, an entry the clan's takt has found lost
+    /// reading [`Entry::LOST`] (docs/34, "Function 31").
+    pub lists: BTreeMap<i64, Vec<Entry>>,
     next_mission_ms: f64,
     seed: u32,
 }
@@ -319,8 +343,43 @@ impl Progress {
             played: messages.into_iter().map(|id| (id, false)).collect(),
             outcome: None,
             filed: BTreeMap::new(),
+            lists: BTreeMap::new(),
             next_mission_ms: 0.0,
             seed: 1,
+        }
+    }
+
+    /// File object `id` of `type_word` on clan `clan`'s list, as SuperAI slot 4's events 1 and
+    /// 2 do: not again while an entry of the clan's still names it (`0x100018d5`), so true when
+    /// it is new. An entry the takt has found lost names no id, and an object filed again
+    /// after that takes a new one.
+    fn file(&mut self, clan: i64, id: i32, type_word: u32) -> bool {
+        let list = self.lists.entry(clan).or_default();
+        if list.iter().any(|e| e.id == id) {
+            return false;
+        }
+        list.push(Entry { id, type_word });
+        true
+    }
+
+    /// The head of clan `clan`'s takt (`ai.dll:0x10005910`, from slot 3 at `0x1000182d`):
+    /// every entry of its list that names an id is looked up by it through the clan areal
+    /// map's slot 7, and one whose object is gone, or whose owner word is no longer the clan's
+    /// number, is **lost** (`0x10003e40`, `0x10003fc0`): −1 goes into its id and its type
+    /// word. A dead object's owner word is 65534 and a captured one's its taker's, so this is
+    /// where a destroyed or captured object leaves its clan's count, at the clan's first takt
+    /// after it went; until then functions 31 and 34 go on counting it.
+    pub fn walk(&mut self, clan: i64) {
+        let Some(list) = self.lists.get(&clan) else { return };
+        let lost: Vec<usize> = list
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.listed() && i64::from(self.owner(e.id)) != clan)
+            .map(|(i, _)| i)
+            .collect();
+        let list = self.lists.get_mut(&clan).expect("looked up above");
+        for i in lost {
+            list[i] = Entry::LOST;
         }
     }
 
@@ -340,6 +399,7 @@ impl Progress {
     pub fn join(&mut self, id: i32, clan: i64, type_word: u32, at: Vec3, now_ms: f64) {
         let _ = now_ms;
         self.areals.report(id, at);
+        self.file(clan, id, type_word);
         self.units.push(Unit {
             id,
             clan,
@@ -412,25 +472,29 @@ impl Progress {
         true
     }
 
-    /// Function 31 (`ai.dll:0x1000c2fd`): how many of clan `clan`'s units and buildings have
-    /// a type sharing a bit with `mask`.
+    /// Function 31 (`ai.dll:0x1000c2fd`): how many entries of clan `clan`'s list name an id
+    /// and have a type sharing a bit with `mask`.
     ///
     /// It walks the clan's SuperAI's own list (`+0x8c`), the one function 34 counts by type,
     /// where slot 4's event 2 files a building beside the units (`0x10001880`), so
     /// `CLASS_BUILDING` counts a clan's buildings: four campaign missions end a bonus
-    /// objective, the enemy base captured or destroyed, on that count reaching 0.
+    /// objective, the enemy base captured or destroyed, on that count reaching 0. An object
+    /// destroyed or captured leaves the count at its clan's next takt ([`Progress::walk`]).
     pub fn robots(&self, clan: i64, mask: i64) -> usize {
-        let counted =
-            |c: i64, type_word: u32, alive: bool| alive && c == clan && i64::from(type_word) & mask != 0;
-        let units = self.units.iter().filter(|u| counted(u.clan, u.type_word, u.alive)).count();
-        let buildings = self.buildings.iter().filter(|b| counted(b.clan, b.type_word, b.alive)).count();
-        units + buildings
+        self.list(clan).filter(|e| i64::from(e.type_word) & mask != 0).count()
+    }
+
+    /// The entries of clan `clan`'s list that name an id.
+    fn list(&self, clan: i64) -> impl Iterator<Item = &Entry> + '_ {
+        self.lists.get(&clan).into_iter().flatten().filter(|e| e.listed())
     }
 
     /// A building with a logical id, owned by clan `clan`, of `type_word`, standing at `at`. A
     /// building is on its clan's SuperAI list too (`ai.dll:0x10001880`, docs/34, "Mission 03").
     pub fn place_building(&mut self, id: i32, clan: i64, type_word: u32, at: Vec3) {
-        *self.filed.entry((clan, type_word)).or_default() += 1;
+        if self.file(clan, id, type_word) {
+            *self.filed.entry((clan, type_word)).or_default() += 1;
+        }
         self.buildings.push(Building {
             id,
             clan,
@@ -444,11 +508,7 @@ impl Progress {
     /// Function 34 (`ai.dll:0x10009c30`): how many entries of clan `clan`'s own list, units
     /// and buildings, have exactly the type `type_word` and a logical id.
     pub fn count_type(&self, clan: i64, type_word: u32) -> usize {
-        let units =
-            self.units.iter().filter(|u| u.alive && u.clan == clan && u.type_word == type_word).count();
-        let buildings =
-            self.buildings.iter().filter(|b| b.alive && b.clan == clan && b.type_word == type_word).count();
-        units + buildings
+        self.list(clan).filter(|e| e.type_word == type_word).count()
     }
 
     /// Every object the areal map holds, alive: its logical id, its clan, its type word and
@@ -569,13 +629,13 @@ impl Progress {
         self.areals.leave(id);
     }
 
-    /// A unit or building destroyed.
+    /// A unit or building destroyed: its owner word reads 65534 from now on, so its clan's next
+    /// takt finds it lost ([`Progress::walk`]); until then functions 31 and 34 count it.
     ///
-    /// STAND-IN: docs/34-progression.md#function-31-how-many-robots-a-clan-has--read -- the
-    /// game's own list never lets an entry go: nothing in `ai.dll` shortens it or clears an
-    /// entry's id, so functions 31 and 34 keep counting a destroyed unit. The engine takes
-    /// it off the count instead, because reproducing that would leave Single.01's and
-    /// Single.02's objectives, and four campaign missions' bonus ones, unreachable.
+    /// STAND-IN: docs/34-progression.md#who-stands-in-a-route--read -- what takes a dead unit
+    /// off a route's list is not read: only its own report moves an id
+    /// (`ArealMap.dll:0x1001fb40`), and a dead unit reports no more. The engine takes it off
+    /// every route's list at once.
     pub fn destroyed(&mut self, id: i32) {
         for u in self.units.iter_mut().filter(|u| u.id == id) {
             u.alive = false;
@@ -586,21 +646,29 @@ impl Progress {
         self.areals.leave(id);
     }
 
-    /// A unit or building captured into `clan`. The game files it with the new clan's
-    /// SuperAI as slot 4's event 2 (`iron3d.dll:0x10032fd0`) and tells the old clan by event 7
-    /// alone (`Behavior.dll:0x10008f87`), so until the old clan's next takt it is counted by
-    /// both; the engine moves it, for the same reason `destroyed` does.
+    /// A unit or building captured into `clan`: its owner word is the taker's, and the taker's
+    /// list has it at once — a building's record files it as slot 4's event 2
+    /// (`iron3d.dll:0x10032ffa`), the hero's Enter a neutral unit as event 1 (`0x1007204d`).
+    /// The old clan is told nothing that takes it off: it goes on counting the object until its
+    /// own next takt finds the owner word another clan's ([`Progress::walk`]).
     pub fn captured(&mut self, id: i32, clan: i64) {
+        let mut taken = None;
         for u in self.units.iter_mut().filter(|u| u.id == id) {
             u.clan = clan;
+            taken = Some((u.type_word, false));
         }
         for b in self.buildings.iter_mut().filter(|b| b.id == id) {
-            // The new clan's event 2 steps its count (`0x1000194f`); one already on the list,
-            // its own building given back to it, is not filed again (`0x100018d8`).
-            if b.clan != clan {
-                *self.filed.entry((clan, b.type_word)).or_default() += 1;
-            }
             b.clan = clan;
+            taken = Some((b.type_word, true));
+        }
+        // Event 2 steps the new clan's count of the type as it files the building
+        // (`0x1000194f`); one its list still names, its own building given back before its takt
+        // found it lost, is not filed again (`0x100018d5`) and is not counted twice.
+        if let Some((type_word, building)) = taken
+            && self.file(clan, id, type_word)
+            && building
+        {
+            *self.filed.entry((clan, type_word)).or_default() += 1;
         }
     }
 
@@ -829,7 +897,63 @@ mod tests {
         assert_eq!((p.robots(0, robot), p.robots(3, robot)), (1, 2));
         p.captured(13, 0);
         p.destroyed(8);
+        // The taker counts its capture at once; the clan that lost both goes on counting them
+        // until its own takt walks its list.
+        assert_eq!((p.robots(0, robot), p.robots(3, robot)), (2, 2));
+        p.walk(0);
+        assert_eq!((p.robots(0, robot), p.robots(3, robot)), (2, 2), "another clan's takt");
+        p.walk(3);
         assert_eq!((p.robots(0, robot), p.robots(3, robot)), (2, 0));
+    }
+
+    #[test]
+    fn a_clans_takt_marks_lost_what_is_gone_or_another_clans_and_never_shortens_its_list() {
+        let robot = 0x0100_0000;
+        let mut p = Progress::new(&[], &[], []);
+        p.join(1, 0, 0x0102_0000, Vec3::ZERO, 0.0);
+        p.join(5, 1, 0x0108_0000, Vec3::ZERO, 0.0);
+        p.join(6, 1, 0x0108_0000, Vec3::ZERO, 0.0);
+        p.join(7, 1, 0x0108_0000, Vec3::ZERO, 0.0);
+        // A dead unit's owner word is 65534; a deleted one answers nothing; a captured one is
+        // its taker's. The walk finds all three lost, and leaves the one still its own.
+        p.destroyed(5);
+        p.destroyed(6);
+        p.deleted(6);
+        p.captured(7, 0);
+        p.walk(1);
+        let lost = Entry::LOST;
+        assert_eq!(p.lists[&1], vec![lost, lost, lost]);
+        assert_eq!(p.robots(1, robot), 0);
+        // Given back, the unit is filed again under a new entry, its old one staying lost.
+        p.captured(7, 1);
+        assert_eq!(p.lists[&1].len(), 4);
+        assert_eq!(p.robots(1, robot), 1);
+        // The taker's own entry still names it until the taker's takt.
+        assert_eq!(p.robots(0, robot), 2);
+        p.walk(0);
+        assert_eq!(p.robots(0, robot), 1, "the hero alone");
+    }
+
+    #[test]
+    fn a_building_given_back_before_the_takt_is_not_filed_twice() {
+        let generator = 0x8000_0002;
+        let id = 0x8000_0007_u32 as i32;
+        let mut p = Progress::new(&[], &[], []);
+        p.place_building(id, 2, generator, Vec3::ZERO);
+        assert_eq!(p.filed(2, generator), 1);
+        // Taken and taken back between two of clan 2's takts: clan 2's entry still names it,
+        // so the return files nothing and steps nothing.
+        p.captured(id, 0);
+        p.captured(id, 2);
+        assert_eq!((p.filed(0, generator), p.filed(2, generator)), (1, 1));
+        assert_eq!(p.lists[&2].len(), 1);
+        // Taken again, and clan 2's takt finds it lost before it comes back: a new entry, and
+        // the count stepped.
+        p.captured(id, 0);
+        p.walk(2);
+        assert_eq!(p.count_type(2, generator), 0);
+        p.captured(id, 2);
+        assert_eq!((p.filed(2, generator), p.lists[&2].len(), p.count_type(2, generator)), (2, 2, 1));
     }
 
     #[test]
@@ -844,12 +968,15 @@ mod tests {
         p.place_building(0x8000_0008_u32 as i32, 1, 0x8000_0010, Vec3::ZERO);
         p.join(24, 1, 0x0108_0000, Vec3::ZERO, 0.0);
         assert_eq!((p.robots(1, building), p.robots(1, robot)), (3, 1));
-        // Captured and destroyed buildings both leave their clan's count, as either way of
-        // taking the base completes the objective.
+        // Captured and destroyed buildings both leave their clan's count at its next takt, as
+        // either way of taking the base completes the objective.
         p.captured(0x8000_0006_u32 as i32, 0);
         p.destroyed(0x8000_0007_u32 as i32);
+        p.walk(1);
         assert_eq!((p.robots(1, building), p.robots(0, building)), (1, 1));
         p.destroyed(0x8000_0008_u32 as i32);
+        assert_eq!(p.robots(1, building), 1, "until the takt");
+        p.walk(1);
         assert_eq!(p.robots(1, building), 0);
     }
 

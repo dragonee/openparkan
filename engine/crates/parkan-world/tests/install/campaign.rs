@@ -323,13 +323,16 @@ fn c01_m04s_enemy_base_objective_counts_the_buildings_the_enemy_still_holds() {
     let p = play.progression.as_ref().unwrap();
     assert!(p.progress.objectives.iter().all(|o| o.state == 0), "every objective is still in progress");
 
-    // The enemy's buildings taken and destroyed, the count falls to 0 and the objective ends.
+    // The enemy's buildings taken and destroyed, the count falls to 0 at the enemy's next takt
+    // and the objective ends.
     let enemy: Vec<i32> = p.progress.buildings.iter().filter(|b| b.clan == 1).map(|b| b.id).collect();
     let p = play.progression.as_mut().unwrap();
     p.progress.captured(enemy[0], 0);
     for id in &enemy[1..] {
         p.progress.destroyed(*id);
     }
+    assert_eq!(p.progress.robots(1, base), 5, "still on the enemy's list until its takt walks it");
+    p.progress.walk(1);
     assert_eq!(p.progress.robots(1, base), 0);
     p.run("Mission");
     assert_eq!(p.progress.objectives[3].state, 1, "the bonus objective is complete");
@@ -516,7 +519,10 @@ fn c03_m02s_bonus_objective_completes_with_the_last_enemy_robot_and_reopens_at_e
         }
     }
     let completed = completed.expect("the bonus objective completed");
-    assert!(completed < 120, "on the next `Mission` handler, within two seconds: tick {completed}");
+    // Each enemy clan's takt walks its list 7 to 8 s after the one before (`ai.dll:0x10005910`),
+    // and the dead leave its count there; the `Mission` run after the later of the two, at most
+    // 2 s on, completes it.
+    assert!(completed < 10 * 60, "within one takt of each clan and one run: tick {completed}");
     assert!(held, "it stood complete while Enemy 2 alone had made a unit");
     reopened.expect("and it is in progress again once Enemy 1's factory has made one");
     assert!(
@@ -751,10 +757,17 @@ fn c03_m02s_generators_objective_reopens_when_one_is_lost_and_completes_again() 
     assert!(completed(&p.run("Mission")), "all three are the player's");
     assert_eq!(p.progress.objectives[0].state, COMPLETE);
 
+    // Enemy 2 takes its generator back. The player's list goes on naming it until the
+    // player's own takt finds its owner word another clan's (`ai.dll:0x10003e40`), so the
+    // `Mission` runs before that still count three.
     p.progress.captured(enemy_2, 2);
+    p.run("Mission");
+    assert_eq!(p.progress.objectives[0].state, COMPLETE, "counted until the player's takt");
+    p.progress.walk(0);
     assert!(!completed(&p.run("Mission")));
     assert_eq!(p.progress.objectives[0].state, OPEN, "Enemy 2 has taken its generator back");
 
+    // Retaken, it is filed on the player's list again at once, under a new entry.
     p.progress.captured(enemy_2, 0);
     assert!(completed(&p.run("Mission")), "and the player's retaking it completes it again");
 }
@@ -2205,6 +2218,8 @@ fn a_clan_that_once_held_a_mine_never_asks_for_another() {
     let id = held.progress.buildings.iter().find(|b| b.clan == 1 && b.type_word == MINE).unwrap().id;
     held.progress.destroyed(id);
     held.progress.deleted(id);
+    assert_eq!(held.progress.count_type(1, MINE), 1, "on the list until its clan's takt walks it");
+    held.progress.walk(1);
     assert_eq!(held.progress.count_type(1, MINE), 0, "the mine is gone");
     assert_eq!(held.progress.filed(1, MINE), 1, "and the count stands");
     takts(&mut held, now, 3);
@@ -2375,7 +2390,8 @@ fn c02_m02s_reinforcements_are_created_for_enm2_on_its_list_before_the_bonus_obj
     for &t in &enemy {
         kill(&mut play, t);
     }
-    play_for(&mut play, 1.0, |_| {});
+    // The dead leave `Enm`'s count at its next takt, 7 to 8 s after the one before.
+    play_for(&mut play, 9.0, |_| {});
     assert_eq!((robots(&play, 1), robots(&play, 4), bonus(&play)), (0, 0, 0), "the timer has not run");
 
     // The HQ taken: `fn52(11) != 2` starts the timer, at most 40 + 40 s on the easiest level.
@@ -2406,11 +2422,12 @@ fn c02_m02s_reinforcements_are_created_for_enm2_on_its_list_before_the_bonus_obj
     let ids: Vec<i32> = new.iter().map(|&t| play.units[t].logical_id).collect();
     assert!(ids.windows(2).all(|w| w[1] == w[0] + 1) && ids[0] > 17, "{ids:?}");
 
-    // They fall: the bonus objective completes.
+    // They fall: at `Enm2`'s next takt, 7 to 8 s on, they leave its count, and the run after
+    // it completes the bonus objective.
     for &t in &new {
         kill(&mut play, t);
     }
-    play_for(&mut play, 3.0, |_| {});
+    play_for(&mut play, 10.0, |_| {});
     assert_eq!((robots(&play, 4), bonus(&play)), (0, 1));
 }
 
