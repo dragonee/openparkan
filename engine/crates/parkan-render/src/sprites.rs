@@ -18,6 +18,9 @@ struct GpuVertex {
     uv: [f32; 2],
     alpha: f32,
     tint: [f32; 4],
+    /// The distance the quad's fog is taken at, the same on all its corners; below 0, each
+    /// pixel takes its own ([`Quad::one_fog`]).
+    reach: f32,
 }
 
 /// A quad ready to draw: which look, its four corners, and its alpha.
@@ -47,6 +50,14 @@ pub struct Quad {
     /// device"), or with w 2 rgb alone, a vertex colour of the quad's own that no fog reaches:
     /// the rain's and the snow's (docs/10, "The weather"); w 3 is w 0 without the fog.
     pub tint: [f32; 4],
+    /// The whole quad takes **one** fog factor, the one its [`Quad::depth`] gives: an effect
+    /// sprite's. Its item carries one colour pair on all four corners, the streams pointed at
+    /// it with a stride of 0 (`Terrain.dll:0x1002845b`–`0x100284a1`), and the pair's specular
+    /// alpha is the factor the shader component works out (`0x1004f854`, `0x1004bf20`) from
+    /// the distance item slot 5 answers (`0x10028436`, `0x1003c340`): from the eye to the
+    /// item's first vertex, which the effects' layer files it by. Without it each pixel is
+    /// fogged at its own distance, as a lit item's vertices each carry their own.
+    pub one_fog: bool,
 }
 
 /// The layers of group 1 the drawn quads are filed in (docs/10, "The dome"): the weather's
@@ -256,6 +267,25 @@ fn blend(mode: u8) -> wgpu::BlendState {
     wgpu::BlendState { color: c(src, dst), alpha: c(F::One, F::OneMinusSrcAlpha) }
 }
 
+/// A quad's two triangles as the sprite shader takes them, its (u, v) carried into `cell`,
+/// `(u0, v0, du, dv)`. A quad with [`Quad::one_fog`] hands every corner its `depth` to be
+/// fogged at, and one without it -1, each pixel its own distance.
+fn quad_vertices(q: &Quad, cell: [f32; 4]) -> [GpuVertex; 6] {
+    let [u0, v0, du, dv] = cell;
+    let uv =
+        q.uv.unwrap_or([[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
+            .map(|[u, v]| [u0 + u * du, v0 + v * dv]);
+    let reach = if q.one_fog { q.depth } else { -1.0 };
+    let v = |i: usize| GpuVertex {
+        position: q.corners[i].to_array(),
+        uv: uv[i],
+        alpha: q.alpha,
+        tint: q.tint,
+        reach,
+    };
+    [v(0), v(1), v(2), v(0), v(2), v(3)]
+}
+
 /// Whether device blend mode `mode` alpha-tests: every mode but 0 sets `ALPHATESTENABLE` with
 /// `ALPHAFUNC` `GREATEREQUAL` against the device's reference of 1, so a texel whose alpha is
 /// 0 is dropped (`Ngi32.dll:0x100346e0`, the reference from the device's reset at
@@ -360,7 +390,7 @@ impl SpriteRenderer {
                         buffers: &[Some(wgpu::VertexBufferLayout {
                             array_stride: std::mem::size_of::<GpuVertex>() as u64,
                             step_mode: wgpu::VertexStepMode::Vertex,
-                            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Float32, 3 => Float32x4],
+                            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Float32, 3 => Float32x4, 4 => Float32],
                         })],
                     },
                     primitive: wgpu::PrimitiveState {
@@ -453,18 +483,8 @@ impl SpriteRenderer {
         let mut vertices = Vec::with_capacity(sorted.len() * 6);
         self.draws.clear();
         for q in sorted {
-            let [u0, v0, du, dv] = self.looks[q.look].2;
-            let uv =
-                q.uv.unwrap_or([[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
-                    .map(|[u, v]| [u0 + u * du, v0 + v * dv]);
-            let v = |i: usize| GpuVertex {
-                position: q.corners[i].to_array(),
-                uv: uv[i],
-                alpha: q.alpha,
-                tint: q.tint,
-            };
             let start = vertices.len() as u32;
-            vertices.extend([v(0), v(1), v(2), v(0), v(2), v(3)]);
+            vertices.extend(quad_vertices(q, self.looks[q.look].2));
             let pipeline = usize::from(self.looks[q.look].0) * 2 + usize::from(q.overlay);
             match self.draws.last_mut() {
                 Some(d) if d.0 == pipeline && d.1 == q.look => d.3 += 6,
@@ -528,7 +548,8 @@ mod tests {
             "let near = start * start;",
             "let far = end * end;",
             "return 1.0 - (d - near) / max(far - near, 1e-6);",
-            "let keep = sprite_fog(distance(v.world, camera.eye.xyz), camera.fog.x, camera.fog.y);",
+            "let at = select(distance(v.world, camera.eye.xyz), v.reach, v.reach >= 0.0);",
+            "let keep = sprite_fog(at, camera.fog.x, camera.fog.y);",
         ] {
             assert!(text.contains(needle), "sprite.wgsl lost {needle}");
         }
@@ -536,6 +557,51 @@ mod tests {
         // The same arithmetic, tested where it can run.
         assert!((crate::shade::fog(250.0, 0.0, 500.0) - 0.75).abs() < 1e-6);
         assert!((crate::shade::fog(375.0, 0.0, 500.0) - 0.4375).abs() < 1e-6);
+    }
+
+    /// An effect sprite takes **one** fog factor: its item's colour pair sits on all four
+    /// corners (`Terrain.dll:0x1002845b`–`0x100284a1`, a stride of 0), its specular alpha
+    /// worked from the distance item slot 5 answers (`0x10028436`), the eye to the first
+    /// vertex. A 40 m sprite seen edge-on from 100 m, its near corner first, is fogged at
+    /// 100 m on its far corner too, where a fog a pixel at a time would take 140 there; a
+    /// light's disc on the ground is still fogged a pixel at a time.
+    #[test]
+    fn an_effect_sprite_is_fogged_at_its_first_corners_distance_on_all_four() {
+        let eye = Vec3::ZERO;
+        let corners = [
+            Vec3::new(100.0, 0.0, 1.0),
+            Vec3::new(100.0, 0.0, -1.0),
+            Vec3::new(140.0, 0.0, -1.0),
+            Vec3::new(140.0, 0.0, 1.0),
+        ];
+        let sprite = Quad {
+            look: 0,
+            corners,
+            alpha: 1.0,
+            overlay: false,
+            uv: None,
+            depth: corners[0].distance(eye),
+            layer: EFFECTS_LAYER,
+            tint: PLAIN_TINT,
+            one_fog: true,
+        };
+        let cell = [0.0, 0.0, 1.0, 1.0];
+        let reach: Vec<f32> = quad_vertices(&sprite, cell).iter().map(|v| v.reach).collect();
+        assert!(reach.iter().all(|&r| (r - 100.005).abs() < 1e-3), "{reach:?}");
+        // The factor itself: 1 − (d² − start²) ÷ (end² − start²), on the one distance.
+        let keep = crate::shade::fog(reach[0], 0.0, 420.0);
+        assert!((keep - (1.0 - (100.005f32 / 420.0).powi(2))).abs() < 1e-5, "{keep}");
+        let disc = Quad { layer: LIGHTS_LAYER, one_fog: false, ..sprite };
+        assert!(
+            quad_vertices(&disc, cell).iter().all(|v| v.reach < 0.0),
+            "a disc is fogged a pixel at a time"
+        );
+        // The two triangles keep the corners and the cell's (u, v).
+        let v = quad_vertices(&sprite, [0.5, 0.25, 0.5, 0.25]);
+        assert_eq!(v.map(|v| v.position), [0, 1, 2, 0, 2, 3].map(|i| corners[i].to_array()));
+        assert_eq!(v[0].uv, [0.5, 0.5]);
+        let text = include_str!("sprite.wgsl");
+        assert!(text.contains("@location(4) @interpolate(flat) reach: f32,"));
     }
 
     /// A sprite in mode 0 writes its quad opaque, its alpha and its fade unread, and tests no
@@ -573,6 +639,7 @@ mod tests {
             depth,
             layer,
             tint: PLAIN_TINT,
+            one_fog: layer == EFFECTS_LAYER,
         };
         let quads = [
             quad(0, 50.0, 1.0, EFFECTS_LAYER),  // the lode's plume, additive, near

@@ -786,6 +786,7 @@ pub fn sync(
                             depth: a.distance(eye),
                             layer: EFFECTS_LAYER,
                             tint: [f.shade, f.shade, f.shade, tint[3]],
+                            one_fog: false,
                         }
                     })
                     .collect::<Vec<_>>();
@@ -810,6 +811,7 @@ pub fn sync(
                         depth: corners[0].distance(eye),
                         layer: EFFECTS_LAYER,
                         tint,
+                        one_fog: true,
                     })
                     .collect::<Vec<_>>();
             }
@@ -827,6 +829,7 @@ pub fn sync(
                 depth: corners[0].distance(eye),
                 layer: EFFECTS_LAYER,
                 tint,
+                one_fog: true,
             }]
         })
         .collect();
@@ -848,6 +851,7 @@ pub fn sync(
                 depth: first.0.distance(eye),
                 layer: LIGHTS_LAYER,
                 tint: [r, g, b, 1.0],
+                one_fog: false,
             });
         }
     }
@@ -868,6 +872,7 @@ pub fn sync(
                 depth: 0.0,
                 layer: WEATHER_LAYER,
                 tint: [r, g, b, 2.0],
+                one_fog: false,
             });
         }
     }

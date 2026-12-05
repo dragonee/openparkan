@@ -2244,8 +2244,27 @@ specular = 0, 0, 0, fog             x 255
 
 so an effect sprite fogs **linearly in the squared distance**, as every lit item does
 ([10-sky.md](10-sky.md#fog)): half way to a fog ending at 500 it keeps three quarters of
-itself, where a fog linear in the distance keeps half. The engine follows it now, a pixel at
-a time; the game's factor is one for the sprite, from the distance its item is built with.
+itself, where a fog linear in the distance keeps half.
+
+**One factor for the whole sprite, at its first vertex's distance** (*read*). The distance
+the shader component is handed is item slot 5's answer (the call at `0x10028436`), the
+routine the sorted layer files the item by: `0x1003c340` takes the vertex the item's first
+index names, carries it into the world by the item's matrix, and answers its distance from
+the point it is handed — d² times `g_FastProc`'s `+0x2c` of d² (`0x1003c461`–`0x1003c476`),
+which is a reciprocal square root (an `rsqrtss` in `Ngi32.dll`'s SSE build, `0x1001d6d0`,
+and a table in the other, `0x10024660`, which the slot at `0x1003a084` is set to at
+`0x100040a8` and `0x100034a1`), so *d* itself, which `0x1004bf20` squares again
+(`0x1004bf4b`). The point is `CShade+0xb98`, the fourth column of the camera's matrix, which
+the shade copies there as it takes the camera (`0x100464f1`–`0x1004653c`): **the eye**, not
+the eye-space depth and not the sprite's middle. On the shade's unit quad the first vertex is
+the corner (−½, ½) ([Effect sprites are drawn far to near](#effect-sprites-are-drawn-far-to-near--read-and-seen)),
+on a dome's piece its own first, and the one factor goes into the specular word every corner
+of the item shares (stride 0, above). Direct3D's vertex fog then has four equal factors to
+interpolate, so the whole quad keeps the same share of itself: a sprite 40 m deep, seen
+edge-on from 100 m with its near corner first, is fogged at 100 m to its far edge. The engine
+does the same now, from the distance it files the quad by; it had fogged each pixel at its own
+distance.
+
 Effect draw flag 4 — header flag `0x2000`, which only `env_lightning` carries — forces the
 factor to 1, so that effect never fogs. One branch is left over: with the shader's own `+0x3c`
 bit 0 set the diffuse is replaced by green alone at `(r + g + b) × 0.33 × 7` held at 255 (`0x1004f900`),

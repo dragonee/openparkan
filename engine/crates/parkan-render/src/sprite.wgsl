@@ -52,6 +52,8 @@ struct VertexIn {
     @location(1) uv: vec2<f32>,
     @location(2) alpha: f32,
     @location(3) tint: vec4<f32>,
+    // The distance the whole quad is fogged at, or below 0 none: each pixel takes its own.
+    @location(4) reach: f32,
 };
 
 struct VertexOut {
@@ -60,6 +62,7 @@ struct VertexOut {
     @location(1) alpha: f32,
     @location(2) world: vec3<f32>,
     @location(3) tint: vec4<f32>,
+    @location(4) @interpolate(flat) reach: f32,
 };
 
 @vertex
@@ -70,6 +73,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.alpha = v.alpha;
     out.world = v.position;
     out.tint = v.tint;
+    out.reach = v.reach;
     return out;
 }
 
@@ -90,13 +94,14 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     // The fog's share is in the specular alpha of the sprite's one colour pair, linear in the
     // *squared* distance between the fog's start and end as the world's is
     // (`Terrain.dll:0x1004bf20`, docs/11, "How an effect sprite is coloured"); effect draw flag
-    // 4 holds it at 1, which the tint's w says below.
-    //
-    // STAND-IN: docs/11-effects.md#how-an-effect-sprite-is-coloured--read-and-measured -- the
-    // game takes one distance for the sprite, the one its item is built with
-    // (`Terrain.dll:0x1003c340`), and all four corners carry that factor; here each pixel
-    // takes its own distance.
-    let keep = sprite_fog(distance(v.world, camera.eye.xyz), camera.fog.x, camera.fog.y);
+    // 4 holds it at 1, which the tint's w says below. **One factor for the whole sprite**: the
+    // pair is on all four corners, and the distance is the one its item answers
+    // (`0x10028436`, item slot 5 at `0x1003c340`), from the eye to its first vertex, which the
+    // quad hands every corner as its reach. A quad with no reach -- a light's disc on the
+    // ground, a lump of debris, whose items go through the shade's lighter, which gives each
+    // vertex a factor of its own (docs/10, "Fog") -- is fogged a pixel at a time.
+    let at = select(distance(v.world, camera.eye.xyz), v.reach, v.reach >= 0.0);
+    let keep = sprite_fog(at, camera.fog.x, camera.fog.y);
     let fog = display(mix(camera.fog_colour.rgb, look.toward.rgb, look.toward.w));
     // An effect sprite's quad carries one pre-lit colour on every vertex: the material's
     // ambient, with the ambient alpha -- where the fade lands -- as its alpha
