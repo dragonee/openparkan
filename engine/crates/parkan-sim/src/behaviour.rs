@@ -33,6 +33,11 @@ pub const SEARCH_RESCAN_MS: (f64, f64) = (15_000.0, 15_000.0);
 /// Roaming tries this many points at least this far inside the map (`0x10030ed2`).
 pub const ROAM_TRIES: usize = 150;
 pub const ROAM_INSET: f32 = 100.0;
+/// A capture with nothing to take retreats from the hostile robots within this of it, across
+/// the ground (`0x10030c0a`, the 300 at `0x10059a88`), trying the distances from the first by the
+/// step to under the last along the way away (`0x10030c7e`-`0x10030d18`).
+pub const RETREAT_RANGE: f32 = 300.0;
+pub const RETREAT_STEPS: (i32, i32, i32) = (50, 3, 300);
 /// A capture skips bridges and main teleports (`0x10030859`).
 pub const BRIDGE: u32 = 0x8000_1000;
 pub const MAIN_TELEPORT: u32 = 0x8000_0200;
@@ -1824,10 +1829,9 @@ impl Behaviour {
     }
 
     /// The first of up to 150 random points at least 100 inside the map that lies on a usable
-    /// areal (`0x10030ed2`).
-    ///
-    /// STAND-IN: docs/31-packages.md#where-a-search-looks--read-and-measured -- what a roam
-    /// with no usable point does is not read: it takes the last point tried.
+    /// areal (`0x10030ed2`); with none, the last point tried, which the go is handed all the
+    /// same (`0x10030fcb`-`0x10030fff`) and the walker refuses, so the unit holds and its next
+    /// plan roams again.
     fn roam(&mut self, senses: &Senses, at: Vec3) -> Vec3 {
         let (lo, hi) = senses.bounds;
         let pick = |me: &mut Self, a: usize| {
@@ -1926,10 +1930,8 @@ impl Behaviour {
     /// A capture's plan (slot 15, `0x100306f0`): a search by type picks the nearest building of
     /// its mask no other clan's but another's, finished, no bridge or main teleport, across the
     /// ground with a generator at half; a walker, or a flyer to walk in, goes to its pod; a
-    /// flyer first to its contour's nearest vertex; otherwise it roams.
-    ///
-    /// STAND-IN: docs/31-packages.md#where-a-search-looks--read-and-measured -- the retreat
-    /// read to lie off the map is not modelled: a plan with nowhere to go roams.
+    /// flyer first to its contour's nearest vertex; a search by type with nothing to take
+    /// retreats ([`Behaviour::retreat`]); otherwise it roams.
     fn plan_capture(
         &mut self,
         search: Search,
@@ -1980,7 +1982,36 @@ impl Behaviour {
                 }
             }
         }
+        if matches!(search, Search::Capture(_))
+            && building.is_none()
+            && let Some(away) = Self::retreat(senses)
+        {
+            return Walk::To(away, GO_SPEED);
+        }
         Walk::To(self.roam(senses, at), GO_SPEED)
+    }
+
+    /// A search by type with nothing to take (`0x10030afb`-`0x10030d20`, with `+0x5c` set, `+0x60`
+    /// clear and `+0x6c` −1): it sums the offsets to the unit from each hostile warrior, builder
+    /// and transport the clan knows within [`RETREAT_RANGE`] across the ground, takes that sum's
+    /// direction across the ground (none where they cancel, `0x10021070`), and tries the points
+    /// 50, 53, … 299 along it for the first on a usable areal. The point is that distance times
+    /// the direction, and never added to the unit's position, so it lies within 300 of the map's
+    /// corner (docs/31, "Where a search looks"). `None` where no point is usable.
+    fn retreat(senses: &Senses) -> Option<Vec3> {
+        let at = senses.position;
+        let sum = senses
+            .seen
+            .iter()
+            .filter(|s| s.hostile && !s.building && s.type_word & !HUNTED_TYPES == 0)
+            .filter(|s| s.position.truncate().distance(at.truncate()) <= RETREAT_RANGE)
+            .fold(glam::Vec2::ZERO, |sum, s| sum + (at - s.position).truncate());
+        let way = sum.normalize_or_zero();
+        let (first, step, end) = RETREAT_STEPS;
+        (first..end)
+            .step_by(step as usize)
+            .map(|k| (way * k as f32).extend(0.0))
+            .find(|&p| senses.usable.at(p))
     }
 
     /// Where an upgrade of building `it` goes (`0x100338a0`), about its construction sphere
@@ -2848,6 +2879,38 @@ mod tests {
         stuck.order(&Order { code: orders::LEAVE, parameter: 0, target: Target::NotDefined });
         stuck.takt(&Senses { usable: Usable(&nowhere), ..usable });
         assert_eq!(stuck.task(), Task::Stop, "Cannot Leave");
+
+        // A roam with no usable point among its 150 walks to the last one tried all the same,
+        // somewhere inside the map less 100, which the walker then refuses.
+        let mut lost = Behaviour::new(11);
+        lost.order(&Order { code: orders::SEARCH, parameter: 0, target: Target::Any });
+        let Walk::To(p, _) = lost.takt(&Senses { usable: Usable(&nowhere), ..usable }).walk else { panic!() };
+        assert!((100.0..=1900.0).contains(&p.x) && (100.0..=1900.0).contains(&p.y), "the last tried: {p}");
+    }
+
+    #[test]
+    fn a_capture_with_nothing_to_take_retreats_along_the_way_away_from_its_hostiles_from_the_maps_corner() {
+        // Only a strip by the map's corner is usable: x from 70 to 80 along y = 0.
+        let corner = |x: f32, y: f32| (70.0..=80.0).contains(&x) && y.abs() < 1.0;
+        let order =
+            Order { code: orders::SEARCH, parameter: 0, target: Target::TypeMask(orders::CAPTURE_TYPES) };
+        // A hostile warrior 30 to the unit's west: the way away is +x, and 71 along it is the
+        // first point on usable ground, never added to where the unit stands.
+        let hostile = Seen { hostile: true, ..unit(9, 970.0, 1000.0) };
+        let seen = [hostile];
+        let at = Vec3::new(1000.0, 1000.0, 0.0);
+        let mut b = Behaviour::new(2);
+        b.order(&order);
+        let t = b.takt(&Senses { usable: Usable(&corner), ..senses(&seen, 0.0, at, true) });
+        assert_eq!(t.walk, Walk::To(Vec3::new(71.0, 0.0, 0.0), GO_SPEED));
+        // One beyond 300 is no reason to retreat; with no direction, the corner itself is tried,
+        // and off usable ground the unit roams.
+        let far = [Seen { hostile: true, ..unit(9, 600.0, 1000.0) }];
+        let mut b = Behaviour::new(2);
+        b.order(&order);
+        let t = b.takt(&Senses { usable: Usable(&corner), ..senses(&far, 0.0, at, true) });
+        let Walk::To(p, _) = t.walk else { panic!("{t:?}") };
+        assert!(p.x > 100.0 && p.y > 100.0, "roams: {p}");
     }
 
     #[test]

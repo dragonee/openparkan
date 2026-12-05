@@ -1022,16 +1022,30 @@ least 100 inside the map's bounds, and walks to the first that lies in a usable
 areal (`0x10030ed2`). A usable areal is a walkable one: the test reads its
 record's first flag word (`0x10030fc4`,
 [24-motion.md](24-motion.md#the-global-path--read-and-measured)). It moves at its speed × `Go_SpeedPercent`, 1.0, in every
-mode.
+mode. **With none of the 150 usable, it walks to the last one tried all the
+same** (*read*): the loop runs out at `0x10030fcc` into the go at `0x10030fff`,
+whose answer the plan does not check (it answers 1, `0x10031007`). The walker
+refuses a point off every walkable areal and empties its queues
+([24-motion.md](24-motion.md#the-global-path--read-and-measured)), so the unit
+holds where it is, and the plan, run again as the walker is idle, roams again.
 
-**The capturer's retreat, as read.** A capturer with no building to take and
-hostile robots within 300 sums the directions from each of them to itself. It
-then looks for a usable point 50, 53, 56 … up to 300 along that direction
-(`0x10030c86`). The point is **not added to the unit's position**. *Measured:*
-every map's navigation mesh starts at (0, 0), 33 of 33. So the point lies within
-300 of the map's corner, or off the map, where no areal is usable and the unit
-roams instead. That this is a slip in the game's code rather than a design is a
-*guess*.
+**The capturer's retreat, as read** (`0x10030afb`–`0x10030d20`). It runs for a
+search by type with nothing to take: `+0x5c` set, `+0x60` clear, `+0x6c` −1. Of
+the warriors, builders and transports the clan's areal map knows (`0x10015310`,
+mask `0x100e000`), it skips its own clan's and any the behaviour does not call
+hostile (slot 52), and of those within 300 across the ground (`0x10030c0a`) sums
+the offsets from each to itself. It takes that sum's direction across the ground
+(`0x10021070`, zero where the offsets cancel or none is near) and tries the
+points 50, 53, 56 … 299 times it (`0x10030c7e`–`0x10030d18`), walking to the
+first on a usable areal (`0x10030ec1` → `0x10030fd8`). The point is **not added
+to the unit's position**. *Measured:* every map's navigation mesh starts at
+(0, 0), 33 of 33. So the point lies within 300 of the map's corner, or off the
+map. Of 360 directions × 84 distances, the points on a walkable areal are 1300 of
+30240 on KM_14, 140 on KM_5 (*The Lost Key*), 111 on ILKON, 102 on 41, 5 on
+Net_2_01 and Net_4_02, 2 on KM_2, and none on the other 26 maps; the corner
+itself, which a zero direction tries 84 times, is walkable on KM_14 alone. With
+no usable point the unit roams. That this is a slip in the game's code rather
+than a design is a *guess*.
 
 ## Mineral lodes — *read*, and *measured*
 
@@ -1601,7 +1615,18 @@ set to 0):
   `0x1002e354`). It must lie inside the map's box less 100 on every side
   (`0x100595bc`), and, unless the chassis profile's `CanFly` is set, on an areal
   the system areal map calls usable. The last try is kept even when none
-  passes, so these draws never fail.
+  passes, so these draws never fail: the point stored (`0x1002df74`) is the last
+  try's, inside the box or not.
+- **A loop with no usable point** (*read*, and *derived*). The walker refuses each
+  such point, off every walkable areal, and empties its queues
+  ([24-motion.md](24-motion.md#the-global-path--read-and-measured)); the next
+  takt finds it idle and moves on to the next (step 4 below), which it refuses
+  too. So a patrol about a place with no usable ground within its radius holds
+  the unit where it stands, a refused point a takt, and its timer's fresh loop
+  does the same; the task never ends. Of `c2m3e`'s three `PBM_PLACE_PROTECT`
+  places on *The Lost Key*, (265, 1540) is such a place: *measured*, 0 of the 441
+  points of a 15 m grid over the square of half-width 150 about it lie on a
+  walkable areal of KM_5, its centre included.
 - **A unit patrol** fails, logging *"Unit has been destroyed... PatrolUnit
   failed"*, when the areal map no longer holds the unit or it is not of the
   patroller's own clan — **Guard works only on one's own clan's units**.
