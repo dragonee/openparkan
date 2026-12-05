@@ -1237,7 +1237,7 @@ with no test of the device between, and `iron3d.dll` sends `REFLECTIONS` and
 | texture 1 | the reflection |
 | UV set 1 | u = 1 − (*y* − *y*₀)/(*y*₁ − *y*₀), v = 1 − (*x* − *x*₀)/(*x*₁ − *x*₀) |
 | UV set 0 | `EMBMBumpTile` × set 1 + *t* on both, *t* = (clock ms mod `EMBMBumpMove`) ÷ `EMBMBumpMove`: the bump map repeats 100 times across the box and drifts one tile along its diagonal every 10 s |
-| bump matrix | 00 `EMBMCoeff00`, 01 and 10 zero, 11 `EMBMCoeff11`; luminance scale 1, offset 0 |
+| bump matrix | 00 `EMBMCoeff00`, 01 and 10 zero, 11 `EMBMCoeff11`; luminance scale 1, offset 0 (`0x1002cd1e`–`0x1002cd66`, [below](#how-far-the-bump-displaces--read)) |
 | phase | 10 (`0x1002cdc3`) |
 
 **Phase 10** is `Ngi32.dll`'s record 16 (table at `0x10036a30`): stage 0 is
@@ -1252,6 +1252,43 @@ du = round(`EMBMMaxVal` × cos 4π(*i*/32 + *j*/32 − 1)) and dv the same with
 sin, as two signed bytes (cos `0x1008e160`, sin `0x1008e820`; π is taken as
 3.14159) — a wave of constant length 64 turning along the diagonal, two
 turns across a tile.
+
+#### How far the bump displaces — *read*
+
+The matrix is the pass's, not the item's. The water surface asks the prim
+buffer for group 1's layer 1 (slot 3 with 1 and 1, `0x1002ccec`–`0x1002cd01`)
+and that pass for the six words at its `+0xa0` (pass slot 9, `0x10031c20`,
+which answers `this + 0xa0`), and writes them: `EMBMCoeff00` (setting 31,
+`0x1002cd29`), 0, 0, `EMBMCoeff11` (setting 32, `0x1002cd50`), **1.0** and 0
+(`0x1002cd5c`, `0x1002cd66`). Each pass, as it begins (`0x1003d760`), copies
+its six words to the static block at `0x100a5d10` (`0x1003d8bf`–`0x1003d90f`);
+the item's render, for an item of phase 10, puts the item's two textures in
+front of them (`0x100a5d08`, `0x100a5d0c`; `0x1003032a`–`0x10030348`) and
+hands the block to the render's phase setter, slot 30, in place of a texture
+(`0x1003034f`–`0x10030361`). `Ngi32.dll`'s setter (`0x10008750`) takes a block
+for phases 10 and 11 alone (`0x1000877e`, `0x100087a8`) — textures 0 and 1 from
+its first two words — and sets stage 0's `BUMPENVMAT00`, `01`, `10`, `11`,
+`BUMPENVLSCALE` and `BUMPENVLOFFSET` (stage states 7, 8, 9, 10, 22, 23) from
+the other six, each through the device's `SetTextureStageState` and its cache
+at `+0x444`… (`0x100087b1`–`0x10008887`). So **the bump matrix is 0.01 on its
+diagonal and 0 off it**; phase 10 is `BUMPENVMAP`, which does not read the
+luminance pair.
+
+**The map's texels are `V8U8`.** `CShade` makes the bump map through the
+render's slot 28 (`0x10042734`, `call [+0x70]`) with flags `0x800000 | 0x20`
+(`0x10042619`, `0x1004268e`), and slot 28 (`0x10007e50`) turns `0x800000`
+into pixel format 88 (`0x10007ee0`–`0x10007ef1`) — the one whose availability
+word the slot tests at `0x1003466c`, and the six words before it
+(`0x10034654`) read flags `0x80000`, `DDPF_BUMPDUDV`, 16 bits, du mask `0xff`,
+dv mask `0xff00` and no luminance; the next entry, 556, is `0xc0000` with a
+6-bit luminance at `0xfc00`, and nothing asks for it
+([02-texm.md](02-texm.md#not-established) names both formats). The fill puts
+du, the cosine, in the low byte and dv, the sine, in the high
+(`0x10049341`, `0x1004934d`). So the lookup into the reflection moves by
+0.01 × du along u and 0.01 × dv along v, with du and dv the bytes as the
+device reads a signed byte, and **at most 0.01 × 64 of whatever 1 is to the
+device**: 0.005 of the box at 127 or 128 for 1, which is 5.5 units across
+Tut_1's 1095 and 1.3 texels of the 256 reflection.
 
 **Under the water it turns round.** The frame's flag `+0xbb0` (`0x100466d5`)
 is set when `IWorld` slot 8's vertical search for class-2 faces — the liquid
@@ -1548,10 +1585,15 @@ yet reproduced (below).
   surface sets blend mode 0 outright at `0x1002cdd0`, and the ordinary ground
   takes mode 0 from `CShade+0xbf4`, so nothing under a lake shows through
   ([The ground draws opaque](#the-ground-draws-opaque--read-and-measured)).
-- **How far the bump displaces.** `D3DFMT_V8U8`-style values are signed and
-  stand for −1 to 1 on the device, which would make the largest displacement
-  0.01 × 64 ÷ 127 ≈ 0.005 of the box, about 5.5 units on Tut_1 (*derived*
-  from Direct3D's convention, not from this binary).
+- ~~**How far the bump displaces.**~~ — *narrowed*: the game sets stage 0's
+  bump matrix to 0.01 on its diagonal and 0 off it, the luminance pair to 1
+  and 0, from the water's pass (`0x1002cd1e`–`0x1002cd66`) through the phase
+  setter (`Ngi32.dll:0x100087b1`–`0x10008887`), and makes the bump map `V8U8`,
+  du in the low byte (`0x10007ee0`–`0x10007ef1`, the format's words at
+  `0x10034654`) ([How far the bump displaces](#how-far-the-bump-displaces--read)).
+  Left: what a signed byte stands for on the device, 64 ÷ 127 or 64 ÷ 128 for
+  the largest du, which the binary does not say — 0.04 units apart across
+  Tut_1's box.
 - ~~**`CShade +0xbcc`.**~~ — **it is the drawing camera's mode, and it is
   set.** The word is what slot 24 of the camera a draw begins with answers
   (`0x10045f53`–`0x10045f65`), the buffering camera's `+0x280`

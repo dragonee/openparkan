@@ -428,9 +428,20 @@ and absent from the `L*` block. That is as far as the archaeology goes.
   on every axis the archive carries.
 - **How `+0x18` packs a colour on the 16-bit formats.** The palettised reading
   is measured; the `4444` one is not.
-- **`Ngi32.dll:0x10007e50`'s pixel formats `88` and `556`.** They are read off
-  the immediates at `0x10007ef1` and `0x10007f0c`; no shipped texture declares
-  either, so nothing checks the reading.
+- ~~**`Ngi32.dll:0x10007e50`'s pixel formats `88` and `556`.**~~ — **read**:
+  they are the device's two bump-map formats. The six words before the
+  availability word `0x10007e50` tests for each (`0x1003466c`, `0x100346b0`;
+  entries 6 and 7 of the table at `0x1003449c`) are its pixel format's flags,
+  bit count and masks: `88` is `0x80000`, `DDPF_BUMPDUDV`, 16 bits, du `0xff`
+  and dv `0xff00` — `V8U8` — and `556` is `0xc0000`, with
+  `DDPF_BUMPLUMINANCE`, du `0x1f`, dv `0x3e0` and a luminance of `0xfc00` —
+  `L6V5U5`. Bit 23 is
+  asked for by `CShade`, for the water's 32 × 32 bump map
+  (`Terrain.dll:0x10042619`,
+  [03-terrain.md](03-terrain.md#how-far-the-bump-displaces--read)); *measured*,
+  an immediate `0x800000` or `0x1000000` in the `0x200` bytes before any of the
+  install's 46 indirect calls through `+0x70` is that one and nothing else.
+  Still no shipped texture declares either.
 
 ### Load flag `0x200000` is the texture stage — *read*, and *measured*
 

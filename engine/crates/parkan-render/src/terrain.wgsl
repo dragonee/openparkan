@@ -217,10 +217,13 @@ struct Water {
 
 // The 32 × 32 bump map `CShade` makes (`0x100491e0`), texel (i, j): du and dv are
 // round(EMBMMaxVal × cos and sin of 4π(i/32 + j/32 − 1)), signed bytes, sampled nearest and
-// tiled.
+// tiled. It is `V8U8`, du the low byte (`Ngi32.dll:0x10007ef1`, `Terrain.dll:0x10049341`), and
+// stage 0's bump matrix is `EMBMCoeff00` and `EMBMCoeff11` on its diagonal, 0 off it
+// (`Terrain.dll:0x1002cd1e`-`0x1002cd66`, set at `Ngi32.dll:0x100087b1`-`0x10008887`): du moves
+// u alone and dv v alone, by `water.bump.z` of what the byte stands for.
 //
-// STAND-IN: docs/03-terrain.md#not-established -- how far the bump displaces is not read
-// from the binary: a signed byte stands for −1 to 1 at 127, as the device's convention has it.
+// STAND-IN: docs/03-terrain.md#not-established -- what a signed byte stands for on the device
+// is not in the binary: here 1 at 127.
 fn bump_at(uv: vec2<f32>) -> vec2<f32> {
     let cell = floor(fract(uv) * 32.0);
     let theta = 4.0 * 3.14159 * (cell.x / 32.0 + cell.y / 32.0 - 1.0);
