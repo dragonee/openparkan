@@ -1077,14 +1077,32 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
 
 **The life update, read through** (`0x10012a40`):
 
-- **Who runs it.** Its one caller is the control tick (`0x1000c7f5`), every 250 ms jittered by a
-  quarter either way ([23-economy.md](23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)),
-  handed the time since the last as **seconds** (× 0.001, `0x1000c7e6`). The tick sends an agent
-  of kind 10 — a tree or a stone — straight there, past the states and the devices
-  (`0x1000c294` → `0x1000c74a`). So **a tree's entries 6 and 7 run as a machine's do**.
+- **Who runs it.** Its one caller is the control tick (`0x1000c7f5`), handed the time since the
+  last as **seconds** (× 0.001, `0x1000c7e6`). The tick sends an agent of kind 10 — a tree or a
+  stone — straight there, past the states and the devices (`0x1000c294` → `0x1000c74a`). So **a
+  tree's entries 6 and 7 run as a machine's do**.
+- **Every 218.75 to 281.25 ms** (*read* 2026-12-05). The tick runs it once the wait since the last,
+  `+0xec`, has passed (`0x1000c7c1`–`0x1000c7cc`), or on every tick while the counter `+0xd4` is
+  above 0. The wait is the 250 at `0x10042480` (written at `0x10006364`) less 31.25, its quarter
+  (`0x1003b378`, 0.25) halved, plus a 16-bit draw of the module's shift register times that quarter
+  over 65,536 (`0x1003b374`; `0x1000c756`–`0x1000c7b5`) — the jitter
+  [23-economy.md](23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)
+  reads for the power tick, which **is** this tick: the power tick is called straight after the
+  life update with the same seconds (`0x1000c7fd`). ([24-motion.md](24-motion.md#water-and-lava-beds-kill--read-and-measured)'s
+  "250 plus a 16-bit random times 250/65536, less 125" takes the 0.25 for 1.)
+- **Not a round's.** `LoadControlSystem` makes an agent of kind 9 a control system of the base
+  class (`0x10032290` → `0x10007330`, 0x668 bytes) and every other kind the derived one
+  (`0x10031490`, [15-behaviour.md](15-behaviour.md)). The message-1 tick is slot 22 of each:
+  `0x1000bcf0`, the tick read here, on the derived class (vtable `0x1003d298`, the slot at
+  `0x1003d2f0`), and `0x1000cbb0` on the base (`0x1003b8cc`, `0x1003b924`), which steers, moves and
+  spends the range, walks the hit queue (`0x1000cf70`) and calls none of the life update. *Read*,
+  as a search: the life update's one call site is `0x1000c7f5`, inside `0x1000bcf0`. So **a round
+  never burns** and never runs entries 6 and 7.
 - **Only after a change.** It returns at once unless the control system's byte `+0x598` is set,
-  and clears it (`0x10012a83`–`0x10012a95`). That a loss of life sets it, the burn's own among
-  them, is *inferred*, from the burn's update testing it straight after (`0x10012c3c`).
+  and clears it (`0x10012a83`–`0x10012a95`). ~~That a loss of life sets it, the burn's own among
+  them, is *inferred*~~ — **read**: the node update sets it whenever it changes a node's life,
+  a loss or a gain (`0x10010f30`, the store at `0x1001102f`), and every loss and gain, the burn's
+  and a repair's, goes through it.
 - **The running gear's test needs two nodes of it.** The gear's life fractions are summed over
   the nodes whose `.ndp` flags carry `0x70` (`0x10012ab2`–`0x10012ad4`), and with **more than one**
   such node the machine is critical when the sum is *n* / 2 − 1 or less (`0x10012ad6`–`0x10012b04`);
@@ -1096,19 +1114,53 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
   life test.
 - **Becoming critical** (byte 14 clear): entry 6 runs (`+0x4f4` through `0x10002800`), the byte is
   set and **the mark moves to the life left** (`0x10012bfb`–`0x10012c16`) — only then. Then, at
-  this update and every one after it while critical, the burn: a loss of 0.1 (`0x100424b0`,
-  written at load) × the mark × the seconds (`0x10012c1c`–`0x10012c37`), a tenth a second of the
-  life it had as it went critical.
+  this update and every one after it while critical, the burn: a loss of 0.1 (`0x100424b0`, which
+  the static initialiser writes, `0x100063d9`, and only the burn reads) × the mark × the seconds
+  (`0x10012c1c`–`0x10012c37`), a tenth a second of the life it had as it went critical.
+- **The burn is taken from the last node down** (*read* 2026-12-05). It goes to the shared
+  loss, `0x10010ba0`, with its first flag set and its second clear. A loss is held to the life
+  left (`0x10010c6f`), and with the first flag set it is taken **whole from the last node down
+  to node 0** (`0x10010d87`–`0x10010e07`): each node is handed minus the lesser of its life and
+  what is still owed, through the node update (`0x10010df3`). Then the walk from node 0
+  (`0x10010e13`), and again from the life
+  update once the byte is set (`0x10012c49`). So each node the burn empties is destroyed in turn,
+  last first: its stage rises and its `.exp` plays, a node with children takes them with it, and
+  **node 0 goes last**, when the object is marked as any is whose node 0 dies — a unit dead, a
+  building a shell ([26-damage.md](26-damage.md#hit-points--read-and-measured)). The ground's loss
+  goes through the same routine with both flags clear, every node a share
+  ([24-motion.md](24-motion.md#water-and-lava-beds-kill--read-and-measured)).
+- **It switches the object's own repair off** (*read* 2026-12-05). Every update that takes the
+  critical branch then walks the device manager (`+0x38`) from its last device down and sends
+  each of class 15 (slot 8, `0x10012c71`) property `0x600` with 0 (slot 7, `0x10012c8e`), which the
+  manager hands to the device's own slot 3 (`0x1002c31d`) — on the repair system
+  `0x10022c90` (vtable `0x1003c648`), which stores it as its state, `CIS_SWITCHOFF`
+  ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+  The power tick follows at once (`0x1000c7fd`) and finds it off. The AI's device manager sends
+  a state only when it differs from the last it sent (`+0xaf`), so one that had switched repair
+  on sends nothing more; the player's key toggles the device itself. So **a burning object's
+  own repair never runs**, and once the burn has switched it off it stays off past a recovery
+  until something sends it on again.
 - **Recovering** — not critical, byte set: entry 7 runs (`+0x4f8`) and the byte is cleared
   (`0x10012b0a`–`0x10012b20`). With the mark moved, that is a gain back over the life it caught
-  fire at.
+  fire at. What can give it: a dock, 10% of the whole a second against the burn's at most 2%
+  ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured),
+  "Nobody repairs anybody else"); `Behavior.ini`'s `DeterminMode` fill and the mission property
+  handler, neither in single play. Nothing else that raises a node's life reaches a burning object.
+- **Invulnerable, nothing runs.** An object whose byte `+0x5b0` is set — property 162, the debug
+  key's, and a unit upgrading a building — returns at the update's first test (`0x10012a47`): no
+  ground loss, no critical test, no burn.
 
 So a plant shot under three tenths of its life catches fire at once, its `tree_flame` switched on
 by entry 6, and burns out in ten seconds (*derived*) unless something gives it life back, its fire
 running on as it goes
-([11-effects.md](11-effects.md#how-an-effect-runs--read)). openparkan runs entries 6 and 7 for a
-tree's, a stone's, a building's and the hero's load-group effects and hands every one its owner's
-life fraction; the burn's loss is not modelled
+([11-effects.md](11-effects.md#how-an-effect-runs--read)); and so does every unit under a fifth of
+its life that takes the life test, and every building, whose node 0 the burn reaches last. A
+building has no dock to stand in, so **a building under a fifth of its life burns out**, its
+repair switched off, about ten seconds after it goes critical — the update that turns it burns
+the seconds since the one before (*derived*, and so the engine does).
+openparkan runs the life update for every target, the hero's included, at its read pace, and the
+burn with it; entries 6 and 7 run a tree's, a stone's, a building's and the hero's load-group
+effects, and every one is handed its owner's life fraction
 ([26-damage.md](26-damage.md#hit-points--read-and-measured)).
 
 ### What the loader is handed

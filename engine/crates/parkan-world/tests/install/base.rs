@@ -2523,3 +2523,69 @@ fn a_light_towers_sphere_stands_at_its_construction_sphere() {
     assert!((sphere.radius - 46.71).abs() < 0.01, "{}", sphere.radius);
     assert_eq!(Some((sphere.centre, sphere.radius)), play.battle.combat.targets[tower].construction);
 }
+
+/// The wreck's burn, and the shell it leaves (docs/26, "Hit points"; docs/13, "The life update,
+/// read through"). Mission 03's generator shot down to 0.19 of its life, its node 0 untouched,
+/// goes critical at its next life update and burns a tenth of that life a second from its last
+/// node down, its repair switched off, so node 0 -- its one hit point, which nothing aimed reaches
+/// -- goes last, ten seconds on. Its owner word then reads `0xfffe`: it is nobody's,
+/// function 52 answers that word for it, the radar no longer has it, and its shell stands in the
+/// world.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_generator_under_a_fifth_of_its_life_burns_out_node_0_last_and_is_nobodys_shell() {
+    let (mut play, m) = mission_03_play();
+    let t = object_target(&play, &m, "gener01.dat");
+    let player = play.player_clan;
+    play.units[t].clan = Some(player);
+    play_for(&mut play, 1.0, |_| {});
+    let (_, full) = play.battle.combat.targets[t].life_totals();
+    let order = play.battle.combat.targets[t].life_order();
+    let life = |play: &parkan_world::play::Play, (p, n): (usize, usize)| {
+        play.battle.combat.targets[t].parts[p].life.as_ref().unwrap().nodes[n].life
+    };
+    assert_eq!(life(&play, order[0]), 1.0, "node 0's one hit point");
+    // Its parts shot down from the first, node 0 left, to 0.19 of the whole.
+    let mut left = play.battle.combat.targets[t].life_totals().0;
+    for &(p, n) in order.iter().skip(1) {
+        let take = (left - 0.19 * full).min(life(&play, (p, n)));
+        if take <= 0.0 {
+            continue;
+        }
+        play.battle.combat.targets[t].parts[p].life.as_mut().unwrap().lose(n, take);
+        left -= take;
+    }
+    assert!((play.battle.combat.targets[t].life_totals().0 / full - 0.19).abs() < 1e-4);
+    let id = play.units[t].logical_id;
+    let owner = |play: &parkan_world::play::Play| play.progression.as_ref().unwrap().progress.owner(id);
+    assert_ne!(owner(&play), 0xfffe, "a clan's, before");
+    let mut critical_at = None;
+    let mut marked_at = None;
+    let mut frames = 0;
+    play_for(&mut play, 12.0, |play| {
+        frames += 1;
+        let target = &play.battle.combat.targets[t];
+        if critical_at.is_none() && target.life_update.burning() {
+            critical_at = Some(frames);
+        }
+        if marked_at.is_none() && target.marked() {
+            marked_at = Some(frames);
+        }
+    });
+    let critical_at = critical_at.expect("it goes critical");
+    assert!(critical_at <= 18, "at its first update, a quarter second on: frame {critical_at}");
+    let marked_at = marked_at.expect("node 0 goes");
+    let burnt = (marked_at - critical_at) as f32 / 60.0;
+    // Ten seconds of burn, the first update's counted from the update before it went critical.
+    assert!((9.7..=10.3).contains(&burnt), "ten seconds: {burnt}");
+    let target = &play.battle.combat.targets[t];
+    let nodes: Vec<f32> =
+        order.iter().map(|&(p, n)| target.parts[p].life.as_ref().unwrap().nodes[n].life).collect();
+    assert!(nodes.iter().all(|&l| l == 0.0), "{nodes:?}");
+    // A shell: nobody's, and passed over, but in the world.
+    assert!(target.alive && target.marked());
+    assert!(play.shells.contains(&t));
+    assert_eq!(play.units[t].clan, None);
+    assert_eq!(owner(&play), 0xfffe, "function 52's answer");
+    assert!(!play.contacts()[t].alive, "the radar has it no more");
+}

@@ -30,7 +30,7 @@ use parkan_sim::behaviour::{
 };
 use parkan_sim::combat::{Event, Part, Round, RoundEnd, Target};
 use parkan_sim::damage::FLIGHT_MS;
-use parkan_sim::damage::{Life, share_loss, touching};
+use parkan_sim::damage::{Life, touching};
 use parkan_sim::effects::{Cue, Frame, Sprite};
 use parkan_sim::ground::Ground;
 use parkan_sim::guns::SINGLE_FIGHT;
@@ -303,11 +303,13 @@ pub struct Play {
     pub materials: Library,
     pub turret_effects: Vec<TurretEffect>,
     pub chassis_effects: Vec<NodeEffect>,
-    /// The hero's control system's life update, which runs its chassis's block entries 6 and 7
-    /// (docs/13, "Critical damage: block entries 6 and 7"); made at the first update.
-    pub hero_damage: Option<parkan_sim::critical::Critical>,
+    /// The control systems the frame's life updates turned, each critical or not: their load
+    /// groups' block entries 6 and 7 run (docs/13, "Critical damage: block entries 6 and 7").
+    pub critical_turns: Vec<(usize, bool)>,
     /// Mission objects that have died, not yet taken out of the drawing.
     pub killed: Vec<usize>,
+    /// Buildings whose node 0 has died, their owner word `0xfffe` (docs/26, "Hit points").
+    pub shells: std::collections::HashSet<usize>,
     /// Sounds started and not yet played.
     pub cues: Vec<Cue>,
     /// Each target's clan, type and logical id.
@@ -783,6 +785,7 @@ fn hero_target(
         level_ratio: 1.0,
         devices,
         gear,
+        life_update: parkan_sim::critical::LifeUpdate::new(false),
     };
     pose_target(&hero.robot, &mut target);
     let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
@@ -1261,8 +1264,9 @@ impl Play {
             materials,
             turret_effects,
             chassis_effects,
-            hero_damage: None,
+            critical_turns: Vec::new(),
             killed: Vec::new(),
+            shells: Default::default(),
             cues: Vec::new(),
             units,
             hero_designation,
@@ -1458,53 +1462,94 @@ impl Play {
             || self.buildings.iter().any(|b| b.target == t && b.plays_nodes())
     }
 
+    /// Every building whose node 0 died this frame becomes a shell (docs/26, "Hit points"): its
+    /// owner word reads `0xfffe` (`Control.dll:0x10011098`), which is no clan's index and which
+    /// nothing writes over (`0x1000f1f0`), so it is **nobody's**. Its clan goes, and with it its
+    /// behaviour's takt, which sets its killed flag and returns at once from then on
+    /// (`Behavior.dll:0x10004d65`, `0x10004d54`): no repair decision, no production, no radar
+    /// and no fire control. Function 52 answers `0xfffe` for it, and the interface passes it over
+    /// ([`Play::contacts`], the picks). Its control system goes on, and the shell stays in the
+    /// world and in the collision pass: the death path stops for a building before its death time
+    /// and its leaving the collision manager (`0x100110ab`).
+    fn mark_shells(&mut self) {
+        for t in 0..self.battle.combat.targets.len() {
+            let building = self.units.get(t).is_some_and(|u| u.kind == KIND_BUILDING);
+            if !building || self.shells.contains(&t) || !self.battle.combat.targets[t].marked() {
+                continue;
+            }
+            self.shells.insert(t);
+            self.units[t].clan = None;
+            let id = self.units[t].logical_id;
+            if let Some(p) = self.progression.as_mut() {
+                p.progress.destroyed(id);
+            }
+        }
+    }
+
+    /// The wreck's burn switched target `t`'s repair systems off (`Control.dll:0x10012c4e`–
+    /// `0x10012c97`: property `0x600` sent 0, `CIS_SWITCHOFF`, to every class-15 device, through
+    /// the class's own setter, `0x10022c90`). The hero's and a driven unit's switch is the device's
+    /// own word, which the player's key toggles, so it reads off from here until the key is pressed
+    /// again. An AI unit's and a building's device is off while they burn ([`Play::tick_power`],
+    /// [`Play::tick_economy`]).
+    ///
+    /// STAND-IN: docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured
+    /// -- the AI's device manager sends a state only when it differs from the last it sent
+    /// (`Behavior.dll:0x10019a80`, `+0xaf`), so a unit or building the burn switched off stays off
+    /// after it recovers until its manager sends again; here its repair runs on its latch again
+    /// once it is critical no more.
+    fn repair_switched_off(&mut self, t: usize) {
+        if t == self.battle.combat.hero_index() {
+            self.hero.pilot.switches.repair = false;
+        }
+        if let Some(d) = self.driving.as_mut().filter(|d| d.target == t) {
+            d.pilot.switches.repair = false;
+        }
+    }
+
     /// Each control system's life update as it bears on its effects (docs/13, "Critical damage:
     /// block entries 6 and 7"): every effect its load group made reads its owner's life fraction,
     /// property `0x31`, which a time-mode-14 fire runs on (`Effect.dll:0x10005f2d`); and as the
-    /// owner becomes critical block entry 6 runs, and as it recovers entry 7, each over the
-    /// condition bytes with byte 14 as it stood before. A tree's and the hero's switch on the
-    /// fires their load groups made switched off -- `tree_flame`, `smoke_fr_01` -- and
-    /// switch them off again. A tree is of agent kind 10, critical under 0.3 of its life, and
-    /// the hero under 0.2. Neither has running gear: 0 of `static.rlb`'s 72 tables carry
-    /// `.ndp` flags `0x70`, nor any of `r_h_02`'s 10 rows.
-    ///
-    /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured --
-    /// the game asks at its life update, every 218.75 to 281.25 ms (`Control.dll:0x1000c74a`);
-    /// here at every tick, under the same gate, a life changed since the last.
+    /// frame's life updates turn the owner critical block entry 6 runs, and as they turn it back
+    /// entry 7, each over the condition bytes with byte 14 as it stood before
+    /// ([`Play::life_updates`]). A tree's and the hero's switch on the fires their load groups
+    /// made switched off -- `tree_flame`, `smoke_fr_01` -- and switch them off again.
     fn critical_damage(&mut self) {
         use parkan_formats::control::COND_CRITICAL;
-        use parkan_sim::critical::{Critical, Turn, life_fraction};
-        let lives = |parts: &mut dyn Iterator<Item = &parkan_sim::damage::Life>| {
-            parts.fold((0.0f32, 0.0f32), |(t, f), l| (t + l.total(), f + l.full()))
-        };
+        use parkan_sim::critical::life_fraction;
+        let turns = std::mem::take(&mut self.critical_turns);
+        let turned = |t: usize| turns.iter().rev().find(|(x, _)| *x == t).map(|&(_, on)| on);
         let mut switches: Vec<(Owner, bool)> = Vec::new();
         for i in 0..self.building_effects.len() {
             let t = self.building_effects[i].0.target;
             let Some(target) = self.battle.combat.targets.get(t) else { continue };
-            let (total, full) = lives(&mut target.parts.iter().filter_map(|p| p.life.as_ref()));
+            let (total, full) = target.life_totals();
             if full <= 0.0 {
                 continue;
             }
-            let scenery = matches!(self.units.get(t).map(|u| u.kind), Some(KIND_VEGETATION | KIND_ROCK));
-            let b = &mut self.building_effects[i].0;
+            let b = &self.building_effects[i].0;
             let fraction = life_fraction(total, full);
             for e in &b.effects {
                 for instance in self.fx.owned(Owner::Building(t, e.id)) {
                     instance.life = fraction;
                 }
             }
-            let state = b.damage.get_or_insert_with(|| Critical::new(full, scenery));
-            let Some(turn) = state.update(total, None) else { continue };
+            let Some(on) = turned(t) else { continue };
             let mut conditions = [false; CONDITIONS];
-            conditions[COND_CRITICAL] = turn == Turn::Recovered;
-            let group = if turn == Turn::Critical { &b.critical } else { &b.recovered };
+            conditions[COND_CRITICAL] = !on;
+            let group = if on { &b.critical } else { &b.recovered };
             switches.extend(
                 crate::building_fx::switches(group, &conditions)
                     .into_iter()
                     .map(|(id, on)| (Owner::Building(t, id), on)),
             );
         }
-        let (total, full) = lives(&mut self.hero.lives.iter().flatten());
+        let (total, full) = self
+            .hero
+            .lives
+            .iter()
+            .flatten()
+            .fold((0.0f32, 0.0f32), |(t, f), l| (t + l.total(), f + l.full()));
         if full > 0.0 {
             let fraction = life_fraction(total, full);
             for e in &self.chassis_effects {
@@ -1512,11 +1557,10 @@ impl Play {
                     instance.life = fraction;
                 }
             }
-            let state = self.hero_damage.get_or_insert_with(|| Critical::new(full, false));
-            if let Some(turn) = state.update(total, None) {
+            if let Some(on) = turned(self.battle.combat.hero_index()) {
                 let mut conditions = self.ground_conditions();
-                conditions[COND_CRITICAL] = turn == Turn::Recovered;
-                let entry = if turn == Turn::Critical { ENTRY_CRITICAL } else { ENTRY_RECOVERED };
+                conditions[COND_CRITICAL] = !on;
+                let entry = if on { ENTRY_CRITICAL } else { ENTRY_RECOVERED };
                 let group: Vec<parkan_formats::control::Reference> =
                     self.hero.walker.controller.group(entry).into_iter().cloned().collect();
                 switches.extend(
@@ -1870,7 +1914,9 @@ impl Play {
                     position: t.position,
                     centre: t.centre,
                     radius: t.radius,
-                    alive: t.alive && !matches!(u.kind, KIND_VEGETATION | KIND_ROCK),
+                    // An object whose owner word reads `0xfffe` is never detected (docs/25,
+                    // "A scan is a sphere, a falloff and three tests"), nor listed.
+                    alive: t.alive && !t.marked() && !matches!(u.kind, KIND_VEGETATION | KIND_ROCK),
                     building: u.kind == KIND_BUILDING,
                     hostile: self.hostile(u.clan),
                     friend,
@@ -2362,7 +2408,7 @@ impl Play {
             self.check_research();
         }
         let mut events = std::mem::take(&mut self.pending_events);
-        events.extend(self.ground_damage(now));
+        self.read_ground_rates();
         events.extend(self.tick_explosions(now));
         if !self.paused {
             events.extend(self.tick_construction(now));
@@ -2372,6 +2418,7 @@ impl Play {
         self.tick_power();
         self.power_shields();
         self.lend_hero_lives(true);
+        events.extend(self.life_updates(now));
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
         events.extend(self.battle.combat.takt_lives(now));
         self.lend_hero_lives(false);
@@ -2405,9 +2452,16 @@ impl Play {
                         .push((target, now + self.battle.death_ms.get(target).copied().unwrap_or(0.0)));
                 }
                 Event::Ended { round, end } => self.spend(round, end, now),
+                // KillGameObject takes the round's effect manager and every effect on it.
+                Event::Deleted { round } => {
+                    self.anchors.remove(&round.id);
+                }
+                Event::Critical { target, on } => self.critical_turns.push((target, on)),
+                Event::Burnt { target } => self.repair_switched_off(target),
                 _ => {}
             }
         }
+        self.mark_shells();
         self.fly(now);
         // `World3D.dll!KillGameObject` once a dead unit's time is up (`Control.dll:0x1000c977`).
         let (due, waiting): (Vec<_>, Vec<_>) = self.deaths.iter().partition(|(_, at)| now >= *at);
@@ -4012,45 +4066,42 @@ impl Play {
         }
     }
 
-    /// Every unit's life update that is due (docs/24, "Water and lava beds kill"): the rate
-    /// its ground contact read × the seconds since its last, shared over its nodes. A hero
-    /// that dies stops, and the mission fails.
-    fn ground_damage(&mut self, now: f64) -> Vec<Event> {
-        let mut events = Vec::new();
+    /// What every unit's ground contact reads this frame (docs/24, "Water and lava beds kill"):
+    /// the rate its life update spends next. A machine touching no face keeps the last it read.
+    fn read_ground_rates(&mut self) {
         for r in 0..self.robots.len() {
-            let t = self.robots[r].0;
-            if !self.battle.combat.targets.get(t).is_some_and(|target| target.alive) {
-                continue;
-            }
             if let Some(rate) = self.ground_rate(&self.robots[r].1.walker) {
                 self.robots[r].1.ground_damage.read(rate);
             }
-            let robot = &mut self.robots[r].1;
-            if let Some(loss) = robot.ground_damage.update(robot.time_ms)
-                && loss > 0.0
-            {
-                events.extend(self.battle.combat.ground_loss(t, loss));
-            }
-        }
-        if self.hero.dead() {
-            return events;
         }
         if let Some(rate) = self.ground_rate(&self.hero.walker) {
             self.hero.ground_damage.read(rate);
         }
-        let Some(loss) = self.hero.ground_damage.update(now).filter(|&l| l > 0.0) else { return events };
-        let (parts, mut lives): (Vec<usize>, Vec<&mut Life>) =
-            self.hero.lives.iter_mut().enumerate().filter_map(|(p, l)| Some((p, l.as_mut()?))).unzip();
-        let gone = share_loss(&mut lives, loss);
-        for (p, destroyed) in parts.into_iter().zip(gone) {
-            for n in destroyed {
-                self.hero_node_blast(p, n, now);
+    }
+
+    /// Every control system's life update that is due ([`parkan_sim::combat::Combat::life_updates`],
+    /// docs/13, "The life update, read through"): a unit's ground loss, the critical test and the
+    /// wreck's burn, run while the hero's lives are lent to its target. The hero out of the world
+    /// runs none, as its power tick spends nothing.
+    ///
+    /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured -- the
+    /// game runs a control system's life update and its power tick one after the other on one clock
+    /// (`Control.dll:0x1000c7f5`, `0x1000c7fd`); here each keeps a clock of its own at the same pace.
+    fn life_updates(&mut self, now: f64) -> Vec<Event> {
+        let hero = self.battle.combat.hero_index();
+        let mut rates = vec![0.0f32; hero + 1];
+        for (t, robot) in &self.robots {
+            if let Some(r) = rates.get_mut(*t) {
+                *r = robot.ground_damage.rate;
             }
         }
-        if self.hero.dead() {
-            self.hero_lost();
-        }
-        events
+        rates[hero] = self.hero.ground_damage.rate;
+        let away = self.hero.dead() || self.hero_away();
+        let still: Vec<bool> =
+            (0..=hero).map(|t| if t == hero { away } else { self.invulnerable(t) }).collect();
+        let ground = |t: usize| rates.get(t).copied().unwrap_or(0.0);
+        let invulnerable = |t: usize| still.get(t).copied().unwrap_or(false);
+        self.battle.combat.life_updates(now, self.paused, &ground, &invulnerable)
     }
 
     /// The loss of the player's clan's hero fails the mission (`iron3d.dll:0x10075619`), and
@@ -4172,10 +4223,15 @@ impl Play {
                 // A bot the player drives spends on the player's switches; one left to itself
                 // spends on what its own repair decision last sent (docs/26, "What the AI does
                 // with the switch").
-                let switches = driving.as_ref().filter(|d| d.target == *t).map_or(
+                // While it burns, its every life update switches its repair system off
+                // (`Control.dll:0x10012c4e`), and its power tick, which follows at once, finds it
+                // off (`0x1000c7fd`): the latch the AI keeps sends nothing again ([`Play::repair_switched_off`]).
+                let burning = target.life_update.burning();
+                let mut switches = driving.as_ref().filter(|d| d.target == *t).map_or(
                     parkan_sim::input::Switches { repair: robot.behaviour.repair, ..Default::default() },
                     |d| d.pilot.switches,
                 );
+                switches.repair &= !burning;
                 let Target { parts, shield, .. } = target;
                 let mut lives: Vec<Option<&mut Life>> = parts.iter_mut().map(|p| p.life.as_mut()).collect();
                 power.tick(dt, &mut lives, shield.as_mut(), &mut robot.guns, share, switches);
@@ -5336,7 +5392,8 @@ impl Play {
     /// group runs on its effects, and it stays where it stopped for its controller's `+92` ms.
     fn spend(&mut self, round: Round, end: RoundEnd, now: f64) {
         let Some(kind) = self.battle.kinds.get(round.kind) else { return };
-        let gone = now + kind.death_ms;
+        // A round a blast destroyed already has its death time, set as it died.
+        let gone = now + round.dying.map_or(kind.death_ms, |left| f64::from(left.max(0.0)) * 1000.0);
         for command in kind.ends[end as usize].clone() {
             match command {
                 EffectCommand::Start(id, mode) => {
@@ -5406,6 +5463,24 @@ impl Play {
                 if let Some(exp) = self.battle.combat.kinds[*kind].range_end.clone() {
                     let wear = self.battle.kinds.get(*kind).map(|k| k.wear.clone());
                     self.fx.explode(&exp, None, Frame::along(*point, *forward, 1.0), exp.radius, now, wear);
+                }
+            }
+            // A round a blast destroyed in the air: its node 0's `.exp` where that node is, along
+            // its flight, as at the end of its range (docs/26, "What a blast reaches").
+            Event::Blown { round, point } => {
+                if let Some(exp) = self.battle.combat.kinds[round.kind].hit.clone() {
+                    let wear = self.battle.kinds.get(round.kind).map(|k| k.wear.clone());
+                    let frame = Frame::along(*point, round.forward, 1.0);
+                    self.fx.explode(&exp, None, frame, exp.radius, now, wear);
+                }
+            }
+            // One of the other nodes of a round of more than one, its own `.exp`.
+            Event::NodeWent { round, node, point } => {
+                let nodes = &self.battle.combat.kinds[round.kind].nodes;
+                if let Some(exp) = nodes.get(node - 1).and_then(|n| n.blast.clone()) {
+                    let wear = self.battle.kinds.get(round.kind).map(|k| k.wear.clone());
+                    let frame = Frame::along(*point, round.forward, 1.0);
+                    self.fx.explode(&exp, None, frame, exp.radius, now, wear);
                 }
             }
             Event::Staged { target, part, node } if *target == self.battle.combat.hero_index() => {

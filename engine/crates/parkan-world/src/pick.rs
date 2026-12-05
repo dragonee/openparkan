@@ -301,7 +301,12 @@ impl Play {
                 self.units[t].kind == kind
                     && known.get(t).copied().unwrap_or(false)
                     && self.units[t].logical_id != self.hero_id
-                    && self.battle.combat.targets.get(t).is_some_and(|x| x.alive && within(x.position, reach))
+                    && self
+                        .battle
+                        .combat
+                        .targets
+                        .get(t)
+                        .is_some_and(|x| x.alive && !x.marked() && within(x.position, reach))
             })
         };
         let hero = (!self.hero.dead() && within(self.hero_place(), MAP_UNIT_REACH))
@@ -374,7 +379,10 @@ impl Play {
         let point = self.cursor_point(eye, direction);
         let spheres = self.battle.combat.targets.iter().enumerate().filter_map(|(t, target)| {
             let kind = self.units.get(t).map_or(u32::MAX, |u| u.kind);
+            // The object pick passes over an object whose owner word reads `0xfffe`
+            // (`iron3d.dll:0x1003621b`, docs/27, "The 37 compares"): a building's shell.
             let pickable = target.alive
+                && !target.marked()
                 && (kind == KIND_UNIT || kind == KIND_BUILDING)
                 && self.units[t].logical_id != self.hero_id
                 && !self.deleted.get(t).copied().unwrap_or(false);

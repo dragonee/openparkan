@@ -448,12 +448,15 @@ impl Play {
             // The repair system, with its node's condition and the building's own lives.
             let mut repair = None;
             if let (Some((system, node)), Some(target)) = (site.repair, target.filter(|x| x.alive)) {
+                // A building that burns has its repair switched off at every life update, which
+                // its power tick follows (`Control.dll:0x10012c4e`, `0x1000c7fd`).
+                let on = site.repairing && !target.life_update.burning();
                 let root = target.parts.first().and_then(|p| p.life.as_ref());
                 let condition = node.map_or(1.0, |n| crate::play::node_share(root, n).0);
                 let lives: Vec<&mut Life> = target.parts.iter_mut().filter_map(|p| p.life.as_mut()).collect();
                 let lack = power::lack(lives.iter().map(|l| &**l), true);
-                wants.push(system.want(site.repairing, step, condition, lack));
-                repair = Some((system, condition, lack, lives));
+                wants.push(system.want(on, step, condition, lack));
+                repair = Some((system, on, condition, lack, lives));
             }
             let guns = emplacements.iter_mut().find(|(t, _)| *t == site.target).map(|(_, r)| &mut r.guns);
             if let Some(guns) = &guns {
@@ -461,8 +464,8 @@ impl Play {
             }
             let (levels, _) = site.battery.serve(&wants, step, condition);
             site.level = levels[0];
-            if let Some((system, condition, lack, mut lives)) = repair {
-                let points = system.points(site.repairing, levels[1], step, condition, lack);
+            if let Some((system, on, condition, lack, mut lives)) = repair {
+                let points = system.points(on, levels[1], step, condition, lack);
                 power::restore(&mut lives, points, true);
             }
             if let (Some(guns), Some(&level)) = (guns, levels.last()) {

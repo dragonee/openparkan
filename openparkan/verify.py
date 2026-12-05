@@ -5686,6 +5686,115 @@ def check_what_a_nodes_stage_moves(check, game: Path) -> None:
           f"finds the action where it is known to be, {dict(+elsewhere)}")
 
 
+def check_round_nodes_and_shells(check, game: Path) -> None:
+    """What a blast takes a round by, the rounds of more than one node, and a building's shell.
+
+    docs/26-damage.md, "What a blast reaches": the falloff takes a node by its own level-0
+    slot sphere (``Control.dll:0x100100ea``), and a dead round lasts its controller's +92 ms
+    (``0x100110b1``).  "Hit points": the walk from a destroyed node 0 takes every node below it
+    (``0x10011130``), and the +0x104 bit 0x10000000 that would spare the death time is the
+    current state's word.
+    """
+    arm = weapons.Armoury(game)
+    library = arm.library
+    same = 0
+    multi: dict[str, tuple[int, list[float]]] = {}
+    lasts: Counter[int] = Counter()
+    readable = 0
+    meshes = 0
+    for record in library.by_tag("BULL"):
+        mesh = objmesh.parse(arm.read(record.mesh), record.mesh.member)
+        meshes += 1
+        try:
+            frame = control.parse(arm.read(record.slot_with_suffix("ctl")))
+            rows = objects.parse_damage(arm.read(record.damage), record.damage.member)
+            readable += 1
+            lasts[frame.scale] += 1
+        except (KeyError, AttributeError):
+            rows = []
+        root = mesh.nodes[0].slot_index[0]
+        sphere = mesh.slots[root].sphere if root < len(mesh.slots) else None
+        header = mesh.volume
+        if (len(mesh.nodes) == 1 and sphere is not None and header is not None
+                and _near(sphere, (*header.centre, header.radius), 1e-4)):
+            same += 1
+        if len(mesh.nodes) > 1:
+            under_root = all(_reaches_root(mesh, i) for i in range(len(mesh.nodes)))
+            multi[record.name.lower()] = (len(mesh.nodes) if under_root else -1,
+                                          [row.durability for row in rows])
+    check("weapon.rlb: a one-node round takes a blast by its header's sphere, and four have more",
+          meshes == 67 and readable == 66 and same == 63
+          and sorted(multi) == ["ba_b_04", "ba_b_05", "bm_b_04", "bm_m_04"]
+          and [multi[n][0] for n in sorted(multi)] == [8, 8, 4, 4]
+          and multi["bm_b_04"][1] == [5000.0] * 4 and multi["bm_m_04"][1] == [5000.0] * 4
+          and multi["ba_b_04"][1][:2] == [10.0, 690.0] and multi["ba_b_05"][1][:2] == [10.0, 890.0]
+          and dict(lasts) == {1000: 6, 2000: 2, 3000: 20, 5000: 35, 11000: 3},
+          f"{same} of the {meshes} rounds' meshes have one node whose slot sphere is the "
+          f"header's; {sorted(multi)} have {[multi[n][0] for n in sorted(multi)]} nodes, every one "
+          f"under node 0; +92 {dict(sorted(lasts.items()))}")
+
+    states = spare = rounds_flagged = 0
+    flagged_rounds = set()
+    bull = {r.name.lower() for r in library.by_tag("BULL")}
+    for path in sorted(game.glob("*.rlb")):
+        try:
+            archive = NResArchive.open(path)
+        except (OSError, NotAnNResArchive):
+            continue
+        for entry in archive.entries:
+            if not entry.name.lower().endswith(".ctl"):
+                continue
+            try:
+                frame = control.parse(archive.read_name(entry.name))
+            except (control.ControlFormatError, ValueError, struct.error):
+                continue
+            if not frame.states:
+                continue
+            states += 1
+            spare += any(st.mode & 0x10000000 for st in frame.states)
+            hits = sum(1 for st in frame.states if st.mode & 0x4000000)
+            rounds_flagged += hits
+            if hits:
+                flagged_rounds.add(entry.name.lower().rsplit(".", 1)[0])
+    check("controllers: no state carries the bit that spares the death time",
+          states == 206 and spare == 0 and rounds_flagged == 31 and flagged_rounds <= bull,
+          f"{spare} of the {states} controllers with states carry 0x10000000 in a state; the "
+          f"control, 0x4000000, is on {rounds_flagged} states, every one a round's")
+
+    tables = second_root = 0
+    seen: set[str] = set()
+    for record in library.by_tag("FORT"):
+        first = record.slots[0] if record.slots else None
+        agent = library.get(first.member.rsplit(".", 1)[0]) if first and first.member else None
+        for r in (record, agent):
+            if r is None or r.mesh is None or r.damage is None or r.mesh.member.lower() in seen:
+                continue
+            seen.add(r.mesh.member.lower())
+            try:
+                mesh = objmesh.parse(arm.read(r.mesh), r.mesh.member)
+                objects.parse_damage(arm.read(r.damage), r.damage.member)
+            except KeyError:
+                continue
+            tables += 1
+            second_root += any(n.parent == 0xFFFF for n in mesh.nodes[1:])
+    check("fortif.rlb: every node of a building hangs under node 0",
+          tables == 30 and second_root == 0,
+          f"{second_root} of the {tables} building meshes with a damage table has a root but "
+          f"node 0, so node 0's death takes every node with it")
+
+
+def _reaches_root(mesh, node: int) -> bool:
+    """Whether a node's parent chain ends at node 0."""
+    for _ in range(len(mesh.nodes)):
+        if node == 0:
+            return True
+        parent = mesh.nodes[node].parent
+        if parent == 0xFFFF:
+            return False
+        node = parent
+    return False
+
+
 def check_blasts(check, game: Path) -> None:
     """Which explosions are blasts, and what the data puts between one and its firer.
 
@@ -29898,7 +30007,8 @@ def run(game: Path) -> int:
         check_blend_depth,
         check_minimap_agreement, check_arealmap,
         check_grid, check_missions, check_scale, check_objects, check_poses, check_lod,
-        check_damage, check_blasts, check_node_stages, check_what_a_nodes_stage_moves,
+        check_damage, check_blasts, check_round_nodes_and_shells, check_node_stages,
+        check_what_a_nodes_stage_moves,
         check_scenery_life,
         check_effects, check_effect_timing, check_sprite_modes, check_sounds, check_draw_order,
         check_music,

@@ -1299,3 +1299,44 @@ fn god_mode_makes_the_hero_two_and_a_half_times_as_fast_ten_times_as_tough_and_i
     assert!(!ratios.is_empty(), "the hero fires");
     assert!(ratios.iter().all(|&r| r == GOD_DAMAGE), "{ratios:?}");
 }
+
+/// The four rounds of more than one node, and what their others are (docs/26, "What a blast
+/// reaches"): `ba_b_04` and `ba_b_05` a body and six parts under a root of 10 hit points, each
+/// part a blast of 10; the winged missiles `bm_b_04` and `bm_m_04` three wings on node 0, each of
+/// 5,000 and a blast of 20,000 or 10,000 in 60 or 45 m, the walk from node 0 setting them off a
+/// step after it. So a winged missile deals four blasts, the 100,000 and 60,000 the stat panel
+/// sums (docs/29). A round of one node takes a blast by its header's sphere, which is that node's
+/// slot sphere on all 63 of them; on the hero's missile it is the 0.121 m one.
+#[test]
+#[ignore = "needs the game install"]
+fn the_winged_missiles_and_two_shells_go_off_node_by_node_and_a_one_node_round_by_its_header_sphere() {
+    let (mut play, _) = mission_01_play();
+    let mut kind = |name: &str| {
+        let k = play.battle.round_kind(&mut play.assembly, name).unwrap_or_else(|| panic!("{name}"));
+        play.battle.combat.kinds[k].clone()
+    };
+    for (name, others, body) in [("ba_b_04", 7, 690.0), ("ba_b_05", 7, 890.0)] {
+        let k = kind(name);
+        assert_eq!(k.nodes.len(), others, "{name}");
+        assert_eq!(k.hit_points, 10.0, "{name}'s root");
+        assert_eq!(k.nodes[0].hit_points, body, "{name}'s body");
+        assert!(k.nodes[1..].iter().all(|n| n.hit_points == 10.0), "{name}'s parts");
+        assert!(k.nodes.iter().all(|n| n.blast.as_ref().is_some_and(|e| e.damage == 10.0)), "{name}");
+        assert!((k.node_sphere.1 - 0.0583).abs() < 1e-3, "{name}'s root's own sphere: {:?}", k.node_sphere);
+    }
+    for (name, damage, radius) in [("bm_b_04", 20_000.0, 60.0), ("bm_m_04", 10_000.0, 45.0)] {
+        let k = kind(name);
+        assert_eq!(k.nodes.len(), 3, "{name}'s wings");
+        let blasts: Vec<(f32, f32, f32)> = std::iter::once((k.hit_points, k.hit.as_ref().unwrap()))
+            .chain(k.nodes.iter().map(|n| (n.hit_points, n.blast.as_ref().unwrap())))
+            .map(|(hp, e)| (hp, e.damage, e.radius))
+            .collect();
+        assert_eq!(blasts, vec![(5000.0, damage, radius); 4], "{name}");
+        let total: f32 = blasts.iter().map(|(hp, d, _)| hp + d).sum();
+        assert_eq!(total, 4.0 * (damage + 5000.0), "{name}: the stat panel's figure");
+        assert!(k.nodes.iter().all(|n| n.centre.length() > 0.05), "{name}'s wings stand off its centre");
+    }
+    let hero_missile = kind("bm_h_01");
+    assert!(hero_missile.nodes.is_empty());
+    assert!((hero_missile.node_sphere.1 - hero_missile.radius).abs() < 1e-6);
+}

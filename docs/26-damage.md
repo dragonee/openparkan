@@ -55,7 +55,11 @@ Each node of a model has a life, built from its `.ndp` record
   radar module, no docks or places, no building takt (so no repair decision
   and no production), no fire control (`0x10004d54`). Only the behaviour's
   constructor clears that flag (`0x10003c85`). The object is not removed: its
-  model and its other nodes stay, and they can still be shot apart.
+  model stays. ~~Its other nodes stay, and they can still be shot apart~~ —
+  **corrected** 2026-12-05: the walk from node 0 hands every child of a destroyed
+  node minus its life (`0x10011130`), and *measured*, **0 of the 30** building
+  meshes with a damage table has a root but node 0, so every node goes with it,
+  its guns and their turrets among them, and what stands is the never-hidden shell.
   `iron3d.dll` compares with `0xfffe` in 37 places, and **all 37 are now
   enumerated and grouped**
   ([27-ownership.md](27-ownership.md#the-37-compares-in-iron3ddll--read)): the
@@ -63,6 +67,27 @@ Each node of a model has a life, built from its `.ndp` record
   component tests all pass the object over, so to the interface the building is
   gone while its model stands. The walker over registered objects by id and
   mask (`0x1007dee0`) is one of the 13 in the first group.
+- **A shell is nobody's, and only its control system runs** (*read* 2026-12-05).
+  The owner word *is* the clan: it is the index the clan table is read by, which
+  is why 7 of the 37 compares stand within a dozen instructions of an
+  `imul …, 0x68`, the clan record's stride; and the node update writes `0xfffe`
+  over it (`0x10011098`), which the setter refuses to write over again
+  (`0x1000f1f0`). So the shell keeps no clan. Everything that reads the word for
+  one meets the guard: the clan's buildings and its counts by `Type` in
+  `iron3d.dll` (`0x1007df9c`, `0x1007de68`, `0x10072cb0`), `ai.dll`'s mind list and
+  function 52, which answers the word itself, `0xfffe`
+  ([34-progression.md](34-progression.md)), the radar
+  ([25-sensors.md](25-sensors.md#a-scan-is-a-sphere-a-falloff-and-three-tests--read)),
+  the pick, the selection, the target list and the HUD. What goes on is the control
+  system, which the killed flag does not reach: its tick, its life update — critical,
+  its life gone, it burns nothing more — and its power tick. And it stays in the
+  world as a solid: the death path stops for kind 3 before the death time and before
+  message `0x15` with 7 (`0x100110ab` → `0x10011126`), so a shell is never deleted
+  and never leaves its collision manager; its never-hidden nodes are drawn, stood
+  on, collided with and struck, and a hit on one, its life at 0, does nothing.
+  openparkan makes a building whose node 0 dies nobody's — its clan goes, which stops
+  its takt — answers `0xfffe` for it to function 52, and leaves it out of the radar,
+  the target list and the picks; its shell stays a target the rounds meet.
 - **Which buildings that can happen to** — *measured*. 12 of the 30 building
   tables in `fortif.rlb` give node 0 one hit point beside parts of
   40,000–500,000 — mines, plants, stores, the generator, the hangar and the medium
@@ -77,12 +102,20 @@ Each node of a model has a life, built from its `.ndp` record
   in `weapon.rlb`, and the sphere's kill takes classes 2, 4 and 10
   ([32-builder.md](32-builder.md)). **So nothing aimed kills those 12**, and shooting
   their parts away leaves the owner word standing. **What reaches node 0 is the wreck's
-  burn** (*read*). Under a fifth of its total (`+0x594`) an object loses a share of that
-  mark on the control tick (`0x10012bdc`–`0x10012c37`), and the node update takes a
-  shared loss from the **last node down** (`0x10010d87`–`0x10010df0`), so node 0 goes
-  last and the word reads `0xfffe` then. A generator holds 2,464,001: under 492,800 it
-  burns out unless repair lifts it back
-  ([27-ownership.md](27-ownership.md#teleport-in-0x8000--read)).
+  burn** (*read*). Under a fifth of its total (`+0x594`) an object goes critical, and from
+  then on its every life update, 218.75 to 281.25 ms apart, takes a tenth of the life it went
+  critical at a second (`0x10012bdc`–`0x10012c37`), whole from the **last node down**
+  (`0x10010d87`–`0x10010e07`): each node is emptied, destroyed and its `.exp` played before the
+  one before it loses anything, so node 0 goes last and the word reads `0xfffe` then. Every
+  such update also switches the object's own repair system off (`0x10012c4e`–`0x10012c97`), and
+  only life given back over the mark puts it out — a dock, which a building has none of
+  ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured), "The
+  life update, read through"). It runs on every control system but a round's. A generator holds
+  2,464,001: under 492,800 it goes critical and **burns out** — its last part first, its one
+  hit point of node 0 last — about ten seconds later, whatever its repair
+  (*derived*; [27-ownership.md](27-ownership.md#teleport-in-0x8000--read) for what that does to
+  the teleport, still with no recording looked for). openparkan burns it so; the burn was not
+  modelled before 2026-12-05.
 - **Damage stages.** A node with *N* stages — its mesh blocks in a row that
   have a level-0 slot, block 0 included — is in stage
   `N − ceil(N × life / max)`; each step up plays the node's `.exp` explosion
@@ -741,8 +774,52 @@ So **a blast is stopped by nothing but distance**:
   life, its hit points at the level ratio (149 on a light bullet at 1). The firer
   test spares none of them, a round never being any hit's firer, so (*derived*) a
   salvo's rounds can set each other off and a missile can be brought down by a
-  blast near it. The engine took no round into a blast; it does now, a round
-  whose life a blast ends going off at its next step.
+  blast near it.
+- **When a round the blast takes goes off, and how it ends** (*read* 2026-12-05).
+  - **At once, in the blast's own queue walk.** Slot 8 runs the falloff on each of
+    the round's nodes, offers each destroyed one to the knock-off, and then, the life
+    having changed, the walk from node 0 (`0x1000ed5f`–`0x1000edce`). So node 0's stage
+    rises there and then: its `.exp` plays and its hit is made about node 0's sphere
+    and queued on the round (`0x10011220`), and the round's own tick makes it at its
+    queue walk (`0x1000cf70`), a tick on. **No life update is on the way**: a round
+    runs none ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured),
+    "Not a round's"), and the queue's premise that it goes off "after the life update
+    that finds its node 0 destroyed" was wrong.
+  - **No block entry runs.** Node 0 dying marks the round, sets its death time to now
+    and its controller's `+92` (`0x100110b1`–`0x100110ce`; 1,000 to 11,000 ms on the 66,
+    *measured*: 1,000 on 6, 2,000 on 2, 3,000 on 20, 5,000 on 35, 11,000 on 3), and sends
+    its collision object message `0x15` with 7 (`0x100110ee`), which **takes it out of
+    its collision manager** ([below](#not-established)). Entries 2 and 3 are the
+    collision response's, for a face or the map's edge (`0x1000d35b`, `0x1000d36e`), and
+    a round no manager holds meets neither. Nothing stops its body either — action 0 is
+    the groups' — so its tick goes on moving it and spending its range
+    (`0x1000cf5f`, `0x1000cf75`–`0x1000d07a`): it flies on, its node 0 hidden at its last
+    stage, its flight effects with it, until its range ends — entry 4 then runs
+    (`0x1000d390`), its action 0 stopping it and its action 27 dealing node 0 minus a life
+    of 0, so nothing plays — or its death time comes and `KillGameObject` takes it and its
+    effects (`0x1000d080`–`0x1000d0af`), whichever is first.
+  - **The sphere is node 0's own.** The falloff asks interface `0x20` slot 3 for each
+    node's sphere (`0x100100ea`): its level-0 slot's through its pose. *Measured* over
+    the meshes of all 67 `BULL` records: **63** have one node, and on all 63 its slot
+    sphere is the header's, centre and radius, to 10⁻⁴; the other four have more.
+  - **The four rounds of more than one node** (*measured*). `ba_b_04` and `ba_b_05`,
+    8 nodes: a root `Main` of 10 hit points whose own sphere is 0.058 m about the
+    origin, a body `Body` of 690 and 890 under it, and six parts of 10 under the body,
+    every one a blast of 10 in 15 or 20 m and every one carrying `.ndp` flags `0x70`.
+    `bm_b_04` and `bm_m_04`, the winged missiles, 4 nodes: node 0 and three wings on it,
+    each 5,000 hit points and a blast of 20,000 in 60 m or 10,000 in 45 m. The walk from
+    node 0 takes the others whenever node 0 dies (`0x10011130`), each its own stage, `.exp`
+    and hit — at once when a blast does it, in slot 8's walk; on a hit or at the range end,
+    where the kill and action 27 run node 0's stage alone (`0x1000eb95`–`0x1000ebaa`,
+    `0x1000330d`–`0x10003319`), at the round's next queue walk (`0x10013136`). So a winged
+    missile **deals four blasts**, 4 × (20,000 + 5,000) = 100,000 at a ratio of 1 — the
+    stat panel's sum ([29-weapons.md](29-weapons.md)) — and `ba_b_04` eight, 840 in all.
+
+  openparkan sets a blown round off where its node 0's sphere is, there and then, makes its
+  hit at its next step, and flies it on hidden and out of the collision pass until its range
+  ends or its `+92` is up; it takes a round's blast by node 0's own sphere; and the four
+  rounds' other nodes go off a step after node 0. A blast is taken on node 0 alone: one that
+  ends another node while node 0 stands is not modelled.
 - **Everything gathered is told who fired**, hurt or not: the message comes
   before the nodes, and the gather's sphere is the object's, not a node's.
 
@@ -1629,8 +1706,9 @@ shipped code that raises a node's life:
 3. **The other callers of the node update** (`0x10010ba0`) all pass damage:
    collision (`0x1000d212`, `0x1000d2f9`), the ground (`0x10012a7e`) and the
    **wreck's burn** (`0x10012c37`) — an object whose total life has fallen
-   below the mark at `+0x594` loses 0.1 of that mark, and the mark follows it
-   down ([Vegetation and rock](#vegetation-and-rock-carry-node-life--read-and-measured),
+   below the mark at `+0x594` loses 0.1 of that mark a second, from its last node
+   down, and at every such update its own repair system is switched off
+   (`0x10012c4e`–`0x10012c97`), so a burning object's repair never runs ([Vegetation and rock](#vegetation-and-rock-carry-node-life--read-and-measured),
    where the mark's 0.3 for scenery against 0.2 for everything else is what
    settles that a tree has a life system at all). The ground's loss is shared: every node gives
    up the same share of its own life, and none is destroyed until all of them
@@ -1713,6 +1791,12 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   stays ([Hit points](#hit-points--read-and-measured)), and what `iron3d.dll`
   does with its `0xfffe` owner word is now read too: it skips it, everywhere
   ([27-ownership.md](27-ownership.md#the-37-compares-in-iron3ddll--read)).
+  ~~That a marked building keeps its clan and stays in the lists~~ — **read**
+  2026-12-05, against it: the word is its clan, so a shell is nobody's, and only its
+  control system runs; it is never deleted and never leaves the collision pass, and
+  every node goes with node 0, 0 of the 30 building meshes having a second root
+  ([Hit points](#hit-points--read-and-measured)). The engine kept its clan and
+  its place on the radar and in the picks; it does not now.
 - ~~What `iron3d.dll` does with an object whose owner word is `0xfffe`: 37
   compares with the value, one read (`0x1007dee0`, which skips it).~~
   Answered: all 37 are the same idiom — skip a dead object — spread over the
@@ -1810,8 +1894,24 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   its subtree's box and mass from `0x10010760`),
   how its update integrates them, and what the world query at `0x100134c1`
   asks before it ends the flight.
-- What `+0x104` bit `0x10000000` is, which spares an object the death timer,
-  and what message `0x15` with 7 does at the object it is sent to.
+- ~~What `+0x104` bit `0x10000000` is, which spares an object the death timer,
+  and what message `0x15` with 7 does at the object it is sent to.~~ — **read**
+  2026-12-05, the second whole and the first as far as the data goes. Message `0x15`
+  goes to the control system's `+0x34`, the interface `0x28` it asked its object for at
+  its attach (`0x10007966`), the collision object; its slot 2 (`0x1001f530`) sends
+  `0x15` through the table at `0x1001f638` to `0x1001f567`, where 7 calls `0x1001fea0`:
+  the collision manager it is filed in (`+0x1c`) is handed its id through slot 6
+  (`0x1001c410`), which takes it out of the array the collision pass walks
+  (`0x1001c057`), and `+0x1c` is cleared. With 6 it is taken out and filed again in the
+  manager of the first parent that has one (`0x1001fe40`). So **a dead unit or round
+  leaves the collision pass** as it dies — the reading [29-weapons.md](29-weapons.md)
+  gave action 15 — and a building, whose death path stops first (`0x100110ab`), never
+  does. `+0x104` is the current state's word, the state record copied in whole at
+  `+0x100` by both ticks (`0x1000c37a`, `0x1000cc56`), and otherwise written only by the
+  constructor (`0x10006d49`, `0x10001`; the one other store at `+0x104` in the module,
+  `0x1002958a`, is a gun's); *measured*, **0 of the 206** controllers with states carry `0x10000000`
+  in any state, where `0x4000000` is on 31 states, all rounds', so the bit spares no shipped
+  object, and what it was meant for is not named.
 - Who sends an agent message 6 with `0x16`, which deletes it through
   `KillGameObject` from `AniMesh.dll` (`0x10001602`).
 - What the mesh node flag `0x10` means: it is on `ASd1`, `ASd3` and every part
@@ -1827,6 +1927,16 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   What is **not** established is why it falls on the hero chassis, the
   Transformer, the L-7f, the four animals and two turrets and on no other
   walker's legs.
+- ~~When a round a blast takes in flight goes off, which block entry its end runs, the
+  sphere its node takes the blast by, and the four rounds with more nodes.~~ — **read**
+  2026-12-05: at once, in the blast's own queue walk, its hit a tick later at its own;
+  no block entry, since it leaves the collision pass as it dies, and it flies on hidden
+  until its range ends (entry 4, which then deals nothing) or its `+92` is up; node 0's
+  own slot sphere, the header's on all 63 rounds of one node; and `ba_b_04`, `ba_b_05`,
+  `bm_b_04` and `bm_m_04`, whose other nodes go off with node 0, a winged missile dealing
+  four blasts ([What a blast reaches](#what-a-blast-reaches--read)). The engine went off a
+  step late as a hit does and gave the four one life; it does as read now, but for a blast
+  that ends another node while node 0 stands.
 - ~~Whether vegetation and rock carry node life.~~ Answered: they do, through
   the same control system as a robot, and the placement's scale cubes it
   ([Vegetation and rock](#vegetation-and-rock-carry-node-life--read-and-measured)).
@@ -1839,4 +1949,11 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   critical, when entry 6 (`+0x4f4`) runs, and entry 7 (`+0x4f8`) runs as it
   recovers; the burn is per second, 0.1 × the mark × the seconds elapsed
   (`0x10012c1c`–`0x10012c37`), a constant rate that ends it in 10 s (*derived*)
-  unless something gives it life back.
+  unless something gives it life back. ~~What the burn does node by node, on which
+  objects, and what stops it~~ — **read** 2026-12-05: it takes its loss whole from the
+  last node down, node 0 last; it runs on every control system but a round's, at the
+  life update's pace of 218.75 to 281.25 ms; every update of it switches the object's
+  repair off; only life given back over the mark, a dock's, puts it out, and an
+  invulnerable object runs no update at all
+  ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
+  The engine had no burn and has it now.

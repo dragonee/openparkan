@@ -916,8 +916,7 @@ impl Robot {
             steady: false,
             velocity: Vec3::ZERO,
             time_ms: 0.0,
-            // Units apart update their lives apart.
-            ground_damage: GroundDamage::new(0.0, (object as u16).wrapping_mul(40_503)),
+            ground_damage: GroundDamage::default(),
             chassis_devices,
             turret_devices,
             heft,

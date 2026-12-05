@@ -12,7 +12,6 @@ use parkan_formats::cpt::{self, ControlPoint};
 use parkan_formats::mission::{self, Mission};
 use parkan_formats::pose::rotate;
 use parkan_sim::combat::Part;
-use parkan_sim::critical::Critical;
 use parkan_sim::effects::Frame;
 
 use crate::assembly::Assembly;
@@ -58,8 +57,6 @@ pub struct BuildingEffects {
     /// by entry 6 (docs/13, "Critical damage: block entries 6 and 7").
     pub critical: Vec<Reference>,
     pub recovered: Vec<Reference>,
-    /// Its life update's state, made at the first update from the life it then has.
-    pub damage: Option<Critical>,
 }
 
 /// What a group switches on and off over `conditions` (actions 18 and 19 on id v4,
@@ -142,7 +139,6 @@ impl BuildingEffects {
             starts,
             critical,
             recovered,
-            damage: None,
         })
     }
 

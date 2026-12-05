@@ -430,6 +430,11 @@ impl Battle {
             level_ratio: object_ratio,
             devices,
             gear,
+            // A tree's and a stone's agent is of kind 10 (docs/26, "Vegetation and rock").
+            life_update: parkan_sim::critical::LifeUpdate::new(matches!(
+                object.kind,
+                mission::KIND_VEGETATION | mission::KIND_ROCK
+            )),
         });
         self.objects.push(index);
         self.explosions.push(blasts);
@@ -465,6 +470,35 @@ impl Battle {
         });
         let radius =
             find("msh").and_then(|m| assembly.mesh(&m)).and_then(|m| m.mesh.sphere).map_or(0.1, |(_, r)| r);
+        // Each node's own sphere in the round's frame, its level-0 slot's through its rest pose:
+        // what a blast takes it by (interface `0x20` slot 3, docs/26, "What a blast reaches").
+        let node_spheres: Vec<Option<(Vec3, f32)>> = find("msh")
+            .and_then(|m| assembly.mesh(&m))
+            .map(|m| {
+                let mesh = &m.mesh;
+                (0..mesh.nodes.len())
+                    .map(|n| {
+                        let slot = mesh.slots.get(usize::from(mesh.nodes[n].slot_index[0]))?;
+                        let [cx, cy, cz, r] = slot.sphere;
+                        let c = mesh.world_pose(n).apply([cx, cy, cz].map(f64::from));
+                        Some((Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32), r))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let node_sphere = node_spheres.first().copied().flatten().unwrap_or((Vec3::ZERO, radius));
+        // The four rounds of more than one node: their others, each with its hit points, its
+        // blast and its own sphere's centre (docs/26, "What a blast reaches").
+        let round_nodes: Vec<parkan_sim::combat::RoundNode> = nodes
+            .iter()
+            .enumerate()
+            .skip(1)
+            .map(|(n, row)| parkan_sim::combat::RoundNode {
+                hit_points: row.durability,
+                blast: explosion(assembly, &row.explosion),
+                centre: node_spheres.get(n).copied().flatten().map_or(Vec3::ZERO, |(c, _)| c),
+            })
+            .collect();
         let wear: std::rc::Rc<[String]> = find("msh")
             .and_then(|m| assembly.mesh(&m))
             .map(|m| m.wear.materials.clone())
@@ -487,6 +521,9 @@ impl Battle {
             }),
             turn_rate: controller.triples[TRIPLE_TURN],
             mode: controller.mode,
+            lasts_ms: controller.death_ms as f32,
+            node_sphere,
+            nodes: round_nodes,
         });
         let effects = controller
             .group(ENTRY_LOAD)
@@ -555,7 +592,9 @@ impl Battle {
     pub fn round_instances(&self) -> Vec<(usize, Mat4, bool)> {
         let mut used = vec![0usize; self.pools.len()];
         let mut out = Vec::new();
-        for r in &self.combat.rounds {
+        // A round a blast destroyed in the air is hidden, its node 0 at its last stage (docs/26,
+        // "What a blast reaches"), and flies on with its effects.
+        for r in self.combat.rounds.iter().filter(|r| !r.blown) {
             let Some(pool) = self.pools.get(r.kind) else { continue };
             let Some(&instance) = pool.get(used[r.kind]) else { continue };
             used[r.kind] += 1;

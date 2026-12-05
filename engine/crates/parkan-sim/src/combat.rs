@@ -63,6 +63,29 @@ pub struct RoundKind {
     pub turn_rate: [f32; 3],
     /// Its controller's mode: 3 falls under the world's gravity (docs/24, "Gravity").
     pub mode: i32,
+    /// Its controller's `+92`, ms: how long it lasts once node 0 is destroyed before
+    /// `KillGameObject` deletes it (`Control.dll:0x100110b1`–`0x100110ce`, `0x1000d080`).
+    pub lasts_ms: f32,
+    /// Node 0's own sphere in the round's frame -- x across, y along its flight, z up -- its
+    /// level-0 slot's through its rest pose: what a blast takes it by (interface `0x20` slot 3,
+    /// `0x100100ea`). The header's sphere, [`RoundKind::radius`], on 63 of the 67 rounds.
+    pub node_sphere: (Vec3, f32),
+    /// Its other nodes, on the four rounds that have more than one: `ba_b_04` and `ba_b_05`, a
+    /// body and six parts under a root, and the winged missiles `bm_b_04` and `bm_m_04`, three
+    /// wings on node 0 (docs/26, "What a blast reaches").
+    pub nodes: Vec<RoundNode>,
+}
+
+/// A node of a round past its node 0 (docs/26, "What a blast reaches"): its `.ndp` hit points
+/// and blast, and its own sphere in the round's frame. Every one hangs under node 0, so the walk
+/// from node 0 takes it when node 0 is destroyed (`0x10011130`), and its stage rising plays its
+/// `.exp` and makes its hit, `ratio × damage + the life it lost`, in the `.exp`'s own radius, a
+/// round's being absolute (`0x10011755`), about that sphere's centre.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoundNode {
+    pub hit_points: f32,
+    pub blast: Option<Explosion>,
+    pub centre: Vec3,
 }
 
 /// The controller mode whose velocity integrator adds gravity (`0x10015879`).
@@ -97,8 +120,15 @@ pub struct Round {
     /// at that node's own sphere (`Control.dll:0x100247c0`). `None` steers at [`Target::aim`].
     pub part: Option<(usize, usize)>,
     expired: bool,
-    /// A blast took its life to 0 in flight: it goes off where it is at the next step.
-    blown: bool,
+    /// A blast took its node 0's life to 0 in flight: it went off there and then, its hit
+    /// queued for its next step, and it flies on, hidden and out of the collision pass, until its
+    /// range ends or its `+92` is up (docs/26, "What a blast reaches").
+    pub blown: bool,
+    /// Its blown node 0's hit, made at its next step about where node 0 was as it went off: the
+    /// stage makes the hit there (`0x1001158a`) and queues it.
+    owes: Option<Vec3>,
+    /// Seconds left before a blown round is deleted.
+    pub dying: Option<f32>,
 }
 
 /// One mesh of a target, posed.
@@ -237,11 +267,48 @@ pub struct Target {
     pub devices: Vec<Device>,
     /// The nodes whose `.ndp` flags carry `0x70`, a machine's running gear, in node order.
     pub gear: Vec<(usize, usize)>,
+    /// Its control system's life update: its clock, its critical state and the burn.
+    pub life_update: crate::critical::LifeUpdate,
 }
 
 impl Target {
     pub fn dead(&self) -> bool {
         self.parts.first().and_then(|p| p.life.as_ref()).is_some_and(|l| l.dead)
+    }
+
+    /// The owner word reads `0xfffe` (`Control.dll:0x10011098`): node 0 or a vital node of its
+    /// first part is destroyed. A unit so marked is dead; a building is a shell.
+    pub fn marked(&self) -> bool {
+        self.parts.first().and_then(|p| p.life.as_ref()).is_some_and(|l| l.marked)
+    }
+
+    /// Its control system's nodes in its own order (`+0x55c`), as (part, node): each part's after
+    /// the parts before it, a fitted part's node 0 left out, its socket standing in its place
+    /// (`Control.dll:0x10008c6a`, docs/28, "The order parts load in"). A part that takes no
+    /// damage has none.
+    pub fn life_order(&self) -> Vec<(usize, usize)> {
+        let mut order = Vec::new();
+        for (p, part) in self.parts.iter().enumerate() {
+            let Some(life) = part.life.as_ref() else { continue };
+            let first = usize::from(part.host.is_some());
+            order.extend((first..life.nodes.len()).map(|n| (p, n)));
+        }
+        order
+    }
+
+    /// The life its control system has left and the life it was loaded with, over
+    /// [`Target::life_order`]'s nodes (`+0x590`, `+0x58c`).
+    pub fn life_totals(&self) -> (f32, f32) {
+        self.life_order()
+            .into_iter()
+            .filter_map(|(p, n)| self.parts.get(p)?.life.as_ref()?.nodes.get(n))
+            .fold((0.0, 0.0), |(l, f), n| (l + n.life, f + n.max))
+    }
+
+    /// Its running gear's life fractions summed, and how many nodes carry it
+    /// (`0x10012ab2`–`0x10012ad4`).
+    pub fn gear_share(&self) -> (f32, usize) {
+        (self.gear.iter().map(|&node| self.condition(node)).sum(), self.gear.len())
     }
 
     /// The object's turn: its first node's, as placed.
@@ -382,6 +449,22 @@ pub enum Event {
     /// entry whose group runs. None of the three deletes it at once: it stays its controller's
     /// `+92` ms (docs/29-weapons.md, "A beam outlives its round").
     Ended { round: Round, end: RoundEnd },
+    /// A round a blast took in the air has flown its `+92` ms since and is deleted where it is,
+    /// with every effect on it (`Control.dll:0x1000d080`–`0x1000d0af`), no block entry having run.
+    Deleted { round: Round },
+    /// A blast took a round's node 0 in the air: its `.exp` plays at `point`, its node's sphere,
+    /// there and then (`0x1000edce` → `0x10011220`), its hit made at the round's next step.
+    Blown { round: Round, point: Vec3 },
+    /// Node `node` of a round of more than one went off, the walk from its node 0 taking it:
+    /// its own `.exp` plays at `point`, its sphere's centre.
+    NodeWent { round: Round, node: usize, point: Vec3 },
+    /// A control system's life update turned it: critical (`on`), when block entry 6 runs and
+    /// condition byte 14 is set, or critical no more, when entry 7 runs and the byte is cleared
+    /// (`Control.dll:0x10012bfb`, `0x10012b12`).
+    Critical { target: usize, on: bool },
+    /// A life update found it critical and burnt it, switching every repair system it carries
+    /// off (`0x10012c4e`–`0x10012c97`).
+    Burnt { target: usize },
 }
 
 /// How a round's flight ended: the block entry whose group runs (`docs/29-weapons.md`, "How
@@ -419,6 +502,12 @@ pub struct Combat {
     /// The blasts that went off in a step's collision pass, for the rounds still in the air:
     /// each centre, radius and damage, and the round it was.
     pub bursts: Vec<(Vec3, f32, f32, u64)>,
+    /// Rounds whose node 0 went off, whose other nodes go off at the next step, the walk from
+    /// node 0 taking them (`0x10013136`): each round where it went, and whether their effects
+    /// have played.
+    pub walks: Vec<(Round, bool)>,
+    /// The shift register the life updates' wait is jittered by (`0x10043228`).
+    pub life_jitter: crate::economy::ShiftJitter,
 }
 
 /// Part `p`'s socket, as the walk from node 0 treats the node standing in for the part's node 0
@@ -495,6 +584,14 @@ fn steer(r: &mut Round, seeker: Seeker, turn: [f32; 3], target: Vec3, dt: f32) {
     r.velocity = q * r.velocity;
 }
 
+/// A round's own frame as a matrix from its axes to the world: x across, y along its flight
+/// (it is made facing it, `0x1002a387`), z up, as its model is drawn.
+pub fn round_frame(r: &Round) -> glam::Mat3 {
+    let y = r.forward;
+    let x = y.cross(Vec3::Z).normalize_or(Vec3::X);
+    glam::Mat3::from_cols(x, y, x.cross(y))
+}
+
 /// World xyz to the f64 poses use.
 fn arr(v: Vec3) -> [f64; 3] {
     [f64::from(v.x), f64::from(v.y), f64::from(v.z)]
@@ -525,6 +622,97 @@ impl Combat {
             std::cmp::Ordering::Equal => self.hero.as_mut(),
             std::cmp::Ordering::Greater => None,
         }
+    }
+
+    /// Every control system's life update that is due at `now_ms` (`Control.dll:0x10012a40`, from
+    /// the control tick at `0x1000c7f5`; docs/13, "The life update, read through"), each the
+    /// seconds since its last:
+    ///
+    /// 1. an object `invulnerable` says is runs none of it (`+0x5b0`, `0x10012a47`);
+    /// 2. a unit's ground deals it `ground(t)` a second, shared over its nodes, before anything
+    ///    else (`0x10012a53`–`0x10012a7e`; docs/24, "Water and lava beds kill");
+    /// 3. with no life changed since the last, nothing more (`0x10012a83`);
+    /// 4. the critical test, block entry 6 as it turns critical and 7 as it recovers
+    ///    ([`crate::critical::Critical::update`]);
+    /// 5. **the wreck's burn**, while critical: a tenth of the life it went critical at a second,
+    ///    taken from its last node down so node 0 goes last ([`crate::damage::loss_from_last`]),
+    ///    and every repair system it carries switched off.
+    ///
+    /// The stages the losses raise follow at the next [`Combat::takt_lives`]. While a briefing
+    /// plays every object but the hero is paused (property `0x20a`, docs/21): `paused` keeps their
+    /// clocks moving and does nothing else.
+    pub fn life_updates(
+        &mut self,
+        now_ms: f64,
+        paused: bool,
+        ground: &dyn Fn(usize) -> f32,
+        invulnerable: &dyn Fn(usize) -> bool,
+    ) -> Vec<Event> {
+        if self.life_jitter == crate::economy::ShiftJitter::default() {
+            self.life_jitter = crate::economy::ShiftJitter::seeded(crate::critical::LIFE_JITTER_SEED);
+        }
+        let mut events = Vec::new();
+        let hero = self.hero_index();
+        for t in 0..=self.targets.len() {
+            if self.absent.contains(&t) || self.gone.contains(&t) {
+                continue;
+            }
+            let jitter = self.life_jitter.next_ms();
+            let Some(target) = self.target_mut(t) else { continue };
+            let Some(seconds) = target.life_update.due(now_ms, jitter) else { continue };
+            if (paused && t != hero) || invulnerable(t) || !target.parts.iter().any(|p| p.life.is_some()) {
+                continue;
+            }
+            let rate = ground(t);
+            if rate > 0.0 && target.alive {
+                events.extend(self.ground_loss(t, rate * seconds));
+            }
+            let Some(target) = self.target_mut(t) else { continue };
+            let (total, full) = target.life_totals();
+            let gear = Some(target.gear_share());
+            let Some(ran) = target.life_update.run(total, full, gear, seconds) else { continue };
+            if let Some(turn) = ran.turn {
+                events.push(Event::Critical { target: t, on: turn == crate::critical::Turn::Critical });
+            }
+            let Some(loss) = ran.burn else { continue };
+            events.push(Event::Burnt { target: t });
+            events.extend(self.burn(t, loss));
+        }
+        events
+    }
+
+    /// The wreck's burn on target `t`: `loss` from its last node down, as damage events.
+    fn burn(&mut self, t: usize, loss: f32) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(target) = self.target_mut(t) else { return events };
+        let order = target.life_order();
+        let was_dead = target.dead();
+        let before: Vec<f32> =
+            target.parts.iter().map(|p| p.life.as_ref().map_or(0.0, Life::total)).collect();
+        let mut lives: Vec<&mut Life> = Vec::new();
+        let mut index = vec![usize::MAX; target.parts.len()];
+        for (p, part) in target.parts.iter_mut().enumerate() {
+            if let Some(life) = part.life.as_mut() {
+                index[p] = lives.len();
+                lives.push(life);
+            }
+        }
+        let order: Vec<(usize, usize)> = order.into_iter().map(|(p, n)| (index[p], n)).collect();
+        let destroyed = crate::damage::loss_from_last(&mut lives, &order, loss);
+        drop(lives);
+        for (p, part) in target.parts.iter().enumerate() {
+            let Some(life) = part.life.as_ref() else { continue };
+            let damage = before[p] - life.total();
+            if damage > 0.0 {
+                let gone = destroyed.iter().any(|&(l, _)| l == index[p]);
+                events.push(Event::Damaged { target: t, part: p, node: 0, damage, destroyed: gone });
+            }
+        }
+        if !was_dead && target.dead() {
+            kill(target);
+            events.push(Event::Killed { target: t });
+        }
+        events
     }
 
     /// Every target by its number, the hero last.
@@ -563,6 +751,8 @@ impl Combat {
             part: None,
             expired: false,
             blown: false,
+            owes: None,
+            dying: None,
         });
         Some(self.fired)
     }
@@ -749,6 +939,38 @@ impl Combat {
                 shield.tick(dt);
             }
         }
+        // The walk from node 0 of every round whose node 0 went off at the last step: its other
+        // nodes go off, each its own blast about its own sphere (`0x10013136`, `0x10011130`).
+        for (r, played) in std::mem::take(&mut self.walks) {
+            let k = self.kinds[r.kind].clone();
+            for (n, node) in k.nodes.iter().enumerate() {
+                let point = r.position + round_frame(&r) * node.centre;
+                if !played {
+                    events.push(Event::NodeWent { round: r, node: n + 1, point });
+                }
+                if let Some(e) = &node.blast {
+                    let own = RoundKind { hit_points: node.hit_points, ..k.clone() };
+                    self.explode(e, &own, &r, point, Struck::Nothing, &mut events);
+                }
+            }
+        }
+        // A blown round's tick goes on (`0x1000cbb0`): its queue walk makes its node 0's hit
+        // (`0x1000cf70`), and nothing stops its body.
+        for r in &mut self.rounds {
+            if let Some(left) = r.dying.as_mut() {
+                *left -= dt;
+            }
+        }
+        let owed: Vec<(Round, Vec3)> = self.rounds.iter().filter_map(|r| Some((*r, r.owes?))).collect();
+        for (r, point) in owed {
+            let k = self.kinds[r.kind].clone();
+            if let Some(e) = &k.hit {
+                self.explode(e, &k, &r, point, Struck::Nothing, &mut events);
+            }
+        }
+        for r in &mut self.rounds {
+            r.owes = None;
+        }
         // Message 1: every round moves and spends its range (`0x1000cbb0`), a guided one
         // turning toward its target first (`0x1000ccc5`).
         let (targets, hero) = (&self.targets, self.hero.as_ref());
@@ -812,23 +1034,19 @@ impl Combat {
         let mut flying = Vec::with_capacity(rounds.len());
         for r in rounds {
             let k = self.kinds[r.kind].clone();
-            // A round a blast destroyed in the air: its node 0's stage rises and its `.exp` goes
-            // off where it is, a hit naming nothing struck (`0x10011220`, `0x10011479`).
-            //
-            // STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- when the round's life
-            // update comes after the blast, and which block entry its end runs, are not read: it
-            // goes off at its next step and ends as a hit does.
+            // A round a blast destroyed in the air left its collision manager as it died (message
+            // `0x15` with 7, `0x10011098`-`0x100110ee`, `0x1001f567` -> `0x1001fea0`): no contact,
+            // no bubble and no map edge. It is deleted when its `+92` is up (`0x1000d080`), or its
+            // range ends first and block entry 4 runs, its action 27 finding node 0 out of life
+            // and so playing and dealing nothing.
             if r.blown {
-                events.push(Event::Exploded {
-                    kind: r.kind,
-                    point: r.position,
-                    forward: r.forward,
-                    at_range: false,
-                });
-                if let Some(e) = &k.hit {
-                    self.explode(e, &k, &r, r.position, Struck::Nothing, &mut events);
+                if r.expired {
+                    events.push(Event::Ended { round: r, end: RoundEnd::Range });
+                } else if r.dying.is_some_and(|left| left <= 0.0) {
+                    events.push(Event::Deleted { round: r });
+                } else {
+                    flying.push(r);
                 }
-                events.push(Event::Ended { round: r, end: RoundEnd::Hit });
                 continue;
             }
             if r.expired {
@@ -840,6 +1058,9 @@ impl Combat {
                 });
                 if let Some(e) = &k.range_end {
                     self.explode(e, &k, &r, r.position, Struck::Nothing, &mut events);
+                }
+                if k.range_end.is_some() && !k.nodes.is_empty() {
+                    self.walks.push((r, false));
                 }
                 events.push(Event::Ended { round: r, end: RoundEnd::Range });
                 continue;
@@ -878,6 +1099,9 @@ impl Combat {
                 if let Some(e) = &k.hit {
                     self.explode(e, &k, &r, point, Struck::Bubble(t, s), &mut events);
                 }
+                if !k.nodes.is_empty() {
+                    self.walks.push((struck, false));
+                }
                 events.push(Event::Ended { round: struck, end: RoundEnd::Hit });
                 continue;
             }
@@ -904,6 +1128,9 @@ impl Combat {
                             .map_or(Struck::Nothing, |(t, n)| Struck::Node(t, part, n));
                         self.explode(e, &k, &r, strike.point, direct, &mut events);
                     }
+                    if !k.nodes.is_empty() {
+                        self.walks.push((struck, false));
+                    }
                     events.push(Event::Ended { round: struck, end: RoundEnd::Hit });
                 }
                 (_, Some((point, _))) => {
@@ -917,7 +1144,7 @@ impl Combat {
         }
         self.rounds = flying;
         for (point, radius, damage, from) in std::mem::take(&mut self.bursts) {
-            self.blast_rounds(point, radius, damage, Some(from));
+            events.extend(self.blast_rounds(point, radius, damage, Some(from)));
         }
         events
     }
@@ -926,25 +1153,53 @@ impl Combat {
     /// landscape's child from its making (`World3D.dll:0x10007d56`, the parent the gun names,
     /// `Control.dll:0x1002a37f`), filed in the landscape's object grid as it moves
     /// (`Terrain.dll:0x1001f57d`), and the blast's mask `0x61c` carries its class 9, so the
-    /// gather takes every round whose sphere meets the blast's. Its one node then takes the
-    /// falloff, and a round whose life that ends goes off where it is
-    /// (docs/26, "What a blast reaches"). The round that was the blast is passed over.
+    /// gather takes every round whose sphere meets the blast's. Its node 0 then takes the falloff
+    /// by its own sphere ([`RoundKind::node_sphere`]), and one whose life that ends dies where it
+    /// is, in the blast's own queue walk: the life system's slot 8 runs the walk from node 0 once
+    /// a life has changed (`0x1000edba`-`0x1000edce`), so node 0's stage rises and its `.exp`
+    /// plays there and then, its hit queued on the round for its own next tick (`0x1000cf70`),
+    /// and every other node it has goes off with it in the same walk. Its death sets its death
+    /// time and takes it out of its collision manager (`0x100110b1`-`0x100110ee`); no block entry
+    /// runs. The round that was the blast is passed over.
     ///
-    /// STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- a round's node is taken as its
-    /// agent's sphere about its place, its collision radius; one node's slot sphere is the
-    /// header's on 63 of the 67 rounds, and the four with more nodes keep one life here.
-    fn blast_rounds(&mut self, point: Vec3, radius: f32, damage: f32, from: Option<u64>) {
-        for r in &mut self.rounds {
+    /// STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- a round of more than one node
+    /// takes a blast on its node 0 alone: one of its other nodes a blast ends while node 0 stands
+    /// is not taken.
+    fn blast_rounds(&mut self, point: Vec3, radius: f32, damage: f32, from: Option<u64>) -> Vec<Event> {
+        let mut events = Vec::new();
+        for i in 0..self.rounds.len() {
+            let r = self.rounds[i];
             if Some(r.id) == from || r.blown || r.life <= 0.0 {
                 continue;
             }
             let Some(k) = self.kinds.get(r.kind) else { continue };
-            let taken = blast(damage, radius, k.radius, r.position.distance(point));
-            if taken > 0.0 {
-                r.life -= taken;
-                r.blown = r.life <= 0.0;
+            let (centre, size) = k.node_sphere;
+            let at = r.position + round_frame(&r) * centre;
+            let taken = blast(damage, radius, size, at.distance(point));
+            if taken <= 0.0 {
+                continue;
+            }
+            let lasts = k.lasts_ms / 1000.0;
+            let many = !k.nodes.is_empty();
+            let r = &mut self.rounds[i];
+            r.life -= taken;
+            if r.life > 0.0 {
+                continue;
+            }
+            r.blown = true;
+            r.owes = Some(at);
+            r.dying = Some(lasts);
+            events.push(Event::Blown { round: *r, point: at });
+            if many {
+                let r = *r;
+                for (n, node) in self.kinds[r.kind].nodes.iter().enumerate() {
+                    let point = r.position + round_frame(&r) * node.centre;
+                    events.push(Event::NodeWent { round: r, node: n + 1, point });
+                }
+                self.walks.push((r, true));
             }
         }
+        events
     }
 
     /// Node `node` of part `part` of target `t` going off as a blast, its stage having risen
@@ -971,7 +1226,7 @@ impl Combat {
         self.falloff(t, point, radius, damage, Some((part, node)), &mut events);
         let owner = (t != self.hero_index()).then_some(t);
         self.blast_area(point, radius, damage, t, owner, Some(t), Struck::Nothing, &mut events);
-        self.blast_rounds(point, radius, damage, None);
+        events.extend(self.blast_rounds(point, radius, damage, None));
         events
     }
 
@@ -1343,6 +1598,7 @@ mod tests {
             level_ratio: 1.0,
             devices: Vec::new(),
             gear: Vec::new(),
+            life_update: crate::critical::LifeUpdate::default(),
         }
     }
 
@@ -1428,6 +1684,105 @@ mod tests {
         c.targets[0].parts[2].life.as_mut().unwrap().hit(1, 150.0);
         c.takt_lives(0.0);
         assert!(life(&c, 1).nodes.iter().all(|n| !n.destroyed));
+    }
+
+    /// A building shaped as a generator: node 0 of one hit point, which nothing aimed reaches,
+    /// under parts of hundreds of thousands (docs/26, "Hit points").
+    fn generator() -> Target {
+        let mut g = turret_unit();
+        let table: Vec<NodeDamage> = [1.0, 500_000.0, 400_000.0, 300_000.0]
+            .iter()
+            .map(|&d| NodeDamage { flags: 0, durability: d, density: 0.0, explosion: ResourceRef::default() })
+            .collect();
+        let mut life = Life::new(&table, vec![None, Some(0), Some(0), Some(0)], vec![false; 4], 1.0, 1.0);
+        life.building = true;
+        g.parts.truncate(1);
+        g.parts[0].life = Some(life);
+        g
+    }
+
+    /// Life updates every frame of `dt` ms until `until` ms, from `from`; the events they made.
+    fn updates(c: &mut Combat, from: f64, until: f64, dt: f64) -> Vec<(f64, Event)> {
+        let mut out = Vec::new();
+        let mut now = from;
+        while now <= until {
+            out.extend(c.life_updates(now, false, &|_| 0.0, &|_| false).into_iter().map(|e| (now, e)));
+            c.takt_lives(now);
+            now += dt;
+        }
+        out
+    }
+
+    /// Under a fifth of its total a building goes critical, and from then on burns a tenth of the
+    /// life it went critical at a second from its last node down, at its life updates' pace of
+    /// 218.75 to 281.25 ms; node 0 goes last, and the building is marked, a shell, about ten
+    /// seconds on (`Control.dll:0x10012bdc`–`0x10012c37`, `0x10010d87`–`0x10010e07`).
+    #[test]
+    fn a_generator_brought_under_a_fifth_of_its_life_burns_out_in_ten_seconds_node_0_last() {
+        let mut c = Combat::default();
+        c.targets.push(generator());
+        // The clocks start, and nothing changes while the life stands.
+        assert!(updates(&mut c, 0.0, 2000.0, 10.0).is_empty());
+        // Its parts shot down to 0.19 of its 1,200,001: under the mark of 240,000.2.
+        let life = c.targets[0].parts[0].life.as_mut().unwrap();
+        life.lose(1, 500_000.0);
+        life.lose(2, 400_000.0);
+        life.lose(3, 72_000.0);
+        let (left, full) = c.targets[0].life_totals();
+        assert!((left / full - 0.19).abs() < 1e-3);
+        let events = updates(&mut c, 2010.0, 20_000.0, 10.0);
+        let at = |f: &dyn Fn(&Event) -> bool| {
+            events.iter().filter(|(_, e)| f(e)).map(|(t, _)| *t).collect::<Vec<_>>()
+        };
+        let critical = at(&|e| matches!(e, Event::Critical { on: true, .. }));
+        assert_eq!(critical.len(), 1, "entry 6 runs once");
+        assert!((2010.0..=2300.0).contains(&critical[0]), "at the first update after the loss: {critical:?}");
+        assert!(at(&|e| matches!(e, Event::Critical { on: false, .. })).is_empty(), "it never recovers");
+        // Each update after the turn burns, and switches its repair off.
+        let burnt = at(&|e| matches!(e, Event::Burnt { .. }));
+        let gaps: Vec<f64> = burnt.windows(2).map(|w| w[1] - w[0]).collect();
+        assert!(gaps.iter().all(|g| (210.0..=290.0).contains(g)), "{gaps:?}");
+        let life = c.targets[0].parts[0].life.clone().unwrap();
+        assert!(life.nodes.iter().all(|n| n.destroyed), "{:?}", life.nodes);
+        assert!(life.marked && !life.dead && c.targets[0].alive, "a shell, not a dead unit");
+        // Node 0 went last, ten seconds on: the turn's own update burns the seconds since the one
+        // before it.
+        let out = c.targets[0].life_update.critical.unwrap();
+        assert!((out.mark - 0.19 * full).abs() < 1.0, "the mark moved to the life it went critical at");
+        let last = *burnt.last().unwrap();
+        assert!((9_700.0..=10_300.0).contains(&(last - critical[0])), "{}", last - critical[0]);
+        // The burn's last update is the one that took node 0: no update runs after it.
+        assert!(updates(&mut c, 20_010.0, 25_000.0, 10.0).is_empty());
+    }
+
+    /// The burn is held off by nothing but life given back over the mark: an invulnerable object
+    /// runs no update (`+0x5b0`, `0x10012a47`), and one whose life rises over the life it went
+    /// critical at recovers, entry 7 running (`0x10012b0a`–`0x10012b20`).
+    #[test]
+    fn an_invulnerable_object_does_not_burn_and_life_given_back_over_the_mark_puts_it_out() {
+        let mut c = Combat::default();
+        c.targets.push(generator());
+        updates(&mut c, 0.0, 500.0, 10.0);
+        let life = c.targets[0].parts[0].life.as_mut().unwrap();
+        life.lose(1, 500_000.0);
+        life.lose(2, 400_000.0);
+        life.lose(3, 100_000.0);
+        let mut now = 510.0;
+        let mut seen = Vec::new();
+        while now < 3000.0 {
+            seen.extend(c.life_updates(now, false, &|_| 0.0, &|_| true));
+            now += 10.0;
+        }
+        assert!(seen.is_empty(), "invulnerable: {seen:?}");
+        let events = updates(&mut c, 3000.0, 4000.0, 10.0);
+        assert!(events.iter().any(|(_, e)| matches!(e, Event::Critical { on: true, .. })));
+        let mark = c.targets[0].life_update.critical.unwrap().mark;
+        // A dock's tenth of the whole a second is more than the burn's tenth of the mark.
+        let life = c.targets[0].parts[0].life.as_mut().unwrap();
+        life.gain(1, mark);
+        let events = updates(&mut c, 4010.0, 4400.0, 10.0);
+        assert!(events.iter().any(|(_, e)| matches!(e, Event::Critical { on: false, .. })), "{events:?}");
+        assert!(!c.targets[0].life_update.burning());
     }
 
     #[test]
@@ -1622,10 +1977,12 @@ mod tests {
 
     /// A round in the air is the landscape's child and filed in its object grid
     /// (`World3D.dll:0x10007d56`, `Terrain.dll:0x1001f57d`), and a blast's mask `0x61c` carries
-    /// its class 9: a blast takes a missile flying through it, whose life it ends, and the
-    /// missile goes off where it is.
+    /// its class 9: a blast takes a missile flying through it, whose life it ends. The missile goes
+    /// off there and then, in the blast's own walk (`0x1000edce`), its hit made at its next step
+    /// (`0x1000cf70`); and it is dead, out of its collision manager, with no block entry run: it
+    /// flies on, hidden, until its `+92` is up and it is deleted (`0x1000d080`).
     #[test]
-    fn a_blast_sets_off_a_missile_flying_through_it() {
+    fn a_blast_sets_off_a_missile_flying_through_it_which_flies_on_dead_until_its_time_is_up() {
         let g = floor();
         let shell = RoundKind {
             name: "shell".into(),
@@ -1642,36 +1999,95 @@ mod tests {
             top_speed: 6.0,
             range: 1000.0,
             radius: 0.3,
+            node_sphere: (Vec3::ZERO, 0.3),
             hit_points: 149.0,
-            hit: Some(explosion(HIT_AREA, 500.0, 5.0)),
+            hit: Some(explosion(HIT_AREA, 500.0, 50.0)),
             range_end: None,
+            lasts_ms: 1000.0,
             ..RoundKind::default()
         };
         let run = |shoot: bool| {
             let mut c = Combat { kinds: vec![shell.clone(), missile.clone()], ..Default::default() };
+            // A post 20 m off the missile's line, inside its own 50 m and outside the shell's 10.
+            c.targets.push(post(Vec3::new(40.0, 20.0, 2.0), 10_000.0));
             c.fire(1, None, Vec3::new(20.0, 20.0, 3.0), Vec3::Y, Vec3::ZERO, 1.0, None);
             if shoot {
                 c.fire(0, None, Vec3::new(20.0, 5.0, 3.0), Vec3::Y, Vec3::ZERO, 1.0, None);
             }
-            let mut events = c.tick(1.0 / 60.0, &g);
-            events.extend(c.tick(1.0 / 60.0, &g));
-            (c, events)
+            let first = c.tick(1.0 / 60.0, &g);
+            let second = c.tick(1.0 / 60.0, &g);
+            (c, first, second)
         };
         // Alone, it flies on.
-        let (c, events) = run(false);
-        assert_eq!(c.rounds.len(), 1, "{events:?}");
-        // The shell's 1,000 in 10 m goes off 5 m from it: its 149 are gone, and at the next step
-        // it goes off where it is, with its own hit.
-        let (c, events) = run(true);
-        assert!(c.rounds.is_empty(), "{events:?}");
-        let goes = events.iter().find_map(|e| match e {
-            Event::Exploded { kind: 1, point, at_range: false, .. } => Some(*point),
+        let (c, first, second) = run(false);
+        assert_eq!(c.rounds.len(), 1, "{first:?} {second:?}");
+        assert!(!c.rounds[0].blown);
+        // The shell's 1,000 in 10 m goes off 5 m from it: its 149 are gone, and it goes off at
+        // once where its node is, its hit landing at the next step.
+        let (mut c, first, second) = run(true);
+        let goes = first.iter().find_map(|e| match e {
+            Event::Blown { round, point } if round.kind == 1 => Some(*point),
             _ => None,
         });
-        assert!(goes.is_some_and(|p| (p.y - 20.2).abs() < 0.1), "{events:?}");
-        assert!(
-            events.iter().any(|e| matches!(e, Event::Ended { round, end: RoundEnd::Hit } if round.kind == 1))
-        );
+        assert!(goes.is_some_and(|p| (p.y - 20.1).abs() < 0.05), "{first:?}");
+        let post_hit =
+            |events: &[Event]| events.iter().any(|e| matches!(e, Event::Damaged { target: 0, .. }));
+        assert!(!post_hit(&first) && post_hit(&second), "its hit at the next step: {second:?}");
+        // No block entry: it is not ended, and flies on dead, out of the pass.
+        let ended = |events: &[Event]| {
+            events.iter().any(|e| matches!(e, Event::Ended { round, .. } if round.kind == 1))
+        };
+        assert!(!ended(&first) && !ended(&second));
+        assert_eq!(c.rounds.len(), 1);
+        assert!(c.rounds[0].blown && c.rounds[0].position.y > 20.15, "it moved on: {:?}", c.rounds[0]);
+        // Its `+92` of a second up, it is deleted where it is, with no end run.
+        let mut later = Vec::new();
+        for _ in 0..60 {
+            later.extend(c.tick(1.0 / 60.0, &g));
+        }
+        assert!(c.rounds.is_empty());
+        assert!(later.iter().any(|e| matches!(e, Event::Deleted { round } if round.kind == 1)), "{later:?}");
+        assert!(!ended(&later) && !post_hit(&later), "nothing more goes off");
+    }
+
+    /// A round of more than one node goes off node by node: node 0's blast where it struck, and
+    /// at the next step the walk from node 0 takes its others, each its own blast about its own
+    /// sphere (`0x1000eb95`, `0x10011220`; `0x10013136`). A winged missile's three wings each deal
+    /// their `.exp` and their own hit points, as node 0 does.
+    #[test]
+    fn a_winged_missiles_wings_go_off_a_step_after_its_node_0() {
+        let g = floor();
+        let wing = |x: f32| RoundNode {
+            hit_points: 5000.0,
+            blast: Some(explosion(HIT_AREA, 20_000.0, 60.0)),
+            centre: Vec3::new(x, 0.0, 0.0),
+        };
+        let missile = RoundKind {
+            name: "bm_b_04".into(),
+            top_speed: 100.0,
+            range: 1000.0,
+            radius: 1.4,
+            node_sphere: (Vec3::ZERO, 1.4),
+            hit_points: 5000.0,
+            hit: Some(explosion(HIT_AREA, 20_000.0, 60.0)),
+            lasts_ms: 5000.0,
+            nodes: vec![wing(-1.0), wing(1.0), wing(0.0)],
+            ..RoundKind::default()
+        };
+        let mut c = Combat { kinds: vec![missile], ..Default::default() };
+        c.targets.push(post(Vec3::new(20.0, 22.0, 0.0), 1.0e9));
+        c.fire(0, None, Vec3::new(20.0, 21.0, 1.0), Vec3::Y, Vec3::ZERO, 1.0, None);
+        let first = c.tick(1.0 / 60.0, &g);
+        assert!(first.iter().any(|e| matches!(e, Event::Ended { end: RoundEnd::Hit, .. })), "{first:?}");
+        assert_eq!(damage_of(&first), vec![25_000.0], "node 0: its 20,000 and its 5,000");
+        let second = c.tick(1.0 / 60.0, &g);
+        let went: Vec<usize> = second
+            .iter()
+            .filter_map(|e| if let Event::NodeWent { node, .. } = e { Some(*node) } else { None })
+            .collect();
+        assert_eq!(went, vec![1, 2, 3]);
+        assert_eq!(damage_of(&second), vec![25_000.0; 3], "each wing its own");
+        assert!(c.tick(1.0 / 60.0, &g).is_empty(), "and nothing more");
     }
 
     /// A node whose `.exp` is a blast goes off as one when its stage rises (`0x10011794`): its
@@ -1717,6 +2133,8 @@ mod tests {
             absent: Default::default(),
             gone: Default::default(),
             bursts: Vec::new(),
+            walks: Vec::new(),
+            life_jitter: Default::default(),
         };
         let muzzle = Vec3::new(20.0, 5.0, 1.0);
         for shot in 0..2 {
@@ -1834,6 +2252,8 @@ mod tests {
             absent: Default::default(),
             gone: Default::default(),
             bursts: Vec::new(),
+            walks: Vec::new(),
+            life_jitter: Default::default(),
         };
         // Fired by the nearer post, from inside it: it passes its owner and flies on.
         c.fire(0, Some(1), Vec3::new(20.0, 11.0, 1.0), Vec3::Y, Vec3::ZERO, 1.0, None);

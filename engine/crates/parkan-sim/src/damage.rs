@@ -376,10 +376,32 @@ impl Life {
     }
 }
 
-/// A life update's wait, and how far either side of it one may fall
-/// (`Control.dll:0x10006364`, `0x1000c774`–`0x1000c7c1`).
-pub const LIFE_UPDATE_MS: f64 = 250.0;
-pub const LIFE_UPDATE_SPREAD_MS: f64 = 125.0;
+/// `0x10010ba0` with its first flag set, the way the wreck's burn is taken
+/// (`0x10010d87`–`0x10010e07`): the loss is held to the life the object has left
+/// (`0x10010c6f`), then taken whole from its **last node down**, each node giving up all it has
+/// before the one before it gives any, through `0x10010f30` with no armour asked. `order` is the
+/// control system's nodes in its own order, each a life of `lives` and a node of it, so node 0
+/// goes last. Returns the nodes it destroyed, as (life, node).
+pub fn loss_from_last(lives: &mut [&mut Life], order: &[(usize, usize)], loss: f32) -> Vec<(usize, usize)> {
+    let left: f32 = order.iter().filter_map(|&(l, n)| lives.get(l)?.nodes.get(n)).map(|n| n.life).sum();
+    let mut owed = loss.min(left);
+    let mut destroyed = Vec::new();
+    for &(l, n) in order.iter().rev() {
+        if owed <= 0.0 {
+            break;
+        }
+        let Some(life) = lives.get_mut(l) else { continue };
+        let take = life.nodes.get(n).map_or(0.0, |x| x.life).min(owed);
+        if take <= 0.0 {
+            continue;
+        }
+        owed -= take;
+        if life.lose(n, take) {
+            destroyed.push((l, n));
+        }
+    }
+    destroyed
+}
 
 /// `0x10010ba0` with its first flag clear, the way the ground's damage is taken: the loss
 /// is held to the unit's total life, and every node of every one of `lives` loses the
@@ -423,53 +445,25 @@ pub fn raise_life_share(lives: &mut [&mut Life], rise: f32) -> f32 {
 }
 
 /// What the ground under a machine deals it (docs/24-motion.md, "Water and lava beds
-/// kill"): the rate its ground contact last read, spent in life updates about every
-/// quarter second.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// kill"): the rate its ground contact last read, which its control system's life update spends
+/// first, before its gate (`0x10012a53`–`0x10012a7e`), at the update's own pace
+/// ([`crate::critical::LifeUpdate`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GroundDamage {
     /// Damage a second: the material record's `+0x1a4` of the last face touched.
     pub rate: f32,
-    last_ms: f64,
-    next_ms: f64,
-    seed: u16,
 }
 
 impl GroundDamage {
-    /// Its first update due one wait from `now_ms`; `seed` sets the unit's spread apart.
-    pub fn new(now_ms: f64, seed: u16) -> Self {
-        let mut g = Self { rate: 0.0, last_ms: now_ms, next_ms: now_ms, seed: seed | 1 };
-        g.next_ms = now_ms + g.wait();
-        g
-    }
-
-    /// 250 ms, plus a 16-bit random × 250/65536, less 125.
-    ///
-    /// STAND-IN: docs/24-motion.md#water-and-lava-beds-kill--read-and-measured -- the game's
-    /// random source is not read; a 16-bit xorshift (7, 9, 8).
-    fn wait(&mut self) -> f64 {
-        let mut x = self.seed;
-        x ^= x << 7;
-        x ^= x >> 9;
-        x ^= x << 8;
-        self.seed = x;
-        LIFE_UPDATE_MS + f64::from(x) * LIFE_UPDATE_MS / 65536.0 - LIFE_UPDATE_SPREAD_MS
-    }
-
     /// The contact read a face's record: a touched face's rate, or a wet bed's.
     pub fn read(&mut self, rate: f32) {
         self.rate = rate;
     }
 
-    /// The loss the life update due by `now_ms` deals, if one is due: the rate × the seconds
-    /// since the last update (`0x1000c7e6`, `0x10012a7e`).
-    pub fn update(&mut self, now_ms: f64) -> Option<f32> {
-        if now_ms < self.next_ms {
-            return None;
-        }
-        let dt = ((now_ms - self.last_ms) * 0.001) as f32;
-        self.last_ms = now_ms;
-        self.next_ms = now_ms + self.wait();
-        Some(self.rate.max(0.0) * dt)
+    /// The loss a life update `seconds` after the last deals: the rate × the seconds
+    /// (`0x1000c7e6`, `0x10012a7e`), nothing under a rate of 0.
+    pub fn loss(&self, seconds: f32) -> f32 {
+        if self.rate > 0.0 { self.rate * seconds } else { 0.0 }
     }
 }
 
@@ -735,6 +729,7 @@ mod tests {
             level_ratio: 1.0,
             devices: Vec::new(),
             gear: Vec::new(),
+            life_update: crate::critical::LifeUpdate::default(),
         }
     }
 
@@ -834,24 +829,33 @@ mod tests {
     }
 
     #[test]
-    fn the_life_update_comes_every_quarter_second_give_or_take_an_eighth() {
-        let mut g = GroundDamage::new(0.0, 7);
-        assert_eq!(g.update(100.0), None);
+    fn the_ground_deals_its_rate_times_the_seconds_and_a_body_touches_within_root_two_radii() {
+        let mut g = GroundDamage::default();
+        assert_eq!(g.loss(0.25), 0.0);
         g.read(10_000.0);
-        let (mut last, mut t) = (0.0, 0.0);
-        let mut updates = 0;
-        while updates < 200 {
-            t += 1.0;
-            if let Some(loss) = g.update(t) {
-                let gap = t - last;
-                assert!((125.0..=376.0).contains(&gap), "{gap}");
-                assert!((loss - 10.0 * gap as f32).abs() < 1e-2, "rate × the seconds since the last");
-                last = t;
-                updates += 1;
-            }
-        }
-        assert!((t / 200.0 - 250.0).abs() < 25.0, "{}", t / 200.0);
+        assert!((g.loss(0.25) - 2500.0).abs() < 1e-3, "rate × the seconds since the last");
+        g.read(-1.0);
+        assert_eq!(g.loss(0.25), 0.0);
         let wide = glam::Vec3::new(0.0, 0.0, 2.0);
         assert!(touching(glam::Vec3::ZERO, wide, 1.5) && !touching(glam::Vec3::ZERO, wide, 1.4));
+    }
+
+    /// The burn's loss comes off the last node first and node 0 last, each node emptied before
+    /// the one before it is touched, and it is held to what is left (`0x10010d87`–`0x10010e07`).
+    #[test]
+    fn the_burn_takes_its_loss_from_the_last_node_down() {
+        // A generator's shape: node 0 of one hit point under parts of thousands.
+        let mut life =
+            Life::new(&table(&[1.0, 400.0, 300.0]), vec![None, Some(0), Some(0)], vec![false; 3], 1.0, 1.0);
+        life.building = true;
+        let order = [(0, 0), (0, 1), (0, 2)];
+        assert!(loss_from_last(&mut [&mut life], &order, 100.0).is_empty());
+        assert_eq!([life.nodes[0].life, life.nodes[1].life, life.nodes[2].life], [1.0, 400.0, 200.0]);
+        assert_eq!(loss_from_last(&mut [&mut life], &order, 250.0), vec![(0, 2)]);
+        assert_eq!([life.nodes[0].life, life.nodes[1].life], [1.0, 350.0], "the last emptied first");
+        assert!(!life.marked, "node 0 goes last");
+        assert_eq!(loss_from_last(&mut [&mut life], &order, 10_000.0), vec![(0, 1), (0, 0)]);
+        assert!(life.marked && !life.dead, "node 0 gone: a building is marked, not dead");
+        assert!(loss_from_last(&mut [&mut life], &order, 10.0).is_empty(), "nothing left to take");
     }
 }
