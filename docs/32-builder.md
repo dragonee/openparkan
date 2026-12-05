@@ -1157,8 +1157,8 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
     (`openparkan verify`, *a mine's first exit*). So a transport turned away from a
     full storage goes back to its mine, and by a medium or large one to the far
     side. On Mission 03, the engine's transport, turned away from the Small
-    Warehouse, has 333 m to walk to its point by the new Small Mine, and covers it
-    at 5.7 m/s of its 24.0 (*measured on openparkan's engine*).
+    Warehouse, has 333 m to walk to its point by the new Small Mine, and walks it
+    at 5.7 m/s of its top 24.0 (*measured on openparkan's engine*).
   - **With none of the 100 taken** — a try whose mine or exit is gone counts
     (`0x1003234d`–`0x10032386`) — the tick ends as a full one does: the amount it
     moved was held to the room left, so it sets off for the mine at once (state 1
