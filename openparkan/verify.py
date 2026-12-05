@@ -11259,7 +11259,8 @@ def check_ownership(check, game: Path) -> None:
                      "fr_l_plant": "0x10000400"}
           and {places[r][0] for r in never} == {"BUNKER", "TOWER", "RUIN"},
           f"picked {picked}; the generator's second, 0x10000020, never; control: "
-          f"{len(never)} models whose docks are all indoors, in {sorted({places[r][0] for r in never})}")
+          f"{len(never)} models whose docks are all indoors, in "
+          f"{sorted({places[r][0] for r in never})}")
 
     inside_models = sorted(r for r, n in inside.items() if n)
     check("fortif.rlb: an indoor dock in bunkers, towers, plants, generator, big ruin",
@@ -15857,15 +15858,17 @@ def _check_round_flight(game, check, ctl) -> None:
             and ctl(0x100053F4, 5) == bytes.fromhex("c1e8122401")
             and ctl(0x10014610, 4) == bytes.fromhex("8a44240c")
             and ctl(0x1000FCA6, 6) == bytes.fromhex("837e50090f84")
-            and ctl(0x1002A4D8, 3) == bytes.fromhex("ff5218") and ctl(0x1002A4EB, 3) == bytes.fromhex("ff520c")
+            and ctl(0x1002A4D8, 3) == bytes.fromhex("ff5218")
+            and ctl(0x1002A4EB, 3) == bytes.fromhex("ff520c")
             and ctl(0x100034E8, 3) == bytes.fromhex("ff520c")
             and abs(struct.unpack("<f", ctl(0x1003B238, 4))[0] - 0.001) < 1e-9)
-    check("weapon.rlb: every round flies unclamped, and 14 thrust to their top from their shooter's speed",
+    check("weapon.rlb: every round flies unclamped, and 14 thrust to their top from their "
+          "shooter's speed",
           code and states == 70 and unbounded == 70 and open_box == 70 and len(thrust) == 14
           and commands == {(0.0, 1.0, 0.0)} and across == {(0.0, 0.0)} and elsewhere == 0
           and along[0] == 10.0 and along[-1] == 150.0,
-          f"{unbounded} of {states} states carry 0x40000, which 0x100158c4 and 0x1001461e pass over "
-          f"the top-speed clamp for, and {open_box} of {boxes} velocity boxes are open; "
+          f"{unbounded} of {states} states carry 0x40000, which 0x100158c4 and 0x1001461e pass "
+          f"over the top-speed clamp for, and {open_box} of {boxes} velocity boxes are open; "
           f"{len(thrust)} load groups set the command {sorted(commands)} by action 12, "
           f"{sorted(thrust)}, accelerating {along[0]:g} to {along[-1]:g} m/s2 along y and "
           f"{sorted(across)} across; {elsewhere} other action-12 or 13 records")
@@ -15875,9 +15878,11 @@ def _check_radar_classes(game, check) -> None:
     """The world classes each radar query asks for (docs/25, "A scan is a sphere")."""
     iron = _image_at((game / "iron3d.dll").read_bytes())
     behavior = _image_at((game / "Behavior.dll").read_bytes())
-    player = iron(0x10090BC7, 5) == bytes.fromhex("680000f000") and iron(0x10090BD9, 2) == bytes.fromhex("6a18")
+    player = (iron(0x10090BC7, 5) == bytes.fromhex("680000f000")
+              and iron(0x10090BD9, 2) == bytes.fromhex("6a18"))
     ai = behavior(0x1002336B, 5) == bytes.fromhex("ba10000000")
-    check("iron3d.dll, Behavior.dll: the player's list asks its radar for classes 3 and 4, the AI's for 4",
+    check("iron3d.dll, Behavior.dll: the player's list asks its radar for classes 3 and 4, "
+          "the AI's for 4",
           player and ai,
           "push 0x18 at iron3d.dll:0x10090bd9 into ILifeSystem slot 9, which hands it to the radar "
           "query in edx; mov edx, 0x10 at Behavior.dll:0x1002336b; a STAT agent, a tree or a "
