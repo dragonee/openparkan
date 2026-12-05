@@ -649,6 +649,52 @@ fn mission_02s_large_factory_runs_its_load_group_smoke_screens_and_lamps_on_thei
     assert!(smoke_at.z > centre.z + 40.0, "a chimney's smoke at {smoke_at}");
 }
 
+/// The Large Factory's chimney light shimmers on every pass while it is drawn, and every 100 ms
+/// while it is not (docs/11, "A light's jitter is five draws an update"). `smoke_fr_02`'s light
+/// is (2, 2, 0.5) with a jitter of (1, 1, 0.2), redrawn on each update the manager lets through:
+/// every pass after a draw has set the instance's flag `0x40` (`Effect.dll:0x10007de5`,
+/// `0x1000817a`), and otherwise once 100 ms have passed (`0x100081a7`).
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_chimney_light_shimmers_every_pass_while_drawn_and_every_100_ms_unseen() {
+    use parkan_world::fx::Owner;
+
+    let (mut play, _) = mission_02_play();
+    let t = play.factories.first().expect("the Large Factory").target;
+    let (b, _) = play.building_effects.iter().find(|(b, _)| b.target == t).expect("its load group");
+    let id = b.effects.iter().find(|e| e.name == "smoke_fr_02").expect("a chimney's smoke").id;
+    let lit = |play: &parkan_world::play::Play| {
+        let (_, l) = (play.fx.owned_lights(play.hero.time_ms).into_iter())
+            .find(|(o, _)| *o == Owner::Building(t, id))
+            .expect("the chimney's light is on");
+        (l.colour, l.range)
+    };
+    let tick = 1000.0 / 60.0;
+    let mut drawn = vec![lit(&play)];
+    for _ in 0..12 {
+        let eye = play.hero.eye().position;
+        let _ = play.sprites(eye);
+        play.tick(tick, [0.0; 2]);
+        drawn.push(lit(&play));
+    }
+    let every = drawn.windows(2).filter(|w| w[0] != w[1]).count();
+    assert_eq!(every, 12, "a new shade of the chimney's light on each of twelve drawn passes");
+    let spread =
+        drawn.iter().map(|(c, _)| c.x).fold((f32::MAX, f32::MIN), |(lo, hi), r| (lo.min(r), hi.max(r)));
+    assert!(spread.0 >= 1.5 && spread.1 <= 2.5 && spread.1 - spread.0 > 0.2, "red 2 ± 0.5: {spread:?}");
+
+    // Undrawn: past the 50 ms the last draw left, a new draw once 100 ms are up, six or seven
+    // ticks apart as the 1/60 s steps land on either side of it.
+    let mut unseen = vec![lit(&play)];
+    for _ in 0..60 {
+        play.tick(tick, [0.0; 2]);
+        unseen.push(lit(&play));
+    }
+    let changed: Vec<usize> = (1..unseen.len()).filter(|&i| unseen[i] != unseen[i - 1]).collect();
+    let gaps: Vec<usize> = changed.windows(2).map(|w| w[1] - w[0]).skip_while(|&g| g == 1).collect();
+    assert!(!gaps.is_empty() && gaps.iter().all(|&g| g == 6 || g == 7), "{changed:?}");
+}
+
 /// A chimney's puff leaves orange and is black a quarter of a second on, and its plume is the
 /// size the recording shows (docs/07, "How a material reaches the device"). `fire_smoke`'s
 /// track steps through 26 of `DUST.0`'s cells, the first five of them the orange flame row and

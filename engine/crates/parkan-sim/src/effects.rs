@@ -176,11 +176,17 @@ pub const LIGHT_ATTENUATION_AT: usize = 124;
 /// and lights a surface only through its vertices.
 pub const LIGHT_OWNER_ONLY: u32 = 0x8000_0000;
 pub const LIGHT_NOT_EMULATED: u32 = 0x2000_0000;
-/// How long an instance keeps what its last update drew: the manager updates one once 100 ms
-/// have passed since its last update (`Effect.dll:0x100081a7`–`0x100081bc`) -- while nobody
-/// draws it. A drawn instance's flag `0x40` lets every pass through (`0x1000817a`,
-/// `0x10007de5`; docs/11, "Who hands a manager its time").
+/// How long an instance keeps what its last update drew while nobody draws it: the manager
+/// updates one once 100 ms have passed since its last update (`Effect.dll:0x100081a7`–
+/// `0x100081bc`, the 100 at `0x1001e4e4`). A drawn instance's flag `0x40` lets every pass
+/// through ([`DRAWN_GRACE_MS`]; docs/11, "Who hands a manager its time").
 pub const UPDATE_INTERVAL_MS: f64 = 100.0;
+/// How long after an update that finds the instance drawn every update goes through: the
+/// update takes the flag `0x40` its draw set as a deadline 50 ms on (`Effect.dll:0x1000817a`–
+/// `0x1000818b`, the 50 at `0x1001e4e8`), clears it, and passes while it is before that
+/// deadline (`0x1000818e`–`0x100081a5`). So an instance drawn on every pass updates on every
+/// pass, at any frame rate, and one that stops being drawn keeps that pace for 50 ms more.
+pub const DRAWN_GRACE_MS: f64 = 50.0;
 /// What a range that is not above 0 becomes (`Effect.dll:0x1000fb7b`–`0x1000fb8c`).
 pub const LIGHT_LEAST_RANGE: f32 = 0.01;
 
@@ -680,16 +686,23 @@ pub struct Instance {
     /// The state its particles' detail numbers are drawn from. The game draws them from the
     /// settings page's own state, `Effect.dll:0x10024a48`, apart from the streams'.
     detail_rng: Rng,
-    /// What flag 1 last moved *t* by: the game redraws it every time it works *t* out,
-    /// which is at most once per manager tick, so it is drawn on the update instead.
+    /// What flag 1 last moved *t* by: the game redraws it on each update its manager's gate
+    /// lets through, every pass while the effect is drawn and every 100 ms while it is not.
     jitter: f32,
     /// The state the lights' jitter is drawn from. The game's light emitter draws from its
     /// translation unit's own state, `Effect.dll:0x10024c80`, apart from the instance's
     /// (`0x10024110`) and the streams', so a light's draws leave the others' as they were.
     light_rng: Rng,
-    /// What each light emitter's last update drew, in the emitters' order, and when.
+    /// What each light emitter's last update drew, in the emitters' order.
     light_jitter: Vec<LightJitter>,
-    light_drawn_ms: Option<f64>,
+    /// The instance's flag `0x40` (`+0xa0`): set by its constructor (`Effect.dll:0x10007502`)
+    /// and by each draw that reaches it with a pass argument or with its level under 8
+    /// (`0x10007de5`, `0x10007e8e`), and taken by the next update ([`Self::mark_drawn`]).
+    drawn: std::cell::Cell<bool>,
+    /// The deadline the last update that found the flag set put 50 ms on (`+0x1c`), and when
+    /// the gate last let an update through (`+0x18`).
+    deadline_ms: f64,
+    passed_ms: Option<f64>,
     /// The caller's number for the instance, which its sounds' keys carry.
     pub id: u64,
     /// Switched on (actions 18 and 19); header flag 0x40 starts it off. An instance
@@ -1269,7 +1282,9 @@ impl Instance {
             detail_rng: Rng::new(detail_seed(seed)),
             light_rng: Rng::new(light_seed(seed)),
             light_jitter: Vec::new(),
-            light_drawn_ms: None,
+            drawn: std::cell::Cell::new(true),
+            deadline_ms: f64::NEG_INFINITY,
+            passed_ms: None,
             id: 0,
             on,
             back_to_own: false,
@@ -1380,14 +1395,21 @@ impl Instance {
             self.end_ms = now_ms + f64::from(self.effect.header.duration) * 1000.0;
             self.mode = self.effect.header.mode;
         }
-        // Header flag 1's jitter on *t*, redrawn each tick (`Effect.dll:0x1000830e`): 58
-        // of the 923 effects carry it, and its spread is 0.05 to 0.4 on 56 of them.
-        if self.effect.header.flags & FX_JITTER != 0 {
+        // The jitters are the update's, and are drawn only when the manager's gate lets it
+        // through (`Effect.dll:0x1000817a`–`0x100081bc`): on every pass while the effect is
+        // drawn, every 100 ms while it is not ([`Self::through_gate`]).
+        let open = self.through_gate(now_ms);
+        // Header flag 1's jitter on *t* (`Effect.dll:0x1000830e`): 58 of the 923 effects carry
+        // it, and its spread is 0.05 to 0.4 on 56 of them -- the burning and smoking family and
+        // the beacons, `SignLight`, `PointerLight` and `HelperLight`.
+        if open && self.effect.header.flags & FX_JITTER != 0 {
             let spread = self.effect.header.jitter;
             self.jitter = self.rng.spread(spread);
         }
         let t = self.t(now_ms);
-        self.draw_light_jitter(now_ms, t);
+        if open {
+            self.draw_light_jitter(t);
+        }
         let seconds = self.seconds(now_ms);
         let origin = self.frame.origin;
         let (then, from) = self.updated.unwrap_or((seconds, origin));
@@ -1458,6 +1480,42 @@ impl Instance {
         self.updated = Some((seconds, origin));
     }
 
+    /// The instance's draw has reached it: with a pass argument, or with its level under 8
+    /// (`Effect.dll:0x10007de5`, `0x10007e8e`). It sets the instance's flag `0x40`, which the
+    /// next update takes as a deadline [`DRAWN_GRACE_MS`] on, so **an effect drawn on every
+    /// pass updates on every pass** (docs/11, "Who hands a manager its time"). A draw that a
+    /// header's `0x800` turns away without the pass sets nothing (`0x10007d44`).
+    ///
+    /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- the game's
+    /// draw sets the flag too where it is handed no pass but the eye stands inside its sounds'
+    /// sphere, each playing sound's place out to its far distance (`0x10007dd0`–`0x10007de5`,
+    /// written at `Effect.dll:0x1001314a`–`0x10013157`); the caller here asks only the pass and
+    /// the level.
+    pub fn mark_drawn(&self) {
+        self.drawn.set(true);
+    }
+
+    /// Whether the manager's gate lets an update through at `now_ms` (`Effect.dll:0x1000817a`–
+    /// `0x100081d5`): flag `0x40` set puts a deadline 50 ms on and is cleared; the update goes
+    /// through before that deadline, or once 100 ms have passed since the last one that did,
+    /// which it then stands in for.
+    ///
+    /// The game's manager has a gate of its own in front, the same 100 ms or 50 ms after its own
+    /// draw (`0x10003e41`–`0x10003e6b`); a manager whose owner is drawn at all passes every
+    /// tick, and one that is not lets its instances through only once **more** than 100 ms
+    /// have passed, which this does not keep.
+    fn through_gate(&mut self, now_ms: f64) -> bool {
+        if self.drawn.replace(false) {
+            self.deadline_ms = now_ms + DRAWN_GRACE_MS;
+        }
+        let open = now_ms < self.deadline_ms
+            || self.passed_ms.is_none_or(|then| now_ms - then >= UPDATE_INTERVAL_MS);
+        if open {
+            self.passed_ms = Some(now_ms);
+        }
+        open
+    }
+
     /// A light emitter's update draws its jitter anew (`Effect.dll:0x1000f6e0`): while the
     /// light is on -- *t* inside its window, the manager's record active (`0x1000f75a`) -- it
     /// takes **five draws**, one for each channel of the colour and one for the range, each a
@@ -1465,24 +1523,19 @@ impl Instance {
     /// (`0x1000f8c7`, `0x1000f90a`, `0x1000f94d`, `0x1000f99f`, `0x1000fa8e`). The draws are
     /// taken whether the spread is 0 or not, and a light that is off takes none.
     ///
-    /// The update runs when the manager updates the instance, which is once 100 ms have
-    /// passed since its last (`0x100081a7`); this engine updates every instance on every
-    /// tick, so the lights keep that interval themselves, and a light holds what it drew
-    /// until the next.
-    ///
-    /// STAND-IN: docs/11-effects.md#a-lights-jitter-is-five-draws-an-update--read-and-measured
-    /// -- that interval is an undrawn effect's; the game redraws on every pass while the
-    /// effect is drawn, and no recording has been measured for a lamp's flicker.
+    /// The update runs when the manager's gate lets the instance through
+    /// ([`Self::through_gate`]): on every pass while the effect is drawn, and once 100 ms have
+    /// passed since its last while it is not. This engine runs every other part of the update
+    /// on every tick (`parkan-world`'s `Fx::tick`), so the jitters ask the gate themselves --
+    /// the lights' five and header flag 1's on *t* -- and a light holds what it drew until the
+    /// gate next opens. A pass here is a tick, 1/60 s; the game's is a drawn frame, which
+    /// nothing caps.
     ///
     /// STAND-IN: docs/11-effects.md#the-generator--read-and-measured -- the game draws the
     /// alpha, blue, green and range from the light emitters' module-wide state `0x10024c80`
     /// and the red through the wrapper `0x10002680`, whose state `0x10023688` the bursts'
     /// spawns share; here all five come from the instance's own state for its lights.
-    fn draw_light_jitter(&mut self, now_ms: f64, t: f32) {
-        if self.light_drawn_ms.is_some_and(|then| now_ms - then < UPDATE_INTERVAL_MS) {
-            return;
-        }
-        self.light_drawn_ms = Some(now_ms);
+    fn draw_light_jitter(&mut self, t: f32) {
         let lights = self.effect.emitters.iter().filter(|e| e.kind == EMITTER_LIGHT);
         self.light_jitter.resize(lights.clone().count(), LightJitter::default());
         for (e, jitter) in lights.zip(&mut self.light_jitter) {
@@ -2887,6 +2940,37 @@ mod tests {
         assert_ne!(b.colour, a.colour);
     }
 
+    /// While its effect is drawn a light redraws its five on **every pass**: each draw sets the
+    /// instance's flag `0x40` (`Effect.dll:0x10007de5`), which the next update takes as a
+    /// deadline 50 ms on (`0x1000817a`) and passes before (`0x1000818e`). Drawn no longer, it
+    /// keeps that pace to the deadline and then holds for 100 ms from the last update that went
+    /// through (`0x100081a7`).
+    #[test]
+    fn a_drawn_lights_jitter_is_drawn_anew_every_pass() {
+        // A pass every 17 ms, the whole milliseconds the game's clock counts in at 60 a second.
+        let now = |pass: u32| f64::from(pass * 17);
+        let block =
+            light(5, (0.0, 1.0), &[(64, 5.0), (68, 5.0), (72, 10.0), (96, 0.3), (112, 10.0), (120, 2.0)]);
+        let mut whole = effect(TIME_MANUAL, 0.0, 0, vec![block]);
+        Rc::get_mut(&mut whole).unwrap().header.scale = [1.0; 3];
+        let mut fx = Instance::new(whole, Frame::along(Vec3::ZERO, Vec3::X, 1.0), 1.0, 0.0, None, 3);
+        fx.value = 0.5;
+        let mut shown = Vec::new();
+        for pass in 0..30 {
+            if pass < 12 {
+                fx.mark_drawn();
+            }
+            fx.update(now(pass));
+            let l = lit(&fx, now(pass))[0];
+            shown.push((l.colour, l.range));
+        }
+        let anew: Vec<usize> = (1..30).filter(|&p| shown[p] != shown[p - 1]).collect();
+        // Drawn on passes 0 to 11; at 187 ms the last drawn update puts the deadline at 237, so
+        // passes 12 and 13 (204, 221) go through and 14 (238) does not; then 100 ms on from 221.
+        let every: Vec<usize> = (1..12).collect();
+        assert_eq!(anew, [&every[..], &[12, 13, 19, 25]].concat(), "every drawn pass, then every 100 ms");
+    }
+
     /// The range's jitter goes on before the frame's stretch, and a range that comes out not
     /// above 0 becomes 0.01 (`Effect.dll:0x1000faf7`–`0x1000fb8c`): a small range is kept as
     /// it is, where an earlier reading here held it to at least 0.01 before the stretch.
@@ -3824,6 +3908,30 @@ mod tests {
             let t = fx.t(f64::from(step) * 100.0);
             assert!((0.0..=1.0).contains(&t), "{t}");
         }
+    }
+
+    /// Flag 1's jitter is drawn in the update past the manager's gate (`Effect.dll:0x1000830e`
+    /// after `0x100081bc`), as a light's is: on every pass while the effect is drawn, and every
+    /// 100 ms once it is not. So a beacon's *t* wobbles as fast as the frames come while it is
+    /// in view.
+    #[test]
+    fn flag_1s_jitter_is_drawn_anew_on_the_updates_the_gate_lets_through() {
+        let now = |pass: u32| f64::from(pass * 17);
+        let mut e = effect(TIME_MANUAL, 1.0, FX_JITTER, Vec::new());
+        Rc::get_mut(&mut e).expect("one owner").header.jitter = 0.2;
+        let mut fx = Instance::new(e, Frame::along(Vec3::ZERO, Vec3::X, 1.0), 1.0, 0.0, None, 5);
+        fx.value = 0.5;
+        let mut seen = Vec::new();
+        for pass in 0..30 {
+            if pass < 12 {
+                fx.mark_drawn();
+            }
+            fx.update(now(pass));
+            seen.push(fx.t(now(pass)));
+        }
+        let anew: Vec<usize> = (1..30).filter(|&p| seen[p] != seen[p - 1]).collect();
+        let every: Vec<usize> = (1..12).collect();
+        assert_eq!(anew, [&every[..], &[12, 13, 19, 25]].concat(), "every drawn pass, then every 100 ms");
     }
 
     /// Time mode 14 is one minus the owner's life fraction (property `0x31`,

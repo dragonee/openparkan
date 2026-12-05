@@ -434,6 +434,24 @@ way an emitter is handed elapsed seconds, so the gate changes how finely an
 effect moves and not how fast: a stream catches up on what it missed
 ([below](#bolts-streams-and-fades--read-and-measured)).
 
+**Every pass, at any frame rate** (*read*). The update does not wait for the
+deadline to come round: finding flag `0x40` set, it puts the deadline 50 ms on
+from **now** (`0x1000817e`–`0x1000818b`, the 50 at `0x1001e4e8`), clears the flag
+(`0x10008198`) and then asks whether now is before it (`0x1000818e`–`0x100081a5`),
+which it always is; past the deadline it asks whether the 100 at `0x1001e4e4` have
+gone by since the last update that went through (`0x100081a7`–`0x100081bc`), and the
+one that does stamps itself as that last (`0x100081d5`). The manager's own gate is
+the same shape (`0x10003e41`–`0x10003e6b`), except that it wants **more** than 100.
+So the pass after a draw always updates, however long the frame took, and an effect
+that leaves the view keeps the pace for 50 ms more and then falls to the 100. The
+draw raises the flag before it asks the sphere, the planes or the level for anything
+when it is handed a pass argument, and when it is not, while the eye stands inside the
+sounds' sphere — each playing sound's place out to its far distance, written by the
+sound's update (`0x1001314a`–`0x10013157`) and tested at `0x10007dd0`–`0x10007de5` — and
+then once more as the level lets it draw (`0x10007e8e`). An effect of lights alone, whose
+sphere has no radius, is drawn by nothing, but in one of the world's managers or a seen
+unit's it is handed the pass, and updates every pass all the same.
+
 *Seen*: "Let's Play - Parkan: Iron Strategy, Part 5" (PfAg6zSe-yM), 19:26.5 —
 over fourteen consecutive frames at 60 a second a puff of a volcano's flame
 moves on in every one, where an update every 100 ms would hold it for six.
@@ -471,7 +489,10 @@ Both header randomisations draw from the module's generator ([below](#the-genera
 
 - **Flag 1** takes the header's `+0xc` as a spread, draws a uniform in ±half of
   it through `0x10002680`, adds it to *t* and then clamps to 0..1
-  (`0x1000830e`–`0x10008364`). *Measured*: the flag is on **58** effects, and
+  (`0x1000830e`–`0x10008364`), in the update past the manager's gate, so it is drawn
+  anew on every pass while the effect is drawn and every 100 ms while it is not
+  ([Who hands a manager its time](#who-hands-a-manager-its-time--read-and-seen)).
+  *Measured*: the flag is on **58** effects, and
   their spread is 0.1 on 31, 0.2 on 23, 0.05 on 1, 0.4 on 1 and **0 on 2** — so
   56 of the 58 really wobble. A further **137** effects carry a non-zero `+0xc`
   without the flag, where nothing reads it. The flagged set is the burning and
@@ -1435,9 +1456,27 @@ had the first half alone, and a jittered light stepping ten times a second. That
 pace of an effect **nobody is drawing**: the instance's draw sets the flag that opens the
 gate (`0x10007de5`), so a light whose effect is drawn redraws its five on **every pass**,
 and shimmers; only an unseen one holds each value for 100 ms. The draw is not per instance
-or per window — a light that stays on redraws for as long as it is on. *Not seen*: no
-recording has been measured for a lamp's flicker rate, and the engine still holds each draw
-for 100 ms (engine README, *Stand-ins*).
+or per window — a light that stays on redraws for as long as it is on. The pass after a
+draw always goes through, at whatever frame rate
+([Who hands a manager its time](#who-hands-a-manager-its-time--read-and-seen)): **a lamp
+shimmers as fast as the frames come**, and nothing in the files sets how fast that is. A
+header's flag 1 jitters *t* on the same updates, which moves a light whose colour or range
+changes across its window as well.
+
+*Measured* on the C03 M02 briefing ("Part 6", -yNnsqudMzw, 1:30.6 to 1:32.6, 60 frames a
+second): the rightmost mast of Enemy 1's Large Factory, lit by its chimneys' `smoke_fr_02`
+lights — (2, 2, 0.5) with a jitter of (1, 1, 0.2), and flag 1 with a spread of 0.2 —
+followed across **111 frames** as the camera pans, below its fins and clear of the flames.
+Its red changes by a median **8.3 %** from one frame to the next and its green by 10 %,
+against 2.0 % in red for the rock 40 pixels to its left on the 3840-pixel frame, followed the
+same way; 70 of the mast's 110 steps move its red by more than 5 %, and 26 of the rock's.
+Taken off a nine-frame mean, its red is correlated **−0.22** with the frame before and −0.23
+with the one before that: there is no run of held frames, where a value held for 100 ms —
+six frames at 60 a second — would make every lag from 1 to 5 positive. So the game redrew
+the chimneys' lights on every frame the recording kept, and it drew at least 60 a second on
+that machine. The engine now redraws a drawn effect's jitters on every tick, 60 a second,
+and an unseen one's every 100 ms, from a gate it keeps per instance (engine README,
+*Stand-ins*, for the streams the draws come from).
 
 *Measured* over the 618 light blocks: **107** carry a colour jitter and **58** a range jitter
 — 111 carry either and 54 both — and the alpha's spread is 0 on every one, as the colour's
@@ -3069,6 +3108,9 @@ Read one slot either way, none of the seven name witnesses agrees.
   where it is not above 0; 111 of the 618 blocks carry a jitter, 22 of them of the kind the
   landscape's emulation draws
   ([A light's jitter is five draws an update](#a-lights-jitter-is-five-draws-an-update--read-and-measured)).
+  *Measured* since: the pass after a draw always updates, so a drawn lamp shimmers at the frame
+  rate, and a Large Factory's chimney lights change on every frame of a recording at 60 a
+  second, with no held run among 111 (same section).
 - ~~**Who passes the draw's pass argument** that flag 0x800 waits for (manager
   slot 3, `0x10004050`; the landscape's call at `Terrain.dll:0x1001f178` pushes
   one argument fewer than the slot takes), what draw flag 4 (header
@@ -3164,7 +3206,11 @@ Read one slot either way, none of the seven name witnesses agrees.
   half otherwise — not a uniform pick, and not the effects' list. The 25 nameless blocks are
   played by the explosions of 309 records, trees, stones, chassis, animals, rounds and parts
   ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
-  Still open: how many draws a second the game made, which no file sets; whether a group's fall
+  Still open: ~~how many draws a second the game made, which no file sets~~ — no file sets it,
+  and the one recording measured for it drew at least 60 a second: a Large Factory's chimney
+  lights, redrawn on every pass, change on every one of the Part 6 recording's 60 frames a
+  second ([A light's jitter is five draws an update](#a-lights-jitter-is-five-draws-an-update--read-and-measured));
+  whether a group's fall
   clock, stepped at each draw by the last update's step, ever runs ahead of the update's own; and
   no recording shows a block whose fade runs 1 → 0, so that it holds whole to the end rests on the
   read.

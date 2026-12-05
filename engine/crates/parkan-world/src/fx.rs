@@ -466,7 +466,9 @@ impl Fx {
     /// manager's draw asks afresh each time. At 8 or over nothing of it is drawn; under that
     /// the level thins its bursts and streams and picks its domes' detail.
     ///
-    /// `owner_seen` is the pass an instance's owner hands its manager ([`draws`]).
+    /// `owner_seen` is the pass an instance's owner hands its manager ([`draws`]). Each instance
+    /// the draw reaches with the pass, or draws at a level under 8, has its update's gate opened
+    /// for the next pass ([`Instance::mark_drawn`]).
     ///
     /// STAND-IN: docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured
     /// -- the pass is the sphere against the camera's six planes alone, where the game asks the
@@ -485,8 +487,18 @@ impl Fx {
         let mut out = Vec::new();
         let mut buffer = Vec::new();
         for (owner, instance) in &self.instances {
+            let pass = owner_seen(*owner, instance);
+            if !instance.on || !draws(instance, pass) {
+                continue;
+            }
             let level = instance.level(now_ms, eye, lens);
-            if level >= LEVEL_HIDDEN || !draws(instance, owner_seen(*owner, instance)) {
+            // The draw reached it, and opens its update's gate for the next pass: with the pass
+            // argument at once, and without it once its level lets it draw (`Effect.dll:
+            // 0x10007de5`, `0x10007e8e`).
+            if pass || level < LEVEL_HIDDEN {
+                instance.mark_drawn();
+            }
+            if level >= LEVEL_HIDDEN {
                 continue;
             }
             buffer.clear();
@@ -509,11 +521,13 @@ impl Fx {
     ///
     /// The game updates an effect that is being drawn on every pass -- its manager's draw and
     /// its own each open the 100 ms gate behind them -- as every instance here updates on
-    /// every tick the caller runs (docs/11, "Who hands a manager its time").
+    /// every tick the caller runs (docs/11, "Who hands a manager its time"). Its jitters alone
+    /// ask the gate -- a light's five draws and header flag 1's on *t* -- which
+    /// [`Fx::sprites_seen`] opens as it draws them.
     ///
     /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- an effect
-    /// that is not being drawn updates once more than 100 ms have passed since its last
-    /// update (`Effect.dll:0x10003e5a`, `0x100081a7`); here it too updates on every tick.
+    /// that is not being drawn updates once 100 ms have passed since its last update
+    /// (`Effect.dll:0x10003e5a`, `0x100081a7`); here the rest of it updates on every tick.
     pub fn tick(&mut self, now_ms: f64) {
         for (_, instance) in &mut self.instances {
             instance.update(now_ms);
@@ -530,6 +544,8 @@ impl Fx {
         let mut buffer = Vec::new();
         for (_, instance) in &self.instances {
             buffer.clear();
+            // Every owner hands the pass here, so every instance it reaches is drawn.
+            instance.mark_drawn();
             instance.sprites_from(now_ms, Some(eye), instance.test_point().is_none_or(&in_view), &mut buffer);
             out.extend(buffer.drain(..).filter_map(|s| Some((self.sprite_look(&s)?, s))));
         }
