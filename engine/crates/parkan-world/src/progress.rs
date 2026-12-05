@@ -11,11 +11,12 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use parkan_formats::mission::{self, Mission, Value};
 use parkan_formats::{gamedir, scr};
+use parkan_sim::behaviour::Task;
 use parkan_sim::orders::{self, Order, Target};
 use parkan_sim::planner::{self, Action, Candidate, Planner, Problem, Seen};
 use parkan_sim::progression::{self, ClanTakt, Notice, Progress};
 use parkan_sim::research::{Book, ORDER_RESEARCH_DESIGN, State};
-use parkan_sim::script::{Args, Host, Interpreter};
+use parkan_sim::script::{Args, Host, Interpreter, ftol};
 
 use crate::console::{self, Command};
 use crate::resources::{self, Messages, Sound, Sounds};
@@ -64,6 +65,11 @@ pub const LIMITS: [(&str, u32); 7] = [
 /// How far about a building of its own functions 37 and 67 measure the clan's own strength
 /// (`ai.dll:0x1000cfa4`, `0x1000ef81`).
 pub const OWN_STRENGTH_RADIUS: f32 = 250.0;
+/// The best strength functions 35, 36, 37, 64 and 71 start from, the float `0x5368d4a5`,
+/// 1e12 in single precision (`ai.dll:0x1000c85f`, `0x1000dbbf`, `0x1000cef6`, `0x1000e8ff`,
+/// `0x1000f146`). With no candidate the handler answers `ERROR` and still writes it, through
+/// `_ftol`, into its "out" operand: 3,567,583,232, the low word of 999,999,995,904.
+pub const UNBEATEN_STRENGTH: f32 = 999_999_995_904.0;
 
 /// Whom a line is from, which heads its message box (`iron3d.dll:0x1007f750`, docs/35-hud.md,
 /// "The message box"): the game's own lines are kind 2, the System's; a script's message
@@ -118,10 +124,11 @@ pub const EVENT_FORT_CAPTURED: usize = 1;
 /// (`ai.dll:0x10005d17`).
 pub const DIFFICULTY_VARIABLE: &str = "fDifficulty";
 
-/// Function 15's answer when no object answers the logical id (`ai.dll:0x10008376`), and
-/// when the unit takes the order.
+/// Function 15's answer when no object answers the logical id (`ai.dll:0x10008376`), when the
+/// unit takes the order (`0x100086f0`), and when it refuses it (`0x100086e1`).
 pub const ORDER_NO_UNIT: u32 = 5;
 pub const ORDER_TAKEN: u32 = 1;
+pub const ORDER_REFUSED: u32 = 0;
 
 /// An order a script gave through function 15: the unit's logical id, the order, and where
 /// it goes in the unit's list (`INSERT_ORDER_*`).
@@ -271,6 +278,8 @@ struct Answers<'a> {
     next_ids: &'a mut (i32, i32),
     /// Every clan's free minds, which a `create` takes one of.
     minds: &'a mut [usize],
+    /// Every clan's minds a build's start holds reserved, which the clan's next takt frees.
+    reserved: &'a mut [usize],
     /// The clan's free minds, function 49's answer.
     free_minds: usize,
     /// The clan's power available less demanded, function 3's answer.
@@ -376,10 +385,13 @@ impl Answers<'_> {
             .reduce(|best, one| if one.1 < best.1 { one } else { best })
     }
 
-    /// Write a strength into an "out" operand. A `DWORD` operand takes it truncated, which
-    /// is what the float setter does, so a script's `dTemp3` holds whole strengths alone.
+    /// Write a strength into an "out" operand as the handlers do: truncated by `_ftol` first
+    /// (`ai.dll:0x1001df70`) and then through the `DWORD` setter (`0x10013770`) — functions 25,
+    /// 35, 36, 37, 40, 47, 64, 67 and 71 alike (docs/15, "What a strength is"). So a `DWORD`
+    /// takes the whole number, and a float the whole number as a float: `c3m2e2`'s five calls
+    /// of function 71 into `fTemp3` read no fraction either.
     fn write_strength(&self, args: &mut Args<'_>, at: usize, strength: f32) {
-        args.set_float(at, strength);
+        args.set_dword(at, ftol(strength));
     }
 
     /// The order packet operands 1 to 10 make, shared by functions 15 and 28.
@@ -395,13 +407,61 @@ impl Answers<'_> {
         (Order { code: word(1), parameter: word(3), target }, args.dword(2))
     }
 
-    /// Function 15's body: give the unit of logical id `id` the packet.
+    /// Function 15's body: give the unit of logical id `id` the packet, and answer what the
+    /// unit's `AddOrder` answers (`ai.dll:0x100086d4`–`0x100086f0`, `Behavior.dll:0x10004a90`):
+    /// 1 when it takes the order, 0 when it refuses it.
+    ///
+    /// STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the game
+    /// gives the order inside the call, and an order that starts at once is started there; the
+    /// engine hands it to the unit after the handler's run, and judges here only the refusals
+    /// it can see from the progression: a build an idle factory cannot start for want of a
+    /// mind, and a task that will not take its target. A unit without its leave to be ordered
+    /// (behaviour flag `0x800`) and a factory's refusal of the design it draws answer 1.
     fn give(&mut self, id: i32, order: Order, insert: u32) -> u32 {
         if !self.progress.knows(id) {
             return ORDER_NO_UNIT;
         }
+        let taken = self.takes(id, &order, insert);
         self.orders.push(ScriptOrder { id, order, insert });
-        ORDER_TAKEN
+        if taken { ORDER_TAKEN } else { ORDER_REFUSED }
+    }
+
+    /// Whether the object of logical id `id` takes `order`, as far as the progression can
+    /// tell at the call. `AddOrder` starts an order that replaces the list, goes to its start
+    /// or is its only entry inside the call, and answers what the start answers
+    /// (`MBehaviour::MakeNewOrder`, `0x10004280`); one queued behind another answers 1 and
+    /// fails, if it fails, when it comes up (docs/23, "When the refusal is seen").
+    ///
+    /// - A factory's build wants a free mind to start (`Behavior.dll:0x10029c30`), and holds
+    ///   one from the start, so the clan has one fewer for the rest of the run, as function 49
+    ///   then answers.
+    /// - A unit's task refuses a target it cannot take ([`Task::try_from_order`]).
+    fn takes(&mut self, id: i32, order: &Order, insert: u32) -> bool {
+        let Some(c) = self.progress.contact(id) else { return true };
+        let building = c.type_word & parkan_sim::behaviour::BUILDING_BIT != 0;
+        if order.code == orders::CONSTRUCT && building {
+            let under_way = c.order == Some(orders::CONSTRUCT);
+            if under_way && insert == orders::INSERT_TO_END {
+                return true;
+            }
+            if self.free_minds == 0 {
+                return false;
+            }
+            // The start reserves the mind (`Behavior.dll:0x1002a348`) until the clan's next takt
+            // frees it, or the bot made claims one ([`Progression::sweep`], docs/23).
+            self.free_minds -= 1;
+            if let Ok(c) = usize::try_from(self.clan) {
+                if let Some(m) = self.minds.get_mut(c) {
+                    *m = m.saturating_sub(1);
+                }
+                if let Some(r) = self.reserved.get_mut(c) {
+                    *r += 1;
+                }
+            }
+            return true;
+        }
+        let at_once = insert != orders::INSERT_TO_END;
+        building || !at_once || Task::try_from_order(order).is_some()
     }
 
     /// Whether functions 15 and 28 give orders at all (`ai.dll:0x1000809c`, `0x1000ba49`):
@@ -522,13 +582,10 @@ impl Host for Answers<'_> {
             3 => self.power.to_bits(),
             12 => self.planner.current().map_or(0.0, |p| p.weight).to_bits(),
             13 | 14 => self.pick(args),
-            // An order packet for the unit of any clan with that logical id (`0x10008054`).
-            //
-            // STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the
-            // unit's own answer (1 taken, 0 refused) is not waited for: the order is handed to
-            // the unit after the handler's run, and a known id answers 1. The scripts' own
-            // guard is ahead of it — eight of the nine build handlers drop the problem when the
-            // clan has no free mind before they ever order (docs/23).
+            // An order packet for the unit of any clan with that logical id (`0x10008054`), and
+            // the unit's answer ([`Answers::give`]). 21 of the 236 calls keep the answer and
+            // all 21 test it; eight of the nine build handlers drop the problem for want of a
+            // free mind before they ever order (docs/23), and `c1m3e`'s ends it on the 0.
             15 => {
                 if !self.orders_units() {
                     return 0;
@@ -595,13 +652,9 @@ impl Host for Answers<'_> {
                 let found = best.and_then(|best| {
                     self.least_defended(open.iter().copied().filter(|c| rank(c) == best), radius)
                 });
-                match found {
-                    Some((id, strength)) => {
-                        self.write_strength(args, 1, strength);
-                        id as u32
-                    }
-                    None => planner::ERROR,
-                }
+                let (id, strength) = found.unwrap_or((planner::ERROR as i32, UNBEATEN_STRENGTH));
+                self.write_strength(args, 1, strength);
+                id as u32
             }
             // The enemy object with the least held against it, and the one inside the base
             // radius with the least about it.
@@ -614,13 +667,10 @@ impl Host for Answers<'_> {
                 };
                 let open: Vec<Candidate> =
                     self.progress.contacts().filter(|c| self.hostile(c.clan) && inside(c)).collect();
-                match self.least_defended(open.into_iter(), radius) {
-                    Some((id, strength)) => {
-                        self.write_strength(args, 1, strength);
-                        id as u32
-                    }
-                    None => planner::ERROR,
-                }
+                let found = self.least_defended(open.into_iter(), radius);
+                let (id, strength) = found.unwrap_or((planner::ERROR as i32, UNBEATEN_STRENGTH));
+                self.write_strength(args, 1, strength);
+                id as u32
             }
             // The clan's own strength within 250 of a building of its own: function 37 keeps
             // the building with the least of it (`0x1000cedf`), function 67 takes the first
@@ -641,26 +691,32 @@ impl Host for Answers<'_> {
                 } else {
                     mine.take(1).map(|c| (c.id, own_about(&c))).next()
                 };
-                match found {
-                    Some((id, strength)) => {
-                        self.write_strength(args, 0, strength);
-                        id as u32
-                    }
-                    None => planner::ERROR,
-                }
+                // With no building, 37 writes the best it started from and 67 its 0
+                // (`0x1000eed7`).
+                let start = if function == 37 { UNBEATEN_STRENGTH } else { 0.0 };
+                let (id, strength) = found.unwrap_or((planner::ERROR as i32, start));
+                self.write_strength(args, 0, strength);
+                id as u32
             }
-            // The summed strength of that clan's battle units, free ones or all of them.
+            // The summed strength, at full, of what clan `clan`'s list holds (`0x1000cc9e`): with
+            // `ALL_UNITS` every entry whose object answers, its buildings and its hero among
+            // them; otherwise its battle units by their exact Type whose problem word is −1
+            // (`0x1000cd8a`–`0x1000cdb6`). The sum is a float, left in the result slot through
+            // `_ftol` (`0x1000ce4a`): a whole number.
             38 => {
                 let clan = int(args, 0);
-                let free_only = args.dword(1) == planner::FREE_UNITS && clan == self.clan;
+                let all = args.dword(1) == planner::ALL_UNITS;
                 let total: f32 = self
                     .progress
                     .own(clan)
                     .into_iter()
-                    .filter(|c| c.battle() && (!free_only || self.planner.free(c.id)))
+                    .filter(|c| {
+                        all || (c.type_word == planner::ROBOT_BATTLEUNIT
+                            && (clan != self.clan || self.planner.free(c.id)))
+                    })
                     .map(|c| c.full)
                     .sum();
-                total as u32
+                ftol(total)
             }
             // 1 when the id names an object.
             39 => u32::from(self.progress.knows(args.dword(0) as i32)),
@@ -693,11 +749,9 @@ impl Host for Answers<'_> {
                 ORDER_TAKEN
             }
             // The strength standing within `f` of a place or an object, of that clan or the
-            // enemy's for `ERROR`.
-            //
-            // STAND-IN: docs/15-behaviour.md#what-the-functions-do -- every call site assigns
-            // it to a `DWORD`, which takes the result slot's four bytes as they stand, so the
-            // handler must leave a whole number there: the strength is truncated.
+            // enemy's for `ERROR`. The handler leaves it in the result slot as a whole number,
+            // through `_ftol` (`0x1000d744`–`0x1000d74c`), which is what all 21 call sites'
+            // `DWORD` destinations take as it stands.
             44 => {
                 let radius = args.float(0);
                 let clan = int(args, 1);
@@ -707,9 +761,10 @@ impl Host for Answers<'_> {
                 } else {
                     self.progress.strength_near(|c| c == clan, at[0], at[1], radius)
                 };
-                strength.max(0.0) as u32
+                ftol(strength)
             }
-            45 => self.planner.units_strength(&self.own()).max(0.0) as u32,
+            // The running problem's units' summed strength, through `_ftol` too (`0x1000d78c`).
+            45 => ftol(self.planner.units_strength(&self.own())),
             // An enemy within range of the base that no `PBM_BASE_DEFENCE` is raised for: the
             // hero if one is there, else the strongest.
             47 => {
@@ -726,13 +781,10 @@ impl Host for Answers<'_> {
                 let found = hero.copied().or_else(|| {
                     open.iter().copied().reduce(|best, one| if one.full > best.full { one } else { best })
                 });
-                match found {
-                    Some(c) => {
-                        self.write_strength(args, 1, c.full);
-                        c.id as u32
-                    }
-                    None => planner::ERROR,
-                }
+                // With none, the 0 it started from (`0x1000da1a`).
+                let (id, strength) = found.map_or((planner::ERROR as i32, 0.0), |c| (c.id, c.full));
+                self.write_strength(args, 1, strength);
+                id as u32
             }
             49 => self.free_minds as u32,
             // A unit of the running problem executing that order.
@@ -829,13 +881,10 @@ impl Host for Answers<'_> {
             // strength written into the third operand, truncated (`0x1000f12e`).
             71 => {
                 let (type_word, radius) = (args.dword(1), args.float(0));
-                match self.progress.enemy_of_type(|other| self.hostile(other), type_word, radius) {
-                    Some((id, strength)) => {
-                        self.write_strength(args, 2, strength);
-                        id as u32
-                    }
-                    None => progression::ERROR,
-                }
+                let found = self.progress.enemy_of_type(|other| self.hostile(other), type_word, radius);
+                let (id, strength) = found.unwrap_or((progression::ERROR as i32, UNBEATEN_STRENGTH));
+                self.write_strength(args, 2, strength);
+                id as u32
             }
             // The object's property `0x201`, its size class.
             72 => self
@@ -1081,6 +1130,7 @@ impl Progression {
             relations,
             unanswered,
             free_minds,
+            reserved,
             power,
             console_lines,
             console,
@@ -1121,6 +1171,7 @@ impl Progression {
                 free_minds: usize::try_from(clan).ok().and_then(|c| free_minds.get(c)).copied().unwrap_or(0),
                 power: usize::try_from(clan).ok().and_then(|c| power.get(c)).copied().unwrap_or(0.0),
                 minds: free_minds.as_mut_slice(),
+                reserved: reserved.as_mut_slice(),
                 limits,
                 desk: usize::try_from(clan).ok().and_then(|c| desks.get_mut(c)).and_then(Option::as_mut),
             };
@@ -1366,5 +1417,205 @@ impl Progression {
             Notice::MissionFailed => out.extend(self.sound(VOICE_MISSION_FAIL).map(Say::Voice)),
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use parkan_formats::scr::{Handler, Node, Script, Variable};
+    use parkan_sim::progression::Contact;
+
+    const PLANT: u32 = 0x8000_0010;
+    const GENERATOR: u32 = 0x8000_0002;
+    const WARBOT: u32 = 0x0100_8000;
+
+    /// A `varset.var` of the names the calls below pass, in index order.
+    fn table() -> Vec<Variable> {
+        let names: [(&str, &str, String); 22] = [
+            ("DWORD", "d0", "0".into()),
+            ("DWORD", "ERROR", "0xffffffff".into()),
+            ("DWORD", "dTemp3", "0".into()),
+            ("float", "fTemp3", "0".into()),
+            ("float", "fT", "100".into()),
+            ("DWORD", "dX", "100".into()),
+            ("DWORD", "dY", "100".into()),
+            ("DWORD", "TARGET_BY_PLACE", format!("{:#x}", orders::TARGET_BY_PLACE)),
+            ("DWORD", "ClanID", "1".into()),
+            ("DWORD", "ALL_UNITS", "1".into()),
+            ("DWORD", "FREE_UNITS", "0".into()),
+            ("DWORD", "BUILDING_GENERATOR", format!("{GENERATOR:#x}")),
+            ("DWORD", "BUILDING_MINE", "0x80000004".into()),
+            ("DWORD", "dT", "0".into()),
+            ("DWORD", "dPlant", "0x80000009".into()),
+            ("DWORD", "ORDER_BUILDING_CONSTRUCT", orders::CONSTRUCT.to_string()),
+            ("DWORD", "INSERT_ORDER_TO_END", orders::INSERT_TO_END.to_string()),
+            ("DWORD", "INSERT_ORDER_REPLACE", orders::INSERT_REPLACE.to_string()),
+            ("DWORD", "ROBOT_BATTLEUNIT", format!("{WARBOT:#x}")),
+            ("float", "f0", "0".into()),
+            ("DWORD", "TARGET_BY_NAME", format!("{:#x}", orders::TARGET_BY_NAME)),
+            ("DWORD", "dFree", "0".into()),
+        ];
+        names
+            .into_iter()
+            .map(|(ty, name, default)| Variable {
+                kind: "VAR".into(),
+                type_name: ty.into(),
+                name: name.into(),
+                default,
+            })
+            .collect()
+    }
+
+    /// A call of `function` with the named operands, its answer going to `dest` (or nowhere).
+    fn call(function: i32, dest: &str, operands: &[&str]) -> Node {
+        let t = table();
+        let at = |name: &str| t.iter().position(|v| v.name == name).expect(name) as i32;
+        let dest = if dest.is_empty() { -1 } else { at(dest) };
+        Node {
+            head: [function, dest, -1, scr::STATEMENT],
+            opcode: scr::NO_RELATION,
+            operands: operands.iter().map(|&o| at(o)).collect(),
+            trailer: -1,
+        }
+    }
+
+    /// Run `nodes` as clan 1's, an AI's, against `progress` with `free` minds: its variables
+    /// after the run, its free minds, and the orders it gave.
+    fn run(progress: &mut Progress, free: usize, nodes: Vec<Node>) -> (Interpreter, usize, Vec<ScriptOrder>) {
+        let handler = Handler { name: "H0".into(), index: 0, nodes };
+        let mut script =
+            Interpreter::new(Script { magic: scr::MAGIC, handlers: vec![handler] }, &[], &table()).unwrap();
+        let (mut planner, handlers) = (Planner::new([0.0; 2], 1), vec!["H0".to_string()]);
+        // Clan 0 and clan 1 are each other's enemies.
+        let relations = vec![vec![1, 0], vec![0, 1]];
+        let (mut notices, mut unanswered, mut orders, mut console) =
+            (Vec::new(), BTreeSet::new(), Vec::new(), Vec::new());
+        let (mut next_ids, mut minds, mut reserved) =
+            ((100, 0x8000_0100_u32 as i32), vec![free; 2], vec![0; 2]);
+        let mut answers = Answers {
+            progress,
+            planner: &mut planner,
+            handlers: &handlers,
+            clan: 1,
+            ai: true,
+            clock: 0,
+            relations: &relations,
+            notices: &mut notices,
+            unanswered: &mut unanswered,
+            orders: &mut orders,
+            console_lines: &[],
+            console: &mut console,
+            next_ids: &mut next_ids,
+            minds: &mut minds,
+            reserved: &mut reserved,
+            free_minds: free,
+            power: 0.0,
+            limits: Vec::new(),
+            desk: None,
+        };
+        script.run(0, &mut answers);
+        let left = answers.free_minds;
+        (script, left, orders)
+    }
+
+    #[test]
+    fn a_strength_reaches_the_script_as_ftol_leaves_it() {
+        // The player's generator and a warbot beside it, priced 2.75 and 3.5, held against
+        // clan 1 within 100 of (100, 100).
+        let mut p = Progress::new(&[], &[], []);
+        let generator = 0x8000_0003_u32 as i32;
+        p.place_building(generator, 0, GENERATOR, Vec3::new(100.0, 100.0, 0.0));
+        p.join(6, 0, WARBOT, Vec3::new(110.0, 100.0, 0.0), 0.0);
+        p.set_strength(generator, 2.75);
+        p.set_strength(6, 3.5);
+        let (s, _, _) = run(
+            &mut p,
+            0,
+            vec![
+                // Function 44 into a `DWORD`, as all 21 call sites assign it: 6.25 is 6.
+                call(44, "dTemp3", &["fT", "ERROR", "TARGET_BY_PLACE", "dX", "dY"]),
+                // Function 71's "out" into a float, as `c3m2e2`'s five do: the whole number.
+                call(71, "dT", &["fT", "BUILDING_GENERATOR", "fTemp3"]),
+            ],
+        );
+        assert_eq!(s.dword("dTemp3"), Some(6));
+        assert_eq!(s.dword("dT"), Some(generator as u32));
+        assert_eq!(s.float("fTemp3"), Some(6.0), "through the DWORD setter, no fraction");
+
+        // Past 2^32 `_ftol`'s 64-bit store keeps the low word; it does not saturate.
+        p.set_strength(generator, 5.0e9);
+        p.set_strength(6, 0.0);
+        let (s, _, _) =
+            run(&mut p, 0, vec![call(44, "dTemp3", &["fT", "ERROR", "TARGET_BY_PLACE", "dX", "dY"])]);
+        assert_eq!(s.dword("dTemp3"), Some((5_000_000_000_u64 & 0xffff_ffff) as u32));
+    }
+
+    #[test]
+    fn a_picker_with_nothing_to_pick_still_writes_the_best_it_started_from() {
+        // No enemy mine: `ERROR`, and the 1e12 it started from, truncated, in the "out".
+        let mut p = Progress::new(&[], &[], []);
+        p.place_building(0x8000_0003_u32 as i32, 0, GENERATOR, Vec3::ZERO);
+        let (s, _, _) = run(&mut p, 0, vec![call(71, "dT", &["fT", "BUILDING_MINE", "dTemp3"])]);
+        assert_eq!(s.dword("dT"), Some(progression::ERROR));
+        assert_eq!(s.dword("dTemp3"), Some(3_567_583_232));
+        assert_eq!(ftol(UNBEATEN_STRENGTH), 3_567_583_232);
+    }
+
+    #[test]
+    fn function_38_sums_every_entry_for_all_units_and_free_battle_units_otherwise() {
+        let mut p = Progress::new(&[], &[], []);
+        let plant = 0x8000_0009_u32 as i32;
+        p.place_building(plant, 1, PLANT, Vec3::ZERO);
+        p.join(7, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.set_strength(plant, 2.5);
+        p.set_strength(7, 1.75);
+        let (s, _, _) = run(
+            &mut p,
+            0,
+            vec![call(38, "dTemp3", &["ClanID", "ALL_UNITS"]), call(38, "dT", &["ClanID", "FREE_UNITS"])],
+        );
+        assert_eq!(s.dword("dTemp3"), Some(4), "4.25: the factory counts with the warbot");
+        assert_eq!(s.dword("dT"), Some(1), "1.75: the warbot alone");
+    }
+
+    #[test]
+    fn function_15_answers_what_the_factory_would_say_to_a_build() {
+        let build = |answer: &str| {
+            call(
+                15,
+                answer,
+                &[
+                    "dPlant",
+                    "ORDER_BUILDING_CONSTRUCT",
+                    "INSERT_ORDER_TO_END",
+                    "ROBOT_BATTLEUNIT",
+                    "f0",
+                    "f0",
+                    "f0",
+                    "f0",
+                    "TARGET_BY_NAME",
+                    "d0",
+                ],
+            )
+        };
+        let plant = 0x8000_0009_u32 as i32;
+        let mut p = Progress::new(&[], &[], []);
+        p.place_building(plant, 1, PLANT, Vec3::ZERO);
+        // An idle factory and no free mind: its start fails, and the answer is 0.
+        let (s, _, orders) = run(&mut p, 0, vec![build("dT")]);
+        assert_eq!(s.dword("dT"), Some(ORDER_REFUSED));
+        assert_eq!(orders.len(), 1, "the order is still handed on, its draw made");
+        // With one, it starts and holds the mind, so the clan has none for the rest of the run.
+        let (s, left, _) = run(&mut p, 1, vec![build("dT"), call(49, "dFree", &[]), build("dTemp3")]);
+        assert_eq!((s.dword("dT"), s.dword("dFree"), s.dword("dTemp3")), (Some(1), Some(0), Some(0)));
+        assert_eq!(left, 0);
+        // Under way, a build to the end of the list is queued: 1, mind or no mind.
+        p.refresh(plant, Contact { order: Some(orders::CONSTRUCT), ..Contact::default() });
+        let (s, _, _) = run(&mut p, 0, vec![build("dT")]);
+        assert_eq!(s.dword("dT"), Some(ORDER_TAKEN));
+        // And no object answers an id nobody has: 5.
+        let (s, _, _) = run(&mut p, 1, vec![call(15, "dT", &["dX", "ORDER_BUILDING_CONSTRUCT"])]);
+        assert_eq!(s.dword("dT"), Some(ORDER_NO_UNIT));
     }
 }

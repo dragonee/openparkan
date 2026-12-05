@@ -443,13 +443,13 @@ slot `0xfffe`) is taken by nobody.
 
 | fn | uses | arguments | does |
 |---:|---:|---|---|
-| 15 | 236 | *id*, order, insert, parameter, four floats, target kind, target… | build an order packet and give it to the unit: result 1 taken, 0 refused, **5 no such unit**. The unit is found by logical id through the clan areal map's slot 7, as for 52, so **any clan's** unit takes it; a place's two words become the packet's float x and y (`0x10008054`, [34-progression.md](34-progression.md#what-the-scripts-ask--read-and-measured-1)). The packet is [31-packages.md](31-packages.md)'s. Before it reads an operand it tests who is asking: a SuperAI started as the local player's, with 1 and not 2, gives the order only if its clan is number 0 (`0x1000809c`; function 28 the same, `0x1000ba49`) |
+| 15 | 236 | *id*, order, insert, parameter, four floats, target kind, target… | build an order packet and give it to the unit: result 1 taken, 0 refused, **5 no such unit**. The answer is the unit's `AddOrder` (`Behavior.dll:0x10004a90`), called inside the handler, so the order has landed, and started if it starts at once, before the script's next node; 21 of the 236 calls keep it and all 21 test it ([34-progression.md](34-progression.md#what-the-scripts-ask--read-and-measured-1)). The unit is found by logical id through the clan areal map's slot 7, as for 52, so **any clan's** unit takes it; a place's two words become the packet's float x and y (`0x10008054`, [34-progression.md](34-progression.md#what-the-scripts-ask--read-and-measured-1)). The packet is [31-packages.md](31-packages.md)'s. Before it reads an operand it tests who is asking: a SuperAI started as the local player's, with 1 and not 2, gives the order only if its clan is number 0 (`0x1000809c`; function 28 the same, `0x1000ba49`) |
 | 14 | 53 | `UNIT_ANY_UNIT` type · `UNIT_ANY_CAPTURER` · `UNIT_ANY_NEAREST_CAPTURER` target kind, target | pick a unit: one of a type, a capturer, or the capturer that reaches the target soonest by distance over its live top speed (IControl 145, `0x100091b0`). A capturer here is a `ROBOT_BATTLEUNIT` by exact Type, of size class 1 or 2 (`0x10008cfb`, `0x10008db9`, `0x10009050`): a small builder may capture if ordered to, and no script's pick names one |
 | 13 | 2 | `UNIT_FREE_UNIT`/`_FREE_CAPTURER`/`_ANY_UNIT`, type | pick a free unit of a type, a free capturer, or one free or on a lighter problem |
 | 51 | 39 | *id*, `TRUE`/`FALSE` | reserve a unit from every problem, or free it: it writes the unit's problem word, `0xfffe` or −1, and nothing else (`0x1000e0d9`, `0x1000e0be`), so the problem the unit was on goes on counting it |
 | 34 | 29 | type | how many entries of the running clan's own SuperAI list (`+0x8c`) have **exactly** that type and a logical id; a building is on the list (`0x10009c30`, [34-progression.md](34-progression.md#what-the-scripts-ask--read-and-measured-1)) |
-| 38 | 13 | *clan*, `FREE_UNITS`/`ALL_UNITS` | the summed strength of that clan's battle units |
 | 31 | 48 | *clan*, class mask | how many of clan *clan*'s units have a type sharing a bit with the mask: the entries of that clan's SuperAI unit list (`0x10055398[clan] +0x8c`) whose logical id is set. The clan's takt writes −1 into the id of an entry whose object is gone or another clan's, so a destroyed or captured object counts until that clan's next takt ([34-progression.md](34-progression.md#what-takes-an-object-off-the-clans-own-takt--read)) |
+| 38 | 13 | *clan*, `FREE_UNITS`/`ALL_UNITS` | the summed strength at full (`0x100065e0`) of what that clan's list holds: with `ALL_UNITS` every entry whose object answers, its buildings and hero among them; otherwise the battle units of exactly `0x1008000` whose problem word is −1 (`0x1000cd8a`–`0x1000cdb6`). All 13 calls name the running clan, 4 of them `ALL_UNITS` |
 | 11 | 11 | type | 1 when the clan has as many of the type as its `dMax*` variable allows, or **has ever had** as many filed on its list as that type's own bar ([below](#function-11s-two-bars--read-and-measured)) |
 | 49 | 9 | — | the clan's free minds |
 | 39 | 1 | *id* | 1 when the id names an object |
@@ -478,6 +478,40 @@ strongly a place is held against the clan asking** — which is what a script
 hands `TAKE_BY_HITS` to size the group it sends:
 `dTemp3 = fn44(fT, ERROR, TARGET_BY_LOGIC_ID, dX)`, then
 `fn25(TAKE_BY_HITS, dTemp3, …)`.
+
+**A strength reaches the script as a whole number** (*read*, and *measured*).
+The result slot is four bytes and a `DWORD` destination takes them as they
+stand ([Values](#values-one-type-into-another--read)), so what matters is what
+the handler leaves there — and every handler that measures a strength puts it
+through `_ftol` first (`0x1001df70`, which sets the x87's rounding to truncate
+at `0x1001df7f` and keeps the low word of a 64-bit store):
+
+- **into the result slot**, functions 38, 44 and 45 (`0x1000ce4a`–`0x1000ce52`,
+  `0x1000d744`–`0x1000d74c`, `0x1000d78c`–`0x1000d794`);
+- **into the "out" operand**, through the `DWORD` setter (`0x10013770`),
+  functions 25, 35, 36, 37, 40, 47, 64, 67 and 71 (35's at `0x1000cc5d` and
+  `0x1000cc94`; the others' at the same pair of calls before their return).
+
+The control is the handlers that do leave a float: function 12, the running
+problem's weight, and function 3, the power, store the float's word into the
+slot with no `_ftol` (`0x10009c29`, `0x10009bea`), and function 66 writes its
+0.04 and 0.05 through the float setter (`0x10013650`, six calls from
+`0x1000ed90`). So the bit pattern a `DWORD` would read never arises: *measured*,
+all 21 calls of function 44, all 13 of 38 and all 5 of 35 assign to a `DWORD`,
+and every one of them reads a strength truncated toward zero. It matters at the
+bottom of the scale: `dT = fn38(ClanID, FREE_UNITS)`, `if dT > d0` — five
+scripts' gate before a capture — is false for free units worth less than 1 in
+all, which an unarmed small flyer alone is (0.065). A float "out" operand takes
+the whole number too, the `DWORD` setter converting the word back: `c3m2e2`'s five
+calls of function 71 write `fTemp3`, the corpus's only float "out" for a
+strength, and it never holds a fraction (and is never read).
+
+**A picker with nothing to pick still writes.** Functions 35, 36, 37, 64 and
+71 start from a best of 1e12 (the float `0x5368d4a5`, `0x1000c85f`,
+`0x1000dbbf`, `0x1000cef6`, `0x1000e8ff`, `0x1000f146`), and with no candidate
+they answer `ERROR` and write that best, truncated, all the same: 999,999,995,904
+is 3,567,583,232 in its low word. Functions 47 and 67 start from 0 and write 0
+(`0x1000da1a`, `0x1000eed7`).
 
 Six of them **pick the least**: 35, 36, 37, 40, 64 and 71 gather their
 candidates, score each, and keep the one whose score is strictly below the best
@@ -2336,5 +2370,14 @@ capturer — which is why the table stops one call deep.
   operators](#the-fml-operators--read-and-measured)). What is still not
   followed is the **parser** above them: the branch at `0x1001543b` that the
   four priority-100 operators take instead of the precedence stack.
+- ~~**What a strength written into a `DWORD` looks like**: the result slot is
+  four bytes and a `DWORD` destination takes them as they stand, so either the
+  handler leaves a whole number or the script reads a float's bit pattern.~~
+  **Read**: a whole number. Every handler that measures a strength puts it
+  through `_ftol` before it leaves it, in the result slot (38, 44, 45) or
+  through the `DWORD` setter in its "out" operand (25, 35–37, 40, 47, 64, 67,
+  71); functions 3, 12 and 66, the control, leave a float's bits or use the
+  float setter. All 39 calls of 44, 38 and 35 assign to a `DWORD` ([A strength
+  reaches the script as a whole number](#what-the-functions-do)).
 - **`.trf`**, the research tree — identified above, and read in
   [16-research.md](16-research.md).

@@ -874,8 +874,61 @@ start 1,325 and 1,549 m away.
 - **The packet.** A `TARGET_BY_PLACE` target's two words become floats, x at the
   packet's `+0x10` and y at `+0x14` (`0x100083ea`). The four floats go to
   `+0x12c`.
-- **Giving it.** The unit's slot 3 takes the packet and the insert mode
-  (`0x100086d4`). The answer is 1 when the unit takes it, 0 when it refuses.
+- **Giving it.** The unit's slot 3, `MBehaviour::AddOrder`
+  (`Behavior.dll:0x10004a90`), takes the packet and the insert mode
+  (`0x100086d4`), and **the answer is what it returns**: 1 for anything but 0,
+  0 for 0 (`0x100086d7`–`0x100086f0`).
+
+**Function 15's answer, and when the order lands** — *read*, and *measured*.
+The handler clears the result to 0 (`0x1000808f`) and leaves it there, without
+reading an operand, for a SuperAI started as the local player's whose clan is
+not 0 (`0x1000809c`). Then:
+
+| answer | when | where |
+|---:|---|---|
+| 5 | no object answers the id | `0x10008376` |
+| 0 | a build by name whose design store finds no design, and no order is given | `0x10008692` |
+| 0 | `AddOrder` refuses | `0x100086e1` |
+| 1 | `AddOrder` takes it | `0x100086f0` |
+
+**The order reaches the unit inside the call**, not after the handler: the
+handler calls `AddOrder` and reads its answer before it returns. `AddOrder`
+refuses a unit that is not a building and has lost its leave to be ordered,
+behaviour flag `0x800` (`0x10004b1f`–`0x10004b48`,
+[24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)),
+and before that a non-building whose float test at `0x10004aef`–`0x10004b15`
+comes out at 0 or below (not followed). Otherwise it hands the order to
+`MBehaviour::MakeNewOrder` (slot 28, `0x10004b5a`) and returns its answer. An
+order that replaces the list, goes to its start, or is its only entry is
+started there and then, so a start that fails — a factory's build with no free
+mind, a scheme that will not open, a chassis too big, a part not researched —
+answers 0; one queued behind another answers 1 and fails, if it does, when it
+comes up ([23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)).
+A build that starts holds its mind from that moment, and function 49 counts the
+free entries each time it is asked (`ai.dll:0x1000db7e`), so it answers one fewer
+for the rest of the run.
+
+*Measured*, over the 58 scripts: **236 calls of function 15, 21 of which keep
+the answer, and all 21 test it**, in 9 scripts. The 85 calls of function 28 keep
+none.
+
+| what is ordered | calls | the test | on a refusal |
+|---|---:|---|---|
+| `ORDER_BUILDING_CONSTRUCT`, to the end of a factory's list, in `PBM_ROBOT_NEEDED_Start` | 9 | `!= 1` on 8, `== 0` on `c1m3e` | `fn8(ST_SOLVED)` |
+| `ORDER_ROBOT_CAPTURE`, replacing, in `PBM_BUILDING_CAPTURE_Start` | 6 | `!= 1` | `fn8(ST_SOLVED)` |
+| `ORDER_ROBOT_BUILD`, replacing, in `PBM_BUILDING_NEEDED_Start` (`c4m2e2`, `scream`) | 2 | `!= 1` | `fn8(ST_SOLVED)` |
+| `ORDER_ROBOT_ATTACK` on the player's buildings, `c3m2e2`'s two raids | 4 | `!= 0` on the first, `== 1` on the second's three | no message |
+
+So 5, *no such unit*, reads as a refusal everywhere but two places: `c1m3e`'s
+`== 0` takes it for an order given, and the first raid's `!= 0` plays its
+warning, message 0, for a raider that is no longer there
+([The Convoy's two raids](#the-convoys-two-raids--read-and-measured)).
+
+The engine answers 5 and the gate as read, and judges two refusals at the call:
+an idle factory's build with no free mind, which then holds one, and a task that
+will not take its target. It hands the order to the unit after the handler's
+run, and a unit without its leave, or a factory refusing the design it draws,
+still answers 1 ([engine/README](../engine/README.md)).
 
 **`tut3_en`'s `Init`** calls function 0, a stub that leaves 1
 (`0x10008049`). It then gives ids 3, 4 and 5 `ORDER_ROBOT_SHUTDOWN`,
@@ -1823,6 +1876,16 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   have left six missions' objectives unreachable; the recordings of C03 M02 show
   both counts fall
   ([What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read)).
+- ~~Function 15's answer: whether the unit takes the order (1) or refuses it
+  (0), and when the order reaches the unit.~~ Answered: the answer is the
+  unit's `MBehaviour::AddOrder`, called inside the handler
+  (`ai.dll:0x100086d4`–`0x100086f0`), so the order lands, and starts if it
+  starts at once, before the script's next node; 5 for no object, 0 for a
+  by-name build with no design. 21 of the 236 calls keep the answer and all 21
+  test it, in 9 scripts
+  ([Mission 03, what the scripts ask](#what-the-scripts-ask--read-and-measured-1)).
+  Not followed: the float test `AddOrder` makes of a non-building before the
+  leave to be ordered (`Behavior.dll:0x10004aef`–`0x10004b15`).
 - ~~Where a message's text is drawn and for how long.~~ Answered: in the
   message box at the top, for 20 seconds
   ([35-hud.md](35-hud.md#the-message-box--read-and-measured)).

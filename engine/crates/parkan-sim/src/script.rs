@@ -50,8 +50,10 @@ fn truncate(f: f64) -> u32 {
     if f.is_finite() && f.abs() < 9_223_372_036_854_775_808.0 { f.trunc() as i64 as u32 } else { 0 }
 }
 
-/// A float truncated the same way, which is how the getters and setters read one.
-fn ftol(f: f32) -> u32 {
+/// A float truncated the same way, which is how the getters and setters read one, and how
+/// every handler that measures a strength leaves it: in the result slot, or through the
+/// `DWORD` setter into its "out" operand (docs/15, "What a strength is").
+pub fn ftol(f: f32) -> u32 {
     truncate(f64::from(f))
 }
 
