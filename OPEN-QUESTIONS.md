@@ -26,24 +26,37 @@ remainder a closed line names stays here as a line of its own.
 [07-objects](docs/07-objects.md), [06](docs/06-open-questions.md)
 
 - [ ] **[M10] How the recordings' machine draws a liquid**: C03 M01's lava, and the lake's
-  brightness with it. *Narrowed 2026-10-03* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)).
+  brightness with it. *Narrowed 2026-10-03 and 2026-12-05* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)).
   The recording's lava is (208, 7, 4) and shows its own texture and the mirrored plant together
   ("Let's Play - Parkan: Iron Strategy, Part 5", PfAg6zSe-yM, 1:25, briefing time 38 s); the
-  engine, on `REFLECTION_SHIFTED` as this install's ini has it, draws (136, 17, 20). Read since:
-  the drawing camera's type does reach the shade (`CShade +0xbcc`, set at
-  `Terrain.dll:0x10085365`), a water face is filed in group 1 at layer 12 with `UseReflections`
-  on and `UseEMBMReflections` off and at layer 1 otherwise (`0x1004452f`, `0x1004453b`), and
-  with its under-water flag clear the reflection camera draws the water faces too
-  (`0x10043ccc`–`0x10043d11`) — so under the plain `REFLECTION` it is the mirrored camera that
-  draws the liquid as its own material into the frame the mirrored scene is in, the one read
-  path on which texture and reflection share a picture. **The number does not come out**: the
-  lava's lit colour is the scene-colour floor over its ambient, (0.65, 0.19, 0.25), and
-  `LAV00.0`'s mean (174, 23, 0) gives (113, 4, 0) alone or (155, 1, 0) doubled through its
-  twin's `LAV07.0`. Left: how a type-5 pass's liquid and the mirrored scene behind it share the
-  picture (the liquid's plane is the nearer to the mirrored eye), which mode the recording's
-  machine ran — no device test stands between `Iron_3D.ini` and the mode, and the compiled
-  default is `REFLECTION` — and the lake's (162, 248, 253)
-  ([03-terrain](docs/03-terrain.md#not-established)).
+  engine, on `REFLECTION_SHIFTED` as this install's ini has it, draws (142, 13, 18), (136, 17, 20)
+  before this round. Read since: a water face is filed in group 1 at layer 12 with
+  `UseReflections` on and `UseEMBMReflections` off and at layer 1 otherwise (`Terrain.dll:0x1004452f`,
+  `0x1004453b`); **the mirror camera never sets its under-water flag**, which is worked out only
+  while a camera's mode word is 0 (`0x10046658`–`0x1004666e`), so the mirror draws every face but
+  the beds, the liquid's own among them, wherever its eye stands — docs/03 had it drawing the beds
+  alone while that eye was under a liquid; a pass of type 5 is type 2's draw behind
+  `UseReflections` (`0x10032940`) and blends nothing of its own; and under `REFLECTION` the mirror's
+  water item has its depth test off (`0x10044984`). **So in neither mode does the read yet let a
+  mirrored image show through the liquid**, which both recordings show: drawn into the engine's
+  mirror as read, it covers what it mirrors, Tut_1's lake going from (46, 15, 28) to (35, 11, 23)
+  and the lava from (142, 13, 18) to (98, 3, 6), and the engine keeps the water out of its mirror,
+  a stand-in on the recordings' word. Left: the step between filing the mirror's water item and the
+  device that lets the image through; which mode the recording's machine ran — no device test
+  stands between `Iron_3D.ini` and the mode, and the compiled default is `REFLECTION`; the lava's lit
+  colour, the scene-colour floor over its ambient, (0.65, 0.19, 0.25), where `LAV00.0`'s mean
+  (174, 23, 0) gives (113, 4, 0) alone or (155, 1, 0) doubled through its twin's `LAV07.0`; and
+  the lake's (162, 248, 253) ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured),
+  [03-terrain](docs/03-terrain.md#not-established)).
+- [ ] [M10] What the water's mirror draws that the engine's does not. *Read 2026-12-05*, when the
+  reflection pass's flags closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): under
+  `REFLECTION_SHIFTED` the mirror camera's object mask takes classes 1, 3, 7 and 10 alone (`0x48a`,
+  `Terrain.dll:0x10081544`–`0x1008157f`), so it holds no robot and no round, and it draws the sky's
+  layers and clouds and the landscape's, the atmosphere's, the buildings' and the scenery's
+  sprites, where the engine's mirror draws the dome's gradient and no sprite. A sprite's level
+  there would be cut from the mirror's own 256-pixel viewport, which is not followed
+  ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured),
+  [11-effects](docs/11-effects.md#an-instances-level--read-and-measured)).
 - [ ] **Whether a scaled object is lit as an unscaled one, against a frame.** Left 2026-10-31, when
   the stretched key's line narrowed to it ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)). It is a read — the
   scale is kept beside the frame's rotation (`Terrain.dll:0x10048f50`) — not set against a
@@ -109,27 +122,17 @@ remainder a closed line names stays here as a line of its own.
   game adds as the group is drawn; that a part merged into a unit wears its chassis's list 0, which
   is *inferred*; and no recording shows a 1 → 0 block, so that it holds whole to the end of its
   window rests on the read ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
-- [ ] [M4] Two figures of an effect's owner that are read and wait on the engine, left 2026-11-10
-  when the owner values of time modes 9–14 closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)):
-  the spin, `+0x1d4` over the frame's turn rate, which none of the 923 effects in modes 9–13 reads
-  and the 31 in mode 15 read only on robots' and animals' chassis load groups, which the engine does
-  not run; and the life update's pace, every 218.75 to 281.25 ms (`Control.dll:0x1000c74a`), where
-  the engine checks at every tick under the same gate
-  ([11-effects](docs/11-effects.md#how-an-effect-runs--read),
-  [13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
+- [ ] [M4] The spin of an effect's owner, read and waiting on the engine: `+0x1d4` over the
+  frame's turn rate, which none of the 923 effects in modes 9–13 reads and the 31 in mode 15 read
+  only on robots' and animals' chassis load groups, which the engine does not run. Left 2026-11-10
+  with the life update's pace, which closed 2026-12-05
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound), [11-effects](docs/11-effects.md#how-an-effect-runs--read)).
 - [ ] The scale a stream particle's own matrix carries. By the read the matrix is built from
   the way the effect moved and the frame's third axis, and carries that axis's length on two
   of its axes (`Effect.dll:0x10011daf`–`0x10011e73`), which would make a chimney's plume 2.6
   times its block; the Large Factory's recording shows the block's own size, so the engine
   keeps its stand-in and the read is *not established*
   ([11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
-- [ ] [M4] How fast a lamp shimmers. Raised 2026-10-03 by a contradiction between two branches
-  of one round: a light's jitter is redrawn on every update of its instance, and an instance
-  that is being drawn updates on **every pass**, its draw's flag `0x40` opening the gate
-  (`Effect.dll:0x1000817a`, `0x10007de5`, the 50 at `0x1001e4e8` and the 100 at `0x1001e4e4`
-  re-read by the coordinator), where the page had every light stepping ten times a second.
-  The engine still holds each draw for 100 ms, and no recording has been measured for a lamp's
-  flicker ([11-effects](docs/11-effects.md#a-lights-jitter-is-five-draws-an-update--read-and-measured)).
 - [ ] [M4] *Seen*'s remainders, left 2026-10-31 when its read closed
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the engine tests an owner's agent sphere against the camera's
   planes and not its cell's box, and an object in no walked cell, which the game does not draw at
@@ -153,9 +156,8 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md)
 
-- [ ] [M14] What the walker's line left, 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
-  whether every scenery object reaches the areal map's slot 3 — `CLandscape` calls it with add or
-  remove, and the gate at `ArealMap.dll:0x1001f697` (→ `0x10014580`) is not read; **how a walk gets
+- [ ] [M14] What the walker's line left, 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)),
+  less the scenery's slot 3, which closed 2026-12-05: **how a walk gets
   past a building's own walls**, which cut no areal and which no read step takes it round, so that
   whether a walker held at a wall and planning again is all the game does is not established (the
   engine: the way round the ground contour, [24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in));
@@ -171,10 +173,12 @@ remainder a closed line names stays here as a line of its own.
   patrol point near the map's edge, the edge's push *inferred*, and should move on when the loop's
   timer runs out, which 150 s does not reach. C02 M01's 4 stood so before the round
   ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
-- [ ] **Whether the walk-face query reads a door's faces.** *Seen on the engine, not read*: a large
-  walker that reaches the Large Factory's front leaf while it is still sinking is lifted 5.6 m onto
-  the leaf's top by its feet's up pass, whose bound is 7.5, and rides it down for about a second
-  ([24-motion](docs/24-motion.md#not-established)).
+- [ ] **A warbot that stops on C02 M03's west bridge.** *Seen 2026-12-05 on the engine*, by the
+  refit branch, at the install's own level: SWW-10 (id 53), moving at 300 s on its patrol about
+  (265, 1079), stands for good from about 570–600 s on bridge B48 at (232, 1006), 0.1 m in 30 s,
+  its walker busy and its place jittering about ±1 m, and its refit from 683 s walks from the same
+  spot for ever. It does so on the tree before that branch too. Not looked into
+  ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
 - [ ] **[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under
   it.** Left 2026-10-10, when the `0x20` line closed for the bridge
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)). The 234 `B_COMP_3G` faces, in two-sided batches
@@ -217,11 +221,11 @@ remainder a closed line names stays here as a line of its own.
   up-left, derived from its own motion model ([35-hud](docs/35-hud.md#the-reticle--read)).
 - [ ] What the view lights' line left, closed 2026-10-10
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): what the phase at the shade's `+0x1928` sets on
-  the device (2 where the device answers for it, `Terrain.dll:0x1004115b`); the class of
-  `iron3d.dll`'s sixth `AddNewObjectToGame` call (`0x100a2322`), the one of the six not read
-  when the two attaches were counted; and the 3DNow! and SSE builds of `g_FastProc`'s `+0x1c`,
+  the device (2 where the device answers for it, `Terrain.dll:0x1004115b`); and the 3DNow! and SSE builds of `g_FastProc`'s `+0x1c`,
   the routine that brings a light's direction back out of its owner's frame, of which only the
-  x87 one (`Ngi32.dll:0x100240a0`) is read ([35-hud](docs/35-hud.md),
+  x87 one (`Ngi32.dll:0x100240a0`) is read. (~~The class of `iron3d.dll`'s sixth
+  `AddNewObjectToGame` call~~ — read 2026-12-05: `0x100a2322` makes the landscape, class 1,
+  [COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera).) ([35-hud](docs/35-hud.md),
   [37-designer](docs/37-designer.md)).
 - [ ] Which objects answer world class 2, the one class the outer camera's line drops. *Narrowed
   2026-09-20* with three controls, all negative. A class is slot 11 of the object interface and the
@@ -237,10 +241,15 @@ remainder a closed line names stays here as a line of its own.
 - [ ] [M8] The fire line's remainders, left 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)):
   the angle routine `Control.dll:0x10026e20`, which a nudge stands in for, and where the takt stores
   each report code. **Whether a raid's first pair ever falls short**: the one raid watched, Part 6
-  at 824.5–834.2 s, shows none, but no second raid was found and the search was weak, and in 3 of 32
-  draws the engine's pair leaves at 431–433 m, before the 423 m at which the line is measured to
-  clear, and falls short, which is not explained. How a lobbed round gets past the top-speed hold,
-  which the engine leaves it out of, is not read. And a turret taken in the middle of a trace hands
+  at 824.5–834.2 s, shows none, but no second raid was found and the search was weak. Since
+  2026-12-05 a missile leaves at its shooter's velocity alone and thrusts along its own axis, no
+  round held to its top speed, so it carries the raider's swing across it: the engine's raider
+  tops the rise up to 43° off its aim, and its first pair meets the rise on 15 of 24 draws, a blast
+  ending the second, and lands on 9 with the raider 255–268 m off. Whether the game's raider tops
+  the rise swinging so is not established
+  ([29-weapons](docs/29-weapons.md#not-established)). (~~How a lobbed round gets past the
+  top-speed hold~~ — there is none: every round's state passes the clamp over,
+  [COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera).) And a turret taken in the middle of a trace hands
   the lead frac(lead + 0.5 − world x), so the hull swings: *derived*, no recording shows it
   ([29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#a-turret-handed-to-the-player-looks-ahead--read-and-seen)).
 - [ ] **Whether a building's damage reads as the player remembers it.** Raised 2026-10-31. No
@@ -250,44 +259,38 @@ remainder a closed line names stays here as a line of its own.
   the read its repair stays off until the body is shot down too; the player remembers *"first the
   turret then one of the cannons, then another one"* (2026-09-30), and whether repair came on by
   itself in that play is unchecked. Part 6's Light Tower, on the target panel across 40 s of fire
-  (2928–2968 s), keeps its teal arc nearly full, which fits and does not discriminate. A marked
-  building keeps its clan and stays in the lists, a stand-in; the wreck's burn, the one thing that
-  kills a generator, is not modelled, its rate read since 2026-11-10 as a tenth of the life it went
-  critical at a second, out in 10 s ([13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured));
-  and *a burnt-out generator shuts
+  (2928–2968 s), keeps its teal arc nearly full, which fits and does not discriminate. Since 2026-12-05 a building whose node 0 has
+  died is nobody's, and the wreck's burn is in the engine, a critical object's own repair switched
+  off while it burns, so nothing but invulnerability spares a building once it is under a fifth
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)); and *a burnt-out generator shuts
   the teleport for good* is *derived*, no recording looked for
   ([26-damage](docs/26-damage.md#not-established), [27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
-- [ ] Why the target dummies are not on the recording's radar. `docs/35`'s guess that a dummy gives
-  off no signature is refuted 2026-10-31: they weigh 8,025 and 74,538 kg, and by mass alone reach 401
-  and 3,727 m ([35-hud](docs/35-hud.md), [25-sensors](docs/25-sensors.md#who-the-rule-hides--measured)).
 - [ ] **Which gun killed the hero in C02 M04's valley Light Tower.** *Narrowed 2026-10-01*
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)). A blast is stopped by
   nothing but distance, so one landing on a building reaches a hero in its pod room, as C03 M02's
   raid shows; and the tower's own death is ruled out, since every node of a building names a kind-1
   explosion, an effect alone. Which gun's blast it was at 21:53.5 of "Let's Play - Parkan: Iron
   Strategy, Part 4" is still not established.
-- [ ] [M19] A round a blast takes in flight. Read 2026-11-10, when the blast's remainders closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): a flying round hangs in the
-  landscape's object grid, so a blast in reach takes it and one whose life it ends goes off. **Left**:
-  when it goes off — after the life update that finds its node 0 destroyed — and which block entry
-  its end runs; the sphere its node takes the blast by, its one node's slot sphere, the header's on
-  63 of the 67 rounds; and the four rounds with more nodes, which the engine gives one life
-  ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [ ] [M19] A blast that ends one of a multi-node round's other nodes while its node 0 stands.
+  Left 2026-12-05, when a round a blast takes in flight closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): `ba_b_04` and `ba_b_05` carry eight
+  nodes and `bm_b_04` and `bm_m_04` four, every one under node 0, and the falloff takes each node
+  by its own sphere (`Control.dll:0x100100ea`); the engine takes the blast on node 0 alone, and the
+  others go off when it does ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [ ] [M13] A repair system the wreck's burn switched off, once its object recovers. Left
+  2026-12-05, when the burn closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)):
+  every critical update sends each class-15 device property `0x600` = 0 (`Control.dll:0x10012c4e`),
+  and the AI's device manager sends a state only when it differs from the last it sent
+  (`Behavior.dll:0x10019a80`, `+0xaf`), so whether an AI unit's repair ever comes on again after a
+  dock lifts it over the mark is not read; the engine lets it run on its latch again
+  ([13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured),
+  [26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
 
 ## AI, scripts, packages and economy
 
 [15-behaviour](docs/15-behaviour.md#what-is-not-read-here), [31-packages](docs/31-packages.md#not-established),
 [23-economy](docs/23-economy.md#not-established), [32-builder](docs/32-builder.md#not-established)
 
-- [ ] **A `PBM_PLACE_PROTECT` place that is not on walkable ground strands the clan's warbots.**
-  Raised 2026-09-21 from play on C02 M03. `c2m3e`'s `Problems0` names three places; (265, 1540) has
-  **0 of 400** points sampled within its 150 m radius usable, its centre included, so the patrol's 350
-  tries all fail and it takes the last point tried ([24-motion](docs/24-motion.md#not-established)'s
-  stand-in). The clan's nearest capturer was standing off the areal map at (1341, 997) by the time the
-  timed `PBM_BUILDING_CAPTURE` fired; from there the route is one escape leg, walked straight into the
-  gorge wall, and it stands at 0 m/s for the rest of the mission — while from where the mission places
-  it there is a 31-leg route over the bridge to the player's factory. What the game does with a patrol
-  place off its own areal map, and what its walker does once stranded, are both unread.
 - [ ] **Whether the recorded game's `UNITS\UNITS\AI\` holds the ten `AI_*` designs.** *Narrowed
   2026-10-10* out of Enemy 1's first builds on C03 M02 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)). The read was
   walked again from the raise to the factory and stands: 44 candidates on `c3m2e.trf`, a spread
@@ -308,6 +311,12 @@ remainder a closed line names stays here as a line of its own.
   unmarked at 900 s with no build order after it; Single.01's run marks the store directly. Part 9
   shows `Enm2`, but the name letters cannot tell these designs apart on easy
   ([16-research](docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured)).
+- [ ] What the refit's dock pick leaves, read 2026-12-05
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)): what reads the pick object's timer
+  at `+0x28`, restarted at `Behavior.dll:0x10023c02`; the pick's other caller, at `0x100061f9`; and
+  what `SetTarget` accepts for the point a full unit walks off to (`0x1002ee9b`–`0x1002efcb`), which
+  the engine tests by the areal under it
+  ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
 - [ ] What a new SuperAI after a load does with the seven counts function 11 tests. Nothing lowers
   them in play, and it starts at zero; how a loaded game's buildings are filed again is not read
   ([15-behaviour](docs/15-behaviour.md#function-11s-two-bars--read-and-measured)).
@@ -317,6 +326,16 @@ remainder a closed line names stays here as a line of its own.
 [34-progression](docs/34-progression.md#not-established)
 
 - [ ] What the behaviour does with the message 6 it sends itself.
+- [ ] [M6] What takes a dead unit off the route lists function 32 reads. Left 2026-12-05, when what
+  takes an object off its clan's count closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)):
+  only a unit's own report moves an id (`ArealMap.dll:0x1001fb40`), and a dead unit reports no more;
+  the engine takes a destroyed or deleted unit off every route's list at once
+  ([34-progression](docs/34-progression.md#who-stands-in-a-route--read)).
+- [ ] [M12] What `AddOrder`'s float test refuses (`Behavior.dll:0x10004aef`), the one refusal under
+  function 15's answer not followed when the answer closed 2026-12-05
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)); and the engine still hands the order over
+  after the handler's run, where the game hands it inside the call
+  ([34-progression](docs/34-progression.md#what-the-scripts-ask--read-and-measured-1)).
 
 ## Files and formats
 
@@ -463,9 +482,20 @@ remainder a closed line names stays here as a line of its own.
   ([31-packages](docs/31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured)).
 - [ ] [M13] The maps' contact list against a frame. The rule is in the engine from 2026-10-31
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), asked of each radar at the frame where the game keeps a 750
-  ms list, and a building that runs no device is not weighed and is taken as seen to the rim. No map
+  ms list, and a building is weighed through the agent its `FORT` record names, 75.8 million kg and
+  more, so seen to the rim (since 2026-12-05). No map
   frame was set against it: the rim it hides is estimated at about a pixel at the map's scale
   ([35-hud](docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen), [25-sensors](docs/25-sensors.md#who-the-rule-hides--measured)).
+- [ ] [M14] What links Mission 04's Large Factory exit 67 to the ground. Raised 2026-12-05, when
+  the world search's hall ways narrowed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
+  by the read a building's exits are linked out to the ground at every tree's add, and the ground
+  in to an exit only by the areal link pass (`ArealMap.dll:0x10023240`), which runs at the map's
+  load, before any building stands, and on the areals a static breaks and their walkable
+  neighbours. Tut_4's one tree, `s_tree_58`, relinks exit 70's areal alone; given that, the
+  engine's search finds no way from the helicopter's landing corner to the pod in 200 of 200 plans,
+  and given every exit it goes in by 67 in 194, as the recording's helicopter does. **Something
+  unread links exit 67 in**; the engine joins only a live bridge's hall way to the search
+  ([24-motion](docs/24-motion.md#who-relinks-a-hall-way--read)).
 - [ ] Why the Teleport's map icon looks white at about 412 s, as if selected, when a main teleport's capture selects nothing.
 
 **Research**
@@ -476,7 +506,6 @@ remainder a closed line names stays here as a line of its own.
   ore has been set against it; Mission 04's is free. The engine now takes Single.01's 15-ore research
   more than 25 s and the 35 ore of a Large Battle Turret 79 s
   ([16-research](docs/16-research.md#the-ore-a-centre-takes--read)).
-- [ ] What becomes of a research when its centre is captured, upgraded or destroyed mid-way (the engine keeps the queue with the building).
 
 **The Main Teleport**
 
@@ -497,7 +526,7 @@ remainder a closed line names stays here as a line of its own.
   the action's request standing, so a parked transport whose speed flickers about a place's bound
   sends the effect's mode back to 0: read, and no recording confirms it
   ([13-control](docs/13-control.md#a-buildings-load-group--read-and-measured)).
-- [ ] [M14] The AI's camouflage in play. Its repair decision and its trip to a dock are in (the engine: ~~`diff_strong`'s 0.8 and 0.9 for `Decision_RepairOn` and `_Off`, since the profile a unit holds is not read~~ — **read** 2026-09-22: no unit holds a profile, and every behaviour keeps the block's compiled 0.5 and 1 ([26-damage](docs/26-damage.md#the-difficulty-block-every-behaviour-holds--read-and-measured)); the nearest dock its size class fits, since the pick `0x10023b60` is not read, and never a building's own repair system).
+- [ ] [M14] The AI's camouflage in play. Its repair decision and its trip to a dock are in (the engine: ~~`diff_strong`'s 0.8 and 0.9 for `Decision_RepairOn` and `_Off`, since the profile a unit holds is not read~~ — **read** 2026-09-22: no unit holds a profile, and every behaviour keeps the block's compiled 0.5 and 1 ([26-damage](docs/26-damage.md#the-difficulty-block-every-behaviour-holds--read-and-measured)); ~~the nearest dock its size class fits, since the pick `0x10023b60` is not read~~ — **read** 2026-12-05: the Outpost, factory or generator of its clan or an ally whose ground-level dock the walker's search reaches cheapest ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)); and never a building's own repair system).
 - [ ] Why the chamber's glow reads greyer than the recording's. ~~Why the hero's panel dims in the pod room~~ — **narrowed** 2026-10-01: a panel's figure is its node colour held up to the scene colour ([35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)), so it changes with the clock, not the room; Mission 03's sky takes the scene colour from (104, 57, 65) at 02:40 to (40, 40, 40) at 03:40, about 80 s into play, and whether Mission 04's is the same was not checked. The glow's half waits on the world's lit colour taking the scene colour as a floor, where the engine adds it.
 - [ ] Message 16, the helicopter in route 2, has no test.
 
@@ -522,11 +551,6 @@ Factory's masts (*Effects and sound*).
   cockpit — has only been compiled, never run. To check by hand: save, let a factory make a unit,
   load, and look for a stale model or a stale name on a panel
   ([14-controls](docs/14-controls.md#quick-save-and-quick-load--read-and-seen)).
-- [ ] **A unit that stands still on its way to a refit.** *Seen once on the engine*, 2026-10-01:
-  Enemy 2's SWW-5, sent to refit at Enemy 1's dock across the map (the Large Factory at (1064,
-  670)), stops at (727, 950) and stands there for minutes with its task still walking. Not looked
-  into: whether its route fails, or it waits on a dock another unit holds
-  ([31-packages](docs/31-packages.md)).
 
 **Seen in the recordings and not yet set against the engine**
 
