@@ -2531,8 +2531,8 @@ flag and value, and a hold.
     3.2 m up, reaches the leaf while half of it still stands and is held
     there. Its feet's up pass reaches 7.5 and takes the leaf's top for ground:
     it is lifted 5.6 m onto the leaf and rides it down for a second
-    (*measured* on the engine, C03 M02; whether the game's contacts read a
-    door's faces is not checked).
+    (*measured* on the engine, C03 M02). **The game's would be too**
+    ([below](#a-doors-leaf-is-ground-to-the-walk-face-query--read-and-measured)).
 - **Two more openers:** a hit struck on a door's node opens it
   (`Control.dll:0x1000ec7e`, [below](#a-shot-opens-a-door--read-and-seen)),
   and a hall-way link opens the doors listed on it
@@ -2609,6 +2609,47 @@ nothing. Inside the Outpost, at 334–338 s, it is captured the same way.
    the player's own clan it only opens it.
 6. Leaving is walking out: a door ahead opens as the unit nears it, and once a
    landscape face is nearer the unit is the landscape's again.
+
+#### A door's leaf is ground to the walk-face query — *read*, and *measured*
+
+**The query reads a door's faces as it reads a floor's** (*read* 2026-12-05). A
+`CBuilding` passes a request it does not answer itself to its agent
+(`Terrain.dll:0x10057cf6`), so the walk-face query's interface `0x25` is the
+agent mesh's, and its slot 2 (`AniMesh.dll:0x1000ccb0`):
+1. **poses the mesh first** (the pose walk, `0x10008b30`, at `0x1000ccc3`), so
+   a leaf stands wherever its channel has moved its node;
+2. **visits every node** of level 0 of the current variant (`0x10007e90`) whose
+   flags carry all of the query's word 1 and none of its word 2, every batch
+   whose word carries all of word 4 and none of word 5, and every triangle
+   whose flags carry all of word 6 and none of word 7
+   (`0x10007f2e`–`0x10007f48`, `0x10007fdd`–`0x10007ff9`, `0x1000802d`–`0x10008043`).
+   The ground contact's query carries 0, 2, 0, 0, `0x208`, 0, 8 in words 1 to 7
+   after its type mask (`Control.dll:0x1001a66c`–`0x1001a687`): **no node whose
+   flags carry 2**, no batch flagged 8 or `0x200`, no triangle flagged 8;
+3. passes over a hidden node and one the point is not within its sphere of
+   (`0x1000ce90`), and a face steeper than 80° or out of reach
+   (`0x1000cfa0`).
+
+Nothing on that way asks the building about a door. Every call the query and
+its visitor make was listed: the pose walk, the visit, the slot lookup
+`0x100124d0`, the visitor's own three slots, the shared vector routines
+(`[0x100200f4]` slots 6, 7 and 30), the point test `0x1000d220`, and the
+object's id for the answer. The control is the push-out's own door test, which
+the same listing finds where it is known to be: interface `0x17` asked for at
+`0x1000dd1f` and slot 17, `IsDoorOpen`, called at `0x1000dd3f`.
+
+*Measured*: **no node** of the install's 435 meshes carries flag 2. The nodes of
+`fortif.rlb`'s 56 door parts all carry `0xd1`, and 56 nodes of the 435 meshes
+do. **54 of the 56 leaves have an upward face**, 184 faces in all, at rest —
+156 of them flagged 2, the floor, 28 flagged 0 — in batches whose words are
+`0x2000` (112) and 0 (72): none the query shuts out. The Large Factory's `i05` has four, its top at
+15.36, flagged 2. So the leaf's top is ground to the game's contacts as it
+sinks, open or shut, and a walker whose feet's up pass reaches it is lifted onto
+it as the engine's is. **The engine** reads a door's faces this way already. It
+did not shut out the doorway and portal batches, though: 24 level-0 faces in a
+batch flagged 8 face up past 80°, the four institutes' portal quads on `i09`
+(normal z 0.46), and the contact took them for ground. It now passes them
+(`parkan_sim::solid::GROUND_SKIPS_BATCH`).
 
 #### A shot opens a door — *read*, and *seen*
 
@@ -4545,6 +4586,18 @@ patrol runs past it.
   the ground under each point, as the behaviour's ground routine answers it, and
   15 — 115 over a building, a tree or a stone — and for an animal 45 to 95
   ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+- ~~**Whether the walk-face query reads a door's faces.** A large walker that
+  reaches the Large Factory's front leaf while it is still sinking is lifted
+  5.6 m onto the leaf's top by its feet's up pass, whose bound is 7.5, and rides
+  it down for about a second, on the engine.~~ — **read** 2026-12-05, and
+  **measured**: it does. The query poses the building's mesh first and visits
+  every node whose flags lack 2, which no shipped node's carry, and nothing on
+  its way asks about a door, where the push-out's asks `IsDoorOpen`. 54 of the 56
+  leaves have an upward face, 156 of the 184 flagged 2, the floor; none is in a
+  batch the contact's filter shuts out. So the game's walker rides the leaf down
+  as the engine's does. The filter does shut out 24 portal faces on the
+  institutes the engine took for ground, and the engine now passes them
+  ([A door's leaf is ground](#a-doors-leaf-is-ground-to-the-walk-face-query--read-and-measured)).
 - ~~**What keeps a flyer's sphere off a building's floor it is made on.** Its
   collision flags carry 8, so the floors push it, whole; Mission 02's L-2f, made
   5 m over the Large Factory's hall floor, would be pushed 33 m up in its first

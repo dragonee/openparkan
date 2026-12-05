@@ -523,13 +523,14 @@ impl Ground {
     }
 
     /// The faces the buildings answer the walk-face query with: each present ground
-    /// solid's nearest (docs/24, "Buildings are ground").
+    /// solid's nearest (docs/24, "Buildings are ground"), under the ground contact's filter,
+    /// which passes a doorway or portal batch ([`Solid::ground_face`]).
     fn solid_faces(&self, p: Vec3, up: bool) -> impl Iterator<Item = Hit> + '_ {
         self.solids.iter().enumerate().filter(|(_, s)| s.ground && s.present).filter_map(move |(i, s)| {
             if s.centre.truncate().distance(p.truncate()) > s.radius + crate::solid::WALK_MARGIN {
                 return None;
             }
-            let (f, z) = s.walk_face(p, up)?;
+            let (f, z) = s.ground_face(p, up)?;
             Some(Hit {
                 face: None,
                 solid: Some((i, f)),
@@ -651,6 +652,68 @@ pub(crate) mod tests {
         assert_eq!(g.search(p, 0.4).unwrap().point.z, 0.0, "the shelf is too far above");
         assert_eq!(g.search(Vec3::new(30.0, 10.0, 0.5), 1.0).unwrap().point.z, 0.0);
         assert_eq!(g.search(Vec3::new(50.0, 10.0, 0.5), 1.0), None, "off the mesh");
+    }
+
+    /// A building's deck at 3 over the landscape at 0, its two triangles drawn in a batch whose
+    /// word is `batch` and flagged `triangle`.
+    fn deck(batch: u32, triangle: u16) -> Solid {
+        use crate::solid::{SolidFace, SolidNode};
+        let (a, b, c, d) = (
+            Vec3::new(0.0, 0.0, 3.0),
+            Vec3::new(10.0, 0.0, 3.0),
+            Vec3::new(10.0, 10.0, 3.0),
+            Vec3::new(0.0, 10.0, 3.0),
+        );
+        let face = |a, b, c| SolidFace {
+            a,
+            b,
+            c,
+            normal: Vec3::Z,
+            triangle_flags: triangle,
+            batch_flags: batch,
+            surface: None,
+            damage_rate: 0.0,
+            skin: None,
+        };
+        let centre = Vec3::new(5.0, 5.0, 3.0);
+        Solid {
+            centre,
+            radius: 7.1,
+            ground: true,
+            present: true,
+            mass: 0.0,
+            faces: vec![face(a, b, c), face(a, c, d)],
+            nodes: vec![SolidNode {
+                centre,
+                radius: 7.1,
+                faces: 0..2,
+                part: 0,
+                node: 0,
+                open: false,
+                pose: None,
+            }],
+        }
+    }
+
+    /// The ground contact's query shuts out batches flagged 8 or `0x200` and triangles flagged 8
+    /// (`Control.dll:0x1001a66c`-`0x1001a687`), which `AniMesh.dll`'s visit tests a batch's word
+    /// and a triangle's flags against (`0x10007fdd`, `0x1000802d`): 24 level-0 faces of the
+    /// install face up past 80 degrees in such a batch, the institutes' portal quads on `i09`.
+    /// A lightning strike's query shuts out nothing, so it still meets them.
+    #[test]
+    fn the_ground_search_passes_a_doorway_or_portal_batch_and_a_strike_does_not() {
+        let mut g =
+            quads(&[[[-20.0, -20.0, 0.0], [40.0, -20.0, 0.0], [40.0, 40.0, 0.0], [-20.0, 40.0, 0.0]]]);
+        let p = Vec3::new(5.0, 5.0, 2.5);
+        g.solids = vec![deck(0, 0)];
+        assert_eq!(g.search(p, 1.0).unwrap().point.z, 3.0, "a deck 0.5 above, within r2");
+        for (batch, triangle) in [(0x8, 0), (0x200, 0), (0x108, 0), (0, 0x8)] {
+            g.solids = vec![deck(batch, triangle)];
+            assert_eq!(g.search(p, 1.0).unwrap().point.z, 0.0, "batch {batch:#x}, triangle {triangle:#x}");
+            assert_eq!(g.query(p, true).map(|h| h.point.z), None, "nothing over it for the contact");
+        }
+        let portal = deck(0x8, 0);
+        assert_eq!(portal.walk_face(p, true).map(|(_, z)| z), Some(3.0), "the strike's query takes it");
     }
 
     #[test]

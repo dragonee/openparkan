@@ -35,6 +35,16 @@ pub const COLLISION_SKIPS_BATCH: u32 = 0x8;
 /// ([07](../../../docs/07-objects.md#the-flags-word)) -- and **a wall to a mover**: neither of
 /// the pair's two filters names the bit. See [`passes`].
 pub const SEE_THROUGH_FACE: u16 = 0x20;
+/// The batches the ground contact's face query shuts out: 8 and `0x200`, the sixth word of the
+/// record it builds (`Control.dll:0x1001a66c`-`0x1001a687`, the contact points' search at
+/// `0x1001ad7f`), which `AniMesh.dll`'s level-0 visit tests a batch's word against
+/// (`0x10007fee`-`0x10007ff9`). *Measured*: 24 level-0 faces in such a batch face up past 80
+/// degrees, the four institutes' portal quads on `i09`, word `0x108` or `0x4108`.
+pub const GROUND_SKIPS_BATCH: u32 = 0x208;
+/// The triangles the same query shuts out: flag 8, its eighth word, tested against a triangle's
+/// flags (`0x10008038`-`0x10008043`). No shipped triangle carries it. Its third word, 2, shuts
+/// out a node whose flags carry 2 (`0x10007f3d`-`0x10007f48`), and no shipped node's do.
+pub const GROUND_SKIPS_FACE: u16 = 0x8;
 /// A push is held to this many radii (`AniMesh.dll:0x1000df50`, `0x10020970`).
 pub const PUSH_RADII: f32 = 4.0;
 /// A push below this squared length is no contact (`Control.dll:0x1001e05f`).
@@ -289,7 +299,22 @@ impl Solid {
     /// refused farther than 0.5 off (`0x1000d220`, `0x1000d145`). `up` keeps faces at or
     /// above `p`, otherwise at or below (`0x1000d161`–`0x1000d18f`). Returns the face and
     /// its height.
+    ///
+    /// A door's leaf is among them, wherever its channel has put it, open or shut: the query
+    /// poses the mesh first (`0x1000ccc3`) and asks nothing of the building's doors, where the
+    /// push-out asks `IsDoorOpen` (`0x1000dd13`). This asks with nothing shut out, as a
+    /// lightning strike's query does; the ground contact's is [`Solid::ground_face`].
     pub fn walk_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
+        self.nearest_face(p, up, 0, 0)
+    }
+
+    /// [`Solid::walk_face`] as the ground contact asks it: passing a batch flagged
+    /// [`GROUND_SKIPS_BATCH`] and a triangle flagged [`GROUND_SKIPS_FACE`].
+    pub fn ground_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
+        self.nearest_face(p, up, GROUND_SKIPS_BATCH, GROUND_SKIPS_FACE)
+    }
+
+    fn nearest_face(&self, p: Vec3, up: bool, skip_batch: u32, skip_face: u16) -> Option<(usize, f32)> {
         let mut best: Option<(usize, f32)> = None;
         for node in &self.nodes {
             if node.centre.truncate().distance(p.truncate()) > node.radius + WALK_MARGIN {
@@ -297,7 +322,10 @@ impl Solid {
             }
             for f in node.faces.clone() {
                 let face = &self.faces[f];
-                if face.normal.z < WALKABLE_NORMAL_Z {
+                if face.normal.z < WALKABLE_NORMAL_Z
+                    || face.batch_flags & skip_batch != 0
+                    || face.triangle_flags & skip_face != 0
+                {
                     continue;
                 }
                 let Some(z) = height_at(face, p) else { continue };
