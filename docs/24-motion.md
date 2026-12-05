@@ -4304,11 +4304,44 @@ refused, and its tasks go on as they did: no task but those that test a place fi
 
 ### A tree or a stone cuts the areals it stands on — *read*, and *measured*
 
-**Which objects.** The system areal map's slot 3 (`ArealMap.dll:0x1001f660`)
-hears of each static object attached or detached. One of kind 10, a tree or
-a stone, goes on to `OnAddStatic` (`0x10022580`) as it is attached
-(`0x1001f68e`), and to `OnRemoveStatic` (`0x10022d80`) as it is detached. No
-size, flag or margin keeps one out.
+**Which objects** (*read*, and *measured*). The system areal map's slot 3
+(`ArealMap.dll:0x1001f660`) hears of every child the landscape gains, loses or
+moves: the landscape's child handler (`Terrain.dll:0x1001f150`) hands it the
+object and the event before anything else (`0x1001f178`), 2 as the child is
+added, 3 as it is removed, 0 and 1 around a move. Slot 3 keeps an object of
+kind 10, a tree or a stone (`0x1001f68e`), and asks one thing more:
+- **The gate is the module's own `GetSystemArealMap`** (`0x1001f697` →
+  `0x10014580`, the export). It takes the game queue's first class-1 object,
+  the landscape (`World3D.dll!GetQueue`, slot 12, `0x100079d0`), and asks it
+  for interface `0x302`, which the landscape answers with the map its
+  constructor made (`Terrain.dll:0x1001a2a2`, filled at `0x10017394`, where the
+  constructor panics *"Unable to obtain ISystemArealMap interface"* without
+  it). Nothing else writes that field. So the gate shuts out nothing once the
+  landscape is in the game; the answer is not even used.
+- **An add files the object by its id** (`IGameObject` slot 9) and does
+  nothing for one already filed; a new one is logged *"static N Attached"* and
+  goes to `OnAddStatic` (slot 44, `0x10022580`). A remove finds it, logs
+  *"Detached"* and goes to `OnRemoveStatic` (slot 45, `0x10022d80`)
+  (`0x1001f6c0`–`0x1001f960`). Event 1, after a move, takes the add's path and
+  so re-files nothing, and event 0 is passed over.
+
+**Every tree and stone a mission places reaches it.** `iron3d.dll`'s mission
+load makes the landscape first, class 1 with no parent (`0x100a2322`), and from
+the same routine (`0x100a26c3` → `0x100a3ea0`) the mission's records sorted by
+kind: the buildings, then every record of kind 2 and of kind 3 as class 10 from
+`objects.rlb` with the landscape for its parent (`0x100a4334`, `0x100a43e4`),
+then the units. `AddNewObjectToGame` hands each to that parent's slot 4
+(`World3D.dll:0x10008473`), which is the event 2. The agent of a `STAT` record
+answers kind 10 (`AniMesh.dll:0x100031c5`, its slot 11 at `0x10002fd0`).
+*Measured*: the 29 missions place **401** trees and stones, 303 of kind 2 and
+98 of kind 3, of 71 models, and **every one** names a `STAT` record. No size,
+flag or margin keeps one out. The routine makes the scenery only when its
+second argument is set (`0x100a427d`), which its caller takes from the game's
+`+0xe7` (`0x100a1fb4`), the byte
+[34-progression.md](34-progression.md#the-parameter-blocks-modes--read) calls
+the session's server and the game's constructor sets to 1
+(`iron3d.dll:0x1005c531`); a network client's scenery is not followed here.
+**The engine** cuts a footprint for each of the 401.
 
 **Its footprint** (`0x1000f660`). The object's interface `0x18` answers slot
 10 with mode 2. A mesh (`AniMesh.dll:0x10014620`) gives the 8 corners of its
@@ -4452,12 +4485,18 @@ patrol runs past it.
   ([Walking out](#walking-out--read)). ~~A box for a mesh of several parts~~ —
   **measured**: none arises, all 401 trees and stones the 29 missions place, of
   71 kinds, being one part; the box is the one mesh's header box
-  (`AniMesh.dll:0x10014620`). Whether every scenery object reaches the areal map's
-  slot 3 is **narrowed**: `CLandscape`'s `+4` interface calls it with each object,
+  (`AniMesh.dll:0x10014620`). ~~Whether every scenery object reaches the areal map's
+  slot 3: `CLandscape`'s `+4` interface calls it with each object,
   2 to add and 3 to remove
   ([11-effects.md](11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)),
   and slot 3 itself keeps out only what is not of kind 10 and what a gate on its
-  own global refuses (`ArealMap.dll:0x1001f697` → `0x10014580`), which is not read.
+  own global refuses (`ArealMap.dll:0x1001f697` → `0x10014580`), which is not read.~~
+  — **read** 2026-12-05, and **measured**: the gate is the module's own export
+  `GetSystemArealMap`, the landscape's interface `0x302`, which refuses nothing
+  once the landscape is in the game; the mission load makes every record of kind
+  2 and 3 as class 10 with the landscape for its parent, so all 401 trees and
+  stones go to `OnAddStatic`, and the engine cuts all 401
+  ([A tree or a stone cuts the areals it stands on](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)).
   ~~Whether the search measures a sub-areal from its centre~~ — **read**: the estimate
   (`0x100431c0`, through `0x100430d0`) asks the areal map's slot `0xc8`
   (`ArealMap.dll:0x1001ea60`) for a node's centre, a whole areal's the record's and a

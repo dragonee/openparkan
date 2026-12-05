@@ -1108,6 +1108,52 @@ fn c02_m02s_walker_is_refused_a_stones_box_walks_out_of_it_and_replans_when_shov
     assert_ne!(play.walk_seed, before, "it plans again");
 }
 
+/// Every tree and stone a mission places cuts the areal map. The scenery is made as class 10
+/// with the landscape for its parent (`iron3d.dll:0x100a4334`, `0x100a43e4`), so its attach
+/// reaches the areal map's slot 3 (`Terrain.dll:0x1001f178`), and slot 3's gate is the module's
+/// own `GetSystemArealMap` (`ArealMap.dll:0x10014580`), which answers once the landscape is in
+/// the game: it keeps out nothing of kind 10. *Measured*: 401 placed over 29 missions, every one
+/// naming a `STAT` record, and the engine cuts a footprint for each.
+#[test]
+#[ignore = "needs the game install"]
+fn every_tree_and_stone_a_mission_places_is_cut_out_of_the_areal_map() {
+    use parkan_formats::mission;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let root = game.join("MISSIONS");
+    let with_data = |d: &std::path::Path| d.is_dir() && d.join("data.tma").exists();
+    let mut dirs: Vec<_> =
+        std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)).collect();
+    for campaign in std::fs::read_dir(root.join("CAMPAIGN")).unwrap().map(|e| e.unwrap().path()) {
+        if campaign.is_dir() {
+            dirs.extend(
+                std::fs::read_dir(&campaign).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)),
+            );
+        }
+    }
+    let (mut placed, mut cut, mut missions) = (0, 0, 0);
+    for dir in &dirs {
+        let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), &dir.display().to_string())
+            .unwrap();
+        let statics = m
+            .objects
+            .iter()
+            .filter(|o| matches!(o.kind, mission::KIND_VEGETATION | mission::KIND_ROCK))
+            .count();
+        missions += 1;
+        placed += statics;
+        // The auto-demo has no hero to play, and places no scenery.
+        let Some(play) = parkan_world::play::Play::load(&game, &m).unwrap() else {
+            assert_eq!(statics, 0, "{}", dir.display());
+            continue;
+        };
+        let holes = play.graph.as_ref().map_or(0, |g| g.holes().len());
+        assert_eq!(holes, statics, "{}", dir.display());
+        cut += holes;
+    }
+    assert_eq!((missions, placed, cut), (29, 401, 401));
+}
+
 /// Mission.02's laser walker, `mwlk1e`, logical id 10, patrols past `s_stone_07` in the middle of
 /// the map, a stone whose box is some 69 by 56 m across on ground the areal map leaves walkable. The areal map
 /// cuts each tree's and stone's footprint, its mesh's box's lower corners, out of the walkable

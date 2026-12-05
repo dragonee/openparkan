@@ -690,6 +690,11 @@ impl Graph {
         &self.map
     }
 
+    /// The footprints cut out ([`Graph::carve`]), each counter-clockwise, one for each object.
+    pub fn holes(&self) -> &[[Vec2; 4]] {
+        &self.holes
+    }
+
     /// The areal under `(x, y)`.
     pub fn areal_at(&self, x: f32, y: f32) -> Option<usize> {
         self.map.areal_at(self.bounds, x, y)
