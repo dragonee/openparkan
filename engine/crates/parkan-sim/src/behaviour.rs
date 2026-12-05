@@ -153,6 +153,9 @@ pub const GO_PATROL_RADIUS: i32 = 150;
 /// `Build_SpeedPercent` and `Transport_SpeedPercent` (`Behavior.dll:0x10016250`).
 pub const BUILD_SPEED: f32 = 1.0;
 pub const TRANSPORT_SPEED: f32 = 1.0;
+/// A transport turned away from a full storage walks aside at a quarter of its top speed, a
+/// compiled 0.25 rather than `Transport_SpeedPercent` (`0x1003232a`, the float at `0x10059aa4`).
+pub const TRANSPORT_ASIDE_SPEED: f32 = 0.25;
 
 /// A refit (`M_Task_Reload`, docs/27, "What sends a bot to a dock"): it stands in its dock
 /// until life, charge and ammunition are all at 98% (`0x1002ed3b`).
@@ -675,11 +678,13 @@ pub enum Task {
     },
     /// Transport minerals (order 6, `M_Task_Transport`, vtable `0x10059ca8`): the play picks
     /// the mine and the storage and hands the task each place to walk to; the task tells it
-    /// when it has arrived (docs/32, "Transporting ore").
+    /// when it has arrived (docs/32, "Transporting ore"). `aside`: the walk is the step aside
+    /// from a full storage, at [`TRANSPORT_ASIDE_SPEED`].
     Transport {
         goal: Option<Vec3>,
         going: bool,
         arrived: bool,
+        aside: bool,
     },
 }
 
@@ -796,7 +801,9 @@ impl Task {
             }
             (orders::UPGRADE, _) => return None,
             // The transport ignores its target (`0x10031f70`).
-            (orders::TRANSPORT, _) => Task::Transport { goal: None, going: false, arrived: false },
+            (orders::TRANSPORT, _) => {
+                Task::Transport { goal: None, going: false, arrived: false, aside: false }
+            }
             _ => Task::Stop,
         })
     }
@@ -1592,15 +1599,16 @@ impl Behaviour {
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
-            Task::Transport { goal, going, arrived } => {
+            Task::Transport { goal, going, arrived, aside } => {
                 self.fire = FireMode::Nearest;
+                let speed = if aside { TRANSPORT_ASIDE_SPEED } else { TRANSPORT_SPEED };
                 let (walk, going, arrived) = match goal {
-                    Some(g) if !going && !arrived => (Walk::To(g, TRANSPORT_SPEED), true, false),
+                    Some(g) if !going && !arrived => (Walk::To(g, speed), true, false),
                     Some(_) if going && senses.walker_idle => (Walk::Clear, false, true),
                     Some(_) if going => (Walk::Keep, true, false),
                     _ => (Walk::Clear, false, arrived),
                 };
-                *self.tasks.last_mut()? = Task::Transport { goal, going, arrived };
+                *self.tasks.last_mut()? = Task::Transport { goal, going, arrived, aside };
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
             Task::Attack { target, fighting, next_ms, limit, ordered } => {
@@ -2713,10 +2721,18 @@ mod tests {
         let mut b = Behaviour::new(2);
         b.order(&Order { code: orders::TRANSPORT, parameter: -1, target: Target::NotDefined });
         assert_eq!(b.takt(&senses(&[], 0.0, Vec3::ZERO, true)).walk, Walk::Clear);
-        *b.tasks.last_mut().unwrap() = Task::Transport { goal: Some(Vec3::X), going: false, arrived: false };
+        *b.tasks.last_mut().unwrap() =
+            Task::Transport { goal: Some(Vec3::X), going: false, arrived: false, aside: false };
         assert_eq!(b.takt(&senses(&[], 10.0, Vec3::ZERO, true)).walk, Walk::To(Vec3::X, 1.0));
         b.takt(&senses(&[], 20.0, Vec3::X, true));
-        assert_eq!(b.task(), Task::Transport { goal: Some(Vec3::X), going: false, arrived: true });
+        assert_eq!(
+            b.task(),
+            Task::Transport { goal: Some(Vec3::X), going: false, arrived: true, aside: false }
+        );
+        // Stepping aside from a full storage, at a quarter of its top speed (`0x1003232a`).
+        *b.tasks.last_mut().unwrap() =
+            Task::Transport { goal: Some(Vec3::Y), going: false, arrived: false, aside: true };
+        assert_eq!(b.takt(&senses(&[], 30.0, Vec3::X, true)).walk, Walk::To(Vec3::Y, 0.25));
     }
 
     /// A building of the unit's own clan at `(x, y)`, its sphere `radius` about it.

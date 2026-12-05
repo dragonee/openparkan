@@ -1125,12 +1125,47 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
   ([23-economy.md](23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read);
   *seen*: two loads of 2,000 on *The Field Base*). Only a mine that has not yet
   dug 500 runs dry.
-- **Unloading**: 100 a second into the storage, never more than it has room
-  for. When the storage had less than 0.1 free as the tick began, the
-  transport **steps aside** (state 5): it tries up to 100 random points within
-  30 of the storage's unloading place, both ways on each axis, and walks to the
-  first its walker takes at a quarter of its speed (`0x100322fd`). When a tick
-  empties its cargo or fills the storage, it heads back to the mine (state 1).
+- **Unloading** (state 4, `0x100321a4`): 100 a second into the storage, never
+  more than it has room for nor more than it carries; a tick held to either is
+  the last. When the storage had less than 0.1 free as the tick began
+  (`0x100322fd`), the transport **steps aside** (state 5, `0x1003230e`) — to
+  wait by its **mine**, not by the storage (*read* 2026-12-05):
+  - It tries up to 100 points (`0x10032408`). Each is the mine's **first exit**
+    plus `rand()` ÷ 32767 × 2 − 1 of 30 on x and then on y (`0x10032388`–`0x100323f6`,
+    the 30 at `0x10059768`), a square 60 across at the exit's own height, drawn from
+    `Behavior.dll`'s `rand()` as the upgrade's are
+    ([above](#the-point-beside-the-building--read)). The first that the tasks' walk
+    to a point takes (`0x10001960`, `MWalker::SetTarget`'s answer) is the walk, at
+    a **quarter of its top speed** — the compiled 0.25 at `0x10059aa4`, not
+    `Transport_SpeedPercent` (`0x1003232a`). A point taken ends the tick in state 5
+    whatever the tick moved (`0x10032401`).
+  - **Which point it is about.** The routine reads the task's `+0x58` and `+0x60`
+    (`0x10032330`), and the mine pick fills those: the mine's id, then `+0x5c` its
+    loading place (flag 8) and `+0x60` its first exit (flag 1, `0x10032b93`,
+    `0x10032baa`); the storage pick fills `+0x64`, `+0x68` and `+0x6c`
+    (`0x10032de9`, `0x10032e00`). The exit is `MHallWay` slot 13, which names
+    itself `GetBestVertexOfType` (`ArealMap.dll:0x1000a7e0`): it answers the first
+    vertex whose flags hold any bit of its second argument and all of its third,
+    and its first, the loading place it is handed, goes only into its log line.
+    Its address stands in one table of the module, `MHallWay`'s (`0x10039454`).
+  - *Measured* over the three mine models, each vertex carried through its node's
+    rest pose and the distance taken across the ground: on the small mine's
+    (`fr_l_mine`, 5 of the 15 placed mines, and every mine a builder puts up) the
+    first exit is the nearest to the loading place, 45.6 m from it; on the
+    medium's (`fr_m_mine`, 5 placed) and the large's (`fr_b_mine`, 5) it is on the
+    far side, 100.6 and 107.8 m off, where the nearest exits are 52.2 and 45.6
+    (`openparkan verify`, *a mine's first exit*). So a transport turned away from a
+    full storage goes back to its mine, and by a medium or large one to the far
+    side. On Mission 03, the engine's transport, turned away from the Small
+    Warehouse, has 333 m to walk to its point by the new Small Mine, and covers it
+    at 5.7 m/s of its 24.0 (*measured on openparkan's engine*).
+  - **With none of the 100 taken** — a try whose mine or exit is gone counts
+    (`0x1003234d`–`0x10032386`) — the tick ends as a full one does: the amount it
+    moved was held to the room left, so it sets off for the mine at once (state 1
+    and the go command, `0x10032415`, `0x10032734`).
+
+  When a tick empties its cargo or fills the storage, it heads back to the mine
+  (state 1).
 - **Waiting at a full storage** (state 5, `0x10032681`, *read*). Each tick it
   looks again at its storage and its mine:
   - either one gone ends the task ("Task Ended");
@@ -1138,6 +1173,9 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
   - once the storage has **more than 0.5 free**, it sets off for the mine
     (state 1). The go command (`0x100327b0`) picks the mine and the storage
     afresh.
+
+  It asks nothing of its walker while it waits: the walk to the point it stepped
+  aside to is the one it is given.
 
   It still carries what it could not unload. At the mine it tops up to its
   capacity and returns (state 2, then 3), so a transport kept waiting goes on
@@ -1166,6 +1204,14 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
   at `Go_SpeedPercent`; with none the task fails at its start. It has arrived once
   its walker is done
   ([The point beside the building](#the-point-beside-the-building--read)).
+- ~~Where a transport a full storage turns aside goes: up to 100 random points
+  within 30 of the unloading place, walked at a quarter of its speed.~~ — **read**,
+  and the premise corrected: within 30 on each axis of its **mine's** first exit,
+  the routine reading the mine pick's fields, at a quarter of its top speed; the
+  first point the walker takes, and with none it sets off for the mine. On the
+  medium and large mines that exit is the far side, 100.6 and 107.8 m from the
+  loading place; on the small mine it is the nearest, 45.6
+  ([Transporting ore](#transporting-ore--read-and-measured)).
 - ~~What a mine's "ToMine", the amount of the lodes within 250, does to its
   output ([31-packages.md](31-packages.md#mineral-lodes--read-and-measured)).~~
   It bounds the digging and never scales it: the task ends, "All Ore mined...",

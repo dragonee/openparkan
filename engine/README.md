@@ -463,7 +463,8 @@ the own panel's unit while aboard.
 - Transport minerals sends a transport between its clan's nearest mine with a free loading
   place and its nearest storage: it loads 100 a second at the mine's loading place until
   its 2,000 are aboard (a full mine is full again each takt), walks to the storage's
-  unloading place, unloads 100 a second while there is room, waits beside a full storage
+  unloading place, unloads 100 a second while there is room, turned away by a full storage
+  steps aside at a quarter of its speed to a point by its mine's first exit and waits there
   until there is more than 0.5, and goes round again; with no mine or storage the task
   ends. It passes over a building still hidden by its construction, and stands while the
   one it heads for runs its sphere (docs/32, "Transporting ore"). On Mission 03 it carries
@@ -1604,7 +1605,6 @@ a row here. A row leaves this table when research closes it.
 | M12 | A building's contour (property `0x203`), whose vertices a patrol of the building walks | eight points on the building's sphere, pushed out by 30 | [31](../docs/31-packages.md#the-patrol-tick-by-tick--read) |
 | M12 | What makes the walker take a migrate point (`0x10001960`), and the areal map's `rand()` its clan's pasture pick and timer draw on | the areal under the point, a flyer's none, as the follower's spot; a 32-bit xorshift of the play's | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |
 | M12 | When a built mine's order 10 starts: derived to wait behind its construction sphere, while its draw is seen from the moment it appears | it draws its `Use_Power` from its making and digs from the sphere's end | [23](../docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read) |
-| M12 | Where a transport a full storage turns aside goes: up to 100 random points within 30 of the unloading place, walked at a quarter of its speed | it waits where it stands | [32](../docs/32-builder.md#transporting-ore--read-and-measured) |
 | M12 | How a building made in play is drawn, and whether the landscape's drawing is cut under it | node by node from level 0 without a lightmap; the ground queries are cut under it, the landscape's drawing is not | [03](../docs/03-terrain.md#for-an-engine) |
 | M13 | What the game does when an HQ whose command view was reached from a bunker's is lost in that view: nothing read rolls mode 3 back (an HQ the hero boarded is the game frame's, rolled back to mode 0) | the view rolls back to the view below it | [40](../docs/40-command-mode.md#not-established) |
 | M13 | How the stack reads after Enter in telepresence aboard an HQ | the telepresence ends and mode 3 takes its place over the command view it came from | [40](../docs/40-command-mode.md#an-hqs-command-mode-mode-3--read-and-seen) |

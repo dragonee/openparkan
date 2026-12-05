@@ -10799,6 +10799,36 @@ def _hall_ways(game: Path) -> dict[str, objmesh.PathGraph | None]:
     return out
 
 
+def check_mine_first_exit(check, game: Path) -> None:
+    """Where a transport a full storage turns away waits: by its mine's first exit.
+
+    The step aside (``Behavior.dll:0x1003230e``) draws about the vertex the mine pick keeps at
+    ``+0x60``, ``GetBestVertexOfType`` with flag 1, the hall way's first exit by vertex order.
+    docs/32-builder.md, "Transporting ore".
+    """
+    fortif = NResArchive.open(game / "fortif.rlb")
+    entries = {e.name.lower(): e for e in fortif}
+    apart = {}
+    for name in ("fr_l_mine.msh", "fr_m_mine.msh", "fr_b_mine.msh"):
+        blob = fortif.read(entries[name])
+        graph = objmesh.read_path_graph(NResArchive(blob, name))
+        model = objmesh.parse(blob, name)
+
+        def at(i, graph=graph, model=model):
+            v = graph.nodes[i]
+            return objmesh.apply(model.world_pose(v.b), v.position)
+
+        loading = next(i for i, v in enumerate(graph.nodes) if v.flags & 8)
+        exits = [i for i, v in enumerate(graph.nodes) if v.flags & 1]
+        to = [math.dist(at(i)[:2], at(loading)[:2]) for i in exits]
+        apart[name] = (round(to[0], 1), round(min(to), 1))
+    check("fortif.rlb: a mine's first exit is its loading place's nearest on the small mine and "
+          "the far side on the medium and large",
+          apart == {"fr_l_mine.msh": (45.6, 45.6), "fr_m_mine.msh": (100.6, 52.2),
+                    "fr_b_mine.msh": (107.8, 45.6)},
+          f"first exit and nearest exit from the loading place: {apart}")
+
+
 def check_hall_way_gates(check, game: Path) -> None:
     """The size gate a hall-way vertex puts on a unit, and a link's own gate.
 
@@ -29881,7 +29911,7 @@ def run(game: Path) -> int:
         check_motion, check_playback, check_ground, check_sensors, check_hit_test,
         check_collision, check_lake_and_buoys,
         check_combat, check_ownership, check_place_work, check_owner_word, check_insignia,
-        check_hall_way_gates,
+        check_hall_way_gates, check_mine_first_exit,
         check_batch_word_and_collision_flags,
         check_capture, check_building_entry, check_pod_zone, check_door_shot,
         check_building_lighting,

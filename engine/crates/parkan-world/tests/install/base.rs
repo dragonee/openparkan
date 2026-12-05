@@ -1519,6 +1519,85 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     assert!(matches!(task, Task::Transport { goal: Some(_), .. }), "{task:?}");
 }
 
+/// A transport that finds the storage full steps aside -- not by the storage but by its mine,
+/// to a point within 30 either way of the mine's first exit, at a quarter of its speed -- and
+/// sets off for the mine once the storage has room (`Behavior.dll:0x1003230e`, docs/32,
+/// "Transporting ore"). Mission 03's AI-driven transport, given the order as the menu gives it.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_transport_turned_away_by_a_full_storage_waits_by_its_mines_first_exit() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{Order, TRANSPORT, Target};
+    use parkan_world::capture::PLACE_EXIT;
+    use parkan_world::construction::BUILDING_MINE;
+    use parkan_world::places::PLACE_LOADING;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let transport = object_target(&play, &m, "tut3_t.dat");
+    let storage = object_target(&play, &m, "sstore01.dat");
+    let generator = object_target(&play, &m, "gener01.dat");
+    play.units[generator].clan = Some(player);
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+    play_for(&mut play, 45.0, |_| {});
+    // The small mine's first exit is the one nearest its loading place, 45.6 m from it
+    // (measured over `fr_l_mine`'s hall way, each vertex through its node's rest pose).
+    let exit = play.place_of(mine, PLACE_EXIT).expect("the mine's first exit");
+    let loading = play.place_of(mine, PLACE_LOADING).expect("its loading place");
+    let apart = exit.truncate().distance(loading.truncate());
+    assert!((apart - 45.6).abs() < 0.5, "{apart}");
+
+    // A full storage, kept full, and 2,000 aboard: the transport heads for the storage.
+    let most = play.economy.most(storage);
+    let fill = |play: &mut parkan_world::play::Play| {
+        play.economy.ore.insert(storage, (most, most));
+    };
+    fill(&mut play);
+    play.economy.ore.insert(transport, (2000.0, 2000.0));
+    let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
+    let r = play.robots.iter().position(|(t, _)| *t == transport).unwrap();
+    play.robots[r].1.order = Some(order);
+    play.robots[r].1.behaviour.order(&order);
+    let task = |play: &parkan_world::play::Play| play.robots[r].1.behaviour.task();
+    let mut aside = None;
+    for _ in 0..240 {
+        fill(&mut play);
+        play_for(&mut play, 0.5, |_| {});
+        if let Task::Transport { goal: Some(p), aside: true, .. } = task(&play) {
+            aside = Some(p);
+            break;
+        }
+    }
+    let p = aside.unwrap_or_else(|| panic!("it never stepped aside: {:?}", task(&play)));
+    assert!((p.x - exit.x).abs() <= 30.0 && (p.y - exit.y).abs() <= 30.0, "{p} about {exit}");
+    assert_eq!(play.economy.held(transport), 2000.0, "it still carries its load");
+    // It walks there at a quarter of its top speed, and waits.
+    let off = |play: &parkan_world::play::Play| {
+        play.battle.combat.targets[transport].position.truncate().distance(p.truncate())
+    };
+    play_for(&mut play, 2.0, |_| {});
+    let (from, top) = (off(&play), play.robots[r].1.walker.limits.top_speed[1].abs());
+    for _ in 0..40 {
+        fill(&mut play);
+        play_for(&mut play, 0.5, |_| {});
+    }
+    assert!(matches!(task(&play), Task::Transport { aside: true, .. }), "{:?}", task(&play));
+    let pace = (from - off(&play)) / 20.0;
+    eprintln!("{from} m off, {pace} m/s of {top}");
+    assert!((0.15 * top..0.3 * top).contains(&pace), "{pace} m/s of a top speed of {top}");
+
+    // Room for more than 0.5: it sets off for the mine's loading place.
+    play.economy.ore.insert(storage, (most - 100.0, most));
+    play_for(&mut play, 0.5, |_| {});
+    let Task::Transport { goal: Some(goal), aside: false, .. } = task(&play) else {
+        panic!("{:?}", task(&play))
+    };
+    assert!(goal.truncate().distance(loading.truncate()) < 1.0, "{goal} for {loading}");
+}
+
 /// A building's batteries are its root controller's slots with its `i_pws_f_*` parts fitted
 /// into them, 8 held and 500 a second each (docs/23, "A power shortage lowers efficiency"):
 /// Mission 03's Large Factory holds 32, not its root's 20, and its Small Storage 16; the

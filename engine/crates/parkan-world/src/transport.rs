@@ -11,6 +11,7 @@ use parkan_formats::hallway::{self, PLACE_LOADING, PLACE_UNLOADING};
 use parkan_sim::behaviour::Task;
 use parkan_sim::economy::{TRANSPORT_MAX_ORE, TRANSPORT_ORE_PER_SECOND};
 
+use crate::capture::PLACE_EXIT;
 use crate::economy::{MINE, STORAGE};
 use crate::play::Play;
 
@@ -18,6 +19,10 @@ use crate::play::Play;
 /// waiting sets off again once it has more than this (`0x100322fd`, `0x10032681`).
 pub const STORAGE_FULL: f32 = 0.1;
 pub const STORAGE_ROOM: f32 = 0.5;
+/// A transport turned aside tries this many points (`0x10032408`), each its mine's first exit
+/// plus up to this either way on x and on y (`0x10032388`-`0x100323f6`, the 30 at `0x10059768`).
+pub const ASIDE_TRIES: usize = 100;
+pub const ASIDE_REACH: f32 = 30.0;
 
 /// Where a transport's round stands (the task's states, `0x10032000`–`0x10032681`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,7 +40,7 @@ pub enum Leg {
     ToStorage,
     /// 4: unloading.
     Unloading,
-    /// 5: beside a full storage, waiting for room.
+    /// 5: turned away by a full storage, waiting by its mine for room.
     Waiting,
 }
 
@@ -54,7 +59,7 @@ fn r_planning(round: Round) -> Round {
 
 impl Play {
     /// A building's place with any bit of `flag` in its hall way, in the world.
-    fn place_of(&mut self, t: usize, flag: u32) -> Option<Vec3> {
+    pub fn place_of(&mut self, t: usize, flag: u32) -> Option<Vec3> {
         let path = self.commander.paths.get(t)?.clone();
         let parts = self.assembly.parts(parkan_formats::mission::KIND_BUILDING, &path);
         let root = parts.iter().find(|p| p.host == -1)?.clone();
@@ -97,10 +102,6 @@ impl Play {
     }
 
     /// Every transport on its round this tick of `dt` seconds.
-    ///
-    /// STAND-IN: docs/32-builder.md#transporting-ore--read-and-measured -- a transport turned
-    /// aside by a full storage tries up to 100 random points within 30 of the unloading place
-    /// and walks to one at a quarter of its speed; it waits where it stands.
     pub fn tick_transports(&mut self, dt: f32) {
         let mut rounds = std::mem::take(&mut self.economy.rounds);
         let transports: Vec<usize> = self
@@ -158,11 +159,9 @@ impl Play {
             let held = self.economy.held(t);
             let next = match round.leg {
                 Leg::ToMine if arrived => Leg::Loading,
-                Leg::ToStorage if arrived => {
-                    let (s_held, s_most) =
-                        self.economy.ore.get(&round.storage).copied().unwrap_or((0.0, 0.0));
-                    if s_most - s_held < STORAGE_FULL { Leg::Waiting } else { Leg::Unloading }
-                }
+                // At the unloading place it unloads (state 3 to 4, `0x1003264e`); the tick of
+                // unloading asks whether there is room.
+                Leg::ToStorage if arrived => Leg::Unloading,
                 // Loading (`0x10032000`): 100 a second, no more than the mine holds or there is
                 // room for; whichever runs out ends it.
                 Leg::Loading => {
@@ -176,16 +175,19 @@ impl Play {
                         Leg::Loading
                     }
                 }
-                // Unloading: 100 a second while the storage has room; empty or full, back to the
-                // mine.
+                // Unloading (`0x100321a4`): 100 a second while the storage has room; empty or
+                // full, back to the mine. A storage with less than 0.1 free as the tick began
+                // turns it aside (`0x100322fd`).
                 Leg::Unloading => {
                     let (s_held, s_most) =
                         self.economy.ore.get(&round.storage).copied().unwrap_or((0.0, 0.0));
-                    let unload =
-                        (TRANSPORT_ORE_PER_SECOND * dt).min(held.max(0.0)).min((s_most - s_held).max(0.0));
+                    let room = s_most - s_held;
+                    let unload = (TRANSPORT_ORE_PER_SECOND * dt).min(held.max(0.0)).min(room.max(0.0));
                     self.economy.take_ore(t, unload);
                     self.economy.add_ore(round.storage, unload);
-                    if held - unload <= 0.0 || s_most - (s_held + unload) <= 0.0 {
+                    if room < STORAGE_FULL {
+                        Leg::Waiting
+                    } else if held - unload <= 0.0 || room - unload <= 0.0 {
                         Leg::ToMine
                     } else {
                         Leg::Unloading
@@ -211,7 +213,19 @@ impl Play {
                         round = self.go_round(t, round);
                     }
                     Leg::ToStorage => round = self.go_round(t, round),
-                    Leg::Planning | Leg::Loading | Leg::Unloading | Leg::Waiting => self.hold_transport(t),
+                    // Turned aside: to the first point about its mine's first exit the walker
+                    // takes, and with none straight back to the mine, as a tick that filled the
+                    // storage goes (`0x10032415`, `0x10032734`).
+                    Leg::Waiting => match self.step_aside(t, round) {
+                        Some(point) => self.send_aside(t, point),
+                        None => {
+                            round = self
+                                .plan_round(t, &rounds)
+                                .map_or(round, |r| Round { leg: Leg::ToMine, ..r });
+                            round = self.go_round(t, Round { leg: Leg::ToMine, ..round });
+                        }
+                    },
+                    Leg::Planning | Leg::Loading | Leg::Unloading => self.hold_transport(t),
                 }
             }
             rounds.insert(t, round);
@@ -254,7 +268,7 @@ impl Play {
             && let Some(task) = robot.behaviour.tasks.last_mut()
             && matches!(task, Task::Transport { .. })
         {
-            *task = Task::Transport { goal: place, going: false, arrived: false };
+            *task = Task::Transport { goal: place, going: false, arrived: false, aside: false };
         }
     }
 
@@ -263,7 +277,50 @@ impl Play {
         if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
             && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
         {
-            *task = Task::Transport { goal: None, going: false, arrived: false };
+            *task = Task::Transport { goal: None, going: false, arrived: false, aside: false };
+        }
+    }
+
+    /// Where transport `t`, turned away by a full storage, steps aside to (`0x1003230e`): up to
+    /// [`ASIDE_TRIES`] points, each its round's **mine's** first exit -- the hall way's first
+    /// vertex with flag 1, as `GetBestVertexOfType` answers the mine pick (`0x10032baa`) -- plus
+    /// a random share of [`ASIDE_REACH`] either way on x and then on y, at the exit's height; the
+    /// first the walker takes. `None` with none taken, or with no exit to draw about.
+    ///
+    /// The draws are the behaviour's random source and the walker's taking a point is the
+    /// engine's search, the stand-ins `Behaviour::random` and [`Play::walker_search`] carry.
+    fn step_aside(&mut self, t: usize, round: Round) -> Option<Vec3> {
+        let exit = self.place_of(round.mine, PLACE_EXIT)?;
+        let from = self.battle.combat.targets.get(t)?.position;
+        let r = self.robots.iter().position(|(rt, _)| *rt == t)?;
+        for _ in 0..ASIDE_TRIES {
+            let behaviour = &mut self.robots[r].1.behaviour;
+            let dx = (behaviour.random() * 2.0 - 1.0) * ASIDE_REACH;
+            let dy = (behaviour.random() * 2.0 - 1.0) * ASIDE_REACH;
+            let point = exit + Vec3::new(dx, dy, 0.0);
+            if self.walker_takes(t, from, point) {
+                return Some(point);
+            }
+        }
+        None
+    }
+
+    /// Whether the walker takes `goal` for robot target `t` at `from` (`MWalker::SetTarget`'s
+    /// answer, docs/24, "Where a walker may be sent"): a way found to it, or for a flyer, or on a
+    /// map with no areal map, an areal under it.
+    fn walker_takes(&mut self, t: usize, from: Vec3, goal: Vec3) -> bool {
+        match self.walker_search(t, from, goal) {
+            Some(way) => way.is_ok(),
+            None => self.graph.as_ref().is_none_or(|g| g.areal_at(goal.x, goal.y).is_some()),
+        }
+    }
+
+    /// Hand transport `t`'s task the point it steps aside to, walked at a quarter of its speed.
+    fn send_aside(&mut self, t: usize, point: Vec3) {
+        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
+            && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
+        {
+            *task = Task::Transport { goal: Some(point), going: false, arrived: false, aside: true };
         }
     }
 

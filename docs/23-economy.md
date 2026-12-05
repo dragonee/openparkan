@@ -85,8 +85,9 @@ not emptied by a draw at all: its task writes its running total back over
 what it holds
 ([below](#mission-03s-economy-tick-by-tick--derived)). A transport picks the
 nearest mine with a free loading place and the nearest storage, leaves a mine
-part-loaded only while that mine has not yet dug its 500, and waits beside a
-full storage ([32-builder.md](32-builder.md#transporting-ore--read-and-measured)).
+part-loaded only while that mine has not yet dug its 500, and turned away by a
+full storage waits by its mine's first exit
+([32-builder.md](32-builder.md#transporting-ore--read-and-measured)).
 
 **The id table**, read off `MBehaviour`'s variable getter
 (`Behavior.dll:0x1000a490`, vtable slot 26, a switch):
