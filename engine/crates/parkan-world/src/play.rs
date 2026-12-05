@@ -3625,6 +3625,10 @@ impl Play {
             {
                 self.release_mind(old);
             }
+            // A research centre's queue goes with the same emptying: its tasks are destroyed,
+            // and what they researched keeps its progress in the old owner's tree (docs/16, "A
+            // centre captured, upgraded or destroyed").
+            self.drop_research(t);
             if let Some(p) = self.progression.as_mut() {
                 let id = self.units[t].logical_id;
                 p.progress.captured(id, taker);

@@ -1824,6 +1824,60 @@ fn a_research_centre_built_in_play_takes_the_research_panels_orders() {
     assert_eq!(of(&play).orders, [turret]);
 }
 
+/// A research centre the hero takes mid-way through a research drops its whole queue, the task
+/// with it, and its draw: `MBehaviour::Capture` empties the order list and destroys every task
+/// (docs/16, "A centre captured, upgraded or destroyed"). The progress stays in the tree it was
+/// made in, the old owner's.
+#[test]
+#[ignore = "needs the game install"]
+fn a_captured_research_centre_drops_its_queue_and_the_progress_stays_with_the_old_owners_tree() {
+    use parkan_world::selection::RESEARCH_CENTRE;
+
+    // Single.01's Enemy, which researches, and its research centre; no clan plans, so the queue
+    // is the one given here.
+    let mut play = campaign_play("MISSIONS/Single.01");
+    play.progression = None;
+    let player = play.player_clan;
+    let owner = play.clans.iter().position(|c| c.name == "Enemy").unwrap() as i64;
+    let centre = (0..play.units.len())
+        .find(|&t| play.units[t].type_word == RESEARCH_CENTRE && play.units[t].clan == Some(owner))
+        .expect("the Enemy's research centre");
+    let item = {
+        let s = &play.research.clan(owner).expect("its tree").state;
+        (0..s.len()).find(|&i| s.in_tree(i) && s.available(i) && !s.researched(i)).expect("an open item")
+    };
+    play_for(&mut play, 1.0 / 60.0, |_| {});
+    let c = play.research.centres.iter().position(|c| c.target == centre).expect("it is a centre");
+    // A free technology and a long research: a matter of time alone, and still running when
+    // the pod fires.
+    play.research.centres[c].grants = parkan_sim::research::Grants { free_technologies: 1, free_time: 60.0 };
+    play.research.centres[c].orders.push(item);
+    play_for(&mut play, 1.0, |_| {});
+    let progress = |play: &parkan_world::play::Play, clan: i64| {
+        play.research.clan(clan).map_or(0.0, |t| t.state.progress.get(item).copied().unwrap_or(0.0))
+    };
+    let made = progress(&play, owner);
+    assert!(made > 0.0 && play.research.centres[c].task.is_some(), "researching: {made}");
+    let mine = progress(&play, player);
+
+    assert!(play.stand_on_pod(centre));
+    for _ in 0..60 {
+        play_for(&mut play, 0.1, |_| {});
+        if play.units[centre].clan == Some(player) {
+            break;
+        }
+    }
+    assert_eq!(play.units[centre].clan, Some(player), "the pod fires");
+    let made = progress(&play, owner);
+    assert!(made > 0.0 && made < 1.0, "still under way as it is taken: {made}");
+    play_for(&mut play, 2.0, |_| {});
+    let at = &play.research.centres[c];
+    assert!(at.orders.is_empty() && at.task.is_none(), "its queue goes: {:?} {:?}", at.orders, at.task);
+    assert_eq!(play.economy.site(centre).map_or(0.0, |s| s.usage), 0.0, "and its power use");
+    assert_eq!(progress(&play, owner), made, "the progress stays in the old owner's tree");
+    assert_eq!(progress(&play, player), mine, "and none of it in the new owner's");
+}
+
 /// The parts the large flyer's turret socket offers in the player's tree as it stands.
 fn large_flyer_turrets(play: &mut parkan_world::play::Play) -> Vec<String> {
     let game = play.assembly.game.clone();

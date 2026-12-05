@@ -743,6 +743,9 @@ impl Play {
             *state = UpgradeState::Working;
         }
         self.construction.upgrades.push(Upgrading { builder, building, since_ms: now, made: None });
+        // Order 18 is given to replace (`0x100335df`): a research centre's queue goes, each task
+        // destroyed with its draw (docs/16, "A centre captured, upgraded or destroyed").
+        self.drop_research(building);
         self.start_sphere(building, &UPGRADING, now);
     }
 

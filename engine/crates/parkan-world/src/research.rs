@@ -202,6 +202,22 @@ impl Play {
         }
     }
 
+    /// Research centre target `t` loses its whole queue: captured, `MBehaviour::Capture` empties
+    /// its order list and clears its task stack (`Behavior.dll:0x10008f17`, `0x10008f26`), and an
+    /// upgrade's order 18, given to replace, clears the stack the same way (`0x100046ec`); each
+    /// research task's destructor clears its ore request and power use (`0x10036090` →
+    /// `0x1002f400`). Nothing collected is refunded, and the progress stays in the tree it was
+    /// made in (docs/16, "A centre captured, upgraded or destroyed").
+    pub(crate) fn drop_research(&mut self, t: usize) {
+        let Some(c) = self.research.centres.iter().position(|c| c.target == t) else { return };
+        while !self.research.centres[c].orders.is_empty() {
+            self.abort_research(c, 0);
+        }
+        if self.research.centres[c].task.take().is_some() {
+            self.stop_research_draw(t);
+        }
+    }
+
     fn abort_research(&mut self, c: usize, at: usize) {
         let centre = &mut self.research.centres[c];
         centre.orders.remove(at);

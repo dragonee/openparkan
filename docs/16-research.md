@@ -611,6 +611,63 @@ is posted by the game loop's check of the queued orders
   no ore on hand to take at once: a centre holds what the last step brought it.
   (This line once gave 5 s, `KPD × Use_Ore × dt` with the ore on hand.)
 
+### A centre captured, upgraded or destroyed — *read*
+
+A centre's queue is two lists of its behaviour, kept the same length (*"TaskList and
+OrderList are not indential..."*, `0x10004a60`): the **order list** at
+`MBehaviour+0xa10`, an array of 316-byte order records with its count at `+0xa14`,
+and the **task list** at `+0x548`, the task stack's array of task pointers with its
+count at `+0x54c`. Each order 14 is one research task on it.
+
+- **Captured.** `MBehaviour::Capture` (`0x10008e40`,
+  [27-ownership.md](27-ownership.md#capture--read)) empties a building's order list
+  in place (`0x10008f17`: the array's slot 1, which zeroes its count) and then clears
+  its task stack (`0x10008f26` → `0x10017c20`). That walks the tasks and, for each made
+  from an order — its `+0x54`, which the task factory sets to 1 (`0x1003441a`) —
+  reports the order done (`MBehaviour` slot 45, `0x10005560`), which here finds no
+  order left; then it clears the task array (`0x1000dd80`), calling each task's slot 1
+  with 1, its deleting destructor. A research's (`0x10036070` → `0x10036090`) runs
+  `0x1002f400`: the ore property to 0 with a most of 0, and the power use to 0. Only
+  then is the tree the new clan's (`0x10008fe3`), and the default order (slot 59,
+  `0x100088f0`) gives a mine its order 10 and an animal migrate, a research centre
+  nothing. **So a captured centre stands idle under its new owner.** What the task
+  had collected — ore, power and time — goes with it. The item's stored progress
+  stays where the task wrote it, in the **old owner's tree**: that clan, ordering it
+  again elsewhere, starts from there, and the new owner's tree is untouched.
+  `SetClan` (`0x10009130`), the other routine that sets the tree, panics once the
+  behaviour's time has started (*"SetClan() called after TimeInit"*, `0x1000917c`):
+  it is the clan an object is made with. Only an object with the behaviour's flag 4 or
+  its `+0xa64` set — the editor's and a network mirror's, as `Capture` names them —
+  passes on before that test (`0x10009164`–`0x10009172`, to `0x10009244`), which is
+  not followed here.
+- **Upgraded.** The builder's arrival gives the old centre order 18 with insert mode
+  3, replace (`0x100335df`–`0x1003360b`, [32-builder.md](32-builder.md#upgrading-a-building--read)),
+  and `MBehaviour::MakeNewOrder`'s replace (`0x10004280`, behind `IBehaviour` slot 3;
+  modes 3 and 4 jump to `0x100046ec`) runs
+  the same clear, `0x10017c20`. Here each research's order is still listed, so each
+  is reported done — message 3 to the behaviour's world object, *"Reported that Order
+  Done"* — and every task is destroyed with its draw: **the queue is gone as the
+  sphere starts**, 50 s before the swap. While the sphere runs, `MakeNewOrder` refuses any
+  order but another 18 to a building whose task is order 18 (`0x100044ab`–`0x100044dd`),
+  and the research panel gives a centre whose `0x20c` reads 1 none
+  ([31-packages.md](31-packages.md#the-orders--measured)). The building made 50 s on
+  is given its order 18, its level and the old one's ore (`0x10033800`–`0x10033833`)
+  and nothing more: an empty queue and the behaviour's own grants, no free technology
+  and a 2-second research time
+  ([23-economy.md](23-economy.md#the-four-grants-a-mission-gives-a-building--read-and-measured)).
+- **Destroyed.** A building whose owner word reads `0xfffe` is a shell
+  ([26-damage.md](26-damage.md#hit-points--read-and-measured)). The behaviour's
+  takt that first sees it sets the killed flag and, for an object with no machine at
+  `+0x70` — every building, which answers no interface `0x201`
+  ([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)) — returns
+  there (`0x10004d76`–`0x10004d83`), before the clear of the task stack a unit's
+  death gets (`0x10004dc2`); from then on its takt returns at once (`0x10004d54`). So
+  **a destroyed centre's research is neither run nor destroyed**: the task stays on
+  the shell, unstopped, and the item keeps its stored progress in the clan's tree,
+  where another centre of the clan given it goes on from there. What the stopped
+  task's draw — its power use and its last ore request — still does on a shell is not
+  followed.
+
 ## What an AI clan's tree gates — *read*, and *measured*
 
 Every clan holds a tree, an enemy clan as much as the player: the `.trf` its
@@ -883,6 +940,10 @@ warbot and construct it in the Factory."*
    - end the task when no queued id is left.
 5. **Mission 04.** Its only research is the Large Battle Turret 4L1: free, 5 s,
    at the enhanced centre.
+6. **A centre captured, or reached by an upgrade's builder,** drops its whole queue
+   and stops its draw; the progress stays in the tree it was made in. **A destroyed
+   one** keeps its queue and never runs it again
+   ([A centre captured, upgraded or destroyed](#a-centre-captured-upgraded-or-destroyed--read)).
 
 ### Not established
 
@@ -897,10 +958,17 @@ warbot and construct it in the Factory."*
   its table, from a script or a save, were not searched.~~ **Read**, as a search:
   a save's load, and nothing else
   ([Who marks an item researched](#who-marks-an-item-researched--read-as-a-search)).
-- **What happens to a research when its centre is captured, upgraded or
+- ~~**What happens to a research when its centre is captured, upgraded or
   destroyed** mid-way. Not followed, on the task's side. On the plan's, an AI
   clan's `PBM_MAKE_RESEARCH` lets go of a centre it has lost at its next takt
-  ([What an AI clan's tree gates](#what-an-ai-clans-tree-gates--read-and-measured)).
+  ([What an AI clan's tree gates](#what-an-ai-clans-tree-gates--read-and-measured)).~~
+  **Read**: a capture empties the order list and destroys every task, each research
+  clearing its ore request and power use, and the progress stays in the old owner's
+  tree; an upgrade's order 18, given to replace, does the same as its sphere starts,
+  and the new building starts empty on the behaviour's own grants; a destroyed
+  centre's task is neither run nor destroyed, a building's death returning before the
+  clear a unit's gets
+  ([A centre captured, upgraded or destroyed](#a-centre-captured-upgraded-or-destroyed--read)).
 - ~~**How often a building's takt runs**, which fixes how late the message can
   be.~~ **Read**: on the first frame past a timer of 64 to 127 ms, so the message
   comes at most about 0.13 s behind a research's time budget
