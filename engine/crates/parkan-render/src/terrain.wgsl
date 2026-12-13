@@ -134,7 +134,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.uv2 = v.uv2;
     out.blend = v.blend;
     // The landscape's item is lit (flags 0x414, `Terrain.dll:0x10044627`) with the stream's
-    // normals as they are: unit, or zero on a basement corner. No ground material carries a
+    // normals as they are, which are unit. No ground material carries a
     // specular colour, so no highlight is taken.
     // The effects' point lights are in the item's list beside the sun's two, summed with them.
     let light = frame.light_colour.rgb * shade_cosine(v.normal, frame.light_direction.xyz)

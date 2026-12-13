@@ -195,9 +195,9 @@ fn rim(land: &LandMesh, edge: &[[f32; 3]]) -> Vec<[f32; 3]> {
 /// A footing's face over three corners, lit by its own normal.
 ///
 /// STAND-IN: docs/03-terrain.md#for-an-engine -- the engine writes a **zero** normal on every
-/// footing corner (`0x1000d106`), so no light reaches one and it shows its texture at the scene
-/// colour. That is not carried over: each corner takes the face's normal, and is lit like the
-/// ground around it.
+/// footing corner (`0x1000d106`), by which no light would reach one, and what fills it in is not
+/// read. Each corner takes the face's normal: *seen* on nine moments of Tut_3's briefing, where
+/// the recording's footings are lit facet by facet (docs/03, "What a basement face wears").
 fn facet(corners: [Vertex; 3]) -> Facet {
     let mut facet = Facet { corners, tex1: FOUNDATION_LAYER, tex2: NO_TEXTURE };
     let normal = facet.normal().to_array();

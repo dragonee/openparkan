@@ -7,7 +7,7 @@
 // multiplies, adds and blends on stored values, and so does this renderer.
 
 // What a directional light gives a normal: the cosine to the way back along its travel, and
-// nothing from behind (`Ngi32.dll:0x10016139`). A zero normal, a basement corner's, takes none.
+// nothing from behind (`Ngi32.dll:0x10016139`). A zero normal takes none.
 fn shade_cosine(normal: vec3<f32>, travel: vec3<f32>) -> f32 {
     return max(dot(normal, -travel), 0.0);
 }

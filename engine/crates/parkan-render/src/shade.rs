@@ -255,7 +255,7 @@ mod tests {
         let down = Vec3::NEG_Z;
         assert_eq!(cosine(Vec3::Z, down), 1.0);
         assert_eq!(cosine(Vec3::NEG_Z, down), 0.0, "nothing from behind");
-        assert_eq!(cosine(Vec3::ZERO, down), 0.0, "a basement corner's zero normal takes none");
+        assert_eq!(cosine(Vec3::ZERO, down), 0.0, "a zero normal takes none");
         // Light falling 45 degrees onto level ground, the eye where it mirrors to.
         let travel = Vec3::new(1.0, 0.0, -1.0).normalize();
         let mirrored = Vec3::new(1.0, 0.0, 1.0).normalize();

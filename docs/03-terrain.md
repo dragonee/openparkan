@@ -582,9 +582,29 @@ and each corner takes a layer-1 UV from **its own world x and y times 0.066**
 [above](#the-uv-unit-is-1024--read-and-measured)),
 so the foundation tiles **every 15.15 world units**, against the landscape's
 170 to 256. A basement face's flags are `0x300`, without the `0x400` the
-microtexture is drawn under, and its vertex normal is zero, so no light
-reaches it: it shows its texture at the scene colour
-([How the landscape is lit](#how-the-landscape-is-lit-and-fogged--read-and-measured)).
+microtexture is drawn under. ~~Its vertex normal is zero, so no light reaches it: it
+shows its texture at the scene colour.~~
+
+**A footing is lit, each face by its own normal** — *seen*, and against the read
+(2026-12-13). On the footings of Tut_3's briefing ("training mission 3 The field
+base", DW8XuX10y0U, 1.1 s behind the briefing's clock) openparkan was drawn both
+ways, with each corner at its face's normal and at the read's zero, and the
+recording set against the two on the pixels where they differ:
+
+| briefing, s | pixels | recording | lit by its faces | unlit |
+|---:|---:|---|---|---|
+| 54 | 1,231 | (69, 51, 47) | (70, 50, 47), off 2.8 | (57, 39, 47), off 9.0 |
+| 72 | 3,668 | (75, 68, 69) | (76, 64, 67), off 4.0 | (56, 49, 57), off 16.5 |
+| 79 | 1,515 | (60, 56, 58) | (60, 54, 57), off 3.0 | (41, 39, 44), off 16.9 |
+
+and so on all nine moments tried, the lit one no further off than the rest of the
+picture (2.7 to 4.8 a channel). The facets' edges show in the recording where the lit
+one has them. *The Last Bastion*'s briefing at 52 s does not tell the two apart: there
+the scene colour is over what the sun gives a flat face. **What fills the zero in is
+not read.** The builder writes it and nothing in the builder writes it again; the two
+other places in the module that pack a normal by 127 (`0x10012b5b`, `0x10013b3a`) make
+the cut landscape's corners; and no test of the bit `0x100`, which these faces carry
+and no shipped face does, was found in the shade.
 
 **The two builders are callbacks over a walk** (*read*). The insertion passes
 each, with an object, to `0x10007f00` (362 bytes, 8 callers: six in the
@@ -957,8 +977,9 @@ which the engine had otherwise:
   a specular colour (*measured*), so the ground's lit colour is the lights'
   own, and a light past 1 whitens it.
 
-A basement corner's normal is zero, so it takes no directional light and
-stands at the scene colour; liquid surfaces are in
+~~A basement corner's normal is zero, so it takes no directional light and
+stands at the scene colour~~: it is *seen* lit by its face's normal
+([What a basement face wears](#what-a-basement-face-wears--read-and-measured)); liquid surfaces are in
 [Water reflects](#water-reflects--read-and-measured).
 
 *Measured* on *The Last Bastion*'s briefing at 43.5 s ("Let's Play - Parkan:
