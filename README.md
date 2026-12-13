@@ -12,7 +12,8 @@ This repository contains **no game assets**. Point it at your own installation.
 - At this stage the goal is not a 100% functional replica of the original
   game, so some differences from it are to be expected.
 - Status: the first two campaigns — the training campaign and *Tricky
-  Tellus* — are playable; the others are in testing.
+  Tellus* — are playable; the others are in testing, and a mission in them may
+  not be possible to win.
 - Tested only against an install of the English Steam version of the game.
 
 ## Playing it
@@ -33,7 +34,7 @@ hero in first person, the AI on its takt, the commander's map and orders, the
 factory and the warbot designer.
 
 The four training missions and the four of *Tricky Tellus* are playable; the
-later campaigns are untested. **[engine/README.md](engine/README.md)** has the
+later campaigns are in testing. **[engine/README.md](engine/README.md)** has the
 mission-by-mission table, the milestone log from M0 to M20, the stand-ins
 where the game's behaviour is not yet established, and how to run it.
 

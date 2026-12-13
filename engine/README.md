@@ -3,16 +3,18 @@
 A Rust engine for *Parkan: Iron Strategy* that reads the game's own install.
 Its first target, Phase One — load Mission 01, *Line of Fire*, put the hero at
 its start, and walk, look and shoot in first person — is in. It now plays the
-training campaign and the first campaign, in the cockpit and from the
+training campaign and *Tricky Tellus*, in the cockpit and from the
 commander's map.
 
 ## Campaign missions
 
-The game ships twenty campaign missions over six campaigns. *Playable* means
-the mission loads, briefs and runs in the engine; the figure beside it is how
-much of what that mission asks for is in. *Untested* means it has not been
-played through here — the engine loads every mission, but nothing about these
-has been checked.
+The game ships twenty campaign missions over six campaigns. The first two, the
+training campaign and *Tricky Tellus*, are *Playable*, and they are what the
+first alpha is for. A mission *In testing* loads, briefs and runs in the engine
+as those do, but is not promised: it may not be possible to win. The figure
+beside both is how much of what that mission asks for is in. *Untested* means it
+has not been played through here — the engine loads every mission, but nothing
+about these has been checked.
 
 | campaign | mission | done | status |
 |---|---|---|---|
@@ -24,12 +26,12 @@ has been checked.
 | | M02 *The Arrival* | 30% | Playable |
 | | M03 *Outflanking Maneuver* | 30% | Playable |
 | | M04 *Unstable Equilibrium* | 30% | Playable |
-| **C02** *The Alari Gorge* | M01 *The Iron Monster* | 30% | Playable |
-| | M02 *Ballen's Crossing* | 30% | Playable |
-| | M03 *The Lost Key* | 30% | Playable |
-| | M04 *The Last Bastion* | 30% | Playable |
-| **C03** *The Flame of Logy* | M01 *The Silver Eye* | 30% | Playable |
-| | M02 *The Convoy* | 30% | Playable |
+| **C02** *The Alari Gorge* | M01 *The Iron Monster* | 30% | In testing |
+| | M02 *Ballen's Crossing* | 30% | In testing |
+| | M03 *The Lost Key* | 30% | In testing |
+| | M04 *The Last Bastion* | 30% | In testing |
+| **C03** *The Flame of Logy* | M01 *The Silver Eye* | 30% | In testing |
+| | M02 *The Convoy* | 30% | In testing |
 | | M03 *Interception* | — | Untested |
 | | M04 *Foggy Island* | — | Untested |
 | **C04** *The Labyrinths of Timango* | M01 *Brute Force* | — | Untested |
