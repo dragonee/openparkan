@@ -31,6 +31,7 @@ chmod +x "$work/appimagetool"
 
 # Not the working copy's target/, which may be another system's.
 export CARGO_TARGET_DIR=$work/target
+export OPENPARKAN_VERSION=$version
 cargo build --release --locked -p parkan --manifest-path "$root/engine/Cargo.toml"
 
 app=$work/openparkan.AppDir

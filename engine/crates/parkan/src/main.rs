@@ -13,6 +13,7 @@
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //!        [--all-missions] [--same-row] [--play-on] [--game-keys]
+//! parkan --version
 //! ```
 //!
 //! In the cockpit the hero's own input table drives it: W/S walk, A/D strafe,
@@ -119,6 +120,8 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, Window};
 
+/// What this build is called (`build.rs`).
+const VERSION: &str = env!("OPENPARKAN_BUILD");
 /// The simulation runs at a fixed 60 ticks a second.
 const TICK_MS: f64 = 1000.0 / 60.0;
 /// `iron3d.dll`'s string 6246, "Game saved...", which a quick save posts from the system
@@ -2647,6 +2650,10 @@ fn main() -> Result<()> {
 }
 
 fn run() -> Result<()> {
+    if std::env::args().skip(1).any(|arg| arg == "--version") {
+        println!("openparkan {VERSION}");
+        return Ok(());
+    }
     let args = args()?;
     let found = if args.choose_game { None } else { gamedir::find(args.game.as_deref()) };
     let Some(game) = found else {

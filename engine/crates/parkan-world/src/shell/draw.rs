@@ -51,6 +51,10 @@ const LINES_AT: [f32; 2] = [5.0, 460.0];
 const MOST_LINES: usize = 17;
 const LINE_DARKER: u32 = 0x0002_0202;
 
+/// The engine's own line in the corner: the end of its first line's top, and its colour.
+const CORNER_AT: [f32; 2] = [590.0, 41.0];
+const CORNER: u32 = 0xff46_a046;
+
 /// The font sizes `ui/menu_resources.cfg` has, by the screen they are for.
 pub const FONT_SCREENS: [(u32, u32); 3] = [(640, 480), (800, 600), (1024, 768)];
 /// The height the recording's menus were played at, with the largest font drawn as it is: on a
@@ -432,6 +436,18 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
         painter = pen.painter;
     }
     Drawn { batches: placed(painter, &fit), menu: pen.words, game: Vec::new() }
+}
+
+/// A line of the engine's own in `GAME_FONT`, which no page of the game's has: in the top right of
+/// the background's screen, above every page's title and clear of its art.
+pub fn corner(text: &str, fit: Fit) -> TextRun {
+    let [x, y] = fit.pixel(CORNER_AT);
+    TextRun {
+        colour: argb(CORNER),
+        scale: fit.font().1,
+        align: Align::Right,
+        ..TextRun::new(text, fit.ndc([x.round(), y.round()]))
+    }
 }
 
 /// The loading screen, `menu` and `game` being `MENU_FONT` and `GAME_FONT` in the size

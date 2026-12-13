@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 
 # With its own C runtime in it, which a Windows with no other games may not have.
 export RUSTFLAGS="-C target-feature=+crt-static"
+export OPENPARKAN_VERSION=$version
 cargo build --release --locked -p parkan --target x86_64-pc-windows-msvc --manifest-path engine/Cargo.toml
 
 rm -rf dist/openparkan

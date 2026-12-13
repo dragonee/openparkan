@@ -1423,6 +1423,7 @@ cargo run --release -p parkan -- --screenshot map.png --top-down --size 768x768
 cargo run --release -p parkan -- --screenshot tank.png --look 705,885,24,734,906,10   # from X,Y,Z at TX,TY,TZ
 cargo run --release -p parkan -- --screenshot menu.png --menu missions=1 --cursor 265,85   # a page of the menus
 cargo run --release -p parkan -- --headless --log --level easy --ticks 36000   # what happens in ten minutes, on easy
+cargo run --release -p parkan -- --version                     # what this build is called
 ```
 
 The install is the first of these: `--game DIR`, and then no other; `PARKAN_DIR`; the folder the
@@ -1626,7 +1627,9 @@ git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
 stops if one fails. If none does it builds the three packages and leaves them as a draft on the
 releases page, under `packaging/release-notes.md`, for somebody to read over and publish. A tag
 with a dash in it makes a pre-release. Each package has its script, which runs outside the
-workflow too and writes to `dist/`:
+workflow too and writes to `dist/`. The version it is given, the tag's, is what the program says it
+is with `--version` and in the corner of its main menu; built without one it says that it is *from
+source*, and at which commit where git can tell:
 
 | | |
 |---|---|

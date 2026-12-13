@@ -12,6 +12,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 export MACOSX_DEPLOYMENT_TARGET=11.0
+export OPENPARKAN_VERSION=$version
 built=()
 for target in "${targets[@]}"; do
   cargo build --release --locked -p parkan --target "$target" --manifest-path "$root/engine/Cargo.toml"

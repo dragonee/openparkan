@@ -10,7 +10,7 @@ use parkan_world::hud::Page;
 use parkan_world::keys::ALT;
 use parkan_world::music::{Cd, CdPlayer};
 use parkan_world::resources::Sounds;
-use parkan_world::shell::draw::{Art, Drawn, Fit, loading, shell};
+use parkan_world::shell::draw::{Art, Drawn, Fit, corner, loading, shell};
 use parkan_world::shell::loading::Loading;
 use parkan_world::shell::missions::{Missions, Wins};
 use parkan_world::shell::{Event, Key, Played, RESOURCES, Screen, Settings, Shell, Video};
@@ -245,7 +245,10 @@ impl Menu {
         self.fit_fonts(renderer, gpu, fit);
         let cursor = self.cursor.map(|at| fit.layout(at));
         let Some(font) = renderer.font_slot(MENU) else { return };
-        let drawn = shell(&self.shell, &self.art, font, fit, cursor);
+        let mut drawn = shell(&self.shell, &self.art, font, fit, cursor);
+        if self.shell.screen() == Screen::Main {
+            drawn.game.push(corner(&format!("openparkan {}", crate::VERSION), fit));
+        }
         self.put(renderer, gpu, size, &drawn);
     }
 
