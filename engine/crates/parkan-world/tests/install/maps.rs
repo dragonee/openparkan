@@ -222,10 +222,10 @@ fn a_building_stays_on_the_maps_for_what_is_left_of_the_radars_750_ms() {
     let [x, y, z] = play.battle.combat.targets[plant].position.to_array();
     play_for(&mut play, 0.1, |_| {});
     assert!(!known_to_player(&play)[plant], "far from the start");
-    play.hero.walker.body.position = Vec3::new(x - 200.0, y, z + 5.0);
+    play.hero.walker.put(Vec3::new(x - 200.0, y, z + 5.0));
     play_for(&mut play, 0.8, |_| {});
     assert!(known_to_player(&play)[plant], "200 m off, inside the hero's 250");
-    play.hero.walker.body.position = Vec3::new(x - 400.0, y, z + 5.0);
+    play.hero.walker.put(Vec3::new(x - 400.0, y, z + 5.0));
     let mut held = 0;
     while known_to_player(&play)[plant] {
         play.tick(1000.0 / 60.0, [0.0; 2]);
@@ -259,7 +259,7 @@ fn the_players_own_bunkers_radar_puts_what_it_sees_on_the_maps() {
     let there = Vec3::new(1416.5, 1268.6, at.z + 100.0);
     assert!(there.distance(at) < 500.0 && play.hero.walker.body.position.distance(there) > 320.0);
     let seen = |play: &mut Play| {
-        play.robots[r].1.walker.body.position = there;
+        play.robots[r].1.walker.put(there);
         play.battle.combat.targets[enemy].position = there;
         play.tick(1000.0 / 60.0, [0.0; 2]);
         known_to_player(play)[enemy]
@@ -295,7 +295,7 @@ fn the_helicopter_marks_the_buildings_the_recordings_map_shows_on_eight_frames()
         let z = play.ground.below(x, y, 1.0e4).unwrap().point.z + 5.0;
         // Long enough for the list to be made again where it stands.
         for _ in 0..50 {
-            play.robots[r].1.walker.body.position = Vec3::new(x, y, z);
+            play.robots[r].1.walker.put(Vec3::new(x, y, z));
             play.tick(1000.0 / 60.0, [0.0; 2]);
         }
         let known = known_to_player(&play);

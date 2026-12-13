@@ -382,9 +382,7 @@ impl Play {
         let Some(point) = vertex.and_then(|v| points[v]) else { return false };
         let robot = &mut self.robots[r].1;
         let w = &mut robot.walker;
-        w.body.position = point;
-        w.from = (point, w.body.yaw);
-        w.ground = None;
+        w.put(point);
         robot.trail.put(vertex.map(|v| (b, v)));
         robot.walk_done = true;
         true

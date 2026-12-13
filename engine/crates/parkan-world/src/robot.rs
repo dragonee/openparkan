@@ -1290,15 +1290,21 @@ impl Robot {
                 break;
             }
             let due = w.machine.clock_ms;
-            w.advance(due, ground);
+            w.run(due, ground);
             let step = (w.machine.step_ms / 1000.0) as f32;
             if step > 0.0 {
-                let velocity = (w.body.position - w.from.0) / step;
+                let velocity = w.travel / step;
                 self.rig.shake.jolt((self.velocity - velocity) / step, w.machine.step_start_ms / 1000.0);
                 self.velocity = velocity;
             }
         }
-        w.advance(self.time_ms, ground);
+        w.run(self.time_ms, ground);
+    }
+
+    /// The end of a tick, once the collision pass has pushed the machine: its ground contact
+    /// ([`parkan_sim::machine::Walker::contact`]), with the frame's own length.
+    pub fn contact(&mut self, dt_ms: f64, ground: &Ground) {
+        self.walker.contact(self.time_ms, (dt_ms / 1000.0) as f32, ground);
     }
 
     /// The robot's world velocity.
@@ -1464,14 +1470,17 @@ impl Robot {
         }
     }
 
-    /// The collision sphere's centre in the world.
+    /// The collision sphere's centre in the world, through the mesh's matrix as the last tick,
+    /// push or ground contact left it: the collision object asks for it as message 1 reaches the
+    /// agent, before the machine's tick (`Control.dll:0x1001fec0`), and again after it, as message
+    /// `0x1c` (`0x10020010`, both from `AniMesh.dll:0x10001410`-`0x1000145f`).
     pub fn collision_centre(&self) -> Vec3 {
-        self.walker.body.position + self.walker.body.to_world(self.collision.0)
+        self.walker.drawn(self.time_ms).0 + self.walker.drawn_turn(self.time_ms) * self.collision.0
     }
 
     /// The centre of the sphere the collision pair moves ([`Robot::pair`]), in the world.
     pub fn pair_centre(&self) -> Vec3 {
-        self.walker.body.position + self.walker.body.to_world(self.pair.0)
+        self.walker.drawn(self.time_ms).0 + self.walker.drawn_turn(self.time_ms) * self.pair.0
     }
 
     /// A chassis node in the world: where it is and its second axis.

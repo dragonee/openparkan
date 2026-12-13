@@ -8,7 +8,7 @@
 
 use glam::Vec3;
 
-use parkan_formats::mesh::BATCH_TWO_SIDED;
+use parkan_formats::mesh::{BATCH_TWO_SIDED, NO_FACE};
 
 use crate::combat::Part;
 use crate::ground::WALKABLE_NORMAL_Z;
@@ -126,6 +126,9 @@ pub fn in_a_room(parts: &[Part], p: Vec3) -> bool {
     })
 }
 
+/// No face across an edge ([`SolidFace::links`]).
+pub const NO_LINK: u32 = u32::MAX;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SolidFace {
     pub a: Vec3,
@@ -146,6 +149,12 @@ pub struct SolidFace {
     /// what a camouflaged machine standing on it wears (docs/07, "What a camouflaged machine
     /// wears").
     pub skin: Option<(u8, u16)>,
+    /// The face across each edge, edge *e* from corner *e* to the next, as an index into
+    /// [`Solid::faces`], [`NO_LINK`] where there is none: the stream-7 record's three words
+    /// (docs/07, "Stream 7 is the per-face record"), which the walk from a held face crosses by
+    /// ([`crate::ground::Ground::walk`]). *Measured*: all 674206 neighbours the install's 435
+    /// meshes name lie in the naming face's own slot, so no walk leaves its node.
+    pub links: [u32; 3],
 }
 
 /// One node's level-0 slot: its sphere in the world, and its faces.
@@ -233,6 +242,13 @@ impl Solid {
                         surface: material.map(|m| m.0),
                         damage_rate: material.map_or(0.0, |m| m.1),
                         skin: batch.and_then(|b| Some((u8::try_from(p).ok()?, b.material))),
+                        links: mesh.face_links.get(t).map_or([NO_LINK; 3], |links| {
+                            links.map(|n| {
+                                let n = usize::from(n);
+                                let within = n != usize::from(NO_FACE) && (first..last).contains(&n);
+                                if within { (start + n - first) as u32 } else { NO_LINK }
+                            })
+                        }),
                     });
                 }
                 let [cx, cy, cz, r] = slot.sphere;
@@ -666,6 +682,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: Vec::new(),
             face_normals: Vec::new(),
+            face_links: Vec::new(),
             keys: Vec::new(),
             frame_map: Vec::new(),
             frame_count: 0,
@@ -723,6 +740,7 @@ mod tests {
             surface: Some(5),
             damage_rate: 0.0,
             skin: None,
+            links: [NO_LINK; 3],
         };
         Solid {
             centre: Vec3::new(5.0, 5.0, z),
@@ -774,6 +792,7 @@ mod tests {
             surface: None,
             damage_rate: 0.0,
             skin: None,
+            links: [NO_LINK; 3],
         };
         let wall = Solid {
             centre: Vec3::ZERO,
@@ -852,6 +871,7 @@ mod tests {
             surface: None,
             damage_rate: 0.0,
             skin: None,
+            links: [NO_LINK; 3],
         }
     }
 

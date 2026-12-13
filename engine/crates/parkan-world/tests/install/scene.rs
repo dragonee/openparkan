@@ -1022,7 +1022,7 @@ fn a_captured_warbot_and_a_captured_factory_wear_the_takers_insignia() {
     // Mission 02's factory, from its pod (docs/27's table: it fires 4.5 s in).
     let (mut play, _) = mission_02_play();
     let w = &mut play.hero.walker;
-    w.body.position = glam::Vec3::new(391.28, 740.08, 146.0);
+    w.put(glam::Vec3::new(391.28, 740.08, 146.0));
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
     let factory = play.buildings.iter().position(|b| b.doors.len() == 3).unwrap();

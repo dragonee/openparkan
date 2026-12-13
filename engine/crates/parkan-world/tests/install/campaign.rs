@@ -1171,12 +1171,11 @@ fn c02_m03s_wheeled_warbot_drives_down_the_factorys_first_ramp_to_its_pod() {
 /// The recording shows it upright on its legs, taller than the hero, in the briefing and in
 /// play ("Let's Play - Parkan: Iron Strategy, Part 4", 1:43 and 15:13–15:15, every frame at
 /// 60 fps). The warehouse's ceiling is 6.3–7.5 m over the floor. What the pair pushes out is the
-/// walker's node sphere, 4.26 about a centre 0.67 under its origin, which tops out 6.63 up: the
-/// ceiling presses it 0.28 m a tick, a machine standing on a building takes a down push whole,
-/// and the push lands after the ground contact (docs/24, "Collision between objects"). Pushed
-/// out as its 5.87 m agent sphere it went down 2.85 m, its hull at the floor and its legs through
-/// it. It is drawn before the push, where the contact holds it, and the simulation keeps the
-/// push.
+/// walker's node sphere, 3.92 about a centre 0.62 under its origin, which tops out 6.34 up and
+/// barely reaches the ceiling's lowest faces; and whatever a ceiling presses, the ground contact
+/// lifts back in the same frame (docs/24, "Collision between objects"). Pushed out as its 5.87 m
+/// agent sphere, with the contact before the push, it went down 2.85 m, its hull at the floor and
+/// its legs through it.
 #[test]
 #[ignore = "needs the game install"]
 fn c02_m03s_warehouse_warbot_is_drawn_on_its_legs_under_the_ceiling() {
@@ -1202,8 +1201,8 @@ fn c02_m03s_warehouse_warbot_is_drawn_on_its_legs_under_the_ceiling() {
     }
     assert!(drawn_lowest > 2.9, "drawn {drawn_lowest:.2} m over its floor, its legs through it");
     assert!(posed_lowest > 2.9, "posed {posed_lowest:.2} m over its floor, its legs through it");
-    // The body the simulation holds dips by what the ceiling presses the node sphere, 0.28 m.
-    assert!((2.7..2.9).contains(&body_lowest), "its body is pressed to {body_lowest:.2} m over its floor");
+    // So is the body the simulation holds, in every frame: the contact comes after the push.
+    assert!(body_lowest > 2.9, "its body is pressed to {body_lowest:.2} m over its floor");
     let at = robot(&play, t).walker.body.position;
     assert!(at.truncate().distance(placed.truncate()) < 3.0, "and it stays where it stood: {at}");
     eprintln!(

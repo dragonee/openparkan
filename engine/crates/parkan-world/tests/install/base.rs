@@ -14,7 +14,7 @@ fn mission_02s_factory_pod_captures_the_factory_and_opens_its_screen() {
     // The pod, node 25 of fr_b_plant, over the pod room's floor 12.4 below the entrance
     // (docs/24, "Walking into a building").
     let w = &mut play.hero.walker;
-    w.body.position = glam::Vec3::new(391.28, 740.08, 146.0);
+    w.put(glam::Vec3::new(391.28, 740.08, 146.0));
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
     let factory = play.buildings.iter().position(|b| b.doors.len() == 3).unwrap();
@@ -222,7 +222,8 @@ fn mission_02s_factory_builds_a_free_warbot_which_leaves_by_the_front_door_and_c
         play.tick(1000.0 / 60.0, [0.0; 2]);
         let phase = door(&play);
         let robot = &play.robots[bot].1;
-        let at = robot.walker.body.position;
+        // Where its mesh stands, between its step's ends, as the pass and the push see it.
+        let at = robot.walker.drawn(robot.time_ms).0;
         if phase == parkan_world::buildings::Phase::Opening && opening_at.is_none() {
             opening_at = Some((tick as f32 / 60.0, at.y));
         }
@@ -840,7 +841,7 @@ fn c03_m01s_builder_already_beside_the_factorys_sphere_upgrades_it_where_it_stan
         .expect("walkable ground beside the factory");
     let at = at.extend(play.ground.below(at.x, at.y, 1.0e5).unwrap().point.z + 1.0);
     let index = play.robots.iter().position(|(t, _)| *t == builder).unwrap();
-    play.robots[index].1.walker.body.position = at;
+    play.robots[index].1.walker.put(at);
     for _ in 0..60 {
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }
@@ -1691,9 +1692,9 @@ fn a_loading_place_gives_a_transport_one_ore_a_second_and_an_unloading_place_tak
     };
     let park = |play: &mut parkan_world::play::Play, at: glam::Vec3| {
         let r = play.robots.iter().position(|(t, _)| *t == transport).unwrap();
-        let body = &mut play.robots[r].1.walker.body;
-        body.position = at;
-        body.velocity = [0.0; 3];
+        let w = &mut play.robots[r].1.walker;
+        w.put(at);
+        w.body.velocity = [0.0; 3];
     };
     // Parked in the storage's unloading place with 1000 aboard: nothing moves by itself.
     let unloading = place(&play, store, PLACE_UNLOADING);
@@ -2331,7 +2332,7 @@ fn stood_in_a_building(
             for offset in [glam::Vec3::X, glam::Vec3::Y, -glam::Vec3::X, -glam::Vec3::Y] {
                 let robot = &mut play.robots[r].1;
                 let w = &mut robot.walker;
-                w.body.position = p + offset * 3.0 + glam::Vec3::Z * 2.0;
+                w.put(p + offset * 3.0 + glam::Vec3::Z * 2.0);
                 w.ground = None;
                 w.follow_ground(&play.ground);
                 let Some((on, face)) = w.ground.and_then(|h| h.solid) else { continue };
@@ -2415,7 +2416,8 @@ fn a_unit_two_points_off_its_walk_inside_a_building_is_put_back_on_the_nearest_v
             robot.trail.set([Place::at(at + glam::Vec3::X * 40.0)], 10.0);
         }
         robot.trail.off = 1;
-        (robot.walker.body.position, robot.walker.body.yaw, robot.walker.ground) = (at, yaw, ground);
+        robot.walker.put(at);
+        (robot.walker.body.yaw, robot.walker.ground) = (yaw, ground);
         robot.walker.from = (at, yaw);
         play.tick(1000.0 / 60.0, [0.0; 2]);
         if play.robots[r].1.trail.on == Some((b, vertex)) {

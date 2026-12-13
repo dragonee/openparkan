@@ -6,12 +6,15 @@ use parkan_formats::gamedir;
 /// Mission 04's Main Teleport's hall way (docs/27, "What the building is"): from the third
 /// exit (vertex 10) up the stair to the pod (12); from the arc's east end (4) to its in place
 /// (6); and in the chamber from where the in place lands a hero (3) past 1 and 2 to the out
-/// place (0), in the world.
+/// place (0), in the world. Between 1 and 2 the chamber's ramp climbs to a corner at (1151.0,
+/// 1269.5) and the way straight on runs up the 45° side of the next step, a face without the
+/// floor's flag: its push, made level, holds a walker off it, so the hero keeps to the ramp.
 const TELEPORT_POD_ROUTE: [[f32; 2]; 3] = [[1189.4, 1226.7], [1186.5, 1229.9], [1178.3, 1238.9]];
 
 const TELEPORT_ARC_ROUTE: [[f32; 2]; 2] = [[1178.7, 1288.7], [1155.1, 1267.2]];
 
-const TELEPORT_CHAMBER_ROUTE: [[f32; 2]; 3] = [[1142.7, 1270.8], [1156.2, 1264.6], [1175.3, 1242.1]];
+const TELEPORT_CHAMBER_ROUTE: [[f32; 2]; 4] =
+    [[1142.7, 1270.8], [1152.0, 1272.0], [1156.2, 1264.6], [1175.3, 1242.1]];
 
 const TELEPORT_LANDING: [f32; 3] = [1126.305, 1254.558, 68.914];
 
@@ -222,6 +225,7 @@ fn mission_04_is_won_once_as_the_hero_walks_up_the_teleports_chamber_to_its_fiel
         won.unwrap_or_else(|| panic!("heading for point {next}, at {}", play.hero.walker.body.position));
     // The recording's hero reaches the field 4.6 s after the chamber: 68.8 m, less the place's 5.
     let seconds = won as f32 / 60.0;
+    eprintln!("won {seconds:.2} s up the chamber");
     assert!((3.5..7.0).contains(&seconds), "won {seconds:.2} s up the chamber");
     play.hero.key("SCAN_W", false);
     let p = play.progression.as_ref().unwrap();
@@ -511,7 +515,7 @@ fn mission_04s_helicopter_driven_from_the_hq_flies_in_at_the_teleports_door_and_
     // Over the plateau before the stair, where the way from the HQ's comes up.
     {
         let (_, robot) = play.robots.iter_mut().find(|(r, _)| *r == heli).unwrap();
-        robot.walker.body.position = glam::Vec3::new(1215.0, 1198.0, 112.0);
+        robot.walker.put(glam::Vec3::new(1215.0, 1198.0, 112.0));
         robot.walker.from = (robot.walker.body.position, robot.walker.body.yaw);
         assert!(robot.pair.1 < 3.17 && robot.size_class == 1, "{} {}", robot.pair.1, robot.size_class);
     }
@@ -652,7 +656,7 @@ fn mission_04s_research_center_message_plays_once_for_the_helicopter_or_the_hero
     let hold = |play: &mut Play, t: usize, at: Vec3, seconds: usize| {
         for _ in 0..(seconds * 60) {
             let unit = &mut play.robots.iter_mut().find(|(rt, _)| *rt == t).unwrap().1;
-            unit.walker.body.position = at;
+            unit.walker.put(at);
             unit.walker.body.velocity = [0.0; 3];
             play.tick(1000.0 / 60.0, [0.0; 2]);
         }
@@ -782,7 +786,7 @@ fn mission_04s_hq_burns_its_lamps_and_raises_its_dust_on_sand_and_grass_and_none
     };
     for sandy in [true, false, true] {
         let to = face_of(&play, sandy);
-        play.robots[r].1.walker.body.position = to + glam::Vec3::Z * 3.0;
+        play.robots[r].1.walker.put(to + glam::Vec3::Z * 3.0);
         tick_for(&mut play, 1.0);
         let modes: Vec<u32> =
             (6..=9).map(|id| play.fx.owned(Owner::Building(t, id)).next().unwrap().mode).collect();

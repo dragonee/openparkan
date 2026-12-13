@@ -1285,6 +1285,49 @@ and that group picks the step by surface
      edge;
    - no such edge, no neighbour, or a 25th face fails (code 4).
 
+   **Each contact point keeps a face of its own** (*read* 2026-12-13). A
+   contact's live record, `0x5c` bytes in the list at `+0xc4`, holds the face it
+   stood on at `+0x40` and the point it dropped to at `+0x28`, and the contact
+   loop walks from the one to the point's new place, through the same slot with
+   the same limit, before it searches (`0x1001ace6`–`0x1001ad2a`). So a foot on a
+   floor is not asked about the storey within reach over it, nor about a door's
+   leaf beside it, until its own floor gives out.
+
+   **A building's faces are walked as the landscape's are** (*read*, and
+   *measured*). The walk reads a face through `CWorld::GetWorldFace`
+   (`Terrain.dll:0x10024d70`), which asks the face's object, interface `0x18` slot
+   5: the landscape (`0x100202a0`), whose three neighbours are the face record's;
+   or an object's mesh (`AniMesh.dll:0x10013680`, a building's through
+   `0x10056c40`), whose neighbours are the stream-7 record's
+   ([07-objects.md](07-objects.md#stream-7-is-the-per-face-record)), found among
+   the faces of the naming face's own slot (`0x1000b2c0`).
+   - **So a walk ends where a node does.** All **674206** neighbours the install's
+     435 meshes name lie in the naming face's slot, each across the edge from
+     corner *e* to *e* + 1. A room's floor, a door's leaf and the next room are
+     separate nodes, and crossing from one to the next is a search.
+   - **Nothing is filtered on the way.** No batch word, triangle flag or node flag
+     is read: only the 80° limit ends a walk, so a doorway's batch, which the
+     search passes over, would be walked on from a floor linked to it.
+   - **A walk goes into a lake along its bed.** Over the 33 maps' level-0 faces
+     827 edges link dry ground and a liquid's bed, and the sheet's 4492 links are
+     all to the sheet.
+   - **Under a building it ends at the inner contour.** The insertion links the
+     cut landscape to the basement band and the band to nothing inside it
+     ([03-terrain.md](03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)),
+     so a walker comes onto a building's floor by a search.
+
+   **Only the attach and the contact write a held face** (*read*, as a search).
+   Every call in `Control.dll` to the three routines that copy a face record
+   (`0x1001bbd0`, `0x10012610`, `0x10012630`) and every other use of the empty
+   record at `0x10046338` was listed: 30 calls, of which the ones outside the
+   contact are five on records of the stack (`0x1001140b`, `0x10011479`,
+   `0x10018a1f`, `0x10018cf7`, the collision's `0x1001c0bb`), the constructor
+   (`0x10006c98`), and the pass over every state's contacts that clears `+0xa4` and
+   makes the live records anew (`0x10019df0`). That pass runs as message 4
+   attaches the machine (`0x10007b99`, `0x10007bb7`; `0x10031982`, `0x100319a0`)
+   and not as a state is taken. So a held face outlives the state that found it,
+   and a teleport: the walk from the old place then fails, and the search runs.
+
    A face's inside is left of all three edges, so the walk assumes faces wind
    counter-clockwise from above and that adjacency slot *e* is the edge from
    vertex *e* to *e* + 1. *Measured:* both hold on every map — 817150 of 817150
@@ -1300,7 +1343,16 @@ and that group picks the step by surface
    1. up: a face is taken if its normal z is above 0.173648 (`0x1001a6fd`) and
       it is less than r₂ above the centre — the sphere has sunk into it;
    2. down: a face is taken if its normal z is above 0.173648;
-   3. neither: the up query's face, whatever it was (`0x1001a7e1`).
+   3. neither: the up query's face is held, whatever it was (`0x1001a7e1`).
+
+   **What is held and what is stood on can differ** (*read* 2026-12-13). The
+   ground point and the normal are worked out from the last face the pass read
+   (`0x1001a7ef`, `0x1001a82b`), and where the down query found one too steep to
+   take, that is the one. So a sphere over a face past 80° stands on its plane and
+   takes its normal, while nothing is held, or the face above is: the next frame
+   searches again, or walks from the face above. Nothing held is nothing to read a
+   surface from (`0x1001a960`–`0x1001a996`) and no parent. A contact point does the
+   same (`0x1001aef2`–`0x1001af6d`).
 
    The query walks the scene from its root, recursing into children, and asks
    every node whose type is 1 or 3 (the filter's `0xa` against `1 << type`,
@@ -1385,9 +1437,11 @@ and that group picks the step by surface
      The point must lie inside the triangle, projected along the query's axis
      (`0x10015ca0`). It returns its last answer again when asked the same
      question twice.
-   **A face steeper than 80° is ground for a tick at most** — 323 of the
-   173827 level-0 terrain faces across the maps (*measured*): only fallback 3
-   takes one, and the next tick's walk gives it up at its first step.
+   **A face steeper than 80° is never held for more than a tick** — 323 of the
+   173827 level-0 terrain faces across the maps are so steep (*measured*): only
+   fallback 3 holds one, from below, and the next tick's walk gives it up at its
+   first step. From above it is stood on for as long as the sphere is over it, and
+   never held.
 4. **Ground point.** The centre dropped **vertically** onto the face plane
    goes into `+0x70` — x and y kept, z solved from the plane through the
    face's first vertex (`0x1001bfc0`) — and the face normal into `+0x7c`;
@@ -1400,23 +1454,22 @@ and that group picks the step by surface
    with bit `0x200`, the liquid surface (`Terrain.dll:0x10025ba0`), finds one
    with **centre z − surface z < r** (`0x1001aa99`). A sphere is wet from r
    above the water down.
-6. **Contact points.** The same face search runs again for each of the current
+6. **Contact points.** The same walk and search run for each of the current
    state's `counts[1]` contact points (`0x1001abcc`) — the feet, wheels or
-   tracks, placed on their nodes. Each 16-byte record in the state is one
-   contact: `+0` a node, `+4` flags, `+8` a group. Flag 1 lets it lift the
-   body and join the averaged normal (below); **flag 2 lays the node the point
-   carries along the ground it has just found** (`0x1001affd`,
+   tracks, placed on their nodes — each from the face it held itself (step 2). Each
+   16-byte record in the state is one contact: `+0` a node, `+4` flags, `+8` a
+   group. Flag 1 lets it lift the body and join the averaged normal (below); **flag
+   2 lays the node the point carries along the ground it has just found**
+   (`0x1001affd`,
    [28-chassis.md](28-chassis.md#the-belt-lies-along-the-ground--read-and-measured))
-   — the tracked chassis's belts, twelve contacts in the game. The live
-   record's byte `+0x59`
-   is set when the contact's node lacks flag `0x10` in its 44-byte life record
-   (`+0x55c`, `0x1001ac39`) — whether the node still stands: status `0x10` is
+   — the tracked chassis's belts, twelve contacts in the game. The live record's
+   byte `+0x59` is set when the contact's node lacks flag `0x10` in its 44-byte life
+   record (`+0x55c`, `0x1001ac39`) — whether the node still stands: status `0x10` is
    a node at 0 life (`0x1001106c`, *read* in
    [13-control.md](13-control.md#section-1s-conditions-are-contacts--read-and-measured))
-   — and it is that byte a state's `0x100` and `0x200` conditions
-   test (`0x10001107`). A contact whose node lacks it searches from the next
-   node that has it when flag 4 is set, and is skipped otherwise
-   (`0x1001ac3e`).
+   — and it is that byte a state's `0x100` and `0x200` conditions test
+   (`0x10001107`). A contact whose node lacks it searches from the next node that
+   has it when flag 4 is set, and is skipped otherwise (`0x1001ac3e`).
 7. **Placement.** Unless state bit `0x8000000` is set, the object is placed on
    its held face through `IWorld` slot 11, `PlaceObjectOnWorldFace`
    (`0x1001b4c3`).
@@ -1455,6 +1508,19 @@ After the search the ground contact moves the body, through
   one** (`0x1001b0ea`) — becomes the body's ground normal `+0x194`
   (`0x10015e47`), which the slope brake reads and the righting stands the hull
   toward ([The hull leans](#the-hull-leans-and-rights-itself--read-and-measured)).
+- **With more than two contact points it is not the average** (*read*
+  2026-12-13, `0x1001b11a`–`0x1001b3b3`). The contact works out two polygons'
+  normals edge by edge, of the contact points in their order and of their ground
+  points, makes each a unit vector on the average's side, and leaves **the hull's
+  own up + the ground's normal − the contacts'**, made unit. The hull's up is the
+  third column of the body's matrix (control `+0x2ec`, `+0x2fc`, `+0x30c`). So a
+  four-wheeled chassis rights itself by the angle between the plane of its wheels
+  and the plane of the ground under them, and the faces' own normals choose only a
+  side; a hero, on two feet, keeps the average. The files bear it out
+  (*measured*): the eight chassis of `bases.rlb` with more than two contact points
+  list them in a ring round the hull, one order in all 127 of their states that
+  have any, so the polygon has an area; left then right, axle by axle, would have
+  none.
 - **Whether the fall is tried at all** is a fifth argument the pass works out:
   the number of flag-1 contacts it walked, above 0 (`0x1001b401`). With bit
   `0x4` set but no flag-1 contact the lift vector the loop fills is left at
@@ -1517,10 +1583,11 @@ sphere's radius out of interface `0x20` slot 3's answer at the frame's `+0xa4`
 sphere's search bounds its up pass by (`0x1001a51b`–`0x1001a58a`) — and
 `0x1001acb8` writes it into `+0xc8`. The two registers the function saves at
 `0x1001a5a5` and restores at `0x1001b3bc` stand between the frame and every
-offset after them, so `+0xc8` is the fourth word of the record `0x1001aba7`
-builds at `+0xbc` from control `+0x2ec`, `+0x2fc` and `+0x30c` (the
-translation column of a matrix at `+0x2e0`, `0x10003600` storing three
-floats). The compare reads that fourth word alone.
+offset after them, so `+0xc8` is the word after the vector `0x1001aba7`
+builds at `+0xbc` from control `+0x2ec`, `+0x2fc` and `+0x30c`, the hull's up
+(*corrected* 2026-12-13: the third column of the body's matrix at control
+`+0x2e4`, not the translation of one at `+0x2e0`). The compare reads that word
+alone.
 
 **Why it matters** (*measured*).
 
@@ -1550,7 +1617,13 @@ again.
 
 At r₂ the two rises of +2.91 and +2.68 both exceed the bound, those contacts
 fall through to the face below, and the machine drives down to the pod. r₂ is
-the **smaller** on 122 of the 148 unit models the campaign places.
+the **smaller** on 113 of the 148 unit models the campaign places.
+
+**The bound is the search's alone** (*read* 2026-12-13). A contact that holds a
+face walks from it and asks nothing above or below
+([Finding the ground](#finding-the-ground--read), step 2), so the up pass decides
+only where the walk has given out: on a floor's last edge, at a node's border, on
+the first frame.
 
 *Measured*, the cost: over 18 captures on that mission, every small chassis
 against every enemy building, **15** are taken with the bound at r and **14**
@@ -2284,13 +2357,31 @@ matrices) and the contact (`0x10015f0f`). So **what is drawn is the contact's
 answer to the push**. A push down on a building's floor is lifted back in the
 frame it lands in, by the contact's lift straight up, and only what the push
 moved sideways shows. C02 M03's medium walker under the Small Warehouse's ceiling
-is pressed 0.28 m every frame
-([Walking into a building](#walking-into-a-building--read-and-measured)) and
-stands where its legs hold it in every frame: no dip to see, at any rate, which
+([Walking into a building](#walking-into-a-building--read-and-measured))
+stands where its legs hold it in every frame: no dip to see, which
 is what "Let's Play - Parkan: Iron Strategy, Part 4" has at 60 fps (1:43,
-15:13–15:15). openparkan's contact still runs once a state step, so the push stays
-in its position until the next one, and the engine takes it back out for the
-picture (`Walker::drawn`); the two give one picture.
+15:13–15:15). openparkan runs the four in this order since 2026-12-13.
+
+**The machine stands between its step's two ends all this while** (*read*). The
+body keeps three matrices: where its step began (`+0xf0`), where it ends
+(`+0xb0`) and where the tick has put the mesh between them (`+0x130`). The push
+(`0x1000cb6b`) and the lift (`0x10015e7f`–`0x10015f03`) are added to all three, so
+neither is undone as the step plays on. The collision object takes its spheres
+from the mesh's matrix: where the last contact left it as message 1 reaches the
+agent, before the control's tick, and where the tick has put it straight after,
+the agent handing the object `0x1c` at the end of its message 1
+(`AniMesh.dll:0x10001410`–`0x1000145f`, `Control.dll:0x1001fec0`, `0x10020010`). So
+the segment a unit is stopped along is what it has moved since the last frame's
+contact, and no more. Everything else that asks for a unit's place gets the same:
+a door opens for a flyer up to a state step, a quarter of a second, later than for
+the place its step ends.
+
+**Between the two ends the way depends on the state** (*read* 2026-12-13,
+`0x10015a50`). A state with bit `0x10000`, one driven by velocity, is put a straight
+share of the step's way along, the phase's (`0x10015af7`–`0x10015b5c`). Any other, a
+walker's stride, is put where node 0's own animated travel has got to at that phase
+(`0x10015b65`–`0x10015ca7`), which the step was made from. openparkan goes straight
+in both; how far the two part within a stride is not measured.
 
 So units slide around each other's meshes, the lighter one giving way, and
 no collision costs speed or life. Every geometry step reads level 0: no `.bas`
@@ -2532,12 +2623,15 @@ flag and value, and a hold.
     the floor in front, at 74.63, hides the lower ones whose centroids have gone
     under it. The upper triangles' ends lie above the hero's centre, so their
     push points down and back, and a walker on a building takes a downward push
-    whole. The ground contact after the next frame's pass lifts it again. An
+    whole. The ground contact that ends the frame lifts it again: held on W
+    against the leaf, the hero's origin stays 1.25 m or more over the floor in all
+    208 frames. An
     engine that runs the ground contact only at state steps lets those pushes
-    add up between steps: the hero sank 1.2 m there, and on one build fell
-    through the floor.
+    add up between steps: the hero sank 1.2 m there, its origin to the floor, and
+    on one build fell through it.
   - **A sinking leaf is gone before the door is open** (*derived*, and
-    *measured* on openparkan's engine, 2026-10-01). The Large Factory's front
+    *measured* on openparkan's engine, 2026-10-01, when its contact searched afresh
+    at each state step). The Large Factory's front
     leaf `i05` sinks its 15.4 m in 2.5 s, and the building counts the door open
     at 2.25. Both of its triangles' centroids are under the floor well before
     that and the floor hides them, and the centre's segment is stopped only by
@@ -2547,7 +2641,10 @@ flag and value, and a hold.
     3.2 m up, reaches the leaf while half of it still stands and is held
     there. Its feet's up pass reaches 7.5 and takes the leaf's top for ground:
     it is lifted 5.6 m onto the leaf and rides it down for a second
-    (*measured* on the engine, C03 M02). **The game's would be too**
+    (*measured* on the engine, C03 M02, and again 2026-12-13 with each foot keeping
+    the face it holds: the floor's node ends at the sill, so the foot that crosses
+    it searches, and takes the leaf's top at 7.2; the collision puts the walker back
+    the next frame and it comes down over the next second). **The game's would be too**
     ([below](#a-doors-leaf-is-ground-to-the-walk-face-query--read-and-measured)).
 - **Two more openers:** a hit struck on a door's node opens it
   (`Control.dll:0x1000ec7e`, [below](#a-shot-opens-a-door--read-and-seen)),

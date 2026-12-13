@@ -307,6 +307,7 @@ pub fn object_mesh(path: &Path, names: &[String]) -> Result<Value> {
         "keys": m.keys.iter().map(|k| json!([vector(&k.translation), number(k.time), k.rotation])).collect::<Vec<_>>(),
         "face_flags": m.face_flags,
         "face_normals": m.face_normals.iter().map(|n| vector(n)).collect::<Vec<_>>(),
+        "face_links": m.face_links,
         "frame_map": m.frame_map,
         "frame_count": m.frame_count,
         "root_pose": pose(&m.root_pose()),

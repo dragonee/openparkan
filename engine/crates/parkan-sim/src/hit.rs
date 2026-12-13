@@ -288,6 +288,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: vec![0, ROUND_SKIPS_FACE],
             face_normals: vec![[0.0, -1.0, 0.0]; 2],
+            face_links: Vec::new(),
             keys: Vec::new(),
             frame_map: Vec::new(),
             frame_count: 0,

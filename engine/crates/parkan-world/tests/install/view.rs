@@ -790,8 +790,7 @@ fn mission_01s_own_panel_keeps_the_running_hero_steady_in_its_view() {
         let own = frame.views.iter().find(|v| v.unit.is_none()).expect("the own panel's view");
         // The camera against the hero as drawn, in the hero's frame.
         let offset = Quat::from_rotation_z(-yaw) * (own.eye - position);
-        let body = &hero.walker.body;
-        let stepped = Quat::from_rotation_z(-yaw) * (body.position - position);
+        let stepped = Quat::from_rotation_z(-yaw) * (hero.walker.step_end() - position);
         if let (Some(a), Some(b)) = (last_drawn, last_stepped) {
             drawn_step = drawn_step.max(offset.distance(a));
             stepped_step = stepped_step.max(stepped.distance(b));

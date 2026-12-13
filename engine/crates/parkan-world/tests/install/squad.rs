@@ -507,7 +507,7 @@ fn mission_02s_built_warbot_follows_the_hero_off_the_factorys_roof() {
         let robot = &mut play.robots[r].1;
         robot.trail.put(None);
         robot.behaviour.tasks = vec![Task::Stop];
-        robot.walker.body.position = glam::Vec3::new(408.7, 868.5, top + 20.0);
+        robot.walker.put(glam::Vec3::new(408.7, 868.5, top + 20.0));
         robot.walker.from = (robot.walker.body.position, robot.walker.body.yaw);
     }
     tick(&mut play, 1.0 / 60.0);
@@ -594,7 +594,7 @@ fn a_captured_bot_stands_by_until_ordered_and_with_no_order_engages_as_the_games
     let near = play.battle.combat.targets[mf1].position + glam::Vec3::new(150.0, 0.0, 0.0);
     let r = play.robots.iter().position(|(t, _)| *t == e1).expect("tut1_e1 is a robot");
     let w = &mut play.robots[r].1.walker;
-    w.body.position = near;
+    w.put(near);
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
     for _ in 0..120 {
@@ -824,7 +824,7 @@ fn mission_02s_warbot_lets_the_hero_out_on_the_outpost_islands_flat_ground() {
             play.robots.iter().find(|r| r.0 == t).unwrap().1.walker.body.position
                 + glam::Vec3::new(6.0, 0.0, 0.0);
         assert!(play.board(t));
-        play.robots.iter_mut().find(|r| r.0 == t).unwrap().1.walker.body.position = *spot;
+        play.robots.iter_mut().find(|r| r.0 == t).unwrap().1.walker.put(*spot);
         play.key("SCAN_F", true);
         tick(&mut play, 5.0);
         play.key("SCAN_F", false);
@@ -1484,7 +1484,17 @@ fn telepresence_at_level_1_lets_the_warbots_ai_walk_it_and_at_level_0_the_player
         play.units[bunker].clan = Some(play.player_clan);
         play.enter_command(bunker);
         let project = play.factories[0].projects[0].clone();
-        let at = play.battle.combat.targets[bunker].position + glam::Vec3::new(40.0, 0.0, 0.0);
+        // On open ground past the bunker: 40 m along x the bunker itself lies sunk in the ground,
+        // and a bot put at its origin's height there starts inside it.
+        let origin = play.battle.combat.targets[bunker].position;
+        let graph = play.graph.as_ref().expect("an areal map");
+        let open = |p: &glam::Vec3| {
+            graph.usable(p.x, p.y)
+                && !graph.in_footprint(p.x, p.y)
+                && play.ground.below(p.x, p.y, 1.0e4).is_some_and(|h| h.solid.is_none())
+        };
+        let at = (8..).map(|k| origin + glam::Vec3::new(5.0 * k as f32, 0.0, 0.0)).find(open).unwrap();
+        let at = at.with_z(play.ground.below(at.x, at.y, 1.0e4).unwrap().point.z + 1.0);
         let bot = play.spawn(&project, play.player_clan, at, 0.0).expect("the prebuilt design is a robot");
         play.tick(1000.0 / 60.0, [0.0; 2]);
         assert!(play.telepresence(bot, level));
@@ -2088,7 +2098,7 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
         let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == heli).unwrap().1;
         let w = &mut robot.walker;
         let z = play.ground.landscape_top(508.0, 492.0).expect("the landscape") + 15.0;
-        w.body.position = glam::Vec3::new(508.0, 492.0, z);
+        w.put(glam::Vec3::new(508.0, 492.0, z));
         w.from = (w.body.position, w.body.yaw);
         w.ground = None;
     }

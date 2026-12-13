@@ -272,6 +272,46 @@ fn mission_03s_hero_walks_down_the_small_bunkers_ramp_to_its_pod_and_command_mod
     assert_eq!(p.progress.objectives[1].state, 1, "Find and capture the Bunker");
 }
 
+/// Docs/24, "Walking into a building", "A door that sinks pushes down": the Small Bunker's door
+/// `i03` lowers into the floor for 3.6 s while the hero, held on W, is pressed against it, and its
+/// upper triangles push the hero down as well as back. The ground contact runs in every frame
+/// after the push (`Control.dll:0x1000cb98`) and lifts it out again, and each foot keeps to the
+/// floor it holds rather than take the leaf's top, so the hero stands on the floor in front of
+/// the door in each of them. With the contact run at state steps the pushes added up between two
+/// and the hero's origin sank to the floor, 1.3 m under where its legs hold it.
+#[test]
+#[ignore = "needs the game install"]
+fn a_hero_pressed_against_the_small_bunkers_sinking_door_stands_on_the_floor_in_every_frame() {
+    use parkan_world::buildings::Phase;
+    use std::cell::RefCell;
+
+    let (mut play, m) = mission_03_play();
+    let bunker = object_target(&play, &m, "sbunk01.dat");
+    let b = play.buildings.iter().position(|b| b.target == bunker).expect("the bunker");
+    assert!(play.stand_at(1198.14, 829.49, -std::f32::consts::FRAC_PI_2));
+    // While the leaf goes down and the hero is not on it: the frames, the least its origin
+    // stands over the floor under its centre, and the highest the leaf pressed.
+    let seen = RefCell::new((0, f32::MAX));
+    let (_, arrived, next, _) = walk_route(&mut play, &BUNKER_ROUTE, 20, |p| {
+        let hero = &p.hero.walker;
+        let Some((s, face)) = hero.ground.and_then(|h| h.solid) else { return false };
+        let door = p.buildings[b].doors.iter().find(|d| d.phase == Phase::Opening);
+        let leaf = |node: usize| door.is_some_and(|d| d.nodes.contains(&node));
+        let on_it = p.ground.solids[s].nodes.iter().any(|n| leaf(n.node) && n.faces.contains(&face));
+        if door.is_some() && !on_it {
+            let over = hero.body.position.z - hero.ground.expect("just read").point.z;
+            let mut seen = seen.borrow_mut();
+            *seen = (seen.0 + 1, seen.1.min(over));
+        }
+        false
+    });
+    let (frames, low) = seen.into_inner();
+    eprintln!("the leaf sinks for {frames} frames; the hero's origin {low:.2} over the floor at the least");
+    assert!(arrived.is_some(), "stopped before vertex {next} of the way");
+    assert!(frames > 60, "the hero stood before the door for {frames} frames");
+    assert!(low > 1.1, "its legs hold it 1.3 up: {low:.2}");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn mission_03_is_won_by_the_generator_the_bunker_a_mine_four_warbots_and_the_patrol_beaten() {

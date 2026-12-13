@@ -294,6 +294,7 @@ def object_mesh(path: Path, names: list[str] | None = None) -> dict:
         "keys": [[vector(k.translation), number(k.time), vector(k.rotation)] for k in m.keys],
         "face_flags": list(m.face_flags),
         "face_normals": [vector(n) for n in m.face_normal],
+        "face_links": [list(n) for n in m.face_adjacency],
         "frame_map": list(m.frame_map),
         "frame_count": m.frame_count,
         "root_pose": _pose(m.root_pose()),

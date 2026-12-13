@@ -112,7 +112,7 @@ fn mission_02_is_won_by_the_factory_the_warbot_it_builds_and_the_outpost_on_the_
         play.robots.last().unwrap().1.walker.body.position + glam::Vec3::new(6.0, 0.0, 0.0);
     assert!(play.board(bot));
     let over_island = glam::Vec3::new(1319.0, 793.5, 170.0);
-    play.robots.last_mut().unwrap().1.walker.body.position = over_island;
+    play.robots.last_mut().unwrap().1.walker.put(over_island);
     play.key("SCAN_F", true);
     tick(&mut play, 8.0);
     play.key("SCAN_F", false);
@@ -309,7 +309,7 @@ fn boarded_warbot() -> (parkan_world::play::Play, parkan_formats::mission::Missi
 fn hover(play: &mut parkan_world::play::Play, t: usize, at: glam::Vec3, seconds: f32) {
     for _ in 0..(seconds * 60.0) as usize {
         let bot = &mut play.robots.iter_mut().find(|(rt, _)| *rt == t).unwrap().1;
-        bot.walker.body.position = at;
+        bot.walker.put(at);
         bot.walker.body.velocity = [0.0; 3];
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }

@@ -26664,6 +26664,90 @@ def _door_leaves(game: Path) -> dict[tuple[str, int], tuple[float, float]]:
     return out
 
 
+def check_held_faces(check, game: Path) -> None:
+    """The body and each contact point walk from the face they held (docs/24, "Finding the
+    ground"), across the neighbours the meshes name."""
+    meshes, same, none, astray, edges = 0, 0, 0, 0, 0
+    for _, name, blob in _object_meshes(game):
+        try:
+            m = objmesh.parse(blob, name)
+        except ValueError:
+            continue
+        if not m.face_normal:
+            continue
+        meshes += 1
+        pos = [tuple(round(x, 3) for x in p) for p in m.positions]
+        for slot in m.slots:
+            faces = range(slot.first_triangle,
+                          min(slot.first_triangle + slot.triangle_count, len(m.triangles)))
+            for t in faces:
+                corners = m.triangles[t]
+                for e, n in enumerate(m.face_adjacency[t]):
+                    if n == 0xFFFF:
+                        none += 1
+                    elif n not in faces:
+                        astray += 1
+                    else:
+                        same += 1
+                        shared = {pos[corners[e]], pos[corners[(e + 1) % 3]]}
+                        edges += shared <= {pos[v] for v in m.triangles[n]}
+    maps = sorted({p.resolve() for p in (game / "DATA" / "MAPS").glob("*/[Ll]and.msh")})
+    links: Counter = Counter()
+    for path in maps:
+        land = landmesh.load(path)
+
+        def kind(face: int, land=land) -> str:
+            if land.is_water(face):
+                return "sheet"
+            return "bed" if land.face_flags[face] & 0x2000 else "dry"
+
+        for face in land.lod_faces(0):
+            for n in land.adjacency[face]:
+                if n != 0xFFFF:
+                    links[kind(face), kind(n)] += 1
+    shore = links["dry", "bed"], links["bed", "dry"]
+    sheet = sum(v for (a, b), v in links.items() if "sheet" in (a, b) and a != b)
+    check("MESH, Land.msh: a walk from a held face stays in its node, and goes into a lake along "
+          "its bed",
+          meshes == 435 and same == 674206 and astray == 0 and edges == same and len(maps) == 33
+          and shore == (827, 827) and links["sheet", "sheet"] == 4492 and sheet == 0,
+          f"{meshes} meshes name {same} neighbours in the naming face's own slot, {edges} across "
+          f"the edge from corner e to e + 1, {astray} in another and {none} none; over {len(maps)} "
+          f"maps' level-0 faces {shore} links between dry ground and a liquid's bed, "
+          f"{links['sheet', 'sheet']} from sheet to sheet and {sheet} from a sheet to either")
+
+    path = game / "Control.dll"
+    if not path.exists():
+        return
+    at = _image_at(path.read_bytes())
+    sites = [
+        # the body: from +0x8c and the face at +0xa4 to the centre, IWorld slot 9, limit cos 80
+        (0x1001A614, b"\x68\xc8\xd0\x31\x3e"), (0x1001A621, b"\x8d\x96\x8c\x00\x00\x00"),
+        (0x1001A627, b"\xff\x50\x24"),
+        # each contact point: from its record's +0x28 and the face it holds, the same
+        (0x1001AD10, b"\x68\xc8\xd0\x31\x3e"), (0x1001AD17, b"\x8d\x57\x28\xff\x50\x24"),
+        # the attach's pass clears +0xa4 and goes over every state, +0x388 of them
+        (0x10019E78, b"\x8d\x9e\xa4\x00\x00\x00\x68\x38\x63\x04\x10"),
+        (0x1001A0B9, b"\x8b\x86\x88\x03\x00\x00"),
+        # more than two contacts: the polygons' normals for the faces' average
+        (0x1001B11A, b"\x83\xfb\x02\x0f\x86"),
+        # a state driven by velocity is drawn straight between its step's ends
+        (0x10015AF7, b"\xf7\x45\x04\x00\x00\x01\x00"),
+    ]
+    copies = [site for site, to in _calls(at, 0x10001000, 0x3A000)
+              if to in (0x1001BBD0, 0x10012610, 0x10012630)]
+    outside = sorted(site for site in copies if not 0x1001A450 <= site < 0x1001B4F0)
+    check("Control.dll: the contact walks from the face each contact point held, and nothing but "
+          "the attach writes one beside it",
+          all(at(va, len(code)) == code for va, code in sites) and len(copies) == 30
+          and outside == [0x10006C98, 0x1001140B, 0x10011479, 0x10018A1F, 0x10018CF7, 0x10019E85,
+                          0x10019F20, 0x10019F6F, 0x1001C0BB],
+          f"FindWorldFace (IWorld slot 9) at 0x1001a627 for the body and 0x1001ad1a for each "
+          f"contact; {len(copies)} copies of a face record, {len(outside)} of them outside the "
+          f"contact: the constructor, the attach's pass 0x10019df0, and five on the stack "
+          f"({', '.join(hex(v) for v in outside)})")
+
+
 def check_pair_sphere(check, game: Path) -> None:
     """A unit's collision object keeps two spheres: the pass tests the agent's, and the pair moves
     and pushes out the node sphere, held to 7.5 on a robot (docs/24, "Collision between
@@ -30480,6 +30564,7 @@ def run(game: Path) -> int:
         check_target_panel,
         check_wingman,
         check_boarding, check_hull_follow, check_live_limits, check_body_sphere, check_pair_sphere,
+        check_held_faces,
         check_zoom_and_outer_camera,
         check_builder, check_placement, check_placed_exits,
         check_designs,

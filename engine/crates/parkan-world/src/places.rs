@@ -626,18 +626,10 @@ impl Play {
         }
         let Some(at) = landing else { return false };
         match occupant {
-            Child::Hero => {
-                let w = &mut self.hero.walker;
-                w.body.position = at;
-                w.from = (at, w.body.yaw);
-                w.ground = None;
-            }
+            Child::Hero => self.hero.walker.put(at),
             Child::Robot(r) => {
                 if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == r) {
-                    let w = &mut robot.walker;
-                    w.body.position = at;
-                    w.from = (at, w.body.yaw);
-                    w.ground = None;
+                    robot.walker.put(at);
                 }
             }
         }

@@ -13,6 +13,8 @@ pub const STREAM_UV: u32 = 5;
 pub const STREAM_TRIANGLE: u32 = 6;
 pub const STREAM_FACE: u32 = 7;
 pub const FACE_STRIDE: usize = 16;
+/// A stream-7 record's word where no face lies across that edge.
+pub const NO_FACE: u16 = 0xFFFF;
 pub const STREAM_POSE_KEY: u32 = 8;
 pub const STREAM_NAME: u32 = 9;
 /// One label a node: a socket's part prefix, `e_tur_bb` on a chassis (docs/38-designs.md).
@@ -193,6 +195,9 @@ pub struct Mesh {
     /// Stream 7, one record per triangle: its flags word, and its normal (int16 ÷ 32767).
     pub face_flags: Vec<u16>,
     pub face_normals: Vec<[f32; 3]>,
+    /// The same record's three words after the flags: the triangle across each edge, edge *e*
+    /// from corner *e* to the next, [`NO_FACE`] where there is none.
+    pub face_links: Vec<[u16; 3]>,
     pub keys: Vec<Key>,
     pub frame_map: Vec<u16>,
     pub frame_count: u32,
@@ -431,6 +436,9 @@ pub fn parse(blob: &[u8], name: &str) -> Result<Mesh, FormatError> {
             })
         })
         .collect();
+    let face_links = (0..face_count)
+        .map(|i| std::array::from_fn(|e| u16_at(raw_faces, i * FACE_STRIDE + 2 + 2 * e)))
+        .collect();
 
     let names = stream(STREAM_NAME)?;
     let name_at = |i: usize| {
@@ -543,6 +551,7 @@ pub fn parse(blob: &[u8], name: &str) -> Result<Mesh, FormatError> {
         face_two_sided,
         face_flags,
         face_normals,
+        face_links,
         keys,
         frame_map,
         frame_count,
@@ -645,6 +654,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: Vec::new(),
             face_normals: Vec::new(),
+            face_links: Vec::new(),
             // Node 0: keys 0, 1, 2 at frames 0, 1, 2. Node 1: keys 3, 4, 5, a long way off.
             keys: vec![
                 key(0.0, 0.0),

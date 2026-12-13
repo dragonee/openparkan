@@ -116,7 +116,7 @@ fn backing_up_under_a_strafe_goes_back_to_the_strafes_side_while_the_sight_holds
 /// Walk the hero from `from` facing `yaw` for `seconds`, holding W; where it stood each tick.
 fn walk(play: &mut parkan_world::play::Play, from: glam::Vec3, yaw: f32, seconds: usize) -> Vec<glam::Vec3> {
     let w = &mut play.hero.walker;
-    w.body.position = from;
+    w.put(from);
     w.body.yaw = yaw;
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
@@ -126,7 +126,7 @@ fn walk(play: &mut parkan_world::play::Play, from: glam::Vec3, yaw: f32, seconds
     for _ in 0..(60 * seconds) {
         play.hero.update_input();
         play.tick(1000.0 / 60.0, [0.0; 2]);
-        out.push(play.hero.walker.body.position);
+        out.push(play.hero.walker.drawn(play.hero.time_ms).0);
     }
     play.hero.key("SCAN_W", false);
     out
@@ -180,7 +180,7 @@ fn q_walks_the_hero_straight_on_and_off_and_a_strafe_or_a_walk_back_ends_it() {
 
     // Put back where it started, the hero on Q walks the way it faces.
     let heading = play.hero.walker.body.yaw;
-    play.hero.walker.body.position = start;
+    play.hero.walker.put(start);
     play.hero.walker.body.yaw = heading;
     play.key("SCAN_Q", true);
     play.key("SCAN_Q", false);
@@ -215,7 +215,7 @@ fn the_hero_on_mission_01s_bridge_deck_hangs_on_the_bridge_and_takes_the_sun() {
     use glam::Vec3;
     let (mut play, _) = mission_01_play();
     let w = &mut play.hero.walker;
-    w.body.position = Vec3::new(790.5, 690.0, 40.0);
+    w.put(Vec3::new(790.5, 690.0, 40.0));
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
     for _ in 0..30 {
@@ -335,7 +335,7 @@ fn a_slope_past_the_cone_holds_the_player_and_passes_a_written_velocity_over() {
     // The same chassis with the Wizard writing its top speed uphill, as a behaviour drives one.
     let top = play.hero.walker.limits.top_speed[1].abs();
     let w = &mut play.hero.walker;
-    w.body.position = from;
+    w.put(from);
     w.body.yaw = yaw;
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
@@ -794,7 +794,6 @@ fn the_heros_feet_place_in_the_states_whose_last_pose_stands_them_up_and_not_in_
 fn a_tracked_warbots_belts_lie_along_the_ground_under_them_and_its_hull_does_not_move() {
     use parkan_formats::control::CONTACT_PLACE;
     use parkan_formats::pose::{Pose, multiply};
-    use parkan_sim::machine::Frames;
     use std::f32::consts::FRAC_PI_2;
 
     let mut play = campaign_play(gamedir::C01_MISSION_04);
@@ -856,21 +855,24 @@ fn a_tracked_warbots_belts_lie_along_the_ground_under_them_and_its_hull_does_not
     };
 
     for &yaw in &[0.0, FRAC_PI_2] {
-        // Steps, not ticks, run the ground contact: a second of them to settle, then one
-        // more from a standstill, whose start is where the contacts were searched from.
-        let stood = {
+        // Put there level, and read two frames on: the ground contact has laid the belts, and the
+        // hull, which rights itself along the ground by the state step, still stands level.
+        let now = {
             let (robots, ground) = (&mut play.robots, &play.ground);
             let robot = &mut robots[r].1;
             let w = &mut robot.walker;
             w.body.yaw = yaw;
             w.drive = None;
-            put(w, ground, at);
-            w.advance(w.machine.clock_ms + 1000.0, ground);
             (w.body.velocity, w.body.command, w.body.spin) = ([0.0; 3], [0.0; 3], [0.0; 3]);
-            let stood = w.body.position;
-            w.advance(w.machine.clock_ms, ground);
-            robot.time_ms = robot.walker.machine.step_start_ms;
-            stood
+            (w.body.tilt, w.from_tilt) = ([0.0; 2], [0.0; 2]);
+            put(w, ground, at);
+            let mut now = w.machine.clock_ms;
+            for _ in 0..2 {
+                now += 1000.0 / 60.0;
+                w.advance(now, ground);
+            }
+            robot.time_ms = now;
+            now
         };
         assert_eq!(play.robots[r].1.walker.placed.len(), 4, "four belts laid on the ground");
 
@@ -882,11 +884,11 @@ fn a_tracked_warbots_belts_lie_along_the_ground_under_them_and_its_hull_does_not
                 let w = &play.robots[r].1.walker;
                 let feet = w.feet.as_ref().unwrap();
                 let state = &w.controller.states[w.machine.current];
-                let last = Frames { a: state.pair_a[1], b: state.pair_b[1], weight: w.machine.q };
+                let (frames, turn) = (w.frames(now), w.drawn_turn(now));
                 let point = state.contacts.iter().filter(|c| c.flags & CONTACT_PLACE != 0).nth(i).unwrap();
-                let place = stood + w.body.to_world(feet.place(point.point, last).unwrap());
-                let hit = play.ground.search(place, w.radius).expect("ground under a belt");
-                (feet.axis(point.point, last).unwrap(), glam::Quat::from_rotation_z(-yaw) * hit.normal)
+                let place = w.drawn(now).0 + turn * feet.place(point.point, frames).unwrap();
+                let hit = play.ground.search(place, w.radius).on.expect("ground under a belt");
+                (feet.axis(point.point, frames).unwrap(), turn.inverse() * hit.normal)
             };
             let robot = &mut play.robots[r].1;
             let (tilted, level, turn) = turn_of(robot, node);
@@ -902,6 +904,7 @@ fn a_tracked_warbots_belts_lie_along_the_ground_under_them_and_its_hull_does_not
             assert!((turned - normal).length() < 1e-4, "belt {node}: {turned:?} against {normal:?}");
             steepest = steepest.max(axis.dot(normal).clamp(-1.0, 1.0).acos().to_degrees());
         }
+        eprintln!("yaw {yaw:.2}: a belt is turned up to {steepest:.1} degrees against the hull");
         assert!(steepest > 10.0, "the ground under the belts is only {steepest} degrees off level");
         // The hull is posed exactly as it was: no contact carries node 0.
         assert_eq!(play.robots[r].1.chassis_pose(0), hull);
@@ -930,7 +933,7 @@ fn mission_04s_helicopter_rides_up_a_slope_on_its_body_sphere_with_its_eye_above
     // (docs/24, "Walking out") before it is boarded.
     play.robots[r].1.behaviour.tasks = vec![parkan_sim::behaviour::Task::StayGround];
     let at = play.robots[r].1.walker.body.position;
-    play.hero.walker.body.position = at + glam::Vec3::new(5.0, 0.0, 0.0);
+    play.hero.walker.put(at + glam::Vec3::new(5.0, 0.0, 0.0));
     for _ in 0..30 {
         play.tick(TICK, [0.0; 2]);
     }

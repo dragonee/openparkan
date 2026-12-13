@@ -4,10 +4,10 @@
 //! surface, which is a class of its own; under a lake the ground is the bed. The
 //! search takes a face only while its normal z is above cos 80°.
 
-use glam::Vec3;
-use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh};
+use glam::{Vec2, Vec3};
+use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh, NO_NEIGHBOUR};
 
-use crate::solid::Solid;
+use crate::solid::{NO_LINK, Solid};
 
 /// The landscape face flags bit its face source turns into class 2 (`Terrain.dll:0x1002030c`).
 pub const LANDSCAPE_CLASS_2: u16 = 0x8000;
@@ -18,6 +18,9 @@ pub const WALKABLE_NORMAL_Z: f32 = 0.173648;
 /// (`0x1001a48e`).
 pub const BODY_RADIUS_HOLD: f32 = 7.5;
 pub const LARGE_BODY: f32 = 20.0;
+/// The walk from a held face looks at this many faces and gives up at the next
+/// (`Terrain.dll:0x10026519`, which fails as its count reaches 25).
+pub const WALK_FACES: usize = 24;
 
 /// The body sphere's radius as the ground contact uses it.
 pub fn contact_radius(sphere_radius: f32) -> f32 {
@@ -51,6 +54,67 @@ impl Hit {
     pub fn walkable(&self) -> bool {
         self.normal.z > WALKABLE_NORMAL_Z
     }
+}
+
+/// What the ground contact's search settles on for one point (`Control.dll:0x1001a5e6`-
+/// `0x1001a8be` for the body sphere, `0x1001acde`-`0x1001afc4` for each contact point): the
+/// point the body is held by and the face the next frame walks from. They are one face but
+/// where the nearest face below is steeper than 80°: its plane is stood on, and what is held is
+/// the face above, if there is one, or nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stood {
+    /// The point dropped onto the face's plane, and its normal.
+    pub on: Option<Hit>,
+    /// The face held to the next frame, with the point in it the walk then starts from: what the
+    /// unit stands on to everything else that asks -- its parent, and its surface.
+    pub held: Option<Hit>,
+}
+
+/// A face as the walk reads it: its corners, its normal's z, and the faces across its edges.
+struct Crossed {
+    corners: [Vec3; 3],
+    rise: f32,
+    links: [Option<usize>; 3],
+}
+
+/// The walk from a held face (`CWorld::FindWorldFace`, `Terrain.dll:0x10026340`), seen from
+/// above: `from` must lie in `face`; a face at or past 80° ends it; the face that holds `to` is
+/// the answer; and otherwise it crosses the edge whose first corner lies right of the line and
+/// whose second lies left of it. No such edge, no face across it, or too many faces, and the
+/// caller searches.
+fn walk_faces(
+    mut face: usize,
+    from: Vec2,
+    to: Vec2,
+    read: impl Fn(usize) -> Option<Crossed>,
+) -> Option<usize> {
+    // Twice the signed area of a, b, p (`0x100225e0`): positive left of a→b. Faces wind
+    // counter-clockwise from above, so inside is left of all three edges.
+    let area = |a: Vec2, b: Vec2, p: Vec2| (b - a).perp_dot(p - a);
+    let holds = |f: &Crossed, p: Vec2| {
+        (0..3).all(|e| area(f.corners[e].truncate(), f.corners[(e + 1) % 3].truncate(), p) >= 0.0)
+    };
+    if !holds(&read(face)?, from) {
+        return None;
+    }
+    for _ in 0..WALK_FACES {
+        let f = read(face)?;
+        if f.rise <= WALKABLE_NORMAL_Z {
+            return None;
+        }
+        if holds(&f, to) {
+            return Some(face);
+        }
+        let side = |e: usize| area(from, to, f.corners[e % 3].truncate());
+        let e = (0..3).find(|&e| side(e) < 0.0 && side(e + 1) > 0.0)?;
+        face = f.links[e]?;
+    }
+    None
+}
+
+/// The height of the plane through `a` with normal `n` at `(x, y)`, `None` for an upright one.
+fn plane_at(n: Vec3, a: Vec3, x: f32, y: f32) -> Option<f32> {
+    (n.z.abs() >= 1e-6).then(|| a.z - (n.x * (x - a.x) + n.y * (y - a.y)) / n.z)
 }
 
 /// What the map's water level is taken as with no water (`Terrain.dll:0x10017d60`).
@@ -506,11 +570,8 @@ impl Ground {
             .find_map(|(f, _)| {
                 let face = &self.land.faces[f];
                 let normal = Vec3::from_array(face.normal);
-                if normal.z.abs() < 1e-6 {
-                    return None;
-                }
                 let v = Vec3::from_array(self.land.positions[usize::from(face.vertices[0])]);
-                let z = v.z - (normal.x * (p.x - v.x) + normal.y * (p.y - v.y)) / normal.z;
+                let z = plane_at(normal, v, p.x, p.y)?;
                 let right_way = if up { z >= p.z } else { z <= p.z };
                 right_way.then_some(Hit { face: Some(f), solid: None, point: Vec3::new(p.x, p.y, z), normal })
             })
@@ -540,24 +601,89 @@ impl Ground {
         })
     }
 
-    /// The ground contact's search from `p` (`Control.dll:0x1001a6cc`, `0x1001a77d`):
-    /// the face above if it is walkable and less than `r2` above, else the face below if
-    /// it is walkable, else the face above whatever it is (`0x1001a7e1`).
-    ///
-    /// STAND-IN: docs/24-motion.md#finding-the-ground--read -- the walk from the face
-    /// held last tick (`FindWorldFace`) is read but not modelled: the face is searched
-    /// fresh each step.
-    pub fn search(&self, p: Vec3, r2: f32) -> Option<Hit> {
+    /// The ground contact's search from `p` (`Control.dll:0x1001a6cc`, `0x1001a77d`): the face
+    /// above if it is walkable and less than `r2` above, else the nearest face below, else the
+    /// face above whatever it is (`0x1001a7e1`). A walkable face is held as well as stood on; a
+    /// face below steeper than 80° is stood on and not held -- the pass takes its plane and its
+    /// normal from the last face it read (`0x1001a7ef`, `0x1001a82b`), which is that one, and
+    /// files the face above, or none.
+    pub fn search(&self, p: Vec3, r2: f32) -> Stood {
         let up = self.query(p, true);
         if let Some(h) = up
             && h.walkable()
             && h.point.z - p.z < r2
         {
-            return up;
+            return Stood { on: up, held: up };
         }
         match self.query(p, false) {
-            Some(h) if h.walkable() => Some(h),
-            _ => up,
+            down @ Some(h) if h.walkable() => Stood { on: down, held: down },
+            down @ Some(_) => Stood { on: down, held: up },
+            None => Stood { on: up, held: up },
+        }
+    }
+
+    /// The ground under `p` for a contact that held `held` when last it looked: walked to from
+    /// there ([`Ground::walk`]), and searched for afresh where the walk fails or nothing is held
+    /// (`Control.dll:0x1001a5f0`-`0x1001a637`, `0x1001ace6`-`0x1001ad2a`).
+    pub fn find(&self, held: Option<&Hit>, p: Vec3, r2: f32) -> Stood {
+        match held.and_then(|h| self.walk(h, p)) {
+            walked @ Some(_) => Stood { on: walked, held: walked },
+            None => self.search(p, r2),
+        }
+    }
+
+    /// The face under `p` by the walk from the held one (`Control.dll:0x1001a627`,
+    /// `0x1001ad1a`; [`walk_faces`]), from the point the last frame left in it: whatever lies
+    /// over or under that surface is not asked, so a machine on one floor is not lifted onto the
+    /// next, and stays on its floor as a door's leaf sinks beside it.
+    ///
+    /// A building's faces carry their neighbours within their own node
+    /// ([`crate::solid::SolidFace::links`]), and nothing is filtered on the way: no batch word and
+    /// no triangle flag is read.
+    ///
+    /// STAND-IN: docs/03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured
+    /// -- the insertion links the landscape's faces to the footing's and theirs to the
+    /// landscape's, and nothing to what lies inside the inner contour. The engine keeps the
+    /// landscape whole and the footings beside it, so a walk that ends on a footing, or starts on
+    /// one, takes the one surface the two make at its end, and fails inside the inner contour.
+    pub fn walk(&self, held: &Hit, p: Vec3) -> Option<Hit> {
+        let (from, to) = (held.point.truncate(), p.truncate());
+        if let Some((s, f)) = held.solid {
+            let solid = self.solids.get(s).filter(|s| s.ground && s.present)?;
+            let f = walk_faces(f, from, to, |f| {
+                let face = solid.faces.get(f)?;
+                Some(Crossed {
+                    corners: [face.a, face.b, face.c],
+                    rise: face.normal.z,
+                    links: face.links.map(|n| (n != NO_LINK).then_some(n as usize)),
+                })
+            })?;
+            let face = &solid.faces[f];
+            let z = plane_at(face.normal, face.a, p.x, p.y)?;
+            let point = Vec3::new(p.x, p.y, z);
+            return Some(Hit { face: None, solid: Some((s, f)), point, normal: face.normal });
+        }
+        let land = |f: usize| {
+            let face = self.land.faces.get(f)?;
+            Some(Crossed {
+                corners: face.vertices.map(|v| Vec3::from_array(self.land.positions[usize::from(v)])),
+                rise: face.normal[2],
+                links: face.adjacency.map(|n| (n != NO_NEIGHBOUR).then_some(usize::from(n))),
+            })
+        };
+        let on = |f: usize| {
+            let (face, normal) = (land(f)?, Vec3::from_array(self.land.faces[f].normal));
+            let z = plane_at(normal, face.corners[0], p.x, p.y)?;
+            Some(Hit { face: Some(f), solid: None, point: Vec3::new(p.x, p.y, z), normal })
+        };
+        let footing = |x: f32, y: f32| self.footing_faces(x, y).find(Hit::walkable);
+        match held.face {
+            Some(f) => {
+                let f = walk_faces(f, from, to, land)?;
+                if self.cut(p.x, p.y) { footing(p.x, p.y) } else { on(f) }
+            }
+            None if self.cut(p.x, p.y) => footing(p.x, p.y),
+            None => self.holding(p.x, p.y).find_map(|(f, _)| on(f).filter(Hit::walkable)),
         }
     }
 }
@@ -648,10 +774,10 @@ pub(crate) mod tests {
         let p = Vec3::new(10.0, 10.0, 0.5);
         assert_eq!(g.query(p, true).unwrap().point, Vec3::new(10.0, 10.0, 1.0));
         assert_eq!(g.query(p, false).unwrap().point, Vec3::new(10.0, 10.0, 0.0));
-        assert_eq!(g.search(p, 1.0).unwrap().point.z, 1.0, "sunk 0.5 into the shelf, within r2");
-        assert_eq!(g.search(p, 0.4).unwrap().point.z, 0.0, "the shelf is too far above");
-        assert_eq!(g.search(Vec3::new(30.0, 10.0, 0.5), 1.0).unwrap().point.z, 0.0);
-        assert_eq!(g.search(Vec3::new(50.0, 10.0, 0.5), 1.0), None, "off the mesh");
+        assert_eq!(g.search(p, 1.0).on.unwrap().point.z, 1.0, "sunk 0.5 into the shelf, within r2");
+        assert_eq!(g.search(p, 0.4).on.unwrap().point.z, 0.0, "the shelf is too far above");
+        assert_eq!(g.search(Vec3::new(30.0, 10.0, 0.5), 1.0).on.unwrap().point.z, 0.0);
+        assert_eq!(g.search(Vec3::new(50.0, 10.0, 0.5), 1.0), Stood::default(), "off the mesh");
     }
 
     /// A building's deck at 3 over the landscape at 0, its two triangles drawn in a batch whose
@@ -674,6 +800,7 @@ pub(crate) mod tests {
             surface: None,
             damage_rate: 0.0,
             skin: None,
+            links: [crate::solid::NO_LINK; 3],
         };
         let centre = Vec3::new(5.0, 5.0, 3.0);
         Solid {
@@ -706,24 +833,147 @@ pub(crate) mod tests {
             quads(&[[[-20.0, -20.0, 0.0], [40.0, -20.0, 0.0], [40.0, 40.0, 0.0], [-20.0, 40.0, 0.0]]]);
         let p = Vec3::new(5.0, 5.0, 2.5);
         g.solids = vec![deck(0, 0)];
-        assert_eq!(g.search(p, 1.0).unwrap().point.z, 3.0, "a deck 0.5 above, within r2");
+        assert_eq!(g.search(p, 1.0).on.unwrap().point.z, 3.0, "a deck 0.5 above, within r2");
         for (batch, triangle) in [(0x8, 0), (0x200, 0), (0x108, 0), (0, 0x8)] {
             g.solids = vec![deck(batch, triangle)];
-            assert_eq!(g.search(p, 1.0).unwrap().point.z, 0.0, "batch {batch:#x}, triangle {triangle:#x}");
+            assert_eq!(g.search(p, 1.0).on.unwrap().point.z, 0.0, "batch {batch:#x}, triangle {triangle:#x}");
             assert_eq!(g.query(p, true).map(|h| h.point.z), None, "nothing over it for the contact");
         }
         let portal = deck(0x8, 0);
         assert_eq!(portal.walk_face(p, true).map(|(_, z)| z), Some(3.0), "the strike's query takes it");
     }
 
+    /// `Control.dll:0x1001a7bb`-`0x1001a82b`: with nothing walkable the face above is held and
+    /// stood on, whatever it is; and a steep face below is stood on, its plane and its normal,
+    /// without being held, so what stands on it has no parent and reads no surface.
     #[test]
-    fn with_nothing_walkable_the_search_keeps_the_face_above_whatever_it_is() {
+    fn with_nothing_walkable_the_search_holds_the_face_above_and_stands_on_a_steep_one_below() {
         // A face at 85 degrees, rising 11.4 over x 0 to 1.
-        let g = quads(&[[[0.0, 0.0, 0.0], [1.0, 0.0, 11.43], [1.0, 10.0, 11.43], [0.0, 10.0, 0.0]]]);
-        let hit = g.search(Vec3::new(0.5, 5.0, 0.0), 1.0).unwrap();
+        let steep = [[0.0, 0.0, 0.0], [1.0, 0.0, 11.43], [1.0, 10.0, 11.43], [0.0, 10.0, 0.0]];
+        let g = quads(&[steep]);
+        let under = g.search(Vec3::new(0.5, 5.0, 0.0), 1.0);
+        let hit = under.on.unwrap();
         assert!(!hit.walkable());
         assert!((hit.point.z - 5.715).abs() < 1e-2, "{}", hit.point.z);
-        assert_eq!(g.search(Vec3::new(0.5, 5.0, 10.0), 1.0), None, "below, and not walkable");
+        assert_eq!(under.held, under.on);
+        let over = g.search(Vec3::new(0.5, 5.0, 10.0), 1.0);
+        assert_eq!(over.on, Some(hit), "its plane is stood on from above");
+        assert_eq!(over.held, None, "and nothing is held");
+        // The next frame looks afresh: there is nothing to walk from, and a steep face held from
+        // below ends the walk at its first look.
+        assert_eq!(g.find(under.held.as_ref(), Vec3::new(0.5, 5.0, 10.0), 1.0), over);
+    }
+
+    /// Two quads of a building's floor side by side at z 0, linked across x = 10, under a storey
+    /// at 2 over both; and the landscape 30 below.
+    fn storeys() -> Ground {
+        use crate::solid::{SolidFace, SolidNode};
+        let mut g = quads(&[[
+            [-20.0, -20.0, -30.0],
+            [40.0, -20.0, -30.0],
+            [40.0, 40.0, -30.0],
+            [-20.0, 40.0, -30.0],
+        ]]);
+        let face = |a: [f32; 3], b: [f32; 3], c: [f32; 3], links: [u32; 3]| SolidFace {
+            a: a.into(),
+            b: b.into(),
+            c: c.into(),
+            normal: Vec3::Z,
+            triangle_flags: 2,
+            batch_flags: 0,
+            surface: None,
+            damage_rate: 0.0,
+            skin: None,
+            links,
+        };
+        let storey = |z: f32, at: u32| {
+            let p = |x: f32, y: f32| [x, y, z];
+            [
+                face(p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), [NO_LINK, at + 3, at + 1]),
+                face(p(0.0, 0.0), p(10.0, 10.0), p(0.0, 10.0), [at, NO_LINK, NO_LINK]),
+                face(p(10.0, 0.0), p(20.0, 0.0), p(20.0, 10.0), [NO_LINK, NO_LINK, at + 3]),
+                face(p(10.0, 0.0), p(20.0, 10.0), p(10.0, 10.0), [at + 2, NO_LINK, at]),
+            ]
+        };
+        let centre = Vec3::new(10.0, 5.0, 1.0);
+        let node = |faces: std::ops::Range<usize>, node| SolidNode {
+            centre,
+            radius: 12.0,
+            faces,
+            part: 0,
+            node,
+            open: false,
+            pose: None,
+        };
+        g.solids = vec![Solid {
+            centre,
+            radius: 12.0,
+            ground: true,
+            present: true,
+            mass: 0.0,
+            faces: [storey(0.0, 0), storey(2.0, 4)].concat(),
+            nodes: vec![node(0..4, 0), node(4..8, 1)],
+        }];
+        g
+    }
+
+    /// `Terrain.dll:0x10026340`, as `Control.dll:0x1001a627` and `0x1001ad1a` ask it: the face
+    /// under a point is walked to from the one held, so a storey within the up pass's reach is
+    /// not taken by a machine standing on the floor under it, and a search would take it.
+    #[test]
+    fn a_held_floor_is_walked_along_and_the_storey_over_it_is_not_asked() {
+        let g = storeys();
+        let floor = g.search(Vec3::new(2.0, 5.0, 0.5), 1.0);
+        assert_eq!(floor.on.unwrap().solid, Some((0, 1)), "the floor's own second triangle");
+        let to = Vec3::new(17.0, 6.0, 0.5);
+        assert_eq!(g.search(to, 2.0).on.unwrap().point.z, 2.0, "a search reaches the storey 1.5 above");
+        let walked = g.find(floor.held.as_ref(), to, 2.0);
+        assert_eq!(walked.on.unwrap().solid, Some((0, 2)), "the walk stays on the floor, three faces on");
+        assert_eq!(walked.on.unwrap().point, Vec3::new(17.0, 6.0, 0.0));
+        // Past the floor's edge no face lies across, and the search takes over: the storey's edge
+        // and the floor's are both within its half metre, and the one above is reached first.
+        let off = g.find(floor.held.as_ref(), Vec3::new(20.3, 6.0, 0.5), 2.0);
+        assert_eq!(off.on.unwrap().point.z, 2.0);
+        // A start outside the held face fails it (code 0x10): the point the search took 0.3 past
+        // the edge is walked from in vain.
+        assert_eq!(g.walk(&off.held.unwrap(), Vec3::new(19.0, 6.0, 0.5)), None);
+        // And so does a building no longer there.
+        let mut gone = g.clone();
+        gone.solids[0].present = false;
+        assert_eq!(gone.find(floor.held.as_ref(), to, 2.0).on.unwrap().point.z, -30.0);
+    }
+
+    /// The walk looks at 24 faces and fails at the 25th (`Terrain.dll:0x10026519`), and a face
+    /// past 80° ends it.
+    #[test]
+    fn the_walk_crosses_at_most_twenty_four_faces_and_stops_at_a_steep_one() {
+        // A strip 100 long in 1 m quads, linked along it.
+        let strip: Vec<[[f32; 3]; 4]> = (0..100)
+            .map(|i| {
+                let (x, y) = (i as f32, 0.0);
+                [[x, y, 0.0], [x + 1.0, y, 0.0], [x + 1.0, y + 10.0, 0.0], [x, y + 10.0, 0.0]]
+            })
+            .collect();
+        let mut land = quads(&strip).land.clone();
+        for i in 0..100u16 {
+            // Each quad's triangles: 0-1-2, whose edge 1 is the quad's far side, and 0-2-3.
+            let next = if i < 99 { 2 * i + 3 } else { NO_NEIGHBOUR };
+            land.faces[usize::from(2 * i)].adjacency = [NO_NEIGHBOUR, next, 2 * i + 1];
+            let before = if i > 0 { 2 * i - 2 } else { NO_NEIGHBOUR };
+            land.faces[usize::from(2 * i + 1)].adjacency = [2 * i, NO_NEIGHBOUR, before];
+        }
+        let g = Ground::new(land.clone());
+        let start = g.search(Vec3::new(0.9, 1.0, 1.0), 1.0).held.unwrap();
+        assert_eq!(start.face, Some(0));
+        // Along y = 1 each quad after the first is entered by its second triangle, so the twelfth
+        // quad on is the 24th face looked at and the 25th.
+        assert_eq!(g.walk(&start, Vec3::new(11.9, 1.0, 1.0)).unwrap().face, Some(22));
+        assert_eq!(g.walk(&start, Vec3::new(12.05, 1.0, 1.0)).unwrap().face, Some(25));
+        assert_eq!(g.walk(&start, Vec3::new(12.9, 1.0, 1.0)), None);
+        land.faces[7].normal = [0.99, 0.0, 0.14];
+        let steep = Ground::new(land);
+        assert_eq!(steep.walk(&start, Vec3::new(2.9, 1.0, 1.0)).unwrap().face, Some(4));
+        assert_eq!(steep.walk(&start, Vec3::new(4.9, 1.0, 1.0)), None, "a face at 82° lies on the way");
     }
 
     #[test]
@@ -799,6 +1049,7 @@ pub(crate) mod tests {
                 surface: None,
                 damage_rate: 0.0,
                 skin: None,
+                links: [crate::solid::NO_LINK; 3],
             };
             let centre = Vec3::new(10.0, 10.0, z);
             Solid {

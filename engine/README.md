@@ -79,7 +79,10 @@ levels. Every placed object is drawn from its assembly:
 - The planner scales the file's transition costs as the loader does, so the
   run cycle keeps running forward.
 - The ground contact holds the body: a state without bit `0x4` is only lifted
-  onto the ground; one with it falls under gravity 10 until a foot lands. The
+  onto the ground; one with it falls under gravity 10 until a foot lands. It runs once a
+  frame, after the collision pass and its push, and the body and each contact point walk
+  from the face they held to the point under them before either searches (docs/24, "Finding
+  the ground"). The
   map edge clamps the body inside the world box and pushes it back from the
   last 80 m.
 - `hero.tbl` drives it through the game's mouse filter. A strafe key sets the
@@ -620,8 +623,7 @@ it, one Enter takes the HQ and another opens its command view; the helicopter, s
 and capture, takes the Large Factory and the Research Center; the Large Battle Turret is
 researched free in 5 s; the Large Factory builds an L-2f with it in 60 s; routed to the HQ, the
 flyer is boarded and flown up onto the Teleport's plateau; and the hero takes the Teleport and
-goes through, 318 s in. Not yet: the ground contact once a frame (the Small Bunker's sinking
-door still presses a hero standing at it down), and which of Mission 04's units holds no mind.
+goes through, 318 s in. Not yet: which of Mission 04's units holds no mind.
 
 **M14.** Feedback on Mission 01.
 
@@ -1353,11 +1355,10 @@ C02 M03 and M04.
 - **A machine is drawn where the ground contact holds it** (docs/24, "Collision between
   objects"). A machine standing on a building takes a down push whole, and the game's frame
   runs the push before the ground contact and draws after both, so the push is lifted back
-  before it can show. *The Lost Key*'s Small Warehouse is 6.3–7.5 m high inside, and its ceiling
-  presses the 4.26 m node sphere of the medium walker placed on its floor 0.28 m down every
-  tick, where the recording has it upright in every frame. The engine's contact runs once a
-  state step, so it takes the push back out for the picture, and the simulation keeps it until
-  that step, which carries units down a ramp into a building.
+  before it can show. The engine runs the four in that order: the medium walker in *The Lost
+  Key*'s Small Warehouse, 6.3–7.5 m high inside, stands on its legs in every frame, as the
+  recording has it, and a hero pressed against the Small Bunker's sinking door no longer
+  sinks with it.
 - **A building is named on the target panel** (docs/35, "Name and status"). Its record hands
   its behaviour the string its Type and size class pick, and the panel prints it as a unit's,
   with no status under it; the engine had named units alone, so every building's name box
@@ -1665,18 +1666,18 @@ engine pass replaces each with what was read and removes its row.
 
 | milestone | the code's stand-in | what is read | see |
 |---|---|---|---|
+| M3 | the landscape is kept whole under a building and the footings lie beside it, so a ground walk that ends on a footing, or starts on one, takes the one surface the two make at its end | the insertion cuts the landscape and links its faces to the footing's, so the walk goes from face to face there too, and can end at one too steep or at the 25th ([03](../docs/03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)) | [24](../docs/24-motion.md#finding-the-ground--read) |
+| M3 | a machine is drawn a straight share of its state step's way along, whatever drives the state | only a state with bit `0x10000` is; any other stands where node 0's own animated travel has got to at that phase (`0x10015b65`–`0x10015ca7`) | [24](../docs/24-motion.md#collision-between-objects--read) |
 | M3 | the fifth slots draw with the scene, depth-tested, lit and fogged like any model; the effects of the unit the camera rides are filed with the world's, depth-tested | layers 9 and 10 are group 1's passes 9 and 10, a frustum of their own: near 0.05, far 10, viewport z 0.0 to 0.1, drawn after the scene, so a cockpit is never clipped by the world's near plane and never occluded. `CShade` slot 15 (`0x100437a0`) writes `CShade+0xca8`, which clears bit 0 of the draw item's flags. The sprites in that unit's own manager go to layer 7, near 0.2 and the depth test off, between the world's sprites and the cockpit ([11](../docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)) | [07](../docs/07-objects.md#a-layer-is-a-pass-and-the-cockpits-two-are-a-frustum-of-their-own--read) |
 | M4 | an unseen owner's `0x800` sprites are asked of its sphere against the camera's planes alone, and its other effects always draw | a unit's own manager is drawn by its mesh, with the pass 1 only while the unit stands in a seen cell and its sphere is inside the camera's planes; an object in no cell of the rectangle the draw walks is not drawn at all, its effects without `0x800` with it. A light and a sound have no draw, and go on whatever the pass | [11](../docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured) |
 | M14 | a look is see-through when any of its phases has an ambient alpha below 1, decided once | the mesh draw asks the phase it draws that frame (`Terrain.dll:0x1004555e`): `FIRESTORM`, the one material of 905 whose alpha moves, is see-through only while it is below 1 | [07](../docs/07-objects.md#what-a-blended-batch-writes-and-the-alpha-tests-reference--read) |
 | M3 | a state's contacts are parsed, but their `0x100`/`0x200` conditions are taken as met (node life is not modelled) | `0x100` makes a state need its contact point's node intact and `0x200` destroyed, a walker's limping states | [24](../docs/24-motion.md#section-1-is-the-animation-state-graph--read-and-measured) |
-| M3 | the ground face is found fresh each step, by an up and a down pass over its cell | the walk starts in the held face and crosses at most 24 faces toward the centre, stopping on one too steep | [24](../docs/24-motion.md#finding-the-ground--read) |
 | M3 | D is the largest span of the velocity box's switched-on axes | the largest difference between an axis's absolute max and absolute min, over all three velocity axes; D = 0 leaves the weight at 1 (no shipped state's weight changes) | [24](../docs/24-motion.md#playing-a-state--read-and-measured) |
 | M3 | the invert constants (−1, +1) with an integrator that does not negate, and free look's yaw negated to undo the mirrored X; a turret's X row takes +1 | the game's mouse X invert is +1 and its integrator negates; on screen the two agree: mouse right turns right, mouse down lowers the sight, and Shift free look's vertical runs opposite | [14](../docs/14-controls.md#from-a-row-to-a-command--read-and-measured) |
 | M3 | the hull does not lean: its pitch and roll are the righting's alone | triple 6 is the most the body leans on each axis, from the sources a state's `+0x08` picks, turned into a rotation the drawn body takes blended between steps; the six wheeled and tracked chassis squat as they pull away and lean out of a turn, the flyers bank into one; no hero state leans | [24](../docs/24-motion.md#the-hull-leans-and-rights-itself--read-and-measured) |
 | M4 | every effect instance updates on every tick, seen or not, but for its jitters -- a light's five draws and header flag 1's on *t* -- which ask the instance's gate; the draw opens the gate with the pass or a level under 8, not for the eye inside the effect's sounds' sphere | an effect that is being drawn updates on every pass, as here; one that is not, once 100 ms have passed since its last update, behind a manager that waits for more than 100 unless its owner is drawn; the draw opens the gate for the eye inside its sounds' sphere too (`Effect.dll:0x10007dd0`) | [11](../docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen) |
 | M6 | the engine keeps no navigation areals: only a move of more than 5 sends a report | a unit also reports when its navigation areal changes | [34](../docs/34-progression.md#who-stands-in-a-route--read) |
 | M6 | game time | the `Mission` handler is timed by `timeGetTime`, real time | [34](../docs/34-progression.md#when-the-mission-handler-runs--read) |
-| M3 | the ground contact runs after every state step, with the step as its dt, and places its contact points on the step's last frames | once a frame on message `0x1c`, after the collision pass and before a push is taken, with the frame's own milliseconds as dt (`0x1001b41b` reads machine `+0xe8`), reading the contact points at the pose the machine tick has just put the mesh in for that frame (`0x1000c737`). Held back behind the held-face walk above: a fresh search each frame loses a bed too steep to walk (a hero on Tut_1's lake bed no longer dies) and lifts a hero through stacked floors (the Small Generator's way stops at vertex 7). Meanwhile a sinking door's downward pushes add up between steps: the hero sinks 1.2 m at the Small Bunker's door | [24](../docs/24-motion.md#collision-between-objects--read) |
 
 ## Departures
 

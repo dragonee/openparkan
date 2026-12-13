@@ -5,8 +5,8 @@
 //! and velocity integrators once with that length as dt, and moves the body by
 //! its velocity or by the animation's root stride. So a walk plays one stride of
 //! animation per stride of ground, and position advances in steps, not ticks.
-//! After the move the ground contact holds the body on the ground, and each tick
-//! the map edge keeps it inside the world's box.
+//! Each tick the map edge keeps the body inside the world's box, and then, once the
+//! collision pass has pushed it, the ground contact holds it on the ground.
 
 use std::collections::VecDeque;
 
@@ -19,7 +19,7 @@ use parkan_formats::control::{
 use parkan_formats::cpt::ControlPoint;
 use parkan_formats::mesh::Mesh;
 
-use crate::ground::{Ground, Hit, contact_radius};
+use crate::ground::{Ground, Hit, Stood, contact_radius};
 use crate::motion::{self, Body, GRAVITY, Limits, SLOPE_MODE};
 use crate::wizard::Drive;
 
@@ -226,8 +226,13 @@ pub struct Walker {
     pub limits: Limits,
     pub body: Body,
     pub machine: Machine,
-    /// The body's position and yaw when the current step began, for drawing, and its tilt.
+    /// The body's position and yaw when the current step began, and its tilt. The machine keeps
+    /// three matrices (`Control.dll:0x10015a50`): where its step began (body `+0xf0`), where it
+    /// ends (`+0xb0`) and where it stands between them now (`+0x130`), which is the mesh's, and
+    /// [`Body::position`] here. A push and the ground contact move all three.
     pub from: (Vec3, f32),
+    /// How far the current step moves the body from where it began.
+    pub travel: Vec3,
     pub from_tilt: [f32; 2],
     /// The unit's heading when the current step began.
     pub from_heading: f32,
@@ -244,8 +249,15 @@ pub struct Walker {
     pub node_radius: f32,
     /// How far the origin stands above the model's lowest point.
     pub base: f32,
-    /// The face the ground search last found under the body's centre.
+    /// The face the ground contact holds under the body sphere's centre (`+0xa4`), with the
+    /// point in it the centre last dropped to (`+0x8c`): the next contact walks from it
+    /// ([`Ground::find`]), and what the machine stands on is its parent.
     pub ground: Option<Hit>,
+    /// The face each contact point holds, by its place in the state's contacts (the live
+    /// record's `+0x40`, and its point's `+0x28`): each walks from its own, as the body does. The
+    /// records are the machine's, not the state's: a state's take leaves them as they were, and
+    /// only the attach clears them (`0x10019f20`, from `0x10007b99` and `0x10031982`).
+    pub footholds: Vec<Option<Hit>>,
     /// Whether the slope brake may act (body `+0x1aa`): the body starts with it set
     /// (`Control.dll:0x100143c6`), and the ground contact sets it from each face it holds, clear
     /// on a face whose class carries 2 (`0x1001a9b4`-`0x1001a9be`) -- a building's walk-through
@@ -270,11 +282,17 @@ pub struct Walker {
     /// What each step's move is multiplied by: 1, but for a god mode's hero. The states still
     /// play at the machine's own speed, so the one that applies is the one that would.
     pub stride_scale: f32,
-    /// How far pushes have dropped the body since the ground contact last held it: the parts of
-    /// pushes that point down, taken whole while the machine stands on a building
-    /// ([`Walker::take_push`]). The game's contact takes them back in the frame they land in, so
-    /// the body is drawn that much higher ([`Walker::drawn`]).
-    pub dropped: f32,
+    /// When [`Walker::advance`] last ran, which is the ground contact's dt for a caller that
+    /// runs no collision pass between the two.
+    advanced_ms: f64,
+}
+
+/// One contact point as the ground contact has just looked at it.
+struct Contact {
+    flags: u32,
+    point: i32,
+    at: Vec3,
+    stood: Stood,
 }
 
 impl Walker {
@@ -356,6 +374,7 @@ impl Walker {
                 seed: 0x2545_F491,
             },
             from: (position, yaw),
+            travel: Vec3::ZERO,
             from_tilt: [0.0; 2],
             from_heading: yaw,
             centre: Vec3::ZERO,
@@ -364,6 +383,7 @@ impl Walker {
             node_radius: radius,
             base,
             ground: None,
+            footholds: Vec::new(),
             slope_brakes: true,
             feet: None,
             planting: Vec::new(),
@@ -372,12 +392,22 @@ impl Walker {
             placed: Vec::new(),
             drive: None,
             stride_scale: 1.0,
-            dropped: 0.0,
+            advanced_ms: 0.0,
         }
     }
 
-    /// Run every state step due by `t_ms`, then one pass of the map edge.
+    /// A frame of a machine nothing pushes: [`Walker::run`] and then [`Walker::contact`], which
+    /// the game has its collision pass between.
     pub fn advance(&mut self, t_ms: f64, ground: &Ground) {
+        self.run(t_ms, ground);
+        let dt = ((t_ms - self.advanced_ms) / 1000.0).max(0.0) as f32;
+        self.advanced_ms = t_ms;
+        self.contact(t_ms, dt, ground);
+    }
+
+    /// The machine's tick (message 1): every state step due by `t_ms`, then one pass of the map
+    /// edge, which is the collision pass's.
+    pub fn run(&mut self, t_ms: f64, ground: &Ground) {
         if self.controller.states.is_empty() {
             return;
         }
@@ -391,13 +421,14 @@ impl Walker {
             if let Some(next) = self.machine.queue.pop_front() {
                 self.machine.current = next;
             }
-            self.step(ground);
+            self.step();
             steps += 1;
         }
         if steps == MAX_STEPS {
             self.machine.clock_ms = t_ms;
         }
-        self.keep_inside(ground);
+        self.body.position = self.drawn(t_ms).0;
+        self.keep_inside(t_ms, ground);
     }
 
     /// `0x100051c0`: an anchor that still applies queues the cheapest cycle back to
@@ -445,12 +476,13 @@ impl Walker {
     }
 
     /// `0x10005370`: one state step.
-    fn step(&mut self, ground: &Ground) {
+    fn step(&mut self) {
         let state = self.controller.states[self.machine.current].clone();
         let stride = self.strides.get(self.machine.current).copied().unwrap_or_default();
         self.machine.q_prev = self.machine.q;
         self.machine.q = 1.0;
-        self.from = (self.body.position, self.body.yaw);
+        self.from = (self.from.0 + self.travel, self.body.yaw);
+        self.travel = Vec3::ZERO;
         self.from_tilt = self.body.tilt;
         self.from_heading = self.body.heading();
         self.machine.step_start_ms = self.machine.clock_ms;
@@ -550,9 +582,7 @@ impl Walker {
             let q = self.machine.q;
             self.body.to_world(stride.a * (1.0 - q) + stride.b * q)
         };
-        self.body.position += moved * self.stride_scale;
-        self.hold(ground, &state, step);
-        self.land(self.machine.current, &state);
+        self.travel = moved * self.stride_scale;
     }
 
     /// The ground contact's pass over the contacts (`0x1001b081`–`0x1001b0be`): a contact
@@ -561,10 +591,12 @@ impl Walker {
     ///
     /// STAND-IN: docs/13-control.md#section-1s-conditions-are-contacts--read-and-measured
     /// -- node life is not modelled on the walker: every contact is intact.
-    fn land(&mut self, current: usize, state: &State) {
+    fn land(&mut self) {
+        let current = self.machine.current;
+        let contacts = self.controller.states[current].contacts.len();
         let Some(plants) = self.planting.get(current) else { return };
-        self.planted.resize(state.contacts.len(), false);
-        for (i, &plants) in plants.iter().enumerate().take(state.contacts.len()) {
+        self.planted.resize(contacts, false);
+        for (i, &plants) in plants.iter().enumerate().take(contacts) {
             if plants && !self.planted[i] {
                 self.planted[i] = true;
                 self.landed.push(i);
@@ -577,90 +609,94 @@ impl Walker {
     /// The ground contact (`0x1001a450`) and the lift it moves the body by
     /// (`0x10015d60`): docs/24-motion.md, "Holding the body on the ground".
     ///
-    /// The body sphere's centre is searched for the ground. In a state with bit `0x4` and
+    /// It runs once a frame, on message `0x1c` (`0x1000cb98`), after the machine's tick, the
+    /// collision pass and the push that ends it, with the frame's own length as its `dt`
+    /// (`0x1001b41b`), and looks at the machine as the tick has just posed it for `t_ms`
+    /// (`0x1000c737`): the body between its step's two ends, the contacts on the frames the mesh
+    /// is playing.
+    ///
+    /// The body sphere's centre and each contact point find their ground, each from the face it
+    /// held the frame before ([`Ground::find`]). In a state with bit `0x4` and
     /// contact points the lift is the largest gap from a flag-1 contact up to the ground
     /// under it, and the body falls under gravity until the fall would not stay above
     /// that lift; in any other state the sphere is only lifted out of the ground, by
     /// (ground − centre) + r while the ground lies less than r below. When the lift is
-    /// taken the fall speed returns to 0 and the sphere's and contacts' normals, averaged,
-    /// become the ground normal. A point with no face under it has itself as its ground.
-    ///
-    /// STAND-IN: docs/24-motion.md#holding-the-body-on-the-ground--read-and-measured --
-    /// the pass runs once a frame on message `0x1c`, with the frame's own milliseconds as
-    /// its dt (`0x1001b41b` reads machine `+0xe8`), and reads its contact points at the
-    /// pose the machine tick has just put the mesh in for that frame
-    /// (`0x1000c737`). Here it still runs after every state step, with the step as dt and
-    /// the contacts on the step's last frames.
-    fn hold(&mut self, ground: &Ground, state: &State, dt: f32) {
-        self.dropped = 0.0;
-        let r = self.radius;
-        let centre = self.body.position + self.body.to_world(self.centre);
+    /// taken the fall speed returns to 0 and the ground normal is taken ([`ground_normal`]). A
+    /// point with no face under it has itself as its ground. The move shifts all three of the
+    /// body's matrices, its step's two ends and where it is now (`0x10015e7f`-`0x10015f03`).
+    pub fn contact(&mut self, t_ms: f64, dt: f32, ground: &Ground) {
+        let Some(state) = self.controller.states.get(self.machine.current) else { return };
+        let mode = state.mode;
+        let (r, r2) = (self.radius, self.node_radius);
+        let position = self.body.position;
+        let turn = self.drawn_turn(t_ms);
+        let frames = self.frames(t_ms);
+        let centre = position + turn * self.centre;
         // The up pass takes a face only where it stands less than r₂ -- the node sphere's
-        // own radius, not r -- above the centre (`0x1001a70a`).
-        let hit = ground.search(centre, self.node_radius);
-        self.ground = hit;
-        if let Some(h) = &hit {
-            self.slope_brakes = !ground.class_carries_2(h);
-        }
-        let last = Frames { a: state.pair_a[1], b: state.pair_b[1], weight: self.machine.q };
-        let searched: Vec<(u32, i32, Vec3, Option<Hit>)> = match &self.feet {
-            Some(feet) if state.mode & STATE_GROUND_CONTACTS != 0 => state
+        // own radius, not r -- above the centre (`0x1001a70a`), and a contact point's the same
+        // (`0x1001ae12`; docs/24, "A contact's up pass reaches the node sphere's radius"): the
+        // pass copies r₂ into the word its contacts are compared with (`0x1001acb8`).
+        let body = ground.find(self.ground.as_ref(), centre, r2);
+        let contacts: Vec<Contact> = match &self.feet {
+            Some(feet) if mode & STATE_GROUND_CONTACTS != 0 => state
                 .contacts
                 .iter()
-                .filter(|c| c.flags & (CONTACT_SUPPORT | CONTACT_PLACE) != 0)
-                .filter_map(|c| feet.place(c.point, last).map(|at| (c.flags, c.point, at)))
-                .map(|(flags, point, at)| {
-                    let p = self.body.position + self.body.to_world(at);
-                    // A contact point's own up pass takes a face less than r2 above it, the
-                    // body sphere's own bound (`Control.dll:0x1001ae12`; docs/24, "A contact's
-                    // up pass reaches the node sphere's radius"): the pass copies r2 into the
-                    // fourth word of the record `0x1001aba7` fills from control `+0x2ec`,
-                    // `+0x2fc` and `+0x30c`, and compares with that word alone.
-                    (flags, point, p, ground.search(p, self.node_radius))
+                .enumerate()
+                .filter_map(|(i, c)| {
+                    let at = position + turn * feet.place(c.point, frames)?;
+                    let held = self.footholds.get(i).and_then(Option::as_ref);
+                    Some(Contact { flags: c.flags, point: c.point, at, stood: ground.find(held, at, r2) })
                 })
                 .collect(),
             _ => Vec::new(),
         };
-        self.lay_belts(&searched, last);
-        let contacts: Vec<(Vec3, Option<Hit>)> = searched
-            .iter()
-            .filter(|(flags, ..)| flags & CONTACT_SUPPORT != 0)
-            .map(|&(_, _, p, h)| (p, h))
-            .collect();
-        let lift = if state.mode & STATE_GROUND_CONTACTS == 0 {
+        self.ground = body.held;
+        self.footholds = contacts.iter().map(|c| c.stood.held).collect();
+        if let Some(h) = &body.held {
+            self.slope_brakes = !ground.class_carries_2(h);
+        }
+        self.lay_belts(&contacts, frames, turn);
+        let mut lifts =
+            contacts.iter().filter(|c| c.flags & CONTACT_SUPPORT != 0).map(|c| c.ground().z - c.at.z);
+        let lift = if mode & STATE_GROUND_CONTACTS == 0 {
             // Bit `0x4` clear (`0x1001b3c3`): the sphere is pushed out of the ground and
             // never pulled down. With no face under it the ground point is the centre
             // itself (`0x1001a86e`), so the gap is 0 and the lift is the whole r -- such a
             // sphere climbs by its own radius every frame.
-            let gap = hit.map_or(0.0, |h| h.point.z - centre.z);
+            let gap = body.on.map_or(0.0, |h| h.point.z - centre.z);
             Some(if gap > -r { gap + r } else { 0.0 })
-        } else if contacts.is_empty() {
-            // Bit `0x4` with no flag-1 contact: the lift vector the contact loop fills is
-            // left at zero (`0x1001ab5d`), and the fall is not tried either (`0x10015d7b`).
-            Some(0.0)
-        } else {
-            let lift =
-                contacts.iter().map(|(p, h)| h.map_or(0.0, |h| h.point.z - p.z)).fold(f32::MIN, f32::max);
+        } else if let Some(first) = lifts.next() {
+            let lift = lifts.fold(first, f32::max);
             let fall = motion::fall(self.body.fall_speed, dt);
             if fall > lift {
-                self.body.position.z += fall;
                 self.body.fall_speed -= GRAVITY * dt;
+                self.shift(fall);
                 None
             } else {
                 Some(lift)
             }
+        } else {
+            // Bit `0x4` with no flag-1 contact: the lift vector the contact loop fills is
+            // left at zero (`0x1001ab5d`), and the fall is not tried either (`0x10015d7b`).
+            Some(0.0)
         };
         if let Some(lift) = lift {
-            self.body.position.z += lift;
+            self.shift(lift);
             self.body.fall_speed = 0.0;
-            // The sphere's normal and every flag-1 contact's, over their count plus one
-            // (`0x1001b0ea`). A point with no face under it keeps the default normal, world
-            // up (`Control.dll:0x1001bfa0`), and counts like any other.
-            let up = |h: &Option<Hit>| h.map_or(Vec3::Z, |h| h.normal);
-            let normals: Vec<Vec3> =
-                std::iter::once(up(&hit)).chain(contacts.iter().map(|(_, h)| up(h))).collect();
-            self.body.ground_normal = normals.iter().sum::<Vec3>() / normals.len() as f32;
+            self.body.ground_normal = ground_normal(&body, &contacts, turn * Vec3::Z);
         }
+        self.land();
+    }
+
+    /// Move the body up by `z`, its step's two ends alike.
+    fn shift(&mut self, z: f32) {
+        self.from.0.z += z;
+        self.body.position.z += z;
+    }
+
+    /// Where the current step ends.
+    pub fn step_end(&self) -> Vec3 {
+        self.from.0 + self.travel
     }
 
     /// A [`CONTACT_PLACE`] contact lays its carrier node along the ground beneath it
@@ -684,20 +720,20 @@ impl Walker {
     /// whole. On the twelve belts that costs nothing — each belongs to a velocity-driven
     /// state, whose weight never leaves 1 — but a walker's foot is laid in states that
     /// blend, so its tilt arrives a step sooner than the game's.
-    fn lay_belts(&mut self, searched: &[(u32, i32, Vec3, Option<Hit>)], frames: Frames) {
+    fn lay_belts(&mut self, contacts: &[Contact], frames: Frames, turn: Quat) {
         let Some(feet) = self.feet.as_ref() else {
             self.placed.clear();
             return;
         };
-        let level = Quat::from_rotation_z(-self.body.yaw);
-        self.placed = searched
+        let level = turn.inverse();
+        self.placed = contacts
             .iter()
-            .filter(|(flags, ..)| flags & CONTACT_PLACE != 0)
-            .filter_map(|&(_, point, _, hit)| {
-                let node = feet.carrier(point)?;
-                let axis = feet.axis(point, frames)?;
+            .filter(|c| c.flags & CONTACT_PLACE != 0)
+            .filter_map(|c| {
+                let node = feet.carrier(c.point)?;
+                let axis = feet.axis(c.point, frames)?;
                 // A point with no face under it is left level, as its own ground.
-                let normal = level * hit.map_or(Vec3::Z, |h| h.normal);
+                let normal = level * c.normal();
                 let normal = normal.try_normalize().unwrap_or(Vec3::Z);
                 Some((node, Quat::from_rotation_arc(axis, normal)))
             })
@@ -706,9 +742,9 @@ impl Walker {
 
     /// `0x1001e650`, once a tick: the map edge's push on the body sphere, taken as a
     /// machine takes a push.
-    pub fn keep_inside(&mut self, ground: &Ground) {
+    pub fn keep_inside(&mut self, t_ms: f64, ground: &Ground) {
         let (lo, hi) = ground.world_box();
-        let centre = self.body.position + self.body.to_world(self.centre);
+        let centre = self.body.position + self.drawn_turn(t_ms) * self.centre;
         self.take_push(motion::edge_push(centre, self.sphere_radius, lo, hi));
     }
 
@@ -724,7 +760,8 @@ impl Walker {
     }
 
     /// Message `0x1b` (`0x1000c990`): a push moves the position, the velocity kept; in a
-    /// state with bit `0x4` it is made horizontal, its length kept up to ×4.
+    /// state with bit `0x4` it is made horizontal, its length kept up to ×4. It is added to all
+    /// three of the body's matrices (`0x1000cb6b`), its step's two ends among them.
     pub fn take_push(&mut self, push: Vec3) {
         let flat = self
             .controller
@@ -735,10 +772,9 @@ impl Walker {
         // (`Control.dll:0x1000c9eb`, docs/24, "Collision between objects").
         let on_building = self.ground.is_some_and(|h| h.solid.is_some());
         let whole = !flat || (on_building && push.z <= 0.0);
-        if flat && whole {
-            self.dropped += push.z;
-        }
-        self.body.position += if whole { push } else { motion::horizontal(push) };
+        let push = if whole { push } else { motion::horizontal(push) };
+        self.from.0 += push;
+        self.body.position += push;
     }
 
     /// The body sphere as the ground contact takes it: the centre in the model's frame
@@ -757,6 +793,16 @@ impl Walker {
         self.body.position + self.body.to_world(self.centre)
     }
 
+    /// Put the body at `at`, its step's two ends alike, as a teleport writes its matrix. The faces
+    /// its ground contact holds are left as they were: nothing but the attach and the contact
+    /// itself writes them in `Control.dll`, so the next contact walks from where the machine was,
+    /// and searches once that walk fails.
+    pub fn put(&mut self, at: Vec3) {
+        self.body.position = at;
+        self.from.0 = at;
+        self.travel = Vec3::ZERO;
+    }
+
     /// Stand the body on the ground at once, as a mission places a unit: its lowest
     /// point on the highest face below it, or up to the contact radius above it
     /// (docs/07-objects.md, "The ground datum"). For setting a scene up; the ground
@@ -764,29 +810,29 @@ impl Walker {
     pub fn follow_ground(&mut self, ground: &Ground) {
         let p = self.body.position;
         if let Some(hit) = ground.below(p.x, p.y, p.z - self.base + self.radius) {
-            self.body.position.z = hit.point.z + self.base;
+            self.put(p.with_z(hit.point.z + self.base));
             self.body.fall_speed = 0.0;
             self.ground = Some(hit);
+            self.footholds.clear();
         }
     }
 
     /// Where the body is drawn at `t_ms`: between the step's start and end by the phase
-    /// (`0x10015a50`), where the ground contact last held it, the down pushes taken on a building
-    /// since left out ([`Walker::dropped`]).
+    /// (`0x10015a50`).
     ///
-    /// That is what the game's frame draws. Its takt runs the move (message 1), the collision
-    /// pass, whose last act is to deliver the push (message `0x1b`, `Control.dll:0x1001c318`,
-    /// the queue's slot 8, at once), and only then the ground contact (message `0x1c`,
-    /// `World3D.dll:0x10006ce1`); each hands the mesh its matrix as it moves the body, and
-    /// `stdRenderGame` comes after all three (`iron3d.dll:0x1005ea69`, `0x1005ed4e`). So a down
-    /// push on a building is lifted back in the frame it lands in and is never drawn: C02 M03's
-    /// medium walker, pressed 0.28 m by the Small Warehouse's ceiling every frame, stands on its
-    /// legs in every frame of the recording (docs/24, "Collision between objects"). Here the
-    /// contact runs once a state step ([`Walker::hold`]'s stand-in), so the push stays in the
-    /// position until the next one, and is taken back out for the picture.
+    /// The game's takt runs the move (message 1), the collision pass, whose last act is to
+    /// deliver the push (message `0x1b`, `Control.dll:0x1001c318`, the queue's slot 8, at once),
+    /// and only then the ground contact (message `0x1c`, `World3D.dll:0x10006ce1`); each hands
+    /// the mesh its matrix as it moves the body, and `stdRenderGame` comes after all three
+    /// (`iron3d.dll:0x1005ea69`, `0x1005ed4e`). So a down push on a building is lifted back in the
+    /// frame it lands in and is never drawn (docs/24, "Collision between objects").
+    ///
+    /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- straight from one end to the
+    /// other is how a state driven by velocity goes (bit `0x10000`); any other stands where node
+    /// 0's animated travel has got to at that phase.
     pub fn drawn(&self, t_ms: f64) -> (Vec3, f32) {
         let s = self.phase(t_ms);
-        let position = self.from.0.lerp(self.body.position, s) - Vec3::Z * self.dropped;
+        let position = self.from.0 + self.travel * s;
         let yaw = self.from.1 + wrap_angle(self.body.yaw - self.from.1) * s;
         (position, yaw)
     }
@@ -829,6 +875,49 @@ impl Walker {
             weight: (1.0 - u) * self.machine.q_prev + u * self.machine.q,
         }
     }
+}
+
+impl Contact {
+    /// The point dropped onto the ground found under it: itself where there is none
+    /// (`0x1001af72`).
+    fn ground(&self) -> Vec3 {
+        self.stood.on.map_or(self.at, |h| h.point)
+    }
+
+    /// That ground's normal: world up where there is none (`0x10046428`, `0x1001bfa0`).
+    fn normal(&self) -> Vec3 {
+        self.stood.on.map_or(Vec3::Z, |h| h.normal)
+    }
+}
+
+/// The normal the contact leaves the body to be righted toward and braked by (body `+0x194`,
+/// `0x1001b0d9`-`0x1001b3b3`). With two contacts or fewer it is the mean of the body sphere's
+/// own and every flag-1 contact's, over their count plus one (`0x1001b0ea`); a point with no
+/// face under it keeps the default, world up, and counts like any other.
+///
+/// With more than two (`0x1001b11a`) it is the hull's own up, turned as the ground under the
+/// contacts is turned from the contacts: `up + G − C` made unit, where C is the normal of the
+/// polygon the contact points make in their order and G that of their ground points, each
+/// worked out edge by edge and turned to the mean's side.
+fn ground_normal(body: &Stood, contacts: &[Contact], up: Vec3) -> Vec3 {
+    let supports = contacts.iter().filter(|c| c.flags & CONTACT_SUPPORT != 0);
+    let (sum, count) = supports
+        .fold((body.on.map_or(Vec3::Z, |h| h.normal), 1.0_f32), |(sum, n), c| (sum + c.normal(), n + 1.0));
+    let mean = sum / count;
+    if contacts.len() <= 2 {
+        return mean;
+    }
+    let polygon = |at: &dyn Fn(&Contact) -> Vec3| {
+        let n: Vec3 = (0..contacts.len())
+            .map(|i| {
+                let (p, q) = (at(&contacts[i]), at(&contacts[(i + 1) % contacts.len()]));
+                Vec3::new((p.y - q.y) * (p.z + q.z), (p.z - q.z) * (p.x + q.x), (p.x - q.x) * (p.y + q.y))
+            })
+            .sum();
+        let side = mean.dot(n);
+        if side == 0.0 { Vec3::ZERO } else { (n * side.signum()).normalize_or_zero() }
+    };
+    (up + polygon(&|c| c.ground()) - polygon(&|c| c.at)).normalize_or(mean)
 }
 
 /// An angle brought into −π..π.
@@ -960,6 +1049,7 @@ mod tests {
             surface: None,
             damage_rate: 0.0,
             skin: None,
+            links: [crate::solid::NO_LINK; 3],
         };
         g.solids.push(crate::solid::Solid {
             centre: Vec3::new(500.0, 500.0, 100.0 * rise),
@@ -994,7 +1084,9 @@ mod tests {
             w.follow_ground(&g);
             let start = w.body.position.y;
             w.body.command = [0.0, 1.0, 0.0];
-            w.advance(3000.0, &g);
+            for frame in 0..=180 {
+                w.advance(f64::from(frame) * DT, &g);
+            }
             (w.body.position.y - start, w.slope_brakes)
         };
         let (floor, floor_brakes) = climbed(2);
@@ -1031,7 +1123,8 @@ mod tests {
         w.body.command = [0.0, 1.0, 0.0];
         w.advance(0.0, &g);
         let step = (w.machine.step_ms / 1000.0) as f32;
-        assert!((w.body.position.y - 500.0 - 10.0 * step).abs() < 1e-4, "{}", w.body.position.y);
+        assert!((w.step_end().y - 500.0 - 10.0 * step).abs() < 1e-4, "{}", w.step_end());
+        assert_eq!(w.body.position.y, 500.0, "the step has just begun");
         assert_eq!(w.body.velocity, [0.0, 14.0, 0.0], "the integrated velocity is kept");
     }
 
@@ -1157,6 +1250,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: Vec::new(),
             face_normals: Vec::new(),
+            face_links: Vec::new(),
             keys: vec![
                 key(0.0, [0.0; 3]),
                 key(1.0, [0.0, 5.0, 0.2]),
@@ -1200,11 +1294,17 @@ mod tests {
     fn a_body_on_contacts_falls_under_gravity_until_one_lands() {
         let g = field();
         let mut w = on_legs(3.0, [CONTACT_SUPPORT; 2]);
-        w.advance(0.0, &g);
+        w.run(0.0, &g);
+        assert_eq!(w.body.position.z, 3.0, "a state step moves nothing down");
+        w.contact(0.0, 0.05, &g);
         assert!((w.body.position.z - (3.0 - 0.0125)).abs() < 1e-6, "{}", w.body.position.z);
         assert!((w.body.fall_speed + 0.5).abs() < 1e-6);
-        w.advance(50.0, &g);
+        // `0x1001b41b`: the fall's length is the frame's, and a frame in which no state step is
+        // due still runs the contact; both ends of the step go down with the body.
+        w.run(49.0, &g);
+        w.contact(49.0, 0.05, &g);
         assert!((w.body.position.z - (3.0 - 0.0125 - 0.0375)).abs() < 1e-5);
+        assert_eq!(w.from.0.z, w.body.position.z);
         w.advance(2000.0, &g);
         // The body's point lands 1 below the origin, its lunge left out; the lifted leg
         // is 0.3 short.
@@ -1283,6 +1383,31 @@ mod tests {
         assert!((angle(turn) - 5.71).abs() < 0.01, "{}", angle(turn));
     }
 
+    /// `0x1001b11a`-`0x1001b3b3`: four wheels on four level steps of a slope leave the plane
+    /// through the steps as the ground normal, where the faces' own average is straight up; and
+    /// two feet keep the average.
+    #[test]
+    fn with_more_than_two_contacts_the_ground_normal_is_the_plane_under_them_and_not_the_faces_average() {
+        let contact = |x: f32, y: f32| {
+            let on = Hit { face: Some(0), solid: None, point: Vec3::new(x, y, 0.25 * x), normal: Vec3::Z };
+            super::Contact {
+                flags: CONTACT_SUPPORT,
+                point: 0,
+                at: Vec3::new(x, y, 0.0),
+                stood: Stood { on: Some(on), held: Some(on) },
+            }
+        };
+        let body = Stood { on: None, held: None };
+        let wheels = [contact(1.0, 2.0), contact(1.0, -2.0), contact(-1.0, -2.0), contact(-1.0, 2.0)];
+        let slope = Vec3::new(-0.25, 0.0, 1.0).normalize();
+        let n = ground_normal(&body, &wheels, Vec3::Z);
+        assert!((n - slope).length() < 1e-5, "{n} against {slope}");
+        // The other way round the hull, as a walker's feet are listed, it is the same.
+        let feet = wheels.into_iter().rev().collect::<Vec<_>>();
+        assert!((ground_normal(&body, &feet, Vec3::Z) - slope).length() < 1e-5);
+        assert_eq!(ground_normal(&body, &feet[..2], Vec3::Z), Vec3::Z, "a hero's two feet");
+    }
+
     /// One node whose animation rolls it about x: frame 0 upright, frame 1 by 10 degrees,
     /// frame 2 by 30. A control point on it carries its own axis, the model's up.
     fn a_rolling_foot() -> (Mesh, Vec<ControlPoint>) {
@@ -1315,6 +1440,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: Vec::new(),
             face_normals: Vec::new(),
+            face_links: Vec::new(),
             keys,
             frame_map: vec![0, 1, 2],
             frame_count: 3,
@@ -1403,14 +1529,14 @@ mod tests {
         let g = field();
         // The box runs to x 1001, so the side inset by 2 is at 999: 4 back and the band's 3.
         let mut w = walker(Vec3::new(1003.0, 500.0, 2.0), 0.0);
-        w.keep_inside(&g);
+        w.keep_inside(0.0, &g);
         assert!((w.body.position.x - 996.0).abs() < 1e-4, "{}", w.body.position.x);
         // 150 is 50 above the box's top: 30 back down and the band's 3.
         let mut flyer = walker(Vec3::new(500.0, 500.0, 150.0), 0.0);
-        flyer.keep_inside(&g);
+        flyer.keep_inside(0.0, &g);
         assert!((flyer.body.position.z - 117.0).abs() < 1e-4, "{}", flyer.body.position.z);
         let mut legs = on_legs(150.0, [CONTACT_SUPPORT; 2]);
-        legs.keep_inside(&g);
+        legs.keep_inside(0.0, &g);
         assert_eq!(legs.body.position, Vec3::new(500.0, 500.0, 150.0), "a push straight down is dropped");
     }
 
@@ -1438,7 +1564,9 @@ mod tests {
         w.advance(1000.0, &g);
         let mid = w.machine.step_start_ms + w.machine.step_ms / 2.0;
         let (p, _) = w.drawn(mid);
-        assert!((p - (w.from.0 + w.body.position) / 2.0).length() < 1e-4);
+        assert!((p - (w.from.0 + w.step_end()) / 2.0).length() < 1e-4);
+        w.run(mid, &g);
+        assert_eq!(w.body.position, p, "where it stands now");
         let f = w.frames(mid);
         assert_eq!((f.a, f.b, f.weight), (2.0, 5.5, 1.0));
         assert_eq!(w.limits.acceleration[1], 2.0 * w.controller.triples[TRIPLE_ACCELERATION][1]);

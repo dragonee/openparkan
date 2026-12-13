@@ -636,6 +636,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: Vec::new(),
             face_normals: Vec::new(),
+            face_links: Vec::new(),
             keys: vec![key],
             frame_map: Vec::new(),
             frame_count: 0,

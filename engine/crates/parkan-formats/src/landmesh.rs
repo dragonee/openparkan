@@ -25,6 +25,8 @@ pub const NO_TEXTURE: u8 = 0xFF;
 pub const UV_FIXED_POINT_SCALE: f32 = 1024.0;
 pub const SURFACE_WATER_BIT: u16 = 0x02;
 pub const FLAGS_LIQUID_BED_BIT: u16 = 0x2000;
+/// A face record's adjacency word past the mesh's own edge.
+pub const NO_NEIGHBOUR: u16 = 0xFFFF;
 /// The two levels of detail a map is stored at.
 pub const LOD_COUNT: usize = 2;
 const BOX_HEADER: usize = 96;
@@ -35,6 +37,8 @@ const NORMAL_SCALE: f32 = 32767.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Face {
     pub vertices: [u16; 3],
+    /// The face across each edge, edge *e* from vertex *e* to the next, [`NO_NEIGHBOUR`] past
+    /// the mesh's own edge. Water's sheet is linked to itself alone.
     pub adjacency: [u16; 3],
     pub flags: u16,
     pub surface: u16,

@@ -1963,7 +1963,7 @@ impl Play {
 
     fn place_hero(&mut self, at: Vec3, yaw: f32) {
         let w = &mut self.hero.walker;
-        w.body.position = at;
+        w.put(at);
         w.body.yaw = yaw;
         w.follow_ground(&self.ground);
         w.from = (w.body.position, w.body.yaw);
@@ -2561,6 +2561,7 @@ impl Play {
             self.hero.relimit(|p, n| node_share(lives.get(p).and_then(Option::as_ref), n));
             self.hero.lives = lives;
             self.collide(from);
+            self.hero.robot.contact(dt_ms, &self.ground);
             self.footsteps();
             shots
         };
@@ -4950,8 +4951,8 @@ impl Play {
                     robot.takt(dt_ms)
                 }
             };
-            // The collision pass, after the move and the ground contact: a unit is a mover
-            // like the hero, so a building's walls hold it in until a door opens for it.
+            // The collision pass, after the move: a unit is a mover like the hero, so a building's
+            // walls hold it in until a door opens for it.
             let mass = robot
                 .heft
                 .mass(|p, n| node_share(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
@@ -4980,6 +4981,7 @@ impl Play {
             if push.length_squared() >= NO_CONTACT {
                 robot.walker.take_push(push);
             }
+            robot.contact(dt_ms, &self.ground);
             robot.turn_devices(|p, n| node_alive(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
             robot.relimit(|p, n| node_share(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
             if !shots.is_empty() {
@@ -5431,7 +5433,7 @@ impl Play {
     }
 
     /// The collision pass for the hero (docs/24, "Collision between objects"), after its
-    /// move and ground contact; `from` is where its agent sphere's centre and its pair
+    /// move and before its ground contact; `from` is where its agent sphere's centre and its pair
     /// sphere's stood before the move.
     fn collide(&mut self, from: (Vec3, Vec3)) {
         let lives = &self.hero.lives;
@@ -6068,6 +6070,7 @@ mod tests {
             face_two_sided: Vec::new(),
             face_flags: vec![0, 0],
             face_normals: vec![[0.0, -1.0, 0.0]; 2],
+            face_links: Vec::new(),
             keys: Vec::new(),
             frame_map: Vec::new(),
             frame_count: 0,
@@ -6178,6 +6181,7 @@ mod tests {
             surface: None,
             damage_rate: 0.0,
             skin: None,
+            links: [parkan_sim::solid::NO_LINK; 3],
         };
         let mut faces = Vec::new();
         for (lo, hi) in [(-40.0, -11.1), (11.1, 40.0)] {

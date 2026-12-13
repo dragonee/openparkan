@@ -30,7 +30,7 @@ pub(crate) fn stand_facing(play: &mut parkan_world::play::Play, target: usize, d
 
 /// Stand a machine at `at`'s xy on the ground below it.
 pub(crate) fn put(w: &mut parkan_sim::machine::Walker, ground: &parkan_sim::ground::Ground, at: glam::Vec3) {
-    w.body.position = at;
+    w.put(at);
     w.follow_ground(ground);
     w.from = (w.body.position, w.body.yaw);
 }

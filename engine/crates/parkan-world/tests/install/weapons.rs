@@ -40,7 +40,7 @@ fn the_heros_laser_kills_a_small_target_in_two_hits() {
         .expect("somewhere level to stand");
     let facing = (centre - at).with_z(0.0).normalize();
     let w = &mut play.hero.walker;
-    w.body.position = Vec3::new(at.x, at.y, centre.z + 20.0);
+    w.put(Vec3::new(at.x, at.y, centre.z + 20.0));
     w.body.yaw = (-facing.x).atan2(facing.y);
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
@@ -400,7 +400,7 @@ fn the_hero_destroys_mission_01s_five_targets() {
             }
             let facing = (centre - at).with_z(0.0).normalize();
             let w = &mut play.hero.walker;
-            w.body.position = Vec3::new(at.x, at.y, centre.z + 20.0);
+            w.put(Vec3::new(at.x, at.y, centre.z + 20.0));
             w.body.yaw = (-facing.x).atan2(facing.y);
             w.follow_ground(&play.ground);
             w.from = (w.body.position, w.body.yaw);
@@ -737,7 +737,7 @@ fn a_small_bunker_taken_by_the_player_turns_its_flamers_on_an_enemy_holds_them_c
     let hold = |p: &mut parkan_world::play::Play, off: f32, fired: &mut usize, aimed: &mut bool| {
         let at = base + glam::Vec3::new(off, 0.0, 0.0);
         let ground = p.ground.below(at.x, at.y, 1.0e5).map_or(at.z, |h| h.point.z);
-        p.robots[flyer].1.walker.body.position = at.with_z(ground + 5.0);
+        p.robots[flyer].1.walker.put(at.with_z(ground + 5.0));
         *fired += p.battle.combat.rounds.iter().filter(|r| r.owner == Some(bunker)).count();
         *aimed |= p.emplacements[0].1.fire_target == Some(flyer_target);
     };
@@ -791,7 +791,7 @@ fn a_small_bunker_fires_on_its_own_while_it_is_the_command_views_building_and_af
         play_for(p, seconds, |p| {
             let at = base + glam::Vec3::new(80.0, 0.0, 0.0);
             let ground = p.ground.below(at.x, at.y, 1.0e5).map_or(at.z, |h| h.point.z);
-            p.robots[flyer].1.walker.body.position = at.with_z(ground + 5.0);
+            p.robots[flyer].1.walker.put(at.with_z(ground + 5.0));
             ids.extend(p.battle.combat.rounds.iter().filter(|r| r.owner == Some(bunker)).map(|r| r.id));
         });
         assert!(p.battle.combat.targets[flyer_target].alive, "the flyer stands");
@@ -871,7 +871,7 @@ fn a_small_bunkers_flamers_pass_a_buildings_bar_on_a_flyer_hovering_15_m_up() {
         play_for(&mut play, 6.0, |p| {
             let at = base + glam::Vec3::new(off, 0.0, 0.0);
             let ground = p.ground.below(at.x, at.y, 1.0e5).map_or(at.z, |h| h.point.z);
-            p.robots[flyer].1.walker.body.position = at.with_z(ground + up);
+            p.robots[flyer].1.walker.put(at.with_z(ground + up));
             rounds.extend(p.battle.combat.rounds.iter().filter(|r| r.owner == Some(bunker)).map(|r| r.id));
             aimed |= p.emplacements[0].1.fire_target == Some(flyer_target);
             if let Some((origin, _)) = p.emplacements[0].1.sight() {

@@ -5,7 +5,7 @@ use parkan_formats::control::CONTACT_SUPPORT;
 use parkan_formats::nres::Archive;
 use parkan_formats::{control, cpt, gamedir, landmesh, mesh, mission};
 use parkan_sim::ground::Ground;
-use parkan_sim::machine::{Frames, Walker};
+use parkan_sim::machine::Walker;
 
 fn hero() -> (Walker, Ground, mission::Object) {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
@@ -39,20 +39,20 @@ fn the_hero_stands_on_tut_1_facing_the_dummies() {
     assert_eq!(w.machine.step_ms, 50.0);
 }
 
-/// How far the lowest supporting contact stands above the ground under it, the mesh
-/// posed as the ground contact poses it.
-fn lowest_contact(w: &Walker, ground: &Ground) -> f32 {
+/// How far the lowest supporting contact stands above the ground under it at `t`, the mesh
+/// posed as the ground contact finds it: on the frames it plays then, between its step's ends.
+fn lowest_contact(w: &Walker, t: f64, ground: &Ground) -> f32 {
     let state = &w.controller.states[w.machine.current];
-    let last = Frames { a: state.pair_a[1], b: state.pair_b[1], weight: w.machine.q };
+    let (position, turn, frames) = (w.drawn(t).0, w.drawn_turn(t), w.frames(t));
     let feet = w.feet.as_ref().expect("the hero's feet are its control points");
     state
         .contacts
         .iter()
         .filter(|c| c.flags & CONTACT_SUPPORT != 0)
-        .filter_map(|c| feet.place(c.point, last))
+        .filter_map(|c| feet.place(c.point, frames))
         .map(|at| {
-            let p = w.body.position + w.body.to_world(at);
-            p.z - ground.search(p, w.radius).expect("ground under a foot").point.z
+            let p = position + turn * at;
+            p.z - ground.search(p, w.radius).on.expect("ground under a foot").point.z
         })
         .fold(f32::MAX, f32::min)
 }
@@ -63,25 +63,22 @@ fn holding_w_runs_the_hero_at_fourteen_metres_a_second_in_run_steps() {
     let (mut w, ground, _) = hero();
     let start = w.body.position;
     w.body.command = [0.0, 1.0, 0.0];
-    let (mut t, mut last, mut steps, mut landed) = (0.0, -1.0, 0, 0);
+    let (mut t, mut frames, mut landed) = (0.0, 0, 0);
     while t < 2000.0 {
         t += 1000.0 / 60.0;
         w.advance(t, &ground);
-        if w.machine.step_start_ms == last {
-            continue;
-        }
-        last = w.machine.step_start_ms;
-        steps += 1;
+        frames += 1;
         // A fall is taken only while it stays above the lift, and a lift puts the
-        // lowest foot on the ground (docs/24, "Holding the body on the ground").
-        let gap = lowest_contact(&w, &ground);
+        // lowest foot on the ground, in every frame, between steps too (docs/24, "Holding the
+        // body on the ground").
+        let gap = lowest_contact(&w, t, &ground);
         assert!(gap > -1e-3, "a foot {gap} under the ground at {t} ms");
         if w.body.fall_speed == 0.0 {
             assert!(gap < 1e-3, "landed, yet the lowest foot is {gap} up at {t} ms");
             landed += 1;
         }
     }
-    assert!(landed > steps / 3, "{landed} of {steps} steps end on a foot");
+    assert!(landed > frames / 3, "{landed} of {frames} frames find it on a foot");
     assert_eq!(w.body.velocity[1], 14.0);
     assert!((73..=96).contains(&w.machine.current), "a run cycle state, not {}", w.machine.current);
     // A run step strides 0.46-0.49 (docs/24): 33-35 ms at 14 m/s.
@@ -96,7 +93,7 @@ fn holding_w_runs_the_hero_at_fourteen_metres_a_second_in_run_steps() {
     w.advance(4000.0, &ground);
     assert_eq!(w.body.velocity, [0.0; 3]);
     assert_eq!(w.machine.current, 0, "stopped, standing again");
-    assert!(lowest_contact(&w, &ground).abs() < 1e-3, "standing on a foot");
+    assert!(lowest_contact(&w, 4000.0, &ground).abs() < 1e-3, "standing on a foot");
 }
 
 #[test]
