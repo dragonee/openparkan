@@ -30560,6 +30560,9 @@ def check_task_priorities_and_clocks(check, game: Path) -> None:
     armed = (b"\xba\x04\x02\x00\x00" in follow and b"\xba\x05\x00\x00\x00" in follow
              and b"\xd9\x05\x4c\x91\x05\x10" in follow)
     refit = [word(at, 0x1002E734 + 4 * i) for i in range(6)]
+    starts = _calls(at, word(at, 0x10059DFC + 24), 0x19)
+    scale = [struct.unpack("<f", at(va, 4))[0]
+             for va in (0x10059144, 0x10059150, 0x10059670, 0x10059A3C, 0x10059A38)]
     check("Behavior.dll: follow takes up an engagement when armed, and a refit nothing",
           plain == {n: k for n, (_, k) in TASK_PRIORITIES.items() if k}
           and len(set(slots.values())) == 20
@@ -30568,6 +30571,19 @@ def check_task_priorities_and_clocks(check, game: Path) -> None:
           f"slot 12 of twenty vtables: {plain}; follow's at {slots['follow']:#x} asks 0x204 for "
           f"property 5 and answers {one:g} within 2 x radius + {twenty:g}; a refit's table "
           f"answers {zero:g} to reasons 0 to 3 and 5")
+
+    check("Behavior.dll: an engagement's scores, and follow's start zeroing its two timers",
+          [t for _, t in starts] == [0x1004C540, 0x1004C540]
+          and [round(f, 4) for f in scale] == [10.0, 500.0, 1000.0, 700.0, 1.2]
+          and {word(at, v + 52) for n, (v, _) in TASK_PRIORITIES.items()
+               if n not in ("patrol", "migrate", "attack", "upgrade")} == {0x10001010}
+          and at(0x10026BCF, 6) == b"\xd8\x0d" + struct.pack("<I", 0x10059A38)
+          and _calls(at, 0x10005187, 6) == [(0x10005187, 0x10017E70)]
+          and _calls(at, 0x10005228, 6) == [(0x10005228, 0x10034A30)],
+          f"16 of the twenty tasks keep the default score, over d + {scale[0]:g} and 0 from "
+          f"{scale[1]:g}; an attack's is {scale[2]:g} / (d + {scale[0]:g}), 0 from {scale[3]:g}, "
+          f"and it turns for {scale[4]:.1f} times its target's; the check at 0x10005187 comes "
+          f"before the stack's takt at 0x10005228")
 
     fixed = _relocations(behaviour)
     state, pair = fixed[0x10063C1C], fixed[0x10066BFC]

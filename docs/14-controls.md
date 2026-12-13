@@ -373,10 +373,14 @@ falls to case 15 of the control's own property table (index table
 their explosions' damage**, the same sum `weapons.Gun.round.damage` derives
 and the stat panel shows. (Property `0xa5` is its neighbour, `0x100136c0`.)
 
-Two things follow. **A gun that has not fired yet answers 0**, since nothing
-else ever writes `+0x174`; and the sum counts **one round a shot**, so a salvo
-gun's several barrels do not multiply it, where
-`units.Unit.firepower` does. What asks: `Behavior.dll` and `ArealMap.dll`,
+Two things follow. ~~**A gun that has not fired yet answers 0**, since nothing
+else ever writes `+0x174`.~~ **Corrected** 2026-12-13: the routine is the gun's
+*link*, slot 1 of its vtable (`0x1003cbdc`), which makes a round to read it as the
+object loads, and no call in the module names it, so a gun answers from the start,
+as the design store's records of units that never fired show
+([15-behaviour.md](15-behaviour.md#what-a-strength-is--read-and-measured)). And the
+sum counts **one round a shot**, so a salvo gun's several barrels do not multiply it,
+where `units.Unit.firepower` does. What asks: `Behavior.dll` and `ArealMap.dll`,
 which is how the AI and the builder weigh a unit up.
 
 **The rows travel another way** (*read*,

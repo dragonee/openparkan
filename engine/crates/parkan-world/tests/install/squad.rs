@@ -2440,3 +2440,59 @@ fn a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_i
     assert!(round, "it went round to the door rather than at the wall");
     eprintln!("round the mine and on the pod {seconds} s in");
 }
+
+/// Wingmen on Follow me take up fights of their own, held to their leader (docs/31, "Between
+/// orders"): with the hero standing 200 m from Mission 01's one hostile warrior, each goes for it
+/// within 60 m of the hero, the menu's 20 twice and 20, turns back as it passes that, and goes
+/// again. Before, follow let no engagement through and both sat by the hero, 183 m off it.
+#[test]
+#[ignore = "needs the game install"]
+fn wingmen_on_follow_me_go_for_an_enemy_and_turn_back_60_metres_from_the_hero() {
+    use glam::Vec3;
+    use parkan_sim::behaviour::{Limit, Limited, Task};
+    use parkan_world::play::View;
+
+    let tick = 1000.0 / 60.0;
+    // Each start draws otherwise.
+    for lead in [0, 61, 137, 211] {
+        let (mut play, [mf1, helic, e1]) = mission_01_wingmen();
+        for _ in 0..lead {
+            play.tick(tick, [0.0; 2]);
+        }
+        let enemy = play.battle.combat.targets[e1].position;
+        let away = (play.hero.walker.body.position - enemy).normalize();
+        put(&mut play.hero.robot.walker, &play.ground, enemy + away * 200.0 + Vec3::Z * 40.0);
+        let eye = play.hero.eye();
+        let view =
+            View { eye: eye.position, look: eye.forward, view_proj: glam::Mat4::IDENTITY, shift: false };
+        play.command("CMD_JAMES_WINGMAN_MENU", &view);
+        assert!(play.wingman_digit(2));
+        let about = Limit { centre: Limited::Unit(play.hero_id), radius: 60.0, until_ms: None };
+        for bot in [mf1, helic] {
+            let (mut near, mut sorties, mut fighting, mut furthest) = (false, 0, false, 0.0_f32);
+            let mut play_on = 70 * 60;
+            while play_on > 0 && play.battle.combat.targets[e1].alive {
+                play_on -= 1;
+                play.tick(tick, [0.0; 2]);
+                let robot = &play.robots.iter().find(|(t, _)| *t == bot).unwrap().1;
+                let off = robot.walker.body.position.distance(play.hero.walker.body.position);
+                near |= off < 40.0;
+                let was = fighting;
+                fighting = match robot.behaviour.task() {
+                    Task::Follow { .. } => false,
+                    Task::Attack { limit, .. } => {
+                        assert_eq!(limit, Some(about));
+                        true
+                    }
+                    other => panic!("{other:?}"),
+                };
+                sorties += usize::from(was && !fighting);
+                if near {
+                    furthest = furthest.max(off);
+                }
+            }
+            assert!(near && furthest > 60.0 && furthest < 85.0, "lead {lead}: {bot} went {furthest} m off");
+            assert!(sorties >= 2, "lead {lead}: {bot} made {sorties} sorties");
+        }
+    }
+}

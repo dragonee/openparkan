@@ -124,13 +124,15 @@ pub const PATROL_UNIT_SHARE: f32 = 0.7;
 /// The interrupt gate's pause between interrupts of any reason, (fixed, random) ms
 /// (`0x1000388e`): it restarts each time the gate reaches it.
 pub const INTERRUPT_PAUSE_MS: (f64, f64) = (2000.0, 3000.0);
-/// An interrupt-made attack answers a new contact by `1000 / (d + 10)` across the ground,
-/// nothing from this far (`0x10026b10`).
+/// An attack scores a contact by `1000 / (d + 10)` across the ground, nothing from this far
+/// (`0x10026cd0`), and one an interrupt made turns to a contact it sees only for this many
+/// times its own target's score (`0x10026bcf`), to a firer for any more.
 pub const ATTACK_SWITCH_SCORE: f32 = 1000.0;
 pub const ATTACK_SWITCH_RANGE: f32 = 700.0;
-/// A follower answers a retaliation with a limit of `2 × radius + 20` about its leader
-/// (`0x1002acd0`).
-pub const FOLLOW_RETALIATE_SLACK: f32 = 20.0;
+pub const ATTACK_SWITCH_BAR: f32 = 1.2;
+/// A follower answers an engagement and a retaliation with a limit of `2 × radius + 20` about
+/// its leader (`0x1002acd0`).
+pub const FOLLOW_LIMIT_SLACK: f32 = 20.0;
 /// A migrating animal's answer to a hit (`0x1002c640`), by where it and the firer stand
 /// against its pasture, across the ground: the attack's time, s, and its circle past the outer
 /// radius about the pasture's centre, `None` for no circle.
@@ -271,12 +273,40 @@ pub struct Seen {
     /// looks over the clan's areal map, which lists whatever stands in an areal a unit's
     /// report has reached; only what the unit's own radar holds may be engaged or fired on.
     pub sensed: bool,
+    /// What an engagement weighs it by; a building, which none takes up, is left at nothing.
+    pub worth: Worth,
+}
+
+/// The three figures of the clan areal map's record of an object that an engagement weighs a
+/// contact by (`ArealMap.dll:0x10006e40`; docs/15, "What a strength is").
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Worth {
+    /// The hit points it has left and those it would have whole, properties 38 and 54.
+    pub left: f32,
+    pub whole: f32,
+    /// What its guns do a second, the damage of one round a shot (device query 6).
+    pub rate: f32,
+}
+
+impl Worth {
+    /// The score of a contact `d` off across the ground (`Behavior.dll:0x10001010`): 1 for an
+    /// untouched one and towards 2 as it is shot apart, times how much gun a whole one brings,
+    /// over the distance. So of two as far off the wounded and the well armed come first.
+    pub fn score(&self, d: f32) -> f32 {
+        let wounds = 2.0 - (self.left + 1.0) / (self.whole + 1.0);
+        wounds * (self.rate * self.whole + 10.0) / (d + 10.0)
+    }
 }
 
 /// A contact the fire control may take up: on the unit's radar list, hostile, and not a
 /// building, which the radar module never lists (docs/25, "What the AI does with it").
 fn engageable(s: &Seen) -> bool {
     s.sensed && s.hostile && !s.building
+}
+
+/// What an attack scores a contact `d` off ([`ATTACK_SWITCH_SCORE`]).
+fn attack_score(d: f32) -> f32 {
+    if d < ATTACK_SWITCH_RANGE { ATTACK_SWITCH_SCORE / (d + 10.0) } else { 0.0 }
 }
 
 /// The places of a building a capturer goes to (docs/31, "The capture, tick by tick"), in the
@@ -591,6 +621,11 @@ impl Senses<'_> {
         self.docks.iter().filter(|d| !d.damaged).min_by(|a, b| across(a).total_cmp(&across(b)))
     }
 
+    /// How far off `s` is across the ground, as every score measures it (`0x10020f70`).
+    fn across(&self, s: &Seen) -> f32 {
+        s.position.truncate().distance(self.position.truncate())
+    }
+
     fn nearest(&self, pick: impl Fn(&Seen) -> bool, within: f32) -> Option<&Seen> {
         self.seen
             .iter()
@@ -748,25 +783,6 @@ impl Task {
     /// A refit not yet started.
     pub fn reload() -> Task {
         Task::Reload { dock: None, state: Refit::Walking, since_ms: 0.0 }
-    }
-
-    /// The interrupt priority for an engagement, reason 0 (docs/31, "Between orders").
-    ///
-    /// STAND-IN: docs/31-packages.md#between-orders--read -- follow answers 1 when the unit is
-    /// armed, within 2 × radius + 20 of its leader (`0x1002acd0`); here 0, like the other tasks
-    /// that move.
-    fn engage_priority(&self) -> f32 {
-        match self {
-            Task::Stop => 1.0,
-            // Migrate answers by where the animal and the contact stand (`0x1002c640`), which
-            // its engagement weighs.
-            Task::Migrate { .. } => 1.0,
-            Task::Search { search: Search::Enemies, .. } => 1.0,
-            Task::Attack { .. } => 1.0,
-            // The patrol lets every reason but a refit through (`0x1002d250`).
-            Task::Patrol { .. } => 1.0,
-            _ => 0.0,
-        }
     }
 
     /// The interrupt priority for a refit, reason 3 (docs/31, "Between orders"): the base's,
@@ -1011,9 +1027,17 @@ impl Behaviour {
         self.repair = false;
     }
 
-    /// The task on top ended, and the one beneath it starts; an empty stack's own stop does not
-    /// (`0x10034b06`).
+    /// The task on top ended, however it did, and the one beneath it starts (`0x10034930`): a
+    /// patrol draws a fresh loop, migrate asks for its pasture and walks to a new point, and
+    /// follow zeroes its two timers, so it measures at once (`0x1002ae00`). An empty stack's own
+    /// stop does not start (`0x10034b06`).
     fn beneath_started(&mut self) {
+        match self.tasks.last_mut() {
+            Some(Task::Patrol { next_loop_ms, .. }) => *next_loop_ms = None,
+            Some(Task::Migrate { started, .. }) => *started = false,
+            Some(Task::Follow { measure_ms, pick_ms, .. }) => (*measure_ms, *pick_ms) = (0.0, 0.0),
+            _ => {}
+        }
         if self.orders_held() > 0 {
             self.task_started();
         }
@@ -1093,14 +1117,8 @@ impl Behaviour {
     /// stops. The repair decision runs unless this takt sent the unit to a dock or into an
     /// attack (docs/26, "What the AI does with the switch").
     pub fn takt(&mut self, senses: &Senses) -> Takt {
-        // Engaging (`0x10017e70`): the best hostile contact within 500 becomes an attack on
-        // top, unless the clan is neutral or the task holds the unit below the bar.
-        //
-        // STAND-IN: docs/31-packages.md#between-orders--read -- a contact scores by its wounds
-        // and its guns over its distance (`0x10001010`), and an attack an interrupt made weighs a
-        // new one against its target (`0x10026b10`). Here the nearest hostile unit within 500 is
-        // the best, and for a patrol the one nearest its centre inside its radius; an attack
-        // already running is not given another.
+        // Engaging (`0x10017e70`): the hostile contact the task scores best becomes an attack on
+        // top, unless the clan is neutral or the task lets none through.
         // An animal's empty stack holds its default order, migrate (docs/31, "Between orders").
         if senses.animal && self.tasks.first() == Some(&Task::Stop) {
             self.tasks[0] = Task::migrate();
@@ -1109,10 +1127,7 @@ impl Behaviour {
             self.retaliate(firer, senses);
         }
         let refitting = self.self_refit(senses);
-        if !refitting {
-            self.check_camouflage(senses);
-        }
-        let engaging = !refitting && self.engage(senses);
+        let engaging = !refitting && self.check(senses);
         if !refitting && !engaging {
             self.repair_decision(senses);
         }
@@ -1126,7 +1141,6 @@ impl Behaviour {
                     {
                         self.tasks.pop();
                         self.beneath_started();
-                        self.restart_beneath();
                     }
                     // The fire control does nothing for an animal whose walker is idle
                     // (`0x10024069`).
@@ -1145,30 +1159,16 @@ impl Behaviour {
         Takt { walk: Walk::Clear, target: self.fire_target(senses), fire_freely: false }
     }
 
-    /// Slot 9 ended the attack on top (`0x10001660`) and the task beneath starts again: a
-    /// patrol draws a fresh loop, and migrate asks for its pasture and walks to a new point.
-    fn restart_beneath(&mut self) {
-        match self.tasks.last_mut() {
-            Some(Task::Patrol { next_loop_ms, .. }) => *next_loop_ms = None,
-            Some(Task::Migrate { started, .. }) => *started = false,
-            _ => {}
-        }
-    }
-
     /// The engagement (`0x10017e70`), inserted as a reason-0 task: whether one was taken up.
     /// An animal takes one up only while it migrates (`0x10017a1e`).
     fn engage(&mut self, senses: &Senses) -> bool {
         let task = self.task();
-        if !senses.neutral
-            && !senses.building
-            && (!senses.animal || matches!(task, Task::Migrate { .. }))
+        if (!senses.animal || matches!(task, Task::Migrate { .. }))
             && senses.has_weapon
-            && task.engage_priority() >= ENGAGE_BAR
-            && !matches!(task, Task::Attack { .. })
             && let Some((enemy, limit)) = Self::engagement(task, senses)
             && self.pause_passed(senses.now_ms)
         {
-            let limit = limit.map(|l| Self::stamped(l, senses.now_ms));
+            let limit = Self::attack_limit(task, limit, senses.now_ms);
             self.tasks.push(Task::Attack {
                 target: Some(enemy),
                 fighting: false,
@@ -1223,20 +1223,27 @@ impl Behaviour {
         }
     }
 
-    /// The engagement check's camouflage (`0x10017ea5`-`0x10017fdd`, docs/25, "When the AI wears
-    /// it"), made as the check's timer is found out by the unit takt's, whose own comes first
-    /// (`0x1000514d`, `0x10005161`): on while its radar's list holds a hostile, none of them is
-    /// within [`CAMOUFLAGE_CLEAR`] across the ground, and its guns have been silent
-    /// [`CAMOUFLAGE_QUIET_MS`]; off otherwise. A building has no such takt, and a neutral clan's
-    /// unit leaves the check before it (`0x10017e9c`).
-    fn check_camouflage(&mut self, senses: &Senses) {
+    /// The engagement check (`0x10017e70`), made as its timer is found out by the unit takt's,
+    /// whose own comes first (`0x1000514d`, `0x10005161`): its camouflage, then whether it takes
+    /// up a fight. A building has no such takt, and a neutral clan's unit leaves the check before
+    /// either (`0x10017e9c`).
+    fn check(&mut self, senses: &Senses) -> bool {
         let now = senses.now_ms;
         if senses.building || !self.timer_out(now, UNIT_TAKT) || !self.timer_out(now, UNIT_CHECK) {
-            return;
+            return false;
         }
         if senses.neutral {
-            return;
+            return false;
         }
+        self.check_camouflage(senses);
+        self.engage(senses)
+    }
+
+    /// The check's camouflage (`0x10017ea5`-`0x10017fdd`, docs/25, "When the AI wears it"): on
+    /// while its radar's list holds a hostile, none of them is within [`CAMOUFLAGE_CLEAR`] across
+    /// the ground, and its guns have been silent [`CAMOUFLAGE_QUIET_MS`]; off otherwise.
+    fn check_camouflage(&mut self, senses: &Senses) {
+        let now = senses.now_ms;
         let across = |s: &Seen| s.position.truncate().distance(senses.position.truncate());
         let hostiles = || senses.seen.iter().filter(|s| engageable(s));
         let hide = hostiles().next().is_some()
@@ -1282,6 +1289,16 @@ impl Behaviour {
         Limit { until_ms: limit.until_ms.map(|t| now_ms + t), ..limit }
     }
 
+    /// The limit an interrupt's attack runs under: what `task` answers the interrupt with, stamped
+    /// now, and `task`'s own, the tighter of each winning (`0x10017ab5`-`0x10017b8a`).
+    fn attack_limit(task: Task, answered: Option<Limit>, now_ms: f64) -> Option<Limit> {
+        let own = match task {
+            Task::Attack { limit, .. } => limit,
+            _ => None,
+        };
+        answered.map(|l| Self::stamped(l, now_ms).merged(own)).or(own)
+    }
+
     /// The attack on the unit that hurt it (reason 1, `0x10018060` through the gate
     /// `0x100179c0`): refused by an animal that is not migrating, a building, a neutral clan's
     /// unit, a task that answers 0.3 or less, the gate's pause, or a firer that is gone, the
@@ -1300,11 +1317,7 @@ impl Behaviour {
         if !senses.has_weapon {
             return;
         }
-        let own = match task {
-            Task::Attack { limit, .. } => limit,
-            _ => None,
-        };
-        let limit = limit.map(|l| Self::stamped(l, senses.now_ms).merged(own)).or(own);
+        let limit = Self::attack_limit(task, limit, senses.now_ms);
         self.tasks.push(Task::Attack {
             target: Some(target.id),
             fighting: false,
@@ -1378,74 +1391,58 @@ impl Behaviour {
                 1.0,
                 Some(Limit {
                     centre: Limited::Unit(leader),
-                    radius: 2.0 * radius + FOLLOW_RETALIATE_SLACK,
+                    radius: 2.0 * radius + FOLLOW_LIMIT_SLACK,
                     until_ms: None,
                 }),
             )),
             // An attack an interrupt made takes a firer that scores above its own target.
             Task::Attack { target, ordered: false, .. } => {
-                let score = |id: i32| {
-                    senses.find(id).map_or(0.0, |s| {
-                        let d = s.position.truncate().distance(at.truncate());
-                        if d > ATTACK_SWITCH_RANGE { 0.0 } else { ATTACK_SWITCH_SCORE / (d + 10.0) }
-                    })
-                };
-                let now = target.map_or(0.0, score);
-                let new = score(firer);
-                (new > now && target != Some(firer)).then_some((new, None))
+                let score = |id: i32| senses.find(id).map_or(0.0, |s| attack_score(senses.across(s)));
+                (score(firer) > target.map_or(0.0, score) && target != Some(firer)).then_some((1.0, None))
             }
             _ => None,
         }
     }
 
     /// The contact `task` lets an engagement take up, and the limit it hands the attack
-    /// (`0x10017e70`, the task's slots 12 and 13).
+    /// (`0x10017e70`): the hostile one its slot 13 scores best, the first of equals, where its
+    /// slot 12 answers the engagement above [`ENGAGE_BAR`] (docs/31, "Between orders"). A task
+    /// that answers it 0 takes up none.
     fn engagement(task: Task, senses: &Senses) -> Option<(i32, Option<Limit>)> {
-        let hostile = |s: &&Seen| engageable(s);
+        let best = |score: &dyn Fn(&Seen) -> f32| {
+            let mut best = (None, 0.0);
+            for s in senses.seen.iter().filter(|s| engageable(s)) {
+                let score = score(s);
+                if score > best.1 {
+                    best = (Some(s), score);
+                }
+            }
+            best.0
+        };
+        // The default score (`0x10001010`), which nothing from 500 off has.
+        let default = |s: &Seen| {
+            let d = senses.across(s);
+            if d < ENGAGE_RANGE { s.worth.score(d) } else { 0.0 }
+        };
         match task {
-            // A patrol scores only a contact strictly inside its radius of its centre, across
-            // the ground (`0x1002d4a1`), and limits the attack about what it guards.
+            // A patrol scores as the default does, but from what it guards and only strictly
+            // inside its radius of it (`0x1002d4a1`), and limits the attack about the same.
             Task::Patrol { guarded, radius, .. } => {
-                let (centre, share, limit) = match guarded {
-                    Guarded::Place(p) => (
-                        p,
-                        1.0,
-                        Limit {
-                            centre: Limited::Place(p),
-                            radius: radius + PATROL_PLACE_LIMIT,
-                            until_ms: None,
-                        },
-                    ),
+                let (centre, share, about, slack) = match guarded {
+                    Guarded::Place(p) => (p, 1.0, Limited::Place(p), PATROL_PLACE_LIMIT),
                     Guarded::Building(id) => {
                         let p = senses.find(id)?.position;
-                        (
-                            p,
-                            1.0,
-                            Limit {
-                                centre: Limited::Place(p),
-                                radius: radius + PATROL_BUILDING_LIMIT,
-                                until_ms: None,
-                            },
-                        )
+                        (p, 1.0, Limited::Place(p), PATROL_BUILDING_LIMIT)
                     }
-                    Guarded::Unit(id) => (
-                        senses.find(id)?.position,
-                        PATROL_UNIT_SHARE,
-                        Limit {
-                            centre: Limited::Unit(id),
-                            radius: radius + PATROL_UNIT_LIMIT,
-                            until_ms: None,
-                        },
-                    ),
+                    Guarded::Unit(id) => {
+                        (senses.find(id)?.position, PATROL_UNIT_SHARE, Limited::Unit(id), PATROL_UNIT_LIMIT)
+                    }
                 };
-                let d = |s: &Seen| s.position.truncate().distance(centre.truncate()) * share;
-                let enemy = senses
-                    .seen
-                    .iter()
-                    .filter(hostile)
-                    .filter(|s| d(s) < radius)
-                    .min_by(|a, b| d(a).total_cmp(&d(b)))?;
-                Some((enemy.id, Some(limit)))
+                let enemy = best(&|s| {
+                    let d = s.position.truncate().distance(centre.truncate()) * share;
+                    if d < radius { s.worth.score(d) } else { 0.0 }
+                })?;
+                Some((enemy.id, Some(Limit { centre: about, radius: radius + slack, until_ms: None })))
             }
             // Migrate scores a contact within the inner radius of its pasture's centre by
             // 1 / (d + 10), d across the ground (`0x1002c910`), so the one nearest the centre is
@@ -1455,12 +1452,7 @@ impl Behaviour {
             Task::Migrate { pasture, .. } => {
                 let p = pasture?;
                 let d = |s: &Seen| s.position.truncate().distance(p.centre.truncate());
-                let enemy = senses
-                    .seen
-                    .iter()
-                    .filter(hostile)
-                    .filter(|s| d(s) <= p.inner)
-                    .min_by(|a, b| d(a).total_cmp(&d(b)))?;
+                let enemy = best(&|s| if d(s) <= p.inner { 1.0 / (d(s) + 10.0) } else { 0.0 })?;
                 if senses.position.truncate().distance(p.centre.truncate()) >= p.outer {
                     return None;
                 }
@@ -1473,14 +1465,28 @@ impl Behaviour {
                 };
                 Some((enemy.id, Some(limit)))
             }
+            // A follower fights about its leader (`0x1002acd0`); an unarmed one does not, which
+            // the attack's own start asks of every unit.
+            Task::Follow { leader, radius, .. } => {
+                let radius = 2.0 * radius + FOLLOW_LIMIT_SLACK;
+                let limit = Limit { centre: Limited::Unit(leader), radius, until_ms: None };
+                Some((best(&default)?.id, Some(limit)))
+            }
             // The base priority's limit: 1000 about where the unit stands (`0x100018a0`).
-            Task::Stop => {
-                let enemy = senses.nearest(engageable, ENGAGE_RANGE)?;
+            Task::Stop | Task::Search { search: Search::Enemies, .. } => {
                 let limit =
                     Limit { centre: Limited::Place(senses.position), radius: STOP_LIMIT, until_ms: None };
-                Some((enemy.id, Some(limit)))
+                Some((best(&default)?.id, Some(limit)))
             }
-            _ => senses.nearest(engageable, ENGAGE_RANGE).map(|s| (s.id, None)),
+            // An attack an interrupt made turns to a contact that scores a fifth more than its
+            // own target (`0x10026bcf`); one an order gave turns to none.
+            Task::Attack { target, ordered: false, .. } => {
+                let score = |s: &Seen| attack_score(senses.across(s));
+                let enemy = best(&score)?;
+                let now = target.and_then(|id| senses.find(id)).map_or(0.0, score);
+                (score(enemy) > now * ATTACK_SWITCH_BAR).then_some((enemy.id, None))
+            }
+            _ => None,
         }
     }
 
@@ -2305,6 +2311,7 @@ mod tests {
             own: false,
             hostile: false,
             sensed: true,
+            worth: Worth::default(),
         }
     }
 
@@ -2812,6 +2819,105 @@ mod tests {
         let gone = Seen { own: false, ..leader };
         b.takt(&senses(&[gone], 31_000.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop, "a leader of another clan ends the follow");
+    }
+
+    #[test]
+    fn an_armed_follower_takes_up_a_fight_of_its_own_within_60_m_of_its_leader() {
+        let leader = Seen { own: true, ..unit(1, 0.0, 0.0) };
+        let enemy = Seen { hostile: true, ..unit(9, 200.0, 0.0) };
+        let follow = Order { code: orders::FOLLOW, parameter: 50, target: Target::LogicId(1) };
+        let at = Vec3::new(20.0, 0.0, 0.0);
+        let mut b = Behaviour::new(7);
+        b.order(&follow);
+        b.takt(&senses(&[leader, enemy], 0.0, at, true));
+        let limit = Limit { centre: Limited::Unit(1), radius: 60.0, until_ms: None };
+        assert!(
+            matches!(b.task(), Task::Attack { target: Some(9), ordered: false, limit: Some(l), .. } if l == limit),
+            "{:?}",
+            b.task()
+        );
+        // 61 m from its leader it lets the enemy go and follows again.
+        b.takt(&senses(&[leader, enemy], 500.0, Vec3::new(61.0, 0.0, 0.0), true));
+        assert!(matches!(b.task(), Task::Follow { leader: 1, .. }), "{:?}", b.task());
+        // An unarmed one follows on.
+        let mut b = Behaviour::new(7);
+        b.order(&follow);
+        b.takt(&Senses { has_weapon: false, ..senses(&[leader, enemy], 0.0, at, true) });
+        assert!(matches!(b.task(), Task::Follow { .. }));
+    }
+
+    #[test]
+    fn a_follower_turns_back_to_its_leader_at_once_as_its_fight_ends() {
+        let leader = Seen { own: true, ..unit(1, 0.0, 0.0) };
+        let enemy = Seen { hostile: true, ..unit(9, 300.0, 0.0) };
+        let back = |t: &Takt| matches!(t.walk, Walk::Level(spot, _) if spot.x.abs() <= 20.0);
+        let mut b = Behaviour::new(7);
+        b.order(&Order { code: orders::FOLLOW, parameter: 50, target: Target::LogicId(1) });
+        // Left behind it picks a spot, and by its own timers picks no other for 7 s.
+        let t = b.takt(&senses(&[leader], 1000.0, Vec3::new(100.0, 0.0, 0.0), true));
+        assert!(back(&t), "{t:?}");
+        b.takt(&senses(&[leader, enemy], 3000.0, Vec3::new(40.0, 0.0, 0.0), false));
+        assert!(matches!(b.task(), Task::Attack { target: Some(9), .. }), "{:?}", b.task());
+        // Past its limit, or its enemy gone, follow starts again and measures at once, however
+        // busy its walk (`0x1002ae00`).
+        let away = Vec3::new(61.0, 0.0, 0.0);
+        let mut gone = b.clone();
+        b.takt(&senses(&[leader, enemy], 3500.0, away, false));
+        assert!(back(&b.takt(&senses(&[leader, enemy], 3516.0, away, false))), "past its limit");
+        assert!(back(&gone.takt(&senses(&[leader], 3500.0, away, false))), "its enemy gone");
+    }
+
+    #[test]
+    fn an_engagement_takes_the_contact_that_scores_best_and_not_the_nearest() {
+        let whole = Worth { left: 8000.0, whole: 8000.0, rate: 100.0 };
+        let hostile = |id: i32, x: f32, worth: Worth| Seen { hostile: true, worth, ..unit(id, x, 0.0) };
+        let taken = |seen: &[Seen]| {
+            let mut b = Behaviour::new(3);
+            b.takt(&senses(seen, 0.0, Vec3::ZERO, true));
+            match b.task() {
+                Task::Attack { target, .. } => target,
+                _ => None,
+            }
+        };
+        // (2 - 1) x (100 x 8000 + 10) / (190 + 10).
+        assert!((whole.score(190.0) - 4000.05).abs() < 0.01, "{}", whole.score(190.0));
+        assert_eq!(
+            taken(&[hostile(5, 100.0, whole), hostile(6, 150.0, whole)]),
+            Some(5),
+            "alike: the nearer"
+        );
+        // One at a tenth of its life scores 1.9 times what it did whole.
+        let hurt = Worth { left: 800.0, ..whole };
+        assert_eq!(taken(&[hostile(5, 100.0, whole), hostile(6, 190.0, hurt)]), Some(6), "the wounded");
+        assert_eq!(taken(&[hostile(5, 100.0, whole), hostile(6, 210.0, hurt)]), Some(5));
+        // A transport brings no gun, and scores 10 over its distance.
+        let unarmed = Worth { rate: 0.0, ..whole };
+        assert_eq!(taken(&[hostile(5, 20.0, unarmed), hostile(6, 480.0, whole)]), Some(6), "the armed");
+        assert_eq!(taken(&[hostile(5, 20.0, unarmed), hostile(6, 500.0, whole)]), Some(5), "0 from 500");
+    }
+
+    #[test]
+    fn an_attack_the_unit_made_itself_turns_to_a_contact_that_scores_a_fifth_more_and_an_ordered_one_never() {
+        let hostile = |id: i32, x: f32| Seen { hostile: true, ..unit(id, x, 0.0) };
+        let target = |b: &Behaviour| match b.task() {
+            Task::Attack { target, .. } => target,
+            _ => None,
+        };
+        let mut b = Behaviour::new(3);
+        b.takt(&senses(&[hostile(5, 110.0)], 0.0, Vec3::ZERO, true));
+        assert_eq!(target(&b), Some(5));
+        // Each scores 1000 / (d + 10), so to beat 110 m by a fifth takes under 120 / 1.2 - 10 = 90.
+        b.takt(&senses(&[hostile(5, 110.0), hostile(6, 91.0)], 6000.0, Vec3::ZERO, true));
+        assert_eq!(target(&b), Some(5), "not a fifth better");
+        b.takt(&senses(&[hostile(5, 110.0), hostile(6, 89.0)], 12_000.0, Vec3::ZERO, true));
+        assert_eq!(target(&b), Some(6));
+        // With that one gone it goes back to the first.
+        b.takt(&senses(&[hostile(5, 110.0)], 12_500.0, Vec3::ZERO, true));
+        assert_eq!(target(&b), Some(5));
+        let mut ordered = Behaviour::new(3);
+        ordered.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(5) });
+        ordered.takt(&senses(&[hostile(5, 110.0), hostile(6, 20.0)], 0.0, Vec3::ZERO, true));
+        assert_eq!(target(&ordered), Some(5));
     }
 
     #[test]

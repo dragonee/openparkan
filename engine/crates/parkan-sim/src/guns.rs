@@ -231,6 +231,13 @@ impl Gun {
         }
     }
 
+    /// What it does a second (device query 6, `Control.dll:0x1002b652`): its round's damage over
+    /// its interval, one round a shot and its magazine not asked (docs/14, "Ids 5 and 6 are
+    /// damage a second").
+    pub fn damage_a_second(&self) -> f32 {
+        self.round_damage * 1000.0 / self.interval_ms.max(1.0)
+    }
+
     /// `MCMD_SELECT` on this gun: selecting resets it, deselecting switches it off.
     pub fn toggle(&mut self) {
         self.selected = !self.selected;

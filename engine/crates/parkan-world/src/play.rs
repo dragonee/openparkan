@@ -26,7 +26,7 @@ use parkan_formats::mission::{
 use parkan_formats::pose::Pose;
 use parkan_formats::{arealmap, gamedir, landmesh};
 use parkan_sim::behaviour::{
-    Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable,
+    Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth,
     distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, RoundEnd, Target};
@@ -34,13 +34,14 @@ use parkan_sim::damage::FLIGHT_MS;
 use parkan_sim::damage::{Life, touching};
 use parkan_sim::effects::{Cue, Frame, Sprite};
 use parkan_sim::ground::Ground;
-use parkan_sim::guns::SINGLE_FIGHT;
+use parkan_sim::guns::{Gun, SINGLE_FIGHT};
 use parkan_sim::hit::ROUND_SKIPS_FACE;
 use parkan_sim::machine::Walker;
 use parkan_sim::motion::GRAVITY;
 use parkan_sim::orders::{self, ACKNOWLEDGEMENTS, Digit, Picked, Selector, VoicePick};
 use parkan_sim::path::Graph;
 use parkan_sim::progression::Notice;
+use parkan_sim::shield::Shield;
 use parkan_sim::solid::{self, NO_CONTACT, Solid};
 use parkan_sim::targeting::{Contact, TargetList};
 use parkan_sim::weather::{BOLT_HEIGHT, BOLT_WIDTH, Fall};
@@ -4792,6 +4793,13 @@ impl Play {
             .enumerate()
             .filter(|(_, (t, u))| t.alive && matches!(u.kind, KIND_UNIT | KIND_BUILDING))
             .map(|(i, (t, u))| {
+                // No engagement takes up a building, so none is weighed.
+                let worth = if u.kind == KIND_UNIT {
+                    let lives = t.parts.iter().filter_map(|p| p.life.as_ref());
+                    worth(lives, t.shield.as_ref(), self.machine(i))
+                } else {
+                    Worth::default()
+                };
                 let s = Seen {
                     id: u.logical_id,
                     position: t.position,
@@ -4801,6 +4809,7 @@ impl Play {
                     own: u.clan == Some(self.player_clan),
                     hostile: self.hostile(u.clan),
                     sensed: false,
+                    worth,
                 };
                 (Some(i), s, u.clan)
             })
@@ -4816,6 +4825,11 @@ impl Play {
                 own: true,
                 hostile: false,
                 sensed: false,
+                worth: worth(
+                    self.hero.lives.iter().flatten(),
+                    self.battle.combat.hero.as_ref().and_then(|h| h.shield.as_ref()),
+                    Some(&self.hero.robot),
+                ),
             };
             seen.push((Some(index), hero, Some(self.player_clan)));
         }
@@ -5492,9 +5506,7 @@ impl Play {
     /// the strength on the life its nodes have left and the one on the life they could have,
     /// its size class, its live top speed and the order it is running.
     ///
-    /// The hit points are properties 38 and 54 (`Control.dll:0x100138b0`): the nodes' life,
-    /// left or at full, over the share of a small hit the armour keeps, plus the shield as it
-    /// stands or full. The gun total is `MBehaviour`'s own (`Behavior.dll:0x1001ccb0`): each
+    /// The hit points are [`hit_points_of`]'s. The gun total is `MBehaviour`'s own (`Behavior.dll:0x1001ccb0`): each
     /// gun's round's damage ÷ its magazine × its rounds left, so a unit prices lower as it
     /// shoots its magazines off and an unlimited gun always counts one round. A gun shot off
     /// still counts: the sum reads the damage the row took when it was filled, and what a dead
@@ -5505,7 +5517,7 @@ impl Play {
     /// A building is priced like any other object: its id carries the top bit, and only an
     /// object with no id at all, −1, is on no clan's map.
     fn refresh_contacts(&mut self) {
-        use parkan_sim::progression::{gun_worth, hit_points};
+        use parkan_sim::progression::gun_worth;
 
         let mut contacts: Vec<(i32, parkan_sim::progression::Contact)> = Vec::new();
         for (t, unit) in self.units.iter().enumerate() {
@@ -5513,15 +5525,7 @@ impl Play {
                 continue;
             }
             let (left, full) = self.battle.combat.targets.get(t).map_or((0.0, 0.0), |x| {
-                let (left, full) = x
-                    .parts
-                    .iter()
-                    .filter_map(|p| p.life.as_ref())
-                    .fold((0.0, 0.0), |(l, f), life| (l + life.total(), f + life.full()));
-                // One control system holds every part's nodes, so the one armour covers them.
-                let kept = x.parts.iter().filter_map(|p| p.life.as_ref()).find_map(|l| l.armour).map(|a| a.0);
-                let (held, held_full) = x.shield.as_ref().map_or((0.0, 0.0), |s| (s.held(), s.held_full()));
-                (hit_points(left, kept, held), hit_points(full, kept, held_full))
+                hit_points_of(x.parts.iter().filter_map(|p| p.life.as_ref()), x.shield.as_ref())
             });
             let robot = self.robots.iter().chain(&self.emplacements).find(|(rt, _)| *rt == t);
             let factory = self.factories.iter().find(|f| f.target == t);
@@ -5969,6 +5973,29 @@ pub fn node_share(life: Option<&parkan_sim::damage::Life>, node: usize) -> (f32,
         Some(l) => (if l.destroyed { 0.0 } else { 1.0 }, l.hidden()),
         None => (1.0, false),
     }
+}
+
+/// The hit points an object has left and those it would have whole, properties 38 and 54
+/// (`Control.dll:0x100138b0`): its nodes' life over the share of a small hit its armour keeps,
+/// plus its shield, as it stands or full. One control system holds every part's nodes, so the one
+/// armour covers them.
+fn hit_points_of<'a>(lives: impl Iterator<Item = &'a Life> + Clone, shield: Option<&Shield>) -> (f32, f32) {
+    use parkan_sim::progression::hit_points;
+    let (left, full) = lives.clone().fold((0.0, 0.0), |(l, f), life| (l + life.total(), f + life.full()));
+    let kept = lives.clone().find_map(|l| l.armour).map(|a| a.0);
+    let (held, held_full) = shield.map_or((0.0, 0.0), |s| (s.held(), s.held_full()));
+    (hit_points(left, kept, held), hit_points(full, kept, held_full))
+}
+
+/// What the clan areal map's record of a unit has an engagement weigh it by.
+fn worth<'a>(
+    lives: impl Iterator<Item = &'a Life> + Clone,
+    shield: Option<&Shield>,
+    machine: Option<&Robot>,
+) -> Worth {
+    let (left, whole) = hit_points_of(lives, shield);
+    let rate = machine.map_or(0.0, |m| m.guns.iter().map(Gun::damage_a_second).sum());
+    Worth { left, whole, rate }
 }
 
 /// What a detection shield's cuts are multiplied by (`Control.dll:0x1002bd94`): its node's life

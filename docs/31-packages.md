@@ -1256,7 +1256,12 @@ unit stands, and for a refit 1 while a dock is reachable and 0 otherwise.
 | standby (`0x10031c80`), shutdown (`0x10031b10`), the escape (`0x1002b9f0`), boarding (`0x1002b0e0`), research (`0x1002f460`), the construction sphere (`0x10031140`) | 0 | 0 |
 
 So **a wingman on Follow me takes up fights of its own**, held to its leader's
-circle. The engine answers 0 for it, and has it fight only once it is hit.
+circle, 60 for the menu's order: it goes for the contact, and past 60 from its leader the
+attack ends and it follows again, until the gate's pause of 2 to 5 s lets the next one in.
+Follow's start zeroes its two timers (`0x1002ae00`), so it measures at once and turns
+back. *Measured on openparkan's engine*, over four draws of Mission 01 with the hero 200 m
+from `tut1_e1`: each of the two wingmen goes for it at least twice and turns back 60 to 85 m from
+the hero. No recording looked at shows one leave its leader for an enemy.
 
 - **Retaliation and a call for help.** `MBehaviour::SendMsg` passes messages
   `0x19` and `0x1a` to slot 67 (`0x10005b01` → `0x100064b0`), which logs
@@ -1268,10 +1273,20 @@ circle. The engine answers 0 for it, and has it fight only once it is hit.
   (`0x10005aee` → `0x100065a0`), a reason-5 attack on the victim's place
   (`0x10018030`). The 400 is a constant of its own (`Behavior.dll:0x10059630`),
   not `Patrol_Attack_Range`.
-- **Engaging.** Every behaviour tick, `0x10017e70` scores the radar module's
-  hostile contacts ([25-sensors.md](25-sensors.md)) through the current task.
-  By default a contact scores 0 beyond 500 (`0x10001010`). `0x100179c0` then
-  inserts a reason-0 task against the best contact, unless any of these holds:
+- **Engaging.** ~~Every behaviour tick,~~ Each time the unit takt's check comes
+  round, 0.96 to 1.9 s apart and before the running task's own takt
+  (`0x10005161`–`0x10005187`,
+  [25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)),
+  `0x10017e70` scores the radar module's hostile contacts
+  ([25-sensors.md](25-sensors.md)) through the current task, and keeps the first
+  that scores best above 0 (`0x10017f75`). A contact that is on the list and not on
+  the clan areal map has no score. By default one scores by its wounds and its guns
+  over its distance, and 0 from 500 (`0x10001010`, [below](#what-it-scores-slot-13-0x1002d390-and-lets-through-slot-12-0x1002d250)):
+  not the nearest, but the wounded and the well armed first. `0x100179c0` then
+  inserts a reason-0 task against the best contact, unless any of these holds
+  (*measured on openparkan's engine*, over 20 missions of five minutes with the hero idle:
+  88 engagements, 26 with more than one contact to choose from, 4 of those not the
+  nearest, 19 an attack turning to another):
   - `DeterminMode` is non-zero;
   - the unit's own type has bit 31, a building;
   - its clan is neutral (type 3);
@@ -1281,8 +1296,8 @@ circle. The engine answers 0 for it, and has it fight only once it is hit.
 
   Standby, shutdown, go, build and transport all answer 0 to reason 0, and so do
   Search and capture, Capture building and Search minerals; Seek and destroy
-  answers 1. **So a
-  unit engages on its own while stopped, guarding, seeking and destroying or
+  answers 1, and Follow me when the unit is armed. **So a
+  unit engages on its own while stopped, guarding, following, seeking and destroying or
   attacking, but not while standing by, moving on a route, capturing, searching
   for minerals, building or transporting.** Engaging here means taking up an
   attack task. Picking a target to shoot at while the task goes on is the fire
@@ -1443,7 +1458,7 @@ its circle, in three dimensions, and the task beneath starts again.
 | stop, and the tasks that embed it (seek and destroy, mine, construct) | 1 | 1,000 about where the unit stood (`0x100018a0`) |
 | patrol (`0x1002d250`) | 1, wherever the firer is | a place: radius + 60 about it; a building: radius + 80; a unit guarded: radius + 60 about it; inside a building, none |
 | follow (`0x1002acd0`) | 1 if armed | 2 × radius + 20 about the leader |
-| an attack an interrupt made (`0x10026b10`) | the firer's score, 1000 ÷ (*d* + 10) across the ground, 0 past 700 or with no snapshot record; it switches only to a firer scoring above its own target | |
+| an attack an interrupt made (`0x10026b10`) | 1 to a firer that scores above its own target, else 0. The score is 1000 ÷ (*d* + 10) across the ground, 0 from 700 or with no snapshot record (`0x10026cd0`). ~~The answer is the score~~ (`0x10026c7a`–`0x10026c89`) | its own |
 | an attack an order gave (`+0x54` 1) | 0 | |
 | migrate (`0x1002c640`) | 1 | by where the animal and the firer stand, across the ground, below |
 | standby, shutdown, go, transport, build, capture and capture building, search minerals, random go, boarding, research, the construction sphere | 0 | |
