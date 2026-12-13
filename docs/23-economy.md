@@ -214,8 +214,10 @@ does every other task a building runs.
   that property and requests the ore still missing — half of it while more than 5
   remains. So the property holds what the last step brought and **a takt's take
   is all of it that research ever sees**: 0.44 × `KPD` × `Use_Ore` a second at the
-  most, and the clan pays for the rest
-  ([16-research.md](16-research.md#the-ore-a-centre-takes--read)). `KPD` is logged
+  most, 0.46 at 60 frames a second, and the clan pays for the rest
+  ([16-research.md](16-research.md#the-ore-a-centre-takes--read)). *Seen* 2026-12-13
+  on The Convoy: 0.467 at a small centre, 1.37 at a medium one
+  ([16-research.md](16-research.md#against-the-recordings--seen)). `KPD` is logged
   by that name: Russian *КПД*, efficiency.
 - **`KPD` is the building's efficiency**, below. `0x100198e0` totals property
   `0xe00` over one list of the building's components; `0x10019880`, the
@@ -1418,7 +1420,10 @@ construction slows research.
   enough. Every building's batteries get the same fraction of what they lack,
   `Available / Total`, and a working factory adds its own lack to `Total`. A
   small research centre slows once its batteries fall under 4.7%; with a surplus the
-  fraction is 1 and building costs research nothing.
+  fraction is 1 and building costs research no power. It costs ore: the factory and
+  the centre share each holder's one a second by what they ask for, and on The Convoy,
+  one mine holding, a medium centre's 0.93 ore a second falls to 0.72 while the factory
+  builds warbots (*seen*, [16-research.md](16-research.md#against-the-recordings--seen)).
 - **A mine ≈ 11%** — *read*, and exact. The ore bar divides held ore by 4500,
   one full mine plus one full storage, and a full mine holds 500: 11.1%.
 - **One power plant ≈ 33%** — *read*, and confirmed on The Convoy. The energy

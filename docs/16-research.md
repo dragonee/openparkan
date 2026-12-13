@@ -555,8 +555,12 @@ plus their variance, 341, over it). So research collects at most
 KPD × Use_Ore × 99 ms   each step of 223.5 ms   =   0.443 × KPD × Use_Ore a second
 ```
 
-whatever the clan has, and it never sees the rest of what it paid for. Over the
-four grades (`Use_Ore` is 1 on `prof_institute`):
+whatever the clan has, and it never sees the rest of what it paid for. **That is
+with no time between frames.** Both timers are tested once a frame and start again
+from the frame that saw them, so about half a frame goes onto every gap and every
+step, and as a step is the longer the share grows: 0.463 × `KPD` × `Use_Ore` at 60
+frames a second and 0.483 at 30 (*derived*, by running the two timers against each
+other). Over the four grades (`Use_Ore` is 1 on `prof_institute`):
 
 | centre | `KPD` | the most it collects | from one small holder, 1 ore a second | from two, 2 a second |
 |---|---:|---:|---:|---:|
@@ -569,6 +573,74 @@ The request does not stop it: while more than 5 is missing it is half of what is
 missing, far above what a step brings. So a small centre with a mine and a
 warehouse pays about **4.5 ore for each one it collects**, and the 35 ore of a
 Large Battle Turret takes 79 s there however full the warehouse stands.
+
+### Against the recordings — *seen*
+
+**Two recordings of *The Convoy* (`CAMPAIGN.03/Mission.02`) hold the read to a few
+per cent**: "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw) and Part 6.5
+(9SBZOCWv_vE), 3840 × 2160 at 60 frames a second. The player has no centre at the
+start, builds a small one and researches what `c3m2p.trf` leaves open, every item at
+a price in ore. A row's fill is the item's stored progress
+([41-commander.md](41-commander.md#the-research-page-4--read-and-seen)), and at this
+size its right edge reads to a pixel in 1160; a research ends on the first frame of
+its *"Research complete..."* box. Both are in seconds of the recording.
+
+| part | the centre, its ore | research | ore | from → to | s | ore a second |
+|---|---|---|---:|---|---:|---:|
+| 6 | small, one mine | Medium Howitzer, stopped at 12.2% | 2.4 | 15:44.7 → 15:50.0 | 5.3 | 0.46 |
+| 6 | | Med Research cntr RC-30, to 45.8% | 22.9 | 15:50.6 → 16:38.5 | 47.9 | 0.478 |
+| 6 | | the rest of it | 27.1 | → 17:46.1 | 67.6 | 0.401 |
+| 6 | | **Large Factory FB-47L, whole** | 120 | 18:44.8 → 23:01.6 | 256.8 | **0.467** |
+| 6.5 | small, one mine | Med Research cntr, to 7.2% | 3.6 | 11:52.5 → 12:00.5 | 8.0 | 0.45 |
+| 6.5 | | the rest, to 96.8%, the factory at work from 13:05 | 44.8 | → 13:54.5 | 114.0 | 0.393 |
+| 6.5 | medium, one mine | Medium Track Chs, from 22.3% | 58.3 | 18:29.3 → 19:32.3 | 63.0 | 0.93 |
+| 6.5 | medium, two mines | Medium Battle Trt | 35 | 23:10.3 → 23:34.8 | 24.5 | 1.43 |
+| 6.5 | | **Large Wheel Chs, whole** | 110 | → 24:55.3 | 80.5 | **1.37** |
+| 6.5 | | Medium Walking Chs | 45 | → 25:27.3 | 32.0 | 1.41 |
+
+- **The bound is the centre's, three times as high at `KPD` 3.** A small centre
+  takes 0.47 a second over 257 s and a medium one 1.37 to 1.43, against 0.463 and
+  1.39 at 60 frames a second. Were the property kept between takts, the mine alone
+  would set the first, 1 a second, and the Large Factory would take 120 s; and the
+  second would be the takt's whole 3 a second, and the Large Wheel 37 s.
+- **A medium centre on one mine is held by the mine**, 0.93 against the table's 1.
+- **What lowers a rate is another taker.** The factory and the centre share a
+  holder's one a second by what each asks for, and a share under what the takt may take
+  slows the research. *Seen*: the Large Factory's research in Part 6.5, 120 ore at the
+  medium centre on one mine, takes 167.3 s (15:42.0 → 18:29.3), 0.72 a second against
+  the Track's 0.93, while the factory page shows *MWW-X Warrior* after *MWW-X Warrior*
+  on the line; and the small centre's 0.393 there has the same warbot ordered at 13:05.
+  The 0.40 of Part 6 has no such page beside it and is not accounted for: the player is
+  at the bunker's guns from 16:39 until after it ends.
+- **The grades are the recording's.** In Part 6 the medium centre is what the first
+  research opens, the column's Builders button is grey from 18:19, the next time the
+  column is up, to 20:41 at the least, and an upgrade after that would have emptied the
+  queue ([below](#a-centre-captured-upgraded-or-destroyed--read)). In Part 6.5 the Builders
+  page offers *Upgrade Res. Center* at 14:16, the SFB-2 Builder reads *\[upgrading\]* at
+  14:20, and by 15:37 the row is gone.
+- **The Ore row loses nothing by it.** It reads 11%, one full mine, in all 37 samples
+  of Part 6's command views from 9:35 to 43:26 and all 26 of Part 6.5's from 11:51 to
+  20:16, and 22% in the 14 from 20:56, when a second mine is the player's. The
+  clan stores nothing, and a full mine is not emptied by a draw
+  ([23-economy.md](23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).
+  So what is burnt shows in the pace alone; a warehouse drawn down by a research was not
+  found.
+
+*openparkan*, at 60 frames a second with no factory at work, takes **258.4 s** over the
+Large Factory at a small centre on one small mine, against 256.8, and 77.8 and 32.0 s
+over the Large Wheel and the Medium Walking at a medium one on two mines, against 80.5
+and 32.0 (`a_research_takes_the_recordings_time_at_a_small_centre_and_at_a_medium_one`).
+
+**Where a paid research was looked for** (*measured*). All nineteen local recordings,
+by the title *Research Center* over the commander's panel, matched as a picture: the
+keyframes of the twelve *Let's Play* files, about 5 s apart, 4,238 in all, and a frame
+every 2 s of the seven at 960 × 720, 1,653. Every match scores 0.97 or more of 1 and
+everything else 0.42 or less. It is up in **Part 6 (10), Part 6.5 (9), Part 9 (52)** and
+Mission 04's (1), which is the control at the smaller size, and in none of the other
+fifteen. A page opened and closed between two samples would be missed; a research needs
+it only for the order. Mission 04's one research is free. **Part 9**, *Dead City*
+(`CAMPAIGN.04/Mission.02`), **is not timed here**: its queue runs to a dozen items, and
+it is where to look for a warehouse drawn down.
 
 ### Completing — *read*
 
@@ -952,7 +1024,10 @@ warbot and construct it in the Factory."*
   takt writes 0 over the property after its take, so what it holds is what the
   distribution brought since the last, and what is over the take is burnt: a
   small centre collects 0.44 ore a second at the most
-  ([The ore a centre takes](#the-ore-a-centre-takes--read)).
+  ([The ore a centre takes](#the-ore-a-centre-takes--read)). **Seen** 2026-12-13:
+  two recordings of *The Convoy* take 0.467 a second at a small centre over 120 ore
+  and 1.37 at a medium one over 110, against 0.463 and 1.39 at 60 frames a second
+  ([Against the recordings](#against-the-recordings--seen)).
 - ~~**Who else completes a technology.** Only the takt and the routine itself call
   `0x10023aa0` (*read*, as a search). Calls to the tree's slot 7 made through
   its table, from a script or a save, were not searched.~~ **Read**, as a search:

@@ -1164,6 +1164,10 @@ This section is the mission as its files and its script drive it.
 | the hero in route 2 | 16 | `T04_H02` the Field Research Center |
 | the helicopter (id 3) in route 2 | 16 | the same |
 
+With its own latch each of the two asks for message 16 as it comes in, so it plays for
+the first and the second is told it is already in the history (*derived*; the engine's
+test holds it, with the HQ and a built unit in the route asking for nothing).
+
 **The ownership and count tests**, each held by its own `df` flag:
 
 | run finds | then | messages say |

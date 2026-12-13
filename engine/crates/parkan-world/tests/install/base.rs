@@ -2647,3 +2647,92 @@ fn mission_03s_generator_under_a_fifth_of_its_life_burns_out_node_0_last_and_is_
     assert_eq!(owner(&play), 0xfffe, "function 52's answer");
     assert!(!play.contacts()[t].alive, "the radar has it no more");
 }
+
+/// C03 Mission 02 with a finished research centre of the player's, `model`, standing by their base,
+/// the mines `mines` the player's and full, what the technologies `wanted` ask for known, and they
+/// ordered in turn with nothing else of the base at work: each one's seconds of play at 60 frames a
+/// second, from the one before it.
+fn convoy_research(model: &str, mines: &[&str], wanted: &[&str]) -> Vec<f32> {
+    use parkan_world::economy::MINE;
+
+    const RESEARCH_CENTRE: u32 = 0x8000_0400;
+    const FULL: f32 = 500.0;
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.02");
+    let player = play.player_clan;
+    // The clans' scripts stay out of it: nothing attacks the base and no factory asks for ore.
+    play.progression = None;
+    for t in 0..play.units.len() {
+        if play.units[t].type_word == MINE {
+            let ours = mines.iter().any(|m| play.names[t].eq_ignore_ascii_case(m));
+            play.units[t].clan = ours.then_some(player);
+            let held = play.economy.held(t);
+            play.economy.add_ore(t, FULL - held);
+        }
+    }
+    let path = format!("UNITS\\BUILDS\\INSTITUT\\{model}");
+    let base = glam::Vec2::new(381.9, 1199.1);
+    let centre = (0..600).find_map(|i| {
+        let at = base + glam::Vec2::from_angle(i as f32 * 0.7) * (60.0 + i as f32 * 0.5);
+        let z = play.ground.below(at.x, at.y, 10_000.0)?.point.z;
+        play.stand_building(player, RESEARCH_CENTRE, &path, at.extend(z), -900)
+    });
+    let centre = centre.expect("ground for the centre");
+    play.join_centres();
+    let requires = |tree: &parkan_formats::research::Tree, i: usize| -> Vec<usize> {
+        tree.items[i].requires.iter().map(|&r| r as usize).collect()
+    };
+    let tree = play.research.trees[player as usize].as_mut().unwrap();
+    let items: Vec<usize> = wanted
+        .iter()
+        .map(|w| tree.tree.items.iter().position(|i| i.name.trim() == *w).unwrap_or_else(|| panic!("no {w}")))
+        .collect();
+    let mut first: Vec<usize> = items.iter().flat_map(|&i| requires(&tree.tree, i)).collect();
+    while let Some(i) = first.pop() {
+        if !tree.state.researched(i) && !items.contains(&i) {
+            first.extend(requires(&tree.tree, i));
+            tree.state.research(i);
+        }
+    }
+    for &i in &items {
+        assert!(play.order_research(i));
+    }
+    let queue = play.research.centres.iter().find(|c| c.target == centre).unwrap().orders.clone();
+    assert_eq!(queue, items, "at the one centre, in turn");
+    let (mut took, mut last) = (Vec::new(), 0.0);
+    for tick in 0..(400 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let state = &play.research.clan(player).unwrap().state;
+        if state.researched(items[took.len()]) {
+            let now = tick as f32 / 60.0;
+            took.push(now - last);
+            last = now;
+            if took.len() == items.len() {
+                break;
+            }
+        }
+    }
+    took
+}
+
+/// What a centre's takt writes over, set against a recording (docs/16, "Against the recordings"):
+/// *The Convoy* in "Let's Play - Parkan: Iron Strategy", Parts 6 and 6.5, where nothing is stored
+/// and the mines are the holders. A Small Research Center on one small mine takes the 120 ore of the
+/// Large Factory 256.8 s, 0.467 a second, and a Medium one on two mines, whose 4 a second are over
+/// what it may take, the Large Wheel's 110 ore 80.5 s and the Medium Walking's 45 another 32.0 s.
+/// Were the property kept between takts, the first would take 120 s and the second 37.
+#[test]
+#[ignore = "needs the game install"]
+fn a_research_takes_the_recordings_time_at_a_small_centre_and_at_a_medium_one() {
+    let small =
+        convoy_research("sinst01.dat", &["smine01"], &["Med Research cntr RC-30", "Large Factory FB-47L"]);
+    eprintln!("small: {small:?}");
+    let rate = 120.0 / small[1];
+    assert!((0.45..0.48).contains(&rate), "120 ore in {} s, {rate} a second", small[1]);
+    assert!((small[1] - 256.8).abs() < 0.03 * 256.8, "the recording's 256.8 s: {}", small[1]);
+
+    let wanted = ["Large Wheel Chs", "Medium Walking Chs"];
+    let medium = convoy_research("minst01.dat", &["smine01", "mmine01"], &wanted);
+    eprintln!("medium: {medium:?}");
+    assert!((medium[0] - 80.5).abs() < 0.04 * 80.5, "the recording's 80.5 s: {}", medium[0]);
+    assert!((medium[1] - 32.0).abs() < 0.06 * 32.0, "the recording's 32.0 s: {}", medium[1]);
+}
