@@ -619,9 +619,8 @@ it, one Enter takes the HQ and another opens its command view; the helicopter, s
 and capture, takes the Large Factory and the Research Center; the Large Battle Turret is
 researched free in 5 s; the Large Factory builds an L-2f with it in 60 s; routed to the HQ, the
 flyer is boarded and flown up onto the Teleport's plateau; and the hero takes the Teleport and
-goes through, 318 s in. Not yet: the research box's clip, the maps' route lines and
-selected outline, the ground contact once a frame (the Small Bunker's sinking door still
-presses a hero standing at it down), and which of Mission 04's units holds no mind.
+goes through, 318 s in. Not yet: the ground contact once a frame (the Small Bunker's sinking
+door still presses a hero standing at it down), and which of Mission 04's units holds no mind.
 
 **M14.** Feedback on Mission 01.
 
@@ -1631,8 +1630,6 @@ a row here. A row leaves this table when research closes it.
 | M12 | When a built mine's order 10 starts: derived to wait behind its construction sphere, while its draw is seen from the moment it appears | it draws its `Use_Power` from its making and digs from the sphere's end | [23](../docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read) |
 | M12 | How a building made in play is drawn, and whether the landscape's drawing is cut under it | node by node from level 0 without a lightmap; the ground queries are cut under it, the landscape's drawing is not | [03](../docs/03-terrain.md#for-an-engine) |
 | M13 | What a building's pod opens for a unit the player drives: from telepresence, mode 2, the mode table has a building's screen, a bunker's view and a tower's guns, as for the hero (`iron3d.dll:0x1006268b`) | the building is selected, and a generator, mine, storage or Outpost hands the selection to the unit, as read; nothing opens over it | [27](../docs/27-ownership.md#capture--read) |
-| M13 | The colour the research box's name is drawn in (`GAME_FONT`'s, as whatever drew before left it) | white, as the recording reads | [41](../docs/41-commander.md#not-established) |
-| M13 | The research box's clip 5 inside its frame, applied to its preview | the preview's view is not clipped | [41](../docs/41-commander.md#what-it-draws--read) |
 | M13 | A repair system the wreck's burn switched off, once its object recovers: the AI's device manager sends a state only when it differs from the last it sent (`Behavior.dll:0x10019a80`, `+0xaf`), so the device stays off until its manager sends again (`Control.dll:0x10012c4e`) | an AI unit's and a building's repair runs on its latch again once it is critical no more; the hero's and a driven unit's switch is cleared, as read | [13](../docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured), [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
 | M13 | When an AI-run unit's list on the maps is made again before its radar's 750 ms: the AI's own ask under another class mask throws the answer away, every 0.45 to 1.9 s by the game's random stream | every list holds its 750 ms out | [35](../docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen) |
 | M14 | The target point the guided lock projects (the target list's `+4`), and whether `getTimer`, which times its beeps, runs on a clock or on `timeGetTime` | the target's sphere centre, as the target panel's frame takes it; game time | [35](../docs/35-hud.md#the-guided-lock--read) |

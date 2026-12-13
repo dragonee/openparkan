@@ -220,7 +220,8 @@ The page header starts with the pen at (51, 0) (`0x10083aa8`):
 - an exit button (`0x1009a260`, variant 2) from 334 to 369, drawn with
   `exit_icon` (13 × 13) at (+15, +3).
 
-The exit button's rectangle is (334, 0)–(369, 20) (`+0x5a4`–`+0x5b4`).
+The exit button's rectangle is (334, 0)–(369, 20) (`+0x5a4`–`+0x5b4`), half open, and
+the cursor on it shows 6169 *Close* (`0x10083bc5`–`0x10083bea`, *read* 2026-12-13).
 
 ### The factory panel
 
@@ -242,7 +243,8 @@ the message box is. **The panel takes a click** anywhere in (51, 21)–(369, 185
   - its unit lines from the same pen (`0x1006fc00`, the designer's unit box,
     [38-designs.md](38-designs.md));
   - the unit turning in a 115 × 115 preview at (236, 22) (`0x1009e1b0`, drawn by
-    `0x1009ee30`).
+    `0x1009ee30`), made anew, its turn from 0, as the shown project changes
+    (`0x100985b1`, `0x100986bc`; [37-designer.md](37-designer.md#the-previews--read-and-seen)).
 - **Recent projects exist but none is shown.** The panel selects project 0, or
   the one in `+4`, and shows it (`0x10097a06`).
 

@@ -641,25 +641,44 @@ The pen primitives and pieces are
 [35-hud.md](35-hud.md#everything-is-drawn-on-a-640--480-screen--read)'s.
 
 **The box** (`0x10088c80`) is framed about (51, 20)–(369, 158) and filled
-`0x80008000`. Its contents are clipped 5 inside.
+`0x80008000`. **Its contents are placed 5 inside it**, from (56, 25) (*corrected*
+2026-12-13): once the frame is drawn the routine takes the same rectangle in by 5 on
+every side (`0x10088d74`–`0x10088d98`, and `0x10088e62`–`0x10088e86` for an empty box)
+with a plain setter that stores its four corners (`0x100670d0`), and adds every place
+below to the corner that leaves. An earlier reading took the setter for a clip and the
+places for the frame's own corner, 5 too far left and up, the preview's and the batch
+button's with them. Nothing in the box is clipped.
 
 - **A selected technology not yet researched** shows:
-  - **its name** in `GAME_FONT` at (71, 30);
-  - **the preview**: its part turning, 127 × 127 at (226, 18) (`0x10089050`
-    makes it, `0x1009ee30` draws it);
+  - **its name** in `GAME_FONT` at (76, 35) (`0x10088ddc`–`0x10088e02`);
+  - **the preview**: its part turning, 127 × 127 at (231, 23) (`0x10089050`
+    makes it, `0x1009ee30` draws it), by the designer's model view
+    ([37-designer.md](37-designer.md#the-previews--read-and-seen)). It is made anew
+    when another technology is selected (`0x10089f72`, `0x1008a0f4`), its turn then
+    starting from 0;
   - **its descendants** (`0x100890e0`), when it unlocks anything:
-    - 5079 *DESCENDANTS* at (71, 48) in `#c0c0ff`;
+    - 5079 *DESCENDANTS* at (76, 53) in `#c0c0ff`;
     - then up to four of the unlocked items as `"name (code)"`, at
-      (86, 60 + *k* × line), where line is the font's height + 1;
+      (91, 65 + *k* × line), where line is the font's height + 1;
     - `...` below the fourth when there are more.
     - The list is slot 10's unlocks, whether or not they are in the tree.
-- **Otherwise** it shows 5078 *No item selected* at (71, 30).
+- **Otherwise** it shows 5078 *No item selected* at (76, 35).
+- **The name's colour is white, and both lines' is** (*read*, *derived*). The text call's
+  last word is a colour, and 0 leaves the font's as it is
+  (`services.dll:0x10001d07`–`0x10001d0d`); any other is set on the font and stays
+  (`0x10001d51`). The name and *No item selected* pass 0 (`0x10088df0`, `0x10088ee8`).
+  The page is drawn header first, then the panel, with nothing between
+  (`0x100838bc`–`0x100838c9`), and the frame and the fill are no text; the header's
+  one text is its title, which passes `0xffffffff` (`0x10083afa`). So the colour is the
+  title's, whatever drew before the page. The descendants set their own by the font's
+  slot 2 (`0x10089134`–`0x10089166`).
 - **The batch button.**
-  - The frame `long_button_frame_off` sits at (170, 127)–(202, 148), and
+  - The frame `long_button_frame_off` sits at (175, 132)–(207, 153), and
     `_on` for the one frame after a click.
-  - `batch_research_icon` sits at (172, 129)–(200, 146): white on that frame,
+  - `batch_research_icon` sits at (177, 134)–(205, 151): white on that frame,
     `#80ff80` otherwise.
-  - Its tooltip 6243 shows while the cursor is on the icon.
+  - Its tooltip 6243 shows while the cursor is on the icon, and a click takes on the
+    same rectangle, not the frame's (the box's `+0x1ac`, `0x10089d48`).
 
 **The scroll row**, from the pen at (51, 159):
 
@@ -683,7 +702,8 @@ The pen primitives and pieces are
 | 363–369 | `ray_ending` | |
 
 The button's tooltip is 6252 *Cancel research* while the item is queued, and
-6251 *Research item* otherwise. **No row prints a cost or a percentage.**
+6251 *Research item* otherwise, while the cursor is on the button, x 56–91 of the
+row's 19 down (`0x10088794`–`0x100887de`). **No row prints a cost or a percentage.**
 
 **Queued** means an order 14 for that technology sits in any of the player's
 research centres' order lists (`0x10087c00`, `0x10087d50`). The list of centres
@@ -755,12 +775,18 @@ Mission 04, on the Enhanced Research Center's pod
 960 × 720 halved to 640 × 480:
 - **The header and box.** The header *Research Center* spans 51–369. The box
   is framed from (53, 20) to (367, 157).
-- **The name.** *Large Battle Turret* sits at about (75, 38): the text is drawn
-  from its top at 30.
+- **The name.** *Large Battle Turret*, white, starts at x 75.6 and its middle is at y
+  38.9: the text is drawn from its top at 35.
 - **The descendants.** *DESCENDANTS* at about (75, 57), and its one descendant
-  at about (91, 69), both light blue.
-- **The preview** turns about (290, 92).
-- **The batch button** at about (177–207, 133–150).
+  at about (91, 69), both light blue: their middles, from tops at 53 and 65.
+- **The preview** is side-on as the screen comes up, at 302.57 s, and turns from there. At
+  304.3 s the turret, seen from behind, covers x 256.0–332.7 from y 69.3 down.
+  openparkan's, with the camera off the part's node sphere and the box's places as read,
+  covers 256.0–333.5 from 67.8; about the sphere round its drawn vertices it stood a
+  quarter larger.
+- **The batch button** at about (177–206, 133–152).
+- **Its tooltip.** At 304.5 s, the cursor resting on it, *"Mark all items to research"*
+  stands under the cursor in black on pale yellow.
 - **The scroll row** at y 160–177, the arrows at about 273–307 and 320–353.
 - **The one row** at y 181–197: its button at 57–90, the label centred over
   101–363.
@@ -823,8 +849,8 @@ Mission 04, on the Enhanced Research Center's pod
       priced, at most 50. Each is labelled `"name (code)"`, 12 shown at
       (51, 179 + 20*k*), with a start or stop button and a bar filled by the
       item's progress.
-    - **The box** (51, 20)–(369, 158): the selected item's name, its
-      descendants and its preview; the batch button at (170, 127).
+    - **The box** (51, 20)–(369, 158): the selected item's name at (76, 35), its
+      descendants and its preview at (231, 23); the batch button at (175, 132).
     - **The scroll row** at y 159.
     - **Clicks.** A row's button orders or cancels. The batch button cancels
       everything, then orders every row. Order 14 goes to the end of the living,
@@ -879,9 +905,14 @@ Mission 04, on the Enhanced Research Center's pod
   `BUILDING_MAINTELEPORT` (`MISSIONS/SCRIPTS/varset.var`, line 169), the main
   teleport, which the test refuses outright.
 - ~~The research panel's contents and controls~~ — **read**, above.
-- **The research panel's text colours.** The box's name is drawn in `GAME_FONT`'s
+- ~~**The research panel's text colours.** The box's name is drawn in `GAME_FONT`'s
   current colour, set by whatever drew before it. It reads white in the
-  recording.
+  recording.~~ — **read** 2026-12-13: what drew before it is the page header's title,
+  drawn just before the panel in `0xffffffff` (`0x10083afa`), so it is white on every
+  machine ([What it draws](#what-it-draws--read)).
+- ~~The box's clip 5 inside its frame.~~ — **corrected** 2026-12-13: there is none. The
+  call read as a clip stores the box's own rectangle taken in by 5, and the contents
+  are placed from its corner, (56, 25) ([What it draws](#what-it-draws--read)).
 - ~~What the wingman menu's rows look like beside the commander's.~~ Answered:
   with a number, the row draw (`0x1009c8e6`) puts `ending_text` and a 12-wide
   number box before a 150-wide bar

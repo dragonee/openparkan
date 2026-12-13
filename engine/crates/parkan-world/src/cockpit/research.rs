@@ -15,20 +15,27 @@ use crate::play::Play;
 pub const STRING_RESEARCH_CENTER: u32 = 5080;
 pub const STRING_NO_ITEM: u32 = 5078;
 pub const STRING_DESCENDANTS: u32 = 5079;
-/// The box, framed and filled as the factory's (`0x10088c80`).
+/// The tooltips: the batch button's, and a row button's while its technology is queued and
+/// while it is not (`0x10089027`, `0x100887bc`, `0x100887d3`).
+pub const STRING_MARK_ALL: u32 = 6243;
+pub const STRING_RESEARCH_ITEM: u32 = 6251;
+pub const STRING_CANCEL_RESEARCH: u32 = 6252;
+/// The box, framed and filled as the factory's (`0x10088c80`). Once it is drawn the draw takes
+/// its rectangle in by 5 on every side (`0x10088d74`-`0x10088d98`, `0x100670d0`), and what
+/// stands in it is placed from the corner that leaves, (56, 25).
 pub const BOX: [f32; 4] = [51.0, 20.0, 369.0, 158.0];
-pub const NAME_AT: [f32; 2] = [71.0, 30.0];
-pub const DESCENDANTS_AT: [f32; 2] = [71.0, 48.0];
-pub const DESCENDANT_X: f32 = 86.0;
-pub const DESCENDANTS_TOP: f32 = 60.0;
+pub const NAME_AT: [f32; 2] = [76.0, 35.0];
+pub const DESCENDANTS_AT: [f32; 2] = [76.0, 53.0];
+pub const DESCENDANT_X: f32 = 91.0;
+pub const DESCENDANTS_TOP: f32 = 65.0;
 pub const DESCENDANTS_SHOWN: usize = 4;
 pub const DESCENDANT_COLOUR: u32 = 0xffc0_c0ff;
 /// The preview: the technology's part turning, 127 × 127.
-pub const PREVIEW: [f32; 4] = [226.0, 18.0, 127.0, 127.0];
+pub const PREVIEW: [f32; 4] = [231.0, 23.0, 127.0, 127.0];
 /// The batch button's frame and its icon, white on the frame after a click and `#80ff80`
-/// otherwise.
-pub const BATCH_FRAME: [f32; 4] = [170.0, 127.0, 202.0, 148.0];
-pub const BATCH_ICON: [f32; 4] = [172.0, 129.0, 200.0, 146.0];
+/// otherwise. A click and the tooltip are the icon's rectangle's (`+0x1b4`-`+0x1c4`).
+pub const BATCH_FRAME: [f32; 4] = [175.0, 132.0, 207.0, 153.0];
+pub const BATCH_ICON: [f32; 4] = [177.0, 134.0, 205.0, 151.0];
 /// The scroll row's pen, its body's width, and its two long buttons.
 pub const SCROLL_Y: f32 = 159.0;
 pub const SCROLL_BODY: f32 = 208.0;
@@ -47,18 +54,27 @@ pub const LABEL_GREY: u32 = 0xffc0_c0c0;
 pub const ICON_GREEN: u32 = 0xff80_ff80;
 
 /// What the panel keeps: its rows, the first shown, the selected technology, the batch
-/// button lit for a frame, and the preview's part and sphere.
+/// button lit for a frame, and the preview.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Panel {
     pub rows: Vec<usize>,
     pub first: usize,
     pub selected: Option<usize>,
     pub flash: bool,
-    pub preview: Option<(String, Option<(Vec3, f32)>)>,
+    pub preview: Option<Made>,
     /// The play's count of reported researches when the rows were last made.
     pub reported: u64,
     /// Whether the panel was up at the last update.
     pub shown: bool,
+}
+
+/// The box's model view (`0x10089050`): made anew when the selected technology changes, its
+/// turn starting from 0 then (`0x1009ed7b`-`0x1009ed8d`), and kept while the panel is down.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Made {
+    pub part: String,
+    pub sphere: Option<(Vec3, f32)>,
+    pub made_ms: f64,
 }
 
 /// What a click on the panel did.
@@ -71,8 +87,9 @@ pub enum Click {
     Outside,
 }
 
+/// The panel's own rectangle test, half open (`0x10035bd0`).
 fn inside([x0, y0, x1, y1]: [f32; 4], [x, y]: [f32; 2]) -> bool {
-    (x0..=x1).contains(&x) && (y0..=y1).contains(&y)
+    (x0..x1).contains(&x) && (y0..y1).contains(&y)
 }
 
 fn row_y(k: usize) -> f32 {
@@ -126,10 +143,11 @@ impl Panel {
             }
             tree.tree.items.get(i)?.parts.first().cloned()
         });
-        if self.preview.as_ref().map(|p| &p.0) != part.as_ref() {
-            self.preview = part.map(|p| {
-                let sphere = super::designer::part_sphere(&mut play.assembly, &p);
-                (p, sphere)
+        if self.preview.as_ref().map(|p| &p.part) != part.as_ref() {
+            let made_ms = play.hero.time_ms;
+            self.preview = part.map(|part| {
+                let sphere = super::designer::part_sphere(&mut play.assembly, &part);
+                Made { part, sphere, made_ms }
             });
         }
     }
@@ -144,7 +162,7 @@ impl Panel {
             return Click::Outside;
         }
         // The batch button, with rows: every queued research cancelled, every row ordered.
-        if !self.rows.is_empty() && inside(BATCH_FRAME, at) {
+        if !self.rows.is_empty() && inside(BATCH_ICON, at) {
             self.flash = true;
             play.cancel_all_research();
             for &item in &self.rows {
@@ -226,8 +244,9 @@ pub fn panel(
         argb(factory::BOX_FILL),
     );
     messages::frame(cockpit, ink, BOX);
-    // STAND-IN: docs/41-commander.md#not-established -- the box's name is drawn in
-    // `GAME_FONT`'s colour as whatever drew before left it: white, as the recording reads.
+    // The name and the words are drawn with no colour of their own (the text call's last word 0,
+    // `0x10088df0`, `0x10088ee8`), so in the one `GAME_FONT` was last given: the page header's
+    // title's, white (`0x10083afa`), which is drawn just before the panel.
     let shown = panel.selected.zip(tree).filter(|(i, t)| !t.state.researched(*i));
     match shown {
         Some((item, tree)) => {
@@ -248,15 +267,12 @@ pub fn panel(
                     ink.text("...", [DESCENDANT_X, y], DESCENDANT_COLOUR);
                 }
             }
-            // STAND-IN: docs/41-commander.md#what-it-draws--read -- the box clips its contents
-            // 5 inside; the preview's view is not clipped to it.
-            if let Some((part, Some((centre, radius)))) = panel.preview.as_ref() {
+            if let Some(Made { part, sphere: Some((centre, radius)), made_ms }) = panel.preview.as_ref() {
                 let space = ink.painter.space;
                 let [px, py] = space.pixel([PREVIEW[0], PREVIEW[1]], Pin::TOP_LEFT);
                 let [sx, sy] = space.scales();
                 let viewport = [px, py, PREVIEW[2] * sx, PREVIEW[3] * sy];
-                let angle =
-                    (now_ms as f32 * super::designer::PREVIEW_TURN_RATE).rem_euclid(std::f32::consts::TAU);
+                let angle = super::designer::preview_angle(now_ms - made_ms);
                 let (view_proj, model) = super::designer::preview_camera(*centre, *radius, angle, viewport);
                 previews.push(super::designer::Preview {
                     key: super::designer::PreviewKey {
@@ -280,6 +296,8 @@ pub fn panel(
     let frame = if panel.flash { "long_button_frame_on" } else { "long_button_frame_off" };
     put(cockpit, ink, frame, BATCH_FRAME, WHITE);
     put(cockpit, ink, "batch_research_icon", BATCH_ICON, if panel.flash { WHITE } else { ICON_GREEN });
+    let cursor = cockpit.cursor_at(ink.painter.space, Pin::TOP_LEFT);
+    cockpit.tip.hand(BATCH_ICON, cursor, STRING_MARK_ALL);
     cockpit.commander.research.flash = false;
 
     // The scroll row from (51, 159).
@@ -304,11 +322,12 @@ pub fn panel(
             [ROW_BUTTON[0], y, ROW_BUTTON[1], y + ROW_HEIGHT],
             WHITE,
         );
-        let (icon, colour) = if play.research_queued(item) {
-            ("resbutton_stop", QUEUED_COLOUR)
+        let (icon, colour, tip) = if play.research_queued(item) {
+            ("resbutton_stop", QUEUED_COLOUR, STRING_CANCEL_RESEARCH)
         } else {
-            ("resbutton_start", WHITE)
+            ("resbutton_start", WHITE, STRING_RESEARCH_ITEM)
         };
+        cockpit.tip.hand([ROW_BUTTON[0], y, ROW_BUTTON[1], y + ROW_HEIGHT], cursor, tip);
         put(cockpit, ink, icon, [ROW_ICON_X, y + 2.0, ROW_ICON_X + 15.0, y + 17.0], colour);
         put(
             cockpit,

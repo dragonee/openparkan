@@ -12,13 +12,14 @@ use parkan_formats::mission::KIND_UNIT;
 use parkan_formats::objects;
 
 use super::{Cockpit, Ink, argb};
-use crate::assembly::Assembly;
+use crate::assembly::{Assembly, Part};
 use crate::designs::{
     BoxLine, CLASS_ARMOUR, CLASS_CLIP, CLASS_GUN, CLASS_INTERNAL, CLASS_TURRET, Designer, Host, Node, Place,
     Rating, Tab,
 };
 use crate::hud::{Blend, Layer, Pin};
 use crate::play::Play;
+use crate::robot::node_sphere;
 
 /// A second click on the selected row within this long is a double click (`0x10047f10`).
 pub const DOUBLE_CLICK_MS: f64 = 200.0;
@@ -66,6 +67,10 @@ pub const BUTTON_ICON_OFF: u32 = 0xff4d_4d7f;
 /// a field of 60°; the model is pitched by −0.5 rad about y and turns clockwise, seen from
 /// above, at 0.75 rad a second (`0x1009dc10`, `0x1009ec9d`, `0x1009ef1c`).
 pub const PREVIEW_K: f32 = 2.0;
+/// The near plane a preview's camera keeps the model beyond: the first pass's, which
+/// `GetShade()` slot 12 answers (`0x1009eb1d`-`0x1009eb33`; `Terrain.dll:0x100428d0`, docs/10,
+/// "A pass carries its own near plane").
+pub const PREVIEW_NEAR: f32 = 0.5;
 pub const PREVIEW_FIELD: f32 = std::f32::consts::FRAC_PI_3;
 pub const PREVIEW_PITCH: f32 = -0.5;
 pub const PREVIEW_TURN_RATE: f32 = 0.00075;
@@ -515,54 +520,25 @@ pub struct Screen {
     pub saved: Vec<(String, Vec<u8>)>,
 }
 
-/// The sphere about a set of points: the middle of their box, reaching the farthest.
-fn sphere_of(points: impl Iterator<Item = Vec3> + Clone) -> Option<(Vec3, f32)> {
-    let (lo, hi) = points.clone().fold(None, |acc: Option<(Vec3, Vec3)>, p| {
-        Some(acc.map_or((p, p), |(lo, hi)| (lo.min(p), hi.max(p))))
-    })?;
-    let centre = (lo + hi) / 2.0;
-    let radius = points.map(|p| p.distance(centre)).fold(0.1, f32::max);
-    Some((centre, radius))
-}
-
-/// The points a part's level-0 slots draw, posed and placed by `pose`.
-fn slot_points(mesh: &parkan_formats::mesh::Mesh, pose: &parkan_formats::pose::Pose) -> Vec<Vec3> {
-    let posed = mesh.posed_positions();
-    let mut out = Vec::new();
-    for node in mesh.nodes.iter().filter(|n| !n.is_collision()) {
-        let Some(slot) = node.slot_for_lod(0, 0).and_then(|s| mesh.slots.get(usize::from(s))) else {
-            continue;
-        };
-        let first = usize::from(slot.first_triangle);
-        for tri in mesh.triangles.iter().skip(first).take(usize::from(slot.triangle_count)) {
-            for &v in tri {
-                if let Some(p) = posed.get(usize::from(v)) {
-                    let at = pose.apply(*p);
-                    out.push(Vec3::new(at[0] as f32, at[1] as f32, at[2] as f32));
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The sphere of a record's mesh as drawn.
+/// The sphere a preview's camera stands off for a record alone: the node sphere of the object
+/// the model view loads (docs/37, "The previews").
 pub fn part_sphere(assembly: &mut Assembly, record: &str) -> Option<(Vec3, f32)> {
     let reference = assembly.library.record_mesh(assembly.library.get(record), 0)?;
-    let loaded = assembly.mesh(&reference)?;
-    let points = slot_points(&loaded.mesh, &parkan_formats::pose::IDENTITY);
-    sphere_of(points.into_iter())
+    assembly.mesh(&reference)?;
+    let part = Part {
+        record: record.to_owned(),
+        reference,
+        pose: parkan_formats::pose::IDENTITY,
+        host: -1,
+        node: -1,
+    };
+    Some(node_sphere(assembly, &[part]))
 }
 
-/// The sphere of an assembly's parts as drawn.
+/// The same of a whole design, its parts' nodes merged.
 pub fn design_sphere(assembly: &mut Assembly, path: &str) -> Option<(Vec3, f32)> {
     let parts = assembly.parts(KIND_UNIT, path);
-    let mut points = Vec::new();
-    for part in parts {
-        let Some(loaded) = assembly.mesh(&part.reference) else { continue };
-        points.extend(slot_points(&loaded.mesh, &part.pose));
-    }
-    sphere_of(points.into_iter())
+    (!parts.is_empty()).then(|| node_sphere(assembly, &parts))
 }
 
 /// Which slot a tab is: the enabled array's index.
@@ -1264,6 +1240,26 @@ impl Session {
     }
 }
 
+/// How far a preview's camera stands from a model of this radius, and its field across the
+/// view (`0x1009eb4b`-`0x1009ebd2`): twice the radius and 60°, the sphere filling the width; or
+/// the near plane and the radius where the model would reach nearer, the field then closing so
+/// that the sphere still fills it.
+pub fn preview_stand(radius: f32) -> (f32, f32) {
+    if (PREVIEW_K - 1.0) * radius < PREVIEW_NEAR {
+        let distance = PREVIEW_NEAR + radius;
+        (distance, 2.0 * (radius / distance).asin())
+    } else {
+        (PREVIEW_K * radius, PREVIEW_FIELD)
+    }
+}
+
+/// A preview's turn `since_ms` after its model view was made: every draw adds the time since
+/// the last to an angle that starts at 0, so the turn goes on while it is not drawn
+/// (`0x1009ef16`-`0x1009ef25`).
+pub fn preview_angle(since_ms: f64) -> f32 {
+    ((since_ms * f64::from(PREVIEW_TURN_RATE)) as f32).rem_euclid(std::f32::consts::TAU)
+}
+
 /// A model view's camera and model matrix for a model of sphere (`centre`, `radius`) in a
 /// `viewport` (docs/37, "The previews").
 ///
@@ -1277,15 +1273,16 @@ impl Session {
 /// seen from above** (`Ngi32.dll:0x10014540`), about its own centre; then P, the frame the
 /// camera routine built (`0x1009ec66`–`0x1009ed6c`), the pitch of −0.5 rad about y with −c in
 /// its translation column. So the turn is the model's own, under the pitch, and the centre
-/// lands not at the origin but at (P's rotation − I) · c. The radius is the one about the
-/// drawn level-0 vertices.
+/// lands not at the origin but at (P's rotation − I) · c. The centre and the radius are the
+/// node sphere's ([`part_sphere`]).
 pub fn preview_camera(centre: Vec3, radius: f32, angle: f32, viewport: [f32; 4]) -> (Mat4, Mat4) {
-    let distance = PREVIEW_K * radius.max(0.1);
+    let radius = radius.max(1e-3);
+    let (distance, field) = preview_stand(radius);
     let aspect = (viewport[2] / viewport[3].max(1.0)).max(0.01);
     let eye = Vec3::new(-distance, 0.0, 0.0);
     let far = distance + radius * 4.0 + 1.0;
     let near = (distance - radius * 2.0).max(0.05);
-    let field_y = 2.0 * ((PREVIEW_FIELD / 2.0).tan() / aspect).atan();
+    let field_y = 2.0 * ((field / 2.0).tan() / aspect).atan();
     let view_proj =
         Mat4::perspective_rh(field_y, aspect, far, near) * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Z);
     let pitch = Mat4::from_translation(-centre) * Mat4::from_rotation_y(PREVIEW_PITCH);
@@ -2031,6 +2028,23 @@ mod tests {
             let up = model.transform_vector3(Vec3::Z);
             assert!(up.x < -0.47 && up.y.abs() < 1e-6 && (up.z - 0.5f32.cos()).abs() < 1e-5, "{up}");
         }
+    }
+
+    #[test]
+    fn a_previews_sphere_fills_its_view_and_a_small_ones_stands_past_the_near_plane() {
+        // The Large Battle Turret's node sphere, at twice its radius under 60°; and a small
+        // radar's, whose own radius off would put it inside the near plane.
+        assert_eq!(preview_stand(6.093), (12.186, PREVIEW_FIELD));
+        let (distance, field) = preview_stand(0.236);
+        assert!((distance - 0.736).abs() < 1e-6 && field < PREVIEW_FIELD);
+        for radius in [0.054, 0.236, 0.5, 6.093] {
+            let (distance, field) = preview_stand(radius);
+            assert!(((field / 2.0).sin() * distance - radius).abs() < 1e-5, "{radius}");
+            assert!(distance - radius >= PREVIEW_NEAR - 1e-6, "{radius}");
+        }
+        // The turn starts from 0 as the view is made, three quarters of a radian a second.
+        assert_eq!(preview_angle(0.0), 0.0);
+        assert!((preview_angle(1740.0) - 1.305).abs() < 1e-5);
     }
 
     #[test]

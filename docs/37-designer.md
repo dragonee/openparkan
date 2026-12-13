@@ -684,13 +684,28 @@ rectangle and a camera of the same kind as the HUD panels'
 
 - **The model** is loaded from `objects.rlb` as an agent of kind 3 when the
   name begins `f` or `F`, else kind 4 (`0x1009e058`).
-- **The camera** (`0x1009e7e0`) is made for the model's bounding sphere, centre
-  *c* and radius *r*, the sphere its interface `0x20` slot 3 answers. With
+- **The camera** (`0x1009e7e0`) is made for the model's **node sphere**, centre
+  *c* and radius *r* (*read* 2026-12-13). Interface `0x20` slot 3 is asked with the
+  object's id, node 0 and the request at `0x1010c474` (`0x1009eae4`–`0x1009eafa`),
+  which a static initialiser makes `{0xfff, 0, 1, 2}` (`0x1009f220`–`0x1009f23e`):
+  `AniMesh.dll`'s own default, so the answer is the sphere that joins every exterior
+  node's own level-0 sphere ([24-motion.md](24-motion.md#finding-the-ground--read)),
+  and not the mesh header's. On the Large Battle Turret it is 6.09 in radius where the
+  header's is 5.05 and the drawn vertices reach 4.76: engine and recording differed by
+  that quarter, and agree now to a pixel on the research page
+  ([41-commander.md](41-commander.md#against-the-recording--seen)); the L-2f with it, the
+  project of "training mission 4" from 337.5 to 345 s, fits its node sphere's 11.65 over
+  any two seconds to 4 to 7 units a side and the drawn vertices' 9.74 to 7 to 13. With
   K = 1 ÷ sin 30° = 2 (`0x1009dc10`), it stands K·*r* from the centre with a
   field of 2 × π/6 = 60°, where the HUD's is 1.25 times that. If (K − 1)·*r* is
   short of the shade's `+4`, the distance is that value plus *r*; if (K + 1)·*r*
   reaches 50000, it is 50000 − *r*; either way the field is then
-  acos(1 − 2(*r*/*d*)²) = 2·asin(*r*/*d*). The camera is created with 300 and 0.5
+  acos(1 − 2(*r*/*d*)²) = 2·asin(*r*/*d*). **The shade's `+4` is 0.5**: `GetShade()`
+  slot 12 with (0, 0) (`Terrain.dll:0x100428d0`) answers the first pass's descriptor,
+  whose second word is its near plane
+  ([10-sky.md](10-sky.md#the-dome)), so a part under half a metre in
+  radius is seen from nearer and under a narrower field, its sphere still filling the
+  view. The camera is created with 300 and 0.5
   (`0x1009ec61`), as the HUD's is.
 - **Where it stands and which way it looks** — *read*. The creation block's first
   three floats are the camera's position and the next three its angles
@@ -726,11 +741,11 @@ rectangle and a camera of the same kind as the HUD panels'
   about its own centre and its own z, then pitched. The pitch frame's −*c* then
   lands the centre not on the origin the camera looks at but at (P − I) · *c*: a
   centre *h* above the model's origin sits *h* sin 0.5 nearer the camera and
-  *h* (1 − cos 0.5) lower. *Derived*, with the stream-2 header's sphere as *c*: of
-  the 342 offered parts' meshes, 164 have their centre on their origin and sit
-  true; the rest sit off the view's middle, 127 by more than 3 % of the view's
-  half-width and at most `e_gun_bs_01` by 18 %; the recording's parts by 5 % or
-  less.
+  *h* (1 − cos 0.5) lower. *Derived*, with the node sphere as *c* (again
+  2026-12-13; an earlier count took the header's sphere): of the 341 meshes the 29
+  research trees' parts name outside the buildings', 182 have their centre on their
+  origin and sit true; the rest sit off the view's middle, 56 by more than 3 % of the
+  view's half-width and at most `e_gun_bs_01` by 20 %.
 - *Seen*: the turn's sense in the recording. From 108.95 to 109.95 s the source's
   first turret — a long box, its red end on the left — turns so that the red end
   rises and shrinks as it goes away and the right end's grille face comes into view
@@ -739,7 +754,9 @@ rectangle and a camera of the same kind as the HUD panels'
 - **It turns** at 0.00075 rad a millisecond, 0.75 rad a second, a whole turn in
   8.4 s: each draw adds the milliseconds since the last times that rate to its
   angle (`0x1009ef1c`), and the turn is built from `Ngi32.dll`'s `ngiGetSinCos`
-  of half the angle, a quaternion's half. *Seen*: a rocket pod turns about half
+  of half the angle, a quaternion's half. The angle starts at 0 and the clock at the
+  moment the view is made (`0x1009ed7b`–`0x1009ed8d`), so a view not drawn for a while
+  has turned on when it is. *Seen*: a rocket pod turns about half
   round in 3.5 to 4 s; at 108.25 s the L-2f, just in, is side-on, its nose across
   the view, as a camera on the model's x axis sees it at angle 0.
 - **Two lights** of the model's own light manager (interface `0xe`, `+0x68`):
@@ -883,8 +900,9 @@ from top to bottom in about a second. Its brightest pixels go (63, 175, 63) at
    removes a chassis, turret or weapon.
 5. **Prompts**: *SELECT CHASSIS* with no project; then *SELECT TURRET*, *SELECT
    WEAPON* or *TUNE UP OR ACCEPT TO PRODUCTION* by the selected tab.
-6. **Previews**: the camera at 2 × the model's radius on −x, looking along +x,
-   60° across the view's width; the model placed by P · T(*c*) · R · T(−*c*), R
+6. **Previews**: the camera at 2 × the model's node sphere's radius on −x, looking along +x,
+   60° across the view's width (0.5 + the radius, under 2·asin(*r*/*d*), for a radius under
+   0.5), turning from 0 as each view is made; the model placed by P · T(*c*) · R · T(−*c*), R
    turning it clockwise seen from above at 0.75 rad/s about its own z through its
    centre, P the −0.5 rad pitch about y, its top toward the camera, with −*c* in its
    translation; two lights of (2, 2, 2) travelling (−1, 0, −1) and (1, 0, −1),

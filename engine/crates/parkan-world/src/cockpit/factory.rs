@@ -70,13 +70,16 @@ pub enum Click {
     Exit,
 }
 
-/// What the screen keeps between frames: the Ore and Energy percentages as displayed, and the
-/// plant whose panel was up at the last update.
+/// What the screen keeps between frames: the Ore and Energy percentages as displayed, the
+/// plant whose panel was up at the last update, and the project its model view was last made
+/// for, with when: the view is made as the shown project changes (`0x100985b1`, `0x100986bc`),
+/// and its turn starts from 0.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Screen {
     pub shown: [i32; 2],
     pub stepped_ms: f64,
     pub open: Option<usize>,
+    pub view: Option<(String, f64)>,
 }
 
 /// The plant whose panel is up in `play`: its own screen, or the commander's page 5 on the
@@ -231,6 +234,9 @@ pub fn header(cockpit: &mut Cockpit, ink: &mut Ink, title: u32) {
     ink.centred(&title, 56.0, 278.0, text_down, WHITE);
     put(ink, "ccres_exit_button_pressed", [EXIT[0], 0.0, EXIT[2], ROW_HEIGHT], WHITE);
     put(ink, "exit_icon", [EXIT[0] + 15.0, 3.0, EXIT[0] + 28.0, 16.0], ICON_VARIANTS[2]);
+    // The cursor on it hands the tooltip manager 6169 *Close* (`0x10083bc5`-`0x10083bea`).
+    let cursor = cockpit.cursor_at(ink.painter.space, Pin::TOP_LEFT);
+    cockpit.tip.hand(EXIT, cursor, super::map::STRING_CLOSE);
 }
 
 /// The screen for the factory that is target `target` (`0x100836f0` with the column left
@@ -302,8 +308,11 @@ pub fn panel(
                 let [px, py] = space.pixel([rect[0], rect[1]], Pin::TOP_LEFT);
                 let [sx, sy] = space.scales();
                 let viewport = [px, py, rect[2] * sx, rect[3] * sy];
-                let angle =
-                    (now_ms as f32 * super::designer::PREVIEW_TURN_RATE).rem_euclid(std::f32::consts::TAU);
+                if cockpit.factory.view.as_ref().is_none_or(|(path, _)| *path != project.path) {
+                    cockpit.factory.view = Some((project.path.clone(), now_ms));
+                }
+                let made_ms = cockpit.factory.view.as_ref().map_or(now_ms, |v| v.1);
+                let angle = super::designer::preview_angle(now_ms - made_ms);
                 let (view_proj, model) =
                     super::designer::preview_camera(glam::Vec3::from_array(centre), radius, angle, viewport);
                 previews.push(super::designer::Preview {
