@@ -1491,7 +1491,9 @@ engine's second keys out. In the cockpit the hero's own
 strafe, Q walks straight on and off without a key held (the engine's own key;
 any strafe or a walk back ends it), the mouse turns the hull and tilts the
 turret, and Shift with the mouse looks around while the guns hold their aim. Letting Shift go, or leaving
-the window, which lets every key up as the game does, centres the view again.
+the window, which lets every key up as the game does, centres the view again. A mission left for
+another window stands still until it is come back to; `--run-on` lets it run on, and one worked
+by `--hold`, `--mouse`, `--keys` or `--trace` always does. `--silent` opens no sound device.
 Cmd frees the cursor and lets every key up too, so a macOS shortcut such as
 Cmd-Shift-4, which takes the keyboard without the window losing focus, leaves
 nothing held.
@@ -1628,7 +1630,7 @@ and says that Steam and GOG Galaxy can check and repair the game's.
 
 The graphics have their own way of failing. What wgpu would panic over is logged and the frame is
 the poorer; a card that is lost or out of memory, or a window that gives no frame for ten seconds
-while it is up, ends the program with words, and `--panic device` takes the card away to try it.
+while it is in sight and has the keyboard, ends the program with words, and `--panic device` takes the card away to try it.
 With no card that will do, or no screen, the dialog says what the program needs.
 
 The packages keep the names of the program's functions for that backtrace, which is worthless
@@ -1849,5 +1851,6 @@ has a row here, and a switch that restores the game's behaviour.
 | F1 opens the help screen on the page it was last on, the mission's at first, with a message in the box saying to press it to see more | with a message in the box it opens the message history, at its end | none | [35](../docs/35-hud.md#the-help-screen--read) |
 | Esc is taken for a wingman menu left open into a command view or a building's screen, where it does nothing, and so does not lead out | the menu is passed over there | none | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
 | The *Video options* have eight rows and none for a window, which the ini alone asks for | a ninth under them switches fullscreen, and the page's icons stand a row lower | none: the eight stand where they did | [43](../docs/43-shell.md#the-video-options) |
+| Switched away from, a mission goes on unseen, about ten passes a second | it stands still, its briefing and its sounds with it, and goes on from there once the window has the keyboard back | `--run-on` | [14](../docs/14-controls.md#leaving-the-window-lets-every-key-up--read) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

@@ -12,7 +12,7 @@ use parkan_world::shell::missions::Wins;
 use parkan_world::shell::{Event, Key, Picture, Played, Video};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
-use winit::event_loop::ActiveEventLoop;
+use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::WindowId;
 
@@ -400,8 +400,9 @@ fn menus(
     };
     // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
     let pick = crate::clock_seed() as usize % 8;
-    let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)
-        .with_context(|| notice::damaged(game))?;
+    let mut menu =
+        Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, !args.silent)
+            .with_context(|| notice::damaged(game))?;
     if !args.game_keys {
         menu.open_controls();
     }
@@ -486,12 +487,18 @@ impl ApplicationHandler for Program {
             }
         }
         let Some(running) = self.running_mut() else { return };
-        running.desk.frame();
+        running.desk.settle();
         if let Some(e) = running.health.over() {
             self.failed = Some(e);
             return event_loop.exit();
         }
-        running.window.request_redraw();
+        match running.desk.due() {
+            Some(due) if due > Instant::now() => event_loop.set_control_flow(ControlFlow::WaitUntil(due)),
+            _ => {
+                running.window.request_redraw();
+                event_loop.set_control_flow(ControlFlow::Poll);
+            }
+        }
     }
 
     /// The window goes while the loop is there to see it off. On X11 it would stay up, holding the

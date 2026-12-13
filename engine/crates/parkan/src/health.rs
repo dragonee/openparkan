@@ -86,6 +86,12 @@ impl Health {
         self.without = None;
     }
 
+    /// The window was not asked: nobody sees it. What it gave none of before says nothing of it
+    /// now.
+    pub fn unasked(&mut self) {
+        self.without = None;
+    }
+
     /// No frame was given but `got`, `shown` telling whether the window is up to have one. This
     /// waits a little, so that no round without a frame follows on another at once.
     pub fn no_frame(&mut self, got: &Got, shown: bool) -> Cure {
@@ -163,6 +169,21 @@ mod tests {
             assert_eq!(health.missed(&Got::Timeout, true, now), Cure::Wait);
             assert_eq!(health.missed(&Got::Outdated, false, now), Cure::Configure);
         }
+        assert!(health.over().is_none());
+    }
+
+    /// As one is that gives no frame while it is put away, and none at first as it comes back.
+    #[test]
+    fn a_window_hidden_for_a_minute_is_not_one_that_gave_nothing_for_a_minute() {
+        let (mut health, start) = (health(), Instant::now());
+        let asked = |from: u64, health: &mut Health| {
+            for n in 0..150 {
+                health.missed(&Got::Outdated, true, start + Duration::from_secs(from) + PACE * n);
+            }
+        };
+        asked(0, &mut health);
+        health.unasked();
+        asked(60, &mut health);
         assert!(health.over().is_none());
     }
 

@@ -156,6 +156,13 @@ impl Audio {
         }
     }
 
+    /// Everything playing stands still, or goes on from where it stood.
+    pub fn pause(&mut self, paused: bool) {
+        for track in [&mut self.sounds_track, &mut self.music_track] {
+            if paused { track.pause(Tween::default()) } else { track.resume(Tween::default()) }
+        }
+    }
+
     fn sound(&mut self, name: &str) -> Option<StaticSoundData> {
         let key = name.to_ascii_lowercase();
         if let Some(found) = self.sounds.get(&key) {

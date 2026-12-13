@@ -768,6 +768,23 @@ away from, it lets go of everything held.
   - Shift's two release rows set the camera's free look back to 0.5, so the
     view centres on the sight again
     ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)).
+- **The mission goes on, unseen.** The same handler writes the flag to the game's
+  own object first, its `+0x10` (`0x100a0d6f`, `0x100a0d74`), which two loops
+  read. The mission's has already calculated the pass by then
+  (`stdCalculateGame`, `0x1005ea69`): with the flag clear it sleeps 100 ms in
+  place of rendering (`0x1005ed41`–`0x1005ed57`) and goes on to the clans' scripts
+  (`0x1005ed85`). So away from the window everything is played about ten passes a
+  second, and the hero can be shot. The shell's loop sleeps the same 100 ms and
+  begins again, doing nothing (`0x100090f8`–`0x10009107`).
+
+**openparkan lets every key up too, and the mission stands still** (a departure):
+no tick is played, the briefing's clock stops, and the sounds and the music stop
+where they are. With the keyboard back all of it goes on in whatever was under
+way, and a click in the quarter of a second after is taken for the one that
+brought the window back: no order, and no shot. `--run-on` has the mission go on
+as the game's does. The menus go on either way, and their music. A window that has
+been left draws ten frames a second, and one put away or behind another draws
+none.
 
 ## The keys the engine has
 

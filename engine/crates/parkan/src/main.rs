@@ -8,11 +8,11 @@
 //! ```text
 //! parkan [--game DIR | --choose-game] [--mission MISSIONS/…] [--fly]
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
-//!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--sway]
+//!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent] [--sway]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
-//!        [--all-missions] [--same-row] [--play-on] [--game-keys] [--fullscreen | --windowed]
+//!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed]
 //! parkan --version
 //! ```
 //!
@@ -27,7 +27,7 @@
 //! `--screenshot` or, with `--headless`, printing where it got to. In the window
 //! `--hold` keeps those keys down and `--mouse` adds its counts every tick, and
 //! `--trace` prints where the hero is every second, and the window's key, modifier and
-//! focus events.
+//! focus events. `--silent` opens no sound device.
 //!
 //! The flags that say where the hero starts and what it is driving — `--at`, `--face`,
 //! `--pod`, `--drive`, `--take`, `--hq`, `--build`, `--wingmen`, `--capture` — apply in all
@@ -92,6 +92,10 @@
 //! is the window's size.
 //! `--fullscreen` and `--windowed` open it so this once, and `fullscreen` among `--keys` is the
 //! same switch without hands.
+//!
+//! A mission stands still while another window has the keyboard, and goes on from there; with
+//! `--run-on` it runs on, as the game's does. One worked by `--hold`, `--mouse`, `--keys` or
+//! `--trace` runs on whatever has the keyboard, and keeps its keys down.
 
 // Opened from its icon on Windows, a release has its window and no console behind it. A debug
 // build keeps the console, for what is printed there.
@@ -138,6 +142,8 @@ use winit::window::Window;
 const VERSION: &str = env!("OPENPARKAN_BUILD");
 /// The simulation runs at a fixed 60 ticks a second.
 const TICK_MS: f64 = 1000.0 / 60.0;
+/// How long after the window has the keyboard back a click is still the one that gave it.
+const CLICK_BACK: std::time::Duration = std::time::Duration::from_millis(250);
 /// `iron3d.dll`'s string 6246, "Game saved...", which a quick save posts from the system
 /// (`0x100a512c`).
 const GAME_SAVED: u32 = 6246;
@@ -164,6 +170,8 @@ struct Args {
     /// `--look X,Y,Z,TX,TY,TZ`: a screenshot camera at X,Y,Z looking at TX,TY,TZ.
     look: Option<[f32; 6]>,
     headless: bool,
+    /// `--silent`: the sound device is not opened, for trying things without hands.
+    silent: bool,
     /// `--trace`: the window prints where the hero is every second of game time, and its key,
     /// modifier and focus events.
     trace: bool,
@@ -194,6 +202,8 @@ struct Args {
     /// `--play-on`: a won mission stays in the player's hands under its panel, and can still be
     /// lost, as the game's does.
     play_on: bool,
+    /// `--run-on`: a mission runs on while another window has the keyboard, as the game's does.
+    run_on: bool,
     /// `--same-row`: the menus come back on the row of the mission just won, as the game's do,
     /// and not on the next one's.
     same_row: bool,
@@ -272,7 +282,7 @@ struct Args {
     panic: Option<String>,
 }
 
-fn args() -> Result<Args> {
+fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
     let mut out = Args {
         game: None,
         choose_game: false,
@@ -287,6 +297,7 @@ fn args() -> Result<Args> {
         top_down: false,
         look: None,
         headless: false,
+        silent: false,
         trace: false,
         sway: false,
         capture_idle: false,
@@ -298,6 +309,7 @@ fn args() -> Result<Args> {
         stretch_hud: false,
         save_to_game: false,
         play_on: false,
+        run_on: false,
         same_row: false,
         game_keys: false,
         all_missions: false,
@@ -334,7 +346,6 @@ fn args() -> Result<Args> {
         mouse: [0.0; 2],
         panic: None,
     };
-    let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
         let mut value = || it.next().with_context(|| format!("{flag} needs a value"));
         match flag.as_str() {
@@ -358,6 +369,7 @@ fn args() -> Result<Args> {
             "--screenshot" => out.screenshot = Some(PathBuf::from(value()?)),
             "--top-down" => out.top_down = true,
             "--headless" => out.headless = true,
+            "--silent" => out.silent = true,
             "--trace" => out.trace = true,
             "--sway" => out.sway = true,
             "--capture-idle" => out.capture_idle = true,
@@ -381,6 +393,7 @@ fn args() -> Result<Args> {
             "--stretch-hud" => out.stretch_hud = true,
             "--save-to-game" => out.save_to_game = true,
             "--play-on" => out.play_on = true,
+            "--run-on" => out.run_on = true,
             "--same-row" => out.same_row = true,
             "--game-keys" => out.game_keys = true,
             "--all-missions" => out.all_missions = true,
@@ -1238,6 +1251,8 @@ impl Running {
         }
         // Everything draws into the frame read without sRGB decoding.
         config.view_formats = vec![config.format.remove_srgb_suffix()];
+        // A frame for each the screen shows, which is also what holds the next one back.
+        config.present_mode = wgpu::PresentMode::Fifo;
         surface.configure(&gpu.device, &config);
         note!("{}", about::graphics(&gpu.adapter.get_info()));
         let mode = if desk.fullscreen() { "fullscreen" } else { "a window" };
@@ -1258,14 +1273,18 @@ impl Running {
 
     /// Draw what the renderer has been given and show it.
     fn show(&mut self, view_proj: glam::Mat4) {
+        use wgpu::CurrentSurfaceTexture::{Suboptimal, Success};
+        if !self.desk.seen() {
+            return self.health.unasked();
+        }
         let frame = match self.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
+            Success(frame) | Suboptimal(frame) => {
                 self.health.frame();
                 frame
             }
             none => {
-                let shown = self.window.is_minimized() != Some(true);
-                if self.health.no_frame(&none, shown) == health::Cure::Configure {
+                // One that has been left owes nobody a frame, whatever covers it.
+                if self.health.no_frame(&none, !self.desk.left()) == health::Cure::Configure {
                     self.surface.configure(&self.gpu.device, &self.config);
                 }
                 return;
@@ -1336,6 +1355,11 @@ struct App {
     /// system's cursor is hidden for the software one.
     left_down: Option<(Instant, [f32; 2])>,
     cursor_hidden: bool,
+    /// Since when another window has had the keyboard, the mission standing still for it; the
+    /// camera the last frame was drawn through; and when this window had it back.
+    away: Option<Instant>,
+    view_proj: Option<glam::Mat4>,
+    back: Option<Instant>,
     /// The quick save, once F7 has made one.
     quick: Option<QuickSave>,
     /// The mode stack's front at the last frame: a move into a command view drops the press
@@ -1371,6 +1395,11 @@ fn open_briefing(
     briefing.subtitles = prefs::picture(game).subtitles;
     play.paused = true;
     Some(briefing)
+}
+
+/// The sound device, unless `--silent`.
+fn open_audio(game: &Path, args: &Args) -> Option<audio::Audio> {
+    if args.silent { None } else { audio::Audio::open(game) }
 }
 
 /// A CD player over the install's tracks, `rand()` seeded from the clock as the shell's
@@ -1462,7 +1491,7 @@ impl App {
         }
         tell(Step::Cameras);
         let camera = start_camera(&loaded);
-        let mut audio = if play.is_some() { audio.or_else(|| audio::Audio::open(game)) } else { None };
+        let mut audio = if play.is_some() { audio.or_else(|| open_audio(game, args)) } else { None };
         let mut cd = play.is_some().then(|| cd_player(game));
         let started = Instant::now();
         // The theme waits for the briefing's end (`0x10030f10`).
@@ -1492,6 +1521,9 @@ impl App {
             shortcut: false,
             left_down: None,
             cursor_hidden: false,
+            away: None,
+            view_proj: None,
+            back: None,
             last_mode: None,
             counts: [0.0; 2],
             mouse: args.mouse,
@@ -1548,10 +1580,44 @@ impl App {
 
     /// The mission is drawn in that window, whose renderer is its own, from now on.
     fn enter(&mut self, mut running: Running) {
-        running.window.set_title(&format!("parkan — {}", self.loaded.mission.map_name()));
         running.desk.mouse.show(true);
         self.running = Some(running);
         self.last = Instant::now();
+        self.title();
+    }
+
+    fn title(&self) {
+        let Some(r) = self.running.as_ref() else { return };
+        let paused = if self.away.is_some() { " (paused)" } else { "" };
+        r.window.set_title(&format!("parkan — {}{paused}", self.loaded.mission.map_name()));
+    }
+
+    /// Another window has the keyboard, or this one has it back: the mission stands still
+    /// meanwhile, its clocks and its sounds with it, and goes on in whatever was under way.
+    ///
+    /// DEPARTURE: docs/14-controls.md#leaving-the-window-lets-every-key-up--read -- the game's
+    /// goes on unseen, ten passes a second. `--run-on` has it so.
+    fn stand_still(&mut self, still: bool) {
+        match (still, self.away) {
+            (true, None) => self.away = Some(Instant::now()),
+            (false, Some(since)) => {
+                self.away = None;
+                let gone = since.elapsed();
+                self.last = Instant::now();
+                self.started += gone;
+                if let Some(clock) = self.briefing_clock.as_mut() {
+                    *clock += gone;
+                }
+                if let Some((down, _)) = self.left_down.as_mut() {
+                    *down += gone;
+                }
+            }
+            _ => return,
+        }
+        if let Some(audio) = self.audio.as_mut() {
+            audio.pause(still);
+        }
+        self.title();
     }
 
     /// The mission again from its start, as the executable runs the game again with the same
@@ -1574,7 +1640,7 @@ impl App {
                 hud.cockpit.objectives.open_at_start();
             }
         }
-        self.audio = audio::Audio::open(&self.game);
+        self.audio = open_audio(&self.game, &self.args);
         self.cd = Some(cd_player(&self.game));
         if let Some(r) = self.running.as_mut() {
             scene::clear_briefing(&mut r.renderer, &r.gpu.device, &r.gpu.queue);
@@ -1633,7 +1699,7 @@ impl App {
             r.renderer.set_sprite_looks(d, &scene::sprite_looks(&play));
         }
         // Every sound of the play left behind stops, and the theme starts again.
-        self.audio = audio::Audio::open(&self.game);
+        self.audio = open_audio(&self.game, &self.args);
         theme(&mut self.audio, &self.game, &self.loaded);
         self.play = Some(play);
         self.scans.clear();
@@ -2086,6 +2152,16 @@ impl App {
 
     fn redraw(&mut self) {
         self.hold_mouse();
+        if let Some(left) = self.running.as_ref().map(|r| r.desk.left()) {
+            // One that opens behind another window shows what it is before it waits.
+            self.stand_still(left && !self.args.run_on && self.view_proj.is_some());
+        }
+        if self.away.is_some() {
+            if let (Some(r), Some(view_proj)) = (self.running.as_mut(), self.view_proj) {
+                r.show(view_proj);
+            }
+            return;
+        }
         // Every transition into a command view clears the left button's held flag, its moved
         // flag and its stamp (`0x10063cd6`, `0x10063e0d` and nine more, docs/40): a press made
         // before it, the click that made it among them, grows no band.
@@ -2353,6 +2429,7 @@ impl App {
             }
             None => self.camera.view_proj(aspect),
         };
+        self.view_proj = Some(view_proj);
         r.show(view_proj);
     }
 
@@ -2369,10 +2446,12 @@ impl App {
                 if self.trace {
                     eprintln!("window: focused {focused}");
                 }
-                if !focused {
+                // `--hold`'s keys are nobody's to let go.
+                if !focused && self.running.as_ref().is_none_or(|r| r.desk.attended()) {
                     self.grab(false);
                     self.release_keys();
                 }
+                self.back = focused.then(Instant::now);
                 self.shortcut = false;
             }
             // winit brings its modifiers up to date from every key, click and mouse movement, so
@@ -2571,6 +2650,14 @@ impl App {
                 if self.briefing.is_some() {
                     return;
                 }
+                // The click that brought the window back is no order and no shot. On foot it
+                // takes the mouse, as any does there.
+                if pressed && self.back.take().is_some_and(|back| back.elapsed() < CLICK_BACK) {
+                    if !self.grabbed && self.play.as_ref().is_some_and(|p| !p.mode().shows_cursor()) {
+                        self.grab(true);
+                    }
+                    return;
+                }
                 if let Some(play) = self.play.as_mut()
                     && let parkan_world::play::Mode::Factory(t) = play.mode()
                 {
@@ -2758,7 +2845,7 @@ fn run() -> Result<()> {
         println!("openparkan {VERSION}");
         return Ok(());
     }
-    let mut args = args()?;
+    let mut args = args(std::env::args().skip(1))?;
     // A run with no window is a script's, and what it says is on its terminal: the log may be that
     // of a game being played beside it.
     if !args.headless && args.screenshot.is_none() {
@@ -2803,4 +2890,76 @@ fn event_loop() -> Result<EventLoop<()>> {
     let event_loop = EventLoop::new().context("openparkan found no screen to open its window on.")?;
     event_loop.set_control_flow(ControlFlow::Poll);
     Ok(event_loop)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AWAY: std::time::Duration = std::time::Duration::from_millis(300);
+
+    /// A mission with no window and no sound, a frame into it.
+    fn opened(flags: &str) -> App {
+        let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let args = args(flags.split(' ').map(str::to_owned)).unwrap();
+        let mut app = App::load(&game, &args, args.mission(), None, &mut |_| {}).unwrap();
+        app.last = Instant::now();
+        app.window_event(WindowEvent::RedrawRequested);
+        app
+    }
+
+    fn played(app: &App) -> f64 {
+        app.play.as_ref().unwrap().hero.time_ms
+    }
+
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_mission_whose_window_is_left_stands_still_and_goes_on_from_there() {
+        let mut app = opened("--silent --skip-briefing --hold SCAN_W");
+        app.stand_still(true);
+        let before = played(&app);
+        std::thread::sleep(AWAY);
+        app.window_event(WindowEvent::RedrawRequested);
+        assert_eq!(played(&app), before, "no tick of it was played");
+        // Nor are the ticks that were not played owed.
+        let (clock, owed) = (app.started.elapsed(), app.owed);
+        app.stand_still(false);
+        assert!(clock - app.started.elapsed() > AWAY - std::time::Duration::from_millis(20));
+        app.window_event(WindowEvent::RedrawRequested);
+        assert!(played(&app) - before < AWAY.as_secs_f64() * 1000.0 / 2.0 + owed);
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        app.window_event(WindowEvent::RedrawRequested);
+        assert!(played(&app) > before, "and it goes on");
+    }
+
+    /// Alt+Enter and Alt+Tab: their Alt's up may come to another window, and held on it would make
+    /// the next W the page of warbots.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_alt_that_switched_the_window_or_left_it_holds_no_chord() {
+        use parkan_world::keys::ALT;
+        let mut app = opened("--silent --skip-briefing");
+        app.scan(ALT, true);
+        assert!(app.scans.contains(ALT));
+        app.release_keys();
+        assert!(app.scans.is_empty(), "as the window is switched");
+        app.scan(ALT, true);
+        app.window_event(WindowEvent::Focused(false));
+        assert!(app.scans.is_empty(), "as it is left");
+    }
+
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_briefing_whose_window_is_left_says_none_of_it_to_nobody() {
+        let mut app = opened("--silent --mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01");
+        let told = |app: &App| app.briefing_clock.expect("a briefing runs").elapsed();
+        app.stand_still(true);
+        let before = told(&app);
+        std::thread::sleep(AWAY);
+        app.stand_still(false);
+        assert!(told(&app) - before < AWAY / 2);
+        // Standing still twice, or going on twice, is once.
+        app.stand_still(false);
+        assert!(app.away.is_none() && told(&app) - before < AWAY / 2);
+    }
 }

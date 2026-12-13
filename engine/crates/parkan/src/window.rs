@@ -1,10 +1,11 @@
 //! The window, apart from what is drawn in it: its size and its place, its icon, fullscreen and
-//! the keys that switch it, and whether the mouse is kept in it.
+//! the keys that switch it, whether the mouse is kept in it, and how often it is drawn.
 //!
 //! Sizes are in the system's own units, which a display of high density has several pixels to: so
 //! a window is as large to the eye on any.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use winit::dpi::{LogicalPosition, LogicalSize};
@@ -44,6 +45,12 @@ const LEAST: Size = SIZES[0];
 /// The most of the screen, each way, that a window takes before the player has sized it.
 const FIRST_SHARE: f64 = 0.8;
 
+/// What a window nobody is at waits from one frame to the next, as long as the game sleeps in
+/// place of drawing one then (`iron3d.dll:0x1005ed55`), and what one waits that is being worked
+/// with nothing of it to be seen, whose frames no screen holds back.
+const IDLE: Duration = Duration::from_millis(100);
+const UNSEEN: Duration = Duration::from_millis(16);
+
 /// The whole of the monitor the window is on, at the size that monitor is at.
 const BORDERLESS: Fullscreen = Fullscreen::Borderless(None);
 
@@ -81,6 +88,8 @@ impl Opening {
             attended: self.attended,
             focused: false,
             let_go: false,
+            covered: false,
+            frame: Instant::now(),
         })
     }
 }
@@ -205,6 +214,10 @@ pub struct Desk {
     /// Cmd was pressed, for a shortcut of the system's that may want the mouse, and nothing has
     /// been clicked since.
     let_go: bool,
+    /// Nothing of it is to be seen, as the system tells it.
+    covered: bool,
+    /// When the last frame began.
+    frame: Instant,
 }
 
 impl Desk {
@@ -221,6 +234,14 @@ impl Desk {
                 }
                 None
             }
+            WindowEvent::Occluded(covered) => {
+                self.covered = *covered;
+                None
+            }
+            WindowEvent::RedrawRequested => {
+                self.frame = Instant::now();
+                None
+            }
             WindowEvent::ModifiersChanged(modifiers) => {
                 self.keys.held = modifiers.state();
                 None
@@ -235,6 +256,8 @@ impl Desk {
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(code) = event.physical_key else { return None };
                 let pressed = event.state == ElementState::Pressed;
+                // Whatever the system has said of it, the keyboard is this window's.
+                self.focused |= pressed;
                 if pressed && matches!(code, KeyCode::SuperLeft | KeyCode::SuperRight) {
                     self.let_go = true;
                     self.mouse.hold(Hold::Free);
@@ -249,8 +272,30 @@ impl Desk {
         }
     }
 
-    /// Once a frame.
-    pub fn frame(&mut self) {
+    /// Whether the player has left it for another window.
+    pub fn left(&self) -> bool {
+        self.attended && !self.focused
+    }
+
+    /// Whether somebody is at it, and not the command line alone.
+    pub fn attended(&self) -> bool {
+        self.attended
+    }
+
+    /// Whether there is anything of it to draw: not put away, nor behind another.
+    pub fn seen(&self) -> bool {
+        let size = self.window.inner_size();
+        !self.covered && size.width > 0 && size.height > 0 && self.window.is_minimized() != Some(true)
+    }
+
+    /// When the next frame is due, or at once: the screen holds back the frames it shows.
+    pub fn due(&self) -> Option<Instant> {
+        let rest = rest(self.left(), self.seen())?;
+        Some(self.frame + rest)
+    }
+
+    /// What there is to see to before the next event.
+    pub fn settle(&mut self) {
         // A Mac gives a window that opened fullscreen the whole screen to come back to, and one
         // asked for a size while it is fullscreen has none.
         if self.settling && !self.fullscreen() {
@@ -332,6 +377,15 @@ impl Desk {
     }
 }
 
+/// How long after a frame the next one is.
+fn rest(left: bool, seen: bool) -> Option<Duration> {
+    match (left, seen) {
+        (true, _) => Some(IDLE),
+        (false, false) => Some(UNSEEN),
+        (false, true) => None,
+    }
+}
+
 /// The keys that switch fullscreen: Alt+Enter everywhere, and the system's own, F11 on Windows
 /// and Linux and Ctrl+Cmd+F on a Mac, where F11 is the desktop's. The game's tables bind neither.
 #[derive(Default)]
@@ -395,6 +449,17 @@ mod tests {
         let place = Place { at: LogicalPosition::new(2560.0, -200.0), size: (1080, 1920) };
         assert_eq!(place.middle((800, 600)), LogicalPosition::new(2700.0, 460.0));
         assert_eq!(place.middle((1920, 1080)), LogicalPosition::new(2560.0, 220.0), "its corner is in sight");
+    }
+
+    /// Frames come as fast as they are drawn only where a screen shows them.
+    #[test]
+    fn a_window_left_or_unseen_waits_between_its_frames() {
+        assert_eq!(rest(false, true), None);
+        for (left, seen) in [(true, true), (true, false), (false, false)] {
+            assert!(rest(left, seen).is_some_and(|rest| rest >= UNSEEN), "{left} {seen}");
+        }
+        // Its mission, worked by the command line, keeps the ticks it would have.
+        assert!(UNSEEN.as_secs_f64() * 1000.0 <= crate::TICK_MS);
     }
 
     #[test]
