@@ -1,12 +1,14 @@
-//! A building's load group: the effects its controller creates as it is placed — console
-//! screens, signs and lamps on its control points, chimney smoke, dock glows, and its doors'
-//! sounds on their nodes — run as the hero's turret's load group is. See `docs/13-control.md`,
-//! "A building's load group".
+//! A placed object's load groups: the effects its controllers create as it is placed — a
+//! building's console screens, signs and lamps on its control points, its chimney smoke, dock
+//! glows and its doors' sounds on their nodes, a deflector's sparks; a plant's fire; a unit's
+//! lamps, dust, jets and engine sounds — run as the hero's turret's load group is. See
+//! `docs/13-control.md`, "A building's load group" and "A unit's load groups".
 
 use glam::Vec3;
 use parkan_formats::control::{
-    ACT_EFFECT_NODE, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS, ACT_START_EFFECT, CONDITIONS,
-    Controller, ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED, GUN_TYPE, Reference, run_group,
+    ACT_EFFECT_NODE, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS, ACT_EFFECT_TIME_POINT,
+    ACT_START_EFFECT, CONDITIONS, Controller, ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED, GUN_TYPE,
+    Reference, TURRET_TYPE, run_group,
 };
 use parkan_formats::cpt::{self, ControlPoint};
 use parkan_formats::mission::{self, Mission};
@@ -21,10 +23,11 @@ use crate::assembly::Assembly;
 pub const MODE_RISING: u32 = 16;
 pub const MODE_FALLING: u32 = 17;
 
-/// The placed objects whose controller's load group is run as they are placed: buildings, and
-/// the trees and stones, whose `static.rlb` controllers the loader runs as it runs any other,
-/// not asking what the owner is (`Control.dll:0x10009408`, docs/13, "A building's load group").
-pub const LOADED_KINDS: [u32; 3] = [mission::KIND_BUILDING, mission::KIND_VEGETATION, mission::KIND_ROCK];
+/// The placed objects whose controller's load group is run as they are placed: buildings, the
+/// trees and stones and the units, whose controllers the loader runs alike, not asking what the
+/// owner is (`Control.dll:0x10007bae`, docs/13, "A building's load group").
+pub const LOADED_KINDS: [u32; 4] =
+    [mission::KIND_BUILDING, mission::KIND_VEGETATION, mission::KIND_ROCK, mission::KIND_UNIT];
 
 /// Where a load-group effect hangs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,9 +45,16 @@ pub struct Placed {
     pub name: String,
     pub on: On,
     pub id: i32,
+    /// The node an action 14 gives it to take its time from, in place of the one it hangs on.
+    pub timed_by: Option<usize>,
 }
 
-/// A placed building's load group, on the part whose controller it is.
+/// The key of record `id` of part `part`'s controller (`Control.dll:0x10002acc`).
+pub fn key(part: usize, id: i32) -> i32 {
+    ((part as i32) << 16) | id
+}
+
+/// A placed object's load group, on the part whose controller it is.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BuildingEffects {
     pub target: usize,
@@ -109,7 +119,12 @@ impl BuildingEffects {
         let Some(placed) = mission.objects.get(object).filter(|o| LOADED_KINDS.contains(&o.kind)) else {
             return Vec::new();
         };
-        let parts = assembly.parts(placed.kind, &placed.path);
+        BuildingEffects::of_placed(assembly, placed.kind, &placed.path, target)
+    }
+
+    /// [`BuildingEffects::load`] for an object of this kind and path, a unit made in play too.
+    pub fn of_placed(assembly: &mut Assembly, kind: u32, path: &str, target: usize) -> Vec<BuildingEffects> {
+        let parts = assembly.parts(kind, path);
         parts
             .iter()
             .enumerate()
@@ -117,7 +132,7 @@ impl BuildingEffects {
             .collect()
     }
 
-    /// Part `p`'s load group, where it has effects and the part is no gun.
+    /// Part `p`'s load group, where it has effects and the part is no fitted gun.
     fn of_part(
         assembly: &mut Assembly,
         p: usize,
@@ -127,10 +142,11 @@ impl BuildingEffects {
         let ctl = assembly.library.record_slot(assembly.library.get(&part.record), "ctl", 0)?;
         let data = read(assembly, &ctl.library, &ctl.member)?;
         let controller: Controller = parkan_formats::control::parse(&data, &ctl.member).ok()?;
-        if controller.components.iter().any(|c| matches!(c.type_id, GUN_TYPE)) {
+        let holds = |class: i32| controller.components.iter().any(|c| c.type_id == class);
+        if part.host >= 0 && holds(GUN_TYPE) && !holds(TURRET_TYPE) {
             return None;
         }
-        let id = |record: i32| ((p as i32) << 16) | record;
+        let id = |record: i32| key(p, record);
         let points = assembly
             .library
             .record_slot(assembly.library.get(&part.record), "cpt", 0)
@@ -147,6 +163,7 @@ impl BuildingEffects {
                     name: r.resource.member.clone(),
                     on: On::Points([v4, v5, v6].map(|v| usize::try_from(v).unwrap_or(0))),
                     id: id(v7),
+                    timed_by: None,
                 }),
                 ACT_EFFECT_NODE if !r.resource.member.is_empty() => {
                     if let Ok(node) = usize::try_from(v4) {
@@ -154,11 +171,17 @@ impl BuildingEffects {
                             name: r.resource.member.clone(),
                             on: On::Node(node),
                             id: id(v7),
+                            timed_by: None,
                         });
                     }
                 }
                 ACT_START_EFFECT => starts.push((id(v4), u32::try_from(v5).unwrap_or(0))),
                 _ => {}
+            }
+        }
+        for r in group.iter().filter(|r| r.action() == ACT_EFFECT_TIME_POINT) {
+            if let Some(e) = effects.iter_mut().find(|e| e.id == id(r.values[4])) {
+                e.timed_by = usize::try_from(r.values[5]).ok();
             }
         }
         let critical = controller.group(ENTRY_CRITICAL).into_iter().cloned().collect();
@@ -184,6 +207,15 @@ impl BuildingEffects {
         let dir = rotate(pose.rotation, p.direction.map(f64::from));
         let f = |v: [f64; 3]| Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32);
         Some((f(at), f(dir)))
+    }
+
+    /// The node an effect hangs on, which takes it along and whose loss puts it out: action 3's
+    /// own, or the one action 4's first control point is on (`Control.dll:0x10002ad8`).
+    pub fn node(&self, on: On) -> Option<usize> {
+        match on {
+            On::Node(node) => Some(node),
+            On::Points([first, ..]) => usize::try_from(self.points.get(first)?.nodes().0).ok(),
+        }
     }
 
     /// The frame an effect hangs on now. An action-3 effect's is its node's world matrix: the

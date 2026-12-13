@@ -11201,6 +11201,91 @@ def check_place_work(check, game: Path) -> None:
           f"{dict(turning_faces)}")
 
 
+def check_part_load_groups(check, game: Path) -> None:
+    """What a part bolted to a building brings, and who runs an action 11.
+
+    docs/13-control.md, "A building's load group" and "Who runs an action 11"; docs/28-chassis.md,
+    "Every component is stepped"; docs/11-effects.md, "How often the point is tested".
+    """
+    armoury = weapons.Armoury(game)
+    deflectors, sparks, guns = 0, 0, 0
+    records: set[str] = set()
+    others: set[str] = set()
+    turns: set[tuple] = set()
+    for path in sorted((game / "UNITS").rglob("*")):
+        if path.suffix.lower() != ".dat":
+            continue
+        unit = objects.load_unit(path)
+        if not unit.is_building:
+            continue
+        for component in unit.components[1:]:
+            record = armoury.library.get(component.ref.member)
+            if record is None or record.tag != objects.EXTERNAL_TAG:
+                continue
+            ctl = armoury.controller(component.ref.member)
+            made = [r for r in ctl.references if r.group == ctl.load_group and r.resource]
+            if not made:
+                continue
+            kinds = {c.type_id for c in ctl.components}
+            if control.GUN_TYPE in kinds:
+                guns += 1
+            elif control.DEFLECTOR_TYPE in kinds:
+                deflectors += 1
+                records.add(component.ref.member.lower())
+                sparks += sum(r.resource.member.lower() == "deflector" for r in made)
+                turns |= {(c.type_id, c.node, ctl.channels[c.entries[0]].node,
+                           ctl.channels[c.entries[0]].rate, ctl.channels[c.entries[0]].flags)
+                          for c in ctl.components}
+            else:
+                others.add(component.ref.member.lower())
+    check("UNITS: of the parts bolted to buildings, 63 deflectors and 51 guns have a load group",
+          (deflectors, sparks, len(records), guns) == (63, 139, 11, 51) and not others,
+          f"{deflectors} deflectors of {len(records)} records with {sparks} sparks, {guns} guns")
+    check("parts.rlb: a deflector is one class-21 part turning node 1 at half a turn a second",
+          turns == {(control.DEFLECTOR_TYPE, 1, 1, 0.5, 1)}, str(turns))
+    # Who runs each action 11: a class-25 part's stop, a surface entry, a contact, a gun's shot.
+    runners: Counter[str] = Counter()
+    wants: Counter[str] = Counter()
+    for library in ("fortif.rlb", "bases.rlb", "animals.rlb"):
+        archive = NResArchive.open(game / library)
+        for entry in archive:
+            if not entry.name.lower().endswith(".ctl"):
+                continue
+            ctl = control.parse(archive.read(entry))
+            by: dict[int, str] = {}
+            for c in ctl.components:
+                if c.type_id == control.GUN_TYPE:
+                    by[c.group] = "a gun's shot"
+                by[c.stopped] = f"a class-{c.type_id} part's stop"
+            for state in ctl.states:
+                by.update({k.group: "a contact" for k in state.contacts})
+            by.update({g: "a surface" for g in ctl.surface_groups if g != control.NO_GROUP})
+            for r in ctl.references:
+                if r.action == 11:
+                    runners[by.get(r.group, "nobody")] += 1
+                    made = [x for x in ctl.references if x.action in (3, 4)
+                            and x.args[3] == r.args[0]]
+                    wants[made[0].resource.member.lower()] += 1
+    check(".ctl: the 52 action-11s are run by a class-25 part, a surface, a contact or a shot",
+          dict(runners) == {"a class-25 part's stop": 24, "a surface": 22, "a contact": 4,
+                            "a gun's shot": 2},
+          f"{dict(runners)}, on {dict(wants)}")
+    skies = [sky.load(game / "MISSIONS/CAMPAIGN/CAMPAIGN.00" / f"Mission.0{n}" / "sky.ske")
+             for n in (3, 4)]
+    floors = [[k.scene_colour[:3] for k in s.keyframes] for s in skies]
+    check("sky.ske: Mission 04's scene colour is Mission 03's on every keyframe",
+          floors[0] == floors[1] and len(floors[0]) == 48,
+          f"{sum(a == b for a, b in zip(*floors, strict=True))} of {len(floors[0])} the same")
+    library = effects.EffectLibrary(game / "effects.rlb")
+    points: Counter[tuple] = Counter()
+    for entry in library.archive:
+        fx = library.get(entry.name)
+        if fx is not None and fx.flags & 0x400:
+            points[fx.test_point] += 1
+    check("effects.rlb: 21 of the 114 effects that hide with their point keep it where they stand",
+          points == {(0.0, 0.0, 0.0): 21, (0.5, 0.0, 0.0): 93}, str(dict(points)))
+
+
 def check_ownership(check, game: Path) -> None:
     """Charging docks and control pods in the hall-way graph; clan types."""
     places = _building_places(game)
@@ -30324,7 +30409,8 @@ def run(game: Path) -> int:
         check_mission_03_economy,
         check_motion, check_playback, check_ground, check_sensors, check_hit_test,
         check_collision, check_lake_and_buoys,
-        check_combat, check_ownership, check_place_work, check_owner_word, check_insignia,
+        check_combat, check_ownership, check_place_work, check_part_load_groups,
+        check_owner_word, check_insignia,
         check_hall_way_gates, check_mine_first_exit,
         check_batch_word_and_collision_flags,
         check_capture, check_building_entry, check_pod_zone, check_door_shot,

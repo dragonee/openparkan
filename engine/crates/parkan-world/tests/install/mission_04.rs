@@ -699,3 +699,73 @@ fn mission_04s_research_center_message_plays_once_for_the_helicopter_or_the_hero
     hold(&mut play, heli, inside + over, 8);
     assert_eq!(said(&mut play), (0, 1, true), "the helicopter's, after the hero's");
 }
+
+/// Mission 04's HQ runs its own controllers' load groups as a building does its own (docs/13, "A
+/// unit's load groups"): two red and two white lamps and its turret's radar light burn on it, its
+/// damage smoke waits switched off, and the two streams of dust at each side of its wheels go by
+/// the ground. On stone the surface's group holds them at time 0 (action 10 in mode 0); on sand
+/// and grass its other group, the four action-11 records of `r_b_03.ctl`'s, gives them back to
+/// their own mode 15, the unit's speed over its top speed, and they run once it moves (docs/24,
+/// "The eleven surface groups switch the dust").
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_hq_burns_its_lamps_and_raises_its_dust_on_sand_and_grass_and_none_on_stone() {
+    use parkan_formats::fxid::{TIME_MANUAL, TIME_MOTION};
+    use parkan_world::fx::Owner;
+
+    let (mut play, m) = mission_04_play();
+    let t = object_target(&play, &m, "tut4_hq.dat");
+    tick_for(&mut play, 1.0);
+    let mut held: Vec<(String, bool)> = play
+        .fx
+        .instances
+        .iter()
+        .filter(|(o, _)| matches!(o, Owner::Building(x, _) if *x == t))
+        .map(|(_, i)| (i.effect.name.clone(), i.on))
+        .collect();
+    held.sort();
+    let count = |name: &str| held.iter().filter(|(n, on)| n == name && *on).count();
+    assert_eq!((count("rb_smalllight_r"), count("rb_smalllight_w"), count("rb_radarlight_0")), (2, 2, 1));
+    assert_eq!((count("eng_rb_03"), count("dust_02"), count("smoke_fr_01")), (1, 4, 0), "{held:?}");
+    let centre = play.battle.combat.targets[t].centre;
+    let (_, lamp) = play
+        .fx
+        .instances
+        .iter()
+        .find(|(o, i)| matches!(o, Owner::Building(x, _) if *x == t) && i.effect.name == "rb_smalllight_w")
+        .unwrap();
+    assert!(lamp.frame.origin.distance(centre) < 12.0, "on its hull: {}", lamp.frame.origin);
+
+    // The nearest wide level faces of either kind, and the modes its dust stands in there.
+    let r = play.robots.iter().position(|(x, _)| *x == t).unwrap();
+    let land = play.ground.land.clone();
+    let face_of = |play: &parkan_world::play::Play, sandy: bool| {
+        let at = play.robots[r].1.walker.body.position;
+        land.faces
+            .iter()
+            .filter(|f| f.normal[2] > 0.97)
+            .filter_map(|f| {
+                let name = land.layer1.get(usize::from(f.tex1))?;
+                let surface = play.materials.get(name)?.surface;
+                ([0, 2].contains(&surface) == sandy && surface <= 10).then(|| {
+                    f.vertices
+                        .iter()
+                        .map(|&v| glam::Vec3::from_array(land.positions[usize::from(v)]))
+                        .sum::<glam::Vec3>()
+                        / 3.0
+                })
+            })
+            .filter(|c| play.ground.below(c.x, c.y, 1.0e4).is_some_and(|h| (h.point.z - c.z).abs() < 0.1))
+            .min_by(|a, b| a.distance(at).total_cmp(&b.distance(at)))
+            .expect("a face of that kind")
+    };
+    for sandy in [true, false, true] {
+        let to = face_of(&play, sandy);
+        play.robots[r].1.walker.body.position = to + glam::Vec3::Z * 3.0;
+        tick_for(&mut play, 1.0);
+        let modes: Vec<u32> =
+            (6..=9).map(|id| play.fx.owned(Owner::Building(t, id)).next().unwrap().mode).collect();
+        let want = if sandy { TIME_MOTION } else { TIME_MANUAL };
+        assert_eq!(modes, [want; 4], "{} at {to}", if sandy { "sand or grass" } else { "stone" });
+    }
+}

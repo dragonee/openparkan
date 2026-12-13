@@ -305,7 +305,7 @@ record's id.
 | 0x2 | 403 | **delete once *t* ≥ 1** (`0x100062a6`) |
 | 0x4 | 409 | **let go of the attach point**: after its first tick the instance bakes its world frame into its own and forgets the point (`0x10006324`), so an explosion stays where it went off; 402 of the 409 are time mode 1 |
 | 0x8 | 57 | a random offset of ±half of +0x18, +0x1c and +0x20 (`0x100083a0`) — **0 on all 923**, so it moves nothing ([below](#the-jitter-flag-1-and-the-dead-flag-8--read-and-measured)) |
-| 0x10 | 466 | keep running when the attach point is hidden |
+| 0x10 | 466 | keep running when the attach point's node is hidden, flying or damaged (`0x100061ba`–`0x10006211`, [13-control.md](13-control.md#a-units-load-groups--read-measured-and-seen)) |
 | 0x20 | 50 | ping-pong |
 | 0x40 | 8 | start switched off |
 | 0x80 / 0x100 | 110 on 0x100 | hold *t* at 0 while the manager's bit 0 (messages 23, 24) is clear / set |
@@ -314,7 +314,7 @@ record's id.
 | 0x800 | 198 | **drawn only by a draw call that passes a nonzero pass argument** (`0x10007d44`; the manager skips such a call outright when all its instances are 0x800, `0x10004061`) — which the world's two managers always are, and a unit's own only while its owner is seen ([below](#which-draw-reaches-a-units-own-manager--read-and-measured)). What it withholds is the draw, so the sprites of the beacons and the breath: the lights and the sounds among them go on in the tick |
 | 0x1000 | 14 | **hand the emitters the manager's target point** every manager tick (`0x10006349`, manager slot `0x44`); a type-5 bolt takes it for its start (`0x10003070`). Exactly the 14 effects with a bolt, all bolt-only |
 | 0x2000 | 1 | passed to the renderer as effect draw flag 4 (`0x1001088c`, and the same `shr 0xd` in the other three drawing classes at `0x100016c2`, `0x10002fe3`, `0x10012326`), which **holds the sprite's fog factor at 1** instead of taking it from the distance (`Terrain.dll:0x10028417` into the shader's colour call, `0x1004f841` against `0x1004bf20` — [above](#how-an-effect-sprite-is-coloured--read-and-measured)); `env_lightning` alone |
-| 0x8000 | 5 | skip the attach point's second test |
+| 0x8000 | 5 | skip the attach point's second test, `IAnimation` slot 16: keep running on a damaged node (`0x100061ce`–`0x100061e2`); the five burning plants' |
 | 0x10000 | 1 | **no reader**: nothing in `Effect.dll`'s own code isolates bit 16 of the word, where the same three sweeps find bits 11, 12 and 13 ([below](#who-passes-the-draws-pass-argument--read)); `aim_tail_S` |
 
 **Effect time *t*** runs 0 to 1 (`0x10005c60`, 18 modes):
@@ -358,7 +358,8 @@ entry 6 once its life is under 0.3 of its total
 `_40` to `_43`, the controllers of `s_tree_04`, `_05`, `_30`, `_31`, `_40` to `_43` — and each
 switches on its `tree_flame` and its sound, ids 1 and 2. So a plant shot under three tenths of its
 life catches fire at *t* above 0.7, past the 0.65 its light's window opens at, and burns on
-toward 1 as it loses the rest. The 31 mode-15 effects hang on robots' and animals' chassis, where
+toward 1 as it loses the rest. The 31 mode-15 effects hang on robots' and animals' chassis
+([13-control.md](13-control.md#a-units-load-groups--read-measured-and-seen)), where
 the spin is the turn of the machine; none of the 923 is in modes 9 to 13.
 
 **Every emitter has a window** of *t*, a `(low, high)` pair — the first thing

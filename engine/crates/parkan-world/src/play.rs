@@ -8,8 +8,9 @@ use std::rc::Rc;
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec2, Vec3};
 use parkan_formats::control::{
-    ACT_EFFECT_NODE, ACT_EFFECT_POINTS, ACT_EFFECT_TIME_POINT, ACT_START_EFFECT, COND_BED, CONDITIONS,
-    ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED, run_group,
+    ACT_EFFECT_NODE, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS, ACT_EFFECT_TIME_POINT,
+    ACT_RESTART_EFFECT, ACT_START_EFFECT, COND_BED, CONDITIONS, ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED,
+    ENTRY_SURFACES, SURFACES, TRIPLE_TOP_SPEED, TRIPLE_TURN, run_group,
 };
 use parkan_formats::controls::{
     CMD_ENTER_STATE, CMD_JAMES_AIM_TARGET, CMD_JAMES_OUTER_CAMERA, CMD_JAMES_SELECT_ENEMY,
@@ -368,6 +369,9 @@ pub struct Play {
     /// record's `+0x135` and `+0x12c` (docs/41, "Explode!").
     pub exploding: Vec<(usize, f64)>,
     pub deleted: Vec<bool>,
+    /// The surface each unit last stood on, whose change runs a block entry
+    /// (`Control.dll:0x1001ab1b`, `+0x1b0`).
+    unit_surfaces: HashMap<usize, usize>,
     /// What the game says, not yet shown or played.
     pub says: Vec<Say>,
     /// While a briefing plays, every unit but the hero is paused (property `0x20a`, set on the
@@ -405,7 +409,7 @@ pub struct Play {
     /// insignia now ([`Play::insignia`]).
     pub reskinned: Vec<usize>,
     /// Every building's load-group effects, and the value each door-driven one last showed.
-    pub building_effects: Vec<(BuildingEffects, Vec<f32>)>,
+    pub building_effects: Vec<BuildingEffects>,
     /// The viewport the effects' levels are asked through (docs/11, "An instance's level"):
     /// its width in pixels and its pixels to the radian. The window sets it as it draws; with
     /// none it is 1024 across the game's 1.7 rad.
@@ -1258,12 +1262,8 @@ impl Play {
         let factories: Vec<Factory> = (0..target_count)
             .filter_map(|t| Factory::load(&mut assembly, mission, battle.objects[t], t))
             .collect();
-        let building_effects: Vec<(BuildingEffects, Vec<f32>)> = (0..target_count)
+        let building_effects: Vec<BuildingEffects> = (0..target_count)
             .flat_map(|t| BuildingEffects::load(&mut assembly, mission, battle.objects[t], t))
-            .map(|b| {
-                let n = b.effects.len();
-                (b, vec![0.0; n])
-            })
             .collect();
         let battle_objects = battle.objects.clone();
         let mut play = Play {
@@ -1290,6 +1290,7 @@ impl Play {
             hero_id,
             targets: TargetList::default(),
             progression: None,
+            unit_surfaces: HashMap::new(),
             says: Vec::new(),
             paused: false,
             fallen: None,
@@ -1365,24 +1366,28 @@ impl Play {
         Ok(Some(play))
     }
 
-    /// Every building's load group as it is placed (docs/13, "A building's load group"): its
-    /// action-3 and action-4 effects on its nodes and control points, each in its own time
-    /// mode, then action 10's starts by id. Action 5's, the construction sphere, is left to
-    /// construction.
+    /// Every placed object's load groups as it is placed (docs/13, "A building's load group").
     fn start_building_effects(&mut self) {
-        for (b, _) in &self.building_effects {
-            let Some(part) = self.battle.combat.targets.get(b.target).and_then(|t| t.parts.get(b.part))
-            else {
-                continue;
-            };
-            for e in &b.effects {
-                if let Some(frame) = b.frame(part, e.on) {
-                    self.fx.start(Owner::Building(b.target, e.id), &e.name, frame, 1.0, 0.0, None);
-                }
+        for b in std::mem::take(&mut self.building_effects) {
+            self.start_load_group(&b, 0.0);
+            self.building_effects.push(b);
+        }
+    }
+
+    /// One load group as its part is loaded: its action-3 and action-4 effects on its nodes and
+    /// control points, each in its own time mode, then action 10's starts by id. Action 5's, the
+    /// construction sphere, is left to construction.
+    pub(crate) fn start_load_group(&mut self, b: &BuildingEffects, now: f64) {
+        let Some(part) = self.battle.combat.targets.get(b.target).and_then(|t| t.parts.get(b.part)) else {
+            return;
+        };
+        for e in &b.effects {
+            if let Some(frame) = b.frame(part, e.on) {
+                self.fx.start(Owner::Building(b.target, e.id), &e.name, frame, 1.0, now, None);
             }
-            for &(id, mode) in &b.starts {
-                self.fx.restart(Owner::Building(b.target, id), 0.0, Some(mode));
-            }
+        }
+        for &(id, mode) in &b.starts {
+            self.fx.restart(Owner::Building(b.target, id), now, Some(mode));
         }
     }
 
@@ -1556,13 +1561,13 @@ impl Play {
         let turned = |t: usize| turns.iter().rev().find(|(x, _)| *x == t).map(|&(_, on)| on);
         let mut switches: Vec<(Owner, bool)> = Vec::new();
         for i in 0..self.building_effects.len() {
-            let t = self.building_effects[i].0.target;
+            let t = self.building_effects[i].target;
             let Some(target) = self.battle.combat.targets.get(t) else { continue };
             let (total, full) = target.life_totals();
             if full <= 0.0 {
                 continue;
             }
-            let b = &self.building_effects[i].0;
+            let b = &self.building_effects[i];
             let fraction = life_fraction(total, full);
             for e in &b.effects {
                 for instance in self.fx.owned(Owner::Building(t, e.id)) {
@@ -1576,7 +1581,7 @@ impl Play {
             switches.extend(
                 crate::building_fx::switches(group, &conditions)
                     .into_iter()
-                    .map(|(id, on)| (Owner::Building(t, id), on)),
+                    .map(|(id, on)| (Owner::Building(t, crate::building_fx::key(b.part, id)), on)),
             );
         }
         let (total, full) = self
@@ -1610,32 +1615,105 @@ impl Play {
         }
     }
 
-    /// A building's load-group effects follow the nodes they hang on, and an effect on a node an
-    /// item plays, a door's or a deflector's, reads the item's channel value, as time modes 4, 16 and 17 read a node's animation
-    /// value (docs/11, "Effect time t").
+    /// A placed object's load-group effects follow the nodes they hang on. One on a node an item
+    /// plays, a door's, a deflector's or a barrel's, reads the item's channel value, as time
+    /// modes 4, 16 and 17 read a node's animation value (docs/11, "Effect time t"), and one whose
+    /// node is gone or damaged is put out until it is whole ([`Instance::point_lost`]). A unit's
+    /// read its speed and its spin over its controller's own two triples (`Effect.dll:0x10005d56`,
+    /// `0x10005e2e`), which its dust and its engines run on.
+    ///
+    /// [`Instance::point_lost`]: parkan_sim::effects::Instance::point_lost
     fn follow_building_effects(&mut self) {
-        for (b, last) in &mut self.building_effects {
+        use crate::fx::Placing;
+
+        let mut places: HashMap<(usize, i32), Placing> = HashMap::new();
+        let robots: HashMap<usize, &Robot> = self.robots.iter().map(|(t, r)| (*t, r)).collect();
+        for b in &self.building_effects {
             let Some(part) = self.battle.combat.targets.get(b.target).and_then(|t| t.parts.get(b.part))
             else {
                 continue;
             };
             let items = self.buildings.iter().find(|d| d.target == b.target);
-            for (k, e) in b.effects.iter().enumerate() {
-                let Some(frame) = b.frame(part, e.on) else { continue };
-                let value = match e.on {
-                    crate::building_fx::On::Node(node) => {
-                        items.and_then(|d| d.node_value(b.part, node)).map(|v| v.clamp(0.0, 1.0))
-                    }
-                    crate::building_fx::On::Points(_) => None,
-                };
-                for instance in self.fx.owned(Owner::Building(b.target, e.id)) {
-                    instance.frame = frame;
-                    if let Some(v) = value {
-                        last[k] = crate::building_fx::monotone(instance.mode, last[k], v);
-                        instance.value = last[k];
+            let life = part.life.as_ref();
+            for e in &b.effects {
+                let (Some(frame), Some(node)) = (b.frame(part, e.on), b.node(e.on)) else { continue };
+                let timed = e.timed_by.unwrap_or(node);
+                let value = items
+                    .and_then(|d| d.node_value(b.part, timed))
+                    .or_else(|| robots.get(&b.target)?.node_value(b.part, timed))
+                    .map(|v| v.clamp(0.0, 1.0));
+                let gone = life.and_then(|l| l.nodes.get(node)).is_some_and(|n| n.hidden() || n.flying());
+                let damaged = crate::capture::node_value(life, node) != 0;
+                places.insert((b.target, e.id), Placing { frame, value, gone, damaged });
+            }
+        }
+        self.fx.follow(|owner, _| match owner {
+            Owner::Building(t, id) => places.get(&(t, id)).copied(),
+            _ => None,
+        });
+        let ratio = |v: [f32; 3], top: [f32; 3]| {
+            let (v, top) = (Vec3::from_array(v).length(), Vec3::from_array(top).length());
+            if top > 0.0 { v / top } else { 0.0 }
+        };
+        for (owner, instance) in &mut self.fx.instances {
+            let Some(robot) = owner.target().and_then(|t| robots.get(&t)) else { continue };
+            let (body, frame) = (&robot.walker.body, &robot.walker.controller);
+            instance.speed = ratio(body.velocity, frame.triples[TRIPLE_TOP_SPEED]);
+            instance.spin = ratio(body.spin, frame.triples[TRIPLE_TURN]);
+        }
+    }
+
+    /// What a unit's controller asks of its effects as it goes (docs/13, "A unit's load groups"):
+    /// each contact that landed runs its group, and a change of the surface under it runs the
+    /// block entry of the new one, 10 plus its id (`Control.dll:0x1001ab39`–`0x1001ab4d`). Action
+    /// 10 starts an effect in the record's time mode and 11 lets it fall back into its own; a
+    /// wheeled or tracked chassis's `dust_*` are held at time 0 on stone by the first and given
+    /// back to its speed on sand and grass by the second (docs/24, "The eleven surface groups
+    /// switch the dust").
+    fn step_unit_groups(&mut self, now: f64) {
+        let mut asks: Vec<(usize, i32, i32, i32)> = Vec::new();
+        for r in 0..self.robots.len() {
+            let t = self.robots[r].0;
+            let landed = std::mem::take(&mut self.robots[r].1.walker.landed);
+            if !self.battle.combat.targets.get(t).is_some_and(|x| x.alive) {
+                continue;
+            }
+            let walker = &self.robots[r].1.walker;
+            let conditions = self.conditions_on(walker.ground);
+            let surface = conditions[..SURFACES].iter().position(|&on| on);
+            let mut groups = Vec::new();
+            if let Some(state) = walker.controller.states.get(walker.machine.current) {
+                for c in landed {
+                    if let Some(contact) = state.contacts.get(c).filter(|c| c.group >= 0) {
+                        groups.push(walker.controller.group_at(contact.group));
                     }
                 }
             }
+            if surface.is_some() && self.unit_surfaces.get(&t).copied() != surface {
+                groups.push(walker.controller.group(ENTRY_SURFACES + surface.unwrap_or(0)));
+            }
+            for group in groups {
+                for x in run_group(&group, &conditions) {
+                    asks.push((t, x.action(), x.values[4], x.values[5]));
+                }
+            }
+            if let Some(s) = surface {
+                self.unit_surfaces.insert(t, s);
+            }
+        }
+        for (t, action, id, mode) in asks {
+            self.ask_effect(Owner::Building(t, id), action, mode, now);
+        }
+    }
+
+    /// One record of a group run on the effects `owner` holds: 10, 11, 18 or 19.
+    fn ask_effect(&mut self, owner: Owner, action: i32, mode: i32, now: f64) {
+        match action {
+            ACT_START_EFFECT => self.fx.restart(owner, now, u32::try_from(mode).ok()),
+            ACT_RESTART_EFFECT => self.fx.back_to_own(owner),
+            ACT_EFFECT_ON => self.fx.switch(owner, true),
+            ACT_EFFECT_OFF => self.fx.switch(owner, false),
+            _ => {}
         }
     }
 
@@ -1646,6 +1724,9 @@ impl Play {
     /// runs. A deleted unit's go with it (`World3D.dll!KillGameObject`).
     fn follow_gun_effects(&mut self, now: f64) {
         let Play { robots, emplacements, fx, deleted, battle, .. } = self;
+        // A gun built into a turret or a body runs its shot group on the effects that part's own
+        // load group made: an animal's `sht_anl_03` and `_04` is started and let fall at once.
+        let mut asks: Vec<(Owner, i32, i32)> = Vec::new();
         for (t, robot) in robots.iter_mut().chain(emplacements.iter_mut()) {
             let t = *t;
             if deleted.get(t).copied().unwrap_or(false) || battle.combat.targets.get(t).is_none() {
@@ -1657,7 +1738,14 @@ impl Play {
             }
             for g in 0..robot.guns.len() {
                 let strokes = std::mem::take(&mut robot.guns[g].stroked).len();
-                let Some(Some(fitted)) = robot.gun_parts.get(g) else { continue };
+                let Some(Some(fitted)) = robot.gun_parts.get(g) else {
+                    if strokes > 0 {
+                        asks.extend(robot.built_in_shot(g).into_iter().map(|(action, id, mode)| {
+                            (Owner::Building(t, crate::building_fx::key(robot.turret_part, id)), action, mode)
+                        }));
+                    }
+                    continue;
+                };
                 // An effect whose points the gun's part does not carry is not made.
                 let frame = |e: &crate::robot::GunEffect| {
                     let [a, b, c] = e.points.map(|i| robot.fitted_point(g, i));
@@ -1706,6 +1794,9 @@ impl Play {
         }
         for g in &mut self.hero.guns {
             g.stroked.clear();
+        }
+        for (owner, action, mode) in asks {
+            self.ask_effect(owner, action, mode, now);
         }
     }
 
@@ -2475,10 +2566,11 @@ impl Play {
             // A round it fired that is still in the air is worth nothing from here on.
             self.battle.combat.gone.insert(target);
             self.flights.retain(|f| f.target != target);
-            // A tree's or a stone's load group goes with it, as a building's does
+            // A tree's, a stone's or a unit's load groups go with it, as a building's do
             // (`remove_building`).
-            if matches!(self.units.get(target).map(|u| u.kind), Some(KIND_VEGETATION | KIND_ROCK)) {
-                self.building_effects.retain(|(b, _)| b.target != target);
+            let kind = self.units.get(target).map(|u| u.kind);
+            if matches!(kind, Some(KIND_VEGETATION | KIND_ROCK | KIND_UNIT)) {
+                self.building_effects.retain(|b| b.target != target);
                 self.fx.retain(|o, _| !matches!(o, Owner::Building(t, _) if *t == target));
             }
             self.killed.push(self.battle.objects[target]);
@@ -2500,6 +2592,7 @@ impl Play {
                 instance.value = value.unwrap_or(0.0);
             }
         }
+        self.step_unit_groups(now);
         self.follow_building_effects();
         self.critical_damage();
         self.follow_gun_effects(now);
@@ -4136,6 +4229,10 @@ impl Play {
         let solid = Solid::from_parts(&target.parts, target.centre, target.radius, false, |_, _| None);
         self.ground.solids.push(solid);
         self.robots.push((t, robot));
+        for b in BuildingEffects::of_placed(&mut self.assembly, KIND_UNIT, &placed.path, t) {
+            self.start_load_group(&b, self.hero.time_ms);
+            self.building_effects.push(b);
+        }
         if !filed && let Some(p) = self.progression.as_mut() {
             p.progress.join(logical_id, clan, type_word, at, self.hero.time_ms);
         }
@@ -4561,8 +4658,13 @@ impl Play {
     /// The condition bytes the ground gives (`Control.dll:0x10002790`, `0x1001ab2d`): byte i
     /// set for the surface id i under the body, then byte 7 the face's liquid-bed flag.
     fn ground_conditions(&self) -> [bool; CONDITIONS] {
+        self.conditions_on(self.hero.walker.ground)
+    }
+
+    /// [`Self::ground_conditions`] for a machine whose ground contact holds `ground`.
+    fn conditions_on(&self, ground: Option<parkan_sim::ground::Hit>) -> [bool; CONDITIONS] {
         let mut out = [false; CONDITIONS];
-        if let Some(hit) = self.hero.walker.ground {
+        if let Some(hit) = ground {
             let surface = match (hit.face, hit.solid) {
                 (Some(f), _) => self.surface(f),
                 (None, Some((s, f))) => self.ground.solids[s].faces[f].surface,

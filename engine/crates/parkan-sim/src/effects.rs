@@ -14,9 +14,10 @@ use std::rc::Rc;
 
 use glam::Vec3;
 use parkan_formats::fxid::{
-    EMITTER_FLAG, EMITTER_LIGHT, EMITTER_SOUND, Effect, Emitter, FX_DELETE_AT_END, FX_JITTER, FX_PING_PONG,
-    FX_START_OFF, FX_TIMES_LINEAR, TIME_LIFE_INVERSE, TIME_LOOP, TIME_MOTION, TIME_ONCE, TIME_POINT_INVERSE,
-    TIME_REVERSE, TIME_SPEED, TIME_SPIN,
+    EMITTER_FLAG, EMITTER_LIGHT, EMITTER_SOUND, Effect, Emitter, FX_DELETE_AT_END,
+    FX_JITTER, FX_KEEP_WHEN_DAMAGED, FX_KEEP_WHEN_HIDDEN, FX_PING_PONG, FX_START_OFF,
+    FX_TIMES_LINEAR, TIME_LIFE_INVERSE, TIME_LOOP, TIME_MOTION, TIME_ONCE, TIME_POINT_INVERSE, TIME_REVERSE,
+    TIME_SPEED, TIME_SPIN,
 };
 
 /// Header flag 0x400: draw nothing while the tested point is hidden (`Effect.dll:0x10008016`).
@@ -658,9 +659,8 @@ pub struct Instance {
     /// `0x24`, the control system's angular velocity `+0x1d4` (`Control.dll:0x1000de98`), over
     /// the frame's turn rate, triple 4, which property `0x11`'s record holds at `+0x24`.
     ///
-    /// STAND-IN: docs/11-effects.md#how-an-effect-runs--read -- nothing sets it: no shipped
-    /// effect is in modes 9–13, and the 31 in mode 15 hang on robots' and animals' chassis
-    /// load groups, which the engine does not run.
+    /// The world hands it to every effect of a unit's chassis and turret with its speed, the 31 in
+    /// mode 15 among them: the dust and the walkers' and wheels' engine sounds.
     pub spin: f32,
     /// The owner's life over its life at load, property `0x31`, which mode 14 takes one
     /// minus (`0x10005f2d`): its control system's `+0x590 ÷ +0x58c` (`Control.dll:0x1000df55`).
@@ -708,6 +708,11 @@ pub struct Instance {
     /// Switched on (actions 18 and 19); header flag 0x40 starts it off. An instance
     /// switched off neither updates, draws nor sounds (docs/11, "Starting, ending, switching").
     pub on: bool,
+    /// The node it hangs on is gone or damaged and its header does not keep it
+    /// (`Effect.dll:0x100061ae`–`0x10006211`, the byte at `+0x146`): the manager passes it over
+    /// on its tick and its emitters are put out, until the node is whole again
+    /// ([`Self::point_lost`]).
+    pub hidden: bool,
     /// Action 11 has asked it back into its header's own mode (flag `0x20` at `+0xa0`,
     /// `Effect.dll:0x10007b40`); the first update at or past its end does it ([`Self::update`]).
     /// A start does not clear it (`0x10007b00`).
@@ -1287,6 +1292,7 @@ impl Instance {
             passed_ms: None,
             id: 0,
             on,
+            hidden: false,
             back_to_own: false,
             silent: false,
             heard_t: 0.0,
@@ -1344,6 +1350,17 @@ impl Instance {
         self.effect.header.flags & FX_TARGET_POINT != 0
     }
 
+    /// Whether its header lets go of a node in this state (`Effect.dll:0x100061ba`–`0x100061f1`):
+    /// `gone` is the node's flags word holding 1, hidden, or 4, flying (`IAnimation` slot 7), and
+    /// `damaged` its value, slot 16, not 0. Header flag `0x10` keeps the effect on either, and
+    /// `0x8000` on a damaged one. *Measured*: 466 of the 923 carry the first, the explosions and
+    /// the rounds' own among them, and 5 the second; a lamp, a screen, a spark, a jet and a hum
+    /// carry neither.
+    pub fn point_lost(&self, gone: bool, damaged: bool) -> bool {
+        let flags = self.effect.header.flags;
+        flags & FX_KEEP_WHEN_HIDDEN == 0 && (gone || (damaged && flags & FX_KEEP_WHEN_DAMAGED == 0))
+    }
+
     /// Flag 2: an instance deletes itself once *t* ≥ 1 (`0x100062a6`).
     pub fn finished(&self, now_ms: f64) -> bool {
         self.effect.header.flags & FX_DELETE_AT_END != 0 && self.t(now_ms) >= 1.0
@@ -1383,7 +1400,7 @@ impl Instance {
     /// ([`BURST_FALL_AT`]). The game adds the update's step to a group's clock as it draws it
     /// (`0x10001525`); here the update does, whether or not the burst is in view.
     pub fn update(&mut self, now_ms: f64) {
-        if !self.on {
+        if !self.on || self.hidden {
             return;
         }
         // Action 11's restart (`0x10008134`): start and end are set again and the mode goes back
@@ -1559,7 +1576,7 @@ impl Instance {
     /// stops outside (`0x10012fca`, `0x10013008`). Every sound started and not stopped is
     /// then told where it is now (`0x1001300b`).
     pub fn cues(&mut self, now_ms: f64) -> Vec<Cue> {
-        if !self.on || self.silent {
+        if !self.on || self.hidden || self.silent {
             return Vec::new();
         }
         let t = self.t(now_ms);
@@ -1654,7 +1671,7 @@ impl Instance {
     /// explosion. A range that is then not above 0 becomes 0.01 (`0x1000fb7b`). The colour is
     /// handed on as it comes out, not held to any bound (`Terrain.dll:0x10080040`).
     pub fn lights(&self, now_ms: f64, out: &mut Vec<PointLight>) {
-        if !self.on {
+        if !self.on || self.hidden {
             return;
         }
         let t = self.t(now_ms);
@@ -1720,7 +1737,7 @@ impl Instance {
     /// planes, which an instance's sphere is tested against too (`0x10007e2f`), are left to
     /// the renderer.
     pub fn sphere(&self, now_ms: f64) -> Option<(Vec3, f32)> {
-        if !self.on {
+        if !self.on || self.hidden {
             return None;
         }
         let t = self.t(now_ms);
@@ -1784,7 +1801,10 @@ impl Instance {
         level: u32,
         out: &mut Vec<Sprite>,
     ) {
-        if !self.on || level >= LEVEL_HIDDEN || (self.effect.header.flags & FX_HIDE_OCCLUDED != 0 && !in_view)
+        if !self.on
+            || self.hidden
+            || level >= LEVEL_HIDDEN
+            || (self.effect.header.flags & FX_HIDE_OCCLUDED != 0 && !in_view)
         {
             return;
         }

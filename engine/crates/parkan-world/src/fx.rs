@@ -32,7 +32,8 @@ pub enum Owner {
     Turret(i32),
     /// One of the hero chassis's load-group effects on a node, by its record's id.
     Chassis(i32),
-    /// One of a building's load-group effects: the building's target, and its record's id.
+    /// One of a placed object's load-group effects, a building's, a tree's, a stone's or a
+    /// unit's: its target, and its part's number × 0x10000 plus its record's id.
     Building(usize, i32),
     /// One of a fitted gun's load-group effects: the target, the gun, and its record's id.
     Gun(usize, usize, i32),
@@ -55,6 +56,15 @@ impl Owner {
             _ => None,
         }
     }
+}
+
+/// Where an instance's node stands now ([`Fx::follow`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Placing {
+    pub frame: Frame,
+    pub value: Option<f32>,
+    pub gone: bool,
+    pub damaged: bool,
 }
 
 /// The camera's six planes in the world, each facing in, its length 1 (the camera's `+0x1f0`).
@@ -265,6 +275,32 @@ impl Fx {
                 stops.extend(i.silence());
             }
             i.on = on;
+        }
+        self.stops.extend(stops);
+    }
+
+    /// Hide an instance whose node is gone, or show it again, stopping its loops as it goes
+    /// ([`Instance::point_lost`]).
+    fn hide(stops: &mut Vec<Cue>, instance: &mut Instance, hidden: bool) {
+        if hidden && !instance.hidden {
+            stops.extend(instance.silence());
+        }
+        instance.hidden = hidden;
+    }
+
+    /// Every instance whose owner `place` answers for, put where its node stands now: its frame,
+    /// the value of the channel that plays the node, if one does, and whether the node is gone
+    /// or damaged.
+    pub fn follow(&mut self, place: impl Fn(Owner, &Instance) -> Option<Placing>) {
+        let mut stops = Vec::new();
+        for (owner, instance) in &mut self.instances {
+            let Some(at) = place(*owner, instance) else { continue };
+            instance.frame = at.frame;
+            if let Some(v) = at.value {
+                instance.value = crate::building_fx::monotone(instance.mode, instance.value, v);
+            }
+            let lost = instance.point_lost(at.gone, at.damaged);
+            Self::hide(&mut stops, instance, lost);
         }
         self.stops.extend(stops);
     }

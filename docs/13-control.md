@@ -924,6 +924,14 @@ the place's work switches.
   that sweep out, and after them it stops at the next update, mid-sweep. A start does
   not clear the flag (`0x10007b00`): started again within those 3 s, it still falls
   back when the end comes, and stays down until the place stops and starts once more.
+  **No round of a transport's does that** (*measured* on openparkan, 2026-12-13): over a
+  whole round of Mission 03's, each ore place's word goes on once and off once a visit,
+  and the two stand 20 s apart, the load. A queue line had a parked transport's speed
+  flicker about the place's bound of 2; that was a test that set the machine down again on
+  every tick. A visit of under 3 s would do it, a unit that comes to rest in a dock and
+  leaves at once. No local recording has an ore place in shot while a transport is at it
+  (Mission 03's, the one that plays a round from the mine to the storage, looks away at
+  both loads, 303–323 and 395–415 s), so this stands on the read.
 
 *Seen*: "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), the hero on the
 Small Bunker's dock. The view comes to rest at 28:25.5. Sampled ten times a second,
@@ -1004,10 +1012,59 @@ Prologue* in "Part 1" (9_rcJkRzgZQ), the farm's lamps on their posts
 building's do, and go when it is felled and removed.
 
 **For an engine:** when a building is placed, run its controller's load group
-as the hero's turret's is run. That means the effects of actions 3 and 4 on
+as the hero's turret's is run, and that of each part bolted to it. That means the effects of actions 3 and 4 on
 the building's nodes and control points, each placed through the building's
 placement and node pose, and actions 10 and 11 by id. Leave action 5 to
 construction.
+
+### A unit's load groups — *read*, *measured*, and *seen*
+
+**A unit runs them as a building does** (2026-12-13): its chassis's as its control system
+starts, and then each turret's and gun's as it is merged
+([above](#a-buildings-load-group--read-and-measured)). *Measured*: of the 382 unit
+assemblies, 365 have a chassis with one, 372 a turret and 546 fitted guns. The chassis's
+and the turrets' make 3,438 effects: the lamps (`r?_smalllight_*`, `r?_lightblinker_*`),
+the turret's `r?_radarlight_*`, a flyer's jets (`eng_rb_07_*`, `ray_*`), the wheels' and
+walkers' engine sounds (`eng_*`), the `dust_*`, the steps (`step_*`) and the damage smoke
+`smoke_fr_01`, which is made switched off and waits for
+[critical damage](#critical-damage-block-entries-6-and-7--read-and-measured).
+
+*Seen*: Mission 04's recording, 26.75 s, the HQ in the briefing: a small white lamp burns
+under the front of each of its turret's two tubes, the two `rb_smalllight_w` on points 22
+and 23 of `r_b_03`, and openparkan now puts them on the same pixels.
+
+**What drives the ones that are not simply on**:
+
+- **Mode 15, the larger of speed and spin.** 31 effects, the dust and the engine sounds, on
+  chassis alone. The two ratios are the body's velocity and its angular velocity over the
+  lengths of its own frame's triples 3 and 4, the **authored** block's (property `0x11` is
+  the pointer at `+0x46c`, [11-effects.md](11-effects.md#how-an-effect-runs--read)), so a
+  machine that its load slows never reaches 1.
+- **Mode 4 and action 14.** A gun built into a turret or a body hangs its flash on its
+  barrel's node, or names it with action 14 (the two `sht_anl_04` of `a_a_l4` on nodes 8
+  and 10).
+- **The node.** An effect goes out while the node it hangs on is hidden or flying
+  (`IAnimation` slot 7, bits 1 and 4) **or damaged** (slot 16 not 0: on a node of more than
+  one stage, any but the first), unless its header carries `0x10`, and on a damaged one
+  alone unless it carries `0x8000` (`Effect.dll:0x100061ae`–`0x10006211`). Its manager
+  passes it over, and its emitters are put out (`0x10007ac0`). *Measured*: 466 of the 923
+  carry the first and 5 the second, the burning plants' `tree_flame`s. So a lamp, a spark,
+  a jet, a screen or a chimney's smoke dies with its node's first stage. The node is action
+  3's, or the one action 4's first control point hangs on (`Control.dll:0x10002ad8`).
+
+#### Who runs an action 11 — *read*, and *measured*
+
+All **52** records, each by the group it stands in:
+
+| run by | records | on | as |
+|---|---:|---|---|
+| a class-25 part's stop group | 24 | `f_recharge_*`, `f_teleport_on` | [above](#a-buildings-load-group--read-and-measured) |
+| a block entry for a ground surface, 0 and 2 | 22 | the `dust_*` of nine chassis | [24-motion.md](24-motion.md#the-eleven-surface-groups-switch-the-dust--measured): given back to mode 15 on sand and grass, where the other surfaces' action 10 holds them at mode 0 |
+| a landed contact | 4 | the `dust_03` of `r_b_01`'s four feet | the group's one run: a foot that lands on surface 0 holds its dust at mode 0, and one that lands on any other gives it back, surface 2 by holding it first |
+| a gun's shot group | 2 | `sht_anl_04` and `_03` of `a_a_l2` and `a_a_l3` | action 10 in mode 1 and then action 11, on one id: the shot plays the spit once and it falls back to its own mode as the end passes |
+
+So the same pair of actions is a switch in the first three and a one-shot in the last. The
+26 of `bases.rlb` are the 22 and the 4; a queue line had them all on the surface groups.
 
 ### A frame about one direction — *read*, and *measured*
 

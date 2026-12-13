@@ -168,6 +168,35 @@ fn c01_m02s_medusa_shot_by_the_hero_turns_on_it() {
         turned |= matches!(play.robots[r].1.behaviour.task(), Task::Attack { target: Some(id), .. } if id == play.hero_id);
     }
     assert!(turned, "shot, it attacks the hero: {:?}", play.robots[r].1.behaviour.task());
+
+    // Its own gun's shot group runs on the effect its load group made (docs/13, "Who runs an
+    // action 11"): action 10 plays `sht_anl_*` once through, and the action 11 beside it lets it
+    // fall back into its own mode as that end passes.
+    let own = |play: &mut parkan_world::play::Play| {
+        let (_, i) = play
+            .fx
+            .instances
+            .iter()
+            .find(|(o, i)| o.target() == Some(medusa) && i.effect.name.starts_with("sht_anl"))
+            .expect("made as it was placed");
+        (i.mode, i.effect.header.mode, i.back_to_own)
+    };
+    let (rest, header, _) = own(&mut play);
+    assert_eq!(rest, header, "at rest in its own mode");
+    let mut spat = None;
+    for tick in 0..(20 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let (mode, _, asked) = own(&mut play);
+        if mode == parkan_formats::fxid::TIME_ONCE {
+            assert!(asked, "asked back as it is started");
+            spat = Some(tick);
+        } else if spat.is_some() {
+            assert_eq!(mode, header, "and back in its own");
+            break;
+        }
+    }
+    assert!(spat.is_some(), "it spits at the hero");
+    assert_eq!(own(&mut play).0, header);
 }
 
 /// The Iron Monster's third objective, the enemy's heavy warbot destroyed: the player's script

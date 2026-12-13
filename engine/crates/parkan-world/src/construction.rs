@@ -839,7 +839,7 @@ impl Play {
         self.buildings.retain(|x| x.target != b);
         self.places.retain(|x| x.target != b);
         self.factories.retain(|x| x.target != b);
-        self.building_effects.retain(|(x, _)| x.target != b);
+        self.building_effects.retain(|x| x.target != b);
         self.emplacements.retain(|(t, _)| *t != b);
         self.construction.spheres.retain(|s| s.target != b);
         self.construction.unplaced.remove(&b);
@@ -1159,19 +1159,9 @@ impl Play {
         if let Some(s) = self.ground.solids.get_mut(t) {
             s.present = self.battle.combat.targets.get(t).is_some_and(|x| x.alive);
         }
-        for effects in effects {
-            if let Some(part) = self.battle.combat.targets.get(t).and_then(|x| x.parts.get(effects.part)) {
-                for e in &effects.effects {
-                    if let Some(frame) = effects.frame(part, e.on) {
-                        self.fx.start(Owner::Building(t, e.id), &e.name, frame, 1.0, now, None);
-                    }
-                }
-                for &(id, mode) in &effects.starts {
-                    self.fx.restart(Owner::Building(t, id), now, Some(mode));
-                }
-            }
-            let n = effects.effects.len();
-            self.building_effects.push((effects, vec![0.0; n]));
+        for b in effects {
+            self.start_load_group(&b, now);
+            self.building_effects.push(b);
         }
     }
 

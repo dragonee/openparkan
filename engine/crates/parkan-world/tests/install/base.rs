@@ -1494,10 +1494,23 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     assert_eq!(play.resource_rows(player)[0], 11, "a full mine, 500 of 4,500");
 
     give(&mut play);
+    // Each ore place's word as it is worked: once on and once off a visit, 20 s and more apart.
+    // The round never turns it off and on again inside the 3 s a start lasts, so action 11's
+    // request never stands through the next start (docs/13, "A building's load group").
+    let mut words: Vec<(usize, bool, f64)> = Vec::new();
+    let watch = |play: &mut parkan_world::play::Play, words: &mut Vec<(usize, bool, f64)>| {
+        for set in &play.places {
+            let Some(part) = set.parts.first() else { continue };
+            let last = words.iter().rev().find(|w| w.0 == set.target).is_some_and(|w| w.1);
+            if part.on != last {
+                words.push((set.target, part.on, play.hero.time_ms));
+            }
+        }
+    };
     let mut loaded_at = None;
     let mut seconds: f32 = 0.0;
     while play.economy.held(storage) < 2000.0 && seconds < 180.0 {
-        play_for(&mut play, 0.5, |_| {});
+        play_for(&mut play, 0.5, |p| watch(p, &mut words));
         seconds += 0.5;
         if loaded_at.is_none() && play.economy.held(transport) >= 2000.0 {
             loaded_at = Some(seconds);
@@ -1509,6 +1522,14 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
         "{} in the warehouse after {seconds} s",
         play.economy.held(storage)
     );
+    play_for(&mut play, 10.0, |p| watch(p, &mut words));
+    for w in words.windows(2).filter(|w| w[0].0 == w[1].0 && w[0].1) {
+        assert!(w[1].2 - w[0].2 > 19_000.0, "a visit lasts its load: {words:?}");
+    }
+    let worked: Vec<(usize, bool)> = words.iter().map(|w| (w.0, w.1)).collect();
+    let at_storage: Vec<bool> = worked.iter().filter(|w| w.0 == storage).map(|w| w.1).collect();
+    assert_eq!(at_storage, [true, false], "{words:?}");
+    assert_eq!(worked.first().map(|w| w.1), Some(true), "{words:?}");
     // The unloading's 20 s at 100 a second after the walk from the mine (docs/23).
     assert!(seconds - loaded_at >= 20.0 + 8.0, "unloaded {} s after loading", seconds - loaded_at);
     let rows = play.resource_rows(player);

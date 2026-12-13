@@ -1196,6 +1196,42 @@ impl Robot {
         }
     }
 
+    /// The animation value of node `node` of part `part`, `IAnimation` slot 9's: what the device
+    /// or the barrel of a built-in gun that plays it last gave it.
+    pub fn node_value(&self, part: usize, node: usize) -> Option<f32> {
+        let of = |devices: &[Item]| {
+            devices
+                .iter()
+                .flat_map(|d| d.channels.iter().zip(&d.now))
+                .find(|(c, _)| c.node == node as i32)
+                .map(|(_, &v)| v)
+        };
+        let devices = if part == self.chassis_part { of(&self.chassis_devices) } else { None };
+        let devices =
+            devices.or_else(|| (part == self.turret_part).then(|| of(&self.turret_devices)).flatten());
+        devices.or_else(|| {
+            let built_in =
+                |g: &usize| part == self.turret_part && matches!(self.gun_parts.get(*g), Some(None));
+            (0..self.guns.len()).filter(built_in).flat_map(|g| &self.guns[g].barrels).find_map(|b| {
+                let channel = self.turret_controller.channels.get(b.channel)?;
+                (channel.node == node as i32).then(|| b.value(self.time_ms))
+            })
+        })
+    }
+
+    /// The records of gun `g`'s shot group, where the gun is built into the turret's controller:
+    /// each its action, v4 and v5.
+    pub fn built_in_shot(&self, g: usize) -> Vec<(i32, i32, i32)> {
+        let guns = self.turret_controller.components.iter().filter(|c| c.type_id == GUN_TYPE);
+        let Some(group) = guns.map(|c| c.group).nth(g).filter(|&group| group >= 0) else {
+            return Vec::new();
+        };
+        control::run_group(&self.turret_controller.group_at(group), &[false; control::CONDITIONS])
+            .into_iter()
+            .map(|r| (r.action(), r.values[4], r.values[5]))
+            .collect()
+    }
+
     /// The frame a chassis node plays where one of its devices drives it: the first driven
     /// channel on that node that has frames.
     pub fn device_frame(&self, node: usize) -> Option<f32> {

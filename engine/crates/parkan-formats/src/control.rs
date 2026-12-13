@@ -26,6 +26,10 @@ pub const ENTRY_RANGE: usize = 4;
 /// as it recovers (`Control.dll:0x10012bfb`, `0x10012b12`, docs/13, "Critical damage").
 pub const ENTRY_CRITICAL: usize = 6;
 pub const ENTRY_RECOVERED: usize = 7;
+/// Entries 10 to 20, one a ground surface id, run when the id under the machine changes
+/// (`Control.dll:0x1001ab39`).
+pub const ENTRY_SURFACES: usize = 10;
+pub const SURFACES: usize = 11;
 pub const NO_GROUP: i32 = -1;
 /// A section-5 record's int 3 is its action; 27 explodes a node with the named `.exp`.
 pub const ACTION_AT: usize = 3;

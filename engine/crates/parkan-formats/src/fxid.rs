@@ -18,6 +18,9 @@ pub const FX_TIMES_LINEAR: u32 = 0x200;
 /// Drawn only by a draw call that passes its pass argument: lights, sounds, breath and
 /// beacons.
 pub const FX_PASS_ONLY: u32 = 0x800;
+/// Runs on while its attach point's node is damaged, which takes any other effect that does not
+/// keep off it (`Effect.dll:0x100061dc`): the five burning plants' fires and their sounds.
+pub const FX_KEEP_WHEN_DAMAGED: u32 = 0x8000;
 
 /// Time modes.
 pub const TIME_MANUAL: u32 = 0;

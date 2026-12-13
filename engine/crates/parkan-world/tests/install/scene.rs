@@ -620,7 +620,7 @@ fn mission_02s_large_factory_runs_its_load_group_smoke_screens_and_lamps_on_thei
 
     let (play, _) = mission_02_play();
     let t = play.factories.first().expect("the Large Factory").target;
-    let (b, _) = play.building_effects.iter().find(|(b, _)| b.target == t).expect("its load group");
+    let b = play.building_effects.iter().find(|b| b.target == t).expect("its load group");
     let named = |prefix: &str| b.effects.iter().filter(|e| e.name.starts_with(prefix)).count();
     assert_eq!(
         (named("smoke_fr_02"), named("f_pict_"), named("f_recharge_r"), named("door_")),
@@ -661,7 +661,7 @@ fn mission_02s_chimney_light_shimmers_every_pass_while_drawn_and_every_100_ms_un
 
     let (mut play, _) = mission_02_play();
     let t = play.factories.first().expect("the Large Factory").target;
-    let (b, _) = play.building_effects.iter().find(|(b, _)| b.target == t).expect("its load group");
+    let b = play.building_effects.iter().find(|b| b.target == t).expect("its load group");
     let id = b.effects.iter().find(|e| e.name == "smoke_fr_02").expect("a chimney's smoke").id;
     let lit = |play: &parkan_world::play::Play| {
         let (_, l) = (play.fx.owned_lights(play.hero.time_ms).into_iter())
@@ -710,7 +710,7 @@ fn a_chimneys_puff_leaves_orange_turns_black_and_its_plume_is_the_recordings_siz
     let mut store = TextureStore::open(&game).unwrap();
     play.fx.resolve_looks(&mut store).unwrap();
     let t = play.factories.first().expect("the Large Factory").target;
-    let (b, _) = play.building_effects.iter().find(|(b, _)| b.target == t).expect("its load group");
+    let b = play.building_effects.iter().find(|b| b.target == t).expect("its load group");
     let part = &play.battle.combat.targets[t].parts[b.part];
     let chimney = b
         .effects
@@ -788,14 +788,12 @@ fn mission_01s_bridges_start_their_signal_lights() {
     let bridges: Vec<_> = play
         .building_effects
         .iter()
-        .filter(|(b, _)| {
-            m.objects[play.battle.objects[b.target]].path.to_ascii_lowercase().contains("bridge")
-        })
+        .filter(|b| m.objects[play.battle.objects[b.target]].path.to_ascii_lowercase().contains("bridge"))
         .collect();
     // Both `m_bridge.dat` placements run `fr_m_brige.ctl`'s load group: two green and two red
     // signal lights and a small red light (its sphere effects are construction's).
     assert_eq!(bridges.len(), 2, "Mission 01's bridges have load groups");
-    for (b, _) in bridges {
+    for b in bridges {
         let names: Vec<&str> = b.effects.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(
             names,
@@ -1114,9 +1112,12 @@ fn c03_m02s_mine_glow_lights_the_vertices_about_it_and_a_lamp_its_owner() {
     let mut play = campaign_play(gamedir::C03_MISSION_02);
     play_for(&mut play, 2.0, |_| {});
     let lights = play.vertex_lights();
+    // A deflector's spark lights the same blue over a vane a few units long (docs/13, "A building's
+    // load group"), so the glows are told by their range.
     let glows: Vec<_> = lights
         .iter()
         .filter(|v| v.light.flags == LIGHT_NOT_EMULATED && v.light.colour == Vec3::new(0.0, 0.0, 0.9))
+        .filter(|v| v.light.range > 50.0)
         .collect();
     assert_eq!(glows.len(), 2, "a glow on each of the two mines");
     for glow in &glows {
