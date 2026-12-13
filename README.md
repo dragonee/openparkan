@@ -15,6 +15,15 @@ This repository contains **no game assets**. Point it at your own installation.
   Tellus* — are playable; the others are in testing.
 - Tested only against an install of the English Steam version of the game.
 
+## Playing it
+
+Download a release for Windows, macOS or Linux from the
+[releases page](https://github.com/dragonee/openparkan/releases), and open it. You need your own
+copy of the game ([Steam](https://store.steampowered.com/app/953820),
+[GOG](https://www.gog.com/game/parkan_iron_strategy)). openparkan looks for it in the stores'
+folders; if it is not there, it asks for the game's folder — the one with `iron_3d.exe` in it —
+and remembers it.
+
 ## The engine
 
 **[`engine/`](engine/README.md) is the project.** It is a Rust workspace —

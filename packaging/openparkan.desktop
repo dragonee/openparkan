@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=openparkan
+Comment=Play Parkan: Iron Strategy from your own copy of the game
+Exec=openparkan
+Icon=openparkan
+Categories=Game;
+Terminal=false

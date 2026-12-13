@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- openparkan's own mark, with nothing of the game's in it. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a45"/><stop offset="1" stop-color="#11181d"/>
+    </linearGradient>
+    <linearGradient id="iron" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2a45a"/><stop offset="1" stop-color="#a4511f"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ground)"/>
+  <path d="M512 232 755 372v280L512 792 269 652V372Z" fill="none" stroke="url(#iron)" stroke-width="64" stroke-linejoin="round"/>
+  <g fill="none" stroke="#f2e6d3" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M396 462V396h66M562 396h66v66M628 562v66h-66M462 628h-66v-66"/>
+  </g>
+  <rect x="482" y="482" width="60" height="60" rx="8" transform="rotate(45 512 512)" fill="#f2e6d3"/>
+</svg>

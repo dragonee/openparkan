@@ -1,0 +1,65 @@
+# A release, from a tag and from nothing else: `git tag v0.1.0 && git push origin v0.1.0`.
+# A tag with a dash, such as v0.1.0-alpha.1, makes a pre-release. What is built waits as a
+# draft on the releases page until somebody publishes it.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, runs-on: windows-latest }
+          - { name: macos, runs-on: macos-latest }
+          - { name: linux, runs-on: ubuntu-latest }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.name != 'linux'
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - if: matrix.name == 'windows'
+        run: rustup target add x86_64-pc-windows-msvc && packaging/windows.sh "${GITHUB_REF_NAME#v}"
+      - if: matrix.name == 'macos'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin && packaging/macos.sh "${GITHUB_REF_NAME#v}"
+      - if: matrix.name == 'linux'
+        run: docker run --rm -v "$PWD:/src" ubuntu:22.04 /src/packaging/linux.sh "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            dist/*.zip
+            dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=()
+          case $GITHUB_REF_NAME in *-*) kind=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${kind[@]}" \
+            --title "openparkan ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md dist/*

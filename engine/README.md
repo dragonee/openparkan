@@ -1423,8 +1423,12 @@ cargo run --release -p parkan -- --screenshot menu.png --menu missions=1 --curso
 cargo run --release -p parkan -- --headless --log --level easy --ticks 36000   # what happens in ten minutes, on easy
 ```
 
-`--game DIR` or `PARKAN_DIR` points at the install when it is not beside this
-repository.
+The install is the first of these: `--game DIR`, and then no other; `PARKAN_DIR`; the folder the
+player chose before, kept in `game-folder.txt` in their own folder (below); one beside the
+program or this repository; and any in the libraries of Steam, on every disk its
+`libraryfolders.vdf` names, or in GOG's folders. With none, the menus ask for it in the system's
+own dialogs, and take a folder above the install or inside it as well; a run with no menus, or
+one worked by `--keys`, stops with an error instead. `--choose-game` asks again.
 
 With no mission named, and no flag that places its hero, the menus open
 ([43-shell.md](../docs/43-shell.md)); a mission started from them comes back to them, and one
@@ -1594,6 +1598,25 @@ mission's atmosphere, both RsLi archives and the game font; from M6 every
 `.cfg`, the text and interface string tables, each mission's objectives,
 messages and ambient sound resolved, and every behaviour script, its formulas
 and `varset.var`: 448 dumps. From M14 it adds every map's `Land.map`.
+
+## Releases
+
+A release is made by a tag and by nothing else; a push builds nothing.
+
+```
+git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
+```
+
+`.github/workflows/release.yml` then builds the three packages and leaves them as a draft on the
+releases page, under `packaging/release-notes.md`, for somebody to read over and publish. A tag
+with a dash in it makes a pre-release. Each package has its script, which runs outside the
+workflow too and writes to `dist/`:
+
+| | |
+|---|---|
+| `packaging/windows.sh` | a zip of the program, its C runtime built in |
+| `packaging/macos.sh` | a zip of `openparkan.app` for Apple silicon and Intel both. It is not signed with an Apple developer account, so a player has to let it through once |
+| `packaging/linux.sh` | an AppImage: one file, with nothing to install, which unlike a Flatpak can read a Steam library wherever it is. Run in Ubuntu 22.04, the oldest system it then opens on |
 
 ## Stand-ins
 
