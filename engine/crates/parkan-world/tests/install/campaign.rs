@@ -2293,8 +2293,7 @@ fn c01_m03s_enemy_asks_to_protect_a_building_by_the_guard_it_has_and_not_by_who_
             p.tick(now, |_| None);
         }
         let planner = p.planner_of(clan).unwrap();
-        let found = planner.standing().find(|(_, q)| q.name == PBM_BUILDING_PROTECT).map(|(_, q)| q.p[2]);
-        found
+        planner.standing().find(|(_, q)| q.name == PBM_BUILDING_PROTECT).map(|(_, q)| q.p[2])
     };
     assert_eq!(raised(0.0, 0.0), Some(0), "no guard: it asks, and says it has none");
     assert_eq!(raised(0.0, 1e6), Some(0), "an enemy about adds nothing to the guard");

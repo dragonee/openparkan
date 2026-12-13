@@ -1189,9 +1189,12 @@ fn a_building_out_of_view_loses_its_flagged_sprites_and_keeps_its_lights() {
     assert_eq!(through(eye * 2.0 - centre), 0, "and none of the {toward} with the camera turned away");
     // Its lights are asked of the instances, and no camera comes into it.
     let mut lit = Vec::new();
-    for (_, i) in play.fx.instances.iter().filter(|(o, i)| {
-        o.target() == Some(t) && i.effect.header.flags & FX_PASS_ONLY != 0
-    }) {
+    for (_, i) in play
+        .fx
+        .instances
+        .iter()
+        .filter(|(o, i)| o.target() == Some(t) && i.effect.header.flags & FX_PASS_ONLY != 0)
+    {
         i.lights(now, &mut lit);
     }
     assert!(!lit.is_empty(), "the building's lamps light what is about them, seen or not");

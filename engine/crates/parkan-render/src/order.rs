@@ -85,7 +85,7 @@ impl Counts {
         let mut at = step + 1;
         while at < self.0.len() {
             self.0[at] += 1;
-            at += at & at.wrapping_neg();
+            at += at.isolate_lowest_one();
         }
     }
 

@@ -4911,7 +4911,7 @@ impl Play {
         let mut world = self.contacts();
         let hero = &self.hero;
         let life = |p: usize, n: usize| node_share(hero.lives.get(p).and_then(Option::as_ref), n);
-        let shield = detect_shield_share(hero.robot.power.as_ref(), &life);
+        let shield = detect_shield_share(hero.robot.power.as_ref(), life);
         world.push(Contact {
             signature: hero.robot.heft.signature(life, hero.robot.power.as_ref(), shield),
             position: hero.walker.body.position,

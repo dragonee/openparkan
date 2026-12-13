@@ -316,7 +316,10 @@ mod tests {
     fn the_suns_second_light_leaves_no_highlight_and_a_point_light_does() {
         let text = crate::models::source();
         assert!(text.contains("shade_highlight(n, frame.light_direction.xyz, to_eye, a, look.specular.w)"));
-        assert!(!text.contains("shade_highlight(n, frame.second_direction.xyz"), "the counter light is diffuse alone");
+        assert!(
+            !text.contains("shade_highlight(n, frame.second_direction.xyz"),
+            "the counter light is diffuse alone"
+        );
         assert!(text.contains("+ points.highlight"), "the point lights' highlights ride the specular");
         assert!(
             text.contains("sum.highlight += light.colour.rgb * (fall * shade_point_highlight(n, to / d, facing, to_eye, power));")

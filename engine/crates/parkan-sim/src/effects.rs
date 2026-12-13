@@ -2178,7 +2178,8 @@ impl Instance {
                 let size = Vec3::from_array(std::array::from_fn(|i| sizes.0[i] + rng.spread(sizes.1[i])));
                 let shape = debris_shape(table, lumps.unit());
                 let vertices = debris_vertices(&shape, &mut lumps);
-                let axis = Vec3::new(lumps.spread(1.0), lumps.spread(1.0), lumps.spread(1.0)).normalize_or_zero();
+                let axis =
+                    Vec3::new(lumps.spread(1.0), lumps.spread(1.0), lumps.spread(1.0)).normalize_or_zero();
                 let per_draw = lumps.spread(2.0 * DEBRIS_SPIN / shape.scale);
                 if age < 0.0 || level as f32 > shape.detail {
                     continue;
@@ -3436,7 +3437,8 @@ mod tests {
     #[test]
     fn a_lump_past_its_life_is_whole_where_its_fade_has_gone_under_0_and_it_keeps_its_size() {
         let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
-        let fx = Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris_block(5, 0x10)]), frame, 1.0, 0.0, None, 3);
+        let fx =
+            Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris_block(5, 0x10)]), frame, 1.0, 0.0, None, 3);
         let at = |ms: f64| {
             let mut out = Vec::new();
             fx.sprites(ms, false, &mut out);
@@ -3470,9 +3472,8 @@ mod tests {
             // A closed shape: every edge of every face is met once the other way.
             for &[a, b, c] in shape.faces {
                 for (from, to) in [(a, b), (b, c), (c, a)] {
-                    let back = shape.faces.iter().filter(|f| {
-                        (0..3).any(|i| f[i] == to && f[(i + 1) % 3] == from)
-                    });
+                    let back =
+                        shape.faces.iter().filter(|f| (0..3).any(|i| f[i] == to && f[(i + 1) % 3] == from));
                     assert_eq!(back.count(), 1, "{from} to {to} of {} faces", shape.faces.len());
                 }
             }
@@ -3482,7 +3483,8 @@ mod tests {
     #[test]
     fn the_level_passes_a_lump_over_by_its_shapes_detail_and_a_level_of_1_loses_the_tetrahedra() {
         let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
-        let fx = Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris_block(400, 0x10)]), frame, 1.0, 0.0, None, 3);
+        let fx =
+            Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris_block(400, 0x10)]), frame, 1.0, 0.0, None, 3);
         let count = |level| {
             let mut out = Vec::new();
             fx.sprites_at(500.0, None, false, level, &mut out);

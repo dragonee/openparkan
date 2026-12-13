@@ -1661,8 +1661,10 @@ mod tests {
         };
         // Straight, by the near exit it is 2 + 28.3 = 30.3 and by the far one 32.5 + 3 = 35.5.
         let from = Vec3::new(5.0, 7.0, 0.0);
-        let legs =
-            graph.route_into(from, 0, 2, &[way.clone()], None, 2.0, 2, &mut fixed(0.0)).map(points).unwrap();
+        let legs = graph
+            .route_into(from, 0, 2, std::slice::from_ref(&way), None, 2.0, 2, &mut fixed(0.0))
+            .map(points)
+            .unwrap();
         assert!(legs.contains(&way.points[3]) && !legs.contains(&way.points[0]), "{legs:?}");
         // A unit too big for the vertex's gate finds no way in at all.
         let gated = Way { flags: vec![a, b, 0, a], ..way };

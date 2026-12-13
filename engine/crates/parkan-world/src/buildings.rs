@@ -400,14 +400,14 @@ impl Building {
     pub fn pose(&self, parts: &mut [Part], posed_elsewhere: impl Fn(usize) -> bool) {
         let Some(own) = parts.get(self.part) else { return };
         let (mesh, count) = (own.mesh.clone(), mesh_nodes(own));
-        for n in 0..count {
+        for (n, node) in parts[self.part].nodes.iter_mut().enumerate().take(count) {
             let world = mesh.world_pose_by(n, |k| match self.frame(k) {
                 Some(frame) => mesh.pose_at(k, frame),
                 None => mesh.local_pose(k),
             });
             let mut local = self.mount.compose(&world);
             local.translation = local.translation.map(|v| v * f64::from(self.scale));
-            parts[self.part].nodes[n] = self.place.compose(&local);
+            *node = self.place.compose(&local);
         }
         self.carry(parts, &posed_elsewhere);
     }
