@@ -19,7 +19,7 @@ This is an early version. The first two campaigns, *Tara. The Home Base* (the tr
 
 ## What is missing
 
-- **Saved games do not last.** F7 keeps one save and F8 goes back to it, but only until you leave the mission. The training campaign has no saves, as in the original game. The missions you have won are remembered.
+- **A saved game is for the version that saved it.** A later openparkan may not load it, and none loads the original game's. The training campaign has no saves, as in the original game. The missions you have won are remembered.
 - **There is no multiplayer.**
 - **Units have no shadows**, and some things do not look as they do in the original: the light and the colour of some buildings, plants, birds and lava, the size of some flames, and the jagged edge of the ground around buildings.
 - **Only the English Steam version of the game has been tested.** The GOG version has not been tried.

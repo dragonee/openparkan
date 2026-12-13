@@ -65,14 +65,15 @@ pub fn peel(up: Up) -> Option<Layer> {
 impl Cockpit {
     /// Esc going down while the mission is played: the first layer up is put away, and whether
     /// there was one. With the game menu at the front the handler passes over them all (the
-    /// `0x10044190` tests).
+    /// `0x10044190` tests), but the menu's save page takes the key, typed into or not, and does
+    /// nothing with it (`0x10065be0`): *Cancel* is the way off it.
     ///
     /// DEPARTURE: docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured -- the
     /// game takes the key for a wingman menu left open in a command view or a building's screen
     /// too, where 740 does nothing, so that Esc does not lead out. Here it is passed over there.
     pub fn escape(&mut self, play: &mut Play) -> bool {
         if play.mode() == Mode::GameMenu {
-            return false;
+            return self.saves.is_some();
         }
         let building = |p: &Pending| matches!(p.kind, PendingKind::Build(_));
         let up = Up {

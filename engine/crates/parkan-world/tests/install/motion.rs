@@ -381,7 +381,9 @@ fn a_lake_bed_kills_the_hero_and_a_warbot_within_a_second() {
     use parkan_sim::combat::Event;
     use parkan_sim::damage::Life;
     use parkan_world::play::Play;
-    use parkan_world::progress::{STRING_MISSION_FAILED, STRING_PRESS_ESC, STRING_PRESS_R, Say};
+    use parkan_world::progress::{
+        STRING_MISSION_FAILED, STRING_PRESS_ESC, STRING_PRESS_L, STRING_PRESS_R, Say,
+    };
 
     let (mut play, _) = mission_01_play();
     let tick = 1000.0 / 60.0;
@@ -416,12 +418,12 @@ fn a_lake_bed_kills_the_hero_and_a_warbot_within_a_second() {
     assert!(hero_died.is_some_and(|s| (0.2..=1.15).contains(&s)), "the hero dies in the lake: {hero_died:?}");
     assert!(bot_died.is_some_and(|s| s <= 1.15), "and the warbot: {bot_died:?}");
     assert!(!play.battle.combat.targets[bot].alive && lives(&play) == 0.0);
-    // The hero's loss fails the mission: its panel's red title over Esc and R (docs/34); L is
-    // left out, the engine having no load-game screen for it to open.
+    // The hero's loss fails the mission: its panel's red title over Esc, R and L (docs/34).
     let panel = play.progression.as_ref().unwrap().panel().expect("an outcome");
     let strings = &play.progression.as_ref().unwrap().strings;
     assert_eq!((panel.won, &panel.title), (false, &strings[&STRING_MISSION_FAILED]));
-    assert_eq!(panel.lines, [&strings[&STRING_PRESS_ESC], &strings[&STRING_PRESS_R]].map(String::clone));
+    let lines = [STRING_PRESS_ESC, STRING_PRESS_R, STRING_PRESS_L].map(|id| strings[&id].clone());
+    assert_eq!(panel.lines, lines);
     assert!(play.says.iter().any(|s| matches!(s, Say::Voice(_))), "VOICE_MISSION_FAIL: {:?}", play.says);
 
     let at = play.hero.walker.body.position;

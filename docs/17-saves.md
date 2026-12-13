@@ -424,8 +424,11 @@ the command view by 14:01. So the interface's mode stack is not in the file
 
 **openparkan does not read or write the game's saves.** Most of a `.sav`'s chunks
 are not read ([Not established](#not-established)), so it could neither rebuild a
-game from one nor write one the game would load. It has a format of its own
-(`parkan_world::save`).
+game from one nor write one the game would load. It has a format of its own, whose
+files have the game's names and stand in the player's own folder: `SAVE/slot1.sav`
+to `slot7.sav`, the first six the save page's and the seventh F7's. Nothing is
+written into the install, with `--save-to-game` either, for the saves there are
+the game's.
 
 | | |
 |---|---|
@@ -434,6 +437,8 @@ game from one nor write one the game would load. It has a format of its own
 | `uint32`, then that many bytes | the head, in CBOR: the mission's directory, the game level, the slot's name, when it was made, the program that made it, and a SHA-256 of the mission's `data.tma`, the map's `Land.msh` and `Land.map` and `objects.rlb` |
 | to 32 bytes before the end | the state, in CBOR, deflated |
 | the last 32 bytes | a SHA-256 of everything before them |
+
+There is no index: what `saveslots.cfg` says of a slot, its file says.
 
 **The state is everything a mission's play holds, but for what is named as left
 out.** It is written from the play's own types, field by field with their names, so
@@ -456,7 +461,8 @@ A save two minutes into a mission is 90 to 550 KB, and the largest seen, 25 minu
 into Campaign 2's Mission 03, 650. On an M5 Pro writing one takes 7 to 29 ms, a frame
 or two, and loading its mission and laying it over that 70 to 420.
 
-**It is refused, with the reason**: a file of another version or another program, one cut short or
+**It is refused, with the reason said** in the menus or the message box, and what
+was played goes on: a file of another version or another program, one cut short or
 changed anywhere, one of the game's own, and one made over other game files. A
 change to what the engine keeps or what it means takes the next version number, and
 no version reads another's.

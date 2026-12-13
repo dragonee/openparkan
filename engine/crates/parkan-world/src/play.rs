@@ -3129,26 +3129,6 @@ impl Play {
         true
     }
 
-    /// F7, `CMD_QUICK_SAVE` (`0x100a5030`): the play as it stands, to be kept, and the message box
-    /// told `saved`, string 6246, from the system; none where it may not be saved.
-    ///
-    /// STAND-IN: docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured -- the
-    /// game writes the save index's seventh slot, a file as any save's. Here the save is the play
-    /// itself, kept by whoever asked, and goes with the process.
-    pub fn quick_save(&mut self, saved: &str) -> Option<Play> {
-        if !self.may_save() {
-            return None;
-        }
-        let save = self.clone();
-        self.says.push(Say::Text(crate::progress::Sender::System, saved.to_owned()));
-        Some(save)
-    }
-
-    /// F8, `CMD_QUICK_LOAD` (`0x100a51e0`): the play a quick save kept, to be played on from.
-    pub fn quick_load(save: &Play) -> Option<Play> {
-        (!save.training).then(|| save.clone().resumed())
-    }
-
     /// Whether the game may be saved: not in the training campaign (`+0xe6`), and only while the
     /// mission is being played, the state word at 4 (F7's two tests, `iron3d.dll:0x1007267f`, the
     /// first of them the game menu's *Save game* too; docs/14, "Quick save and quick load").

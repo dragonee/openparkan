@@ -9,7 +9,7 @@ use anyhow::{Context, Error, Result};
 use parkan_formats::note;
 use parkan_world::shell::loading::{Loading, Step};
 use parkan_world::shell::missions::Wins;
-use parkan_world::shell::{Event, Key, Picture, Played, Video};
+use parkan_world::shell::{Event, Key, Picture, Played, Screen, Video};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
@@ -19,6 +19,7 @@ use winit::window::WindowId;
 use crate::frames::Meter;
 use crate::menu::{self, Menu, Pressed};
 use crate::mouse::Hold;
+use crate::saves::Slots;
 use crate::window::{Heard, Opening};
 use crate::{App, Args, Running, crash, health, notice, prefs};
 
@@ -45,6 +46,8 @@ pub struct Program {
     wins_file: Option<PathBuf>,
     /// The win of the mission being played has been kept.
     win_kept: bool,
+    /// The saved games.
+    slots: Slots,
     /// When the window opened, which `--keys` count from, and what `--trace` last said it shows.
     opened: Option<Instant>,
     shown: String,
@@ -92,12 +95,13 @@ impl Program {
         if let Some(name) = &args.menu {
             menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;
         }
-        let stage = if menus {
+        let slots = Slots::players();
+        let stage = if menus && args.load.is_none() {
             Stage::Menus(None)
         } else {
-            let mission = args.mission().to_owned();
-            let app = App::load(&game, &args, &mission, None, &mut |_| {});
-            Stage::Mission(Box::new(app.with_context(|| notice::damaged(&game))?), mission)
+            let app = App::named(&game, &args)?;
+            let mission = app.mission.clone();
+            Stage::Mission(Box::new(app), mission)
         };
         let hands_off = !args.keys.is_empty();
         let wins_file = prefs::dispatcher(&game, args.save_to_game);
@@ -113,6 +117,7 @@ impl Program {
             wins,
             wins_file,
             win_kept,
+            slots,
             opened,
             shown,
             meter,
@@ -145,10 +150,16 @@ impl Program {
         if running.gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
             notice::post(health::NO_CARD.to_owned());
         }
+        self.show(running)
+    }
+
+    pub fn show(&mut self, running: Running) -> Result<()> {
         self.opened = Some(Instant::now());
         match &mut self.stage {
             Stage::Menus(shown @ None) => {
-                *shown = Some(menus(&self.game, &self.args, running, &self.wins, None)?);
+                let mut opened = menus(&self.game, &self.args, running, &self.wins, None)?;
+                opened.0.shell.set_slots(self.slots.listed(&self.game));
+                *shown = Some(opened);
             }
             Stage::Mission(app, _) if app.running.is_none() => {
                 enter(app, running).with_context(|| notice::damaged(&self.game))?;
@@ -193,21 +204,62 @@ impl Program {
         }
     }
 
+    /// The menus in that window, on the row `played` leads to.
+    fn open_menus(&mut self, running: Running, played: Option<Played>) -> Result<&mut Menu> {
+        let mut shown = menus(&self.game, &self.args, running, &self.wins, played)?;
+        shown.0.shell.set_slots(self.slots.listed(&self.game));
+        self.stage = Stage::Menus(Some(shown));
+        match &mut self.stage {
+            Stage::Menus(Some(shown)) => Ok(&mut shown.0),
+            _ => unreachable!("set above"),
+        }
+    }
+
     /// The screen is black: the mission at `mission` is loaded under the loading screen and
     /// takes the window. One that will not load goes back to the menus.
     fn start(&mut self, mission: String) -> Result<()> {
-        let Stage::Menus(shown) = &mut self.stage else { return Ok(()) };
-        let Some((mut menu, mut running)) = shown.take().map(|shown| *shown) else { return Ok(()) };
-        notice::clear();
+        let Stage::Menus(Some(shown)) = &self.stage else { return Ok(()) };
         // `--level` is where the menu starts; what the player picks there holds from then on.
-        self.args.level = Some(menu.shell.settings().level);
-        let args = self.args.clone();
+        self.args.level = Some(shown.0.shell.settings().level);
+        let (game, args) = (self.game.clone(), self.args.clone());
+        let load = |audio, tell: &mut dyn FnMut(Step)| App::load(&game, &args, &mission, audio, tell);
+        if let Some((running, e)) = self.take(load) {
+            notice::no_mission(&mission, &e);
+            self.open_menus(running, Some(Played { path: &mission, onward: false }))?;
+        }
+        Ok(())
+    }
+
+    /// The same for the save in `slot`, whose mission the menus come back to after it. One that will
+    /// not load goes back to the rest of them, and the menus say why.
+    fn resume(&mut self, slot: usize) -> Result<()> {
+        let (game, args, slots) = (self.game.clone(), self.args.clone(), self.slots.clone());
+        let load = |audio, tell: &mut dyn FnMut(Step)| {
+            let save = slots.read(slot)?;
+            App::resume(&game, &args, &save, audio, tell)
+        };
+        if let Some((running, e)) = self.take(load) {
+            notice::no_save(slot + 1, &e);
+            self.open_menus(running, None)?.shell.go(Screen::Load);
+        }
+        Ok(())
+    }
+
+    /// What `load` loads, under the loading screen, takes the window from the menus; or the window
+    /// is given back with why it did not load.
+    fn take(
+        &mut self,
+        load: impl FnOnce(Option<crate::audio::Audio>, &mut dyn FnMut(Step)) -> Result<App>,
+    ) -> Option<(Running, Error)> {
+        let Stage::Menus(shown) = &mut self.stage else { return None };
+        let (mut menu, mut running) = shown.take().map(|shown| *shown)?;
+        notice::clear();
         let audio = menu.take_audio();
         let at = Loading::new(menu.shell.strings());
         let mut loader = Loader { menu: &mut menu, running: &mut running, at, shown: Instant::now() };
         loader.show();
         let loaded = crash::contained(|| {
-            let mut app = App::load(&self.game, &args, &mission, audio, &mut |step| loader.done(step))?;
+            let mut app = load(audio, &mut |step| loader.done(step))?;
             // The loading screen keeps the menus' renderer until the mission's is ready.
             let mut renderer = app.renderer(&loader.running.gpu, loader.running.config.format);
             loader.done(Step::Upload);
@@ -220,24 +272,62 @@ impl Program {
             Ok((mut app, renderer)) => {
                 running.renderer = renderer;
                 app.enter(running);
-                self.win_kept = false;
-                self.stage = Stage::Mission(Box::new(app), mission);
+                self.play(app);
+                None
             }
-            Err(e) => {
-                notice::no_mission(&mission, &e);
-                let played = Some(Played { path: &mission, onward: false });
-                self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
-            }
+            Err(e) => Some((running, e)),
         }
-        Ok(())
     }
 
-    /// What the window hands the mission being played, its win kept as it comes.
-    fn mission_event(&mut self, event: WindowEvent) {
-        let Stage::Mission(app, _) = &mut self.stage else { return };
+    /// `app`'s mission is the one being played.
+    fn play(&mut self, mut app: App) {
+        app.slots = self.slots.clone();
+        self.win_kept = false;
+        let mission = app.mission.clone();
+        self.stage = Stage::Mission(Box::new(app), mission);
+    }
+
+    /// F8: the save in `slot` takes the window from the mission being played, which goes on if that
+    /// will not load, the message box saying why.
+    pub fn quick_load(&mut self, slot: usize) {
+        let Stage::Mission(left, _) = &mut self.stage else { return };
+        let Some(running) = &left.running else { return };
+        let loaded = crash::contained(|| {
+            let save = self.slots.read(slot)?;
+            let mut app = App::resume(&self.game, &self.args, &save, None, &mut |_| {})?;
+            let renderer = drawn(&mut app, running)?;
+            Ok((app, renderer))
+        });
+        match loaded {
+            Ok((mut app, renderer)) => {
+                (app.cursor, app.cursor_in) = (left.cursor, left.cursor_in);
+                let grabbed = left.grabbed;
+                if let Some(mut running) = left.running.take() {
+                    running.renderer = renderer;
+                    app.enter(running);
+                    app.grab(grabbed);
+                }
+                self.play(app);
+            }
+            Err(e) => left.say(notice::not_loaded(slot + 1, &e)),
+        }
+    }
+
+    /// What the window hands the mission being played: its win is kept as it comes, the save it asks
+    /// for is loaded, and it is left as it says.
+    pub fn mission_event(&mut self, event: WindowEvent) -> Result<()> {
+        let Stage::Mission(app, _) = &mut self.stage else { return Ok(()) };
         app.window_event(event);
+        let wants = app.wants.take();
         if app.won_for_good() {
             self.keep_win();
+        }
+        if let Some(slot) = wants {
+            self.quick_load(slot);
+        }
+        match &self.stage {
+            Stage::Mission(app, _) if app.leave => self.leave(),
+            _ => Ok(()),
         }
     }
 
@@ -263,16 +353,17 @@ impl Program {
 
     /// The mission has been left: it is back to the menus it was started from, on its row or the
     /// next one's, or out.
-    fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+    fn leave(&mut self) -> Result<()> {
+        // A mission off the command line has no menus to go back to but for a save.
+        self.menus |= matches!(&self.stage, Stage::Mission(app, _) if app.to_load);
         if !self.menus {
             self.keep_window();
         }
         let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
-        let won = app.won();
+        let (won, to_load) = (app.won(), app.to_load);
         note!("mission left, {}", app.standing());
         let (Some(mut running), true) = (app.running.take(), self.menus) else {
             self.stage = Stage::Over;
-            event_loop.exit();
             return Ok(());
         };
         let mission = std::mem::take(mission);
@@ -280,7 +371,10 @@ impl Program {
         self.stage = Stage::Menus(None);
         running.desk.mouse.hold(Hold::Free);
         let played = Some(Played { path: &mission, onward: won && !self.args.same_row });
-        self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
+        let menu = self.open_menus(running, played.filter(|_| !to_load))?;
+        if to_load {
+            menu.shell.go(Screen::Load);
+        }
         Ok(())
     }
 
@@ -298,16 +392,17 @@ impl Program {
             && at <= now
         {
             self.args.keys.remove(0);
-            let Pressed::Key(key) = key else {
-                self.switch_fullscreen();
-                continue;
-            };
-            match &mut self.stage {
-                Stage::Menus(Some(shown)) => shown.0.key(key),
-                Stage::Mission(app, _) if key == Key::Escape => match app.briefing.as_mut() {
+            match (&mut self.stage, key) {
+                (_, Pressed::Fullscreen) => self.switch_fullscreen(),
+                (Stage::Menus(Some(shown)), Pressed::Key(key)) => shown.0.key(key),
+                (Stage::Mission(app, _), Pressed::Key(Key::Escape)) => match app.briefing.as_mut() {
                     Some(briefing) => briefing.flythrough.skip(),
                     None => app.leave = true,
                 },
+                (Stage::Mission(app, _), Pressed::Scan(scan)) => {
+                    app.scan(scan, true);
+                    app.scan(scan, false);
+                }
                 _ => {}
             }
         }
@@ -333,16 +428,13 @@ impl Program {
     /// What the menus or the mission make of an event.
     fn tell(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         let done = match &mut self.stage {
-            Stage::Menus(_) => self.menu_event(event_loop, event),
-            Stage::Mission(..) => {
-                self.mission_event(event);
-                match &self.stage {
-                    Stage::Mission(app, _) if app.leave => self.leave(event_loop),
-                    _ => Ok(()),
-                }
-            }
+            Stage::Menus(_) => self.menu_event(event),
+            Stage::Mission(..) => self.mission_event(event),
             Stage::Over => Ok(()),
         };
+        if matches!(self.stage, Stage::Over) {
+            event_loop.exit();
+        }
         if let Err(e) = done {
             self.failed = Some(e);
             event_loop.exit();
@@ -356,7 +448,35 @@ impl Program {
         }
     }
 
-    fn menu_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) -> Result<()> {
+    /// What the menus ask of the program.
+    pub fn choose(&mut self, event: Event) -> Result<()> {
+        match event {
+            Event::Start(mission) => return self.start(mission),
+            Event::Load(slot) => return self.resume(slot),
+            Event::See(picture) => self.see(&picture),
+            Event::KeepPicture(picture) => {
+                self.see(&picture);
+                if let Err(e) = prefs::keep_picture(&picture) {
+                    notice::not_kept("the picture's settings", &e);
+                }
+            }
+            Event::Quit => {
+                self.keep_window();
+                self.stage = Stage::Over;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The window as `picture` has it.
+    fn see(&mut self, picture: &Picture) {
+        if let Some(running) = self.running_mut() {
+            running.desk.be(picture.fullscreen, picture.window);
+        }
+    }
+
+    fn menu_event(&mut self, event: WindowEvent) -> Result<()> {
         let Stage::Menus(Some(shown)) = &mut self.stage else { return Ok(()) };
         let (menu, running) = &mut **shown;
         if !self.hands_off && menu.controls_event(&event) {
@@ -399,23 +519,7 @@ impl Program {
                 menu.draw(&mut running.renderer, &running.gpu, size);
                 running.show(glam::Mat4::IDENTITY);
                 for event in menu.frame() {
-                    match event {
-                        Event::Start(mission) => return self.start(mission),
-                        Event::See(picture) => running.desk.be(picture.fullscreen, picture.window),
-                        Event::KeepPicture(picture) => {
-                            running.desk.be(picture.fullscreen, picture.window);
-                            if let Err(e) = prefs::keep_picture(&picture) {
-                                notice::not_kept("the picture's settings", &e);
-                            }
-                        }
-                        Event::Quit => {
-                            self.keep_window();
-                            self.stage = Stage::Over;
-                            event_loop.exit();
-                            return Ok(());
-                        }
-                        _ => {}
-                    }
+                    self.choose(event)?;
                 }
             }
             _ => {}
@@ -465,11 +569,16 @@ fn menus(
     Ok(Box::new((menu, running)))
 }
 
-/// `app` takes the window, its world and its HUD uploaded.
-pub fn enter(app: &mut App, mut running: Running) -> Result<()> {
+/// What draws `app`'s world and its HUD, uploaded, in that window.
+fn drawn(app: &mut App, running: &Running) -> Result<parkan_render::Renderer> {
     let mut renderer = app.renderer(&running.gpu, running.config.format);
     app.open_hud(&mut renderer, &running.gpu)?;
-    running.renderer = renderer;
+    Ok(renderer)
+}
+
+/// `app` takes the window, its world and its HUD uploaded.
+fn enter(app: &mut App, mut running: Running) -> Result<()> {
+    running.renderer = drawn(app, &running)?;
     app.enter(running);
     Ok(())
 }
@@ -577,50 +686,69 @@ impl ApplicationHandler for Program {
 }
 
 #[cfg(test)]
+impl Program {
+    /// Keep the wins and the saves there and not in the player's folder.
+    pub fn keep_in(&mut self, wins: PathBuf, slots: Slots) {
+        self.wins_file = Some(wins);
+        self.slots = slots;
+        if let Stage::Mission(app, _) = &mut self.stage {
+            app.slots = self.slots.clone();
+        }
+    }
+
+    /// The mission being played.
+    pub fn app(&mut self) -> &mut App {
+        match &mut self.stage {
+            Stage::Mission(app, _) => app,
+            _ => panic!("no mission is played"),
+        }
+    }
+
+    /// The left button pressed where the mission's cursor is.
+    pub fn mission_click(&mut self) {
+        let (state, button) = (ElementState::Pressed, MouseButton::Left);
+        self.mission_event(WindowEvent::MouseInput { device_id: DeviceId::dummy(), state, button }).unwrap();
+    }
+
+    /// The menus being shown.
+    pub fn menu(&mut self) -> &mut Menu {
+        match &mut self.stage {
+            Stage::Menus(Some(shown)) => &mut shown.0,
+            _ => panic!("no menu is shown"),
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The program with a mission on its command line, its window not open, and the file it
-    /// keeps wins in.
-    fn playing(name: &str, flags: &str) -> (Program, PathBuf) {
-        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-        let file = std::env::temp_dir().join(format!("openparkan-{name}-{}.ini", std::process::id()));
-        let _ = std::fs::remove_file(&file);
-        let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
-        let mut program = Program::new(game, args).unwrap();
-        program.wins_file = Some(file.clone());
-        (program, file)
-    }
-
-    fn frame(program: &mut Program) {
-        program.mission_event(WindowEvent::RedrawRequested);
-    }
+    use crate::offscreen::{frame, program};
 
     fn outcome(program: &mut Program, outcome: Option<bool>) {
-        let Stage::Mission(app, _) = &mut program.stage else { panic!("a mission is played") };
-        app.play.as_mut().unwrap().progression.as_mut().unwrap().progress.outcome = outcome;
+        program.app().play.as_mut().unwrap().progression.as_mut().unwrap().progress.outcome = outcome;
     }
 
-    const SINGLE: &str = "--mission MISSIONS/Single.01 --skip-briefing --silent";
+    const SINGLE: &str = "--mission MISSIONS/Single.01 --skip-briefing";
 
     /// A win was kept only as Esc left the mission, so closing its window lost it.
     #[test]
     #[ignore = "needs the game install"]
     fn a_win_is_kept_as_the_mission_is_won_not_as_it_is_left() {
-        let (mut program, file) = playing("won", SINGLE);
-        frame(&mut program);
+        let (mut program, own) = program("won", SINGLE);
+        let file = own.join("wins.ini");
+        frame(&mut program, 1);
         assert!(!file.exists(), "not won yet");
         outcome(&mut program, Some(true));
-        frame(&mut program);
+        frame(&mut program, 1);
         let won = prefs::wins(Some(&file));
         assert_eq!(won, program.wins);
         assert_ne!(won, Wins::default(), "kept, the mission still on the screen");
         // Taken back by a quick load, it has been won all the same.
         outcome(&mut program, None);
-        frame(&mut program);
+        frame(&mut program, 1);
         program.close();
         assert_eq!(prefs::wins(Some(&file)), won);
-        std::fs::remove_file(&file).unwrap();
+        std::fs::remove_dir_all(&own).unwrap();
     }
 
     /// With `--play-on` a failure after the win replaces it, as the game's clears its won flag
@@ -628,37 +756,37 @@ mod tests {
     #[test]
     #[ignore = "needs the game install"]
     fn a_win_that_can_still_be_lost_is_kept_as_the_program_closes() {
-        let (mut program, file) = playing("play-on", &format!("{SINGLE} --play-on"));
+        let (mut program, own) = program("play-on", &format!("{SINGLE} --play-on"));
+        let file = own.join("wins.ini");
         outcome(&mut program, Some(true));
-        frame(&mut program);
+        frame(&mut program, 1);
         outcome(&mut program, Some(false));
-        frame(&mut program);
+        frame(&mut program, 1);
         program.close();
         assert!(!file.exists(), "lost after all");
         outcome(&mut program, Some(true));
-        frame(&mut program);
+        frame(&mut program, 1);
         assert!(!file.exists(), "won, and still in play");
         program.close();
         assert_ne!(prefs::wins(Some(&file)), Wins::default());
-        std::fs::remove_file(&file).unwrap();
+        std::fs::remove_dir_all(&own).unwrap();
     }
 
     /// A mission that is its briefing alone is won as that ends, and not by closing its window.
     #[test]
     #[ignore = "needs the game install"]
     fn a_briefing_alone_is_won_at_its_end() {
-        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01 --silent";
-        let (mut program, file) = playing("briefing", flags);
-        frame(&mut program);
+        let (mut program, own) = program("briefing", "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01");
+        let file = own.join("wins.ini");
+        frame(&mut program, 1);
         program.close();
         assert!(!file.exists(), "its briefing is on");
-        let Stage::Mission(app, _) = &mut program.stage else { panic!("a mission is played") };
-        assert!(app.briefing_alone);
-        app.briefing.as_mut().unwrap().flythrough.skip();
-        for _ in 0..3 {
-            frame(&mut program);
+        assert!(program.app().briefing_alone);
+        program.app().briefing.as_mut().unwrap().flythrough.skip();
+        while matches!(program.stage, Stage::Mission(..)) {
+            frame(&mut program, 1);
         }
         assert_ne!(prefs::wins(Some(&file)), Wins::default());
-        std::fs::remove_file(&file).unwrap();
+        std::fs::remove_dir_all(&own).unwrap();
     }
 }

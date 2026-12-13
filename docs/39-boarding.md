@@ -673,6 +673,14 @@ back shrinks it to the main page's (`0x10065b00` with 1 and 0). It draws
   Enter and *Cancel* leave the page (*derived*: `0x10065b00`, which switches
   the page, has four callers, those three and *Save game*).
 
+**openparkan's page** saves into files of its own
+([17-saves.md](17-saves.md#the-engines-own-saves)). A slot never used reads *empty*
+and opens blank, and a save given no name takes its mission's, *The Convoy* (a
+departure: in the game a name typed into such a slot starts with *empty*). One that
+cannot be written says so in the title's place, with the reason under the box, and
+leaves the page up. The slot selected stays white, and the caret blinks every half
+second: neither is read.
+
 **Input under the menu.** The game's own listener is asked before the menu's
 (the chain appends, `0x10070940`, and the game's registers first, `0x1005cbfb`):
 - its left-button handler hands the press to the interface's and the world's

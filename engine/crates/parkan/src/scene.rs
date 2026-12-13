@@ -266,10 +266,23 @@ pub fn flare(
     Some(parkan_render::flare::Flare { toward, height_gate, looks: world.flare_looks })
 }
 
-/// The mission's play, with the hero's view held steady against its gait unless `--sway`,
-/// a captured bot standing by unless `--capture-idle`, a building holding its fire below its
-/// turret's reach unless `--fire-below`, at `--level`'s game level where one is given, and its
-/// progression when its script and messages load, a win final unless `--play-on`.
+/// The hero's view held steady against its gait unless `--sway`, a captured bot standing by unless
+/// `--capture-idle`, a building holding its fire below its turret's reach unless `--fire-below`, a
+/// win final unless `--play-on`, and `--god-mode`.
+pub fn set_up(play: &mut Play, args: &crate::Args) {
+    play.hero.steady = !args.sway;
+    play.capture_standby = !args.capture_idle;
+    play.building_fire_floor = !args.fire_below;
+    if let Some(p) = play.progression.as_mut() {
+        p.progress.win_is_final = !args.play_on;
+    }
+    if args.god_mode && !play.god {
+        play.god_mode();
+    }
+}
+
+/// The mission's play as [`set_up`] has it, at `--level`'s game level where one is given, and its
+/// progression when its script and messages load.
 pub fn play(
     game: &Path,
     loaded: &Loaded,
@@ -278,17 +291,11 @@ pub fn play(
 ) -> Result<Option<Play>> {
     let mut play = Play::load_telling(game, &loaded.mission, args.level, tell)?;
     if let Some(p) = play.as_mut() {
-        p.hero.steady = !args.sway;
         p.set_keys(crate::keyboard::keys(game, args.game_keys))?;
-        p.capture_standby = !args.capture_idle;
-        p.building_fire_floor = !args.fire_below;
-        if args.god_mode {
-            p.god_mode();
-        }
         // Without its script and its messages a mission has neither an aim nor an end.
         p.load_progression(game, &loaded.dir, &loaded.mission).context("no mission progression")?;
+        set_up(p, args);
         if let Some(p) = p.progression.as_mut() {
-            p.progress.win_is_final = !args.play_on;
             // A screenshot's is given once it has played.
             p.progress.outcome = args.outcome.filter(|_| args.screenshot.is_none());
         }

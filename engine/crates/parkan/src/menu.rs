@@ -270,15 +270,21 @@ impl Menu {
     }
 }
 
-/// What `--keys` presses: a key the menus take, or the switch to fullscreen and back.
+/// What `--keys` presses: a key the menus take, one of the game's own by its scan name, for a
+/// mission, or the switch to fullscreen and back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pressed {
     Key(Key),
+    Scan(&'static str),
     Fullscreen,
 }
 
 /// The key `--keys` names.
 pub fn key(name: &str) -> Option<Pressed> {
+    if name.starts_with("SCAN_") {
+        // There are as many as the command line has.
+        return Some(Pressed::Scan(Box::leak(name.to_owned().into_boxed_str())));
+    }
     Some(Pressed::Key(match name {
         "fullscreen" => return Some(Pressed::Fullscreen),
         "up" => Key::Up,
@@ -300,6 +306,7 @@ pub fn screen(name: &str) -> Option<(Screen, bool)> {
         "start" => Screen::Start,
         "campaigns" => Screen::Campaigns,
         "singles" => Screen::Singles,
+        "load" => Screen::Load,
         "options" => Screen::Options,
         "video" => Screen::Video,
         "audio" => Screen::Audio,

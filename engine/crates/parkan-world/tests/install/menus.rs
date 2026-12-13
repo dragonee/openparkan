@@ -25,7 +25,7 @@ fn opened(strings: BTreeMap<u32, String>, missions: Missions) -> Shell {
 
 fn screens(missions: &Missions) -> Vec<Screen> {
     use Screen::*;
-    let mut all = vec![Main, Start, Campaigns, Singles, Options, Video, Audio, Controls, Quit];
+    let mut all = vec![Main, Start, Campaigns, Singles, Load, Options, Video, Audio, Controls, Quit];
     all.extend((0..missions.campaigns.len()).map(Missions));
     all
 }

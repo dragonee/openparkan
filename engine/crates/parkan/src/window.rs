@@ -234,6 +234,12 @@ impl Desk {
         }
     }
 
+    /// [`Self::none`], with somebody at it who can leave it for another window.
+    #[cfg(test)]
+    pub fn attend(&mut self) {
+        (self.attended, self.focused) = (true, true);
+    }
+
     /// An event of the window; `None` for what is left to the menus or the mission.
     pub fn hear(&mut self, event: &WindowEvent) -> Option<Heard> {
         match event {

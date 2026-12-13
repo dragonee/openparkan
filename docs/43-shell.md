@@ -43,7 +43,7 @@ pixel and a half of these figures at 2.25 pixels a unit. The lists' rows are
 the directories' ([34-progression.md](34-progression.md#missionsdispatcherini-and-how-the-lists-are-built--read-and-measured)):
 *TARA. THE HOME BASE*, *TRICKY TELLUS*, *THE ALARI GORGE*, *THE FLAME OF LOGY*,
 *THE LABYRINTHS OF TIMANGO* and *THE BLACK TOWER OF LAKS*, with 4, 4, 4, 4, 2
-and 2 missions. A list's frame has room for six, so no shipped list scrolls.
+and 2 missions. A list's frame has room for six, so no list of missions scrolls.
 
 ## How a row is built — *read and seen*
 
@@ -174,6 +174,22 @@ each thing it has done:
 *Seen*: the recording's is up for 0.43 s, from 124.3 s, and has fourteen lines
 and a full bar when the briefing takes the screen.
 
+## Load game — *read*
+
+The page the main menu's third row opens (`0x10012ce0`), and the game's exit code 3
+([34-progression.md](34-progression.md#after-the-outcome--read-and-measured)): the
+campaigns' frame, x 42 to 488 and y 42 to 269, with the same list in it, titled
+string 6116, over `load_game`'s background, `Pl00` (`ui/shell_ctrls.cfg`). Its seven
+rows are the save index's slots, each its `name`, greyed out while the slot is
+`empty` ([17-saves.md](17-saves.md#loading--read-and-seen)). So it is the one
+shipped list longer than its frame, and scrolls by one.
+
+**openparkan's rows have the mission's name after the save's** (a departure), for a
+save's is letters and digits alone, sixteen at most. A save that is refused
+([17-saves.md](17-saves.md#the-engines-own-saves)) comes back to this page, with
+the reason in the box the engine says such things in; one whose head cannot be
+read has the reason for its row.
+
 ## Which missions are open — *read*
 
 A campaign opens once every mission of the one before it is won, a mission once
@@ -208,9 +224,9 @@ window when it is left.
   focus, so a second Enter starts it. Opened with the mouse it has none. What
   the game focuses there is not read.
 
-- **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Load
-  game*, *Credits*, *Multiplayer*, *Tune up controls*, and five rows of the
-  *Video options* ([below](#the-video-options)).
+- **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Credits*,
+  *Multiplayer*, *Tune up controls*, and five rows of the *Video options*
+  ([below](#the-video-options)).
 - ***Customize controls*** is the page above, with what the player changes kept
   in `keys.man` in their own folder
   ([14-controls.md](14-controls.md#the-keys-the-engine-has)). It is another page
@@ -311,6 +327,4 @@ openparkan's own: the game's window is what its ini says for as long as it runs
 - How the *Customize controls*'s icons that are 78 wide in `ui/shell_ctrls.cfg`,
   `grbot_btn_on_active` and `othbot_btn_on_active`, are drawn; here 34 of it is,
   as of the others.
-- The pages this does not cover: *Load game*
-  ([17-saves.md](17-saves.md#loading--read-and-seen)), *Tune up controls* and the
-  network game's three.
+- The pages this does not cover: *Tune up controls* and the network game's three.

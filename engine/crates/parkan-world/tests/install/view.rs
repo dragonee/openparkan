@@ -845,7 +845,7 @@ fn in_command_mode_the_cursor_is_the_one_thing_drawn_over_the_panels_text() {
 
 /// The game menu, `CState` mode 7 (docs/39, "The game menu"): F3 or Esc on foot, or the
 /// commander column's button, pushes it; the world stands still under it; it alone is drawn,
-/// its title and its four buttons, *Save game* and *Load game* grey;
+/// its title and its four buttons, *Save game* and *Load game* grey in the training campaign;
 /// *Resume game* or F3 again rolls it back to the view under it, which it never left.
 #[test]
 #[ignore = "needs the game install"]
@@ -902,13 +902,13 @@ fn the_game_menu_pauses_the_world_draws_alone_and_resume_returns_to_the_view_und
     let colour = |i: usize| drawn.text[i].colour;
     let argb = parkan_world::cockpit::argb;
     assert_eq!(colour(1), argb(game_menu::TEXT_HOVERED), "Resume game under the cursor");
-    assert_eq!(colour(2), argb(game_menu::TEXT_DISABLED), "Save game, grey");
-    assert_eq!(colour(3), argb(game_menu::TEXT_DISABLED), "Load game, grey");
+    assert_eq!(colour(2), argb(game_menu::TEXT_DISABLED), "Save game, grey in training");
+    assert_eq!(colour(3), argb(game_menu::TEXT_DISABLED), "Load game, grey in training");
     assert_eq!(colour(4), argb(game_menu::TEXT), "Quit game");
-    // A click on Save game does nothing; Resume game rolls the menu back.
-    assert_eq!(game_menu::click([300.0, 240.0]), None);
-    assert_eq!(game_menu::click([300.0, 300.0]), Some(Button::Quit));
-    assert_eq!(game_menu::click([300.0, 220.0]), Some(Button::Resume));
+    // A click on Save game does nothing in training; Resume game rolls the menu back.
+    assert_eq!(game_menu::click(&play, [300.0, 240.0]), None);
+    assert_eq!(game_menu::click(&play, [300.0, 300.0]), Some(Button::Quit));
+    assert_eq!(game_menu::click(&play, [300.0, 220.0]), Some(Button::Resume));
     assert!(play.roll_back());
     assert_eq!(play.mode(), Mode::Command(bunker));
 }

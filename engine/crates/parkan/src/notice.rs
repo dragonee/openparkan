@@ -6,6 +6,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use anyhow::Error;
 use parkan_formats::{fault, gamedir, log, userdir};
+use parkan_world::save::Refused;
 
 /// What is to be said, until a mission is started.
 static NOTICES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -42,10 +43,34 @@ pub fn no_mission(mission: &str, e: &Error) {
     post(format!("The mission cannot be started: {e:#}. {REPAIR}"));
 }
 
+/// The save in slot number `slot` would not load; what there is to say of it.
+pub fn not_loaded(slot: usize, e: &Error) -> String {
+    fault!("cannot load the save in slot {slot}: {e:#}");
+    match e.downcast_ref::<Refused>() {
+        Some(why) => why.to_string(),
+        None => format!("The saved game cannot be loaded: {}", sentence(&format!("{e:#}"))),
+    }
+}
+
+/// [`not_loaded`], in the menus.
+pub fn no_save(slot: usize, e: &Error) {
+    post(not_loaded(slot, e));
+}
+
 /// Something of the player's, `what`, could not be written into their folder.
 pub fn not_kept(what: &str, e: &Error) {
     fault!("cannot keep {what}: {e:#}");
     cannot_write(&format!("{e:#}"));
+}
+
+/// A game the player saved was not written; why, as the mission being played has room to say it.
+pub fn not_saved(e: &Error) -> String {
+    fault!("cannot save the game: {e:#}");
+    post(format!(
+        "A game you saved was not kept, and what was in its slot before is still there: {}",
+        sentence(&log::without_home(&format!("{e:#}")))
+    ));
+    sentence(&e.root_cause().to_string())
 }
 
 /// The player's folder takes no files, so that everything is forgotten in the end.

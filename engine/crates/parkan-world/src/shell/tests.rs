@@ -126,8 +126,8 @@ fn what_the_engine_has_not_got_is_greyed_out_and_takes_nothing() {
     let grey = |shell: &Shell| -> Vec<String> {
         shell.page().rows.iter().filter(|r| !r.enabled).map(|r| r.text.clone()).collect()
     };
-    assert_eq!(grey(&shell), ["Autoplay", "Load game", "Credits"]);
-    for name in ["Autoplay", "Load game", "Credits"] {
+    assert_eq!(grey(&shell), ["Autoplay", "Credits"]);
+    for name in ["Autoplay", "Credits"] {
         click(&mut shell, name);
         assert_eq!((shell.screen(), shell.focus()), (Screen::Main, None), "{name}");
     }
@@ -328,8 +328,10 @@ fn the_keys_walk_the_enabled_controls_and_press_them() {
     let mut shell = opened(None);
     shell.key(Key::Down);
     assert_eq!(shell.focus(), Some(Focus::Row(1, Part::Middle)), "Autoplay is passed over");
-    shell.key(Key::Down);
-    assert_eq!(shell.focus(), Some(Focus::Row(3, Part::Middle)), "and Load game");
+    for row in [2, 3] {
+        shell.key(Key::Down);
+        assert_eq!(shell.focus(), Some(Focus::Row(row, Part::Middle)));
+    }
     shell.key(Key::Enter);
     assert_eq!(shell.screen(), Screen::Options);
     shell.key(Key::Up);
@@ -339,6 +341,39 @@ fn the_keys_walk_the_enabled_controls_and_press_them() {
     shell.key(Key::Escape);
     assert_eq!(shell.screen(), Screen::Quit);
     click(&mut shell, "No");
+    assert_eq!(shell.screen(), Screen::Main);
+}
+
+/// The seven slots in a list with room for six: the empty ones take nothing, the last is scrolled
+/// to, and the one pressed is loaded once the screen is black. One that is refused says why, over
+/// the way back to the others.
+#[test]
+fn a_filled_slot_is_loaded_once_the_screen_is_black_and_a_refused_one_says_why() {
+    let mut shell = opened(None);
+    click(&mut shell, "Load game");
+    assert_eq!((shell.screen(), shell.page().rows.len()), (Screen::Load, 0), "no slots told of");
+    shell.set_slots(
+        (0..7)
+            .map(|n| match n {
+                1 | 6 => Slot { text: format!("save{n}"), filled: true },
+                _ => Slot::default(),
+            })
+            .collect(),
+    );
+    let rows = |s: &Shell| s.page().rows.iter().map(|r| (r.text.clone(), r.enabled)).collect::<Vec<_>>();
+    assert_eq!(rows(&shell)[..2], [("empty".to_owned(), false), ("save1".to_owned(), true)]);
+    assert_eq!(rows(&shell).len(), LIST_ROWS);
+    click(&mut shell, "empty");
+    assert!(!shell.leaving());
+    click(&mut shell, "scroll_down_button");
+    assert_eq!(rows(&shell)[5], ("save6".to_owned(), true));
+    click(&mut shell, "save6");
+    assert!(shell.leaving() && !shell.frame(100.0).contains(&Event::Load(6)));
+    assert_eq!(shell.frame(2000.0), [Event::Load(6)]);
+
+    let mut shell = opened(None);
+    shell.go(Screen::Load);
+    shell.key(Key::Escape);
     assert_eq!(shell.screen(), Screen::Main);
 }
 

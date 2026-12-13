@@ -39,6 +39,9 @@ const FLASH_MS: f64 = 250.0;
 const SCROLL_MS: f64 = 100.0;
 const VOLUME_STEP: i32 = 1;
 
+/// What a slot with no save is called (`save/saveslots.cfg`).
+pub const EMPTY: &str = "empty";
+
 /// The sounds, as `ui/menu_resources.cfg` names them.
 pub const SOUND_START: &str = "MISSION_START";
 pub const SOUND_CLICK: &str = "BUTTON_CLICK";
@@ -53,12 +56,22 @@ pub enum Screen {
     /// The missions of the campaign at that index.
     Missions(usize),
     Singles,
+    /// The saved games.
+    Load,
     Options,
     Video,
     Audio,
     /// *Customize controls*.
     Controls,
     Quit,
+}
+
+/// A slot of the saved games, as *Load game* lists it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Slot {
+    pub text: String,
+    /// There is a save in it to load.
+    pub filled: bool,
 }
 
 /// What the player sets in the menus. The volumes are per cent (`Iron_3D.ini`'s `SFX_VOLUME`
@@ -90,6 +103,8 @@ pub enum Event {
     KeepPicture(Picture),
     /// The screen is black: start the mission at that path, relative to the install.
     Start(String),
+    /// The screen is black: load the save in that slot.
+    Load(usize),
     /// The screen is black: leave the program.
     Quit,
 }
@@ -103,6 +118,7 @@ pub enum Act {
     Music(i32),
     PlayMusic,
     Start(String),
+    Load(usize),
     Scroll(i32),
     KeepAudio,
     DropAudio,
@@ -309,12 +325,14 @@ pub struct Played<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum After {
     Start(String),
+    Load(usize),
     Quit,
 }
 
 pub struct Shell {
     strings: BTreeMap<u32, String>,
     missions: Missions,
+    slots: Vec<Slot>,
     pub video: Video,
     /// What is in force, and what the *Audio options* have it at while they are open.
     settings: Settings,
@@ -377,6 +395,7 @@ impl Shell {
             strings,
             missions,
             seen: video.picture,
+            slots: Vec::new(),
             video,
             settings,
             heard: settings,
@@ -407,6 +426,11 @@ impl Shell {
         self.pressed = None;
         self.heard = self.settings;
         self.seen = self.video.picture;
+    }
+
+    /// The saved games, for *Load game* to list.
+    pub fn set_slots(&mut self, slots: Vec<Slot>) {
+        self.slots = slots;
     }
 
     pub fn settings(&self) -> Settings {
@@ -457,7 +481,7 @@ impl Shell {
                     vec![
                         button(self.word(6136, "Autoplay"), None),
                         button(self.word(6115, "Start"), go(Screen::Start)),
-                        button(self.word(6116, "Load game"), None),
+                        button(self.word(6116, "Load game"), go(Screen::Load)),
                         button(self.word(6118, "Options"), go(Screen::Options)),
                         button(self.word(6138, "Credits"), None),
                     ],
@@ -519,6 +543,19 @@ impl Shell {
             Screen::Singles => {
                 let title = self.word(6114, "Single missions");
                 self.list("Pl00", title, starts(&self.missions.singles), Act::Go(Screen::Start))
+            }
+            // The list control and the frame are the campaigns' (`0x10012dae`–`0x10012e6e`), the
+            // background `ui/shell_ctrls.cfg`'s `load_game`.
+            //
+            // DEPARTURE: docs/43-shell.md#load-game--read -- the game's row is the save's name
+            // alone; here its mission's comes after it ([`Slot::text`] as the program gives it).
+            Screen::Load => {
+                let row = |(n, slot): (usize, &Slot)| {
+                    let text = if slot.text.is_empty() { EMPTY.to_owned() } else { slot.text.clone() };
+                    (text, slot.filled.then_some(Act::Load(n)))
+                };
+                let rows = self.slots.iter().enumerate().map(row).collect();
+                self.list("Pl00", self.word(6116, "Load game"), rows, Act::Go(Screen::Main))
             }
             Screen::Options => {
                 let (rows, bar) = self.rows(
@@ -722,7 +759,7 @@ impl Shell {
                     Screen::Audio => Act::DropAudio,
                     Screen::Controls => Act::Keys(controls::Do::Drop),
                     Screen::Video => Act::Video(video::Set::Drop),
-                    Screen::Start | Screen::Options => Act::Go(Screen::Main),
+                    Screen::Start | Screen::Options | Screen::Load => Act::Go(Screen::Main),
                     Screen::Campaigns | Screen::Singles => Act::Go(Screen::Start),
                     Screen::Missions(_) => Act::Go(Screen::Campaigns),
                 };
@@ -769,6 +806,7 @@ impl Shell {
             }
             Act::Keys(act) => self.run_controls(act),
             Act::Start(path) => self.leave(After::Start(path)),
+            Act::Load(slot) => self.leave(After::Load(slot)),
             Act::Quit => self.leave(After::Quit),
         }
     }
@@ -804,6 +842,7 @@ impl Shell {
             self.wiping = None;
             match self.after.as_ref() {
                 Some(After::Start(path)) => self.events.push(Event::Start(path.clone())),
+                Some(&After::Load(slot)) => self.events.push(Event::Load(slot)),
                 Some(After::Quit) => self.events.push(Event::Quit),
                 None => {}
             }

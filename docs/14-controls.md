@@ -318,6 +318,11 @@ that same slot's file — the current directory, `/save/`, the slot's `filename`
 
 So F8 loads **the quick save only**, never the newest save of another slot.
 
+openparkan's F7 and F8 do the same with a file of its own
+([17-saves.md](17-saves.md#the-engines-own-saves)), whatever mission it is of, but
+for the *Exiting...* panel and the loading screen: the load takes a few tenths of a
+second, and the last frame stands meanwhile.
+
 *Seen*, in the recording of *The Convoy* (`-yNnsqudMzw`, and its bonus part
 `9SBZOCWv_vE`), at the video's 60 frames a second:
 

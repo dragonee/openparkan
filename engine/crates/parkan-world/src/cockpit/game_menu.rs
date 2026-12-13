@@ -1,9 +1,12 @@
 //! The game menu, `CState` mode 7 (the screens' `+0x0c`, `iron3d.dll:0x10065500`): its title
 //! and four buttons in a framed box over the dimmed, paused world, drawn in place of every
-//! other screen. See `docs/39-boarding.md`, "The game menu".
+//! other screen; and its second page, the six slots a game is saved into. See
+//! `docs/39-boarding.md`, "The game menu".
 
 use super::{Cockpit, Ink, WHITE, argb, messages};
 use crate::hud::{Blend, Pin};
+use crate::play::Play;
+use crate::shell::EMPTY;
 
 /// The box on the 640 × 480 layout (`0x10065550`–`0x1006556c`), its fill inside its frame
 /// (`0x10065916`, `0x1009afa0`), and the dim over the whole screen under it (`0x100658dc`).
@@ -54,14 +57,11 @@ fn inside([x0, y0, x1, y1]: [f32; 4], [x, y]: [f32; 2]) -> bool {
     (x0..x1).contains(&x) && (y0..y1).contains(&y)
 }
 
-/// Whether `button` takes a click: the game disables *Save game* and *Load game* in a network
-/// game and in the training campaign (the game's `+0xe4` and `+0xe6`, `0x10066786`–`0x100667b5`).
-///
-/// STAND-IN: docs/39-boarding.md#the-game-menu--read -- the save page (six slots and a typed
-/// name, `save/saveslots.cfg`) and the shell's load-game screen that exit code 3 opens are not
-/// built, so both are disabled in every mission, as they are in the training campaign.
-pub fn enabled(button: Button) -> bool {
-    !matches!(button, Button::Save | Button::Load)
+/// Whether `button` takes a click: *Save game* and *Load game* are disabled in a network game
+/// and in the training campaign (the game's `+0xe4` and `+0xe6`, `0x10066786`–`0x100667b5`);
+/// the engine plays no network game.
+pub fn enabled(play: &Play, button: Button) -> bool {
+    !(matches!(button, Button::Save | Button::Load) && play.training)
 }
 
 /// The button under `at`, on the layout pinned to the centre, whether or not it is enabled.
@@ -71,65 +71,214 @@ pub fn under(at: [f32; 2]) -> Option<Button> {
 
 /// A left click at `at` (`0x10065a40`): the button it lands on if that button takes it.
 /// *Resume game* and *Quit game* test no enabled flag.
-pub fn click(at: [f32; 2]) -> Option<Button> {
-    under(at).filter(|&button| enabled(button))
+pub fn click(play: &Play, at: [f32; 2]) -> Option<Button> {
+    under(at).filter(|&button| enabled(play, button))
+}
+
+/// The save page (`0x100669a0`): the box grown downwards, *SELECT SLOT* (5086) in the title bar,
+/// six slots 21 apart from y 202 (`0x10066bbe`–`0x10066ca8`), and *Save* (6212) and *Cancel*
+/// (6213).
+pub const PAGE_RECT: [f32; 4] = [200.0, 150.0, 440.0, 420.0];
+pub const STRING_SELECT_SLOT: u32 = 5086;
+pub const SLOTS: usize = 6;
+pub const SAVE: (u32, [f32; 4]) = (6212, [210.0, 360.0, 430.0, 385.0]);
+pub const CANCEL: (u32, [f32; 4]) = (6213, [210.0, 385.0, 430.0, 410.0]);
+/// The most letters of a name that another is put after (`0x10065cb0`).
+pub const NAME_LETTERS: usize = 16;
+/// Where a name being typed stands in its field, and its caret after it: 6 wide, green at half
+/// strength, shown every other half second (`0x1006620e`–`0x100662c7`).
+const NAME_IN: [f32; 2] = [15.0, 4.0];
+const CARET: f32 = 6.0;
+const CARET_COLOUR: u32 = 0x8014_9614;
+/// STAND-IN: docs/39-boarding.md#the-game-menu--read -- the caret's timer is not read.
+const CARET_MS: f64 = 500.0;
+
+/// Slot `n`'s rectangle.
+pub fn slot_rect(n: usize) -> [f32; 4] {
+    let y = 202.0 + 21.0 * n as f32;
+    [210.0, y, 430.0, y + 21.0]
+}
+
+/// What the save page asks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// Save the game into that slot under that name.
+    Save(usize, String),
+    /// Back to the menu's main page.
+    Back,
+}
+
+/// The save page, while it is up: each slot's name, the one selected, and whether it is open for
+/// typing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Page {
+    pub names: [String; SLOTS],
+    pub selected: Option<usize>,
+    pub typing: bool,
+    /// Why the last save asked for was not written: the title says that it was not, and this is
+    /// under the box, until another is.
+    pub failed: Option<String>,
+}
+
+/// What the title bar says then, where the game's writer says nothing.
+pub const NOT_SAVED: &str = "The game was not saved";
+
+impl Page {
+    pub fn new(names: [String; SLOTS]) -> Page {
+        Page { names, selected: None, typing: false, failed: None }
+    }
+
+    /// A left click (`0x100656e0`): a slot is selected, and the selected one is opened for typing;
+    /// *Save* saves into the one selected, if any is.
+    pub fn click(&mut self, at: [f32; 2]) -> Option<Asked> {
+        if let Some(slot) = (0..SLOTS).find(|&n| inside(slot_rect(n), at)) {
+            self.typing = self.selected == Some(slot);
+            self.selected = Some(slot);
+            return None;
+        }
+        if inside(SAVE.1, at) {
+            return self.save();
+        }
+        inside(CANCEL.1, at).then_some(Asked::Back)
+    }
+
+    fn save(&self) -> Option<Asked> {
+        self.selected.map(|slot| Asked::Save(slot, self.names[slot].clone()))
+    }
+
+    /// A key-down's character while a slot is open (`0x10065be0`): a letter or a digit goes on the
+    /// end of the name, backspace (`\u{8}`) takes one off, and Enter (`\r`) saves.
+    pub fn key(&mut self, c: char) -> Option<Asked> {
+        let slot = self.selected.filter(|_| self.typing)?;
+        let name = &mut self.names[slot];
+        match c {
+            '\r' => return self.save(),
+            '\u{8}' => {
+                name.pop();
+            }
+            c if c.is_alphanumeric() && name.chars().count() < NAME_LETTERS => name.push(c),
+            _ => {}
+        }
+        None
+    }
 }
 
 /// The menu's draw (slot 9, `0x100658a0`): the whole screen dimmed, the box filled and framed,
-/// then its main page (`0x10066840`): the title bar and the four buttons, each a pen row from
-/// its rectangle's corner (`0x10065e10`) -- `lamp_text_ending`, `_pressed` under the cursor,
-/// a `body_text` box its width less 10 wide with its string centred, and the lamp mirrored.
-pub fn draw(cockpit: &Cockpit, ink: &mut Ink) {
+/// then its page: the main one's title bar and four buttons (`0x10066840`), or the save page's.
+pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
     let space = ink.painter.space;
     ink.painter.pin = Pin::TOP_LEFT;
     let [x0, y0] = space.layout([0.0, 0.0], Pin::TOP_LEFT);
     let [x1, y1] = space.layout([space.width, space.height], Pin::TOP_LEFT);
     ink.painter.fill(Blend::Alpha, [x0, y0, x1 - x0, y1 - y0], argb(DIM));
     ink.painter.pin = Pin::CENTRE;
-    let [bx0, by0, bx1, by1] = RECT;
+    let rect = if cockpit.saves.is_some() { PAGE_RECT } else { RECT };
+    let [bx0, by0, bx1, by1] = rect;
     let edge = messages::EDGE;
     ink.painter.fill(
         Blend::Alpha,
         [bx0 + edge, by0 + edge, bx1 - bx0 - 2.0 * edge, by1 - by0 - 2.0 * edge],
         argb(FILL),
     );
-    messages::frame(cockpit, ink, RECT);
-    let put = |ink: &mut Ink, name: &str, rect: [f32; 4]| {
-        if let Some(p) = cockpit.skin.get(name) {
-            ink.painter.piece(p, rect, argb(WHITE));
+    messages::frame(cockpit, ink, rect);
+    let cursor = cockpit.commander.cursor.map(|c| space.layout(space.pixel(c, Pin::TOP_LEFT), Pin::CENTRE));
+    let hovered = |rect| cursor.is_some_and(|c| inside(rect, c));
+    let Some(page) = &cockpit.saves else {
+        bar(cockpit, ink, TITLE_AT, cockpit.string(STRING_TITLE), WHITE);
+        for (b, string, rect) in BUTTONS {
+            button(cockpit, ink, rect, cockpit.string(string), enabled(play, b), hovered(rect));
         }
+        return;
     };
-    let down = ((PIECE_TALL - ink.font.line_height.round()) / 2.0).floor();
-    // The title bar.
-    let [x, y] = TITLE_AT;
-    put(ink, "ccres_ending_text", [x, y, x + ENDING, y + PIECE_TALL]);
+    if let Some(why) = &page.failed {
+        ink.centred(why, 0.0, 640.0, PAGE_RECT[3] + ENDING, WHITE);
+    }
+    let title = if page.failed.is_some() { NOT_SAVED } else { cockpit.string(STRING_SELECT_SLOT) };
+    bar(cockpit, ink, TITLE_AT, title, WHITE);
+    for (n, name) in page.names.iter().enumerate() {
+        let rect = slot_rect(n);
+        let at = [rect[0], rect[1]];
+        if page.typing && page.selected == Some(n) {
+            field(cockpit, ink, at, name);
+        } else {
+            // STAND-IN: docs/39-boarding.md#the-game-menu--read -- how the page shows which slot
+            // is selected is not read: it stays as white as the one under the cursor.
+            let lit = hovered(rect) || page.selected == Some(n);
+            let name = if name.is_empty() { EMPTY } else { name };
+            bar(cockpit, ink, at, name, if lit { TEXT_HOVERED } else { TEXT });
+        }
+    }
+    for (string, rect) in [SAVE, CANCEL] {
+        button(cockpit, ink, rect, cockpit.string(string), true, hovered(rect));
+    }
+}
+
+fn put(cockpit: &Cockpit, ink: &mut Ink, name: &str, rect: [f32; 4]) {
+    if let Some(p) = cockpit.skin.get(name) {
+        ink.painter.piece(p, rect, argb(WHITE));
+    }
+}
+
+/// How far down a text's pen starts to stand in the middle of a piece.
+fn down(ink: &Ink) -> f32 {
+    ((PIECE_TALL - ink.font.line_height.round()) / 2.0).floor()
+}
+
+/// A text box [`TITLE_BOX`] wide between its ends, its text in the middle: the title bar, and a
+/// slot that is not being typed into (`0x10066090`).
+fn bar(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str, colour: u32) {
+    put(cockpit, ink, "ccres_ending_text", [x, y, x + ENDING, y + PIECE_TALL]);
     let left = x + ENDING;
-    put(ink, "ccres_body_text", [left, y, left + TITLE_BOX, y + PIECE_TALL]);
-    let title = cockpit.string(STRING_TITLE).to_owned();
-    ink.centred(&title, left, TITLE_BOX, y + down, WHITE);
+    put(cockpit, ink, "ccres_body_text", [left, y, left + TITLE_BOX, y + PIECE_TALL]);
+    ink.centred(text, left, TITLE_BOX, y + down(ink), colour);
     // Direction 1: the end drawn back from the pen, mirrored.
     let pen = left + TITLE_BOX;
-    put(ink, "ccres_ending_text", [pen, y, pen - ENDING - 1.0, y + PIECE_TALL]);
-    // The buttons.
-    let cursor = cockpit.commander.cursor.map(|c| space.layout(space.pixel(c, Pin::TOP_LEFT), Pin::CENTRE));
-    for (button, string, rect) in BUTTONS {
-        let [x, y, x1, _] = rect;
-        let hovered = cursor.is_some_and(|c| inside(rect, c));
-        let colour = match (enabled(button), hovered) {
-            (false, _) => TEXT_DISABLED,
-            (true, true) => TEXT_HOVERED,
-            (true, false) => TEXT,
-        };
-        let look = if hovered { "pressed" } else { "normal" };
-        let lamp = format!("ccres_lamp_text_ending_{look}");
-        put(ink, &lamp, [x, y, x + LAMP, y + PIECE_TALL]);
-        let (left, width) = (x + LAMP, x1 - x - LAMP);
-        put(ink, "ccres_body_text", [left, y, left + width, y + PIECE_TALL]);
-        let text = cockpit.string(string).to_owned();
-        ink.centred(&text, left, width, y + down, colour);
-        let pen = left + width;
-        put(ink, &lamp, [pen, y, pen - LAMP - 1.0, y + PIECE_TALL]);
+    put(cockpit, ink, "ccres_ending_text", [pen, y, pen - ENDING - 1.0, y + PIECE_TALL]);
+}
+
+/// A slot being typed into (`0x10066166`): the same between its ends and empty, its text from the
+/// left, and a caret after it.
+fn field(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str) {
+    put(cockpit, ink, "ccres_ending_stub", [x, y, x + ENDING, y + PIECE_TALL]);
+    let left = x + ENDING;
+    put(cockpit, ink, "ccres_body_stub", [left, y, left + TITLE_BOX, y + PIECE_TALL]);
+    let pen = left + TITLE_BOX;
+    put(cockpit, ink, "ccres_ending_stub", [pen, y, pen - ENDING - 1.0, y + PIECE_TALL]);
+    let at = [x + NAME_IN[0], y + NAME_IN[1]];
+    ink.text(text, at, TEXT_HOVERED);
+    if (cockpit.clock_ms / CARET_MS) as i64 % 2 == 0 {
+        let width = ink.font.advance(text);
+        ink.painter.fill(
+            Blend::Alpha,
+            [at[0] + width, at[1], CARET, ink.font.line_height.round()],
+            argb(CARET_COLOUR),
+        );
     }
+}
+
+/// A button, a pen row from its rectangle's corner (`0x10065e10`): `lamp_text_ending`, `_pressed`
+/// under the cursor, a `body_text` box its width less 10 wide with its string centred, and the
+/// lamp mirrored.
+fn button(
+    cockpit: &Cockpit,
+    ink: &mut Ink,
+    [x, y, x1, _]: [f32; 4],
+    text: &str,
+    enabled: bool,
+    hovered: bool,
+) {
+    let colour = match (enabled, hovered) {
+        (false, _) => TEXT_DISABLED,
+        (true, true) => TEXT_HOVERED,
+        (true, false) => TEXT,
+    };
+    let lamp = format!("ccres_lamp_text_ending_{}", if hovered { "pressed" } else { "normal" });
+    put(cockpit, ink, &lamp, [x, y, x + LAMP, y + PIECE_TALL]);
+    let (left, width) = (x + LAMP, x1 - x - LAMP);
+    put(cockpit, ink, "ccres_body_text", [left, y, left + width, y + PIECE_TALL]);
+    ink.centred(text, left, width, y + down(ink), colour);
+    let pen = left + width;
+    put(cockpit, ink, &lamp, [pen, y, pen - LAMP - 1.0, y + PIECE_TALL]);
 }
 
 #[cfg(test)]
@@ -149,8 +298,35 @@ mod tests {
         assert_eq!(under([300.0, 235.0]), Some(Button::Save), "the rectangle is half open");
         assert_eq!(under([300.0, 310.0]), None);
         assert_eq!(under([209.0, 220.0]), None);
-        // There is nothing behind the two in the middle.
-        let clicked = [220.0, 240.0, 270.0, 300.0].map(|y| click([300.0, y]));
-        assert_eq!(clicked, [Some(Button::Resume), None, None, Some(Button::Quit)]);
+    }
+
+    /// A click selects a slot and a second opens it; a name takes letters and digits after what
+    /// is there already, up to the sixteenth, and Enter and *Save* save into it.
+    #[test]
+    fn a_slot_is_selected_then_opened_then_typed_into_and_saved() {
+        let mut page =
+            Page::new(std::array::from_fn(|n| if n == 2 { "bunker".to_owned() } else { String::new() }));
+        assert_eq!(page.click([300.0, 370.0]), None, "Save with no slot selected");
+        assert_eq!(page.key('x'), None);
+        assert_eq!(page.click([300.0, 250.0]), None);
+        assert_eq!((page.selected, page.typing), (Some(2), false));
+        assert_eq!(page.key('x'), None);
+        assert_eq!(page.names[2], "bunker", "not open yet");
+        assert_eq!(page.click([300.0, 250.0]), None);
+        assert!(page.typing);
+        for c in "\u{8} 2-a".chars() {
+            assert_eq!(page.key(c), None);
+        }
+        assert_eq!(page.names[2], "bunke2a");
+        assert_eq!(page.key('\r'), Some(Asked::Save(2, "bunke2a".to_owned())));
+        for _ in 0..20 {
+            page.key('z');
+        }
+        assert_eq!(page.names[2].len(), NAME_LETTERS);
+        page.click([300.0, 203.0]);
+        assert_eq!((page.selected, page.typing), (Some(0), false), "another slot is only selected");
+        assert_eq!(page.click([300.0, 370.0]), Some(Asked::Save(0, String::new())));
+        assert_eq!(page.click([300.0, 390.0]), Some(Asked::Back));
+        assert_eq!(page.click([300.0, 340.0]), None, "nothing between the slots and the buttons");
     }
 }

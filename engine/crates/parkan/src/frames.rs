@@ -103,12 +103,12 @@ impl Running {
 /// What the first frames make once for all the rest: pipelines, and the textures' first use.
 const SETTLING: Duration = Duration::from_secs(1);
 
-/// The command line's mission, played and drawn as in the window for `seconds`, into a picture of
+/// The command line's mission, or its save, played and drawn as in the window for `seconds`, into a picture of
 /// `--size`: how long its frames take, the processor's part and then the card's. A window has the
 /// two at work at once, on one frame and the next, so there a frame takes the longer of them, or
 /// what the screen's rate makes it wait.
 pub fn measure(game: &Path, args: &Args, seconds: f64) -> Result<()> {
-    let mut app = App::load(game, args, args.mission(), None, &mut |_| {})?;
+    let mut app = App::named(game, args)?;
     let mut running = Running::unseen(args.size)?;
     let card = running.gpu.adapter.get_info();
     let device = running.gpu.device.clone();

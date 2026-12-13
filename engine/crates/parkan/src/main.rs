@@ -11,7 +11,7 @@
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent] [--sway]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
-//!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
+//!        [--load SLOT] [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed] [--frames SECONDS]
 //! parkan --version
 //! ```
@@ -74,16 +74,18 @@
 //! `--game-menu` draws the game menu with the cursor on *Resume game*, and `--help-screen` the
 //! help screen on its page `mission`, `controls` or `history`.
 //!
+//! `--load SLOT` starts with the saved game in that slot, 1 to 7, the last being F7's.
+//!
 //! `--menu SCREEN` opens the menus on that screen, or draws a `--screenshot` of it: `main`,
-//! `start`, `campaigns`, `missions=N` (campaign N), `singles`, `options`, `video`, `audio`,
+//! `start`, `campaigns`, `missions=N` (campaign N), `singles`, `load`, `options`, `video`, `audio`,
 //! `controls`, `quit`, or for a screenshot `loading`. `--cursor X,Y` puts the screenshot's cursor there on
 //! the 640 × 480 page, and `--wipe MS` draws it that far into going black.
 //!
 //! `--keys MS:KEY,…` works the menus' window without hands: each of `up`, `down`, `left`,
 //! `right`, `enter` and `escape` is pressed that long after the window opens, and the mouse is
 //! not heard; a `--screenshot` of the menus is drawn after them all. In a mission `escape` skips
-//! its briefing, or leaves it as *Quit game* does. With `--trace` each change of what the window
-//! shows is printed.
+//! its briefing, or leaves it as *Quit game* does, and a scan name, `SCAN_F7`, presses that key. With
+//! `--trace` each change of what the window shows is printed.
 //!
 //! The menus open the campaigns one by one, by the wins kept in the player's own folder
 //! (`openparkan/MISSIONS/dispatcher.ini`, or with `--save-to-game` the install's own);
@@ -122,7 +124,7 @@ mod notice;
 mod offscreen;
 mod prefs;
 mod program;
-mod quick;
+mod saves;
 mod scene;
 mod window;
 
@@ -152,10 +154,6 @@ const VERSION: &str = env!("OPENPARKAN_BUILD");
 const TICK_MS: f64 = 1000.0 / 60.0;
 /// How long after the window has the keyboard back a click is still the one that gave it.
 const CLICK_BACK: std::time::Duration = std::time::Duration::from_millis(250);
-/// `iron3d.dll`'s string 6246, "Game saved...", which a quick save posts from the system
-/// (`0x100a512c`).
-const GAME_SAVED: u32 = 6246;
-const GAME_SAVED_TEXT: &str = "Game saved...";
 
 #[derive(Clone)]
 struct Args {
@@ -164,12 +162,15 @@ struct Args {
     choose_game: bool,
     /// `--mission`, or none for the menus or, where another flag asks for a mission, Mission 01.
     mission: Option<String>,
+    /// `--load SLOT`: the saved game in that slot, 1 to 7, the last the quick save's.
+    load: Option<usize>,
     /// `--menu SCREEN`: the menus open on that screen; `--cursor X,Y` and `--wipe MS`: where a
     /// screenshot's cursor is on their page, and how far into going black they are.
     menu: Option<String>,
     cursor: Option<[f32; 2]>,
     wipe: Option<f64>,
-    /// `--keys MS:KEY,…`: the menus' keys, each pressed so long after the window opens.
+    /// `--keys MS:KEY,…`: the menus' keys and a mission's, each pressed so long after the window
+    /// opens.
     keys: Vec<(f64, menu::Pressed)>,
     fly: bool,
     screenshot: Option<PathBuf>,
@@ -297,6 +298,7 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
         game: None,
         choose_game: false,
         mission: None,
+        load: None,
         menu: None,
         cursor: None,
         wipe: None,
@@ -363,6 +365,7 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
             "--game" => out.game = Some(PathBuf::from(value()?)),
             "--choose-game" => out.choose_game = true,
             "--mission" => out.mission = Some(value()?),
+            "--load" => out.load = Some(value()?.parse().context("--load takes a slot's number")?),
             "--menu" => out.menu = Some(value()?),
             "--wipe" => out.wipe = Some(value()?.parse()?),
             "--keys" => {
@@ -565,8 +568,8 @@ fn top_down(terrain: &Terrain, aspect: f32) -> glam::Mat4 {
 }
 
 /// A key going down or up with no window: what the window's own handler does with it, less
-/// the screens only a window draws. F7 keeps the play in `quick` and F8 puts it back; what a
-/// screenshot draws is not put back with it, so a unit made since the save stays drawn. Command mode's keys act both ways; a digit is the wingman
+/// the screens only a window draws. F7 keeps the play in `quick`, out of the player's slots, and
+/// F8 puts it back. Command mode's keys act both ways; a digit is the wingman
 /// selector's while it is open; the unit the player drives takes the key; and a press runs
 /// the command its chord binds (`ui_other.man`), Enter's take and board among them.
 fn feed(
@@ -587,14 +590,14 @@ fn feed(
     if pressed {
         match bound(held).as_deref() {
             Some(controls::CMD_QUICK_SAVE) => {
-                if let Some(save) = play.quick_save(GAME_SAVED_TEXT) {
-                    *quick = Some(save);
+                if play.may_save() {
+                    *quick = Some(play.clone());
                 }
                 return;
             }
             Some(controls::CMD_QUICK_LOAD) => {
-                if let Some(loaded) = quick.as_ref().and_then(scene::Play::quick_load) {
-                    *play = loaded;
+                if let Some(save) = quick.as_ref().filter(|save| !save.training) {
+                    *play = save.clone().resumed();
                     held.clear();
                 }
                 return;
@@ -930,12 +933,17 @@ fn report(play: &scene::Play) {
     }
 }
 
-fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> Result<()> {
+fn screenshot(
+    loaded: &scene::Loaded,
+    game: &Path,
+    args: &Args,
+    save: Option<&parkan_world::save::Save>,
+    out: &Path,
+) -> Result<()> {
     let (width, height) = args.size;
     let gpu = pollster::block_on(Gpu::headless())?;
     let mut world = scene::world(game, loaded, &mut |_| {})?;
-    let mut play =
-        if args.fly || args.top_down { None } else { scene::play(game, loaded, args, &mut |_| {})? };
+    let mut play = if args.fly || args.top_down { None } else { saves::open(game, loaded, args, save)? };
     let mut view = None;
     let mut briefing = None;
     if let Some(p) = play.as_mut() {
@@ -1222,6 +1230,7 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
         if !args.game_keys {
             menu.open_controls();
         }
+        menu.shell.set_slots(saves::Slots::players().listed(game));
         menu.shell.go(screen);
         for &(_, key) in &args.keys {
             if let menu::Pressed::Key(key) = key {
@@ -1402,8 +1411,15 @@ struct App {
     away: Option<Instant>,
     view_proj: Option<glam::Mat4>,
     back: Option<Instant>,
-    /// The quick save, once F7 has made one.
-    quick: Option<quick::QuickSave>,
+    /// The mission's directory, relative to the install, and the slots it is saved into.
+    mission: String,
+    slots: saves::Slots,
+    /// The slot F8 wants loaded, which the program sees to; and whether the mission is left for
+    /// the menus' *Load game*.
+    wants: Option<usize>,
+    to_load: bool,
+    /// What the game had said as the save it was loaded from was made, for the cockpit to have.
+    resumed: Option<parkan_world::save::Said>,
     /// The mode stack's front at the last frame: a move into a command view drops the press
     /// held down (the transitions' clearing of `0x1010bf7c`–`0x1010bf80`, docs/40).
     last_mode: Option<parkan_world::play::Mode>,
@@ -1569,7 +1585,11 @@ impl App {
             started,
             game: game.to_path_buf(),
             keys,
-            quick: None,
+            mission: mission.to_owned(),
+            slots: saves::Slots::players(),
+            wants: None,
+            to_load: false,
+            resumed: None,
             scans: HashSet::new(),
             hud: None,
             args: args.clone(),
@@ -1605,7 +1625,10 @@ impl App {
                 scene::hud(renderer, &gpu.device, &gpu.queue, &self.game, &self.loaded.dir, p, &self.args)
                     .context("no cockpit HUD")?;
             // A mission started fresh opens its objectives screen (`0x1005e117`).
-            hud.cockpit.objectives.open_at_start();
+            match self.resumed.take() {
+                Some(said) => said.iter().for_each(|(from, text)| hud.cockpit.remember(*from, text)),
+                None => hud.cockpit.objectives.open_at_start(),
+            }
             self.hud = Some(hud);
         }
         Ok(())
@@ -2396,6 +2419,7 @@ impl App {
                     scene::place_own_view(&mut r.renderer, &r.gpu.queue, v, play, outside);
                     if let Some(hud) = self.hud.as_mut() {
                         hud.clock_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+                        hud.cockpit.clock_ms = hud.clock_ms;
                         let (voices, sounds) = scene::draw_hud(
                             &mut r.renderer,
                             &r.gpu.device,
@@ -2524,6 +2548,23 @@ impl App {
                     }
                     return;
                 }
+                // The save page takes every key-down while it is up (`0x10065be0`), so no key closes
+                // the menu under it and none a name is typed with is a command. Esc it has in its
+                // place in `Cockpit::escape`.
+                if event.state == ElementState::Pressed
+                    && code != KeyCode::Escape
+                    && let Some(page) = self.hud.as_mut().and_then(|h| h.cockpit.saves.as_mut())
+                {
+                    let asked = match code {
+                        KeyCode::Backspace => page.key('\u{8}'),
+                        KeyCode::Enter | KeyCode::NumpadEnter => page.key('\r'),
+                        _ => event.text.iter().flat_map(|t| t.chars()).find_map(|c| page.key(c)),
+                    };
+                    if let Some(asked) = asked {
+                        self.saves_asked(asked);
+                    }
+                    return;
+                }
                 // Esc goes to the warbot designer first while the mission is played
                 // (`0x10055e80`): its load list or name field, else the designer itself.
                 if code == KeyCode::Escape
@@ -2575,8 +2616,10 @@ impl App {
                     }
                     return;
                 }
-                // `0x100711f0`: after a loss R restarts the mission. L would open the
-                // load-game screen, which the engine does not have.
+                // `0x100711f0`: after a loss L opens the load-game screen, and R restarts the mission.
+                if code == KeyCode::KeyL && event.state == ElementState::Pressed && outcome == Some(false) {
+                    return self.leave_to_load();
+                }
                 if code == KeyCode::KeyR && event.state == ElementState::Pressed && outcome == Some(false) {
                     if let Err(e) = self.restart() {
                         notice::no_mission("the mission again", &e);
@@ -2726,12 +2769,20 @@ impl App {
                     {
                         let space = hud_space(r.config.width, r.config.height, &self.args);
                         let at = space.layout(self.cursor, parkan_world::hud::Pin::CENTRE);
-                        match game_menu::click(at) {
+                        if let Some(page) = self.hud.as_mut().and_then(|h| h.cockpit.saves.as_mut()) {
+                            if let Some(asked) = page.click(at) {
+                                self.saves_asked(asked);
+                            }
+                            return;
+                        }
+                        match game_menu::click(play, at) {
                             Some(Button::Resume) => {
                                 play.roll_back();
                             }
+                            Some(Button::Save) => return self.open_saves(),
+                            Some(Button::Load) => return self.leave_to_load(),
                             Some(Button::Quit) => self.leave = true,
-                            Some(Button::Save | Button::Load) | None => {}
+                            None => {}
                         }
                     }
                     // The right button's handler asks only the view state (`0x100716b0`), which
@@ -2863,13 +2914,15 @@ fn run() -> Result<()> {
         return frames::measure(&game, &args, seconds);
     }
     if args.headless || args.screenshot.is_some() {
-        let loaded = scene::load(&game, args.mission())?;
-        describe(args.mission(), &loaded);
+        let save = args.load.map(|slot| saves::Slots::players().numbered(slot)).transpose()?;
+        let mission = save.as_ref().map_or(args.mission(), |save| &save.head.mission);
+        let loaded = scene::load(&game, mission)?;
+        describe(mission, &loaded);
         if let (Some(out), false) = (&args.screenshot, args.headless) {
-            return screenshot(&loaded, &game, &args, out);
+            return screenshot(&loaded, &game, &args, save.as_ref(), out);
         }
         let mut play =
-            scene::play(&game, &loaded, &args, &mut |_| {})?.context("the mission has no hero to play")?;
+            saves::open(&game, &loaded, &args, save.as_ref())?.context("the mission has no hero to play")?;
         rehearse(&mut play, &loaded, &args);
         report(&play);
         return Ok(());

@@ -129,6 +129,10 @@ pub struct Cockpit {
     /// `[CS] FORCE_SOFTWARE_CURSOR` read as 0, on a device that renders in a window (docs/42,
     /// "The cursor shows a state").
     pub system_cursor: bool,
+    /// The game menu's save page, while it is up.
+    pub saves: Option<game_menu::Page>,
+    /// The real time in ms, which the carets blink by.
+    pub clock_ms: f64,
 }
 
 /// Each part's code in the player clan's research tree, by lower-case part name: `IResearch`
@@ -180,6 +184,8 @@ impl Cockpit {
             gun_codes: gun_codes(game, play),
             tip: tooltip::Tip::default(),
             system_cursor: !crate::settings::software_cursor(game),
+            saves: None,
+            clock_ms: 0.0,
             map: map::SatelliteMap::new(
                 crate::settings::value(game, "CS", "MAP_ALPHA").and_then(|v| v.parse().ok()),
             ),
@@ -297,10 +303,11 @@ impl Cockpit {
         // cursor shown: `ARROW`, the pick answering nothing while the menu is up (`0x1008dafb`).
         if play.mode() != crate::play::Mode::GameMenu {
             self.help.close();
+            self.saves = None;
         } else {
             match self.help.is_up() {
                 true => help::draw(self, &mut ink),
-                false => game_menu::draw(self, &mut ink),
+                false => game_menu::draw(self, &mut ink, play),
             }
             commander::cursor(self, &mut ink, crate::pick::ARROW, now_ms);
             return Drawn {
@@ -310,6 +317,7 @@ impl Cockpit {
                 ..Drawn::default()
             };
         }
+        self.saves = None;
         if objectives::draw(self, &mut ink, play, now_ms) {
             return Drawn { batches: ink.painter.batches, menu_text: ink.menu_runs, ..Drawn::default() };
         }

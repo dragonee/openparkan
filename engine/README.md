@@ -270,7 +270,8 @@ Not yet: boarding a captured bot, and the ambient variations.
   HUD's place: a 60% black box with "MISSION COMPLETE !" in the interface's
   menu font, green, over "Press 'Esc' to continue" in its game font, laid out
   on 640 × 480 as read and as a recording of Mission 01's win shows it; a loss
-  is red, and adds R to restart. Esc then leaves, and R restarts the mission.
+  is red, and adds R to restart and L to load. Esc then leaves, R restarts the
+  mission, and L opens the menus' *Load game*.
 
 **M9.** The cockpit's HUD, as `iron3d.dll` draws it on its 640 × 480 layout from
 the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
@@ -500,7 +501,7 @@ the own panel's unit while aboard.
 - The game menu, mode 7: F3, Esc on foot or the column's *Game menu* button open it, and F3,
   Esc or *Resume game* close it. The world is paused under it and drawn from the view it
   opened over, the screen dimmed to 40%, and only the menu is drawn: *Game Menu* over four
-  buttons, *Save game* and *Load game* grey. Alt+W, C, B, R and P turn
+  buttons, *Save game* and *Load game* grey in the training campaign. Alt+W, C, B, R and P turn
   the commander's page. A widget carrying a tooltip under a cursor that has rested 250 ms
   shows it in `TOOL_FONT` on pale yellow: the column's buttons, the unit box's, the rows'
   *Strategic control* and *Manual*, the map's *Close*, the factory panel's and the designer's.
@@ -509,8 +510,7 @@ the own panel's unit while aboard.
 
 On Mission 03 the hero takes the Small Generator and the Small Bunker from their pods, the
 builder puts the Small Mine on the lode from command mode, the transport carries its ore, the
-Large Factory builds four *SSW-X* in batch, and they beat the patrol: the mission is won. Not
-yet: the game menu's save page, and the load-game screen behind *Load game*.
+Large Factory builds four *SSW-X* in batch, and they beat the patrol: the mission is won.
 
 **M13.** Mission 04, *Teleport*: a mobile command centre, research, a small warbot's captures, and the Main Teleport.
 
@@ -1461,9 +1461,16 @@ the hero hurt or lost, the mission's end: `--mission MISSIONS/CAMPAIGN/CAMPAIGN.
 --skip-briefing --headless --log --level easy --pod sbunk02.dat --ticks 48000` plays the
 Convoy's first raid out with the hero in its bunker.
 
-F7, or K, saves the game where it stands and the message box says *"Game saved..."*; F8, or O, loads that
-save, over the *MISSION FAILED* panel too, and comes back on foot. The training campaign takes
-neither, as the game's does not. The save is kept in memory: it is gone when the window closes.
+F7, or K, saves the game where it stands and the message box says *"Game saved..."*; F8, or O,
+loads that save, from any mission and over the *MISSION FAILED* panel too, and comes back on foot.
+The game menu's *Save game* has six slots more: click one to select it, again to type its name, and
+then *Save* or Enter. The menus' *Load game* lists all seven, and the game menu's *Load game* and L
+after a loss lead there. The training campaign is not saved, as the game's is not. The saves are
+the engine's own ([17](../docs/17-saves.md#the-engines-own-saves)), `SAVE/slot1.sav` to
+`slot7.sav` in the player's own folder (below), and one made by another version of it is not
+loaded. `--load SLOT` starts with the save in that slot, 1 to 7, in the window or with
+`--headless`, `--screenshot` or `--frames`; with the first two F7 and F8 keep to the run's
+memory. `--keys MS:SCAN_F7` presses a mission's key in the window, by its scan name.
 
 Without a window `--hold`'s keys run the game's chords as the window's do — Enter's take and
 board, the weapon keys, the target picks — and `--tap TICK:SCAN,…` presses a key at a tick of
@@ -1473,7 +1480,7 @@ board, the weapon keys, the target picks — and `--tap TICK:SCAN,…` presses a
 are `ui_other.man`'s and `addition.man`'s, Enter's being `SCAN_W_ENTER`.
 
 The engine never writes into the install, which need not be writable. What the game
-writes there — saved designs and settings today, saved games when they come — goes to the
+writes there — saved designs, saved games and settings — goes to the
 player's own folder, `openparkan` in `~/Library/Application Support` on macOS, in
 `%APPDATA%` on Windows and in `$XDG_DATA_HOME` or `~/.local/share` elsewhere, or wherever
 `PARKAN_USER_DIR` names. Inside it a file keeps the path the game gives it in the install,
@@ -1618,8 +1625,8 @@ flags work (`--keys`, `--hold`, `--ticks`, `--trace` and their like) has nobody 
 system makes on macOS.
 
 What goes wrong and leaves the game to be played is said in the menus, in a box under the rows of
-whatever page is open, until the next mission is started: a mission that will not load, no sound,
-a player's folder that takes no files, no graphics card but the processor, and an archive or a
+whatever page is open, until the next mission is started: a mission or a save that will not load,
+no sound, a player's folder that takes no files, no graphics card but the processor, and an archive or a
 key table that the game's folder lacks or has cut short (`gamedir::damage`), many of which a
 mission starts without and says nothing (`engine/crates/parkan/src/notice.rs`). A mission with no script, no messages or no HUD does not
 start, since it could not be played to an end, and a panic while one loads comes back to the menus
@@ -1770,7 +1777,8 @@ to one of the other two, or takes it out if the engine already does as read.
 | M11 | Which way a flyer takes to a pod under a floor, the floors pushing it as its collision flags are read to keep them (8, from states that all lack bit 4; a walker's never do). A floor a flyer rests on or is made on only touches it, the pair pushing out its node sphere held to 7.5, so that is no longer what this stands for | no robot keeps the floors: with them Mission 04's helicopter, sent to take the Large Factory, stops over the hall floor 14 m from the pod in the room under it, where without them it sinks through that floor onto the pod; and a walker's segment test passes the floors as its push-out does, where the segment's filter is read to keep them for every mover | [24](../docs/24-motion.md#not-established), [24](../docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured) |
 | M11 | Which model the designer's destination preview keeps: a picked empty row leaves the last one up (`0x1004d0dd`), a tab turned on at an empty row drops it, and what the fits do to the previews (`+0x4dffc`) is not traced | each preview shows its selected row's part | [37](../docs/37-designer.md#the-rows--read-and-seen) |
 | M11 | Which cell of its material an effect sprite samples, and when the material's track plays for a particle | the entry's cell, as a mesh batch takes it, from the key the track is on at the sprite's own age — a stream's particle counting from when it left, everything else from its instance's start; the masked colour lerp between two keys is not drawn | [07](../docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured) |
-| M12 | A save's own bytes: the quick save is the save index's seventh slot, a file as any save's, most of whose chunks are not read | F7 keeps the play itself, in memory, and says *Game saved...*; F8 puts it back. It is in no slot and goes with the window, where the game's is a file F8 runs the game again from | [14](../docs/14-controls.md#quick-save-and-quick-load--read-and-seen), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
+| M12 | A save's own bytes, most of whose chunks are not read | the engine's saves are files of its own format in the player's folder, which the game cannot load, and it loads none of the game's | [17](../docs/17-saves.md#the-engines-own-saves) |
+| M12 | How the save page shows which slot is selected, and its caret's timer (`iron3d.dll:0x10066166`) | the slot selected stays white, and the caret shows every other half second | [39](../docs/39-boarding.md#the-game-menu--read) |
 | M12 | What a load does with a hero saved aboard a bot: the save does not hold the interface's mode stack, *seen* for a save made in a bunker's command view, which loads on foot in the bunker | a load rolls the stack back a mode at a time, so a hero saved aboard a bot is put down beside it | [17](../docs/17-saves.md#loading--read-and-seen) |
 | M12 | Function 15's order lands inside the call and its answer is the unit's `AddOrder` (`ai.dll:0x100086d4`): it refuses a unit without its leave to be ordered (flag `0x800`) or failing a float test not followed, and an order that starts at once whose start fails | the order is handed to the unit after the handler's run; the answer is 5 for no object, 0 for an idle factory's build with no free mind (which then holds one) or a task that will not take its target, and 1 otherwise | [34](../docs/34-progression.md#what-the-scripts-ask--read-and-measured-1) |
 | M12 | When a built mine's order 10 starts: derived to wait behind its construction sphere, while its draw is seen from the moment it appears | it draws its `Use_Power` from its making and digs from the sphere's end | [23](../docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read) |
@@ -1829,7 +1837,6 @@ engine pass replaces each with what was read and removes its row.
 | M11 | the holds are worked out from every child each tick; the capsule each is measured against is read (`IJointMesh` slot 5, `AniMesh.dll:0x1000fd60`) | `CBuilding` works them out as each child moves (event 1, `Terrain.dll:0x10059f40`) | [24](../docs/24-motion.md#walking-into-a-building--read-and-measured) |
 | M11 | one colour, the light grey `0xffc8c8c8` the recording reads; a load row and the idle name field the gradient's middle | the game hands the font a gradient down the glyph: `0xffc8c8c8`, white, `0xffc8c8c8` on a selected row and `0xff323296`, white, `0xff9696fa` on the rest; a load row's and the idle name field's are gradients too | [37](../docs/37-designer.md#the-rows--read-and-seen) |
 | M12 | a live builder can build | the Build rows want the builder's beam intact, its type-30 component's value `0x52` above 0 (`iron3d.dll:0x10076da0`) | [32](../docs/32-builder.md#building-a-building--read), [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M12 | *Save game* and *Load game* are grey in every mission, and a lost mission's panel does not offer L | outside the training campaign both are enabled: the game menu's save page, six slots and a typed name, and the shell's load-game screen, which L opens too | [39](../docs/39-boarding.md#the-game-menu--read), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
 | M12 | the software cursor's four phases from `new_ui1` are drawn whatever the setting, and the system's hidden | with `Iron_3D.ini`'s `FORCE_SOFTWARE_CURSOR` at 0, on a device that renders in a window, the display's slot 12 picks the system's cursor, each state's `HARDWARE_CURSOR` `.ani` (the install's file sets 1) | [40](../docs/40-command-mode.md#the-displays-slot-12-the-system-cursor--read-and-measured), [40](../docs/40-command-mode.md#what-command-mode-draws--read) |
 | M12 | eight points on the building's sphere, pushed out by 30 | one point for each vertex of the building's contour, its `.bas` outer ring, pushed out from the ring's centroid by 30; eight about the construction sphere while it runs (`Behavior.dll:0x1000a611`, `0x1002e105`). The play has held the ring since 2026-12-13, to cut the areals with | [31](../docs/31-packages.md#the-patrol-tick-by-tick--read) |
 | M12 | the areal under the point, a flyer's none, as the follower's spot; the pasture pick and its timer on a 32-bit xorshift of the play's | the walk is `MWalker::SetTarget`'s (`Behavior.dll:0x10001960`, `0x1003bad0`), which takes a point once the search finds the way to it (`0x1003bfdf`); the pick and the timer are `ArealMap.dll`'s `rand()` | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |
@@ -1893,4 +1900,6 @@ has a row here, and a switch that restores the game's behaviour.
 | The *Video options* have eight rows and none for a window, which the ini alone asks for | a ninth under them switches fullscreen, and the page's icons stand a row lower | none: the eight stand where they did | [43](../docs/43-shell.md#the-video-options) |
 | Switched away from, a mission goes on unseen, about ten passes a second | it stands still, its briefing and its sounds with it, and goes on from there once the window has the keyboard back | `--run-on` | [14](../docs/14-controls.md#leaving-the-window-lets-every-key-up--read) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
+| A save slot never used is named *empty*, which a name typed into it starts with | it opens blank, and a save given no name takes its mission's | none | [39](../docs/39-boarding.md#the-game-menu--read) |
+| The menus' *Load game* lists each save by its name alone | its mission's name comes after it | none | [43](../docs/43-shell.md#load-game--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

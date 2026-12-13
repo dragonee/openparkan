@@ -120,12 +120,15 @@ These work everywhere in a mission.
 | Close whatever is open, then the view you are in | `Esc` |
 | Leave a mission that is won or lost | `Esc` |
 | Start a lost mission again | `R` |
+| Go to your saved games from a lost mission | `L` |
 
 In the help screen Tab and the left and right arrows turn the pages, and the up and down arrows and
 the wheel scroll. Its second page has every key as you have it.
 
 A factory's, a research centre's and the warbot designer's screens are used with the mouse, and Esc
-closes them. While you type a design's name, Backspace deletes and Enter saves.
+closes them. While you type a design's name or a saved game's, Backspace deletes and Enter saves.
+The game menu's *Save game* has six places: click one, click it again to name it, and press Enter.
+*Cancel* goes back; Esc does nothing there.
 
 ## Your own keys
 

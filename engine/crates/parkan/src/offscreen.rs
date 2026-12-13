@@ -1,35 +1,48 @@
-//! A mission worked as its window works it, with no window: for the tests of [`App`]'s own path.
+//! The program worked as its window works it, with no window: for the tests of its own path.
 
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use parkan_formats::gamedir;
 use winit::event::WindowEvent;
 
+use crate::program::Program;
+use crate::saves::Slots;
 use crate::{App, Running, TICK_MS};
 
 const SIZE: (u32, u32) = (640, 480);
 
-/// The mission `flags` name, entered.
-pub fn app(flags: &str) -> App {
-    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-    let args = crate::args(flags.split(' ').chain(["--silent"]).map(str::to_owned)).unwrap();
-    let mission = args.mission().to_owned();
-    let mut app = App::load(&game, &args, &mission, None, &mut |_| {}).unwrap();
-    crate::program::enter(&mut app, Running::unseen(SIZE).unwrap()).unwrap();
-    app
+/// A folder of the test's own, empty.
+pub fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("openparkan-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
 }
 
-/// One frame of the window, `ticks` of play in it and no more, whatever the clock says.
-pub fn frame(app: &mut App, ticks: usize) {
+/// The program with `flags` on its command line, without sound and opened, and the folder in
+/// place of the player's that it keeps its wins and its saves in.
+pub fn program(name: &str, flags: &str) -> (Program, PathBuf) {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let own = folder(name);
+    let args = flags.split(' ').chain(["--silent"]).filter(|f| !f.is_empty()).map(str::to_owned);
+    let mut program = Program::new(game, crate::args(args).unwrap()).unwrap();
+    program.keep_in(own.join("wins.ini"), Slots::at(own.clone()));
+    program.show(Running::unseen(SIZE).unwrap()).unwrap();
+    (program, own)
+}
+
+/// One frame of the mission's window, `ticks` of play in it and no more, whatever the clock says.
+pub fn frame(program: &mut Program, ticks: usize) {
+    let app = program.app();
     app.last = Instant::now() + Duration::from_secs(3600);
     app.owed = TICK_MS * (ticks as f64 + 0.5);
-    app.window_event(WindowEvent::RedrawRequested);
+    program.mission_event(WindowEvent::RedrawRequested).unwrap();
 }
 
 /// So many seconds of play, fifteen frames to each.
-pub fn play_for(app: &mut App, seconds: usize) {
+pub fn play_for(program: &mut Program, seconds: usize) {
     for _ in 0..seconds * 15 {
-        frame(app, 4);
+        frame(program, 4);
     }
 }
 
