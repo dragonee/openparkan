@@ -845,7 +845,10 @@ the **landing flag** `+0x7c`. The flag is 0 when the chassis profile has
 1. **The building's clan.** With a building picked, it looks the building up
    by id in the system areal map. If the building is gone or has become the
    unit's clan's, a single building **ends the task** (`0x10030362`, returning
-   0) and a search by type plans again. If it is still another clan's, it goes
+   0) and a search by type plans again (`0x1003036b`), **the landing flag as it
+   stands** (*read* 2026-12-13). So a flyer that has just taken a building from its pod,
+   its flag set since it walked in, walks from there into the next with no landing
+   between. If it is still another clan's, it goes
    straight to step 3: no timed rescan.
 2. **With nothing picked**, the rescan timer plans again when it fires.
 3. **The walker busy**: *"We are moving..."*, and the task goes on.
@@ -854,8 +857,10 @@ the **landing flag** `+0x7c`. The flag is 0 when the chassis profile has
 5. **The walker idle, the flag set**: if the building (clan areal map, slot 7)
    is now the unit's clan's, it logs *"Building [..] captured"*. A single
    building ends. A search by type forgets the building, resets the landing
-   flag from `CanFly` and plans the next one. If the building is not yet the
-   unit's clan's, it plans again.
+   flag from `CanFly` (`0x100304c0`–`0x100304d4`) and plans the next one. If the building
+   is not yet the unit's clan's, it plans again. **The reset is not reached after a
+   capture**: step 1 asks the system map about the same building first in the same takt, and
+   the clan's own map is never ahead of it (*derived*).
 
    So a unit waiting on the pod for it to open plans again each tick, and each
    plan hands the walker the pod again.
@@ -946,6 +951,11 @@ to about ±13 m.
 - **The research centre.**
   - At 237 s, `T04_H02` shows: route 2.
   - At 256 s, *"Building is captured"*, then `T04_I04` at 258 s.
+  - **On the way there it never goes to the corner** (*seen* 2026-12-13, the mark on the
+    cockpit's map every 4 s). It comes out of the factory at (805, 942) at 200 s, by exit 69,
+    goes round by (743, 818) at 212 s and (768, 760) at 216 s, and comes to (939, 771) at
+    232 s, outside exit 21 at (942.9, 779.9), and in. The corner a landing would take is
+    vertex 8, at (881.8, 900.3).
 - **After the last capture**, the helicopter's cross is at (959, 995) at
   282 s and (787, 926) at 302 s. It then holds at about (715, 847) ~~from 362 s~~ from 325 s
   to 402 s.
@@ -990,7 +1000,8 @@ unit stands there until it is given another.
    - A click on another clan's building, with only small units selected: a
      search on that building.
    - Search and capture: a search by type.
-2. **A flyer lands first.** Take the building's `.bas` outer ring in the world.
+2. **A flyer lands first**, but not between two buildings of one search by type
+   ([above](#each-tick-slot-7-0x10030300--read)). Take the building's `.bas` outer ring in the world.
    Keep the vertices on areals whose first flag word is set. Fly to the one
    nearest across the ground.
 3. **Then walk in.** Once there, or at once for a walker, go to the pod vertex

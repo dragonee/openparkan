@@ -2053,7 +2053,9 @@ impl Behaviour {
             self.plan_capture(search, &mut building, &mut landing, senses)
         } else {
             // Slot 7 (`0x10030300`): a building picked and gone or turned the unit's ends a
-            // single building, and a search by type plans the next; one still another clan's skips
+            // single building, and a search by type plans the next with the landing flag as it
+            // stands (`0x1003036b`), so a flyer that has just taken one from its pod walks from
+            // there into the next without landing at its corner; one still another clan's skips
             // the timer.
             let picked = building.map(|id| senses.find(id).filter(|b| !b.own).is_some());
             match picked {
@@ -2061,7 +2063,6 @@ impl Behaviour {
                     Search::Building(_) => return None,
                     _ => {
                         building = None;
-                        landing = !senses.flyer;
                         self.plan_capture(search, &mut building, &mut landing, senses)
                     }
                 },
@@ -2860,17 +2861,17 @@ mod tests {
         assert_eq!(b.takt(&capturer(&seen, &all, Vec3::new(470.0, 5.0, 0.0), true)).walk, inside);
         assert!(matches!(b.task(), Task::Search { landing: true, .. }));
         assert_eq!(b.takt(&capturer(&seen, &all, Vec3::new(500.0, 0.0, 1.0), true)).walk, inside);
-        // Taken, the search by type goes on to the plant, landing first again.
+        // Taken, the search by type goes on to the plant with the flag as it stands
+        // (`0x1003036b`): straight from the one pod to the other, with no landing between, as the
+        // recording's helicopter goes from Mission 04's factory to its research centre.
         let taken = [Seen { own: true, ..generator }, plant, teleport, own];
-        let pod = Vec3::new(500.0, 0.0, 1.0);
-        let corner = Walk::To(Vec3::new(330.0, 5.0, 0.0), GO_SPEED);
-        assert_eq!(b.takt(&capturer(&taken, &all, pod, false)).walk, corner);
-        // At the corner it walks in; that walk refused, it lands again (`0x1003098b`).
         let on = Walk::Inside(plant.id, Vec3::new(300.0, 0.0, 1.0), GO_SPEED);
-        let at = Vec3::new(330.0, 5.0, 0.0);
-        assert_eq!(b.takt(&capturer(&taken, &all, at, true)).walk, on);
-        let t = b.takt(&Senses { walk_refused: true, ..capturer(&taken, &all, at, true) });
-        assert_eq!(t.walk, corner);
+        let pod = Vec3::new(500.0, 0.0, 1.0);
+        assert_eq!(b.takt(&capturer(&taken, &all, pod, false)).walk, on);
+        // That walk refused, it clears the flag and lands first after all (`0x1003098b`).
+        let t = b.takt(&Senses { walk_refused: true, ..capturer(&taken, &all, pod, true) });
+        assert_eq!(t.walk, Walk::To(Vec3::new(330.0, 5.0, 0.0), GO_SPEED));
+        assert!(matches!(b.task(), Task::Search { landing: false, .. }));
 
         // A walker goes straight in.
         let mut walker = Behaviour::new(3);

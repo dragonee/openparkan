@@ -565,8 +565,8 @@ yet: the game menu's save page, and the shell behind *Load game* and *Quit game*
   contour (its `.bas` outer ring, or an octagon about its construction sphere) and then walks
   in; a walker walks straight in, to the pod by the exit its search over the areals and the hall
   ways draws, waiting at each door until it is open, and holds on the pod until it fires. A
-  search on one building ends there; a search by type walks on from the pod to
-  the next building, a flyer landing first again, and roams once none is left. A script's `ORDER_ROBOT_CAPTURE` takes the
+  search on one building ends there; a search by type walks on from the pod straight into
+  the next building, a flyer too, and roams once none is left. A script's `ORDER_ROBOT_CAPTURE` takes the
   one-building path.
 - A unit with no order standing on a live building that is not a ruin is given the escape, and
   one that walked into a building along its hall way walks out along it.

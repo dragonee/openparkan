@@ -2062,7 +2062,8 @@ fn mission_04s_helicopter_comes_into_the_factory_by_the_exit_the_search_draws_pa
 
 #[test]
 #[ignore = "needs the game install"]
-fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landing_at_their_corners() {
+fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_into_the_research_centre() {
+    use parkan_sim::behaviour::Task;
     use parkan_world::cockpit::panels::status_order;
     use parkan_world::progress::{Say, Sender};
 
@@ -2098,6 +2099,7 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
         (centre, play.units[centre].logical_id, 2, 55.0..95.0),
     ] {
         let (mut landed, mut was, mut taken) = (None, false, None);
+        let mut lands_first = false;
         for tick in 0..(180 * 60) {
             play.update_input();
             play.tick(1000.0 / 60.0, [0.0; 2]);
@@ -2105,6 +2107,8 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
             if let Some(at) = landing_corner(&play, heli, id, &mut was) {
                 landed.get_or_insert(at);
             }
+            let robot = &play.robots.iter().find(|(t, _)| *t == heli).unwrap().1;
+            lands_first |= matches!(robot.behaviour.task(), Task::Search { building: Some(b), landing: false, .. } if b == id);
             if play.units[building].clan == Some(player) {
                 taken = Some(tick as f32 / 60.0);
                 break;
@@ -2114,10 +2118,16 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
         let taken = taken.unwrap_or_else(|| panic!("{path} is not taken"));
         eprintln!("{path} taken {taken:.1} s on, landing at {landed:?}");
         assert!(pace.contains(&taken), "{path} taken in {taken:.1} s, not {pace:?}");
-        let corner =
-            if building == plant { glam::Vec2::new(734.3, 892.0) } else { glam::Vec2::new(881.8, 900.3) };
-        let landed = landed.expect("it lands first");
-        assert!(landed.truncate().distance(corner) < 25.0, "lands at its corner {corner}: {landed}");
+        if building == plant {
+            let corner = glam::Vec2::new(734.3, 892.0);
+            let landed = landed.expect("it lands first");
+            assert!(landed.truncate().distance(corner) < 25.0, "lands at its corner {corner}: {landed}");
+        } else {
+            // From the factory's pod it goes straight in, the landing flag standing since it
+            // walked into the factory (`Behavior.dll:0x1003036b`). The recording's leaves by exit
+            // 69 and comes in by exit 21 without going near the corner, (881.8, 900.3).
+            assert!(!lands_first, "no landing on the way to the second");
+        }
         play_for(&mut play, 2.5, |p| says.append(&mut p.says));
         assert_eq!(objectives(&play)[objective], 1, "objective {objective}");
         // T04_H02 plays on its way to the Research Center, which route 2 holds, and not before.
