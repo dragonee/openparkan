@@ -898,9 +898,13 @@ impl Host for Answers<'_> {
             // STAND-IN: docs/15-behaviour.md#what-the-functions-do -- the engine answers the
             // functions the campaign's scripts need for their messages, objectives, orders,
             // targets and planning; any other call does nothing and answers 0. Left
-            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 18 and 40, a building site and a mineral place, which want the place list
-            // function 43 loads; 65, whose yes no store its one caller's clans hold ever reaches
-            // (docs/15, "The byte at `+0x104`"); and the fourteen no shipped script calls.
+            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 18 and 40, a
+            // building site and a mineral place, which want the place list function 43 loads; 58,
+            // the clan's buildings to upgrade, whose 0 for `ERROR` keeps `scream`'s `Problems0`,
+            // the single missions' enemies', in a loop to the end of its nodes (docs/15, "Function
+            // 58 walks the buildings to upgrade"); 65, whose yes no store its one caller's clans
+            // hold ever reaches (docs/15, "The byte at `+0x104`"); and the others no shipped
+            // script calls.
             other => {
                 self.unanswered.insert(other);
                 0

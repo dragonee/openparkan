@@ -457,7 +457,8 @@ slot `0xfffe`) is taken by nobody.
 | 61 | 7 | *id* | the object's type word, its slot 14; `ERROR` if none |
 | 66 | 6 | *id*, float out | the type word, and 0.04 for a generator, 0.05 for a factory, 0 for other buildings |
 | 72 | 1 | *id* | the object's property `0x201` |
-| 54, 58 | — | … | a unit's current order; one of the clan's buildings |
+| 58 | 1 | *n* | the clan's building number *n*, from 0 in its list's order, that can be upgraded; `ERROR` when there are not so many ([below](#function-58-walks-the-buildings-to-upgrade--read-and-measured)) |
+| 54 | — | … | a unit's current order |
 
 **Places and targets.** The SuperAI keeps its clan number at `+0x7c`, its base's
 centre at `+0x80`/`+0x84` and a radius at `+0x88`. *Enemy* below is an object of
@@ -634,6 +635,33 @@ enemy, its mine or factory lost, does not rebuild it, and Single.02's, once it h
 built one, does not build a second. No script writes `dMaxMine`, `dMaxPlant`,
 `dMaxStorage` or `dMaxTower`; the 4 writes of a `dMax*` are `dMaxBuilder`'s, three
 to 0 and `scream`'s to 2.
+
+#### Function 58 walks the buildings to upgrade — *read*, and *measured*
+
+The handler (`0x1000e4ff`) starts from `ERROR`, walks the clan's own list (`+0x8c`), passes over
+an entry whose id has not the top bit, and answers the id of the *n*th that `0x100068b0` says yes
+to. That routine, the brain's, asks in turn:
+
+1. that the object answers, and stands no further from the base's centre than its radius
+   (`0x1000690e`);
+2. that its Type is none of eight (`0x10006923`–`0x10006975`): the generator, the Outpost, the main
+   teleport, the bridge and the ruin, which an Upgrade row refuses the player too
+   ([41-commander.md](41-commander.md#which-rows-it-offers)), and the three bunkers;
+3. that its property `0x20c` is 0, no construction sphere running, and its owner word not `0xfffe`;
+4. that its level, property `0x209`, is below its Type's scheme's count less one
+   (`0x100069ab`–`0x100069be`);
+5. that every part of the scheme's next `.dat` is researched in the clan's tree (`0x1000f7a0`, over
+   the brain's `+0x3b0`).
+
+*Measured*: one script calls it, `scream`, in `Problems0`, which counts *n* up from 0 in a loop that
+only `ERROR` ends, and raises `PBM_UPGRADE_NEEDED` for each building it is told. **The engine does
+not answer it**, and its 0 for every *n* keeps the loop going until a run's million nodes are spent
+(`script.rs`). So the 23 nodes after the loop never run: no `PBM_BUILDING_PROTECT` for the first
+factory, no medium tower wanted while the clan has fewer than three, and no `PBM_BASE_DEFENCE`.
+`scream` plays Single.01's enemy and Single.02's two, so those three clans neither build towers nor
+gather to defend their base here; no campaign mission names it. A tick with a takt of theirs in it
+takes 20 ms where any other takes 1 or 2. Answering 58 alone is not enough: the tower wanted next is
+put where function 18 says, which the engine does not answer either.
 
 ## Channel 2 runs a line of the mission's `script` block — *read*, and *measured*
 
