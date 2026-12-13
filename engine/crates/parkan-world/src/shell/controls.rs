@@ -346,19 +346,15 @@ mod tests {
     use super::super::missions::{Missions, Wins};
     use super::super::{SOUND_CHECK, SOUND_START, Settings, Video};
     use super::*;
-    use crate::keys::tests::keys;
     use crate::keys::{ALT, COMMANDS};
 
-    const PLAIN: &str = parkan_formats::controls::NO_MODIFIER;
-
-    /// The page, over keys that have the walk, the hull's turn, the map and the quick save.
+    /// The page, over the engine's own keys.
     fn page() -> Shell {
         let none = Missions { campaigns: Vec::new(), singles: Vec::new(), wins: Wins::default() };
         let settings = Settings { level: 1, sounds: 50, music: 1, play_music: true };
         let mut shell = Shell::new(BTreeMap::new(), none, settings, Video::default(), None, 0, 0.0);
         assert!(!shell.controls.open);
-        let more = [("CMD_JAMES_SATELLITE_MAP", PLAIN, "SCAN_M"), ("CMD_QUICK_SAVE", PLAIN, "SCAN_F7")];
-        shell.set_controls(keys(&more), Words::default());
+        shell.set_controls(Keys::listed(), Words::default());
         shell.go(Screen::Controls);
         assert_eq!(shell.frame(5000.0), [Event::Sound(SOUND_START)]);
         shell
@@ -403,8 +399,7 @@ mod tests {
     #[test]
     fn a_row_picked_takes_the_next_key_and_what_had_it_shows_that_it_has_none() {
         let mut shell = page();
-        let (forward, map) = (2, 2);
-        assert_eq!(rows(&shell)[forward].1, "W");
+        assert_eq!(rows(&shell)[2].1, "W, Up");
         click(&mut shell, set(3));
         // The map is the twenty-seventh of its set: the wheel and the arrow come to it.
         shell.wheel(24);
@@ -414,23 +409,29 @@ mod tests {
         assert!(shell.asks_for_a_key());
         assert_eq!(shell.note().unwrap(), "Press a key for: Satellite map. Esc leaves it as it is.");
         // The mouse on its way to its button lights nothing else meanwhile.
-        shell.cursor(row(map));
+        shell.cursor(row(2));
         assert_eq!(shell.focus(), Some(Focus::Row(1, Part::Middle)));
         shell.bind("SCAN_W", None);
         assert!(!shell.asks_for_a_key());
         assert_eq!(rows(&shell)[1].1, "W");
-        assert_eq!(shell.note().unwrap(), "W was for: Walk or drive forward. That has no key now.");
+        assert_eq!(shell.note().unwrap(), "W was for: Walk or drive forward. That has Up now.");
+        click(&mut shell, row(1));
+        shell.bind("SCAN_COMMA", None);
+        let lost = "Turn the hull left, the turret lock off";
+        assert_eq!(shell.note().unwrap(), format!(", was for: {lost}. That has no key now."));
         let page = shell.page();
         let Kind::Tabs(tabs) = &page.rows.last().unwrap().kind else { panic!("no sets") };
-        assert_eq!((tabs[0].alert, tabs[1].alert, tabs[3].on), (true, true, true));
+        assert_eq!((tabs[0].alert, tabs[1].alert, tabs[3].on), (false, true, true));
         click(&mut shell, set(0));
-        assert_eq!(rows(&shell)[forward].1, "< empty >");
-        assert!(rows(&shell)[forward].2, "in red");
+        assert_eq!(rows(&shell)[2].1, "W, Up", "which is the walk's again");
+        click(&mut shell, set(1));
+        shell.wheel(4);
+        assert_eq!(rows(&shell)[2], (lost.to_owned(), "< empty >".to_owned(), true), "in red");
         // Esc gives up asking and stays on the page.
-        click(&mut shell, row(forward));
+        click(&mut shell, row(2));
         shell.key(Key::Escape);
         assert_eq!((shell.asks_for_a_key(), shell.screen()), (false, Screen::Controls));
-        assert!(rows(&shell)[forward].2);
+        assert!(rows(&shell)[2].2);
     }
 
     #[test]
@@ -451,15 +452,15 @@ mod tests {
         click(&mut shell, CANCEL);
         assert_eq!((shell.screen(), kept(&mut shell)), (Screen::Options, None));
         shell.go(Screen::Controls);
-        assert_eq!(rows(&shell)[2].1, "W");
-        give(&mut shell, "SCAN_G_UP");
+        assert_eq!(rows(&shell)[2].1, "W, Up");
+        give(&mut shell, "SCAN_I");
         click(&mut shell, OK);
         assert_eq!(shell.screen(), Screen::Options);
         let keys = kept(&mut shell).unwrap();
-        assert!(keys.own_text().ends_with("\nCMD_OBJ_MOVE_FORWARD SCAN_NULL SCAN_G_UP\n"));
+        assert!(keys.own_text().ends_with("\nCMD_OBJ_MOVE_FORWARD SCAN_NULL SCAN_I\n"));
         shell.go(Screen::Controls);
         click(&mut shell, DEFAULTS);
-        assert_eq!(rows(&shell)[2].1, "W");
+        assert_eq!(rows(&shell)[2].1, "W, Up");
         click(&mut shell, OK);
         assert!(!kept(&mut shell).unwrap().has_own());
         // Esc is Cancel.

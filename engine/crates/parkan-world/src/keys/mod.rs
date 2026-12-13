@@ -38,8 +38,24 @@ pub struct Command {
     /// As `Command.dsc` names it, or `OWN_…`, the engine's own.
     pub name: &'static str,
     pub place: Place,
+    /// Its keys where the player has changed none, as `ScanCode.dsc` names them. The first is the
+    /// one it has in the game, but for those [`Keys::open`] tells of, and any other is for a
+    /// keyboard without that one, or the one the game's own texts speak of.
+    pub keys: &'static [&'static str],
     /// What it does, as `CONTROLS.md` says it.
     pub what: &'static str,
+}
+
+impl Command {
+    /// The key held with its own: Alt for the commander's pages, which the game reads from the
+    /// window itself and has no file for (docs/40-command-mode.md, "Input").
+    fn modifier(&self) -> &'static str {
+        if self.name.starts_with("OWN_PAGE_") { ALT } else { NO_MODIFIER }
+    }
+
+    fn bindings(&self) -> impl Iterator<Item = Binding> + use<'_> {
+        self.keys.iter().map(|key| binding(self.name, self.modifier(), key))
+    }
 }
 
 /// The engine's own: the game has the key and no command for it, or neither.
@@ -59,83 +75,72 @@ const WEAPON: &str = "Weapon 1 to 8, on or off";
 #[rustfmt::skip]
 pub const COMMANDS: &[Command] = {
     use Place::{Both, Cockpit, Table, View};
-    const fn c(name: &'static str, place: Place, what: &'static str) -> Command {
-        Command { name, place, what }
+    const fn c(
+        name: &'static str, place: Place, keys: &'static [&'static str], what: &'static str,
+    ) -> Command {
+        Command { name, place, keys, what }
     }
     &[
-        c("CMD_OBJ_MOVE_FORWARD", Table, "Walk or drive forward"),
-        c("CMD_OBJ_MOVE_BACKWARD", Table, "Walk or drive back"),
-        c("CMD_OBJ_MOVE_LEFT", Table, "Sidestep left"),
-        c("CMD_OBJ_MOVE_RIGHT", Table, "Sidestep right"),
-        c(OWN_WALK_STRAIGHT, Table, "Walk straight on by yourself, and stop"),
-        c("CMD_OBJ_SPEED_MORE", Table, "Faster, and keep that speed"),
-        c("CMD_OBJ_SPEED_LESS", Table, "Slower, and then backwards"),
-        c("CMD_OBJ_SPEED_MAX", Table, "Full speed ahead"),
-        c("CMD_OBJ_STOP", Table, "Stop"),
-        c(OWN_LOOK_AROUND, Table, "Look around with the mouse while held"),
-        c("CMD_FIRE_SELECTED_CONT", Table, "Fire the weapons that are on"),
-        c("CMD_SELECT_ALL_WEAPON", Table, "Every weapon on"),
-        c("CMD_SELECT_WEAPON_1", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_2", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_3", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_4", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_5", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_6", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_7", Table, WEAPON),
-        c("CMD_SELECT_WEAPON_8", Table, WEAPON),
-        c("CMD_REPAIRSYS_ON", Table, "Repair system, on or off"),
-        c("CMD_CAMOUFLAGE_WEAR", Table, "Camouflage, on or off"),
-        c("CMD_CAMERA_INFRARED", Table, "Infrared, on or off"),
-        c("CMD_JAMES_OUTER_CAMERA", Cockpit, "See yourself from outside; again for the next place"),
-        c("CMD_ENTER_STATE", Cockpit, "Take a neutral warbot, or get into one of yours"),
-        c("CMD_JAMES_AIM_TARGET", Cockpit, "Target what you are looking at"),
-        c("CMD_JAMES_SELECT_TARGET", Cockpit, "Target the next unit on the radar"),
-        c("CMD_JAMES_SELECT_ENEMY", Cockpit, "Target the next or nearest enemy"),
-        c("CMD_JAMES_SELECT_FRIEND", Cockpit, "Target the next or nearest friend"),
-        c("CMD_JAMES_WINGMAN_MENU", Cockpit, "Give your wingmen an order"),
-        c("CMD_OBJ_TURN_LEFT", Table, "Turn the hull left, the turret lock off"),
-        c("CMD_OBJ_TURN_RIGHT", Table, "Turn the hull right, the turret lock off"),
-        c("CMD_TURRET_CENTER", Table, "Turret lock, on or off"),
-        c("CMD_OBJ_MOVE_UP", Table, "Climb"),
-        c("CMD_OBJ_MOVE_DOWN", Table, "Sink"),
-        c("CMD_JAMES_AUTO_DRIVER", Cockpit, "Who drives"),
-        c("CMD_JAMES_ZOOM_MODE", Both, "Zoom in and out"),
-        c("CMD_JAMES_HQ_MOVE_FORWARD", View, "Camera forward"),
-        c("CMD_JAMES_HQ_MOVE_BACKWARD", View, "Camera back"),
-        c("CMD_JAMES_HQ_MOVE_LEFT", View, "Camera left"),
-        c("CMD_JAMES_HQ_MOVE_RIGHT", View, "Camera right"),
-        c("CMD_JAMES_HQ_MOVE_UP", View, "Camera up"),
-        c("CMD_JAMES_HQ_MOVE_DOWN", View, "Camera down"),
-        c("CMD_JAMES_BASE_ROTLEFT", View, "Turn the building you are placing left"),
-        c("CMD_JAMES_BASE_ROTRIGHT", View, "Turn the building you are placing right"),
-        c(OWN_PAGE_UNITS, View, "The page of warbots"),
-        c(OWN_PAGE_TRANSPORTS, View, "The page of transports"),
-        c(OWN_PAGE_BUILDERS, View, "The page of builders"),
-        c(OWN_PAGE_RESEARCH, View, "The research centre's page"),
-        c(OWN_PAGE_FACTORY, View, "The factory's page"),
-        c("CMD_JAMES_SATELLITE_MAP", Both, "Satellite map"),
-        c("CMD_INC_MAP_ALPHA", Both, "The map less see-through"),
-        c("CMD_DEC_MAP_ALPHA", Both, "The map more see-through"),
-        c("CMD_JAMES_MISSION_OBJ", Both, "Mission objectives"),
-        c("CMD_PAGER", Both, "Hide the message at the top, or show it again"),
-        c("CMD_GAME_MENU", Both, "Game menu"),
-        c("CMD_QUICK_SAVE", Both, "Quick save"),
-        c("CMD_QUICK_LOAD", Both, "Quick load"),
+        c("CMD_OBJ_MOVE_FORWARD", Table, &["SCAN_W", "SCAN_G_UP"], "Walk or drive forward"),
+        c("CMD_OBJ_MOVE_BACKWARD", Table, &["SCAN_S", "SCAN_G_DOWN"], "Walk or drive back"),
+        c("CMD_OBJ_MOVE_LEFT", Table, &["SCAN_A", "SCAN_G_LEFT"], "Sidestep left"),
+        c("CMD_OBJ_MOVE_RIGHT", Table, &["SCAN_D", "SCAN_G_RIGHT"], "Sidestep right"),
+        c(OWN_WALK_STRAIGHT, Table, &["SCAN_Q"], "Walk straight on by yourself, and stop"),
+        c("CMD_OBJ_SPEED_MORE", Table, &["SCAN_G_PLUS", "SCAN_W_PLUS"], "Faster, and keep that speed"),
+        c("CMD_OBJ_SPEED_LESS", Table, &["SCAN_G_SUB", "SCAN_W_SUB"], "Slower, and then backwards"),
+        c("CMD_OBJ_SPEED_MAX", Table, &["SCAN_G_ASTERISK", "SCAN_BS"], "Full speed ahead"),
+        c("CMD_OBJ_STOP", Table, &["SCAN_G_SLASH", "SCAN_SLASH"], "Stop"),
+        c(OWN_LOOK_AROUND, Table, &["SCAN_LSHIFT"], "Look around with the mouse while held"),
+        c("CMD_FIRE_SELECTED_CONT", Table, &["SCAN_LMOUSE"], "Fire the weapons that are on"),
+        c("CMD_SELECT_ALL_WEAPON", Table, &["SCAN_W_0"], "Every weapon on"),
+        c("CMD_SELECT_WEAPON_1", Table, &["SCAN_W_1"], WEAPON),
+        c("CMD_SELECT_WEAPON_2", Table, &["SCAN_W_2"], WEAPON),
+        c("CMD_SELECT_WEAPON_3", Table, &["SCAN_W_3"], WEAPON),
+        c("CMD_SELECT_WEAPON_4", Table, &["SCAN_W_4"], WEAPON),
+        c("CMD_SELECT_WEAPON_5", Table, &["SCAN_W_5"], WEAPON),
+        c("CMD_SELECT_WEAPON_6", Table, &["SCAN_W_6"], WEAPON),
+        c("CMD_SELECT_WEAPON_7", Table, &["SCAN_W_7"], WEAPON),
+        c("CMD_SELECT_WEAPON_8", Table, &["SCAN_W_8"], WEAPON),
+        c("CMD_REPAIRSYS_ON", Table, &["SCAN_G"], "Repair system, on or off"),
+        c("CMD_CAMOUFLAGE_WEAR", Table, &["SCAN_H"], "Camouflage, on or off"),
+        c("CMD_CAMERA_INFRARED", Table, &["SCAN_N"], "Infrared, on or off"),
+        c("CMD_JAMES_OUTER_CAMERA", Cockpit, &["SCAN_C"], "See yourself from outside; again for the next place"),
+        c("CMD_ENTER_STATE", Cockpit, &["SCAN_W_ENTER"], "Take a neutral warbot, or get into one of yours"),
+        c("CMD_JAMES_AIM_TARGET", Cockpit, &["SCAN_RMOUSE"], "Target what you are looking at"),
+        c("CMD_JAMES_SELECT_TARGET", Cockpit, &["SCAN_TAB"], "Target the next unit on the radar"),
+        c("CMD_JAMES_SELECT_ENEMY", Cockpit, &["SCAN_E"], "Target the next or nearest enemy"),
+        c("CMD_JAMES_SELECT_FRIEND", Cockpit, &["SCAN_T"], "Target the next or nearest friend"),
+        c("CMD_JAMES_WINGMAN_MENU", Cockpit, &["SCAN_TILDA"], "Give your wingmen an order"),
+        c("CMD_OBJ_TURN_LEFT", Table, &["SCAN_COMMA"], "Turn the hull left, the turret lock off"),
+        c("CMD_OBJ_TURN_RIGHT", Table, &["SCAN_DOT"], "Turn the hull right, the turret lock off"),
+        c("CMD_TURRET_CENTER", Table, &["SCAN_G_5", "SCAN_X"], "Turret lock, on or off"),
+        c("CMD_OBJ_MOVE_UP", Table, &["SCAN_R", "SCAN_G_PGUP"], "Climb"),
+        c("CMD_OBJ_MOVE_DOWN", Table, &["SCAN_F", "SCAN_G_PGDN"], "Sink"),
+        c("CMD_JAMES_AUTO_DRIVER", Cockpit, &["SCAN_Y"], "Who drives"),
+        c("CMD_JAMES_ZOOM_MODE", Both, &["SCAN_Z"], "Zoom in and out"),
+        c("CMD_JAMES_HQ_MOVE_FORWARD", View, &["SCAN_G_UP"], "Camera forward"),
+        c("CMD_JAMES_HQ_MOVE_BACKWARD", View, &["SCAN_G_DOWN"], "Camera back"),
+        c("CMD_JAMES_HQ_MOVE_LEFT", View, &["SCAN_G_LEFT"], "Camera left"),
+        c("CMD_JAMES_HQ_MOVE_RIGHT", View, &["SCAN_G_RIGHT"], "Camera right"),
+        c("CMD_JAMES_HQ_MOVE_UP", View, &["SCAN_G_PGUP"], "Camera up"),
+        c("CMD_JAMES_HQ_MOVE_DOWN", View, &["SCAN_G_PGDN"], "Camera down"),
+        c("CMD_JAMES_BASE_ROTLEFT", View, &["SCAN_COMMA"], "Turn the building you are placing left"),
+        c("CMD_JAMES_BASE_ROTRIGHT", View, &["SCAN_DOT"], "Turn the building you are placing right"),
+        c(OWN_PAGE_UNITS, View, &["SCAN_W"], "The page of warbots"),
+        c(OWN_PAGE_TRANSPORTS, View, &["SCAN_C"], "The page of transports"),
+        c(OWN_PAGE_BUILDERS, View, &["SCAN_B"], "The page of builders"),
+        c(OWN_PAGE_RESEARCH, View, &["SCAN_R"], "The research centre's page"),
+        c(OWN_PAGE_FACTORY, View, &["SCAN_P"], "The factory's page"),
+        c("CMD_JAMES_SATELLITE_MAP", Both, &["SCAN_M"], "Satellite map"),
+        c("CMD_INC_MAP_ALPHA", Both, &["SCAN_RBRACKET"], "The map less see-through"),
+        c("CMD_DEC_MAP_ALPHA", Both, &["SCAN_LBRACKET"], "The map more see-through"),
+        c("CMD_JAMES_MISSION_OBJ", Both, &["SCAN_F12"], "Mission objectives"),
+        c("CMD_PAGER", Both, &["SCAN_F2"], "Hide the message at the top, or show it again"),
+        c("CMD_GAME_MENU", Both, &["SCAN_F3"], "Game menu"),
+        c("CMD_QUICK_SAVE", Both, &["SCAN_F7", "SCAN_K"], "Quick save"),
+        c("CMD_QUICK_LOAD", Both, &["SCAN_F8", "SCAN_O"], "Quick load"),
     ]
 };
-
-/// The keys the game has no file for: the engine's own walk straight on, the Shift the tables'
-/// camera rows name, and Alt with a letter, which the game reads from the window itself
-/// (docs/40-command-mode.md, "Input").
-const IN_NO_FILE: [(&str, &str, &str); 7] = [
-    (OWN_WALK_STRAIGHT, NO_MODIFIER, "SCAN_Q"),
-    (OWN_LOOK_AROUND, NO_MODIFIER, "SCAN_LSHIFT"),
-    (OWN_PAGE_UNITS, ALT, "SCAN_W"),
-    (OWN_PAGE_TRANSPORTS, ALT, "SCAN_C"),
-    (OWN_PAGE_BUILDERS, ALT, "SCAN_B"),
-    (OWN_PAGE_RESEARCH, ALT, "SCAN_R"),
-    (OWN_PAGE_FACTORY, ALT, "SCAN_P"),
-];
 
 /// The command of that name, if the engine answers it.
 pub fn command(name: &str) -> Option<&'static Command> {
@@ -160,21 +165,6 @@ fn binding(command: &str, modifier: &str, key: &str) -> Binding {
     Binding { command: command.to_owned(), modifier: modifier.to_owned(), key: key.to_owned() }
 }
 
-/// Second keys, for a keyboard without a keypad and for a Mac, whose F7 and F8 are the music's
-/// until Fn is held. The game binds none of them in any of its files, nor reads them itself.
-///
-/// DEPARTURE: docs/14-controls.md#the-keys-the-engine-has -- the game has the keypad and the F keys
-/// alone. `--game-keys` plays with those.
-const SECOND: [(&str, &str); 7] = [
-    ("CMD_OBJ_SPEED_MORE", "SCAN_W_PLUS"),
-    ("CMD_OBJ_SPEED_LESS", "SCAN_W_SUB"),
-    ("CMD_OBJ_SPEED_MAX", "SCAN_BS"),
-    ("CMD_OBJ_STOP", "SCAN_SLASH"),
-    ("CMD_TURRET_CENTER", "SCAN_X"),
-    ("CMD_QUICK_SAVE", "SCAN_K"),
-    ("CMD_QUICK_LOAD", "SCAN_O"),
-];
-
 /// Whether two commands' places and chords are the same, so that one key would run both.
 fn collide(a: &Binding, b: &Binding) -> bool {
     let meet = |a: &Command, b: &Command| a.place.meets(b.place);
@@ -186,54 +176,86 @@ fn collide(a: &Binding, b: &Binding) -> bool {
 /// The keys a mission is played with.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Keys {
-    /// Every key that runs a command the engine answers, by the install's files and the engine's
-    /// own.
+    /// The first key of every command, by the install's files or the engine's list.
     game: Vec<Binding>,
-    /// The second keys, but any that the install's files have for something else.
+    /// They are the engine's, and a unit's table in the install has nothing to say about them.
+    listed: bool,
+    /// The second keys, but any that the first have for something else.
     second: Vec<Binding>,
     /// The player's: a command in them has these keys and none of the others, and a key in them is
     /// no other command's.
     own: Vec<Binding>,
 }
 
+/// The *Customize controls* page's own files, and the defaults beside each.
+const SETS: [[&str; 2]; 4] = [
+    ["ui_hero.man", "ui_hero_d.man"],
+    ["ui_bots.man", "ui_bots_d.man"],
+    ["ui_hq.man", "ui_hq_d.man"],
+    ["ui_other.man", "ui_other_d.man"],
+];
+
+/// A `.man` of the install's, if it has one that can be read.
+fn man(game: &Path, name: &str) -> Option<Vec<Binding>> {
+    let data = std::fs::read(gamedir::resolve(game, name)?).ok()?;
+    controls::bindings(&data, name).map_err(|e| eprintln!("{e}")).ok()
+}
+
+/// Whether somebody has changed the install's keys in the game: a set is not its defaults.
+fn changed(game: &Path) -> bool {
+    SETS.iter().any(|set| matches!(set.map(|name| man(game, name)), [Some(a), Some(b)] if a != b))
+}
+
 impl Keys {
     /// The install's keys and no other.
     pub fn of_the_game(game: &Path) -> Keys {
-        let mut out = Vec::new();
+        let mut out: Vec<Binding> = Vec::new();
         let mut add = |b: Binding| {
             if command(&b.command).is_some() && !out.contains(&b) {
                 out.push(b);
             }
         };
-        let read = |name: &str| gamedir::resolve(game, name);
         for table in controls::TABLES {
-            let rows = read(table).and_then(|p| controls::load(&p).map_err(|e| eprintln!("{e}")).ok());
+            let path = gamedir::resolve(game, table);
+            let rows = path.and_then(|p| controls::load(&p).map_err(|e| eprintln!("{e}")).ok());
             for row in rows.into_iter().flatten() {
                 if let Some(c) = command_of(&row) {
                     add(binding(c.name, &row.modifier, &row.key));
                 }
             }
         }
-        let game_keys = read(controls::GAME_BINDINGS)
-            .and_then(|p| std::fs::read(p).ok())
-            .and_then(|b| controls::bindings(&b, controls::GAME_BINDINGS).map_err(|e| eprintln!("{e}")).ok());
-        for b in game_keys.into_iter().flatten() {
+        for b in man(game, controls::GAME_BINDINGS).into_iter().flatten() {
             add(b);
         }
-        for (command, modifier, key) in IN_NO_FILE {
-            add(binding(command, modifier, key));
+        // What the game has no file for.
+        for c in COMMANDS.iter().filter(|c| c.name.starts_with("OWN_")) {
+            c.bindings().for_each(&mut add);
         }
         Keys { game: out, ..Keys::default() }
     }
 
-    /// The install's keys and the second ones.
+    /// The keys of an install: what somebody has made them in the game, or else the engine's own
+    /// list, with a second key for what a small keyboard lacks.
+    ///
+    /// DEPARTURE: docs/14-controls.md#the-keys-the-engine-has -- the game's defaults walk with the
+    /// arrows, and have the friend on F, the auto-driver on A and the repair on R. The list has
+    /// the left hand on W, A, S and D beside them, which those three make room for, and has keys
+    /// the game binds to nothing beside the keypad's and the quick save's. `--game-keys` plays
+    /// with the install's own.
     pub fn open(game: &Path) -> Keys {
-        Keys::of_the_game(game).with_second()
+        if changed(game) { Keys::of_the_game(game).with_second() } else { Keys::listed() }
+    }
+
+    /// The engine's own list.
+    pub fn listed() -> Keys {
+        let first = COMMANDS.iter().filter_map(|c| c.bindings().next());
+        Keys { game: first.collect(), listed: true, ..Keys::default() }.with_second()
     }
 
     fn with_second(mut self) -> Keys {
-        let second = SECOND.iter().map(|(command, key)| binding(command, NO_MODIFIER, key));
-        self.second = second.filter(|s| !self.game.iter().any(|b| collide(b, s))).collect();
+        let second = COMMANDS.iter().flat_map(|c| c.bindings().skip(1));
+        let free = |s: &Binding| !self.game.iter().any(|b| collide(b, s) || b == s);
+        self.second = second.filter(free).collect();
         self
     }
 
@@ -298,11 +320,13 @@ impl Keys {
             if presses[..n].iter().any(|(_, before)| before.name == c.name) {
                 continue;
             }
-            // Its keys in this table, which need not be those it has in another.
-            let here = presses.iter().filter(|(_, p)| p.name == c.name).map(|(r, _)| *r);
+            // Its keys in this table, which need not be those it has in another: somebody can
+            // have made them so in the game.
+            let here = presses.iter().filter(|(_, p)| p.name == c.name && !self.listed).map(|(r, _)| *r);
             let here: Vec<(&Action, Binding)> =
                 here.map(|r| (r, binding(c.name, &r.modifier, &r.key))).collect();
-            let own = self.second.iter().chain(&self.own).filter(|b| b.command == c.name);
+            let listed = self.game.iter().filter(|_| self.listed);
+            let own = listed.chain(&self.second).chain(&self.own).filter(|b| b.command == c.name);
             let others = own.filter(|b| b.key != NO_MODIFIER && !here.iter().any(|(_, h)| h == *b));
             let chords = here.iter().map(|(r, b)| (*r, b)).chain(others.map(|b| (*first, b)));
             for (press, b) in chords.filter(|(_, b)| self.own.contains(b) || self.stands(b)) {
@@ -400,7 +424,7 @@ pub fn row_of<'a>(page: &'a str, command: &Command) -> Option<&'a str> {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
 
     const PAGE: &str = include_str!("../../../../../CONTROLS.md");
@@ -408,13 +432,11 @@ pub(crate) mod tests {
     #[test]
     fn every_command_the_engine_answers_is_in_the_keyboard_map() {
         for c in COMMANDS {
-            assert!(row_of(PAGE, c).is_some(), "CONTROLS.md has no row | {} |", c.what);
-        }
-        let second = SECOND.map(|(name, key)| (name, NO_MODIFIER, key));
-        for (name, modifier, key) in IN_NO_FILE.into_iter().chain(second) {
-            let row = row_of(PAGE, command(name).unwrap()).unwrap();
-            let chord = format!("`{}`", chord_name(&binding(name, modifier, key)));
-            assert!(row.contains(&chord), "CONTROLS.md has not {chord} for {name}");
+            let row = row_of(PAGE, c).unwrap_or_else(|| panic!("CONTROLS.md has no row | {} |", c.what));
+            for b in c.bindings() {
+                let chord = format!("`{}`", chord_name(&b));
+                assert!(row.contains(&chord), "CONTROLS.md has not {chord} for {}", c.name);
+            }
         }
     }
 
@@ -466,7 +488,26 @@ KEY SCAN_NULL SCAN_LSHIFT 0 CICLS_CAMERA MCMD_ANGLE_X 0.5 1 MAN_NOTWRAP 0.0 0 //
             assert_eq!(Action { key: first[0].key.clone(), ..second[0].clone() }, *first[0]);
         }
         assert!(m2().iter().all(|r| rows.contains(r)), "the table's own rows are as they were");
-        assert_eq!(rows.len(), m2().len() + 2, "a command the table has not is not added to it");
+        // Faster, the turret lock, and the walk down and up.
+        assert_eq!(rows.len(), m2().len() + 4, "a command the table has not is not added to it");
+    }
+
+    #[test]
+    fn the_engines_list_has_one_command_to_a_key_and_is_played_whatever_the_table_has() {
+        let all = Keys::listed();
+        for b in all.bound() {
+            assert_eq!(all.bound().find(|o| collide(o, b)), None, "{b:?}");
+        }
+        assert_eq!(all.bound().count(), COMMANDS.iter().map(|c| c.keys.len()).sum::<usize>());
+        let arrows = controls::parse(M2.replace("SCAN_W ", "SCAN_G_UP ").as_bytes(), "t").unwrap();
+        let mut rows = all.table(arrows);
+        let mut same = all.table(m2());
+        let walks = rows.iter().filter(|r| r.code() == controls::MCMD_WALK_F).count();
+        assert_eq!(walks, 4, "on W and on the arrow, down and up");
+        let order = |r: &Action| (r.key.clone(), r.modifier.clone(), r.pressed, r.command.clone());
+        rows.sort_by_key(order);
+        same.sort_by_key(order);
+        assert_eq!(rows, same);
     }
 
     #[test]

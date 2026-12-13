@@ -1,8 +1,9 @@
 # The keys
 
-What every key does, unless you have [changed it](#your-own-keys). Keys go by their place and are named as a US
-keyboard has them: on another layout `Z` is the key left of `X`, and `~` the one above Tab.
-*Keypad* is the block of digits at the right of a full keyboard.
+What every key does, unless you have [changed it](#your-own-keys), here or in the game itself: keys
+changed there are kept. Keys go by their place and are named as a US keyboard has them, so on
+another layout `Z` is the key left of `X`, and `~` the one above Tab. *Keypad* is the block of
+digits at the right of a full keyboard.
 
 On a Mac the F keys are the brightness, the volume and so on until you hold Fn, so for F12 press
 Fn and F12. *System Settings › Keyboard* can turn that round. Page Up and Page Down are Fn with the
@@ -23,10 +24,10 @@ Moving the mouse turns you, or the turret of the warbot you are in, and tilts yo
 
 | What it does | Key |
 |---|---|
-| Walk or drive forward | `W` |
-| Walk or drive back | `S` |
-| Sidestep left | `A` |
-| Sidestep right | `D` |
+| Walk or drive forward | `W` or `Up` |
+| Walk or drive back | `S` or `Down` |
+| Sidestep left | `A` or `Left` |
+| Sidestep right | `D` or `Right` |
 | Walk straight on by yourself, and stop | `Q`; a sidestep or a step back stops you too |
 | Faster, and keep that speed | `Keypad +` or `=`, held |
 | Slower, and then backwards | `Keypad -` or `-`, held |
@@ -64,8 +65,8 @@ A building is taken by standing on its control pod.
 
 | What it does | Key |
 |---|---|
-| Climb | `R`, in one that flies |
-| Sink | `F`, in one that flies |
+| Climb | `R` or `Page Up`, in one that flies |
+| Sink | `F` or `Page Down`, in one that flies |
 | Turret lock, on or off | `Keypad 5` or `X`; locked, the hull turns after the turret |
 | Turn the hull left, the turret lock off | `,` |
 | Turn the hull right, the turret lock off | `.` |
@@ -145,7 +146,7 @@ With it a command can have two keys, or none, which the menu cannot give it.
 It is a text file. A line is a command, a key to hold with it or `SCAN_NULL`, and the key:
 
 ```
-CMD_OBJ_MOVE_FORWARD    SCAN_NULL SCAN_G_UP     // the arrow up walks, and W no longer does
+CMD_OBJ_MOVE_FORWARD    SCAN_NULL SCAN_I        // I walks, and W and the arrow no longer do
 CMD_JAMES_SATELLITE_MAP SCAN_NULL SCAN_J
 CMD_JAMES_SATELLITE_MAP SCAN_ALT  SCAN_M        // two lines for two keys
 CMD_PAGER               SCAN_NULL SCAN_NULL     // no key

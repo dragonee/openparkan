@@ -129,13 +129,13 @@ mod tests {
 
     #[test]
     fn the_players_key_is_taken_from_what_had_it() {
-        // K was the quick save's second key, and W the walk's only one.
+        // K was the quick save's second key, and W the walk's first.
         let (k, wrong) = keys(&[SAVE, MAP])
             .with_own("CMD_JAMES_SATELLITE_MAP SCAN_NULL SCAN_K\nCMD_OBJ_TURN_LEFT SCAN_NULL SCAN_W");
         assert!(wrong.is_empty());
         assert_eq!(k.command("SCAN_K", |_| false, false), Some(MAP.0));
         assert_eq!(chords(&k, "CMD_QUICK_SAVE"), ["SCAN_F7"]);
-        assert_eq!(chords(&k, FORWARD), [""; 0]);
+        assert_eq!(chords(&k, FORWARD), ["SCAN_G_UP"]);
         let rows = k.table(m2());
         let on_w: Vec<&str> = rows.iter().filter(|r| r.key == "SCAN_W").map(|r| &r.command[..]).collect();
         assert_eq!(on_w, ["MCMD_ROTATE_Z", "MCMD_ROTATE_Z"], "down and up, and no walk");
@@ -164,14 +164,16 @@ mod tests {
 
     #[test]
     fn a_key_given_is_the_commands_only_one_and_is_gone_from_what_had_it() {
+        const TURN: &str = "CMD_OBJ_TURN_LEFT";
         let mut k = keys(&[SAVE, MAP]);
-        assert_eq!(k.give(MAP.0, None, "SCAN_W").unwrap(), [FORWARD]);
-        assert_eq!((chords(&k, MAP.0), chords(&k, FORWARD)), (vec!["SCAN_W"], vec![]));
-        // The map's own W is taken in its turn, and M is the map's again.
-        assert_eq!(k.give("CMD_QUICK_SAVE", None, "SCAN_W").unwrap(), [MAP.0]);
-        assert_eq!((chords(&k, MAP.0), chords(&k, "CMD_QUICK_SAVE")), (vec!["SCAN_M"], vec!["SCAN_W"]));
-        // And W the walk's, as it was: the save has both of its own, and there is nothing to keep.
-        assert_eq!(k.give(FORWARD, None, "SCAN_W").unwrap(), ["CMD_QUICK_SAVE"]);
+        assert_eq!(k.give(MAP.0, None, "SCAN_COMMA").unwrap(), [TURN]);
+        assert_eq!((chords(&k, MAP.0), chords(&k, TURN)), (vec!["SCAN_COMMA"], vec![]));
+        // The map's own comma is taken in its turn, and M is the map's again.
+        assert_eq!(k.give("CMD_QUICK_SAVE", None, "SCAN_COMMA").unwrap(), [MAP.0]);
+        assert_eq!(chords(&k, MAP.0), ["SCAN_M"]);
+        assert_eq!(chords(&k, "CMD_QUICK_SAVE"), ["SCAN_COMMA"]);
+        // And the turn's, as it was: the save has both of its own, and there is nothing to keep.
+        assert_eq!(k.give(TURN, None, "SCAN_COMMA").unwrap(), ["CMD_QUICK_SAVE"]);
         assert_eq!(k, keys(&[SAVE, MAP]));
         for (modifier, key) in [(None, "SCAN_ESC"), (None, ALT), (Some(ALT), "SCAN_W_ENTER")] {
             assert!(k.give(MAP.0, modifier, key).is_err(), "{key}");
@@ -233,6 +235,6 @@ mod tests {
                 .with_own("OWN_PAGE_UNITS SCAN_NULL SCAN_W");
         assert!(wrong.is_empty());
         assert_eq!(k.command("SCAN_W", |_| false, true), Some(OWN_PAGE_UNITS));
-        assert_eq!(chords(&k, FORWARD), ["SCAN_W"], "W walks, and turns the page in a command view");
+        assert_eq!(chords(&k, FORWARD)[0], "SCAN_W", "W walks, and turns the page in a command view");
     }
 }

@@ -40,7 +40,20 @@ The files come in pairs. `ui_hq.man` and `ui_hq_d.man` are byte-identical;
 `ui_bots`, `ui_hero` and `ui_other` differ from their `_d` twins by a handful
 of keys. The `_d` file is the default and the other is what the player is
 using — `CMD_JAMES_SELECT_FRIEND` sits on `SCAN_F` by default and on `SCAN_T`
-as shipped.
+~~as shipped~~ in this install.
+
+**Corrected** 2026-12-13: **this install's keys are not the shipped ones.** Its
+owner changed them on the game's own *Customize controls* page, which writes the
+four `ui_*` files together ([43-shell.md](43-shell.md#customize-controls--read)):
+they are all of one second, eight minutes after the rest of the install was
+written. So W, A, S and D to walk, R and F to climb and sink, T for the friend,
+Y for the auto-driver and G for the repair are theirs, where the defaults walk
+with the arrows, climb and sink with Page Up and Page Down, and have F, A and R
+for those three (*measured*). The training missions' own texts agree with the
+defaults: *"press the "Up" or "Down" keys. To strafe left or right, press "Left"
+or "Right""*, and *"use the "PageUp" and "PageDn" keys"* aboard a flyer
+(`DATA/TextRes.dll`). What a fresh install's tables and `addition.man` hold is
+not known from here.
 
 Four of `iron3d.dll`'s commands pick the player's target (*measured*): Tab
 for `CMD_JAMES_SELECT_TARGET` (732), E for `_SELECT_ENEMY` (733), T or F for
@@ -758,31 +771,40 @@ away from, it lets go of everything held.
 
 ## The keys the engine has
 
-`parkan_world::keys` lists the commands the engine answers. Each has the keys
-the install's tables and `addition.man` give it, and [CONTROLS.md](../CONTROLS.md)
-is that list for a player.
+`parkan_world::keys` lists the commands the engine answers and the keys of each,
+and [CONTROLS.md](../CONTROLS.md) is that list for a player.
 
-**A second key for what a small keyboard lacks** (a departure, `--game-keys`
-plays without them). A laptop has no keypad, and on a Mac F7 and F8 are the
-music's until Fn is held:
+**The list is the game's defaults with the left hand on the letters** (a
+departure, `--game-keys` plays with the install's own keys). The defaults are
+the `_d` files' ([above](#the-bindings)).
 
-| command | the game's key | and |
+| command | by default in the game | here |
 |---|---|---|
-| `CMD_OBJ_SPEED_MORE`, `_LESS` | keypad `+`, `-` | `=`, `-` |
-| `CMD_OBJ_SPEED_MAX` | keypad `*` | Backspace |
-| `CMD_OBJ_STOP` | keypad `/` | `/` |
-| `CMD_TURRET_CENTER`, the turret lock | keypad 5 | X |
-| `CMD_QUICK_SAVE`, `_LOAD` | F7, F8 | K, O |
+| `CMD_OBJ_MOVE_FORWARD`, `_BACKWARD`, `_LEFT`, `_RIGHT` | the arrows | W, S, A, D, and the arrows |
+| `CMD_OBJ_MOVE_UP`, `_DOWN` | Page Up, Page Down | R, F, and those two |
+| `CMD_JAMES_SELECT_FRIEND` | F | T |
+| `CMD_JAMES_AUTO_DRIVER` | A | Y |
+| `CMD_REPAIRSYS_ON` | R | G |
+| `CMD_OBJ_SPEED_MORE`, `_LESS` | keypad `+`, `-` | those, and `=`, `-` |
+| `CMD_OBJ_SPEED_MAX` | keypad `*` | that, and Backspace |
+| `CMD_OBJ_STOP` | keypad `/` | that, and `/` |
+| `CMD_TURRET_CENTER`, the turret lock | keypad 5 | that, and X |
+| `CMD_QUICK_SAVE`, `_LOAD` | F7, F8 | those, and K, O |
 
-- **The game has none of the seven for anything**: not in its twelve `.man`
-  files or three tables (*measured*, by a test of the engine), and not among the
-  keys its listener takes itself, which are Pause, Esc, the digits and Scroll
-  Lock as a key goes down (the index at `0x10071168`) and L and R as
-  characters once the mission is over (`0x10071217`, *read*, `iron3d.dll`).
-- **An install whose own files give one of them to something else keeps it**
-  there, and the command is left with its first key.
-- A second key's rows in a unit's table are the first key's over again, the
-  cruise's ramp with them.
+- **What the training missions say to press still holds**, the arrows and Page
+  Up and Page Down with the rest. None of their texts names the F, A or R that
+  the letters take.
+- **The last five rows** are for a laptop, which has no keypad, and a Mac, whose
+  F7 and F8 are the music's until Fn is held. The game has none of the seven
+  keys for anything: not in its twelve `.man` files or three tables (*measured*,
+  by a test of the engine), and not among the keys its listener takes itself,
+  which are Pause, Esc, the digits and Scroll Lock as a key goes down (the index
+  at `0x10071168`) and L and R as characters once the mission is over
+  (`0x10071217`, *read*, `iron3d.dll`).
+- **Keys somebody has changed in the game are kept.** One of the four `ui_*`
+  files that is not its `_d` twin says so, and then the first keys are those of
+  the install's tables and `addition.man`. The second ones go beside them, but
+  for any that the install has for something else.
 
 **The player's own keys** are `keys.man` in their own folder, which is laid out
 as the game's `.man` files are and goes over both ([CONTROLS.md](../CONTROLS.md#your-own-keys)).

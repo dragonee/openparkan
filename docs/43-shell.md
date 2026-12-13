@@ -215,8 +215,9 @@ window when it is left; won, it is kept as won all the same.
     sets and changing it in one changes it in the other;
   - **a key is one command's**: it is taken from what had it, which is red and
     its set with it only if that leaves it none, and OK is never refused;
-  - **Restore defaults** gives the keys the install is played with, which the
-    `_d` files are not;
+  - **Restore defaults** gives the engine's list
+    ([14-controls.md](14-controls.md#the-keys-the-engine-has)), or the keys as they
+    were last made in the game;
   - the mouse's movement is not listed, and the engine's own commands are;
   - the commands the engine does not answer are not listed;
   - **a line under the icons** says what is waited for, whose a key was, the

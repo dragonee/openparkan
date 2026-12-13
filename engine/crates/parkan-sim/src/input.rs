@@ -238,6 +238,17 @@ impl Pilot {
             .collect()
     }
 
+    /// Whether what `key` coming up would stop is still held down on another key: no shipped table
+    /// has a command on two, and a player's keys can.
+    fn held_by_another(&self, key: &str, release: &Action) -> bool {
+        let what = |r: &Action| (r.code(), r.class_id());
+        let starts = |r: &&Action| r.pressed && what(r) == what(release);
+        let sent = |r: &Action| (r.command.clone(), r.value, r.index, r.state.clone());
+        let on = |k: &str| self.rows.iter().filter(starts).find(|r| r.key == k).map(sent);
+        let this = on(key);
+        this.is_some() && self.held.iter().any(|k| on(k) == this)
+    }
+
     /// A key or button going down or up.
     ///
     /// A row with a ramp time is not run by the event: the event makes the key's
@@ -246,8 +257,11 @@ impl Pilot {
     /// once, as its key goes down or comes up: the handler clears it after its run
     /// (`0x100109e7`, docs/14-controls.md, "A row that stays down").
     pub fn key(&mut self, key: &str, pressed: bool, hands: &mut Hands) {
-        let rows = self.matching(key, pressed);
+        let mut rows = self.matching(key, pressed);
         self.held.retain(|k| k != key);
+        if !pressed {
+            rows.retain(|row| !self.held_by_another(key, row));
+        }
         if pressed {
             self.held.push(key.to_owned());
         }
@@ -700,6 +714,24 @@ KEY   SCAN_NULL SCAN_Q 1 CICLS_UNKNOWN OWN_WALK_STRAIGHT 0.0 0 0 0.0 0
         assert_eq!(r.body.command[1], -1.0, "S is still held");
         pilot.key("SCAN_S", false, &mut r.hands());
         assert_eq!(r.body.command[1], 0.0);
+    }
+
+    #[test]
+    fn a_walk_on_two_keys_goes_on_until_both_are_up() {
+        let mut table = hero_table();
+        let on_the_arrow = |r: &Action| Action { key: "SCAN_G_UP".to_owned(), ..r.clone() };
+        table.extend(hero_table().iter().filter(|r| r.key == "SCAN_W").map(on_the_arrow));
+        let mut pilot = Pilot::new(table, 100.0);
+        let mut r = rig();
+        let mut walks = |key: &str, down: bool| {
+            pilot.key(key, down, &mut r.hands());
+            r.body.command[1]
+        };
+        assert_eq!(walks("SCAN_G_UP", true), 1.0);
+        assert_eq!((walks("SCAN_W", true), walks("SCAN_W", false)), (1.0, 1.0));
+        assert_eq!(walks("SCAN_G_UP", false), 0.0);
+        assert_eq!((walks("SCAN_S", true), walks("SCAN_W", true)), (-1.0, 1.0));
+        assert_eq!((walks("SCAN_W", false), walks("SCAN_S", false)), (-1.0, 0.0), "back is not forward");
     }
 
     /// The manager passes the update over while the game clock stands on the same whole
