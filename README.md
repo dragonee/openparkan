@@ -15,6 +15,8 @@ This repository contains **no game assets**. Point it at your own installation.
   Tellus* — are playable; the others are in testing, and a mission in them may
   not be possible to win.
 - Tested only against an install of the English Steam version of the game.
+- If something goes wrong,
+  [tell us](https://github.com/dragonee/openparkan/issues/new/choose).
 
 ## Playing it
 

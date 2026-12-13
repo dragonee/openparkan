@@ -1,0 +1,74 @@
+name: Something went wrong
+description: openparkan does not start, stops, looks wrong, or plays wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Short answers in simple English are fine.
+
+        **Please do not attach the game's own files.** Pictures of the screen are welcome.
+
+  - type: input
+    id: version
+    attributes:
+      label: Which version of openparkan?
+      description: It is in the top right corner of the main menu, and at the top of the log.
+      placeholder: 0.1.0-alpha.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: system
+    attributes:
+      label: Which system?
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: dropdown
+    id: store
+    attributes:
+      label: Where is your copy of the game from?
+      options:
+        - Steam
+        - GOG
+        - A disc
+        - Somewhere else
+    validations:
+      required: true
+
+  - type: input
+    id: mission
+    attributes:
+      label: Which mission?
+      description: The campaign and the mission, or "menu" if you were not in a mission.
+      placeholder: Tricky Tellus, The Arrival
+
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do just before it? Does it happen every time?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: If you remember the original game, how was it there?
+
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: |
+        Drop the file `openparkan.log` here. If you have opened openparkan again since, drop `openparkan.previous.log` too. They are in:
+
+        - Windows: `%APPDATA%\openparkan` (paste this into the address bar of File Explorer)
+        - macOS: `~/Library/Application Support/openparkan` (in Finder: Go, Go to Folder…)
+        - Linux: `~/.local/share/openparkan`
