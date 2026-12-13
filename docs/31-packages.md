@@ -979,12 +979,12 @@ draws of the search's random factor):
 | on to the research centre taken | 80.5 s | 63.8–91.1 s | 42 s |
 
 The 7 s missing from the first leg are at the corner. The recording's helicopter is there at
-128 s and 13 m west of it at 136 s; the engine's is on its way round the factory within 2 s. A corner of
-the ring is on the edge of the hole the ring cuts, and a unit that comes to rest on the inside of
-it must walk out, at 7 m/s, before it can be sent on
-([24-motion.md](24-motion.md#walking-out--read)). In a run of the engine in which it did, the
-factory fell at 90.0 s. Which side of the line it comes to rest on is decided by decimetres, and no
-frame shows it.
+128 s and 13 m west of it at 136 s; the engine's is on its way round the factory within 2 s.
+What held the recording's is not established. A corner of the ring is on the edge of the hole the
+ring cuts, and a unit that comes to rest on the inside of it must walk out, at 7 m/s, before it can
+be sent on ([24-motion.md](24-motion.md#walking-out--read)), which would look like this. The
+engine's did so in none of the 12 draws, and in the one followed step by step came to rest 0.1 m
+outside. No frame shows which side the recording's is on.
 
 **What held it at the end was having nothing left to do** (*derived*). Of the orders the menu
 offered only a refit does what it did. On the engine, sent from (910, 1026), where it was at 286 s,
