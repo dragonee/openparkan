@@ -1,0 +1,76 @@
+//! What the player sets in the menus, kept in their own folder: an `Iron_3D.ini` of the few keys
+//! the engine's menus set, named and laid out as the game's, whose own file is only read.
+
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use parkan_formats::userdir;
+use parkan_world::settings;
+use parkan_world::shell::Settings;
+
+const SECTION: &str = "CS";
+
+/// The player's own settings; for those never set, the install's game level and its music on or
+/// off, and whole volumes.
+///
+/// DEPARTURE: docs/43-shell.md#the-audio-options--read-and-seen -- the install's own volumes
+/// are not taken: they are what the original was last turned to on that machine, against its
+/// system's mixer, and this engine plays at the level its files have until the player turns it
+/// down here.
+pub fn load(game: &Path) -> Settings {
+    let own = userdir::resolve(settings::FILE).and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+    from(&String::from_utf8_lossy(&own), |key| settings::value(game, SECTION, key))
+}
+
+fn from(own: &str, install: impl Fn(&str) -> Option<String>) -> Settings {
+    let number = |v: Option<String>| v.and_then(|v| v.trim().parse::<i64>().ok());
+    let set = |key: &str| number(settings::value_in(own, SECTION, key));
+    let volume = |key: &str| set(key).map_or(100, |v| v.clamp(0, 100) as u8);
+    let or_install = |key: &str, default: i64| set(key).or_else(|| number(install(key))).unwrap_or(default);
+    Settings {
+        level: or_install("GAME_LEVEL", 1).clamp(0, 2) as usize,
+        sounds: volume("SFX_VOLUME"),
+        music: volume("CD_VOLUME"),
+        play_music: or_install("PLAY_CD_MUSIC", 1) != 0,
+    }
+}
+
+/// `text`, an ini, with `settings` in it.
+fn with(text: &str, s: &Settings) -> String {
+    let keys = [
+        ("GAME_LEVEL", s.level.to_string()),
+        ("SFX_VOLUME", s.sounds.to_string()),
+        ("CD_VOLUME", s.music.to_string()),
+        ("PLAY_CD_MUSIC", u8::from(s.play_music).to_string()),
+    ];
+    keys.iter().fold(text.to_owned(), |text, (key, value)| settings::with_value(&text, SECTION, key, value))
+}
+
+/// Keep `settings` in the player's folder, its other lines as they were.
+pub fn keep(settings: &Settings) -> Result<()> {
+    let path = userdir::resolve(settings::FILE).context("the system names no folder to keep them in")?;
+    let text = std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&path, with(&text, settings)).with_context(|| format!("cannot write {}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_is_kept_is_what_is_loaded_and_the_rest_comes_from_the_install() {
+        let install = |key: &str| match key {
+            "GAME_LEVEL" => Some("0".to_owned()),
+            "SFX_VOLUME" | "CD_VOLUME" => Some("12".to_owned()),
+            _ => None,
+        };
+        let fresh = from("", install);
+        assert_eq!(fresh, Settings { level: 0, sounds: 100, music: 100, play_music: true });
+        let set = Settings { level: 2, sounds: 40, music: 0, play_music: false };
+        assert_eq!(from(&with("", &set), install), set);
+        assert_eq!(from(&with(&with("[TEMP]\nA=1\n", &fresh), &set), install), set);
+    }
+}

@@ -42,7 +42,9 @@ impl UiRenderer {
         queue: &wgpu::Queue,
         format: wgpu::TextureFormat,
         pages: &[Page],
+        smooth: bool,
     ) -> Self {
+        let filter = if smooth { wgpu::FilterMode::Linear } else { wgpu::FilterMode::Nearest };
         let size = pages.iter().map(|p| p.width.max(p.height)).max().unwrap_or(1).max(1);
         let white = pages.len() as u32;
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -82,8 +84,8 @@ impl UiRenderer {
             label: Some("ui"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
+            mag_filter: filter,
+            min_filter: filter,
             ..Default::default()
         });
         let screen = device.create_buffer(&wgpu::BufferDescriptor {

@@ -25,12 +25,12 @@ factory and the warbot designer.
 
 The four training missions and the four of *Tricky Tellus* are playable; the
 later campaigns are untested. **[engine/README.md](engine/README.md)** has the
-mission-by-mission table, the milestone log from M0 to M14, the stand-ins
+mission-by-mission table, the milestone log from M0 to M20, the stand-ins
 where the game's behaviour is not yet established, and how to run it.
 
 ```bash
 cd engine
-cargo run --release -p parkan          # Mission 01, in the hero's cockpit
+cargo run --release -p parkan          # the main menu, and every mission from there
 ```
 
 Everything else here is what the engine stands on: a Python toolkit of
@@ -75,7 +75,7 @@ means in practice — format facts yes, code no — is set out in
 | **Resource bindings** | done — the `desc = "resource"` descriptor, 132 objects across 32 `.cfg` files binding 751 names into seven libraries, all resolving; and `TextRes.dll`'s string table, the game's own 173 lines of dialogue, read without a PE dependency |
 | **Save games** | partial — all six saves parse to the last byte as the fixed sequence of sections read off `iron3d.dll`'s writer and loader (`0x100a1590`, `0x100a2bd0`): the header and its difficulty byte, every object's world record, part list and placement, the clans, objectives, mind lists and unit designs. `openparkan saves` lists what a save holds in the game's own words. Most of each owner's own chunk, and the AI state's layout, are the engine's memory and are not decoded |
 | **Behaviour scripts, semantics** | read one call deep — `ai.dll`'s executor gives every node kind its behaviour (statement, `if`, label, goto, switch to a handler, return, constant); the function table has 73 slots and every call maps to its handler, each named as far as its code says; the trailer is a formula index into the script's `.fml`. What a handler asks of the engine below it is mostly not followed |
-| **Engine research (Phase R)** | done — the hit test, the ground and gravity, the player's controls and eye, animation playback, effects, firing and the sky's fog, each in `docs/` with `verify` checks; [`engine/`](engine/README.md) lists the unknowns the engine must stand in for. The engine itself is at M17 — see [engine/README.md](engine/README.md) |
+| **Engine research (Phase R)** | done — the hit test, the ground and gravity, the player's controls and eye, animation playback, effects, firing and the sky's fog, each in `docs/` with `verify` checks; [`engine/`](engine/README.md) lists the unknowns the engine must stand in for. The engine itself is at M20 — see [engine/README.md](engine/README.md) |
 
 ## Quickstart
 
@@ -260,6 +260,7 @@ of fields carried through the readers without being understood.
 - [40-command-mode.md](docs/40-command-mode.md) — command mode: a bunker's pod, the command camera over the base, what it draws, its keys, leaving, and telepresence
 - [41-commander.md](docs/41-commander.md) — the commander panel of command mode: the icon column, the unit and building pages, the order rows a selection is offered
 - [42-selection.md](docs/42-selection.md) — selecting and ordering in command mode: the selection, the band, the pick under the cursor, the cursors, clicks and pending picks
+- [43-shell.md](docs/43-shell.md) — the menus: their pages and how a row is built, the audio options, the wipe to black, the loading screen
 
 ## Layout
 

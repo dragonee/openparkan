@@ -1,0 +1,153 @@
+//! The menus (docs/43) over the install's own lists, words, art and sounds.
+
+use std::collections::BTreeMap;
+
+use parkan_formats::gamedir;
+use parkan_world::hud::Vertex;
+use parkan_world::resources::{Sounds, game_strings};
+use parkan_world::shell::draw::{Art, Fit, shell};
+use parkan_world::shell::loading::Step;
+use parkan_world::shell::missions::{Missions, Place};
+use parkan_world::shell::{
+    Page, RESOURCES, SOUND_CHECK, SOUND_CLICK, SOUND_HILIGHT, SOUND_START, Screen, Settings, Shell, Video,
+};
+use parkan_world::text::GameFont;
+
+const SETTINGS: Settings = Settings { level: 1, sounds: 40, music: 60, play_music: true };
+
+fn opened(strings: BTreeMap<u32, String>, missions: Missions) -> Shell {
+    let mut shell = Shell::new(strings, missions, SETTINGS, Video::default(), None, 0, 0.0);
+    // Long enough for the wipe to be over.
+    shell.frame(60_000.0);
+    shell
+}
+
+fn screens(missions: &Missions) -> Vec<Screen> {
+    use Screen::*;
+    let mut all = vec![Main, Start, Campaigns, Singles, Options, Video, Audio, Quit];
+    all.extend((0..missions.campaigns.len()).map(Missions));
+    all
+}
+
+#[test]
+#[ignore = "needs the game install"]
+fn the_menus_list_every_campaign_and_its_missions_by_the_names_the_recording_shows() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let missions = Missions::open(&game);
+    let campaigns: Vec<(&str, usize)> =
+        missions.campaigns.iter().map(|c| (c.name.as_str(), c.missions.len())).collect();
+    assert_eq!(
+        campaigns,
+        [
+            ("TARA. THE HOME BASE", 4),
+            ("TRICKY TELLUS", 4),
+            ("THE ALARI GORGE", 4),
+            ("THE FLAME OF LOGY", 4),
+            ("THE LABYRINTHS OF TIMANGO", 2),
+            ("THE BLACK TOWER OF LAKS", 2),
+        ]
+    );
+    let names = |c: usize| missions.campaigns[c].missions.iter().map(|m| m.name.as_str()).collect::<Vec<_>>();
+    assert_eq!(names(0), ["Line of Fire", "The Constructor", "The Field Base", "Teleport"]);
+    assert_eq!(names(1), ["The Prologue", "The Arrival", "Outflanking Maneuver", "Unstable Equilibrium"]);
+    assert_eq!(missions.singles.len(), 2);
+    for (c, campaign) in missions.campaigns.iter().enumerate() {
+        for (m, mission) in campaign.missions.iter().enumerate() {
+            let dir = gamedir::resolve(&game, &mission.path).expect("the mission's directory");
+            assert!(gamedir::resolve(&dir, "data.tma").is_some(), "{} has a mission", mission.path);
+            assert_eq!(missions.place(&mission.path), Some(Place::Campaign(c, m)));
+        }
+    }
+}
+
+/// `only_briefing` is true on two missions (docs/34, "After the outcome"), and the menus come
+/// back as their briefings end.
+#[test]
+#[ignore = "needs the game install"]
+fn two_missions_are_their_briefings_alone() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let missions = Missions::open(&game);
+    let alone: Vec<&str> = missions
+        .campaigns
+        .iter()
+        .flat_map(|c| &c.missions)
+        .chain(&missions.singles)
+        .filter(|m| gamedir::resolve(&game, &m.path).is_some_and(|dir| parkan_world::briefing::alone(&dir)))
+        .map(|m| m.path.as_str())
+        .collect();
+    assert_eq!(
+        alone,
+        ["MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01", "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02"]
+    );
+}
+
+/// The engine's own words for what `iron3d.dll` has none for, and nothing else: every id the
+/// menus and the loading screen ask for is the string they take it for.
+#[test]
+#[ignore = "needs the game install"]
+fn the_menus_words_are_the_dlls_strings_of_the_ids_they_ask_for() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let strings = game_strings(&game).unwrap();
+    let missions = Missions::open(&game);
+    let page = |strings: &BTreeMap<u32, String>, screen| -> Page {
+        let mut shell = opened(strings.clone(), missions.clone());
+        shell.go(screen);
+        shell.page()
+    };
+    for screen in screens(&missions) {
+        assert_eq!(page(&strings, screen), page(&BTreeMap::new(), screen), "{screen:?}");
+    }
+    for step in Step::ALL {
+        assert_eq!(step.line(&strings), step.line(&BTreeMap::new()));
+    }
+}
+
+#[test]
+#[ignore = "needs the game install"]
+fn the_menus_sounds_are_in_the_install() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let sounds = Sounds::of(&game, RESOURCES).unwrap();
+    let members = [SOUND_START, SOUND_CLICK, SOUND_HILIGHT, SOUND_CHECK].map(|name| {
+        let sound = sounds.get(name).unwrap_or_else(|| panic!("{name} is bound"));
+        assert!(sound.exists(), "{name}: {sound:?}");
+        sound.member
+    });
+    assert_eq!(members, ["i_go.wav", "i_click1.wav", "i_hilit.wav", "i_checkbox1.wav"]);
+}
+
+/// Every part a screen is built from is in `ui/shell_ctrls.cfg`, and everything drawn is on the
+/// page: nothing is missing from a row, which would leave it short of quads.
+#[test]
+#[ignore = "needs the game install"]
+fn every_screen_draws_all_its_parts_on_the_page() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (art, _) = Art::open(&game).unwrap();
+    let font = GameFont::ui(&game, "MENU_FONT").unwrap();
+    let missions = Missions::open(&game);
+    let mut menus = opened(game_strings(&game).unwrap(), missions.clone());
+    let fit = Fit::new(640.0, 480.0, false);
+    for screen in screens(&missions) {
+        menus.go(screen);
+        let page = menus.page();
+        let drawn = shell(&menus, &art, &font, fit, None);
+        let vertices: Vec<&Vertex> = drawn.batches.iter().flat_map(|b| &b.vertices).collect();
+        let textured = vertices.iter().filter(|v| v.page.is_some()).count() / 6;
+        use parkan_world::shell::Kind;
+        let rows: usize = page
+            .rows
+            .iter()
+            .map(|r| match r.kind {
+                // Two ends and a tile; with two stubs, and two arrows or a light and a blank.
+                Kind::Button => 3,
+                Kind::Pick { .. } | Kind::Level { .. } | Kind::Check { .. } => 7,
+            })
+            .sum();
+        let bar = page.bar.as_ref().map_or(0, |b| 3 + b.left.len() + b.right.len());
+        assert_eq!(textured, 6 + 3 + rows + bar, "{screen:?}");
+        for v in vertices {
+            let [x, y] = v.position;
+            assert!((-1.0..=641.0).contains(&x) && (-1.0..=481.0).contains(&y), "{screen:?}: {x}, {y}");
+        }
+        assert_eq!(drawn.menu.len(), 1 + page.rows.len(), "{screen:?}: its title and its rows' words");
+    }
+}

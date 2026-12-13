@@ -68,6 +68,15 @@ pub fn title(mission_dir: &Path) -> String {
     parkan_formats::cursor::latin1(line).trim_end_matches(['\r', '\n']).to_owned()
 }
 
+/// Whether the mission is its briefing and nothing more, `mission.cfg`'s `mission` object's
+/// `only_briefing`: it is won and left as the briefing ends (`iron3d.dll:0x1005ea08`).
+pub fn alone(mission_dir: &Path) -> bool {
+    gamedir::resolve(mission_dir, "mission.cfg")
+        .and_then(|p| crate::resources::read_cfg(&p).ok())
+        .and_then(|b| b.get("mission")?.get("only_briefing").map(|v| v.trim().eq_ignore_ascii_case("true")))
+        .unwrap_or(false)
+}
+
 impl Briefing {
     /// The briefing `mission.cfg`'s `briefing` object names, or none: a mission without one,
     /// or whose file does not load, starts at once (`0x10031130`).

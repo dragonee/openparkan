@@ -10,6 +10,7 @@ use glam::Vec3;
 use kira::sound::static_sound::{StaticSoundData, StaticSoundHandle};
 use kira::sound::streaming::{StreamingSoundData, StreamingSoundHandle};
 use kira::sound::{FromFileError, PlaybackState};
+use kira::track::{TrackBuilder, TrackHandle};
 use kira::{AudioManager, AudioManagerSettings, Decibels, DefaultBackend, Panning, Tween};
 use parkan_formats::gamedir;
 use parkan_formats::nres::Archive;
@@ -18,7 +19,11 @@ use parkan_world::music::Cd;
 use parkan_world::resources::Sound;
 
 pub struct Audio {
-    manager: AudioManager<DefaultBackend>,
+    /// What the sounds and the music play through, each at its own volume.
+    sounds_track: TrackHandle,
+    music_track: TrackHandle,
+    /// The device, open for as long as anything plays.
+    _manager: AudioManager<DefaultBackend>,
     archive: Archive,
     sounds: HashMap<String, Option<StaticSoundData>>,
     /// Sounds from any archive, by library and member.
@@ -86,6 +91,12 @@ pub fn pan(offset: Vec3, right: Vec3, up: Vec3) -> f32 {
     level.normalize_or_zero().dot(right.normalize_or_zero()).clamp(-1.0, 1.0)
 }
 
+/// A volume of so many per cent in decibels, nothing at 0.
+fn level(percent: u8) -> f32 {
+    let share = f32::from(percent.min(100)) / 100.0;
+    (20.0 * share.log10()).max(Decibels::SILENCE.0)
+}
+
 /// How long a playing sound takes to reach its new gain and pan.
 const MOVE_TWEEN: Duration = Duration::from_millis(30);
 
@@ -93,23 +104,49 @@ impl Audio {
     /// The audio device and `sounds.lib`, or `None` when either is missing.
     pub fn open(game: &Path) -> Option<Audio> {
         let archive = gamedir::resolve(game, "sounds.lib").and_then(|p| Archive::open(&p).ok())?;
-        match AudioManager::<DefaultBackend>::new(AudioManagerSettings::default()) {
-            Ok(manager) => Some(Audio {
-                manager,
-                archive,
-                sounds: HashMap::new(),
-                named: HashMap::new(),
-                voices: VecDeque::new(),
-                voice: None,
-                loops: HashMap::new(),
-                onces: HashMap::new(),
-                music: None,
-                rain: None,
-            }),
+        let made = AudioManager::<DefaultBackend>::new(AudioManagerSettings::default())
+            .map_err(|e| e.to_string())
+            .and_then(|mut manager| {
+                let mut track = || manager.add_sub_track(TrackBuilder::new()).map_err(|e| e.to_string());
+                Ok((track()?, track()?, manager))
+            });
+        match made {
+            Ok((sounds_track, music_track, manager)) => {
+                let mut audio = Audio {
+                    sounds_track,
+                    music_track,
+                    _manager: manager,
+                    archive,
+                    sounds: HashMap::new(),
+                    named: HashMap::new(),
+                    voices: VecDeque::new(),
+                    voice: None,
+                    loops: HashMap::new(),
+                    onces: HashMap::new(),
+                    music: None,
+                    rain: None,
+                };
+                audio.set_volumes(&crate::prefs::load(game));
+                Some(audio)
+            }
             Err(e) => {
                 eprintln!("no sound: {e}");
                 None
             }
+        }
+    }
+
+    /// The sounds and the music at the volumes set in the menus.
+    ///
+    /// STAND-IN: docs/34-progression.md#music-the-cds-tracks--read-and-measured -- how the
+    /// system's mixer turns the share the game hands it into loudness is not read: a volume is
+    /// taken as the share of the wave's height that is heard, half of it 6 dB down.
+    pub fn set_volumes(&mut self, settings: &parkan_world::shell::Settings) {
+        let tween = Tween { duration: MOVE_TWEEN, ..Default::default() };
+        for (track, percent) in
+            [(&mut self.sounds_track, settings.sounds), (&mut self.music_track, settings.music)]
+        {
+            track.set_volume(Decibels(level(percent)), tween);
         }
     }
 
@@ -153,7 +190,7 @@ impl Audio {
     /// A sound played at once, past the queue (`0x10011bb0`).
     pub fn play_now(&mut self, sound: &Sound) {
         if let Some(data) = self.named(sound) {
-            let _ = self.manager.play(data);
+            let _ = self.sounds_track.play(data);
         }
     }
 
@@ -163,17 +200,12 @@ impl Audio {
     /// (`Ngi32.dll:0x1000eb15`). See docs/34, "Ambient sound".
     pub fn theme(&mut self, sound: &Sound) {
         if let Some(data) = self.named(sound) {
-            let _ = self.manager.play(data.loop_region(..));
+            let _ = self.sounds_track.play(data.loop_region(..));
         }
     }
 
     /// The CD: a track played from its file, or silence. Returns a started track's length in
     /// milliseconds, 0 for one that cannot be played.
-    ///
-    /// STAND-IN: docs/34-progression.md#music-the-cds-tracks--read-and-measured -- how a
-    /// mixer control's share becomes loudness is not read: the music plays at the sounds'
-    /// level, as the install's equal `CD_VOLUME` and `SFX_VOLUME` and Mission 01's recording
-    /// have it.
     pub fn cd(&mut self, command: &Cd) -> Option<f64> {
         if let Some(mut playing) = self.music.take() {
             playing.stop(Tween::default());
@@ -185,7 +217,7 @@ impl Audio {
             .ok()
             .and_then(|data| {
                 let length = data.duration().as_secs_f64() * 1000.0;
-                self.manager.play(data).ok().map(|handle| (handle, length))
+                self.music_track.play(data).ok().map(|handle| (handle, length))
             });
         match started {
             Some((handle, length)) => {
@@ -200,7 +232,7 @@ impl Audio {
     pub fn update(&mut self) {
         let done = self.voice.as_ref().is_none_or(|h| h.state() == PlaybackState::Stopped);
         if done && let Some(next) = self.voices.pop_front() {
-            self.voice = self.manager.play(next).ok();
+            self.voice = self.sounds_track.play(next).ok();
         }
     }
 
@@ -231,7 +263,7 @@ impl Audio {
                     old.stop(Default::default());
                 }
                 let Some(data) = self.sound(&name) else { return };
-                if let Ok(handle) = self.manager.play(data.volume(volume).loop_region(..)) {
+                if let Ok(handle) = self.sounds_track.play(data.volume(volume).loop_region(..)) {
                     self.rain = Some((name, handle));
                 }
             }
@@ -281,7 +313,9 @@ impl Audio {
             }
             CueKind::Loop => {
                 let Some(sound) = self.sound(&cue.sound) else { return };
-                if let Ok(mut handle) = self.manager.play(sound.volume(volume).panning(pan).loop_region(..)) {
+                if let Ok(mut handle) =
+                    self.sounds_track.play(sound.volume(volume).panning(pan).loop_region(..))
+                {
                     // Marked to play past its far distance, its buffer is not started until
                     // it is inside (`0x1000e874`).
                     if past(distance, cue.far) {
@@ -298,7 +332,7 @@ impl Audio {
                     return;
                 }
                 let Some(sound) = self.sound(&cue.sound) else { return };
-                if let Ok(handle) = self.manager.play(sound.volume(volume).panning(pan)) {
+                if let Ok(handle) = self.sounds_track.play(sound.volume(volume).panning(pan)) {
                     self.onces.insert(cue.key, handle);
                 }
             }
@@ -341,6 +375,14 @@ mod tests {
         // docs/34: tracks 2 to 10, 223 to 317 s long.
         assert_eq!(tracks.keys().copied().collect::<Vec<_>>(), (2..=10).collect::<Vec<u32>>());
         assert!(tracks.values().all(|&s| (220.0..320.0).contains(&s)), "{tracks:?}");
+    }
+
+    #[test]
+    fn a_volume_is_the_share_of_the_waves_height() {
+        assert_eq!(level(100), 0.0);
+        assert!((level(50) + 6.0206).abs() < 1e-3);
+        assert!((level(10) + 20.0).abs() < 1e-3);
+        assert_eq!(level(0), Decibels::SILENCE.0);
     }
 
     #[test]

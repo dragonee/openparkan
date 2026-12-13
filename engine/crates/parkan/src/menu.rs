@@ -1,0 +1,235 @@
+//! The menus in the window: [`parkan_world::shell`]'s drawn, heard and worked by the mouse and
+//! the keys, and the loading screen drawn in their place.
+
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+use anyhow::Result;
+use parkan_render::{Gpu, Renderer};
+use parkan_world::hud::Page;
+use parkan_world::music::{Cd, CdPlayer};
+use parkan_world::resources::Sounds;
+use parkan_world::shell::draw::{Art, Drawn, Fit, loading, shell};
+use parkan_world::shell::loading::Loading;
+use parkan_world::shell::missions::Missions;
+use parkan_world::shell::{Event, Key, RESOURCES, Screen, Settings, Shell, Video};
+use parkan_world::text::GameFont;
+
+use crate::audio::Audio;
+
+/// The font slots the words draw in.
+const MENU: usize = 0;
+const GAME: usize = 1;
+
+pub struct Menu {
+    pub shell: Shell,
+    game: PathBuf,
+    art: Art,
+    pages: Vec<Page>,
+    stretch: bool,
+    /// The size of the fonts in their slots.
+    fonts: Option<(u32, u32)>,
+    started: Instant,
+    /// The cursor, in pixels, while it is over the window.
+    pub cursor: Option<[f32; 2]>,
+    sounds: Option<Sounds>,
+    audio: Option<Audio>,
+    cd: CdPlayer,
+}
+
+impl Menu {
+    /// The menus of the install at `game`, on the row of the mission at `played` if one has just
+    /// been left, opening by the `pick`th wipe; with `sound`, heard.
+    pub fn open(
+        game: &Path,
+        settings: Settings,
+        video: Video,
+        played: Option<&str>,
+        stretch: bool,
+        pick: usize,
+        sound: bool,
+    ) -> Result<Menu> {
+        let (art, pages) = Art::open(game)?;
+        let strings = parkan_world::resources::game_strings(game)?;
+        let missions = Missions::open(game);
+        let shell = Shell::new(strings, missions, settings, video, played, pick, 0.0);
+        let mut menu = Menu {
+            shell,
+            game: game.to_path_buf(),
+            art,
+            pages,
+            stretch,
+            fonts: None,
+            started: Instant::now(),
+            cursor: None,
+            sounds: Sounds::of(game, RESOURCES).map_err(|e| eprintln!("no menu sounds: {e:#}")).ok(),
+            audio: if sound { Audio::open(game) } else { None },
+            cd: crate::cd_player(game),
+        };
+        // `main_menu_track` is −1, "play random track" (`ui/shell_ctrls.cfg`).
+        let track = menu.cd.random(false);
+        menu.play(track);
+        Ok(menu)
+    }
+
+    /// A renderer with the menus' art.
+    pub fn renderer(&mut self, gpu: &Gpu, format: wgpu::TextureFormat) -> Renderer {
+        let mut renderer = Renderer::new(&gpu.device, format);
+        renderer.set_smooth(true);
+        renderer.set_ui_pages(&gpu.device, &gpu.queue, &self.pages);
+        self.fonts = None;
+        renderer
+    }
+
+    fn now(&self) -> f64 {
+        self.started.elapsed().as_secs_f64() * 1000.0
+    }
+
+    fn play(&mut self, command: Option<Cd>) {
+        let Some(command) = command else { return };
+        let length = self.audio.as_mut().and_then(|a| a.cd(&command));
+        if matches!(command, Cd::Play { .. }) {
+            let now = self.now();
+            self.cd.started(now, length.unwrap_or(0.0));
+        }
+    }
+
+    /// One frame: the sounds and the settings asked for since the last are seen to, and what is
+    /// left is the program's.
+    pub fn frame(&mut self) -> Vec<Event> {
+        let now = self.now();
+        let mut left = Vec::new();
+        for event in self.shell.frame(now) {
+            match event {
+                Event::Sound(name) => {
+                    if let (Some(audio), Some(sound)) =
+                        (self.audio.as_mut(), self.sounds.as_ref().and_then(|s| s.get(name)))
+                    {
+                        audio.play_now(&sound);
+                    }
+                }
+                Event::Hear(settings) => self.hear(&settings),
+                Event::Keep(settings) => {
+                    self.hear(&settings);
+                    if let Err(e) = crate::prefs::keep(&settings) {
+                        eprintln!("cannot keep the settings: {e:#}");
+                    }
+                }
+                other => left.push(other),
+            }
+        }
+        // Another track once one has ended, as in a mission.
+        let next = self.cd.frame(now, false);
+        self.play(next);
+        left
+    }
+
+    fn hear(&mut self, settings: &Settings) {
+        if let Some(audio) = self.audio.as_mut() {
+            audio.set_volumes(settings);
+        }
+        let music = self.cd.enable(settings.play_music);
+        self.play(music);
+    }
+
+    /// The sounds, to a mission that starts: what is playing plays on.
+    pub fn take_audio(&mut self) -> Option<Audio> {
+        self.audio.take()
+    }
+
+    pub fn fit(&self, (width, height): (u32, u32)) -> Fit {
+        Fit::new(width as f32, height as f32, self.stretch)
+    }
+
+    pub fn moved(&mut self, at: [f32; 2], size: (u32, u32)) {
+        self.cursor = Some(at);
+        let at = self.fit(size).layout(at);
+        self.shell.cursor(at);
+    }
+
+    pub fn button(&mut self, down: bool, size: (u32, u32)) {
+        if let Some(at) = self.cursor {
+            let at = self.fit(size).layout(at);
+            self.shell.button(at, down);
+        }
+    }
+
+    pub fn key(&mut self, key: Key) {
+        self.shell.key(key);
+    }
+
+    /// The fonts for a screen of that size into their slots.
+    fn fit_fonts(&mut self, renderer: &mut Renderer, gpu: &Gpu, fit: Fit) {
+        let (size, _) = fit.font();
+        if self.fonts == Some(size) {
+            return;
+        }
+        for (slot, name) in [(MENU, "MENU_FONT"), (GAME, "GAME_FONT")] {
+            match GameFont::ui_at(&self.game, name, size) {
+                Ok(font) => renderer.set_font_slot(&gpu.device, &gpu.queue, slot, font),
+                Err(e) => eprintln!("no {name}: {e:#}"),
+            }
+        }
+        self.fonts = Some(size);
+    }
+
+    fn put(&self, renderer: &mut Renderer, gpu: &Gpu, size: (u32, u32), drawn: &Drawn) {
+        renderer.set_ui(&gpu.device, &gpu.queue, size, &drawn.batches);
+        renderer.set_text_slot(&gpu.device, &gpu.queue, MENU, &drawn.menu);
+        renderer.set_text_slot(&gpu.device, &gpu.queue, GAME, &drawn.game);
+    }
+
+    /// The menu into `renderer`, made by [`Menu::renderer`], for a screen of that size.
+    pub fn draw(&mut self, renderer: &mut Renderer, gpu: &Gpu, size: (u32, u32)) {
+        self.shell.video.size = size;
+        let fit = self.fit(size);
+        self.fit_fonts(renderer, gpu, fit);
+        let cursor = self.cursor.map(|at| fit.layout(at));
+        let Some(font) = renderer.font_slot(MENU) else { return };
+        let drawn = shell(&self.shell, &self.art, font, fit, cursor);
+        self.put(renderer, gpu, size, &drawn);
+    }
+
+    /// The loading screen in the menu's place.
+    pub fn draw_loading(&mut self, renderer: &mut Renderer, gpu: &Gpu, size: (u32, u32), at: &Loading) {
+        let fit = self.fit(size);
+        self.fit_fonts(renderer, gpu, fit);
+        let (Some(menu), Some(game)) = (renderer.font_slot(MENU), renderer.font_slot(GAME)) else { return };
+        let drawn = loading(at, menu, game, fit);
+        self.put(renderer, gpu, size, &drawn);
+    }
+}
+
+/// A key the menus take, as `--keys` gives it.
+pub type Pressed = Key;
+
+/// The key `--keys` names.
+pub fn key(name: &str) -> Option<Pressed> {
+    Some(match name {
+        "up" => Key::Up,
+        "down" => Key::Down,
+        "left" => Key::Left,
+        "right" => Key::Right,
+        "enter" => Key::Enter,
+        "escape" => Key::Escape,
+        _ => return None,
+    })
+}
+
+/// The screen `--menu` names, and whether the loading screen is asked for instead.
+pub fn screen(name: &str) -> Option<(Screen, bool)> {
+    let number = |s: &str| s.parse::<usize>().ok();
+    let screen = match name.to_ascii_lowercase().as_str() {
+        "main" => Screen::Main,
+        "loading" => return Some((Screen::Main, true)),
+        "start" => Screen::Start,
+        "campaigns" => Screen::Campaigns,
+        "singles" => Screen::Singles,
+        "options" => Screen::Options,
+        "video" => Screen::Video,
+        "audio" => Screen::Audio,
+        "quit" => Screen::Quit,
+        other => Screen::Missions(number(other.strip_prefix("missions=")?)?),
+    };
+    Some((screen, false))
+}

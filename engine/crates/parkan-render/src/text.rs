@@ -43,7 +43,9 @@ impl TextRenderer {
         queue: &wgpu::Queue,
         format: wgpu::TextureFormat,
         font: GameFont,
+        smooth: bool,
     ) -> Self {
+        let filter = if smooth { wgpu::FilterMode::Linear } else { wgpu::FilterMode::Nearest };
         let shader = device.create_shader_module(wgpu::include_wgsl!("text.wgsl"));
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("font atlas"),
@@ -69,8 +71,8 @@ impl TextRenderer {
             label: Some("font"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
-            mag_filter: wgpu::FilterMode::Nearest,
-            min_filter: wgpu::FilterMode::Nearest,
+            mag_filter: filter,
+            min_filter: filter,
             ..Default::default()
         });
         let screen = device.create_buffer(&wgpu::BufferDescriptor {

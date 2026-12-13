@@ -81,6 +81,12 @@ impl Sounds {
         Ok(Self { game: game.to_path_buf(), descriptors })
     }
 
+    /// The sounds the file `resources` binds, and no mission's: the menus'.
+    pub fn of(game: &Path, resources: &str) -> Result<Self> {
+        let descriptors = descriptors_in(gamedir::resolve(game, resources))?;
+        Ok(Self { game: game.to_path_buf(), descriptors })
+    }
+
     /// The sound `name` is bound to.
     ///
     /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- the resource

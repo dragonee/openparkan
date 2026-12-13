@@ -150,6 +150,13 @@ impl GameFont {
     /// `ui/font.lib`, a `Tfnt` whose atlas carries its own pixels (docs/34, "After the
     /// outcome").
     pub fn ui(game: &Path, name: &str) -> Result<GameFont> {
+        GameFont::ui_at(game, name, (640, 480))
+    }
+
+    /// The font `name` names for a `width` × `height` screen, one of the file's substitutes:
+    /// 640 × 480, 800 × 600 or 1024 × 768.
+    pub fn ui_at(game: &Path, name: &str, (width, height): (u32, u32)) -> Result<GameFont> {
+        let (width, height) = (width.to_string(), height.to_string());
         let cfg = gamedir::resolve(game, UI_RESOURCES).with_context(|| format!("no {UI_RESOURCES}"))?;
         let blocks = crate::resources::read_cfg(&cfg)?;
         let unquote = |v: &str| v.trim().trim_matches('"').to_owned();
@@ -158,11 +165,11 @@ impl GameFont {
             .iter()
             .find(|b| {
                 b.get("desc").map(unquote).as_deref() == Some("font-substitute")
-                    && b.get("dimension_x").map(unquote).as_deref() == Some("640")
-                    && b.get("dimension_y").map(unquote).as_deref() == Some("480")
+                    && b.get("dimension_x").map(unquote).as_ref() == Some(&width)
+                    && b.get("dimension_y").map(unquote).as_ref() == Some(&height)
             })
             .and_then(|b| b.get(name).map(unquote))
-            .with_context(|| format!("no 640x480 substitute for {name}"))?;
+            .with_context(|| format!("no {width}x{height} substitute for {name}"))?;
         let fonts = blocks.get("fonts").context("no fonts resource")?;
         let index: usize =
             fonts.get(&substitute).map(unquote).with_context(|| format!("no font {substitute}"))?.parse()?;

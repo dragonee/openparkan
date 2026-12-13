@@ -146,6 +146,8 @@ pub struct Renderer {
     views: Vec<(ModelView, models::ViewFrame)>,
     /// The objects' uniforms through the water's reflection camera.
     reflection_frame: Option<models::ViewFrame>,
+    /// The interface's art and fonts are smoothed as they are stretched.
+    smooth: bool,
 }
 
 impl Renderer {
@@ -243,7 +245,14 @@ impl Renderer {
             ui: None,
             views: Vec::new(),
             reflection_frame: None,
+            smooth: false,
         }
+    }
+
+    /// Whether the interface's pages and fonts given from now on are smoothed as they are
+    /// stretched, as the menus' are (docs/43, "How a row is built"), or keep their texels' edges.
+    pub fn set_smooth(&mut self, smooth: bool) {
+        self.smooth = smooth;
     }
 
     /// The format the frame is drawn in: the target's, read without sRGB decoding.
@@ -385,7 +394,7 @@ impl Renderer {
         queue: &wgpu::Queue,
         pages: &[parkan_world::hud::Page],
     ) {
-        self.ui = Some(ui::UiRenderer::new(device, queue, self.display, pages));
+        self.ui = Some(ui::UiRenderer::new(device, queue, self.display, pages, self.smooth));
     }
 
     /// This frame's HUD art on a `width` × `height` screen, drawn before the HUD rectangles.
@@ -408,7 +417,7 @@ impl Renderer {
         queue: &wgpu::Queue,
         font: parkan_world::text::GameFont,
     ) {
-        self.text = Some(text::TextRenderer::new(device, queue, self.display, font));
+        self.text = Some(text::TextRenderer::new(device, queue, self.display, font, self.smooth));
     }
 
     /// This frame's text, drawn after the HUD.
@@ -435,7 +444,7 @@ impl Renderer {
         if self.more_text.len() <= slot {
             self.more_text.resize_with(slot + 1, || None);
         }
-        self.more_text[slot] = Some(text::TextRenderer::new(device, queue, self.display, font));
+        self.more_text[slot] = Some(text::TextRenderer::new(device, queue, self.display, font, self.smooth));
     }
 
     /// This frame's text in slot `slot`'s font.

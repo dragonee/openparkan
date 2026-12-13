@@ -1,6 +1,9 @@
 //! `parkan`: Parkan: Iron Strategy, played from the install.
 //!
-//! Opens a mission in its hero's cockpit, or flies a debug camera over it.
+//! With no mission given it opens the game's menus, which lead to every campaign's missions and
+//! the single ones; a mission started there comes back to them when it is left. With one, or a
+//! flag that says where its hero starts, it opens that mission in its hero's cockpit, or flies a
+//! debug camera over it, and leaving it closes the window.
 //!
 //! ```text
 //! parkan [--game DIR] [--mission MISSIONS/…] [--fly]
@@ -8,6 +11,7 @@
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--sway]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu]
+//!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //! ```
 //!
 //! In the cockpit the hero's own input table drives it: W/S walk, A/D strafe,
@@ -61,10 +65,23 @@
 //! closes it, and Esc closes it. M opens the satellite map, and ] and [ make it more or less
 //! opaque. A `--screenshot` draws the cockpit with neither, unless `--objectives` or `--map`;
 //! `--game-menu` draws the game menu with the cursor on *Resume game*.
+//!
+//! `--menu SCREEN` opens the menus on that screen, or draws a `--screenshot` of it: `main`,
+//! `start`, `campaigns`, `missions=N` (campaign N), `singles`, `options`, `video`, `audio`,
+//! `quit`, or for a screenshot `loading`. `--cursor X,Y` puts the screenshot's cursor there on
+//! the 640 × 480 page, and `--wipe MS` draws it that far into going black.
+//!
+//! `--keys MS:KEY,…` works the menus' window without hands: each of `up`, `down`, `left`,
+//! `right`, `enter` and `escape` is pressed that long after the window opens, and the mouse is
+//! not heard. In a mission `escape` skips its briefing, or leaves it as *Quit game* does. With
+//! `--trace` each change of what the window shows is printed.
 
 mod audio;
 mod camera;
 mod chronicle;
+mod menu;
+mod prefs;
+mod program;
 mod scene;
 
 use std::collections::HashSet;
@@ -77,12 +94,12 @@ use camera::FlyCamera;
 use glam::Vec3;
 use parkan_formats::gamedir;
 use parkan_render::{Gpu, Renderer};
+use parkan_world::shell::loading::Step;
 use parkan_world::terrain::Terrain;
-use winit::application::ApplicationHandler;
-use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
+use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{CursorGrabMode, Window, WindowId};
+use winit::window::{CursorGrabMode, Window};
 
 /// The simulation runs at a fixed 60 ticks a second.
 const TICK_MS: f64 = 1000.0 / 60.0;
@@ -94,7 +111,15 @@ const GAME_SAVED_TEXT: &str = "Game saved...";
 #[derive(Clone)]
 struct Args {
     game: Option<PathBuf>,
-    mission: String,
+    /// `--mission`, or none for the menus or, where another flag asks for a mission, Mission 01.
+    mission: Option<String>,
+    /// `--menu SCREEN`: the menus open on that screen; `--cursor X,Y` and `--wipe MS`: where a
+    /// screenshot's cursor is on their page, and how far into going black they are.
+    menu: Option<String>,
+    cursor: Option<[f32; 2]>,
+    wipe: Option<f64>,
+    /// `--keys MS:KEY,…`: the menus' keys, each pressed so long after the window opens.
+    keys: Vec<(f64, menu::Pressed)>,
     fly: bool,
     screenshot: Option<PathBuf>,
     size: (u32, u32),
@@ -194,7 +219,11 @@ struct Args {
 fn args() -> Result<Args> {
     let mut out = Args {
         game: None,
-        mission: gamedir::MISSION_01.to_owned(),
+        mission: None,
+        menu: None,
+        cursor: None,
+        wipe: None,
+        keys: Vec::new(),
         fly: false,
         screenshot: None,
         size: (1280, 720),
@@ -246,7 +275,20 @@ fn args() -> Result<Args> {
         let mut value = || it.next().with_context(|| format!("{flag} needs a value"));
         match flag.as_str() {
             "--game" => out.game = Some(PathBuf::from(value()?)),
-            "--mission" => out.mission = value()?,
+            "--mission" => out.mission = Some(value()?),
+            "--menu" => out.menu = Some(value()?),
+            "--wipe" => out.wipe = Some(value()?.parse()?),
+            "--keys" => {
+                for key in value()?.split(',') {
+                    let (at, name) = key.split_once(':').context("--keys is MS:KEY,…")?;
+                    let key = menu::key(name).with_context(|| format!("--keys: no key {name}"))?;
+                    out.keys.push((at.parse()?, key));
+                }
+            }
+            "--cursor" => {
+                let v: Vec<f32> = value()?.split(',').map(str::parse).collect::<Result<_, _>>()?;
+                out.cursor = Some(v.try_into().map_err(|_| anyhow::anyhow!("--cursor takes X,Y"))?);
+            }
             "--fly" => out.fly = true,
             "--screenshot" => out.screenshot = Some(PathBuf::from(value()?)),
             "--top-down" => out.top_down = true,
@@ -334,6 +376,37 @@ fn args() -> Result<Args> {
         }
     }
     Ok(out)
+}
+
+impl Args {
+    /// Whether the menus open: asked for, or with no mission named and nothing that needs one.
+    fn opens_menus(&self) -> bool {
+        self.menu.is_some()
+            || self.mission.is_none()
+                && !(self.fly || self.headless || self.screenshot.is_some() || self.places_hero())
+    }
+
+    /// Whether a flag says where the hero starts, what it is driving or what it does, which is
+    /// said of one mission.
+    fn places_hero(&self) -> bool {
+        self.face.is_some()
+            || self.at.is_some()
+            || self.pod.is_some()
+            || self.drive.is_some()
+            || self.hq
+            || self.take.is_some()
+            || self.build.is_some()
+            || self.capture
+            || self.wingmen
+            || self.ticks > 0
+            || !self.hold.is_empty()
+            || !self.tap.is_empty()
+    }
+
+    /// The mission a command line that opens one opens.
+    fn mission(&self) -> &str {
+        self.mission.as_deref().unwrap_or(gamedir::MISSION_01)
+    }
 }
 
 /// The screen the HUD's layout is drawn on, stretched with `--stretch-hud`.
@@ -732,8 +805,9 @@ fn report(play: &scene::Play) {
 fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> Result<()> {
     let (width, height) = args.size;
     let gpu = pollster::block_on(Gpu::headless())?;
-    let mut world = scene::world(game, loaded)?;
-    let mut play = if args.fly || args.top_down { None } else { scene::play(game, loaded, args)? };
+    let mut world = scene::world(game, loaded, &mut |_| {})?;
+    let mut play =
+        if args.fly || args.top_down { None } else { scene::play(game, loaded, args, &mut |_| {})? };
     let mut view = None;
     let mut briefing = None;
     if let Some(p) = play.as_mut() {
@@ -966,13 +1040,55 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
         renderer.set_text(&gpu.device, &gpu.queue, &[run]);
     }
     let pixels = parkan_render::capture(&gpu, &mut renderer, (width, height), view_proj)?;
+    write_png(out, (width, height), &pixels)
+}
+
+fn write_png(out: &Path, (width, height): (u32, u32), pixels: &[u8]) -> Result<()> {
     let file = std::io::BufWriter::new(std::fs::File::create(out)?);
     let mut encoder = png::Encoder::new(file, width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header()?.write_image_data(&pixels)?;
+    encoder.write_header()?.write_image_data(pixels)?;
     println!("wrote {}", out.display());
     Ok(())
+}
+
+/// A `--screenshot` of the menus: the screen `--menu` names, its controls as the recording's
+/// stand with `--cursor` on one, `--wipe` into going black.
+fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
+    use parkan_world::shell::loading::{Loading, Step};
+    let name = args.menu.as_deref().unwrap_or("main");
+    let (screen, loading) = menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;
+    let gpu = pollster::block_on(Gpu::headless())?;
+    let video = parkan_world::shell::Video { adapter: gpu.adapter.get_info().name, size: args.size };
+    // The wipe that closes from the bottom left, as the recording's does.
+    const FROM_TOP_RIGHT: usize = 5;
+    let settings = prefs::load(game);
+    let mut menu = menu::Menu::open(game, settings, video, None, args.stretch_hud, FROM_TOP_RIGHT, false)?;
+    let mut renderer = menu.renderer(&gpu, parkan_render::CAPTURE_FORMAT);
+    if loading {
+        // As it is half way.
+        let mut at = Loading::new(menu.shell.strings());
+        for step in Step::ALL.into_iter().take(Step::ALL.len() / 2) {
+            at.done(step, menu.shell.strings());
+        }
+        menu.draw_loading(&mut renderer, &gpu, args.size, &at);
+    } else {
+        let long_after = 60_000.0;
+        menu.shell.frame(long_after);
+        menu.shell.go(screen);
+        menu.cursor = args.cursor.map(|at| menu.fit(args.size).pixel(at));
+        if let Some(at) = args.cursor {
+            menu.shell.cursor(at);
+        }
+        if let Some(wipe) = args.wipe {
+            menu.shell.close();
+            menu.shell.frame(long_after + wipe);
+        }
+        menu.draw(&mut renderer, &gpu, args.size);
+    }
+    let pixels = parkan_render::capture(&gpu, &mut renderer, args.size, glam::Mat4::IDENTITY)?;
+    write_png(out, args.size, &pixels)
 }
 
 struct Running {
@@ -981,6 +1097,59 @@ struct Running {
     config: wgpu::SurfaceConfiguration,
     gpu: Gpu,
     renderer: Renderer,
+}
+
+impl Running {
+    /// The window, and a renderer with nothing to draw yet.
+    fn open(event_loop: &ActiveEventLoop, title: &str) -> Result<Running> {
+        let window = Arc::new(event_loop.create_window(Window::default_attributes().with_title(title))?);
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let surface = instance.create_surface(window.clone())?;
+        let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;
+        let size = window.inner_size();
+        let mut config = surface
+            .get_default_config(&gpu.adapter, size.width.max(1), size.height.max(1))
+            .context("the surface does not suit the adapter")?;
+        let caps = surface.get_capabilities(&gpu.adapter);
+        if let Some(srgb) = caps.formats.iter().copied().find(wgpu::TextureFormat::is_srgb) {
+            config.format = srgb;
+        }
+        // Everything draws into the frame read without sRGB decoding.
+        config.view_formats = vec![config.format.remove_srgb_suffix()];
+        surface.configure(&gpu.device, &config);
+        let renderer = Renderer::new(&gpu.device, config.format);
+        Ok(Running { window, surface, config, gpu, renderer })
+    }
+
+    fn size(&self) -> (u32, u32) {
+        (self.config.width, self.config.height)
+    }
+
+    fn resize(&mut self, size: winit::dpi::PhysicalSize<u32>) {
+        self.config.width = size.width.max(1);
+        self.config.height = size.height.max(1);
+        self.surface.configure(&self.gpu.device, &self.config);
+    }
+
+    /// Draw what the renderer has been given and show it.
+    fn show(&mut self, view_proj: glam::Mat4) {
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
+                frame
+            }
+            _ => return self.surface.configure(&self.gpu.device, &self.config),
+        };
+        // The whole frame is written through the view that reads the target without sRGB
+        // encoding: the stored values the game's device writes (docs/10, "The frame holds what
+        // the files hold").
+        let display = frame.texture.create_view(&wgpu::TextureViewDescriptor {
+            format: Some(self.renderer.display_format()),
+            ..Default::default()
+        });
+        let size = self.size();
+        self.renderer.draw(&self.gpu.device, &self.gpu.queue, &display, size, view_proj);
+        self.gpu.queue.present(frame);
+    }
 }
 
 struct App {
@@ -992,6 +1161,10 @@ struct App {
     view: Option<scene::OwnView>,
     camera: FlyCamera,
     running: Option<Running>,
+    /// The mission has been left: the program closes, or goes back to its menus.
+    leave: bool,
+    /// The mission is its briefing and nothing more.
+    briefing_alone: bool,
     held: HashSet<KeyCode>,
     looking: bool,
     grabbed: bool,
@@ -1071,9 +1244,14 @@ fn open_briefing(
 /// A CD player over the install's tracks, `rand()` seeded from the clock as the shell's
 /// `srand(timeGetTime())` seeds it (`iron3d.dll:0x1000798f`).
 fn cd_player(game: &Path) -> parkan_world::music::CdPlayer {
-    let clock =
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
-    parkan_world::music::CdPlayer::open(game, clock as u32)
+    let mut cd = parkan_world::music::CdPlayer::open(game, clock_seed());
+    cd.enabled = prefs::load(game).play_music;
+    cd
+}
+
+/// The clock, as a seed.
+fn clock_seed() -> u32 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u32)
 }
 
 /// A briefing's start stops the CD and plays its `cd_track`, looping (`iron3d.dll:0x10031431`,
@@ -1112,33 +1290,97 @@ fn ambience(game: &Path, loaded: &scene::Loaded) -> Option<parkan_world::resourc
     let ambient = parkan_world::resources::ambient(game, &loaded.dir).ok()?;
     // The wait is drawn from the same CRT `rand()` the CD's track picker uses, seeded once
     // from `timeGetTime()` (`iron3d.dll:0x1000798f`).
-    let clock =
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
     // STAND-IN: docs/34-progression.md#ambient-sound--read-and-measured -- the picker's own two
     // words start from the processor's clock (`iron3d.dll:0x10061ea0`), so no two runs of the
     // game draw alike: 0xace1 and 0x1234.
-    Some(parkan_world::resources::Ambience::new(ambient, clock as u32, (0xace1, 0x1234)))
+    Some(parkan_world::resources::Ambience::new(ambient, clock_seed(), (0xace1, 0x1234)))
 }
 
 impl App {
-    fn start(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        let title = format!("parkan — {}", self.loaded.mission.map_name());
-        let window = Arc::new(event_loop.create_window(Window::default_attributes().with_title(title))?);
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let surface = instance.create_surface(window.clone())?;
-        let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;
-        let size = window.inner_size();
-        let mut config = surface
-            .get_default_config(&gpu.adapter, size.width.max(1), size.height.max(1))
-            .context("the surface does not suit the adapter")?;
-        let caps = surface.get_capabilities(&gpu.adapter);
-        if let Some(srgb) = caps.formats.iter().copied().find(wgpu::TextureFormat::is_srgb) {
-            config.format = srgb;
+    /// The mission at `mission`, read and set up, with `audio` to hear it through if that is
+    /// open already; each step of the loading screen's is told as it is done.
+    fn load(
+        game: &Path,
+        args: &Args,
+        mission: &str,
+        audio: Option<audio::Audio>,
+        tell: &mut dyn FnMut(Step),
+    ) -> Result<App> {
+        let loaded = scene::load(game, mission)?;
+        describe(mission, &loaded);
+        tell(Step::Mission);
+        let mut world = scene::world(game, &loaded, tell)?;
+        let mut play = if args.fly { None } else { scene::play(game, &loaded, args, tell)? };
+        let mut view = None;
+        if let Some(p) = play.as_mut() {
+            // Where the hero starts and what it is driving are set in the window too: `--at`,
+            // `--face`, `--pod`, `--drive`, `--take` and the rest had reached only `--screenshot`
+            // and `--headless`, so opening a window with one of them left the hero at the
+            // mission's own start. `--ticks` is 0 unless it is asked for, so nothing is played
+            // out here.
+            rehearse(p, &loaded, args);
+            view = Some(scene::own_view(&mut world.objects, &mut world.store, p)?);
+            p.draw_rounds(&mut world.store, &mut world.objects)?;
+            // `--hold` presses keys in the window too, for trying things without hands.
+            for key in &args.hold {
+                p.key(key, true);
+            }
         }
-        // Everything draws into the frame read without sRGB decoding.
-        config.view_formats = vec![config.format.remove_srgb_suffix()];
-        surface.configure(&gpu.device, &config);
-        let mut renderer = Renderer::new(&gpu.device, config.format);
+        tell(Step::Cameras);
+        let camera = start_camera(&loaded);
+        let mut audio = if play.is_some() { audio.or_else(|| audio::Audio::open(game)) } else { None };
+        let mut cd = play.is_some().then(|| cd_player(game));
+        let started = Instant::now();
+        // The theme waits for the briefing's end (`0x10030f10`).
+        let briefing = open_briefing(game, &loaded, args, play.as_mut());
+        let ambience = ambience(game, &loaded);
+        if briefing.is_none() {
+            theme(&mut audio, game, &loaded);
+        } else {
+            briefing_music(&mut cd, &mut audio, &loaded, 0.0);
+        }
+        Ok(App {
+            briefing_alone: parkan_world::briefing::alone(&loaded.dir),
+            loaded,
+            world,
+            play,
+            view,
+            camera,
+            running: None,
+            leave: false,
+            held: HashSet::new(),
+            looking: false,
+            grabbed: false,
+            cursor: [0.0; 2],
+            cursor_in: false,
+            shortcut: false,
+            alt: false,
+            left_down: None,
+            cursor_hidden: false,
+            last_mode: None,
+            counts: [0.0; 2],
+            mouse: args.mouse,
+            trace: args.trace,
+            last: Instant::now(),
+            owed: 0.0,
+            audio,
+            cd,
+            ambience,
+            started,
+            game: game.to_path_buf(),
+            bindings: scene::bindings(game),
+            quick: None,
+            scans: HashSet::new(),
+            hud: None,
+            args: args.clone(),
+            briefing,
+            briefing_clock: None,
+        })
+    }
+
+    /// A renderer with the mission's world, for a target of `format`.
+    fn renderer(&self, gpu: &Gpu, format: wgpu::TextureFormat) -> Renderer {
+        let mut renderer = Renderer::new(&gpu.device, format);
         let w = &self.world;
         renderer.set_world(&gpu.device, &gpu.queue, &w.store.textures, Some(&w.terrain), Some(&w.objects));
         if let Some(p) = self.play.as_ref() {
@@ -1147,21 +1389,18 @@ impl App {
         if w.atmosphere.is_some() {
             renderer.set_dome(&gpu.device, &parkan_sim::sky::dome(), &parkan_sim::sky::dome_indices());
         }
+        renderer
+    }
+
+    /// The fonts and the cockpit's HUD into that renderer.
+    fn open_hud(&mut self, renderer: &mut Renderer, gpu: &Gpu) {
         match parkan_world::text::GameFont::open(&self.game) {
             Ok(font) => renderer.set_font(&gpu.device, &gpu.queue, font),
             Err(e) => eprintln!("no game font: {e:#}"),
         }
-        scene::panel_fonts(&mut renderer, &gpu.device, &gpu.queue, &self.game);
+        scene::panel_fonts(renderer, &gpu.device, &gpu.queue, &self.game);
         if let Some(p) = self.play.as_ref() {
-            match scene::hud(
-                &mut renderer,
-                &gpu.device,
-                &gpu.queue,
-                &self.game,
-                &self.loaded.dir,
-                p,
-                &self.args,
-            ) {
+            match scene::hud(renderer, &gpu.device, &gpu.queue, &self.game, &self.loaded.dir, p, &self.args) {
                 Ok(mut hud) => {
                     // A mission started fresh opens its objectives screen (`0x1005e117`).
                     hud.cockpit.objectives.open_at_start();
@@ -1170,16 +1409,22 @@ impl App {
                 Err(e) => eprintln!("no cockpit HUD: {e:#}"),
             }
         }
-        self.running = Some(Running { window, surface, config, gpu, renderer });
-        Ok(())
+    }
+
+    /// The mission is drawn in that window, whose renderer is its own, from now on.
+    fn enter(&mut self, running: Running) {
+        running.window.set_title(&format!("parkan — {}", self.loaded.mission.map_name()));
+        running.window.set_cursor_visible(true);
+        self.running = Some(running);
+        self.last = Instant::now();
     }
 
     /// The mission again from its start, as the executable runs the game again with the same
     /// parameters on exit code 2 (docs/34, "After the outcome").
     fn restart(&mut self) -> Result<()> {
-        let mut world = scene::world(&self.game, &self.loaded)?;
-        let mut play =
-            scene::play(&self.game, &self.loaded, &self.args)?.context("the mission has no hero")?;
+        let mut world = scene::world(&self.game, &self.loaded, &mut |_| {})?;
+        let mut play = scene::play(&self.game, &self.loaded, &self.args, &mut |_| {})?
+            .context("the mission has no hero")?;
         let view = scene::own_view(&mut world.objects, &mut world.store, &play)?;
         play.draw_rounds(&mut world.store, &mut world.objects)?;
         if let Some(r) = self.running.as_mut() {
@@ -1393,6 +1638,12 @@ impl App {
     /// The briefing is over, run out or skipped (`iron3d.dll:0x1005e7a4`): the objects go on,
     /// the theme starts, and the cockpit takes the view.
     fn end_briefing(&mut self) {
+        // A mission that is its briefing alone is won and left as that ends
+        // (`iron3d.dll:0x1005ea08`).
+        if self.briefing_alone {
+            self.leave = true;
+            return;
+        }
         self.briefing = None;
         self.briefing_clock = None;
         if let Some(play) = self.play.as_mut() {
@@ -1822,22 +2073,6 @@ impl App {
             }
         }
         let Some(r) = self.running.as_mut() else { return };
-        let frame = match r.surface.get_current_texture() {
-            wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
-                frame
-            }
-            _ => {
-                r.surface.configure(&r.gpu.device, &r.config);
-                return;
-            }
-        };
-        // The whole frame is written through the view that reads the target without sRGB
-        // encoding: the stored values the game's device writes (docs/10, "The frame holds what
-        // the files hold").
-        let display = frame.texture.create_view(&wgpu::TextureViewDescriptor {
-            format: Some(r.renderer.display_format()),
-            ..Default::default()
-        });
         let aspect = r.config.width as f32 / r.config.height.max(1) as f32;
         let (eye, forward, field, far, seconds) = match &self.play {
             Some(p) => {
@@ -1927,29 +2162,14 @@ impl App {
             }
             None => self.camera.view_proj(aspect),
         };
-        r.renderer.draw(&r.gpu.device, &r.gpu.queue, &display, (r.config.width, r.config.height), view_proj);
-        r.gpu.queue.present(frame);
-    }
-}
-
-impl ApplicationHandler for App {
-    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.running.is_none()
-            && let Err(e) = self.start(event_loop)
-        {
-            eprintln!("cannot open the window: {e:#}");
-            event_loop.exit();
-        }
+        r.show(view_proj);
     }
 
-    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, event: WindowEvent) {
         match event {
-            WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(size) => {
                 if let Some(r) = self.running.as_mut() {
-                    r.config.width = size.width.max(1);
-                    r.config.height = size.height.max(1);
-                    r.surface.configure(&r.gpu.device, &r.config);
+                    r.resize(size);
                 }
             }
             // `WM_ACTIVATEAPP` (`iron3d.dll:0x100a0e20`): leaving the window lets every key and
@@ -2126,13 +2346,13 @@ impl ApplicationHandler for App {
                     }
                     // `iron3d.dll:0x10070e2c`: once the outcome is recorded Esc leaves the mission.
                     //
-                    // STAND-IN: docs/34-progression.md#after-the-outcome--read-and-measured -- the
-                    // shell's menus are not built: leaving closes the window, and a win is not
-                    // written to `MISSIONS/dispatcher.ini`.
+                    // STAND-IN: docs/34-progression.md#after-the-outcome--read-and-measured -- a
+                    // win is not kept, as the game keeps it in `MISSIONS/dispatcher.ini`: the
+                    // menus have every mission open.
                     if self.grabbed && outcome.is_none() {
                         self.grab(false)
                     } else {
-                        event_loop.exit()
+                        self.leave = true;
                     }
                     return;
                 }
@@ -2253,9 +2473,7 @@ impl ApplicationHandler for App {
                             Some(Button::Resume) => {
                                 play.roll_back();
                             }
-                            // STAND-IN: docs/34-progression.md#after-the-outcome--read-and-measured
-                            // -- the shell's menus are not built: exit code 1 closes the window.
-                            Some(Button::Quit) => event_loop.exit(),
+                            Some(Button::Quit) => self.leave = true,
                             // STAND-IN: docs/39-boarding.md#the-game-menu--read -- the save page
                             // (six slots and a typed name, `save/saveslots.cfg`) and the shell's
                             // load-game screen exit code 3 opens are not built: outside the
@@ -2306,7 +2524,7 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+    fn device_event(&mut self, event: DeviceEvent) {
         let DeviceEvent::MouseMotion { delta: (dx, dy) } = event else { return };
         if self.play.is_some() {
             if self.grabbed && self.briefing.is_none() {
@@ -2317,22 +2535,12 @@ impl ApplicationHandler for App {
             self.camera.turn(dx as f32 * 0.004, dy as f32 * 0.004);
         }
     }
-
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
-        if let Some(r) = self.running.as_ref() {
-            r.window.request_redraw();
-        }
-    }
 }
 
-fn main() -> Result<()> {
-    let args = args()?;
-    let game = gamedir::find(args.game.as_deref())
-        .context("no Parkan install found: pass --game DIR or set PARKAN_DIR")?;
-    let loaded = scene::load(&game, &args.mission)?;
+/// What a mission is, on the terminal.
+fn describe(mission: &str, loaded: &scene::Loaded) {
     println!(
-        "{}: map {}, {} objects, {} clans{}",
-        args.mission,
+        "{mission}: map {}, {} objects, {} clans{}",
         loaded.mission.map_name(),
         loaded.mission.objects.len(),
         loaded.mission.clans.len(),
@@ -2341,81 +2549,30 @@ fn main() -> Result<()> {
             p.x, p.y, p.z
         )),
     );
-    if args.headless {
-        let mut play = scene::play(&game, &loaded, &args)?.context("the mission has no hero to play")?;
+}
+
+fn main() -> Result<()> {
+    let args = args()?;
+    let game = gamedir::find(args.game.as_deref())
+        .context("no Parkan install found: pass --game DIR or set PARKAN_DIR")?;
+    if let (Some(out), true) = (&args.screenshot, args.menu.is_some()) {
+        return menu_screenshot(&game, &args, out);
+    }
+    if args.headless || args.screenshot.is_some() {
+        let loaded = scene::load(&game, args.mission())?;
+        describe(args.mission(), &loaded);
+        if let (Some(out), false) = (&args.screenshot, args.headless) {
+            return screenshot(&loaded, &game, &args, out);
+        }
+        let mut play =
+            scene::play(&game, &loaded, &args, &mut |_| {})?.context("the mission has no hero to play")?;
         rehearse(&mut play, &loaded, &args);
         report(&play);
         return Ok(());
     }
-    if let Some(out) = &args.screenshot {
-        return screenshot(&loaded, &game, &args, out);
-    }
-    let mut world = scene::world(&game, &loaded)?;
-    let mut play = if args.fly { None } else { scene::play(&game, &loaded, &args)? };
-    let mut view = None;
-    if let Some(p) = play.as_mut() {
-        // Where the hero starts and what it is driving are set in the window too: `--at`,
-        // `--face`, `--pod`, `--drive`, `--take` and the rest had reached only `--screenshot`
-        // and `--headless`, so opening a window with one of them left the hero at the
-        // mission's own start. `--ticks` is 0 unless it is asked for, so nothing is played
-        // out here.
-        rehearse(p, &loaded, &args);
-        view = Some(scene::own_view(&mut world.objects, &mut world.store, p)?);
-        p.draw_rounds(&mut world.store, &mut world.objects)?;
-        // `--hold` presses keys in the window too, for trying things without hands.
-        for key in &args.hold {
-            p.key(key, true);
-        }
-    }
+    let mut program = program::Program::new(game, args)?;
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    let camera = start_camera(&loaded);
-    let mut audio = if play.is_some() { audio::Audio::open(&game) } else { None };
-    let mut cd = play.is_some().then(|| cd_player(&game));
-    let started = Instant::now();
-    // The theme waits for the briefing's end (`0x10030f10`).
-    let briefing = open_briefing(&game, &loaded, &args, play.as_mut());
-    let ambience = ambience(&game, &loaded);
-    if briefing.is_none() {
-        theme(&mut audio, &game, &loaded);
-    } else {
-        briefing_music(&mut cd, &mut audio, &loaded, 0.0);
-    }
-    let mut app = App {
-        loaded,
-        world,
-        play,
-        view,
-        camera,
-        running: None,
-        held: HashSet::new(),
-        looking: false,
-        grabbed: false,
-        cursor: [0.0; 2],
-        cursor_in: false,
-        shortcut: false,
-        alt: false,
-        left_down: None,
-        cursor_hidden: false,
-        last_mode: None,
-        counts: [0.0; 2],
-        mouse: args.mouse,
-        trace: args.trace,
-        last: Instant::now(),
-        owed: 0.0,
-        audio,
-        cd,
-        ambience,
-        started,
-        game: game.clone(),
-        bindings: scene::bindings(&game),
-        quick: None,
-        scans: HashSet::new(),
-        hud: None,
-        args: args.clone(),
-        briefing,
-        briefing_clock: None,
-    };
-    event_loop.run_app(&mut app)?;
+    event_loop.run_app(&mut program)?;
     Ok(())
 }

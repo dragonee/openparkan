@@ -43,7 +43,7 @@ them from the install.
 
 ## Milestones
 
-Milestones **M0** to **M18** are in, each with the stand-ins listed below.
+Milestones **M0** to **M20** are in, each with the stand-ins listed below.
 **M0** to **M2**:
 
 - the workspace;
@@ -509,7 +509,7 @@ the own panel's unit while aboard.
 On Mission 03 the hero takes the Small Generator and the Small Bunker from their pods, the
 builder puts the Small Mine on the lode from command mode, the transport carries its ore, the
 Large Factory builds four *SSW-X* in batch, and they beat the patrol: the mission is won. Not
-yet: the game menu's save page, and the shell behind *Load game* and *Quit game*.
+yet: the game menu's save page, and the load-game screen behind *Load game*.
 
 **M13.** Mission 04, *Teleport*: a mobile command centre, research, a small warbot's captures, and the Main Teleport.
 
@@ -1367,6 +1367,23 @@ C02 M03 and M04.
   recording has them, a building put up in play too, and a tower's own panel in its manual
   control reads "Light Tower".
 
+**M20.** The game's menus, from the main one to a mission and back (docs/43).
+
+- **The menus open when no mission is named.** `parkan-world/src/shell/` lays each page out on
+  the game's own figures and gives events back: *Start* leads to the campaigns, their missions
+  and the single ones, every one open, and to the level; *Options* to the two volumes and the
+  CD's switch, kept in the player's folder. What the engine has nothing behind is greyed out.
+  The rows stand within a pixel and a half of the recording's and are built from its parts, and
+  a page drawn at the recording's size is off it by 4 in 255 a channel.
+- **The screen wipes to black to `i_go.wav`**, from the side or the corner across from the one
+  it opened at, on the game's eight by eight cells and at the recording's pace, and opens again
+  the same way as a mission is left.
+- **The loading screen is the engine's own load**, a line and a share of the bar for each of
+  fourteen steps as it is done (`shell/loading.rs`), under the game's words where it has them.
+- **A mission comes back to where it was started from** (`parkan/src/program.rs`): to its row in
+  its list when that was the menus, out of the program when that was the command line. *The
+  Prologue* and the last mission, which are their briefings alone, come back as those end.
+
 This directory also holds what the rest will follow:
 
 - **`docs/`** is the source of truth. Every behaviour the engine implements is
@@ -1387,7 +1404,8 @@ and `parkan`, in milestones M0 to M5.
 
 ```
 cd engine
-cargo run --release -p parkan                                  # Mission 01, in the hero's cockpit
+cargo run --release -p parkan                                  # the main menu, and every mission from there
+cargo run --release -p parkan -- --mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01   # one mission, in the hero's cockpit
 cargo run --release -p parkan -- --fly                         # a debug camera instead
 cargo run --release -p parkan -- --headless --ticks 180 --hold SCAN_W   # play 3 s holding W, no window
 cargo run --release -p parkan -- --screenshot run.png --ticks 120 --hold SCAN_W --mouse 6,-8
@@ -1395,12 +1413,21 @@ cargo run --release -p parkan -- --hold SCAN_W,SCAN_LMOUSE --mouse 4,1 --trace  
 cargo run --release -p parkan -- --screenshot m1.png           # one frame to a PNG, no window
 cargo run --release -p parkan -- --screenshot map.png --top-down --size 768x768
 cargo run --release -p parkan -- --screenshot tank.png --look 705,885,24,734,906,10   # from X,Y,Z at TX,TY,TZ
-cargo run --release -p parkan -- --mission MISSIONS/Single.01  # another mission
+cargo run --release -p parkan -- --screenshot menu.png --menu missions=1 --cursor 265,85   # a page of the menus
 cargo run --release -p parkan -- --headless --log --level easy --ticks 36000   # what happens in ten minutes, on easy
 ```
 
 `--game DIR` or `PARKAN_DIR` points at the install when it is not beside this
 repository.
+
+With no mission named, and no flag that places its hero, the menus open
+([43-shell.md](../docs/43-shell.md)); a mission started from them comes back to them, and one
+named on the command line closes the window when it is left. The level, the volumes and the
+CD's switch set there are kept in the player's own `Iron_3D.ini` (below), and the volumes hold
+for a mission from the command line too. `--menu SCREEN` opens them on one page, and
+`--keys MS:KEY,…` works them without hands: `--trace --menu missions=0 --keys
+2000:down,2100:enter,6000:escape,7000:escape` starts *Line of Fire*, skips its briefing and
+comes back.
 
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s
 `[CS] GAME_LEVEL`: the clans' scripts take their `fDifficulty` from it and the other clans'
@@ -1423,7 +1450,7 @@ board, the weapon keys, the target picks — and `--tap TICK:SCAN,…` presses a
 are `ui_other.man`'s and `addition.man`'s, Enter's being `SCAN_W_ENTER`.
 
 The engine never writes into the install, which need not be writable. What the game
-writes there — saved designs today, saved games and settings when they come — goes to the
+writes there — saved designs and settings today, saved games when they come — goes to the
 player's own folder, `openparkan` in `~/Library/Application Support` on macOS, in
 `%APPDATA%` on Windows and in `$XDG_DATA_HOME` or `~/.local/share` elsewhere, or wherever
 `PARKAN_USER_DIR` names. Inside it a file keeps the path the game gives it in the install,
@@ -1641,7 +1668,7 @@ engine pass replaces each with what was read and removes its row.
 | M6 | a repeated message says string 6170 alone | string 6223, *"Press %s to see it."*, follows it with the key bound to `CMD_HELP`, 749, F1 (`iron3d.dll:0x10095374`, `0x100953cc`) | [34](../docs/34-progression.md#messages--read-and-measured) |
 | M7 | a laid foot takes its current turn whole | the pose walk blends the turn before with the current one by the state's weight, and a contact whose node is dead goes back to level; on the twelve belts it makes no difference | [28](../docs/28-chassis.md#the-belt-lies-along-the-ground--read-and-measured) |
 | M8 | a 16-bit xorshift by 7, 9 and 8 from 0xACE1, never repeating the last voice | the picker is the ambient variations' own (`iron3d.dll:0x1008e690`, called at `0x1008e859`, `0x1008e869` and `0x1008e879`): two 16-bit words, s0 ← (s0 << 1) ⊕ s1, s1 ← (s1 >> 1) ⊕ s0, the index s1 mod *n* drawn again while it equals the last. Both words start from the processor's clock (`0x10061ea0`), so only the shifts are to be had | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M8 | Esc after the outcome closes the window, L does nothing, and a win is not written to the install | the shell's menus after a mission and the load-game screen; the engine has no shell | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
+| M8 | L after a loss does nothing, a win is not kept, and the menus have every campaign and mission open | the load-game screen, and `MISSIONS/dispatcher.ini`'s `[COMPLETE]`, which opens a row once the one before it is won | [34](../docs/34-progression.md#after-the-outcome--read-and-measured), [34](../docs/34-progression.md#missionsdispatcherini-and-how-the-lists-are-built--read-and-measured) |
 | M8 | ready from the start, its barrels' recoil not played; a lobbed round's lift is applied at the shot | the gun's own follower joins the turret's list (`Control.dll:0x10009120`), so all but 19 of the 1034 shipped guns are mounted, lifted and ready only once their arm is out; a stroke sends the barrel's channel to 0.5, to 1.0 and back to 0 (`0x1002a190`) | [29](../docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured) |
 | M8 | a life per part: a dead unit destroys its other parts' roots, and a part's root, having no parent, is never knocked off | a unit's life system holds all its models' nodes under one root | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
 | M8 | not modelled; no Mission 01 node carries them | a node of status 4 copies its parent's life fraction, and one of status 8 its stage | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
@@ -1653,7 +1680,7 @@ engine pass replaces each with what was read and removes its row.
 | M11 | the holds are worked out from every child each tick; the capsule each is measured against is read (`IJointMesh` slot 5, `AniMesh.dll:0x1000fd60`) | `CBuilding` works them out as each child moves (event 1, `Terrain.dll:0x10059f40`) | [24](../docs/24-motion.md#walking-into-a-building--read-and-measured) |
 | M11 | one colour, the light grey `0xffc8c8c8` the recording reads; a load row and the idle name field the gradient's middle | the game hands the font a gradient down the glyph: `0xffc8c8c8`, white, `0xffc8c8c8` on a selected row and `0xff323296`, white, `0xff9696fa` on the rest; a load row's and the idle name field's are gradients too | [37](../docs/37-designer.md#the-rows--read-and-seen) |
 | M12 | a live builder can build | the Build rows want the builder's beam intact, its type-30 component's value `0x52` above 0 (`iron3d.dll:0x10076da0`) | [32](../docs/32-builder.md#building-a-building--read), [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M12 | *Save game* and *Load game*, enabled outside the training campaign, are taken and do nothing; *Quit game* closes the window | the game menu's save page, six slots and a typed name, and the shell its *Load game* and *Quit game* hand the mission to | [39](../docs/39-boarding.md#the-game-menu--read), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
+| M12 | *Save game* and *Load game*, enabled outside the training campaign, are taken and do nothing | the game menu's save page, six slots and a typed name, and the shell's load-game screen | [39](../docs/39-boarding.md#the-game-menu--read), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
 | M12 | the software cursor's four phases from `new_ui1` are drawn whatever the setting, and the system's hidden | with `Iron_3D.ini`'s `FORCE_SOFTWARE_CURSOR` at 0, on a device that renders in a window, the display's slot 12 picks the system's cursor, each state's `HARDWARE_CURSOR` `.ani` (the install's file sets 1) | [40](../docs/40-command-mode.md#the-displays-slot-12-the-system-cursor--read-and-measured), [40](../docs/40-command-mode.md#what-command-mode-draws--read) |
 | M12 | eight points on the building's sphere, pushed out by 30 | one point for each vertex of the building's contour, its `.bas` outer ring, pushed out from the ring's centroid by 30; eight about the construction sphere while it runs (`Behavior.dll:0x1000a611`, `0x1002e105`). The play has held the ring since 2026-12-13, to cut the areals with | [31](../docs/31-packages.md#the-patrol-tick-by-tick--read) |
 | M12 | the areal under the point, a flyer's none, as the follower's spot; the pasture pick and its timer on a 32-bit xorshift of the play's | the walk is `MWalker::SetTarget`'s (`Behavior.dll:0x10001960`, `0x1003bad0`), which takes a point once the search finds the way to it (`0x1003bfdf`); the pick and the timer are `ArealMap.dll`'s `rand()` | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |
@@ -1690,7 +1717,7 @@ not the game's, or memory the game never fills. The stand-in stays.
 | M10 | What a signed byte of the water's `V8U8` bump map stands for on the device; the matrix is read, 0.01 on its diagonal | 1 at 127, so the largest offset is 0.01 × 64 ÷ 127 of the box | [03](../docs/03-terrain.md#not-established) |
 | M14 | How often the game frame runs, which paces a unit's zoom by 0.1 an update and the outer camera's ease: as fast as the machine draws it, which no file sets | once a 60 Hz tick, the rate Mission 01's recording's zoom fits | [30](../docs/30-turrets.md#not-established) |
 | M14 | How many tracks the install's `winmm.dll` reports for its `MUSIC` files | the highest `TrackNN.ogg` present; a track with no file is not audio | [34](../docs/34-progression.md#music-the-cds-tracks--read-and-measured) |
-| M14 | How `CD_VOLUME` and `SFX_VOLUME`, each a share of a mixer control, become loudness | the music plays at the sounds' level, as the install's equal settings and Mission 01's recording have it | [34](../docs/34-progression.md#music-the-cds-tracks--read-and-measured) |
+| M14 | How `CD_VOLUME` and `SFX_VOLUME`, each a share of a mixer control, become loudness | a volume is the share of the wave's height that is heard, half of it 6 dB down, the music's and the sounds' alike | [34](../docs/34-progression.md#music-the-cds-tracks--read-and-measured) |
 | M14 | The walker's random source, `Behavior.dll`'s `rand()`, which scales each link's cost | a 32-bit xorshift the play keeps | [24](../docs/24-motion.md#the-global-path--read-and-measured) |
 | M14 | What the AI's design pick draws on: `ai.dll`'s `rand()` plus the millisecond clock | one stream a clan; the distribution is the game's, one index in spread + 1 each | [15](../docs/15-behaviour.md#function-69-sets-how-sloppy-the-ais-design-pick-is--read-and-measured) |
 | M18 | The one float `SELECT_BEST_RANGE` scores, the design record's `+0x11c`, which the store's own fill never writes; the other five arms are read | it scores every design 0, so the ranking keeps the store's order. No shipped raise passes `SELECT_BEST_RANGE`: the corpus's 108 are 65 `SELECT_BEST_COMBAT`, 42 `SELECT_FASTEST` and one `SELECT_SMALLEST` | [15](../docs/15-behaviour.md#what-each-select_-scores--read) |

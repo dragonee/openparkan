@@ -36,29 +36,41 @@ impl Pages {
     /// The `textures` resource of `ui/game_resources.cfg`: each name an entry index of its
     /// `library`, a `Texm` (docs/35-hud.md).
     pub fn open(game: &Path) -> Result<Pages> {
-        let cfg = locate(game, GAME_RESOURCES).with_context(|| format!("no {GAME_RESOURCES}"))?;
+        Pages::open_resources(game, GAME_RESOURCES, &["textures"])
+    }
+
+    /// The pages of `roles`, resources of the file `resources` that each name a library of
+    /// `Texm` and entry indexes into it, one after the other.
+    pub fn open_resources(game: &Path, resources: &str, roles: &[&str]) -> Result<Pages> {
+        let cfg = locate(game, resources).with_context(|| format!("no {resources}"))?;
         let blocks = read_cfg(&cfg)?;
-        let textures = blocks.get("textures").context("no textures resource")?;
         let unquote = |v: &str| v.trim().trim_matches('"').to_owned();
-        let library = textures.get("library").map(unquote).context("the textures name no library")?;
-        let path = locate(game, &library).with_context(|| format!("no {library}"))?;
-        let archive = parkan_formats::nres::Archive::open(&path)?;
         let mut out = Pages::default();
-        for entry in &archive.entries {
-            let texture = parkan_formats::texm::decode(archive.read(entry)?, &entry.name, None)?;
-            out.pages.push(Page {
-                name: entry.name.clone(),
-                width: texture.width,
-                height: texture.height,
-                rgba: texture.levels.into_iter().next().unwrap_or_default(),
-            });
-        }
-        for (key, value) in &textures.properties {
-            if let Ok(index) = unquote(value).parse::<usize>()
-                && key != "type"
-                && index < out.pages.len()
-            {
-                out.names.insert(key.clone(), index);
+        for role in roles {
+            let textures = blocks.get(role).with_context(|| format!("no {role} resource"))?;
+            let library = textures
+                .get("library")
+                .map(unquote)
+                .with_context(|| format!("the {role} name no library"))?;
+            let path = locate(game, &library).with_context(|| format!("no {library}"))?;
+            let archive = parkan_formats::nres::Archive::open(&path)?;
+            let first = out.pages.len();
+            for entry in &archive.entries {
+                let texture = parkan_formats::texm::decode(archive.read(entry)?, &entry.name, None)?;
+                out.pages.push(Page {
+                    name: entry.name.clone(),
+                    width: texture.width,
+                    height: texture.height,
+                    rgba: texture.levels.into_iter().next().unwrap_or_default(),
+                });
+            }
+            for (key, value) in &textures.properties {
+                if let Ok(index) = unquote(value).parse::<usize>()
+                    && key != "type"
+                    && index < archive.entries.len()
+                {
+                    out.names.insert(key.clone(), first + index);
+                }
             }
         }
         Ok(out)
@@ -124,8 +136,13 @@ pub const SKIN_FILES: [&str; 2] = ["ui/compaund.cfg", "ui/hq.cfg"];
 impl Skin {
     /// Every object of the skin files naming a texture of `pages`; keys in any case.
     pub fn open(game: &Path, pages: &Pages) -> Result<Skin> {
+        Skin::open_files(game, pages, &SKIN_FILES)
+    }
+
+    /// Every object of `files` naming a texture of `pages`.
+    pub fn open_files(game: &Path, pages: &Pages, files: &[&str]) -> Result<Skin> {
         let mut out = Skin::default();
-        for file in SKIN_FILES {
+        for &file in files {
             let path = locate(game, file).with_context(|| format!("no {file}"))?;
             for block in read_cfg(&path)?.0 {
                 let get = |key: &str| {
@@ -308,6 +325,19 @@ impl Painter {
     ) {
         let (space, pin) = (self.space, self.pin);
         let v = |i: usize| Vertex { position: space.pixel(corners[i], pin), uv: uvs[i], page, colour };
+        let out = self.triangles(blend);
+        out.extend([0, 1, 2, 0, 2, 3].map(v));
+    }
+
+    /// A flat quad from its four corners in order around it, each in its own colour.
+    pub fn shaded(&mut self, blend: Blend, corners: [[f32; 2]; 4], colours: [[f32; 4]; 4]) {
+        let (space, pin) = (self.space, self.pin);
+        let v = |i: usize| Vertex {
+            position: space.pixel(corners[i], pin),
+            uv: [0.0; 2],
+            page: None,
+            colour: colours[i],
+        };
         let out = self.triangles(blend);
         out.extend([0, 1, 2, 0, 2, 3].map(v));
     }

@@ -1,0 +1,321 @@
+//! The program in its window: the menus, the loading screen, and the mission between them, as
+//! the game's executable runs its shell and its game by turns (`iron_3d.exe:0x401190`, docs/34,
+//! "After the outcome").
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result};
+use parkan_world::shell::loading::{Loading, Step};
+use parkan_world::shell::{Event, Key, Video};
+use winit::application::ApplicationHandler;
+use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
+use winit::event_loop::ActiveEventLoop;
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{CursorGrabMode, WindowId};
+
+use crate::menu::{self, Menu};
+use crate::{App, Args, Running, prefs};
+
+const TITLE: &str = "parkan";
+
+/// What the window shows.
+enum Stage {
+    /// The menus, which have the window; none until it is open.
+    Menus(Option<Box<(Menu, Running)>>),
+    /// A mission, which has the window once there is one, and its path.
+    Mission(Box<App>, String),
+    /// Nothing more: the program is closing.
+    Over,
+}
+
+pub struct Program {
+    game: PathBuf,
+    args: Args,
+    stage: Stage,
+    /// Missions are started from the menus, and come back to them.
+    menus: bool,
+    /// When the window opened, which `--keys` count from, and what `--trace` last said it shows.
+    opened: Option<Instant>,
+    shown: String,
+    /// `--keys` work the menus, and the mouse does not.
+    hands_off: bool,
+}
+
+/// The loading screen between a menu and a mission: each step done is drawn and shown.
+struct Loader<'a> {
+    menu: &'a mut Menu,
+    running: &'a mut Running,
+    at: Loading,
+    /// When the last line was shown.
+    shown: Instant,
+}
+
+/// The least a line is up before the next. The whole load takes this engine a fifth of a second,
+/// too short to see; the recording's fifteen lines come in 0.43 s.
+const LINE: Duration = Duration::from_millis(29);
+
+impl Loader<'_> {
+    fn show(&mut self) {
+        let size = self.running.size();
+        self.menu.draw_loading(&mut self.running.renderer, &self.running.gpu, size, &self.at);
+        self.running.show(glam::Mat4::IDENTITY);
+    }
+
+    fn done(&mut self, step: Step) {
+        std::thread::sleep(LINE.saturating_sub(self.shown.elapsed()));
+        self.at.done(step, self.menu.shell.strings());
+        self.show();
+        self.shown = Instant::now();
+    }
+}
+
+impl Program {
+    /// The menus, or the mission the command line names, loaded before the window opens.
+    pub fn new(game: PathBuf, args: Args) -> Result<Program> {
+        let menus = args.opens_menus();
+        if let Some(name) = &args.menu {
+            menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;
+        }
+        let stage = if menus {
+            Stage::Menus(None)
+        } else {
+            let mission = args.mission().to_owned();
+            Stage::Mission(Box::new(App::load(&game, &args, &mission, None, &mut |_| {})?), mission)
+        };
+        let hands_off = !args.keys.is_empty();
+        Ok(Program { game, args, stage, menus, opened: None, shown: String::new(), hands_off })
+    }
+
+    /// The window opens on what is to be shown.
+    fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        let running = Running::open(event_loop, TITLE)?;
+        self.opened = Some(Instant::now());
+        match &mut self.stage {
+            Stage::Menus(shown @ None) => {
+                *shown = Some(menus(&self.game, &self.args, running, None)?);
+            }
+            Stage::Mission(app, _) if app.running.is_none() => enter(app, running),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The screen is black: the mission at `mission` is loaded under the loading screen and
+    /// takes the window. One that will not load goes back to the menus.
+    fn start(&mut self, mission: String) -> Result<()> {
+        let Stage::Menus(shown) = &mut self.stage else { return Ok(()) };
+        let Some((mut menu, mut running)) = shown.take().map(|shown| *shown) else { return Ok(()) };
+        // `--level` is where the menu starts; what the player picks there holds from then on.
+        self.args.level = Some(menu.shell.settings().level);
+        let args = self.args.clone();
+        let audio = menu.take_audio();
+        let at = Loading::new(menu.shell.strings());
+        let mut loader = Loader { menu: &mut menu, running: &mut running, at, shown: Instant::now() };
+        loader.show();
+        match App::load(&self.game, &args, &mission, audio, &mut |step| loader.done(step)) {
+            Ok(mut app) => {
+                // The loading screen keeps the menus' renderer until the mission's is ready.
+                let mut renderer = app.renderer(&loader.running.gpu, loader.running.config.format);
+                loader.done(Step::Upload);
+                app.open_hud(&mut renderer, &loader.running.gpu);
+                loader.done(Step::Gui);
+                loader.done(Step::Done);
+                running.renderer = renderer;
+                app.enter(running);
+                self.stage = Stage::Mission(Box::new(app), mission);
+            }
+            Err(e) => {
+                eprintln!("cannot start {mission}: {e:#}");
+                self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, Some(&mission))?));
+            }
+        }
+        Ok(())
+    }
+
+    /// The mission has been left: back to the menus it was started from, on its row, or out.
+    fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
+        let (Some(running), true) = (app.running.take(), self.menus) else {
+            self.stage = Stage::Over;
+            event_loop.exit();
+            return Ok(());
+        };
+        let mission = std::mem::take(mission);
+        // Everything of the mission's goes first, its sounds with it.
+        self.stage = Stage::Menus(None);
+        let _ = running.window.set_cursor_grab(CursorGrabMode::None);
+        self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, Some(&mission))?));
+        Ok(())
+    }
+
+    /// `--keys` that are due, and `--trace` of what the window shows.
+    fn rehearse(&mut self) {
+        let Some(opened) = self.opened else { return };
+        let now = opened.elapsed().as_secs_f64() * 1000.0;
+        while let Some(&(at, key)) = self.args.keys.first()
+            && at <= now
+        {
+            self.args.keys.remove(0);
+            match &mut self.stage {
+                Stage::Menus(Some(shown)) => shown.0.key(key),
+                Stage::Mission(app, _) if key == Key::Escape => match app.briefing.as_mut() {
+                    Some(briefing) => briefing.flythrough.skip(),
+                    None => app.leave = true,
+                },
+                _ => {}
+            }
+        }
+        if self.args.trace {
+            let shown = match &self.stage {
+                Stage::Menus(Some(shown)) => {
+                    let shell = &shown.0.shell;
+                    let leaving = if shell.leaving() { ", going black" } else { "" };
+                    format!("menus {:?}, on {:?}{leaving}", shell.screen(), shell.focus())
+                }
+                Stage::Mission(app, path) => {
+                    format!("{path}, {}", if app.briefing.is_some() { "its briefing" } else { "its play" })
+                }
+                _ => "nothing".to_owned(),
+            };
+            if shown != self.shown {
+                eprintln!("{now:7.0} ms: {shown}");
+                self.shown = shown;
+            }
+        }
+    }
+
+    fn menu_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) -> Result<()> {
+        let Stage::Menus(Some(shown)) = &mut self.stage else { return Ok(()) };
+        let (menu, running) = &mut **shown;
+        match event {
+            WindowEvent::Resized(size) => running.resize(size),
+            WindowEvent::CursorMoved { .. } | WindowEvent::MouseInput { .. } if self.hands_off => {}
+            WindowEvent::CursorMoved { position, .. } => {
+                menu.moved([position.x as f32, position.y as f32], running.size());
+            }
+            WindowEvent::CursorLeft { .. } => menu.cursor = None,
+            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
+                menu.button(state == ElementState::Pressed, running.size());
+            }
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                let PhysicalKey::Code(code) = event.physical_key else { return Ok(()) };
+                let key = match code {
+                    KeyCode::ArrowUp => Some(Key::Up),
+                    KeyCode::ArrowDown => Some(Key::Down),
+                    KeyCode::ArrowLeft => Some(Key::Left),
+                    KeyCode::ArrowRight => Some(Key::Right),
+                    _ if event.repeat => None,
+                    KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space => Some(Key::Enter),
+                    KeyCode::Escape => Some(Key::Escape),
+                    _ => None,
+                };
+                if let Some(key) = key {
+                    menu.key(key);
+                }
+            }
+            WindowEvent::RedrawRequested => {
+                let size = running.size();
+                menu.draw(&mut running.renderer, &running.gpu, size);
+                running.show(glam::Mat4::IDENTITY);
+                for event in menu.frame() {
+                    match event {
+                        Event::Start(mission) => return self.start(mission),
+                        Event::Quit => {
+                            self.stage = Stage::Over;
+                            event_loop.exit();
+                            return Ok(());
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+/// The menus in that window: from the start on the screen `--menu` names, after the mission at
+/// `played` on its row.
+fn menus(
+    game: &std::path::Path,
+    args: &Args,
+    mut running: Running,
+    played: Option<&str>,
+) -> Result<Box<(Menu, Running)>> {
+    let mut settings = prefs::load(game);
+    settings.level = args.level.map_or(settings.level, |l| l.min(2));
+    let video = Video { adapter: running.gpu.adapter.get_info().name, size: running.size() };
+    // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
+    let pick = crate::clock_seed() as usize % 8;
+    let mut menu = Menu::open(game, settings, video, played, args.stretch_hud, pick, true)?;
+    if let (Some((screen, _)), None) = (args.menu.as_deref().and_then(menu::screen), played) {
+        menu.shell.go(screen);
+    }
+    running.renderer = menu.renderer(&running.gpu, running.config.format);
+    running.window.set_title(TITLE);
+    // The menus draw their own cursor.
+    running.window.set_cursor_visible(false);
+    Ok(Box::new((menu, running)))
+}
+
+/// `app` takes the window, its world and its HUD uploaded.
+fn enter(app: &mut App, mut running: Running) {
+    let mut renderer = app.renderer(&running.gpu, running.config.format);
+    app.open_hud(&mut renderer, &running.gpu);
+    running.renderer = renderer;
+    app.enter(running);
+}
+
+impl ApplicationHandler for Program {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        let opened = match &self.stage {
+            Stage::Menus(shown) => shown.is_some(),
+            Stage::Mission(app, _) => app.running.is_some(),
+            Stage::Over => true,
+        };
+        if !opened && let Err(e) = self.open(event_loop) {
+            eprintln!("cannot open the window: {e:#}");
+            event_loop.exit();
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        if matches!(event, WindowEvent::CloseRequested) {
+            return event_loop.exit();
+        }
+        if matches!(event, WindowEvent::RedrawRequested) {
+            self.rehearse();
+        }
+        let done = match &mut self.stage {
+            Stage::Menus(_) => self.menu_event(event_loop, event),
+            Stage::Mission(app, _) => {
+                app.window_event(event);
+                if app.leave { self.leave(event_loop) } else { Ok(()) }
+            }
+            Stage::Over => Ok(()),
+        };
+        if let Err(e) = done {
+            eprintln!("{e:#}");
+            event_loop.exit();
+        }
+    }
+
+    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+        if let Stage::Mission(app, _) = &mut self.stage {
+            app.device_event(event);
+        }
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        let window = match &self.stage {
+            Stage::Menus(Some(shown)) => Some(&shown.1.window),
+            Stage::Mission(app, _) => app.running.as_ref().map(|r| &r.window),
+            _ => None,
+        };
+        if let Some(window) = window {
+            window.request_redraw();
+        }
+    }
+}

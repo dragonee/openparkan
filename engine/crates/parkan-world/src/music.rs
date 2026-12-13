@@ -36,7 +36,7 @@ pub struct CdPlayer {
     /// Track 1 is audio (`0x1000f050`); the install's is the data track.
     first_is_audio: bool,
     /// `PLAY_CD_MUSIC` is not 0 (`0x1008e2dd`).
-    enabled: bool,
+    pub enabled: bool,
     /// The track index last played (`+4`), which a random pick never repeats.
     current: Option<usize>,
     /// The CD object's loop flag (`+0x2c`) and finished flag (`+0x3c`).
@@ -125,6 +125,16 @@ impl CdPlayer {
             }
         };
         self.play(pick, looping)
+    }
+
+    /// Turn the music on, which starts a random track, or off, which stops the one playing:
+    /// the menus' *Play CD tracks* (`iron3d.dll:0x10001a8b`–`0x10001b2d`).
+    pub fn enable(&mut self, on: bool) -> Option<Cd> {
+        if on == self.enabled {
+            return None;
+        }
+        self.enabled = on;
+        if on { self.random(false) } else { Some(self.stop()) }
     }
 
     /// Stop the CD (`0x1008e620`, the CD object's slot 4, which clears its loop flag).

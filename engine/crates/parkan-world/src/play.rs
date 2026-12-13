@@ -59,6 +59,7 @@ use crate::progress::{
     Progression, STRING_VACANT_VEHICLE, Say, TARGET_SELECTED, VOICE_ENEMY_DETECTED, VOICE_UNIT_DETECTED,
 };
 use crate::robot::{Heft, Robot};
+use crate::shell::loading::Step;
 use crate::textures::TextureStore;
 use crate::{settings, terrain};
 
@@ -1078,6 +1079,16 @@ impl Play {
 
     /// [`Play::load`] at game level `level` rather than `Iron_3D.ini`'s `GAME_LEVEL`.
     pub fn load_at(game: &Path, mission: &Mission, level: Option<usize>) -> Result<Option<Play>> {
+        Play::load_telling(game, mission, level, &mut |_| {})
+    }
+
+    /// [`Play::load_at`], telling each step of the loading screen's as it is done.
+    pub fn load_telling(
+        game: &Path,
+        mission: &Mission,
+        level: Option<usize>,
+        tell: &mut dyn FnMut(Step),
+    ) -> Result<Option<Play>> {
         let mut assembly = Assembly::new(game)?;
         let Some(mut hero) = Hero::load(&mut assembly, mission)? else { return Ok(None) };
         let dir = terrain::map_dir(game, &mission.map_path)?;
@@ -1087,6 +1098,7 @@ impl Play {
             Some(Err(e)) => return Err(e.into()),
             None => None,
         };
+        tell(Step::World);
         let ratio = level.map_or_else(|| settings::level_ratio(game), |l| settings::level_ratio_at(game, l));
         let mut battle = Battle::load(&mut assembly, mission, Some(hero.object), ratio)?;
         let statics = crate::areals::Statics::new(areals, scenery_footprints(mission, &battle));
@@ -1098,6 +1110,7 @@ impl Play {
         let hero_devices = crate::shields::devices(&mut assembly, KIND_UNIT, hero_path);
         let hero_gear = crate::battle::gear(&mut assembly, KIND_UNIT, hero_path);
         battle.combat.hero = Some(hero_target(&hero, hero_shield, hero_devices, hero_gear));
+        tell(Step::Buildings);
         let mut robots = Vec::new();
         let mut emplacements = Vec::new();
         let mut weights = HashMap::new();
@@ -1123,6 +1136,7 @@ impl Play {
                 weights.insert(t, Heft::weigh_placed(&mut assembly, placed.kind, &placed.path));
             }
         }
+        tell(Step::Warbots);
         let materials = Library::open(&gamedir::resolve(game, "Material.lib").context("no Material.lib")?)?;
 
         let mut fx = Fx::open(game)?;
@@ -1174,6 +1188,7 @@ impl Play {
         for e in battle.explosions.iter().flatten().flatten().flatten() {
             fx.preload_explosion(e);
         }
+        tell(Step::Effects);
         let number = |v: Value| match v {
             Value::Int(i) => i64::from(i),
             Value::Float(f) => f as i64,

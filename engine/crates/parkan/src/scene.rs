@@ -9,6 +9,7 @@ use parkan_formats::{gamedir, mission, sky};
 use parkan_world::assembly::Assembly;
 use parkan_world::hero;
 use parkan_world::models::{self, Objects};
+use parkan_world::shell::loading::Step;
 use parkan_world::terrain::{self, Terrain};
 use parkan_world::textures::TextureStore;
 
@@ -57,13 +58,17 @@ pub struct World {
     pub flare_looks: [parkan_render::flare::Look; 2],
 }
 
-pub fn world(game: &Path, loaded: &Loaded) -> Result<World> {
+/// [`World`]'s parts, each told to the loading screen as it is done.
+pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result<World> {
     let mut store = TextureStore::open(game)?;
+    tell(Step::Textures);
     let mut terrain = terrain::build(&terrain::map_dir(game, &loaded.mission.map_path)?, &mut store)?;
     let mut assembly = Assembly::new(game)?;
     let footings = parkan_world::basement::footings(&mut assembly, &loaded.mission, &terrain.land);
     terrain.place_buildings(&footings, &mut store)?;
+    tell(Step::Landscape);
     let objects = models::build(&mut assembly, &mut store, &loaded.mission)?;
+    tell(Step::Models);
     // The sibling `sky.wea` names the nine slots' materials, the body sprites' among them
     // (docs/10-sky.md, "The sibling `sky.wea`"); it is a separate file, so `parse` never
     // holds it and a mission without one simply draws no sun.
@@ -109,6 +114,7 @@ pub fn world(game: &Path, loaded: &Loaded) -> Result<World> {
             cell: l.still.cell,
         })
     });
+    tell(Step::Atmosphere);
     Ok(World { store, terrain, objects, atmosphere, body_textures, body_cells, sky_layers, flare_looks })
 }
 
@@ -264,8 +270,13 @@ pub fn flare(
 /// a captured bot standing by unless `--capture-idle`, a building holding its fire below its
 /// turret's reach unless `--fire-below`, at `--level`'s game level where one is given, and its
 /// progression when its script and messages load.
-pub fn play(game: &Path, loaded: &Loaded, args: &crate::Args) -> Result<Option<Play>> {
-    let mut play = Play::load_at(game, &loaded.mission, args.level)?;
+pub fn play(
+    game: &Path,
+    loaded: &Loaded,
+    args: &crate::Args,
+    tell: &mut dyn FnMut(Step),
+) -> Result<Option<Play>> {
+    let mut play = Play::load_telling(game, &loaded.mission, args.level, tell)?;
     if let Some(p) = play.as_mut() {
         p.hero.steady = !args.sway;
         p.capture_standby = !args.capture_idle;
@@ -277,6 +288,7 @@ pub fn play(game: &Path, loaded: &Loaded, args: &crate::Args) -> Result<Option<P
             eprintln!("no mission progression: {e:#}");
         }
         p.load_weather(&loaded.dir);
+        tell(Step::Ai);
     }
     Ok(play)
 }
