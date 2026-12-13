@@ -192,8 +192,13 @@ file it is opens everything, and so does `--all-missions` without it.
 
 `parkan` with no mission on its command line opens the menus, and a mission
 started there comes back to them. One named on the command line closes the
-window when it is left; won, it is kept as won all the same.
+window when it is left.
 
+- **A win is kept as the mission is won**, before the player leaves it, so
+  closing the window or quitting the program over the panel loses nothing. With
+  `--play-on` a failure can still replace a win, as the game's clears its won
+  flag (`iron3d.dll:0x10060e38`), so there it is kept as the mission is left or
+  the program closes. A mission that is its briefing alone is won as that ends.
 - **A mission won leads to the next** (a departure, asked for from play). The
   menus come back on the next mission's row, so Enter starts it. After the last
   of a campaign they come back on the campaigns, on the one it has opened. One

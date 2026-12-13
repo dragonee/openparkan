@@ -1438,7 +1438,7 @@ With no mission named, and no flag that places its hero, the menus open
 named on the command line closes the window when it is left. The level, the volumes and the
 CD's switch set there are kept in the player's own `Iron_3D.ini` (below), and the volumes hold
 for a mission from the command line too. The missions won are kept beside it, in
-`MISSIONS/dispatcher.ini`, and open the next ones; `--all-missions` opens them all, and
+`MISSIONS/dispatcher.ini`, as each is won, and open the next ones; `--all-missions` opens them all, and
 `--outcome won` has a mission won from its start, to try what comes after. `--menu SCREEN` opens them on one page, and
 `--keys MS:KEY,…` works them without hands: `--trace --menu missions=0 --keys
 2000:down,2100:enter,6000:escape,7000:escape` starts *Line of Fire*, skips its briefing and

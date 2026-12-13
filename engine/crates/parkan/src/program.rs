@@ -40,8 +40,11 @@ pub struct Program {
     stage: Stage,
     /// Missions are started from the menus, and come back to them.
     menus: bool,
-    /// The missions won, kept or not.
+    /// The missions won, kept or not, and the file they are kept in.
     wins: Wins,
+    wins_file: Option<PathBuf>,
+    /// The win of the mission being played has been kept.
+    win_kept: bool,
     /// When the window opened, which `--keys` count from, and what `--trace` last said it shows.
     opened: Option<Instant>,
     shown: String,
@@ -97,10 +100,25 @@ impl Program {
             Stage::Mission(Box::new(app.with_context(|| notice::damaged(&game))?), mission)
         };
         let hands_off = !args.keys.is_empty();
-        let mut wins = prefs::wins(&game, args.save_to_game);
+        let wins_file = prefs::dispatcher(&game, args.save_to_game);
+        let mut wins = prefs::wins(wins_file.as_deref());
         wins.all |= args.all_missions;
         let (opened, shown, meter, failed) = (None, String::new(), Meter::default(), None);
-        Ok(Program { game, args, stage, menus, wins, opened, shown, meter, hands_off, failed })
+        let win_kept = false;
+        Ok(Program {
+            game,
+            args,
+            stage,
+            menus,
+            wins,
+            wins_file,
+            win_kept,
+            opened,
+            shown,
+            meter,
+            hands_off,
+            failed,
+        })
     }
 
     /// The window and what draws in it, once it is open.
@@ -202,6 +220,7 @@ impl Program {
             Ok((mut app, renderer)) => {
                 running.renderer = renderer;
                 app.enter(running);
+                self.win_kept = false;
                 self.stage = Stage::Mission(Box::new(app), mission);
             }
             Err(e) => {
@@ -213,8 +232,37 @@ impl Program {
         Ok(())
     }
 
-    /// The mission has been left: a win is kept, and it is back to the menus it was started from,
-    /// on its row or the next one's, or out.
+    /// What the window hands the mission being played, its win kept as it comes.
+    fn mission_event(&mut self, event: WindowEvent) {
+        let Stage::Mission(app, _) = &mut self.stage else { return };
+        app.window_event(event);
+        if app.won_for_good() {
+            self.keep_win();
+        }
+    }
+
+    /// The program closes, whichever way: by its window's button, by the system, or with nothing
+    /// more to show. A win a failure could still have replaced is kept now.
+    fn close(&mut self) {
+        if matches!(&self.stage, Stage::Mission(app, _) if app.won()) {
+            self.keep_win();
+        }
+    }
+
+    /// The mission being played is won: that is kept, once.
+    fn keep_win(&mut self) {
+        let Stage::Mission(_, mission) = &self.stage else { return };
+        if std::mem::replace(&mut self.win_kept, true) {
+            return;
+        }
+        self.wins.add(mission);
+        if let Err(e) = prefs::keep_win(self.wins_file.as_deref(), mission) {
+            notice::not_kept("the win", &e);
+        }
+    }
+
+    /// The mission has been left: it is back to the menus it was started from, on its row or the
+    /// next one's, or out.
     fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         if !self.menus {
             self.keep_window();
@@ -222,12 +270,6 @@ impl Program {
         let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
         let won = app.won();
         note!("mission left, {}", app.standing());
-        if won {
-            self.wins.add(mission);
-            if let Err(e) = prefs::keep_win(&self.game, self.args.save_to_game, mission) {
-                notice::not_kept("the win", &e);
-            }
-        }
         let (Some(mut running), true) = (app.running.take(), self.menus) else {
             self.stage = Stage::Over;
             event_loop.exit();
@@ -292,9 +334,12 @@ impl Program {
     fn tell(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
         let done = match &mut self.stage {
             Stage::Menus(_) => self.menu_event(event_loop, event),
-            Stage::Mission(app, _) => {
-                app.window_event(event);
-                if app.leave { self.leave(event_loop) } else { Ok(()) }
+            Stage::Mission(..) => {
+                self.mission_event(event);
+                match &self.stage {
+                    Stage::Mission(app, _) if app.leave => self.leave(event_loop),
+                    _ => Ok(()),
+                }
             }
             Stage::Over => Ok(()),
         };
@@ -516,13 +561,104 @@ impl ApplicationHandler for Program {
         }
     }
 
+    /// The last the program hears: after `exit`, and on macOS after *Quit* and Cmd-Q too, which go
+    /// past the window.
+    ///
     /// The window goes while the loop is there to see it off. On X11 it would stay up, holding the
     /// mouse, under a dialog that says why the program ended.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.close();
         self.keep_window();
         if let Stage::Mission(app, _) = &self.stage {
             note!("mission closed with the window, {}", app.standing());
         }
         self.stage = Stage::Over;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The program with a mission on its command line, its window not open, and the file it
+    /// keeps wins in.
+    fn playing(name: &str, flags: &str) -> (Program, PathBuf) {
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let file = std::env::temp_dir().join(format!("openparkan-{name}-{}.ini", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
+        let mut program = Program::new(game, args).unwrap();
+        program.wins_file = Some(file.clone());
+        (program, file)
+    }
+
+    fn frame(program: &mut Program) {
+        program.mission_event(WindowEvent::RedrawRequested);
+    }
+
+    fn outcome(program: &mut Program, outcome: Option<bool>) {
+        let Stage::Mission(app, _) = &mut program.stage else { panic!("a mission is played") };
+        app.play.as_mut().unwrap().progression.as_mut().unwrap().progress.outcome = outcome;
+    }
+
+    const SINGLE: &str = "--mission MISSIONS/Single.01 --skip-briefing --silent";
+
+    /// A win was kept only as Esc left the mission, so closing its window lost it.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_win_is_kept_as_the_mission_is_won_not_as_it_is_left() {
+        let (mut program, file) = playing("won", SINGLE);
+        frame(&mut program);
+        assert!(!file.exists(), "not won yet");
+        outcome(&mut program, Some(true));
+        frame(&mut program);
+        let won = prefs::wins(Some(&file));
+        assert_eq!(won, program.wins);
+        assert_ne!(won, Wins::default(), "kept, the mission still on the screen");
+        // Taken back by a quick load, it has been won all the same.
+        outcome(&mut program, None);
+        frame(&mut program);
+        program.close();
+        assert_eq!(prefs::wins(Some(&file)), won);
+        std::fs::remove_file(&file).unwrap();
+    }
+
+    /// With `--play-on` a failure after the win replaces it, as the game's clears its won flag
+    /// (`iron3d.dll:0x10060e38`): the win waits for the program to close, whichever way it does.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_win_that_can_still_be_lost_is_kept_as_the_program_closes() {
+        let (mut program, file) = playing("play-on", &format!("{SINGLE} --play-on"));
+        outcome(&mut program, Some(true));
+        frame(&mut program);
+        outcome(&mut program, Some(false));
+        frame(&mut program);
+        program.close();
+        assert!(!file.exists(), "lost after all");
+        outcome(&mut program, Some(true));
+        frame(&mut program);
+        assert!(!file.exists(), "won, and still in play");
+        program.close();
+        assert_ne!(prefs::wins(Some(&file)), Wins::default());
+        std::fs::remove_file(&file).unwrap();
+    }
+
+    /// A mission that is its briefing alone is won as that ends, and not by closing its window.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_briefing_alone_is_won_at_its_end() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01 --silent";
+        let (mut program, file) = playing("briefing", flags);
+        frame(&mut program);
+        program.close();
+        assert!(!file.exists(), "its briefing is on");
+        let Stage::Mission(app, _) = &mut program.stage else { panic!("a mission is played") };
+        assert!(app.briefing_alone);
+        app.briefing.as_mut().unwrap().flythrough.skip();
+        for _ in 0..3 {
+            frame(&mut program);
+        }
+        assert_ne!(prefs::wins(Some(&file)), Wins::default());
+        std::fs::remove_file(&file).unwrap();
     }
 }

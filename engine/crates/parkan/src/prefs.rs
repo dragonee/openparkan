@@ -62,7 +62,7 @@ fn with(text: &str, s: &Settings) -> String {
 
 /// Keep `settings` in the player's folder, its other lines as they were.
 pub fn keep(settings: &Settings) -> Result<()> {
-    change(userdir::resolve(settings::FILE), |text| with(text, settings))
+    change(userdir::resolve(settings::FILE).as_deref(), |text| with(text, settings))
 }
 
 /// What the *Video options* keep; for the window, what the player has said of it ([`window`]).
@@ -86,7 +86,7 @@ fn picture_from(own: &str, install: impl Fn(&str) -> Option<String>) -> Picture 
 
 /// Keep all of `picture`.
 pub fn keep_picture(picture: &Picture) -> Result<()> {
-    change(userdir::resolve(settings::FILE), |text| with_picture(text, picture))
+    change(userdir::resolve(settings::FILE).as_deref(), |text| with_picture(text, picture))
 }
 
 fn with_picture(text: &str, p: &Picture) -> String {
@@ -113,7 +113,7 @@ pub fn keep_window(fullscreen: Option<bool>, size: Option<Size>) -> Result<()> {
     if fullscreen.is_none() && size.is_none() {
         return Ok(());
     }
-    change(userdir::resolve(settings::FILE), |text| with_window(text, fullscreen, size))
+    change(userdir::resolve(settings::FILE).as_deref(), |text| with_window(text, fullscreen, size))
 }
 
 fn with_window(text: &str, fullscreen: Option<bool>, size: Option<Size>) -> String {
@@ -125,13 +125,13 @@ fn with_window(text: &str, fullscreen: Option<bool>, size: Option<Size>) -> Stri
 }
 
 /// Write `path` again as `changed` has its text, or make it.
-fn change(path: Option<PathBuf>, changed: impl Fn(&str) -> String) -> Result<()> {
+fn change(path: Option<&Path>, changed: impl Fn(&str) -> String) -> Result<()> {
     let path = path.context("the system names no folder to keep it in")?;
-    let text = std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+    let text = std::fs::read(path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(&path, changed(&text)).with_context(|| format!("cannot write {}", path.display()))
+    std::fs::write(path, changed(&text)).with_context(|| format!("cannot write {}", path.display()))
 }
 
 /// Where wins are kept.
@@ -139,7 +139,7 @@ fn change(path: Option<PathBuf>, changed: impl Fn(&str) -> String) -> Result<()>
 /// DEPARTURE: docs/43-shell.md#which-missions-are-open--read -- the game keeps them in the
 /// install's own file, which the engine neither writes nor reads: an install need not be writable,
 /// and what is in it is how far somebody has come in the game. With `in_game` it is that file.
-fn dispatcher(game: &Path, in_game: bool) -> Option<PathBuf> {
+pub fn dispatcher(game: &Path, in_game: bool) -> Option<PathBuf> {
     if in_game {
         gamedir::resolve(game, DISPATCHER).or_else(|| Some(game.join(DISPATCHER)))
     } else {
@@ -147,15 +147,15 @@ fn dispatcher(game: &Path, in_game: bool) -> Option<PathBuf> {
     }
 }
 
-/// The missions won so far.
-pub fn wins(game: &Path, in_game: bool) -> Wins {
-    let text = dispatcher(game, in_game).and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+/// The missions won so far, as the [`dispatcher`] at `file` has them.
+pub fn wins(file: Option<&Path>) -> Wins {
+    let text = file.and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
     Wins::of(&String::from_utf8_lossy(&text))
 }
 
-/// The mission at `mission` is won: keep that.
-pub fn keep_win(game: &Path, in_game: bool, mission: &str) -> Result<()> {
-    change(dispatcher(game, in_game), |text| settings::with_value(text, COMPLETE, &key(mission), "1"))
+/// The mission at `mission` is won: keep that in the [`dispatcher`] at `file`.
+pub fn keep_win(file: Option<&Path>, mission: &str) -> Result<()> {
+    change(file, |text| settings::with_value(text, COMPLETE, &key(mission), "1"))
 }
 
 #[cfg(test)]
@@ -165,18 +165,20 @@ mod tests {
     #[test]
     fn a_win_is_kept_beside_the_others_in_the_folder_it_is_told_to() {
         let game = std::env::temp_dir().join(format!("openparkan-wins-{}", std::process::id()));
+        let file = dispatcher(&game, true);
+        let file = file.as_deref();
         let missions = ["MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01", "MISSIONS/Single.02"];
-        assert_eq!(wins(&game, true), Wins::default(), "none, with no file");
+        assert_eq!(wins(file), Wins::default(), "none, with no file");
         let mut all = Wins::default();
         for mission in missions {
-            keep_win(&game, true, mission).unwrap();
+            keep_win(file, mission).unwrap();
             all.add(mission);
-            assert_eq!(wins(&game, true), all);
+            assert_eq!(wins(file), all);
         }
         // Once more changes nothing.
         let text = || std::fs::read_to_string(game.join(DISPATCHER)).unwrap();
         let before = text();
-        keep_win(&game, true, missions[0]).unwrap();
+        keep_win(file, missions[0]).unwrap();
         assert_eq!(text(), before);
         std::fs::remove_dir_all(&game).unwrap();
     }

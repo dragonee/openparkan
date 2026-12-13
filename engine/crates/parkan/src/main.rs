@@ -1201,7 +1201,7 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
     // The wipe that closes from the bottom left, as the recording's does.
     const FROM_TOP_RIGHT: usize = 5;
     let settings = prefs::load(game);
-    let mut wins = prefs::wins(game, args.save_to_game);
+    let mut wins = prefs::wins(prefs::dispatcher(game, args.save_to_game).as_deref());
     wins.all |= args.all_missions;
     let mut menu =
         menu::Menu::open(game, settings, video, wins, None, args.stretch_hud, FROM_TOP_RIGHT, false)?;
@@ -1899,10 +1899,16 @@ impl App {
         play.command(&command, &view);
     }
 
-    /// Whether the mission is won as it is left: one that is its briefing alone is, as that ends.
+    /// Whether the mission is won: one that is its briefing alone is as that ends and leaves it.
     fn won(&self) -> bool {
         let outcome = |p: &parkan_world::play::Play| p.progression.as_ref().and_then(|p| p.progress.outcome);
-        self.briefing_alone || self.play.as_ref().and_then(outcome) == Some(true)
+        self.briefing_alone && self.leave || self.play.as_ref().and_then(outcome) == Some(true)
+    }
+
+    /// Whether the mission is won and nothing to come takes the win back: without `--play-on` a
+    /// win stands, and one that is left is left.
+    fn won_for_good(&self) -> bool {
+        self.won() && (self.leave || !self.args.play_on)
     }
 
     /// How the mission stands and how long it has been played, for the log.
