@@ -23,3 +23,4 @@ mod squad;
 mod view;
 mod weapons;
 mod weather;
+mod winnable;

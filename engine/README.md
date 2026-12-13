@@ -32,12 +32,12 @@ about these has been checked.
 | | M04 *The Last Bastion* | 30% | In testing |
 | **C03** *The Flame of Logy* | M01 *The Silver Eye* | 30% | In testing |
 | | M02 *The Convoy* | 30% | In testing |
-| | M03 *Interception* | — | Untested |
-| | M04 *Foggy Island* | — | Untested |
-| **C04** *The Labyrinths of Timango* | M01 *Brute Force* | — | Untested |
-| | M02 *The Dead City* | — | Untested |
-| **C05** *The Black Tower of Laks* | M01 *The Last Gate* | — | Untested |
-| | M02 *The Epilogue* | — | Untested |
+| | M03 *Interception* | — | Untested by a person; a test wins it, and loses it as its script has it |
+| | M04 *Foggy Island* | — | Untested by a person; a test wins it |
+| **C04** *The Labyrinths of Timango* | M01 *Brute Force* | — | Untested by a person; a test wins it at each level |
+| | M02 *The Dead City* | — | Untested by a person; a test wins it |
+| **C05** *The Black Tower of Laks* | M01 *The Last Gate* | — | Untested by a person; a test wins it, and loses it as its script has it |
+| | M02 *The Epilogue* | — | Untested by a person; its briefing, which is all of it, plays to its end |
 
 Campaign and mission titles are the game's own, out of each campaign's
 `descr` and each mission's `data.tma`; `uv run openparkan missions` lists

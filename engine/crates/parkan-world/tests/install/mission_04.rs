@@ -9,14 +9,14 @@ use parkan_formats::gamedir;
 /// place (0), in the world. Between 1 and 2 the chamber's ramp climbs to a corner at (1151.0,
 /// 1269.5) and the way straight on runs up the 45° side of the next step, a face without the
 /// floor's flag: its push, made level, holds a walker off it, so the hero keeps to the ramp.
-const TELEPORT_POD_ROUTE: [[f32; 2]; 3] = [[1189.4, 1226.7], [1186.5, 1229.9], [1178.3, 1238.9]];
+pub(crate) const TELEPORT_POD_ROUTE: [[f32; 2]; 3] = [[1189.4, 1226.7], [1186.5, 1229.9], [1178.3, 1238.9]];
 
-const TELEPORT_ARC_ROUTE: [[f32; 2]; 2] = [[1178.7, 1288.7], [1155.1, 1267.2]];
+pub(crate) const TELEPORT_ARC_ROUTE: [[f32; 2]; 2] = [[1178.7, 1288.7], [1155.1, 1267.2]];
 
-const TELEPORT_CHAMBER_ROUTE: [[f32; 2]; 4] =
+pub(crate) const TELEPORT_CHAMBER_ROUTE: [[f32; 2]; 4] =
     [[1142.7, 1270.8], [1152.0, 1272.0], [1156.2, 1264.6], [1175.3, 1242.1]];
 
-const TELEPORT_LANDING: [f32; 3] = [1126.305, 1254.558, 68.914];
+pub(crate) const TELEPORT_LANDING: [f32; 3] = [1126.305, 1254.558, 68.914];
 
 fn tick_for(play: &mut parkan_world::play::Play, seconds: f32) {
     for _ in 0..(seconds * 60.0) as usize {

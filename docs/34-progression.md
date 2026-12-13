@@ -1389,6 +1389,45 @@ and a clock stepping 7 s every 7 to 8 s passes them at 476 and 924 — 68 and 13
 takts in, about 8 and 15 minutes of play (*derived*). Each latch (`df0`, `df1`)
 holds after its raid, so each runs once.
 
+## The last six missions, and what wins each — *derived*, and played here
+
+C03 M03 and M04, C04 M01 and M02, C05 M01 and M02, from their own scripts, objectives and
+placed objects (`uv run openparkan behaviour c3m3p` and its like). Each has been brought to its
+win in the engine by its hero's own keys and orders, with the hero and what he drives kept
+alive; `engine/crates/parkan-world/tests/install/winnable.rs` holds the six.
+
+| mission | won by | lost by, besides the hero |
+|---|---|---|
+| C03 M03 *Interception* | function 52 answers `ERROR` for both transports, 6 and 7, with neither in route 0 before it, and 0 for the neutral one, 13 | a transport in route 0, where `c3m3e` sends both by five places: 25 s on the clan's clock later `MISSION_FAILED` |
+| C03 M04 *Foggy Island* | `Hero_Teleported` | the Teleport destroyed, its owner word 65534 |
+| C04 M01 *Brute Force* | 52 answers `ERROR` for the three monsters, 5, 7 and 9 | nothing |
+| C04 M02 *The Dead City* | `Hero_Teleported` | nothing |
+| C05 M01 *The Last Gate* | `Hero_Teleported` with function 34 counting one generator | the generator destroyed |
+| C05 M02 *The Epilogue* | its briefing's end: `only_briefing` is true | nothing |
+
+- **A primary objective can be lost for good without the mission failing.** On C03 M03 the neutral
+  transport destroyed fails the second objective and sends nothing else, so the mission goes on and
+  cannot be won.
+- **C03 M04's two islands are joined by nothing a walker crosses.** The areal map has the Teleport's
+  apart from the hero's, with water between. A neutral flyer that can be boarded, 17, stands on the
+  hero's side. Above the easy level `c3m4e` sends one of the three small warbots by the generator to
+  take it back, and the arc sends nobody down without it.
+- **C04 M01's monsters are shut down by the player's own script**, each woken by the hero in its
+  route: 0 wakes the arachnid, 1 and 2 the other two. With all three awake the handler of the game's
+  level, `Easy`, `Normal` or `Hard`, orders each onto the others first and the hero last. Two of the
+  three die of it on every level here, and the neutral warbot by the landing is the hero's way to
+  finish the third.
+- **C04 M02's Teleport is not on the map until the hero is in the ruins**, route 0, where `script1`
+  to `script5` clear its ground, put it down the player's and make three warbots against him
+  ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)).
+  Its research centre stands on a plateau only a flyer reaches, and counts for nothing in the win.
+- **C05 M01's enemy fights in three acts** (`c5m1e`). It sends its three small flyers for the lost
+  generator, each as the last is lost. With none left it draws off to (150, 416), and its monster
+  comes to stand over (501, 713); 105 to 128 s later `script1` to `script3` make the player three
+  transformers, and at 150 s the monster is ordered onto the generator. So a player who waits
+  loses it, and the mission. The way into the ruin's undamaged floor, where its out place is, is by
+  the ring at the ground's level and down one of its four ramps.
+
 ## After the outcome — *read*, and *measured*
 
 A won or lost mission does not stop. The HUD gives way to a panel that names
