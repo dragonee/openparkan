@@ -308,7 +308,7 @@ record's id.
 | 0x10 | 466 | keep running when the attach point's node is hidden, flying or damaged (`0x100061ba`–`0x10006211`, [13-control.md](13-control.md#a-units-load-groups--read-measured-and-seen)) |
 | 0x20 | 50 | ping-pong |
 | 0x40 | 8 | start switched off |
-| 0x80 / 0x100 | 110 on 0x100 | hold *t* at 0 while the manager's bit 0 (messages 23, 24) is clear / set |
+| 0x80 / 0x100 | 0 / 110 | hold *t* at 0 **by night** / **by day**: while the manager's bit 0, which message 23 sets and 24 clears, is clear / set ([below](#a-lamp-burns-by-night--read-measured-and-seen)) |
 | 0x200 | — | × linear progress |
 | 0x400 | 114 | **draw nothing while the tested point is hidden** (`0x10008016`): the building and robot beacon lights, `f_*light*`, `rb_*light*` |
 | 0x800 | 198 | **drawn only by a draw call that passes a nonzero pass argument** (`0x10007d44`; the manager skips such a call outright when all its instances are 0x800, `0x10004061`) — which the world's two managers always are, and a unit's own only while its owner is seen ([below](#which-draw-reaches-a-units-own-manager--read-and-measured)). What it withholds is the draw, so the sprites of the beacons and the breath: the lights and the sounds among them go on in the tick |
@@ -2779,14 +2779,10 @@ stands on**, and the triangle test has no margin either
 ([26-damage.md](26-damage.md#the-triangle-test-exactly--read-and-measured)), so the last
 bits of a float say whether the surface hides its own lamp. The Main Teleport's two
 `f_balllight_r` are that case: points 14 and 15 of `fr_m_mtp.cpt` are the very vertices at
-the arch's two tips, four faces at a distance of 0. *Seen*: both ways. Mission 04's
-recording has the red ball on the arch's near tip from 398 to 403 s and on the far one at
-412.8–413.2 s; C02 M04's briefing has none in the whole of 16:16.5–16:22.5 (Part 4,
-Qqs8_i9IeUU), from above, where this engine draws the near one. *Derived*: worked out in
-single precision eight ways, the two points come out 10⁻⁵ to 10⁻⁴ off their vertices, and
-from that briefing's camera one is hidden and the other not. It is the placement that
-decides, not the mission, the hour or the owner, and the engine cannot be held to the
-game's last bit.
+the arch's two tips, four faces at a distance of 0. *Seen*: the game draws both, from above
+and from the ground, in Mission 04's briefing and in C02 M04's, and this engine does too. An
+earlier reading here had those last bits put C02 M04's out at 16:16.5–16:22.5; it was the
+hour ([below](#a-lamp-burns-by-night--read-measured-and-seen)).
 
 **What the ray meets**: the draw carries header +0x24 into the world through the
 instance's frame, builds a query record on its stack, and calls **`IWorld` slot 7**
@@ -2851,7 +2847,52 @@ on the bridge's pylon top is cut by the pylon's own faces and shows only through
 the gaps between them; a player's report on Mission 01 calls that wrong, and the
 read says the game cuts it the same way.
 
-Not established: what sends messages 23 and 24.
+#### A lamp burns by night — *read*, *measured*, and *seen*
+
+**Messages 23 and 24 are the sun's** (2026-12-13). Its draw takes the length of its main
+light's colour, slot 19 over 255 times the third float, before the flare's lift
+(`CSun +0x84`, `Terrain.dll:0x1007e6e8`–`0x1007e737`), and calls it day while that is
+**over 1.1** (`0x1009bb48`). When the answer differs from the one it last gave (`+0x9e0`),
+and once at its first draw (`+0x9e4`, set by its constructor, `0x1007c92a`), it sends message
+6 with 23 for day or 24 for night (`0x1007e78c`–`0x1007e7a0`) to every object on the queue's
+lists 4 and 3, the units and the buildings (`0x1007d7e0`). Each hands it to its effect
+manager (`AniMesh.dll:0x10001619`), where 23 sets bit 0 and 24 clears it
+(`Effect.dll:0x10003f2e`, `0x10003f46`), and there an effect with header flag 0x100 has its
+*t* at 0 while the bit is set, before its mode is looked at (`0x10005c7d`–`0x10005ca3`).
+
+*Measured*: flag 0x100 is on **110 effects and 0x80 on none**: `f_*`, `rb_*`, `rl_*` and
+`rm_*` lights, the turret's radar lights and six more. At *t* = 0 the only emitters inside
+their windows are the lamp's own rim, `LAMP`, on those that have one, the first of
+`bld_repair_out`'s sprites and the light of `f_smalllight_y_1_8`; the balls, the glows and the
+other lights open at 0.1 to 0.75. So a lamp is put out by day, and lights nothing.
+
+| sky | by night until | by day until |
+|---|---|---|
+| the training missions', from 01:30 | 02:45, 47.6 s in | 11:54, 390.5 s in |
+| C02 M04's, from 01:20 | 01:42, 14.3 s in | 10:30, 343.9 s in |
+
+*Seen*, four times:
+
+- Mission 04's briefing (xoPlGMdKVSY): the teleport's two red balls and its yellow one burn at
+  45.7 s, and at 45.8 s all three are out in one frame, the yellow one's rim left.
+- The same recording, past dusk: the balls are lit again as the teleport comes into view at
+  397.5 s.
+- C02 M04's briefing (Part 4, Qqs8_i9IeUU): the orange balls on the same teleport's arch burn
+  from 937.5 s, another building's lamp still at 942.7 s, and from 943.0 s on, the arch in
+  full view, there are none.
+- Mission 04's Large Factory has a red lamp on each chimney at 31 s, and none at 312–321 s.
+
+The recordings turn earlier than the table by 3.1 s and by 0.3 to 0.6 s. Most of the first is
+the sky's clock and not the 1.1: at five instants of Mission 04's briefing, 9 to 12 s and
+32.5 s, the colour of the sky itself puts that clock 2.2 to 2.6 s ahead of the camera's
+(*measured*; two more, at 7 and 8 s as the picture fades in, give 0.6 and 1.6, and three could
+not be read). That the clock starts as the mission loads, and the camera after, would do it
+(*derived*). The 0.5 to 0.9 s left is within what a level of the recording's colour is worth
+there, about 0.7 s. C02 M04's sky moves 0.2 of a level a second, too little to date it by.
+
+**Only what stands at the turn is told.** A manager starts with the bit clear
+(`0x10003b9a`), so a building raised or a unit built by day has its lamps lit until the sun
+next turns. That is the read; no recording was found to show it.
 
 ## What an explosion plays — *read*, and *measured*
 

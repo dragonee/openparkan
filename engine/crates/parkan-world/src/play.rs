@@ -1,7 +1,7 @@
 //! A mission played: the hero, the ground it walks on, the battle around it, the
 //! effects it plays, the player's target and the mission's progression.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -372,6 +372,10 @@ pub struct Play {
     /// The surface each unit last stood on, whose change runs a block entry
     /// (`Control.dll:0x1001ab1b`, `+0x1b0`).
     unit_surfaces: HashMap<usize, usize>,
+    /// What the sun's draw last told the units and buildings, day or night, and the targets that
+    /// stood when it told them day ([`Self::turn_lamps`]).
+    sun_told: Option<bool>,
+    daylit: HashSet<usize>,
     /// What the game says, not yet shown or played.
     pub says: Vec<Say>,
     /// While a briefing plays, every unit but the hero is paused (property `0x20a`, set on the
@@ -1291,6 +1295,8 @@ impl Play {
             targets: TargetList::default(),
             progression: None,
             unit_surfaces: HashMap::new(),
+            sun_told: None,
+            daylit: HashSet::new(),
             says: Vec::new(),
             paused: false,
             fallen: None,
@@ -1660,6 +1666,26 @@ impl Play {
             let (body, frame) = (&robot.walker.body, &robot.walker.controller);
             instance.speed = ratio(body.velocity, frame.triples[TRIPLE_TOP_SPEED]);
             instance.spin = ratio(body.spin, frame.triples[TRIPLE_TURN]);
+        }
+    }
+
+    /// The sun's draw tells every unit and building when its light crosses 1.1, message 6 with 23
+    /// for day and 24 for night (`Terrain.dll:0x1007e77b`–`0x1007e7a0`, `0x1007d7e0`, which walks
+    /// the queue's lists 4 and 3), and once at its first draw. The effect manager of each keeps it,
+    /// and a lamp's effect time stands at 0 by day (docs/11, "A lamp burns by night"). Only what
+    /// stands at the turn hears it, so a building raised by day keeps its lamps lit until the next.
+    fn turn_lamps(&mut self) {
+        let Some(by_day) = self.weather.as_ref().map(|w| w.by_day(self.hero.time_ms)) else { return };
+        if self.sun_told != Some(by_day) {
+            self.sun_told = Some(by_day);
+            self.daylit.clear();
+            if by_day {
+                let told = |k: u32| matches!(k, KIND_UNIT | KIND_BUILDING);
+                self.daylit.extend((0..self.units.len()).filter(|&t| told(self.units[t].kind)));
+            }
+        }
+        for (owner, instance) in &mut self.fx.instances {
+            instance.by_day = owner.target().is_some_and(|t| self.daylit.contains(&t));
         }
     }
 
@@ -2593,6 +2619,7 @@ impl Play {
             }
         }
         self.step_unit_groups(now);
+        self.turn_lamps();
         self.follow_building_effects();
         self.critical_damage();
         self.follow_gun_effects(now);

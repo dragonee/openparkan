@@ -8,6 +8,7 @@ Each check prints PASS/FAIL and the evidence behind it.  If a claim in
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 import re
@@ -11201,6 +11202,27 @@ def check_place_work(check, game: Path) -> None:
           f"{dict(turning_faces)}")
 
 
+def _sun_turns(atmosphere, until: float) -> list[float]:
+    """When the sun's draw changes its mind between day and night, in seconds of play."""
+    out, last = [], None
+    for tenth in range(int(until * 10)):
+        section, at = atmosphere.position(tenth / 10)
+        at *= sky.CLOCK_DAY / atmosphere.section_day_seconds(section)
+        frames = atmosphere.section_keyframes(section)
+        a, b = next((a, b) for a, b in itertools.pairwise(frames)
+                    if a.clock_seconds <= at <= b.clock_seconds > a.clock_seconds)
+        f = (at - a.clock_seconds) / (b.clock_seconds - a.clock_seconds)
+        light = a.light + f * (b.light - a.light)
+        colour = [(x + f * (y - x)) / 255 * light
+                  for x, y in zip(a.colour(sky.SUN_LIGHT_SLOT)[:3],
+                                  b.colour(sky.SUN_LIGHT_SLOT)[:3], strict=True)]
+        day = math.hypot(*colour) > sky.DAY_LIGHT
+        if last is not None and day != last:
+            out.append(tenth / 10)
+        last = day
+    return out
+
+
 def check_part_load_groups(check, game: Path) -> None:
     """What a part bolted to a building brings, and who runs an action 11.
 
@@ -11276,7 +11298,23 @@ def check_part_load_groups(check, game: Path) -> None:
     check("sky.ske: Mission 04's scene colour is Mission 03's on every keyframe",
           floors[0] == floors[1] and len(floors[0]) == 48,
           f"{sum(a == b for a, b in zip(*floors, strict=True))} of {len(floors[0])} the same")
+    # A lamp burns by night (docs/11, "A lamp burns by night").
     library = effects.EffectLibrary(game / "effects.rlb")
+    lamps = [e for e in library if e.flags & effects.FX_HELD_BY_DAY]
+    lit = {e.name for e in lamps for m in e.emitters
+           if m.kind == 1 and m.window[0] <= 0.0 < m.window[1]}
+    check("effects.rlb: 110 effects are held by day and none by night, and one still lights",
+          len(lamps) == 110 and lit == {"f_smalllight_y_1_8"}
+          and not any(e.flags & effects.FX_HELD_BY_NIGHT for e in library),
+          f"{len(lamps)} held by day; at time 0 a light on {sorted(lit)}")
+    turns = {}
+    for name in ("CAMPAIGN.00/Mission.04", "CAMPAIGN.02/Mission.04"):
+        atmosphere = sky.load(game / "MISSIONS/CAMPAIGN" / name / "sky.ske")
+        turns[name] = [round(t, 1) for t in _sun_turns(atmosphere, 500.0)]
+    check("sky.ske: the sun's light crosses 1.1 at 47.6 and 390.5 s, and at 14.3 and 343.9",
+          list(turns.values()) == [[47.6, 390.5], [14.3, 343.9, 495.9]],
+          f"{turns}")
+
     points: Counter[tuple] = Counter()
     for entry in library.archive:
         fx = library.get(entry.name)

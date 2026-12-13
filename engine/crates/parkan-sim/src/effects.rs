@@ -14,8 +14,8 @@ use std::rc::Rc;
 
 use glam::Vec3;
 use parkan_formats::fxid::{
-    EMITTER_FLAG, EMITTER_LIGHT, EMITTER_SOUND, Effect, Emitter, FX_DELETE_AT_END,
-    FX_JITTER, FX_KEEP_WHEN_DAMAGED, FX_KEEP_WHEN_HIDDEN, FX_PING_PONG, FX_START_OFF,
+    EMITTER_FLAG, EMITTER_LIGHT, EMITTER_SOUND, Effect, Emitter, FX_DELETE_AT_END, FX_HELD_BY_DAY,
+    FX_HELD_BY_NIGHT, FX_JITTER, FX_KEEP_WHEN_DAMAGED, FX_KEEP_WHEN_HIDDEN, FX_PING_PONG, FX_START_OFF,
     FX_TIMES_LINEAR, TIME_LIFE_INVERSE, TIME_LOOP, TIME_MOTION, TIME_ONCE, TIME_POINT_INVERSE, TIME_REVERSE,
     TIME_SPEED, TIME_SPIN,
 };
@@ -713,6 +713,10 @@ pub struct Instance {
     /// on its tick and its emitters are put out, until the node is whole again
     /// ([`Self::point_lost`]).
     pub hidden: bool,
+    /// Its manager has been told it is day, bit 0 of the manager's `+0xa8`: message 23 sets it
+    /// and 24 clears it (`Effect.dll:0x10003f2e`, `0x10003f46`), both the sun's
+    /// ([`crate::sky::Sky::by_day`]). A lamp's *t* stands at 0 while it is set.
+    pub by_day: bool,
     /// Action 11 has asked it back into its header's own mode (flag `0x20` at `+0xa0`,
     /// `Effect.dll:0x10007b40`); the first update at or past its end does it ([`Self::update`]).
     /// A start does not clear it (`0x10007b00`).
@@ -1293,6 +1297,7 @@ impl Instance {
             id: 0,
             on,
             hidden: false,
+            by_day: false,
             back_to_own: false,
             silent: false,
             heard_t: 0.0,
@@ -1320,6 +1325,11 @@ impl Instance {
 
     /// Effect time *t* (`Effect.dll:0x10005c60`).
     pub fn t(&self, now_ms: f64) -> f32 {
+        // A lamp held by the hour answers 0 before its mode is looked at (`0x10005c7d`–`0x10005ca3`).
+        let held = if self.by_day { FX_HELD_BY_DAY } else { FX_HELD_BY_NIGHT };
+        if self.effect.header.flags & held != 0 {
+            return 0.0;
+        }
         let linear = self.linear(now_ms);
         let mut t = match self.mode {
             TIME_ONCE => linear,
@@ -4018,5 +4028,25 @@ mod tests {
         assert_eq!(at(TIME_REVERSE, 0, 250.0), 0.75);
         assert_eq!(at(TIME_ONCE, FX_PING_PONG, 750.0), 0.5);
         assert_eq!(at(TIME_ONCE, 0, 5000.0), 1.0);
+    }
+
+    /// Header flag 0x100 holds *t* at 0 once the effect's manager has been told it is day and
+    /// 0x80 until it has (`Effect.dll:0x10005c7d`-`0x10005ca3`), before the mode is looked at: a
+    /// lamp in mode 1 stands at 1 from its first second on, goes to 0 at dawn and is back at dusk.
+    #[test]
+    fn a_lamp_is_held_at_time_0_by_day_and_stands_at_its_end_by_night() {
+        let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+        let mut lamp =
+            Instance::new(effect(TIME_ONCE, 1.0, FX_HELD_BY_DAY, vec![]), frame, 1.0, 0.0, None, 1);
+        assert_eq!(lamp.t(5000.0), 1.0, "told nothing, it burns");
+        lamp.by_day = true;
+        assert_eq!(lamp.t(5000.0), 0.0);
+        lamp.by_day = false;
+        assert_eq!(lamp.t(5000.0), 1.0);
+        let mut other =
+            Instance::new(effect(TIME_ONCE, 1.0, FX_HELD_BY_NIGHT, vec![]), frame, 1.0, 0.0, None, 1);
+        assert_eq!(other.t(5000.0), 0.0);
+        other.by_day = true;
+        assert_eq!(other.t(5000.0), 1.0);
     }
 }

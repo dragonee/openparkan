@@ -137,9 +137,10 @@ already match the recording.
     - The engine: nothing harms a hero standing there. What killed it is not read (queued)
 - Visuals
   - [x] The target panel's name box stays empty for buildings (see Mission 03): the first cockpit's target reads "Light Tower", 358 m, in the recording (16:27) and nothing in the engine
-  - [ ] The Main Teleport's tower and arch look different (briefing time 49.5 s, 16:18.5)
+  - [x] The Main Teleport's tower and arch look different (briefing time 49.5 s, 16:18.5)
     - The recording shows the tower's mast closed, a blue-violet shaft capped by a blue cylinder, and the arch's opening a pale blue-white face
     - The engine spreads three red vanes on a grey shaft and puts an orange glow at the arch's foot
+    - Fixed 2026-12-13 (docs/13, "A building's load group"; docs/21, "The world meanwhile"; docs/11, "A lamp burns by night"): the mast's head is a deflector that turns at half a turn a second under two blue sparks, the arch's field is on because a briefing pauses no building, and the red balls on its tips are out because it is day by then
   - [ ] As on Mission 01: the Outpost's facade carries a teal diamond in the recording and an orange light in the engine (briefing time 11-16.3 s, 15:40-15:45); the Generator's core is a small green light in the recording and a large yellow-green glow in the engine (43.5 s, 16:12.5); and the clouds and washed-out ground
     - The Generator's core matches since 2026-10-01 (briefing time 43.5 and 46 s: a small light between the horns in both); the Outpost's shot here is too distant to judge its emblem; the clouds and the ground are fixed with Mission 01's
 

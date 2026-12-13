@@ -145,8 +145,10 @@ FX_RANDOM_OFFSET = 0x8
 FX_KEEP_WHEN_HIDDEN = 0x10
 FX_PING_PONG = 0x20
 FX_START_OFF = 0x40
-FX_HOLD_UNLESS_PAUSED = 0x80
-FX_HOLD_WHILE_PAUSED = 0x100
+#: The hour: *t* stands at 0 by night, and by day (``Effect.dll:0x10005c7d``).  The
+#: sun's draw says which, as its light's length crosses ``sky.DAY_LIGHT``.
+FX_HELD_BY_NIGHT = 0x80
+FX_HELD_BY_DAY = 0x100
 FX_TIMES_LINEAR = 0x200
 #: Test the point at ``HEADER_POINT_AT`` for a clear line from the camera, and
 #: draw nothing while it is hidden (``0x10007984``, ``0x10008016``).  An emitter

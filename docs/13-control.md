@@ -1052,6 +1052,13 @@ and 23 of `r_b_03`, and openparkan now puts them on the same pixels.
   a jet, a screen or a chimney's smoke dies with its node's first stage. The node is action
   3's, or the one action 4's first control point hangs on (`Control.dll:0x10002ad8`).
 
+**A cockpit is lit by its unit's own lamps, at night.** By the read a cockpit is nodes of its
+unit's mesh and takes the lights the unit keeps to itself. *Seen* by day: at 160.0 s of
+Mission 04's recording the HQ's cockpit struts stand at (19, 14, 28), and openparkan's at
+(29, 20, 38) with its turret's `rb_radarlight_0`, (0.5, 0.5, 1) over 9 m, held by the hour
+([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)); lit, it would
+make them (50, 39, 82). No recording with a unit driven at night was looked at.
+
 #### Who runs an action 11 — *read*, and *measured*
 
 All **52** records, each by the group it stands in:

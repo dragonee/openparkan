@@ -97,6 +97,12 @@ impl Weather {
         Some((state.weather, started))
     }
 
+    /// Whether the sun's draw calls it day at `now_ms` into the mission ([`atm::Sky::by_day`]).
+    pub fn by_day(&self, now_ms: f64) -> bool {
+        atm::at(&self.atmosphere, atm::position(&self.atmosphere, now_ms / 1000.0))
+            .is_some_and(|s| s.by_day())
+    }
+
     /// How many particles a fall holds.
     pub fn count(&self, fall: Fall) -> usize {
         match fall {

@@ -128,6 +128,9 @@ SCENE_COLOUR_SLOT = 20
 #: (``0x1006ac9a``) is the colour of the directional light ``CSun`` makes
 #: (``0x1007eb9e``).  Rain and snow take their colour from it too.
 SUN_LIGHT_SLOT = 19
+#: The length of the sun's light past which its draw sends day, message 6 with
+#: 23, to every unit and building, and 24 below it (``Terrain.dll:0x1009bb48``).
+DAY_LIGHT = 1.1
 #: The colour of the sun object's second directional light (``0x1007ed34``).
 SUN_SECOND_LIGHT_SLOT = 21
 #: Its alpha scales how far the flare gates brighten the main light
@@ -486,6 +489,11 @@ class Keyframe:
         """The main sun light's colour, 0..1 a channel times the light."""
         r, g, b, _a = self.colour(SUN_LIGHT_SLOT)
         return tuple(c / 255.0 * self.light for c in (r, g, b))
+
+    @property
+    def by_day(self) -> bool:
+        """Whether the sun's draw calls it day, which puts the lamps out."""
+        return math.hypot(*self.sun_light) > DAY_LIGHT
 
     @property
     def fog_start(self) -> float:

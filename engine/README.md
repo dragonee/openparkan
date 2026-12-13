@@ -756,6 +756,10 @@ presses a hero standing at it down), and which of Mission 04's units holds no mi
   the ground, up on sand and grass and down on stone, and by the unit's speed; a foot that
   lands runs its contact's group, and an animal's shot its spit. Mission 04's HQ stands in its briefing
   with a white lamp under each tube, as the recording shows it.
+- **The lamps burn by night** (docs/11, "A lamp burns by night"): as the sun's light passes 1.1
+  every lamp on what stands, unit and building, goes out, and as it falls back they burn again.
+  The training missions' go out 47.6 s in and C02 M04's 14.3 s in, in their briefings, as both
+  recordings show. What is raised by day keeps its own lit until the sun next turns.
 - **An effect goes out with its node** (docs/13, the same): a lamp, a spark, a screen or a jet on
   a node that is gone, flying or in any but its first damage stage is not drawn, heard or lit,
   unless its header keeps it there.

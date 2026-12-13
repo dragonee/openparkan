@@ -592,6 +592,9 @@ pub fn sun_lights(sky: &Sky, toward: Vec3, view: Vec3) -> [Rgb; 2] {
     [main, sky.second_light]
 }
 
+/// The length of the sun's light past which its draw calls it day (`Terrain.dll:0x1009bb48`).
+pub const DAY_LIGHT: f32 = 1.1;
+
 /// The infrared's two constants: a third of each channel, and the gain on their sum
 /// (`Terrain.dll:0x1009b360`, 0.33, and `0x1009b35c`, 7.0).
 pub const INFRARED_SHARE: f32 = 0.33;
@@ -632,6 +635,14 @@ pub struct Seen {
 }
 
 impl Sky {
+    /// Whether the sun's draw calls it day: the length of the main light's colour, slot 19 × the
+    /// third float before the flare's lift, over [`DAY_LIGHT`] (`Terrain.dll:0x1007e6e8`-
+    /// `0x1007e75d`). It tells every unit and building when the answer turns, and the lamps are
+    /// lit by night (docs/11, "A lamp burns by night").
+    pub fn by_day(&self) -> bool {
+        Vec3::from_array(self.sun_light).length() > DAY_LIGHT
+    }
+
     /// This frame's sky from a camera heading `heading` and looking along `view`, the body up
     /// standing at `toward`. With the camera's `infrared` on, the sky's draw puts its fog
     /// colour through the shader component's slot 5 (`Terrain.dll:0x10079b05`) and then every
@@ -1142,6 +1153,19 @@ mod tests {
             [0.5, 0.2, 0.0],
             "slot 17's alpha scales it"
         );
+    }
+
+    /// The sun's draw calls it day while the length of its light's colour is over 1.1, the float
+    /// at `Terrain.dll:0x1009bb48`, and not its brightest channel.
+    #[test]
+    fn it_is_day_once_the_suns_light_is_longer_than_1_1() {
+        let mut sky = at(&day(vec![sky_keyframe(0, 0, 1.0)]), at_seconds(0, 0.0)).unwrap();
+        sky.sun_light = [1.1, 0.0, 0.0];
+        assert!(!sky.by_day(), "1.1 itself is night");
+        sky.sun_light = [0.9, 0.6, 0.3];
+        assert!(sky.by_day(), "1.12 long, no channel past 0.9");
+        sky.sun_light = [0.9, 0.42, 0.18];
+        assert!(!sky.by_day(), "Mission 04's at 02:40, 1.01");
     }
 
     /// With the camera's infrared on the sky's fog colour and every colour of its dome go

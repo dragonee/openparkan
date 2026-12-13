@@ -14,6 +14,11 @@ pub const FX_RANDOM_OFFSET: u32 = 0x8;
 pub const FX_KEEP_WHEN_HIDDEN: u32 = 0x10;
 pub const FX_PING_PONG: u32 = 0x20;
 pub const FX_START_OFF: u32 = 0x40;
+/// Hold *t* at 0 while the effect's manager has been told it is night (`Effect.dll:0x10005c7d`).
+/// No shipped effect carries it.
+pub const FX_HELD_BY_NIGHT: u32 = 0x80;
+/// Hold *t* at 0 while the manager has been told it is day (`0x10005c8a`): 110 effects, the lamps.
+pub const FX_HELD_BY_DAY: u32 = 0x100;
 pub const FX_TIMES_LINEAR: u32 = 0x200;
 /// Drawn only by a draw call that passes its pass argument: lights, sounds, breath and
 /// beacons.

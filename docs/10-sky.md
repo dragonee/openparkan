@@ -780,6 +780,10 @@ the flare gates as [above](#the-lens-flare), and the second's to slot 21
 `CShade::EmbossBumpMap` (`0x1002ce40`), passes over a `0x10000000` light
 (`0x1002cf87`); where else each is used is not traced.
 
+**The sun says when it is day.** The draw tells every unit and building as the length of
+properties 0–2 crosses 1.1, and their lamps go out by day and burn by night
+([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)).
+
 The sun's on-screen half-extents are `float 1 × 0.1625 × camera slot 27`
 across and `float 2 ×` the same up (`0x1007dfdf`), which the takt tests
 against the screen's edges; slot 27 is pixels per radian, so the two are

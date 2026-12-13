@@ -2930,3 +2930,71 @@ fn c02_m04s_briefing_shows_the_enemys_teleport_at_work_and_its_deflector_turning
     assert!((before + after).length() < 0.3, "half a turn: {before} then {after}");
     assert!(((later - value).rem_euclid(1.0) - 0.5).abs() < 0.02, "and its hum with it: {value}, {later}");
 }
+
+/// The lamps burn by night (docs/11, "A lamp burns by night"): C02 M04 opens at 01:20 and its
+/// sun's light passes 1.1 at 01:42, 14.3 s into the briefing, where the recording's lamps go out
+/// between 13.7 and 14.0 s. The balls at the teleport arch's two tips stand at time 1 before it and
+/// at 0 after, where only the lamp's own rim is drawn and no light given. What is raised by day
+/// was not standing when the sun told everyone, so its own burn on.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_lamps_go_out_as_its_suns_light_passes_1_1_and_a_building_raised_by_day_keeps_its_own() {
+    use parkan_formats::fxid::FX_HELD_BY_DAY;
+    use parkan_formats::mission;
+    use parkan_formats::mission::KIND_BUILDING;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    play.load_weather(&dir);
+    let teleport = object_target(&play, &m, "mtp_m_n1.dat");
+    play.paused = true;
+    // How many of a target's lamps stand at their end and how many at 0.
+    let lamps = |play: &parkan_world::play::Play, t: usize, names: &str| {
+        let now = play.hero.time_ms;
+        let of: Vec<f32> = play
+            .fx
+            .instances
+            .iter()
+            .filter(|(o, i)| o.target() == Some(t) && i.effect.header.flags & FX_HELD_BY_DAY != 0)
+            .filter(|(_, i)| i.effect.name.starts_with(names))
+            .map(|(_, i)| i.t(now))
+            .collect();
+        (of.iter().filter(|&&t| t == 1.0).count(), of.iter().filter(|&&t| t == 0.0).count())
+    };
+    play_for(&mut play, 13.9, |_| {});
+    assert_eq!(lamps(&play, teleport, "f_balllight_r"), (2, 0), "before the turn");
+    play_for(&mut play, 0.8, |_| {});
+    assert_eq!(lamps(&play, teleport, "f_balllight_r"), (0, 2), "after it");
+    let mut lights = Vec::new();
+    for (o, i) in &play.fx.instances {
+        if o.target() == Some(teleport) && i.effect.header.flags & FX_HELD_BY_DAY != 0 {
+            i.lights(play.hero.time_ms, &mut lights);
+        }
+    }
+    assert!(lights.is_empty(), "and no lamp of it gives light: {}", lights.len());
+
+    // A second of one of the mission's own lamp-carrying buildings, stood up by day.
+    let (first, lit) = (0..play.units.len())
+        .filter(|&t| t != teleport && play.units[t].kind == KIND_BUILDING)
+        .map(|t| (t, lamps(&play, t, "").1))
+        .find(|&(_, n)| n > 0)
+        .expect("a building with lamps, put out");
+    let path = m.objects[play.battle.objects[first]].path.clone();
+    let type_word = play.units[first].type_word;
+    let from = play.battle.combat.targets[teleport].position;
+    let second = (0..32)
+        .find_map(|i| {
+            let way = glam::Vec2::from_angle(i as f32 * std::f32::consts::TAU / 8.0);
+            let at = (from.truncate() + way * (150.0 + 100.0 * (i / 8) as f32)).extend(0.0);
+            let at = at.with_z(play.ground.below(at.x, at.y, 1.0e5)?.point.z);
+            play.stand_building(play.player_clan, type_word, &path, at, -1)
+        })
+        .expect("room for a second");
+    play_for(&mut play, 1.5, |_| {});
+    assert_eq!(lamps(&play, second, "").1, 0, "raised by day, none of its lamps is held");
+    assert!(lamps(&play, second, "").0 > 0, "and they burn");
+    assert_eq!(lamps(&play, first, "").1, lit, "as the first's are");
+    assert_eq!(lamps(&play, teleport, "f_balllight_r"), (0, 2), "the teleport's still are");
+}
