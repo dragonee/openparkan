@@ -16,6 +16,7 @@ pub mod font;
 pub mod fxid;
 pub mod gamedir;
 pub mod hallway;
+pub mod held;
 pub mod landmesh;
 pub mod log;
 pub mod materials;

@@ -13,6 +13,7 @@ use parkan_sim::behaviour::{Places, Task};
 use parkan_sim::orders::{self, Order};
 use parkan_sim::path::{CORNER_CLEARANCE, ESCAPE_SPEED, ESCAPE_SPEED_ANIMAL, LEAVE_SPEED, Refusal, Way};
 use parkan_sim::walker::{OnWay, Place};
+use serde::{Deserialize, Serialize};
 
 use crate::construction::{Contour, placed};
 use crate::play::{
@@ -27,7 +28,7 @@ pub const PLACE_EXIT: u32 = 0x1;
 /// radius ÷ cos(π/8) + 20 (`0x1000a611`).
 pub const OCTAGON_MARGIN: f32 = 20.0;
 /// The buildings' hall ways by path, and when each escape began.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Ways {
     hall_ways: HashMap<String, Rc<HallWay>>,
     /// A unit's target, while it escapes: when its escape began, and none for one from a named

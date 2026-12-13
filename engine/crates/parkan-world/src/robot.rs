@@ -30,6 +30,7 @@ use parkan_sim::targeting::Radar;
 use parkan_sim::turret::{ARM_FOLD, ARM_UNFOLD, Rig, view};
 use parkan_sim::walker::Trail;
 use parkan_sim::wizard::{Wizard, yaw_along};
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::{Assembly, LoadedMesh, Part};
 use crate::battle::{Battle, STARTS_SELECTED};
@@ -43,7 +44,7 @@ pub const NO_RADAR_PERIOD_MS: f32 = 750.0;
 const MAX_STEPS: usize = 2000;
 
 /// Where the camera stands and looks, in game space.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Eye {
     pub position: Vec3,
     pub forward: Vec3,
@@ -60,10 +61,11 @@ pub struct Eye {
 
 /// One external part of a robot: its mesh, the part it hangs from (or -1) and the node of
 /// that part it hangs on.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct RobotPart {
     /// The `objects.rlb` record the part is built from.
     pub record: String,
+    #[serde(with = "crate::save::loaded")]
     pub mesh: Rc<LoadedMesh>,
     pub host: i32,
     pub node: i32,
@@ -72,7 +74,7 @@ pub struct RobotPart {
 /// A gun fitted as a part of its own (`e_gun_*` on a turret socket, docs/29): the part,
 /// and its controller's channels and control points, which its barrels name; what its load
 /// group creates and starts, and what its shot group does.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GunPart {
     pub part: usize,
     pub channels: Vec<Channel>,
@@ -93,7 +95,7 @@ pub struct GunPart {
 /// (`0x10003031`, docs/11, "Time mode 4 is a node's animation value"). A gun's barrel point
 /// hangs on the node its barrel channel plays, so its flash and its report run through each
 /// stroke: `L152mmMC`'s `gun_can152_fx` on node 3, which its barrel channel plays.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct GunEffect {
     pub name: String,
     pub on: On,
@@ -108,7 +110,7 @@ pub type EffectStart = (i32, Option<u32>);
 /// component names at `+0xc`, docs/29, "What a shot plays"): action 4 creates an effect on
 /// three control points, as `L152mmMC`'s creates `smoke_gunf_m_gun`, and action 10 starts one
 /// its load group created, as a laser's restarts its flash and its report.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ShotAct {
     Create(GunEffect),
     Start(EffectStart),
@@ -169,7 +171,7 @@ pub const GROUND_FACTOR: f32 = 1.0;
 
 /// One node the machine's weight counts: which part and node, its density × level-0 volume,
 /// its area, the mass of the devices on it, its `.ndp` flags, and whether it came with the root.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct HeftNode {
     pub part: usize,
     pub node: usize,
@@ -185,7 +187,7 @@ pub struct HeftNode {
 
 /// What sets a machine's live limits (`Control.dll:0x1000fca0`, docs/24, "What sets the live
 /// limits" and "Load"): its engines, its running gear and what it weighs.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Heft {
     /// The root's authored payload (file +124), kg.
     pub payload: f32,
@@ -372,7 +374,7 @@ fn device_home(hosts: &[(i32, i32)], root: usize, p: usize, node: i32) -> Option
     Some((p, usize::try_from(node).ok()?))
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Robot {
     /// The mission object the robot is.
     pub object: usize,
@@ -387,7 +389,9 @@ pub struct Robot {
     pub order: Option<parkan_sim::orders::Order>,
     pub walker: Walker,
     pub rig: Rig,
+    #[serde(with = "crate::save::loaded")]
     pub chassis: Rc<LoadedMesh>,
+    #[serde(with = "crate::save::loaded")]
     pub turret: Rc<LoadedMesh>,
     /// The chassis node the turret hangs from.
     pub socket: usize,
@@ -655,7 +659,7 @@ pub fn chassis_size(record: &str) -> u8 {
 
 /// What a unit is and carries, as the HUD shows it (docs/35-hud.md, "The target panel and the
 /// player's own unit").
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Designation {
     /// 1–4, or 0 unknown.
     pub size_class: u8,

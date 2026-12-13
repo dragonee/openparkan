@@ -420,6 +420,61 @@ one box's 20 seconds, so the player saved there at least twice; the load at
 the command view by 14:01. So the interface's mode stack is not in the file
 (*inferred*).
 
+## The engine's own saves
+
+**openparkan does not read or write the game's saves.** Most of a `.sav`'s chunks
+are not read ([Not established](#not-established)), so it could neither rebuild a
+game from one nor write one the game would load. It has a format of its own
+(`parkan_world::save`).
+
+| | |
+|---|---|
+| `OPARKSAV` | the magic |
+| `uint32` | the version, 1 |
+| `uint32`, then that many bytes | the head, in CBOR: the mission's directory, the game level, the slot's name, when it was made, the program that made it, and a SHA-256 of the mission's `data.tma`, the map's `Land.msh` and `Land.map` and `objects.rlb` |
+| to 32 bytes before the end | the state, in CBOR, deflated |
+| the last 32 bytes | a SHA-256 of everything before them |
+
+**The state is everything a mission's play holds, but for what is named as left
+out.** It is written from the play's own types, field by field with their names, so
+a field the engine gains is saved without being listed anywhere. Left out are:
+
+- **what the install has:** meshes, effects and archives, which the state names;
+  textures, sounds and texts, which it has nothing of. The mission is loaded from
+  the install as it is when it starts, and the state laid over it;
+- **what comes out of the rest:** the placed objects' faces in the world, where
+  they are those of their nodes as they stand, and the areals cut about the
+  buildings;
+- **the interface**, which starts as a mission's does, but for two things that are
+  kept: the help screen's history of every message, and the mode stack, which the
+  load rolls back to the hero on foot, as a load of the game's is seen to come back;
+- **the player's own settings:** the controls, the mouse and the *Video options* are
+  those of now, and a mission that stands still while its window is left does so for
+  its window and not in the save.
+
+A save two minutes into a mission is 90 to 550 KB, and the largest seen, 25 minutes
+into Campaign 2's Mission 03, 650. On an M5 Pro writing one takes 7 to 29 ms, a frame
+or two, and loading its mission and laying it over that 70 to 420.
+
+**It is refused, with the reason**: a file of another version or another program, one cut short or
+changed anywhere, one of the game's own, and one made over other game files. A
+change to what the engine keeps or what it means takes the next version number, and
+no version reads another's.
+
+**The last save stands until the next is whole.** A save is written beside the old
+one, as `slot1.new`, and takes its name once it is on the disk.
+
+**Played on from a save, a mission goes as it would have gone.** The tests
+(`tests/install/saves.rs`, whole in a release build) save each of the 21 missions
+that are played after a minute and a half, lay the file over the mission loaded
+afresh, and play both on with the same keys: everything either holds is the same to
+the last bit a minute later. So it is three and four minutes on from saves made with
+factories building and rounds in the air, with a tower's turret shot off, a building
+burnt out and a warbot's parts in flight, aboard a captured warbot, with a mine at
+its sign, under its dome and standing, half way through a factory's upgrade and with
+a research under way; and two minutes on in another process. Nothing a play holds is
+walked in an order its hash would pick, which no two runs share.
+
 ## Not established
 
 - **What most chunks hold.** The part list is read, the scale and the control

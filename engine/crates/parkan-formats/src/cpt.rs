@@ -4,13 +4,15 @@
 //! Two parallel arrays: a count, `count` × nine float32, then `count` × a 32-byte
 //! name.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, latin1, u32_at};
 
 pub const CTPT_TAG: &str = "CTPT";
 pub const NUMERIC: usize = 36;
 pub const NAME: usize = 32;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ControlPoint {
     pub name: String,
     /// Exactly zero on most points; where not, slots 1 and 2 hold int32 node numbers.

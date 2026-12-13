@@ -15,6 +15,7 @@ use parkan_formats::mission::{self, Mission};
 use parkan_formats::pose::rotate;
 use parkan_sim::combat::Part;
 use parkan_sim::effects::Frame;
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 
@@ -30,7 +31,7 @@ pub const LOADED_KINDS: [u32; 4] =
     [mission::KIND_BUILDING, mission::KIND_VEGETATION, mission::KIND_ROCK, mission::KIND_UNIT];
 
 /// Where a load-group effect hangs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum On {
     /// Action 4: the centroid frame of three control points.
     Points([usize; 3]),
@@ -40,7 +41,7 @@ pub enum On {
 
 /// One effect the load group creates, under its part's number × 0x10000 plus its record's id:
 /// the record's id alone on the building's own part, which is part 0.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Placed {
     pub name: String,
     pub on: On,
@@ -55,7 +56,7 @@ pub fn key(part: usize, id: i32) -> i32 {
 }
 
 /// A placed object's load group, on the part whose controller it is.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BuildingEffects {
     pub target: usize,
     pub part: usize,

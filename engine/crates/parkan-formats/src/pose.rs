@@ -3,7 +3,9 @@
 //! Kept in `f64` so composing a part tree matches the Python reference to the
 //! golden tolerance; a renderer narrows the result.
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pose {
     pub translation: [f64; 3],
     pub rotation: [f64; 4],

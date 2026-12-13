@@ -8,6 +8,7 @@
 
 use parkan_formats::FormatError;
 use parkan_formats::scr::{self, Node, Script, Variable};
+use serde::{Deserialize, Serialize};
 
 /// How many slots the function table has; a call's `head[0]` indexes it.
 pub const FUNCTION_TABLE: usize = 73;
@@ -23,7 +24,7 @@ pub const MAX_STEPS: usize = 1_000_000;
 
 /// A variable's type tag (`ai.dll:0x10037688`): 1 `int`, 2 `BOOL`, 3 `float`,
 /// 5 `DWORD`. `void` and `char*` are declared by no shipped script.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Type {
     Int,
     Bool,
@@ -58,7 +59,7 @@ pub fn ftol(f: f32) -> u32 {
 }
 
 /// One variable: its type and its four bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Var {
     pub ty: Type,
     pub bits: u32,
@@ -198,7 +199,7 @@ pub trait Host {
 }
 
 /// A formula, parsed.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 enum Expr {
     Number(f64),
     Var(usize),
@@ -446,7 +447,7 @@ enum Flow {
 
 /// A script loaded into its own interpreter: the script, its formulas, and a copy of
 /// every `varset.var` variable at its declared value.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Interpreter {
     pub script: Script,
     names: Vec<String>,

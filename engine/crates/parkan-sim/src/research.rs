@@ -3,6 +3,7 @@
 //! `docs/16-research.md`, "Researching" and "Completing".
 
 use parkan_formats::research::{AVAILABLE, IN_TREE, RESEARCHED, Tree};
+use serde::{Deserialize, Serialize};
 
 /// `ORDER_ROBOT_RESEARCH`: a technology on a research centre's queue (docs/31).
 pub const ORDER_RESEARCH: i32 = 14;
@@ -21,7 +22,7 @@ pub const REQUEST_HALVED_ABOVE: f32 = 5.0;
 
 /// One clan's tree as it stands: each item's three bits (`TRF1`, copied as state) and its
 /// stored progress (`+0x38`), with the edges and research costs they are worked from.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub bits: Vec<u8>,
     pub progress: Vec<f32>,
@@ -147,7 +148,7 @@ impl State {
 }
 
 /// A research centre's two grants (`MBehaviour+0x9f4`, `+0x9f8`, docs/23).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Grants {
     pub free_technologies: i32,
     pub free_time: f32,
@@ -161,7 +162,7 @@ impl Default for Grants {
 
 /// The technology a task has in hand: its costs and what is collected, each as time, ore,
 /// power.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Budget {
     pub item: usize,
     pub cost: [f32; 3],
@@ -198,7 +199,7 @@ pub enum Takt {
 
 /// `M_Task_Research` (`Behavior.dll`, table `0x10059f58`): the technologies it was given
 /// (`+0x58`) and the one in hand (`+0x6c`).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Task {
     pub list: Vec<usize>,
     pub current: Option<Budget>,
@@ -298,7 +299,7 @@ fn every(items: &[Option<usize>], test: impl Fn(usize) -> bool) -> bool {
 /// One record of a clan's design store as its research reads it: the scheme's file, the item
 /// each of its parts is researched by (`None`, a part the tree does not list), and the byte at
 /// `+0x104`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Record {
     pub file: String,
     pub items: Vec<Option<usize>>,
@@ -308,7 +309,7 @@ pub struct Record {
 /// A clan's design store's research (`ai.dll:0x10010f90`, `0x10011100`, docs/15, "The byte at
 /// `+0x104` is the clan's research"): the records, the index at `+0xc`, which is the design it
 /// researches next, and the byte at `+0x25`, which says nothing is left to research.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Book {
     pub records: Vec<Record>,
     pub cursor: usize,

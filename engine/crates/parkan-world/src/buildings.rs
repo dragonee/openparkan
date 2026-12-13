@@ -16,6 +16,7 @@ use parkan_formats::mission::{self, Mission};
 use parkan_formats::pose::Pose;
 use parkan_sim::combat::{Part, Target};
 use parkan_sim::device::{Item, Motion};
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 
@@ -34,7 +35,7 @@ pub const POD_REARM_MS: f64 = 5000.0;
 pub const POD_ZONE_SHARE: f32 = 0.8;
 
 /// Where a door or a pod is in its stroke.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Phase {
     Shut,
     Opening,
@@ -43,7 +44,7 @@ pub enum Phase {
 }
 
 /// A unit standing on a building: the hero, or the robot that is target `t`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Child {
     Hero,
     Robot(usize),
@@ -59,7 +60,7 @@ pub struct Standing {
     pub radius: f32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Door {
     pub item: Item,
     /// The nodes its channels play.
@@ -69,7 +70,7 @@ pub struct Door {
     pub held: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pod {
     pub item: Item,
     /// The first node its item plays (`Terrain.dll:0x100583a2`), whose sphere the zone is
@@ -83,7 +84,7 @@ pub struct Pod {
 }
 
 /// One building's doors and pod, on the part whose controller carries them.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Building {
     pub target: usize,
     pub part: usize,
@@ -112,7 +113,7 @@ pub struct Building {
 /// turns: the component of each of the eleven `u_*_def_*` parts, class 21 and the plain base item
 /// (`Control.dll:0x1002d599`), plays node 1 round its four frames at 0.5 turns a second. Its
 /// turret, and what hangs from that, are an emplacement's ([`crate::robot::devices`]).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Fitted {
     pub part: usize,
     /// Each item, and the node its component is on.

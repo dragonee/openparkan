@@ -6,6 +6,7 @@
 
 use glam::{Vec2, Vec3};
 use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh, NO_NEIGHBOUR};
+use serde::{Deserialize, Serialize};
 
 use crate::solid::{NO_LINK, Solid};
 
@@ -38,7 +39,7 @@ pub fn up_bound(node_radius: f32, robot: bool) -> f32 {
 }
 
 /// A face found under a point: a landscape face, or a face of a building's solid.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Hit {
     /// The landscape face.
     pub face: Option<usize>,
@@ -131,7 +132,7 @@ fn nearer(a: Option<crate::hit::Strike>, b: Option<crate::hit::Strike>) -> Optio
 /// A building's outer ring in the world, across the ground: the landscape is cut from under
 /// it, and the building's footing takes its place between the ring and the building's own
 /// floor (docs/03, "Placing a building cuts the landscape").
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cut {
     pub points: Vec<[f32; 2]>,
     /// The footing's faces, which are ground where the landscape was cut away.
@@ -195,6 +196,13 @@ pub struct Ground {
 }
 
 impl Ground {
+    /// What of it changes as a mission is played: the placed objects' faces and the cuts. The
+    /// rest is the map's, and what is worked out from that alone.
+    pub fn changes(&mut self) -> (&mut Vec<Solid>, &mut Vec<Cut>) {
+        let Ground { solids, cuts, land: _, lo: _, size: _, cell: _, cells: _, water: _, world: _ } = self;
+        (solids, cuts)
+    }
+
     /// The index over the map's own grid: the landscape's cells, the size and the origin
     /// the file gives (`LandMesh::grid`, `LandMesh::cell_size`). A map with no square
     /// stream falls back to one cell.

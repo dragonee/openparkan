@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use glam::Vec3;
 use parkan_formats::mission::Route;
+use serde::{Deserialize, Serialize};
 
 use crate::planner::Candidate;
 
@@ -78,7 +79,7 @@ pub fn contains(outline: &[[f32; 3]], x: f32, y: f32) -> bool {
 /// The system areal map's tactical areals: one per route, areal i taking the points of
 /// the route whose id is i (`MisLoad.dll:0x10001380`), each with the logical ids last
 /// reported inside it.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Areals {
     pub outlines: Vec<Vec<[f32; 3]>>,
     pub lists: Vec<Vec<i32>>,
@@ -172,7 +173,7 @@ pub const UNPRICED: f32 = 1.0;
 /// (`ArealMap.dll:0x10006e40`): the two strengths, the size class and the live top speed. The
 /// order is not the game's — the planner's function 50 asks the unit itself — and rides here
 /// because this is the engine's one picture of a clan's units.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Contact {
     /// Its strength on what its nodes have **left**, which is what a place is held by.
     pub strength: f32,
@@ -193,7 +194,7 @@ impl Default for Contact {
 }
 
 /// A unit with a logical id: its clan, its `Type` word, and its position reports.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unit {
     pub id: i32,
     pub clan: i64,
@@ -208,7 +209,7 @@ pub struct Unit {
 
 /// One entry of a clan's SuperAI list (`+0x8c`, an `MArray` of 32-byte records): the object's
 /// logical id at `+4` and its type word at `+8`, which are all functions 31 and 34 read of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     pub id: i32,
     pub type_word: u32,
@@ -228,7 +229,7 @@ impl Entry {
 
 /// A placed object with a logical id that is not a unit: a building, whose owner function
 /// 52 reads. It never reports, so where it was placed is where it stands.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Building {
     pub id: i32,
     pub clan: i64,
@@ -240,7 +241,7 @@ pub struct Building {
 
 /// A clan's SuperAI takt, slot 3 (`ai.dll:0x10001780`): when it next runs, and the seconds
 /// clock function 59 reads and 60 tests.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ClanTakt {
     next_ms: f64,
     clock_s: u32,
@@ -280,7 +281,7 @@ impl ClanTakt {
 }
 
 /// One objective: whether the completion test passes over it, and its state.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Objective {
     pub exempt: bool,
     pub state: u8,
@@ -309,7 +310,7 @@ pub enum Notice {
 }
 
 /// The progression state a mission's player script reads and writes.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Progress {
     pub areals: Areals,
     pub units: Vec<Unit>,

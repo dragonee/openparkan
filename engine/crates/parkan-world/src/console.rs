@@ -4,6 +4,8 @@
 //! and `death`. See `docs/15-behaviour.md`, "Channel 2 runs a line of the mission's `script`
 //! block" and "What the console's `create`, `bcreate` and `death` do".
 
+use serde::{Deserialize, Serialize};
+
 /// Where `create` and `bcreate` read their file from: `units/auto/` and the file's name
 /// (`iron3d.dll:0x10103ef4`, `%s%s`), as the install spells the directory.
 pub const UNITS_AUTO: &str = "UNITS\\AUTO\\";
@@ -13,7 +15,7 @@ pub const UNITS_AUTO: &str = "UNITS\\AUTO\\";
 pub const CREATE_LIFT: f32 = 2.0;
 
 /// A console line, read as the console reads it. Every number is a whole one.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Command {
     /// `create(x, y, heading, clan, file, …)` (`0x1003d280`): a unit of `UNITS\AUTO\<file>`
     /// for the clan the mission's clan table numbers so, standing [`CREATE_LIFT`] over the

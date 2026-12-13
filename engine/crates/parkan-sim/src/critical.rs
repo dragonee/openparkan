@@ -12,6 +12,8 @@
 //! last; and at each such update every repair system it carries is switched off
 //! (`0x10012c4e`–`0x10012c97`).
 
+use serde::{Deserialize, Serialize};
+
 /// The share of the total life under which an agent of kind 10 is critical, and anything else's
 /// (`Control.dll:0x1000fa82`–`0x1000faaf`, the constants written by `0x100063c5`, `0x100063cf`).
 pub const SCENERY_MARK: f32 = 0.3;
@@ -32,7 +34,7 @@ pub const LIFE_JITTER_SEED: u32 = 0x6d2b_79f5;
 
 /// A control system's life update: its clock, its own state and whether it is a tree's or a
 /// stone's.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct LifeUpdate {
     /// An agent of kind 10: critical under [`SCENERY_MARK`] of its total.
     pub scenery: bool,
@@ -108,7 +110,7 @@ pub enum Turn {
 }
 
 /// The life update's own state: the mark at `+0x594` and condition byte 14 (`+0x386`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Critical {
     /// Under it the machine is critical. The load makes it a share of the total (`0x1000fa82`)
     /// and becoming critical moves it to the life left then (`0x10012c09`–`0x10012c16`).

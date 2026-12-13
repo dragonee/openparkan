@@ -18,6 +18,7 @@ use parkan_formats::control::{
 };
 use parkan_formats::cpt::ControlPoint;
 use parkan_formats::mesh::Mesh;
+use serde::{Deserialize, Serialize};
 
 use crate::ground::{Ground, Hit, Stood, contact_radius};
 use crate::motion::{self, Body, GRAVITY, Limits, SLOPE_MODE};
@@ -39,7 +40,7 @@ pub const EASE: f32 = 4.0;
 const MAX_STEPS: usize = 2000;
 
 /// How far node 0, the body, travels over a state's two frame pairs, in the model's frame.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Stride {
     pub a: Vec3,
     pub b: Vec3,
@@ -108,7 +109,7 @@ pub fn blend_weight(state: &State, speed: f32) -> f32 {
 }
 
 /// The clock, the queue and the step being played.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Machine {
     pub current: usize,
     pub queue: VecDeque<usize>,
@@ -137,7 +138,7 @@ pub struct Frames {
 }
 
 /// The model a machine's contact points are placed on, and its control points.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Feet {
     pub mesh: Mesh,
     pub points: Vec<ControlPoint>,
@@ -217,7 +218,7 @@ impl Feet {
 }
 
 /// A machine on the ground: its controller, its body and its state clock.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Walker {
     pub controller: Controller,
     /// The transition costs as the loader scales them (`0x10001790`).

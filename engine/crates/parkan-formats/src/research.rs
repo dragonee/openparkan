@@ -2,6 +2,8 @@
 //! `TRF0`..`TRFB`, one table in columns. Ports `openparkan/research.py`; see
 //! `docs/16-research.md` and `docs/19-descriptions.md`.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, latin1};
 use crate::nres::Archive;
 
@@ -35,7 +37,7 @@ pub const TYPE_HERO: u32 = 0x0102_0000;
 pub const TYPE_ANIMAL: u32 = 0x2000_0000;
 
 /// One researchable item.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     pub index: usize,
     /// `TRF8` and `TRF7`: the display name and the short code.
@@ -128,7 +130,7 @@ impl Item {
 }
 
 /// One `.trf`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Tree {
     pub items: Vec<Item>,
     /// Every part id in `TRFB` order.

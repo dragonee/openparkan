@@ -20,6 +20,7 @@ use parkan_formats::objects::ResourceRef;
 use parkan_formats::pose::Pose;
 use parkan_sim::combat::{Combat, Device, Part, RoundKind, Seeker, Target};
 use parkan_sim::damage::{Life, NEVER_HIDDEN_NODE_FLAG, VITAL_NODE_FLAG};
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 use crate::models::{Instance, Objects, build_model};
@@ -34,7 +35,7 @@ pub const STARTS_SELECTED: i32 = 4;
 pub const POOL: usize = 32;
 
 /// A round record's controller frame flags, beside what the simulation keeps.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Loaded {
     pub record: String,
     pub frame_flags: i32,
@@ -55,7 +56,7 @@ pub struct Loaded {
 
 /// An effect a round's load group creates (action 4): its name, the three control points it
 /// sits on, and the id its groups name it by (v7).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RoundEffect {
     pub name: String,
     pub points: [usize; 3],
@@ -63,7 +64,7 @@ pub struct RoundEffect {
 }
 
 /// What a group does to one of its object's effects, by id (docs/13, "The section-5 record").
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EffectCommand {
     /// Action 10: start it now in a time mode.
     Start(i32, u32),
@@ -90,7 +91,7 @@ fn effect_commands(records: &[&control::Reference]) -> Vec<EffectCommand> {
         .collect()
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Battle {
     pub combat: Combat,
     /// The mission object each target is.
@@ -106,6 +107,7 @@ pub struct Battle {
     /// Each target's mission object kind: building, unit, vegetation or rock.
     pub placed_kinds: Vec<u32>,
     /// Each target's parts' meshes with their wears, for drawing them node by node.
+    #[serde(with = "crate::save::loaded_parts")]
     pub meshes: Vec<Vec<Rc<crate::assembly::LoadedMesh>>>,
     /// How long each target lasts once dead: its first part's controller's `+92`, ms.
     pub death_ms: Vec<f64>,

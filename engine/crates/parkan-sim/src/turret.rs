@@ -15,6 +15,7 @@ use parkan_formats::control::{
     ARM_TYPE, CAMERA_TYPE, CHANNEL_FOLLOWS, CHANNEL_TURRET, CHANNEL_UNDRIVEN, CHANNEL_WRAP, Channel,
     Controller, GUN_TYPE, MOUNT_UPRIGHT, TURRET_HQ, TURRET_TYPE,
 };
+use serde::{Deserialize, Serialize};
 
 use crate::guns::Gun;
 
@@ -93,7 +94,7 @@ pub fn lobbed_launch(speed: f32, gravity: f32, to: Vec3) -> Option<Vec3> {
 }
 
 /// A class-24 arm, the base item (`0x10020800`): a progress its channels head for.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Arm {
     /// The component's index among its controller's components.
     pub component: usize,
@@ -148,7 +149,7 @@ impl Arm {
 }
 
 /// A gun's mount: a follower channel, and the gun and the arm it pairs with.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mount {
     pub channel: usize,
     /// The gun's component index.
@@ -184,7 +185,7 @@ pub fn mounts(controller: &Controller, arms: &[Arm]) -> Vec<Mount> {
 
 /// The camera's shake (`0x10023ab0`, `0x10023566`–`0x100235c3`): an offset that blends
 /// toward half of a large jolt and rings down after a small one.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Shake {
     /// `+0xc8`: where the blend started; the ring-down's amplitude.
     from: Vec3,
@@ -282,7 +283,7 @@ fn look_only(look: Vec3) -> (Vec3, Vec3) {
 }
 
 /// A turret's channels, its arms and mounts, and the triples the input edits.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Rig {
     pub channels: Vec<Channel>,
     pub values: Vec<f32>,

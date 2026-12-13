@@ -12,6 +12,7 @@ use parkan_formats::controls::{
     CIS_SWITCH_INV, MCMD_ANGLE_X, MCMD_ANGLE_Y, MCMD_ANGLE_Z, MCMD_FORWARD, MCMD_LEFT, MCMD_RIGHT,
     MCMD_WALK_B, MCMD_WALK_F, UNKNOWN_CLASS,
 };
+use serde::{Deserialize, Serialize};
 
 use crate::motion::Body;
 
@@ -52,7 +53,7 @@ pub const STILL: f32 = 0.001;
 pub const INVERT: [f32; 2] = [-1.0, 1.0];
 
 /// The mouse filter's memory.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MouseFilter {
     previous: [f32; 2],
 }
@@ -89,7 +90,7 @@ pub struct Hands<'a> {
 }
 
 /// The rows of one table, and what is held.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pilot {
     pub rows: Vec<Action>,
     pub sensitivity: f32,
@@ -129,7 +130,7 @@ pub struct Pilot {
 /// wears") and cuts its signatures (`parkan_world::power`), and the world is seen through the
 /// camera's infrared while its switch is on (docs/10, "The colour filter is the camera's
 /// infrared").
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Switches {
     /// The repair system's `0x20`: `CIS_SWITCHON` sets it, `CIS_SWITCHOFF` clears it and
     /// `CIS_SWITCH_INV` flips it (`Control.dll:0x10022c90`, docs/26).
@@ -193,6 +194,12 @@ impl Pilot {
             held: Vec::new(),
             walk_straight: false,
         }
+    }
+
+    /// Be worked by `other`'s table and at its mouse's speed; what is switched on stays so.
+    pub fn take_controls(&mut self, other: &Pilot) {
+        self.rows.clone_from(&other.rows);
+        (self.sensitivity, self.invert) = (other.sensitivity, other.invert);
     }
 
     /// Every key still down comes up, as `stdClearKeyboard` leaves the keyboard when the

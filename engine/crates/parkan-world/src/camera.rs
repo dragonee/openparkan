@@ -4,6 +4,7 @@
 //! zoom" and "The outer camera".
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 use crate::robot::Eye;
 
@@ -17,7 +18,7 @@ pub const ZOOMED_SENSITIVITY: f32 = 0.5;
 
 /// A unit record's zoom: whether it is on (`+0xa3`), and the field now and the widest
 /// (`+0x14`, `+0x10`), taken from the unit's camera at its record's first update.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Zoom {
     pub on: bool,
     pub field: Option<(f32, f32)>,
@@ -83,7 +84,7 @@ pub const CLEAR_OFF: f32 = 0.75;
 
 /// The outer camera (the level's `+4`): the unit it looks at, which of its places it is at,
 /// where it is going and where it is now, and its move.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Outer {
     /// The unit it looks at (`+0x38`): `Some(None)` the hero, `Some(Some(t))` target `t`; `None`
     /// while the camera is off.

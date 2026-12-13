@@ -10,6 +10,7 @@ use parkan_sim::guns::Gun;
 use parkan_sim::input::Switches;
 use parkan_sim::power::{self, Draw, Repair};
 use parkan_sim::shield::Shield;
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 
@@ -34,7 +35,7 @@ const PRICED_APART: [i32; 7] = [
 pub type Node = Option<(usize, usize)>;
 
 /// A unit's power: what gives and what draws, and when its next tick is due.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Power {
     /// Each battery and its node.
     pub batteries: Vec<(Battery, Node)>,

@@ -14,6 +14,7 @@ use parkan_formats::nres::Archive;
 use parkan_sim::effects::{
     Arm, Cue, Frame, Instance, LEVEL_HIDDEN, Lens, PointLight, Rng, Sprite, debris_material,
 };
+use serde::{Deserialize, Serialize};
 
 use crate::textures::{Animation, Phase, TextureStore};
 
@@ -21,7 +22,7 @@ use crate::textures::{Animation, Phase, TextureStore};
 pub const SURFACES: u8 = 11;
 
 /// What an instance hangs on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Owner {
     /// Placed once, in the world.
     World,
@@ -108,9 +109,11 @@ pub struct Look {
     pub cell: [f32; 4],
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Fx {
+    #[serde(with = "crate::save::effects")]
     archive: Archive,
+    #[serde(with = "crate::save::templates")]
     templates: HashMap<String, Option<Rc<Effect>>>,
     pub instances: Vec<(Owner, Instance)>,
     /// The manager's own state of the game's generator, and the seed it last handed out.
@@ -119,11 +122,14 @@ pub struct Fx {
     /// The number the next instance takes, and the loops its removals stopped.
     next_id: u64,
     stops: Vec<Cue>,
+    #[serde(skip)]
     look_of: HashMap<String, MaterialLooks>,
+    #[serde(skip)]
     pub looks: Vec<Look>,
     /// The shade's light template: material 0 of `system.rlb`'s `shade.wea` (`Terrain.dll:
     /// 0x100420c9`, `0x1004690b`), and its look once resolved.
     pub light_template: Option<String>,
+    #[serde(skip)]
     pub light_look: Option<usize>,
     /// Materials an owner hands its explosions, which a type-10 block that names none may draw
     /// with ([`Fx::preload_materials`]).
@@ -185,6 +191,18 @@ impl Fx {
             light_look: None,
             owner_materials: Vec::new(),
         })
+    }
+
+    /// The install's effects, and every one loaded so far by its name, in their order.
+    pub(crate) fn archive(&self) -> &Archive {
+        &self.archive
+    }
+
+    pub(crate) fn templates(&self) -> Vec<(String, Rc<Effect>)> {
+        let loaded = self.templates.iter().filter_map(|(name, effect)| Some((name.clone(), effect.clone()?)));
+        let mut loaded: Vec<_> = loaded.collect();
+        loaded.sort_by(|a, b| a.0.cmp(&b.0));
+        loaded
     }
 
     /// The point lights every instance drives at `now_ms`.

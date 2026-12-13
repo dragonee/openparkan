@@ -7,12 +7,13 @@ use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};
 use parkan_sim::hit::{SIGHT_SKIPS_FACE, swept_spheres};
 use parkan_sim::hq;
 use parkan_sim::orders::{self, Order, Target};
+use serde::{Deserialize, Serialize};
 
 use crate::play::Play;
 use crate::selection::{BATTLE_UNITS, BUILDERS, BUNKERS, TRANSPORTS};
 
 /// `CState`'s pick modes (`0x1010c388`, named by the log switch at `0x1005a5cc`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PickMode {
     #[default]
     Free,
@@ -26,13 +27,13 @@ pub enum PickMode {
 }
 
 /// What an order row left open on the first selected unit (`+0xa8`–`+0xbc`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pending {
     pub unit: usize,
     pub kind: PendingKind,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum PendingKind {
     Route,
     Guard,
@@ -41,7 +42,7 @@ pub enum PendingKind {
 }
 
 /// The building a Build row places, following the cursor (docs/32, "Placing a building").
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Ghost {
     pub type_word: u32,
     /// The scheme's first `.dat`, drawn flat.

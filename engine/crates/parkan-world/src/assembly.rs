@@ -75,6 +75,23 @@ impl Assembly {
         self.units.insert(unit_key(path), bytes);
     }
 
+    /// The designs so held, for a save, and a save's in their place.
+    pub(crate) fn designs(&self) -> std::collections::BTreeMap<String, Vec<u8>> {
+        self.units.iter().map(|(path, bytes)| (path.clone(), bytes.clone())).collect()
+    }
+
+    pub(crate) fn hold_designs(&mut self, designs: std::collections::BTreeMap<String, Vec<u8>>) {
+        self.units = designs.into_iter().collect();
+    }
+
+    /// Every mesh loaded so far, by its archive and member, in their order.
+    pub(crate) fn loaded(&self) -> Vec<((String, String), std::rc::Rc<LoadedMesh>)> {
+        let loaded = self.meshes.iter().filter_map(|(key, mesh)| Some((key.clone(), mesh.clone()?)));
+        let mut loaded: Vec<_> = loaded.collect();
+        loaded.sort_by(|a, b| a.0.cmp(&b.0));
+        loaded
+    }
+
     /// A unit's `.dat` bytes: the one registered under `path`, else the file.
     fn unit_bytes(&self, path: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
         if let Some(bytes) = self.units.get(&unit_key(path)) {

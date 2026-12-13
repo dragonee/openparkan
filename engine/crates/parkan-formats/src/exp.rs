@@ -2,6 +2,8 @@
 //! See `docs/26-damage.md` ("A hit, from the round to the node"), `docs/11-effects.md`
 //! and `openparkan/effects.py`.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, u32_at};
 use crate::objects::{ResourceRef, fixed};
 
@@ -17,7 +19,7 @@ pub const HIT_DIRECT: i32 = 2;
 pub const HIT_AREA: i32 = 3;
 pub const HIT_SHIELDS: i32 = 4;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Explosion {
     pub kind: i32,
     pub damage: f32,

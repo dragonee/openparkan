@@ -2,6 +2,7 @@
 //! damage. See `docs/26-damage.md`, "Shields: a generator, a deflector, six sectors".
 
 use glam::{Quat, Vec3};
+use serde::{Deserialize, Serialize};
 
 pub const SECTORS: usize = 6;
 /// The sectors by the dominant axis of a hit in the object's frame (`Control.dll:0x1002c590`).
@@ -65,7 +66,7 @@ pub fn contact(from: Vec3, to: Vec3, r: f32, centre: Vec3, bubble: f32) -> Optio
 }
 
 /// A fight shield and its deflector, as the object's device manager holds them.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Shield {
     /// The generator's value 0, the points a full sector holds, times the object's level
     /// ratio (`+0x11c`).

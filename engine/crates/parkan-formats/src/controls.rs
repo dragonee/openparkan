@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, latin1};
 
 /// The three tables: the pilot on foot, then two machine schemes.
@@ -112,7 +114,7 @@ fn lookup(table: &[(&str, i32)], name: &str) -> Option<i32> {
 }
 
 /// One row: a key event, and the command it sends where.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Action {
     /// `KEY` or `MOUSE`.
     pub device: String,
@@ -248,7 +250,7 @@ pub struct Binding {
 pub const BUILD_SCHEMES: &str = "BuildDat.lst";
 
 /// One scheme: its name and its `.dat` paths, the first the one a builder builds.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BuildScheme {
     pub name: String,
     pub members: Vec<String>,

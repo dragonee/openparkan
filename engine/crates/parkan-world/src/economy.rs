@@ -3,7 +3,7 @@
 //! Ore and Energy rows the commander reads. See `docs/23-economy.md`, "Mission 03's economy,
 //! tick by tick".
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use parkan_formats::mission::{KIND_BUILDING, Mission, Value};
 use parkan_formats::{control, gamedir, nres, profiles};
@@ -11,6 +11,7 @@ use parkan_sim::economy::{
     Battery, Dug, EFFICIENCY_POWER, LODE_REACH, MINE_MAX_ORE, Mine, ModuleRand, ORE_ROW_SCALE, POWER_TICK_MS,
     STEP_MS, STORAGE_MAX_ORE, ShiftJitter, WANT_FLOOR, share,
 };
+use serde::{Deserialize, Serialize};
 
 use parkan_sim::behaviour::repair_switch;
 use parkan_sim::damage::Life;
@@ -67,7 +68,7 @@ pub fn profile_of(type_word: u32) -> Option<&'static str> {
 
 /// One building in the distribution: its profile's figures, its efficiency and batteries,
 /// what it draws now, and its mine.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Site {
     pub target: usize,
     pub type_word: u32,
@@ -116,7 +117,7 @@ impl Site {
 }
 
 /// What the economy keeps.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Economy {
     /// Each unit's and building's ore held and its most, by target.
     pub ore: HashMap<usize, (f32, f32)>,
@@ -128,7 +129,7 @@ pub struct Economy {
     /// as they stand, not over `dt`, by the HUD's Energy row and function 3 (docs/23, "What the
     /// HUD shows"; docs/15, "What the functions do"), so a clan's share of the map's power moves
     /// as the clans' 192 to 255 ms steps fall.
-    pub power: HashMap<i64, (f32, f32)>,
+    pub power: BTreeMap<i64, (f32, f32)>,
     /// Each transport's round, by target.
     pub rounds: HashMap<usize, crate::transport::Round>,
     /// A transport's and a builder's `Transfer_Ore_OnBoard` and `Transfer_Ore_OffBoard`, by

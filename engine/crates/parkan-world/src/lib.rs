@@ -30,6 +30,7 @@ pub mod progress;
 pub mod research;
 pub mod resources;
 pub mod robot;
+pub mod save;
 pub mod selection;
 pub mod settings;
 pub mod shell;

@@ -3,6 +3,7 @@
 //! `docs/25-sensors.md`, "The player's target".
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 /// A building's sphere counts at 0.4 of its radius in the right button's pick, anything
 /// else's at 0.6 (`iron3d.dll:0x10091780`).
@@ -31,7 +32,7 @@ pub struct Contact {
 }
 
 /// The radar's answer, kept for its period (`Control.dll:0x10024390`).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Radar {
     /// Value 3, m, and value 4, ms.
     pub range: f32,
@@ -95,7 +96,7 @@ impl Radar {
 /// list asks it: the radar keeps an answer for its period and for the class mask that asked
 /// (`Control.dll:0x100243b3`-`0x100243cf`), and the list asks for units and buildings both
 /// (`iron3d.dll:0x10090bd9`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Heard {
     pub contacts: Vec<usize>,
     next_ms: f64,
@@ -131,7 +132,7 @@ fn across(a: Vec3, b: Vec3) -> f32 {
 }
 
 /// The driven unit's target list (`iron3d.dll`, the record's `+0x38`).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TargetList {
     /// The listed contacts, in the radar's order.
     pub listed: Vec<usize>,

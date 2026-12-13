@@ -8,6 +8,7 @@ use std::f32::consts::TAU;
 
 use glam::Vec3;
 use parkan_formats::control::{Controller, ENGINE_TYPE, TRIPLE_ACCELERATION, TRIPLE_TOP_SPEED, TRIPLE_TURN};
+use serde::{Deserialize, Serialize};
 
 /// The live acceleration is twice the authored one (`Control.dll:0x1000fe26`).
 pub const LIVE_ACCELERATION: f32 = 2.0;
@@ -33,7 +34,7 @@ pub const EDGE_ABOVE_PUSH: f32 = 3.0 * 0.05;
 pub const HORIZONTAL_SCALE_MOST: f32 = 4.0;
 
 /// The live block's speeds and rates (`0x1000fca0`), per axis.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Limits {
     pub acceleration: [f32; 3],
     pub top_speed: [f32; 3],
@@ -219,7 +220,7 @@ pub fn tilted(tilt: [f32; 2]) -> glam::Quat {
 /// blended between steps, is read but not modelled: a wheeled or tracked chassis does not
 /// squat as it pulls away or lean out of a turn, nor a flyer bank. Every hero state leans on
 /// no axis.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Body {
     /// World position of the object's origin.
     pub position: Vec3,

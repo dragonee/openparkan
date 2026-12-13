@@ -1,6 +1,7 @@
 //! Hit points and what a hit does to them: `docs/26-damage.md`.
 
 use parkan_formats::ndp::NodeDamage;
+use serde::{Deserialize, Serialize};
 
 /// A mesh node flag the life system reads as vital: the stream-1 node record's own
 /// flags word, bit 9.
@@ -56,7 +57,7 @@ pub const KNOCK_OFF_BARS: u32 = 0x1ce;
 /// How long a knocked-off part flies (`Control.dll:0x100424a4`, set by `0x10006350`).
 pub const FLIGHT_MS: f64 = 3000.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NodeLife {
     pub life: f32,
     pub max: f32,
@@ -116,7 +117,7 @@ pub enum Change {
 }
 
 /// An object's nodes' hit points.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Life {
     pub nodes: Vec<NodeLife>,
     /// Each node's parent, from the mesh.
@@ -448,7 +449,7 @@ pub fn raise_life_share(lives: &mut [&mut Life], rise: f32) -> f32 {
 /// kill"): the rate its ground contact last read, which its control system's life update spends
 /// first, before its gate (`0x10012a53`–`0x10012a7e`), at the update's own pace
 /// ([`crate::critical::LifeUpdate`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GroundDamage {
     /// Damage a second: the material record's `+0x1a4` of the last face touched.
     pub rate: f32,

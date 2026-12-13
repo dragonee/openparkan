@@ -1,5 +1,7 @@
 //! `data.tma`, a mission: routes, clans, placed objects. See `docs/04-missions.md`.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{Cursor, FormatError, latin1};
 
 /// The second word of every object record.
@@ -24,7 +26,7 @@ pub struct Route {
     pub points: Vec<[f32; 3]>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Zone {
     pub kind: u32,
     pub position: [f32; 3],
@@ -32,7 +34,7 @@ pub struct Zone {
     pub outer: f32,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Clan {
     pub name: String,
     pub parent: i32,

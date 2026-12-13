@@ -16,6 +16,7 @@ use super::{Cockpit, Ink, WHITE, argb, messages};
 use crate::hud::{Blend, Pin};
 use crate::keys::words::Words;
 use crate::keys::{Keys, command};
+use crate::progress::Sender;
 use crate::shell::controls::SETS;
 use crate::text::{GameFont, TextRun, windows_1251};
 
@@ -102,7 +103,7 @@ pub struct Help {
     mission: Vec<Paragraph>,
     controls: Vec<Paragraph>,
     history: Vec<Paragraph>,
-    messages: usize,
+    said: Vec<(Sender, String)>,
 }
 
 /// A mission's tips, `mistips.mis` (`0x10069310`): text with `<<br>>` for a new line, `<<color=R,G,B>>`
@@ -182,14 +183,19 @@ impl Help {
 
     /// A message goes into the history (`0x1007f060`, `0x10068480`): a line of its number and whom
     /// it is from, and its words. `count` and `from` are 6168 and the sender's string.
-    pub fn add(&mut self, count: &str, from: &str, text: &str) {
-        self.messages += 1;
-        let head = format!("{} {from}", count.replace("%d", &self.messages.to_string()));
+    pub fn add(&mut self, count: &str, from: &str, sender: Sender, text: &str) {
+        self.said.push((sender, text.to_owned()));
+        let head = format!("{} {from}", count.replace("%d", &self.said.len().to_string()));
         self.history.extend([
             Paragraph::new(head, TITLE, WIDE),
             Paragraph::new(text, WHITE, WIDE),
             Paragraph::new("", WHITE, WIDE),
         ]);
+    }
+
+    /// The history's messages, each with whom it is from, as a save keeps them.
+    pub fn said(&self) -> &[(Sender, String)] {
+        &self.said
     }
 
     pub fn is_up(&self) -> bool {
@@ -445,8 +451,8 @@ mod tests {
         help.open(true);
         assert_eq!((help.page, help.to_end), (HISTORY, true));
         // The history is no shorter for the box having gone.
-        help.add("Message %d", "from: System", "Game saved...");
-        help.add("Message %d", "from: System", "Game saved...");
+        help.add("Message %d", "from: System", Sender::System, "Game saved...");
+        help.add("Message %d", "from: System", Sender::System, "Game saved...");
         assert_eq!(help.history[3].text, "Message 2 from: System");
     }
 }

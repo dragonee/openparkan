@@ -1,7 +1,7 @@
 //! A mission played: the hero, the ground it walks on, the battle around it, the
 //! effects it plays, the player's target and the mission's progression.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -45,6 +45,7 @@ use parkan_sim::shield::Shield;
 use parkan_sim::solid::{self, NO_CONTACT, Solid};
 use parkan_sim::targeting::{Contact, TargetList};
 use parkan_sim::weather::{BOLT_HEIGHT, BOLT_WIDTH, Fall};
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 use crate::battle::{Battle, EffectCommand};
@@ -150,7 +151,7 @@ pub const CLASS_ANIMAL: u32 = 0x2000_0000;
 
 /// A view mode on the interface's stack (docs/39-boarding.md, "The game view keeps a stack
 /// of modes"): the hero on foot, or a building's screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Mode {
     /// Mode 0.
     OnFoot,
@@ -189,7 +190,7 @@ impl Mode {
 }
 
 /// The bot the player has boarded, and the pilot its own input table drives it with.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Driving {
     pub target: usize,
     pub pilot: parkan_sim::input::Pilot,
@@ -221,7 +222,7 @@ pub const VOICE_SELECTED_B: &str = "VOICE_SELECTED_B";
 pub const MESSAGE_FLYER_TAKEN: i64 = 100;
 
 /// What a target is beside what a round strikes: its clan, its `Type` word, its logical id.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unit {
     pub clan: Option<i64>,
     /// The clan it was placed or made in, whose count its name took (`0x10075eb2`). The
@@ -275,7 +276,7 @@ pub fn on_screen(view_proj: Mat4, centre: Vec3, radius: f32) -> Option<[f32; 2]>
 
 /// A turret load-group effect: its name, the three control points it sits on, its id,
 /// and the node whose channel value drives it (action 14).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TurretEffect {
     pub name: String,
     pub points: [usize; 3],
@@ -284,24 +285,28 @@ pub struct TurretEffect {
 }
 
 /// A chassis load-group effect on a node (action 3): its name, the node, its id.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NodeEffect {
     pub name: String,
     pub node: usize,
     pub id: i32,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Play {
     pub hero: Hero,
+    #[serde(with = "crate::save::ground")]
     pub ground: Ground,
     /// The map's areals cut for the walker's search, where the map has a `Land.map`.
+    #[serde(skip)]
     pub graph: Option<Graph>,
     /// The footprints they are cut about.
     pub statics: crate::areals::Statics,
     pub battle: Battle,
+    #[serde(with = "crate::save::assembly")]
     pub assembly: Assembly,
     pub fx: Fx,
+    #[serde(with = "crate::save::materials")]
     pub materials: Library,
     pub turret_effects: Vec<TurretEffect>,
     pub chassis_effects: Vec<NodeEffect>,
@@ -311,8 +316,9 @@ pub struct Play {
     /// Mission objects that have died, not yet taken out of the drawing.
     pub killed: Vec<usize>,
     /// Buildings whose node 0 has died, their owner word `0xfffe` (docs/26, "Hit points").
-    pub shells: std::collections::HashSet<usize>,
+    pub shells: BTreeSet<usize>,
     /// Sounds started and not yet played.
+    #[serde(skip)]
     pub cues: Vec<Cue>,
     /// Each target's clan, type and logical id.
     pub units: Vec<Unit>,
@@ -348,7 +354,7 @@ pub struct Play {
     /// What every other building and unit weighs, by target: a building through the agent its
     /// `FORT` record names, a target dummy as its chassis alone. A radar weighs their mass as
     /// any unit's (docs/25, "Who the rule hides").
-    pub weights: HashMap<usize, Heft>,
+    pub weights: BTreeMap<usize, Heft>,
     /// Each target's name, for the wingman panel.
     pub names: Vec<String>,
     pub selector: Selector,
@@ -383,8 +389,9 @@ pub struct Play {
     /// What the sun's draw last told the units and buildings, day or night, and the targets that
     /// stood when it told them day ([`Self::turn_lamps`]).
     sun_told: Option<bool>,
-    daylit: HashSet<usize>,
+    daylit: BTreeSet<usize>,
     /// What the game says, not yet shown or played.
+    #[serde(skip)]
     pub says: Vec<Say>,
     /// While a briefing plays, every unit but the hero is paused (property `0x20a`, set on the
     /// queue's list of class 4, `iron3d.dll:0x100a1cb8`) and the clan scripts wait; the
@@ -470,7 +477,7 @@ pub struct Play {
 
 /// Each clan's current pasture, as the system areal map keeps it for the clan's migrating
 /// animals (slot 47, `ArealMap.dll:0x10022230`), and the random source its pick draws on.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Grazing {
     pub clans: Vec<parkan_sim::behaviour::ClanPasture>,
     seed: u32,
@@ -904,7 +911,7 @@ pub const FLIGHT_SPIN: f32 = 3.0;
 /// A knocked-off part in flight: the node knocked off, and it and the nodes it carries at
 /// their poses when it left; the point it turns about, how fast it left, and the level axis
 /// it turns about.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Flight {
     pub target: usize,
     pub part: usize,
@@ -1128,7 +1135,7 @@ impl Play {
         tell(Step::Buildings);
         let mut robots = Vec::new();
         let mut emplacements = Vec::new();
-        let mut weights = HashMap::new();
+        let mut weights = BTreeMap::new();
         for t in 0..battle.objects.len() {
             let o = battle.objects[t];
             let placed = &mission.objects[o];
@@ -1338,7 +1345,7 @@ impl Play {
             progression: None,
             unit_surfaces: HashMap::new(),
             sun_told: None,
-            daylit: HashSet::new(),
+            daylit: BTreeSet::new(),
             says: Vec::new(),
             heard: std::collections::BTreeMap::new(),
             paused: false,
@@ -3122,19 +3129,14 @@ impl Play {
         true
     }
 
-    /// F7, `CMD_QUICK_SAVE` (`iron3d.dll:0x1007267f`, `0x100a5030`, docs/14, "Quick save and
-    /// quick load"): the play as it stands, to be kept, and the message box told `saved`,
-    /// string 6246, from the system. Refused in the training campaign (`+0xe6`) and unless the
-    /// mission is being played, the state word at 4; neither the game menu nor a command view
-    /// refuses it.
+    /// F7, `CMD_QUICK_SAVE` (`0x100a5030`): the play as it stands, to be kept, and the message box
+    /// told `saved`, string 6246, from the system; none where it may not be saved.
     ///
     /// STAND-IN: docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured -- the
-    /// game writes the save index's seventh slot, a file as any save's. Most of that file's
-    /// chunks are not read, so the engine cannot write one the game would load: the save is the
-    /// play itself, kept by whoever asked, and goes with the process.
+    /// game writes the save index's seventh slot, a file as any save's. Here the save is the play
+    /// itself, kept by whoever asked, and goes with the process.
     pub fn quick_save(&mut self, saved: &str) -> Option<Play> {
-        let over = self.progression.as_ref().is_some_and(|p| p.progress.outcome.is_some());
-        if self.training || over {
+        if !self.may_save() {
             return None;
         }
         let save = self.clone();
@@ -3142,25 +3144,33 @@ impl Play {
         Some(save)
     }
 
-    /// F8, `CMD_QUICK_LOAD` (`0x100726a6`, `0x100a51e0`): the play a quick save kept, to be
-    /// played on from. Refused in the training campaign; it does not ask the state word, so it
-    /// loads over the outcome's panel. The game exits with code 4 and its executable runs it
-    /// again from the slot's file, through the loading screen.
-    ///
-    /// STAND-IN: docs/14-controls.md#quick-save-and-quick-load--read-and-seen -- the save
-    /// does not hold the interface's mode stack: *seen*, a save made in a bunker's command
-    /// view loads with the hero on foot in the bunker. Here the stack is rolled back a mode at
-    /// a time, which also puts a hero saved aboard a bot down beside it; what the game's load
-    /// does with one is not seen.
+    /// F8, `CMD_QUICK_LOAD` (`0x100a51e0`): the play a quick save kept, to be played on from.
     pub fn quick_load(save: &Play) -> Option<Play> {
-        if save.training {
-            return None;
-        }
-        let mut play = save.clone();
-        play.roll_back_to_foot();
-        play.release_keys();
-        play.fx.sound_anew();
-        Some(play)
+        (!save.training).then(|| save.clone().resumed())
+    }
+
+    /// Whether the game may be saved: not in the training campaign (`+0xe6`), and only while the
+    /// mission is being played, the state word at 4 (F7's two tests, `iron3d.dll:0x1007267f`, the
+    /// first of them the game menu's *Save game* too; docs/14, "Quick save and quick load").
+    /// Neither the menu nor a command view refuses it. A load asks for the first alone, so it can
+    /// be made over the outcome's panel.
+    pub fn may_save(&self) -> bool {
+        let over = self.progression.as_ref().is_some_and(|p| p.progress.outcome.is_some());
+        !self.training && !over
+    }
+
+    /// A play that was saved, to be played on from: the hero on its feet with nothing held, and the
+    /// sounds that played to be started again.
+    ///
+    /// STAND-IN: docs/17-saves.md#loading--read-and-seen -- a save does not hold the interface's
+    /// mode stack: *seen*, one made in a bunker's command view loads with the hero on foot in the
+    /// bunker. Here the stack is rolled back a mode at a time, which also puts a hero saved aboard
+    /// a bot down beside it; what the game's load does with one is not seen.
+    pub fn resumed(mut self) -> Play {
+        self.roll_back_to_foot();
+        self.release_keys();
+        self.fx.sound_anew();
+        self
     }
 
     /// The hero button (`0x10062ce0` with 0): the stack rolled back to mode 0 a mode at a

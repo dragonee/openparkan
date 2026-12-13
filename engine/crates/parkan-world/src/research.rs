@@ -8,6 +8,7 @@ use std::path::Path;
 use parkan_formats::mission::{self, Mission, Value};
 use parkan_formats::research::{self, Tree};
 use parkan_sim::research::{Grants, Rates, State, Takt, Task};
+use serde::{Deserialize, Serialize};
 
 use crate::designs::Catalogue;
 use crate::play::{Play, Unit};
@@ -22,7 +23,7 @@ pub const STRING_RESEARCH_COMPLETE: u32 = 2010;
 pub const VOICE_RSRCH_COMPLETE: &str = "VOICE_RSRCH_COMPLETE";
 
 /// One clan's tree: the archive as read, and its state.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ClanTree {
     pub tree: Tree,
     pub state: State,
@@ -30,7 +31,7 @@ pub struct ClanTree {
 
 /// A research centre: its target, its grants, its queue of technologies
 /// (each an order 14, the running one first) and the task running the first.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Centre {
     pub target: usize,
     pub grants: Grants,
@@ -41,7 +42,7 @@ pub struct Centre {
 }
 
 /// What research keeps.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Research {
     /// Each clan's tree, by clan index; none where the clan names no tree that reads.
     pub trees: Vec<Option<ClanTree>>,

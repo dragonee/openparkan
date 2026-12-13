@@ -5,6 +5,7 @@
 //! `docs/29-weapons.md`, "How the AI fires".
 
 use glam::{Vec2, Vec3};
+use serde::{Deserialize, Serialize};
 
 use crate::economy::ModuleRand;
 use crate::orders::{self, Order, Target};
@@ -236,7 +237,7 @@ pub const UPGRADE_TRIES: usize = 100;
 pub const UPGRADE_TURN: f32 = 12.566_392;
 
 /// How far an upgrade has got (`+0x5c`, `0x100332e0`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum UpgradeState {
     /// GoToBuild: walking to the point beside the building.
     Going,
@@ -247,7 +248,7 @@ pub enum UpgradeState {
 }
 
 /// Where a build task stands (`+0x5c`, `0x10028b80`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BuildState {
     /// Given, not yet walking.
     Start,
@@ -534,7 +535,7 @@ impl std::fmt::Debug for Clearing<'_> {
 }
 
 /// A nature clan's zone an animal grazes in (docs/31, "Migrate: an animal's pasture").
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pasture {
     pub centre: Vec3,
     pub inner: f32,
@@ -571,7 +572,7 @@ impl std::fmt::Debug for Pastures<'_> {
 /// picks one of the clan's zones at random — possibly the same again — and starts the timer
 /// again; the first question picks at once. With no zones it answers none ("*** Migration Place
 /// Error: Clan … has no MigrationAreals").
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ClanPasture {
     pub current: Option<usize>,
     pub until_ms: f64,
@@ -635,7 +636,7 @@ impl Senses<'_> {
 }
 
 /// What a search looks for.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Search {
     /// Seek and destroy: the nearest hostile warrior, builder or transport.
     Enemies,
@@ -646,7 +647,7 @@ pub enum Search {
 }
 
 /// What a patrol guards (slot 3, `0x1002d520`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Guarded {
     /// A place, `TARGET_BY_PLACE`, with its z as given.
     Place(Vec3),
@@ -658,7 +659,7 @@ pub enum Guarded {
 
 /// A task's limit (`+0x2c`, tested by slot 9, `0x10001660`): past `radius` from its centre,
 /// in three dimensions, or past its time, the task is ended. A radius of 0 limits nothing.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Limit {
     pub centre: Limited,
     pub radius: f32,
@@ -667,7 +668,7 @@ pub struct Limit {
 }
 
 /// Where a limit is measured from: a place, or a unit by logic id.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Limited {
     Place(Vec3),
     Unit(i32),
@@ -700,7 +701,7 @@ impl Limit {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Task {
     /// No order: the unit stands, and engages on its own.
     Stop,
@@ -767,7 +768,7 @@ pub enum Task {
 }
 
 /// How far a refit has got (`M_Task_Reload`'s `+0x58`, its takt's jump table at `0x1002f1a4`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Refit {
     /// 1: walking to the dock (`0x1002ebad`).
     Walking,
@@ -888,7 +889,7 @@ impl Task {
 }
 
 /// What the fire control points the guns at (`Behavior.dll:0x10023ff0`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FireMode {
     None,
     /// Mode 1: the object it was given.
@@ -898,7 +899,7 @@ pub enum FireMode {
 }
 
 /// What the walker is told.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Walk {
     Keep,
     /// Its queues emptied: the machine holds.
@@ -928,7 +929,7 @@ pub struct Takt {
 }
 
 /// A unit's tasks, the last the one running, and its random source.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Behaviour {
     pub tasks: Vec<Task>,
     pub fire: FireMode,

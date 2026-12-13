@@ -3,6 +3,8 @@
 //! batteries drain by what was used. See `docs/23-economy.md`, "Bots spend power through the same
 //! code, priced by part", and `docs/26-damage.md`, "Repair".
 
+use serde::{Deserialize, Serialize};
+
 use crate::damage::Life;
 
 /// The channel each component class draws on, by class (`Control.dll:0x1003ccc8`): the engines
@@ -54,7 +56,7 @@ pub fn serve(supply: f32, draws: &[Draw]) -> (Vec<Option<f32>>, f32) {
 
 /// A repair system, class 15 (`i_rps`): value 0 the points it restores a second at full
 /// condition, value 1 the charge a point costs, and its power figure the draw it idles at.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Repair {
     pub rate: f32,
     pub cost: f32,

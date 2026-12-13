@@ -10,6 +10,7 @@ use glam::Vec3;
 use parkan_formats::hallway::{self, PLACE_LOADING, PLACE_UNLOADING};
 use parkan_sim::behaviour::Task;
 use parkan_sim::economy::{TRANSPORT_MAX_ORE, TRANSPORT_ORE_PER_SECOND};
+use serde::{Deserialize, Serialize};
 
 use crate::capture::PLACE_EXIT;
 use crate::economy::{MINE, STORAGE};
@@ -25,7 +26,7 @@ pub const ASIDE_TRIES: usize = 100;
 pub const ASIDE_REACH: f32 = 30.0;
 
 /// Where a transport's round stands (the task's states, `0x10032000`–`0x10032681`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Leg {
     /// 0: the route (`0x10032870`), standing while the building it would go to is building
     /// itself, its property `0x20c` reading 1 (`0x10032917`, `0x10032944`): its walker is
@@ -45,7 +46,7 @@ pub enum Leg {
 }
 
 /// One transport's round: its leg, its mine and its storage.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Round {
     pub leg: Leg,
     pub mine: usize,

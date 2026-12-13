@@ -6,6 +6,7 @@
 use std::collections::VecDeque;
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 /// A point's flags: one nibble per axis of the machine's frame, x at bit 4, y at 8, z at
 /// 12 (`Wizard.dll:0x10003750`); 3 zeroes that axis. A walker's points carry `0x3030`,
@@ -34,7 +35,7 @@ pub fn walk_speed(requested: f32, top: f32, low: f32, maximum_factor: f32) -> f3
 }
 
 /// A movement point: where to be, how fast, facing which way, when, and its flags.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Point {
     pub position: Vec3,
     /// In the world.
@@ -49,7 +50,7 @@ pub struct Point {
 }
 
 /// What the Wizard writes to the machine this takt.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Drive {
     /// In the world, through the point's flags once turned into the machine's frame.
     pub velocity: Vec3,
@@ -84,7 +85,7 @@ impl Drive {
 
 /// A cubic from one point to the next (`Wizard.dll:0x10002c80`), and the heading curve beside
 /// it.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Segment {
     from: Vec3,
     from_velocity: Vec3,
@@ -150,7 +151,7 @@ pub fn yaw_along(v: Vec3) -> Option<f32> {
 }
 
 /// The points a machine follows, and the segment it is on.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Wizard {
     /// The points held, the one being run to at their head until its time has passed
     /// (`Wizard.dll:0x10002d69`).

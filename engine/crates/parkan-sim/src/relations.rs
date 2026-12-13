@@ -12,6 +12,8 @@
 //! adds a fixed 0.004 to the **decrease** toward the firer's clan. Nothing anywhere writes the
 //! increase, so a relation can only ever fall.
 
+use serde::{Deserialize, Serialize};
+
 /// The relation words, as `parkan_formats::mission` names them.
 pub const HOSTILE: u32 = 0;
 pub const NEUTRAL: u32 = 1;
@@ -34,7 +36,7 @@ pub const TAKT_MS: f64 = 7000.0;
 pub const TAKT_JITTER_MS: f64 = 1000.0;
 
 /// One clan's record about another.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Pair {
     /// The record's `+0`.
     attitude: f32,
@@ -53,7 +55,7 @@ impl Pair {
 }
 
 /// Every clan's relations, and when each clan's brain takes its next takt.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Relations {
     pairs: Vec<Vec<Pair>>,
     /// Each clan's next takt, in milliseconds of the play's clock.

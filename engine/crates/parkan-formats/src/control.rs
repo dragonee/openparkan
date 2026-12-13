@@ -2,6 +2,8 @@
 //! action groups. See `docs/13-control.md`, `docs/24-motion.md` and
 //! `openparkan/control.py`.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, latin1, u32_at};
 use crate::objects::ResourceRef;
 
@@ -208,7 +210,7 @@ fn name(b: &[u8], at: usize) -> Option<String> {
 
 /// One of a state's 16-byte conditions: a foot, wheel or leg (`docs/13-control.md`,
 /// "Section 1's conditions are contacts").
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Contact {
     /// A control point of the object's `.cpt`.
     pub point: i32,
@@ -217,7 +219,7 @@ pub struct Contact {
     pub group: i32,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub flags: u32,
     pub velocity: ([f32; 3], [f32; 3]),
@@ -296,7 +298,7 @@ impl State {
 }
 
 /// A section-2 record: an animated, rate-limited value from 0 to 1.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Channel {
     pub node: i32,
     pub first: f32,
@@ -323,7 +325,7 @@ impl Channel {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Component {
     pub type_id: i32,
     pub resource: ResourceRef,
@@ -345,7 +347,7 @@ pub struct Component {
     pub weights: [f32; 2],
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Reference {
     pub resource: ResourceRef,
     pub values: [i32; 9],
@@ -398,7 +400,7 @@ pub fn run_group<'a>(records: &[&'a Reference], conditions: &[bool; CONDITIONS])
     out
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Controller {
     pub counts: [i32; 5],
     pub triples: [[f32; 3]; 6],

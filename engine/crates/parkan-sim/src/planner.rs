@@ -8,6 +8,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
+
 /// A problem's state (`varset.var`'s `ST_*`, the record's `+0x18`).
 pub const ST_NONE: u32 = 0;
 pub const ST_SOLVING: u32 = 1;
@@ -141,7 +143,7 @@ pub const MAX_START_PASSES: usize = 64;
 /// of its target and the target. The record's fourth field, a byte the drain sets once the
 /// action has come true, is not kept here: with the problem's `+0x48` at 0, which nothing
 /// shipped changes, the first action to come true retires the problem and its list.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Action {
     pub action: u32,
     pub kind: u32,
@@ -159,7 +161,7 @@ pub struct Seen {
 }
 
 /// A group of units inside a problem, opened by function 25.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Group {
     /// The slot of the problem it belongs to.
     pub problem: usize,
@@ -167,7 +169,7 @@ pub struct Group {
 }
 
 /// One problem, as the constructor lays the 0x64-byte record out (`ai.dll:0x10004e50`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Problem {
     /// The `PBM_*` code, `+0x00`.
     pub code: u32,
@@ -265,7 +267,7 @@ impl Candidate {
 /// The clan's planner: its problem list (`+0xa0`), the groups inside it, the base the place
 /// functions measure from (`+0x80`, `+0x84`, `+0x88`), and the two knobs functions 33 and 69
 /// set.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Planner {
     /// The problem list. A retired problem empties its slot rather than shortening the list,
     /// as the game's own retire zeroes the record and frees the slot (`0x10005010`), so an

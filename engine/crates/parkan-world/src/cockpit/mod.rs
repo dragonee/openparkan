@@ -201,10 +201,16 @@ impl Cockpit {
         {
             text = format!("{text} {}", self.string(6223).replace("%s", key));
         }
+        self.remember(sender, &text);
+        self.messages.show(sender, text, now_ms);
+    }
+
+    /// `text`, as [`Self::say`] has put it, goes into the help screen's history alone: what a save
+    /// kept of it.
+    pub fn remember(&mut self, sender: crate::progress::Sender, text: &str) {
         let count = self.strings.get(&6168).map_or("Message %d", String::as_str);
         let from = self.strings.get(&sender.header()).map_or("", String::as_str);
-        self.help.add(count, from, &text);
-        self.messages.show(sender, text, now_ms);
+        self.help.add(count, from, sender, text);
     }
 
     /// The key `command` has, as the game calls it.

@@ -8,6 +8,7 @@ rust-version.workspace = true
 
 [dependencies]
 miniz_oxide.workspace = true
+serde.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(windows)'.dependencies]

@@ -8,16 +8,19 @@ use glam::Vec2;
 use parkan_formats::arealmap::ArealMap;
 use parkan_formats::mission::KIND_BUILDING;
 use parkan_sim::path::Graph;
+use serde::{Deserialize, Serialize};
 
 use crate::construction::{Contour, Sphere};
 use crate::play::Play;
 
 /// What the walker's graph is cut from: the map's areals whole, the scenery's footprints, and
 /// each building's contour as it was last filed.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Statics {
-    land: Option<Graph>,
-    scenery: Vec<Vec<Vec2>>,
+    #[serde(with = "crate::save::areals")]
+    pub(crate) land: Option<Graph>,
+    #[serde(with = "crate::save::scenery")]
+    pub(crate) scenery: Vec<Vec<Vec2>>,
     buildings: BTreeMap<usize, (Contour, Vec<Vec2>)>,
 }
 
@@ -25,6 +28,15 @@ impl Statics {
     /// The map's areals, and the footprints its trees and stones stand on.
     pub fn new(map: Option<ArealMap>, scenery: Vec<Vec<Vec2>>) -> Self {
         Self { land: map.map(Graph::new), scenery, buildings: BTreeMap::new() }
+    }
+
+    /// The map's areals cut about everything filed, where the map has any.
+    pub(crate) fn cut(&self) -> Option<Graph> {
+        let filed = self.buildings.values().map(|(_, ring)| ring);
+        let footprints: Vec<Vec<Vec2>> = self.scenery.iter().chain(filed).cloned().collect();
+        let mut graph = self.land.clone()?;
+        graph.carve(&footprints);
+        Some(graph)
     }
 
     /// The contour building `t` is cut out by, empty where it has none or is not filed.
@@ -69,15 +81,6 @@ impl Play {
             let ring = self.contour_flat(t);
             self.statics.buildings.insert(t, (contour, ring));
         }
-        let footprints: Vec<Vec<Vec2>> = self
-            .statics
-            .scenery
-            .iter()
-            .chain(self.statics.buildings.values().map(|(_, ring)| ring))
-            .cloned()
-            .collect();
-        let mut graph = self.statics.land.clone().expect("tested above");
-        graph.carve(&footprints);
-        self.graph = Some(graph);
+        self.graph = self.statics.cut();
     }
 }

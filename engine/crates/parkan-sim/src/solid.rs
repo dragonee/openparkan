@@ -7,6 +7,7 @@
 //! moves ([`Solid::follow`]).
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 use parkan_formats::mesh::{BATCH_TWO_SIDED, NO_FACE};
 
@@ -129,7 +130,7 @@ pub fn in_a_room(parts: &[Part], p: Vec3) -> bool {
 /// No face across an edge ([`SolidFace::links`]).
 pub const NO_LINK: u32 = u32::MAX;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SolidFace {
     pub a: Vec3,
     pub b: Vec3,
@@ -158,7 +159,7 @@ pub struct SolidFace {
 }
 
 /// One node's level-0 slot: its sphere in the world, and its faces.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SolidNode {
     pub centre: Vec3,
     pub radius: f32,
@@ -174,7 +175,7 @@ pub struct SolidNode {
 }
 
 /// A placed object's faces.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Solid {
     pub centre: Vec3,
     pub radius: f32,

@@ -9,6 +9,7 @@
 
 use glam::Vec3;
 use parkan_formats::control::{CHANNEL_FOLLOWS, Channel, Component};
+use serde::{Deserialize, Serialize};
 
 pub const MAGAZINE: usize = 0;
 pub const CAPACITOR: usize = 1;
@@ -41,7 +42,7 @@ pub const GATE_OFF_BARREL: i32 = 8;
 
 /// A gun's values 8, 10 and 9, as it fills them from the round it links
 /// (`Control.dll:0x100297e0`–`0x10029907`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TargetGate {
     /// The round's range, cut to its seeker's reach; no gate when not positive.
     pub range: f32,
@@ -73,7 +74,7 @@ impl TargetGate {
 
 /// What the gate looks at: where the unit is, which way the barrel point faces, and
 /// where the gun's target is.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sight {
     pub unit: Vec3,
     pub barrel: Vec3,
@@ -81,7 +82,7 @@ pub struct Sight {
 }
 
 /// One barrel: its channel and where its stroke is.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Barrel {
     pub channel: usize,
     /// The channel's rate, value per second.
@@ -124,7 +125,7 @@ pub struct Shot {
     pub t_ms: f64,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Gun {
     /// The component's index among its controller's components.
     pub component: usize,

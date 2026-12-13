@@ -2,6 +2,8 @@
 //! See `docs/31-packages.md`, "The commander's menus" and "The wingman menu from first
 //! person".
 
+use serde::{Deserialize, Serialize};
+
 /// Order codes (`varset.var`'s `ORDER_*`, the packet's `+0`).
 /// `ORDER_ROBOT_GO`, the route (docs/31, "What each package does").
 pub const GO: i32 = 2;
@@ -57,7 +59,7 @@ pub const INSERT_TO_START: u32 = 2;
 pub const INSERT_REPLACE: u32 = 3;
 
 /// What an order aims at (the packet's `+0xc` and `+0x10`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Target {
     /// `TARGET_NOT_DEFINED` (0x204) with the value 0.
     NotDefined,
@@ -78,7 +80,7 @@ pub enum Target {
 }
 
 /// One order packet (`iron3d.dll:0x1007d000`), given with `INSERT_ORDER_REPLACE`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Order {
     pub code: i32,
     pub parameter: i32,
@@ -148,7 +150,7 @@ pub fn order_for(row: usize, leader: i32, target: Option<Picked>) -> Option<Orde
 }
 
 /// The selector's states (`iron3d.dll:0x1006db40`, `+8`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum State {
     #[default]
     Off,
@@ -168,7 +170,7 @@ pub enum Digit {
 }
 
 /// The wingman selector: its state and the chosen wingmen, by their place in the list.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Selector {
     pub state: State,
     pub chosen: Vec<usize>,
@@ -236,7 +238,7 @@ pub const ACKNOWLEDGEMENTS: [&str; 5] =
     ["VOICE_ACKNOWLEDGE", "VOICE_AFFIRMATIVE", "VOICE_YES_SIR", "VOICE_OK", "VOICE_EXECUTE"];
 
 /// The pick among the five (`0x1008e690`): a 16-bit xorshift that never repeats the last.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VoicePick {
     state: u16,
     last: Option<usize>,

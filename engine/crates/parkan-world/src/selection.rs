@@ -8,6 +8,7 @@ use std::path::Path;
 use glam::Vec3;
 use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT, Mission};
 use parkan_sim::hq;
+use serde::{Deserialize, Serialize};
 
 use crate::play::{Mode, Play, VOICE_SELECTED};
 
@@ -27,7 +28,7 @@ pub const LODE_PLUME: &str = "env_mineral";
 pub const LODE_PLUME_REACH: f32 = 80.0;
 
 /// A mineral lode (`data.tma`'s trailer record, docs/31, "Mineral lodes").
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Lode {
     pub position: Vec3,
     /// Already found: the minerals search skips it.
@@ -36,7 +37,7 @@ pub struct Lode {
 
 /// The commander's state in the play: the unit selection (a building's is `Play::selected`),
 /// the lodes, and what the Build rows know.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Commander {
     /// The selected units, by target, in the order they were selected.
     pub units: Vec<usize>,

@@ -3,6 +3,8 @@
 //! `docs/23-economy.md`, "A power shortage lowers efficiency", "How ore reaches a consumer"
 //! and "Mission 03's economy, tick by tick".
 
+use serde::{Deserialize, Serialize};
+
 /// The behaviour constants (`Behavior.dll:0x10016250`): a mine's dig a second and its most,
 /// a storage's most, a transport's most and its load and unload a second.
 pub const MINE_ORE_PER_SECOND: f32 = 50.0;
@@ -31,7 +33,7 @@ pub const POWER_JITTER_MS: f64 = 31.0;
 /// The distribution step's random source: `Behavior.dll`'s own copy of the C library's
 /// `rand()` (`0x1004ce3c`), one stream for the whole module, which nothing in the module
 /// seeds, so it starts at 1 (`0x10063c1c`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ModuleRand(pub u32);
 
 impl Default for ModuleRand {
@@ -60,7 +62,7 @@ impl ModuleRand {
 /// the second; the second, itself halved crossed with the new first; and the second's value
 /// over 65,536 moves the 250 ms by a quarter of it either side of centre, so ±31.25 ms. Two
 /// zero words stay zero, so it wants [`ShiftJitter::seeded`].
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct ShiftJitter {
     pub a: u16,
     pub b: u16,
@@ -91,7 +93,7 @@ impl ShiftJitter {
 /// for ever, and reads full (`0x1002b472`). *Measured*: every one shipped is −1: the Small Tower
 /// chassis `R_B_06`'s, 1,000 a second; the animals', 250; the generators', 55; and the
 /// bunkers', 15 to 25. A capacity of exactly 0 ships nowhere.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Battery {
     pub capacity: f32,
     pub output: f32,
@@ -188,7 +190,7 @@ pub enum Dug {
 }
 
 /// `M_Task_Mine`: the lodes' amount it may dig and the running total dug.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mine {
     pub to_mine: f32,
     pub total: f32,

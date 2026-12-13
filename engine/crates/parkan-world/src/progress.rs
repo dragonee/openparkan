@@ -17,6 +17,7 @@ use parkan_sim::planner::{self, Action, Candidate, Planner, Problem, Seen};
 use parkan_sim::progression::{self, ClanTakt, Notice, Progress};
 use parkan_sim::research::{Book, ORDER_RESEARCH_DESIGN, State};
 use parkan_sim::script::{Args, Host, Interpreter, ftol};
+use serde::{Deserialize, Serialize};
 
 use crate::console::{self, Command};
 use crate::resources::{self, Messages, Sound, Sounds};
@@ -74,7 +75,7 @@ pub const UNBEATEN_STRENGTH: f32 = 999_999_995_904.0;
 /// "The message box"): the game's own lines are kind 2, the System's; a script's message
 /// is the Information assistant's when it sets `info_system`, the Training assistant's
 /// otherwise.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Sender {
     System,
     Training,
@@ -131,7 +132,7 @@ pub const ORDER_REFUSED: u32 = 0;
 
 /// An order a script gave through function 15: the unit's logical id, the order, and where
 /// it goes in the unit's list (`INSERT_ORDER_*`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ScriptOrder {
     pub id: i32,
     pub order: Order,
@@ -144,7 +145,7 @@ pub use parkan_sim::planner::HANDLER_PROBLEMS;
 /// Another clan's script: its SuperAI runs `Init` once, as every clan's does, and its takt
 /// walks its planner, but it never runs `Mission`, which the game frame runs for the local
 /// player's clan alone (docs/34, "When the Mission handler runs").
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct ClanScript {
     pub clan: i64,
     pub base: [f32; 2],
@@ -158,7 +159,7 @@ pub struct ClanScript {
 /// A clan's design store's research: its book, and its tree as `Play` last handed it. The store
 /// itself lives in the play and is filled on the first build order; this is all function 41 and
 /// function 56 read of it, and it is there from function 43 on, as the game's is.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Desk {
     pub book: Book,
     pub state: State,
@@ -184,7 +185,7 @@ enum Which {
     Other(usize),
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Progression {
     /// The player clan's script, when it has one that loads, and its handler names.
     pub script: Option<Interpreter>,
@@ -216,8 +217,11 @@ pub struct Progression {
     /// Each clan's power available less its demand at its distributor's last step, which
     /// function 3 answers, as `Play` last counted it (docs/15, "What the functions do").
     pub power: Vec<f32>,
+    #[serde(with = "crate::save::messages")]
     pub messages: Messages,
+    #[serde(with = "crate::save::sounds")]
     pub sounds: Sounds,
+    #[serde(with = "crate::save::strings")]
     pub strings: BTreeMap<u32, String>,
     /// Function-table slots the script called that the engine does not answer.
     pub unanswered: BTreeSet<i32>,
@@ -240,7 +244,7 @@ pub struct Progression {
 /// One line of a mission's `script` block: its key, `script1` and on, what the console makes
 /// of it, and the Type word of the file a `create` or `bcreate` names, the word after its
 /// magic.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConsoleLine {
     pub key: String,
     pub command: Option<Command>,
@@ -249,7 +253,7 @@ pub struct ConsoleLine {
 
 /// A console line function 57 ran: the command, the Type word of its file, and the logical id
 /// its object is on its clan's list under already (0 for `death`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConsoleCall {
     pub command: Command,
     pub type_word: u32,

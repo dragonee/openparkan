@@ -11,6 +11,7 @@
 //! starts its effect there.
 
 use glam::{Vec2, Vec3};
+use serde::{Deserialize, Serialize};
 
 use crate::effects::Rng;
 
@@ -95,7 +96,7 @@ pub fn rain_volume(intensity: f32) -> f32 {
 /// module's one state, seeded 1 and shared with every other caller in `Terrain.dll`, so
 /// where a particle spawns depends on every draw made before it; here the weather keeps a
 /// state of its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rand(pub u32);
 
 impl Rand {
@@ -170,7 +171,7 @@ impl View {
 
 /// The particles' box in the camera's frame: [`NEAR`] to [`FAR`] deep, and this far to
 /// either side and up and down at every depth.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Reach {
     pub across: f32,
     pub up: f32,
@@ -227,7 +228,7 @@ pub struct Speck {
 }
 
 /// A fall's particles.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Fallen {
     /// Where each is, in the world.
     pub world: Vec<Vec3>,
@@ -362,7 +363,7 @@ impl Fallen {
 }
 
 /// The lightning object's three states (`0x10071cb0`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 enum Bolt {
     /// Resting since a strike at this time.
     Rest(f64),
@@ -373,7 +374,7 @@ enum Bolt {
 }
 
 /// When and where the lightning strikes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Storm {
     state: Bolt,
     rand: Rand,

@@ -2,6 +2,8 @@
 //! vertices' flag words make some of them places. See `docs/07-objects.md`, "Buildings
 //! carry an interior path graph", and `docs/27-ownership.md`, "The places".
 
+use serde::{Deserialize, Serialize};
+
 use crate::FormatError;
 use crate::nres::Archive;
 
@@ -34,7 +36,7 @@ pub const LINK_FLYER_ONLY: u32 = 0x1_0000;
 pub const LINK_SHUT: u32 = 0x2_0000;
 
 /// A vertex: its point in its joint node's frame, its flag word, and the joint.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Vertex {
     pub position: [f32; 3],
     pub flags: u32,
@@ -43,7 +45,7 @@ pub struct Vertex {
 
 /// A link between two vertices, and the eight further words the loader copies after them
 /// (`ArealMap.dll:0x1000a56f`: a 56-byte record, the file's forty bytes at its front).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Link {
     pub start: u32,
     pub end: u32,
@@ -87,7 +89,7 @@ impl Link {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HallWay {
     pub vertices: Vec<Vertex>,
     pub links: Vec<Link>,

@@ -6,6 +6,7 @@
 //! "The camera" and "An HQ's command mode: mode 3".
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 use crate::hero::Eye;
 
@@ -60,7 +61,7 @@ pub enum Move {
 }
 
 /// Where the cursor is against the screen's four edges (`+0x94`–`+0x97`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Edges {
     pub left: bool,
     pub right: bool,
@@ -83,14 +84,14 @@ impl Edges {
 
 /// The unit the camera follows (`+0x44`): where it stands, and the distance past which the
 /// follow distance stops growing, 8 × its record's `+0x98`.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Follow {
     pub at: Vec3,
     pub reach: f32,
 }
 
 /// One of the camera's five rates: sideways, forward, up, yaw and tilt.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct Rate {
     value: f32,
     /// Which way its keys or edge push it now: −1, 0 or +1.
@@ -120,7 +121,7 @@ impl Rate {
 }
 
 /// The command camera (`+0x100` of the level).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Camera {
     pub position: Vec3,
     /// The yaw: 0 looks along +x, π/2 along +y.

@@ -9,6 +9,7 @@ rust-version.workspace = true
 [dependencies]
 glam.workspace = true
 parkan-formats.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 anyhow.workspace = true

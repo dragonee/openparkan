@@ -3,7 +3,7 @@
 //! sphere the new building runs for 41 s. See `docs/32-builder.md`, "Placing a building",
 //! "Building a building, tick by tick" and "The construction sphere".
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
 use glam::Vec3;
@@ -16,6 +16,7 @@ use parkan_sim::economy::{POWER_TICK_MS, ShiftJitter};
 use parkan_sim::effects::Frame;
 use parkan_sim::orders::{self, Order, Target};
 use parkan_sim::solid::Solid;
+use serde::{Deserialize, Serialize};
 
 use crate::building_fx::BuildingEffects;
 use crate::buildings::Building;
@@ -71,7 +72,7 @@ pub const BUILD_WAIT_MS: f64 = 1000.0;
 /// What the areal map cuts out for a building, its behaviour's word `+0x968`: nothing (0), the
 /// `.bas` outer ring (1, the constructor's) or an octagon about its construction sphere (2)
 /// (`Behavior.dll:0x1000a611`; docs/24, "A building is a static too").
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Contour {
     Nothing,
     Ring,
@@ -125,7 +126,7 @@ pub const UPGRADE_SWAP_MS: f64 = 50_000.0;
 
 /// A building being walked one step up its scheme (docs/32, "Upgrading a building"): the
 /// builder waiting on it, the building, when its sphere began, and the building the swap made.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Upgrading {
     pub builder: usize,
     pub building: usize,
@@ -134,12 +135,13 @@ pub struct Upgrading {
 }
 
 /// A new building's construction sphere running.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Sphere {
     pub target: usize,
     pub centre: Vec3,
     pub radius: f32,
     /// The phases the order's parameter picked (`0x10031150`).
+    #[serde(with = "crate::save::phases")]
     pub phases: &'static [Phase],
     pub phase: usize,
     pub phase_ms: f64,
@@ -172,7 +174,7 @@ impl Sphere {
 /// (`Control.dll:0x10004800`), so a code takes effect at the controller's next step, when the
 /// anchor it stands on no longer applies and the planner queues the way to the one that does
 /// (docs/32, "What the building's controller does with the codes").
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CodeMachine {
     controller: Rc<control::Controller>,
     /// The transition costs as the loader scales them (`0x10001790`).
@@ -294,7 +296,7 @@ impl CodeMachine {
 
 /// A building's ground plan as its `.bas` gives it: the inner ring and the outer contour, in
 /// the model's frame.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Plan {
     pub inner: Vec<[f32; 3]>,
     pub outer: Vec<[f32; 3]>,
@@ -352,7 +354,7 @@ pub(crate) fn placed(p: [f32; 2], at: Vec3, yaw: f32) -> [f32; 2] {
 }
 
 /// A lode: where it lies, its amount, and whether it is found.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Lode {
     pub position: Vec3,
     pub amount: f32,
@@ -360,12 +362,12 @@ pub struct Lode {
 
 /// What the play keeps for building: the schemes, each Type's ground plan and ore cost, the
 /// placements of the buildings standing, and the spheres running.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Construction {
     pub schemes: Option<Vec<BuildScheme>>,
     pub plans: HashMap<String, Plan>,
     /// Each building target's placement: where it stands and its turn.
-    pub placements: HashMap<usize, (Vec3, f32)>,
+    pub placements: BTreeMap<usize, (Vec3, f32)>,
     pub spheres: Vec<Sphere>,
     /// The upgrades under way (docs/32, "Upgrading a building").
     pub upgrades: Vec<Upgrading>,
@@ -384,7 +386,7 @@ pub struct Construction {
     /// goes on stepping after the sphere's task ends, as the code-0 anchor does every 5 s.
     pub machines: HashMap<usize, CodeMachine>,
     /// The buildings their controller has hidden (action 1) and not shown again (action 2).
-    pub hidden: HashSet<usize>,
+    pub hidden: BTreeSet<usize>,
 }
 
 /// How a building made in play comes into the world.
@@ -405,7 +407,7 @@ enum Coming {
 /// hides itself as its sign starts and shows itself in the state that places it. *Seen*: in the
 /// recording of *The Field Base* the site shows only the sign, then the ray and the dome, until
 /// the dome plays back out and the building stands (docs/32, "Mission 03's mine").
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Unplaced {
     /// The cut its footing makes in the landscape.
     pub cut: Option<parkan_sim::ground::Cut>,

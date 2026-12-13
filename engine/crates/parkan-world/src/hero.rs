@@ -14,6 +14,7 @@ use parkan_sim::ground::Ground;
 use parkan_sim::guns::{CONTINUE_FIGHT, STATE_OFF, Shot};
 use parkan_sim::input::{Hands, Pilot};
 use parkan_sim::turret::{ARM_UNFOLD, ITEM_CLOSING, ITEM_OPENING};
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 use crate::battle::part_damage;
@@ -34,7 +35,7 @@ pub fn mouse_sensitivity(game: &Path) -> f32 {
         .unwrap_or(DEFAULT_MOUSE_SENS)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Hero {
     pub robot: Robot,
     pub pilot: Pilot,

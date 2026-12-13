@@ -6,6 +6,7 @@
 use std::collections::VecDeque;
 
 use glam::Vec3;
+use serde::{Deserialize, Serialize};
 
 use crate::wizard::{GROUND_POINT, MIN_WALK_SPEED, Point, STOP_AFTER_MS, Wizard};
 
@@ -47,7 +48,7 @@ pub const TAKT_MS: (f64, f64) = (448.0, 448.0);
 pub type OnWay = (usize, usize);
 
 /// A place of a walk, as the global and the local path queue it (36 bytes).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub position: Vec3,
     /// The word `+0x14`: the place keeps its own height. Otherwise each point of a leg to it is
@@ -74,7 +75,7 @@ impl Place {
 
 /// A trajectory record: the point handed on, the hall-way vertex it stands for, and the vertex
 /// whose corner it cuts (`+0x38`, set with the byte `+0x45`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Record {
     point: Point,
     on: Option<OnWay>,
@@ -132,7 +133,7 @@ fn later(time_ms: f64, seconds: f32) -> f64 {
 }
 
 /// A unit's walk, its walker's queues: the places still ahead, and the trajectory cut from them.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Trail {
     places: VecDeque<Place>,
     records: VecDeque<Record>,

@@ -11,6 +11,7 @@ use glam::Vec3;
 use parkan_formats::exp::{Explosion, HIT_AREA, HIT_DIRECT, HIT_SHIELDS};
 use parkan_formats::mesh::Mesh;
 use parkan_formats::pose::Pose;
+use serde::{Deserialize, Serialize};
 
 use crate::damage::{Change, Life, blast, round_hit, share_loss};
 use crate::ground::Ground;
@@ -28,7 +29,7 @@ pub const NEAREST_AIM: f32 = 100.0;
 
 /// A guided round's class-17 seeker (docs/29-weapons.md, "Guided rounds differ in how
 /// hard they steer").
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Seeker {
     /// Value 0: the cone's half-angle, radians.
     pub cone: f32,
@@ -39,7 +40,7 @@ pub struct Seeker {
 }
 
 /// What every round of one record shares.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RoundKind {
     pub name: String,
     /// The controller's top speed along y.
@@ -90,7 +91,7 @@ pub struct RoundKind {
 /// from node 0 takes it when node 0 is destroyed (`0x10011130`), and its stage rising plays its
 /// `.exp` and makes its hit, `ratio × damage + the life it lost`, in the `.exp`'s own radius, a
 /// round's being absolute (`0x10011755`), about that sphere's centre.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct RoundNode {
     pub hit_points: f32,
     pub blast: Option<Explosion>,
@@ -111,7 +112,7 @@ pub const MODE_FALLING: i32 = 3;
 /// The world's gravity (`Terrain.dll:0x10024c1a`).
 pub const GRAVITY: f32 = 10.0;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Round {
     /// Unique among the rounds a `Combat` has fired.
     pub id: u64,
@@ -150,7 +151,7 @@ pub struct Round {
 }
 
 /// One mesh of a target, posed.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Part {
     pub mesh: Rc<Mesh>,
     /// Each node's world pose.
@@ -206,7 +207,7 @@ impl Part {
 /// A component of an object's device manager: its class, and the node it sits on as a part
 /// and a node of it (the record's `+4`, which the manager's query answers for id `0x200`,
 /// docs/13, "The component record").
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Device {
     pub class: i32,
     pub node: (usize, usize),
@@ -241,7 +242,7 @@ pub const LINE_NEAR: f32 = 20.0;
 pub const LINE_PASSES_FACE: u16 = 0x20;
 
 /// Something a round can strike.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Target {
     pub parts: Vec<Part>,
     /// The bounding sphere the pass and the blasts test first.
@@ -437,7 +438,7 @@ enum Struck {
     Bubble(usize, usize),
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Event {
     /// A round struck a target's node, or the ground (`target` `None`).
     Struck { round: Round, target: Option<usize>, part: usize, node: Option<usize>, point: Vec3 },
@@ -490,7 +491,7 @@ pub enum Event {
 
 /// How a round's flight ended: the block entry whose group runs (`docs/29-weapons.md`, "How
 /// a round ends").
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RoundEnd {
     /// Entry 2, a hit.
     Hit,
@@ -500,7 +501,7 @@ pub enum RoundEnd {
     Range,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Combat {
     pub kinds: Vec<RoundKind>,
     pub rounds: Vec<Round>,
@@ -515,11 +516,11 @@ pub struct Combat {
     /// (`AniMesh.dll:0x10010dc0`, docs/26, "What a hidden node is left out of"); the
     /// command-mode pick, which asks for its sphere alone, still meets it, and so does a blast,
     /// which takes each node by its sphere and never asks the flag.
-    pub absent: std::collections::HashSet<usize>,
+    pub absent: std::collections::BTreeSet<usize>,
     /// Targets whose object is deleted, `World3D.dll!KillGameObject` once a dead unit's time is
     /// up: no object answers their id, so a round one of them fired is worth nothing where it
     /// goes off (`Control.dll:0x10011783`, docs/26, "Whose hit it is, and whom it spares").
-    pub gone: std::collections::HashSet<usize>,
+    pub gone: std::collections::BTreeSet<usize>,
     /// The blasts that went off in a step's collision pass, for the rounds still in the air:
     /// each centre, radius and damage, and the round it was.
     pub bursts: Vec<(Vec3, f32, f32, u64)>,

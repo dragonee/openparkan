@@ -19,6 +19,7 @@ use parkan_formats::fxid::{
     FX_TIMES_LINEAR, TIME_LIFE_INVERSE, TIME_LOOP, TIME_MOTION, TIME_ONCE, TIME_POINT_INVERSE, TIME_REVERSE,
     TIME_SPEED, TIME_SPIN,
 };
+use serde::{Deserialize, Serialize};
 
 /// Header flag 0x400: draw nothing while the tested point is hidden (`Effect.dll:0x10008016`).
 pub const FX_HIDE_OCCLUDED: u32 = 0x400;
@@ -31,7 +32,7 @@ pub const FX_TARGET_POINT: u32 = 0x1000;
 
 /// Where an effect sits: an origin and three axes whose lengths carry a size, as
 /// a control point's vector does (`docs/07-objects.md`, "CTPT").
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Frame {
     pub origin: Vec3,
     pub axes: [Vec3; 3],
@@ -245,7 +246,7 @@ impl PointLight {
 }
 
 /// What one light emitter's last update drew: the colour's jitter and the range's.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct LightJitter {
     colour: Vec3,
     range: f32,
@@ -316,7 +317,7 @@ pub const SOUND_MODE_AT: usize = 4;
 pub const SOUND_LOOPS: [u32; 2] = [2, 3];
 
 /// What a sound emitter asks of the sound server.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CueKind {
     /// Play once, stopping and starting again a copy still playing.
     Once,
@@ -332,7 +333,7 @@ pub enum CueKind {
 /// A sound to play: a type-2 emitter's `sounds.lib` member, where, and the distances
 /// it is heard fully and last heard at (+64, +68). `key` names the instance and the
 /// emitter, so a loop can be stopped.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cue {
     pub sound: String,
     pub position: Vec3,
@@ -480,7 +481,7 @@ pub const LEVEL_HIDDEN: u32 = 8;
 /// scenery -- take the robot's arm and class 3, a building, the building's; 5, 6 and 8 leave
 /// the answer unwritten, and no effect manager's owner answers one of them (an agent's class
 /// is 4, 9, 2 or 10 by its archive tag, or its owner's, `AniMesh.dll:0x1000314c`–`0x100031c5`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Arm {
     #[default]
     Robot,
@@ -493,7 +494,7 @@ pub enum Arm {
 /// are the drawing camera's own view's -- its rectangle at `+0x10`, which `iron3d.dll` sets to
 /// the display's (`0x10036700`), and its field at `+0x234`, which the zoom steps -- so the
 /// window's width and the eye's field, as the frame is drawn, are the game's.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Lens {
     pub width: f32,
     pub pixels_per_radian: f32,
@@ -600,7 +601,7 @@ fn merged((a, ra): (Vec3, f32), (b, rb): (Vec3, f32)) -> (Vec3, f32) {
 }
 
 /// A particle a stream left: when, from where, and what it drew as it left.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Particle {
     /// Seconds on the instance's clock when it left, which its material's clock counts from.
     born: f32,
@@ -618,7 +619,7 @@ struct Particle {
 }
 
 /// A type-8 emitter's ring of particles, and when it last emitted one.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Stream {
     emitter: usize,
     /// The last emission's stamp (`+0x24`), in seconds on the instance's clock. **0 is
@@ -634,14 +635,15 @@ struct Stream {
 
 /// A type-7 or type-10 emitter's clocks: the seconds each of its groups has been out, which
 /// its fall runs on (`+0x30`, `Effect.dll:0x10001525`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Burst {
     emitter: usize,
     out: Vec<f32>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Instance {
+    #[serde(with = "parkan_formats::held::effect")]
     pub effect: Rc<Effect>,
     pub frame: Frame,
     /// The size asked for, times the header's scale.
@@ -1194,7 +1196,7 @@ fn progress(e: &Emitter, t: f32) -> Option<f32> {
 /// per translation unit (`0x10002660` and its twelve twins), and every manager, template
 /// and instance in the process shares them — so a draw cannot be reproduced from an
 /// instance's own state. See `docs/11-effects.md`, "The generator".
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Rng {
     lo: u16,
     hi: u16,

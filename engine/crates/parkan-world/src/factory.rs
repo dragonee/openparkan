@@ -12,6 +12,7 @@ use parkan_formats::mission::{self, Mission, Value};
 use parkan_formats::{gamedir, objects};
 use parkan_sim::construct::{self, Construct};
 use parkan_sim::planner;
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 use crate::designs::{Designer, Node};
@@ -30,7 +31,7 @@ pub const VOICE_UNIT_READY: &str = "VOICE_UNIT_READY";
 
 /// A design the factory can build: its `.dat` under the path it is registered at, its name,
 /// Type and chassis size, and its price.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Project {
     pub path: String,
     pub name: String,
@@ -45,7 +46,7 @@ pub struct Project {
 }
 
 /// A build in progress.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Build {
     pub project: Project,
     pub construct: Construct,
@@ -54,7 +55,7 @@ pub struct Build {
 }
 
 /// One factory of the player's clan list.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Factory {
     pub target: usize,
     pub logic_id: i32,
@@ -337,7 +338,7 @@ pub const SMALLEST_SIZE: u8 = 2;
 /// class at `+0x10c` (property `0x201`), property 54 at `+0x110`, the guns figure at `+0x114`
 /// and the live top speed at `+0x118`; and the byte at `+0x104`, which says the clan may
 /// build it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Design {
     pub project: Project,
     /// Every part the scheme names, the chassis first.
@@ -360,7 +361,7 @@ impl Design {
 /// A clan's design store: every `.dat` in `UNITS\UNITS\AI\`, priced and rated against that
 /// clan's research tree. See `docs/15-behaviour.md`, "Function 69 sets how sloppy the AI's
 /// design pick is" and "What the store holds".
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Store {
     pub designs: Vec<Design>,
 }

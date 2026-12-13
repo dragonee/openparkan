@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{FormatError, latin1, u32_at};
 use crate::nres::Archive;
 
@@ -22,7 +24,7 @@ pub(crate) fn fixed(raw: &[u8]) -> String {
 }
 
 /// An `(archive, member)` pair.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ResourceRef {
     pub library: String,
     pub member: String,

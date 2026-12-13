@@ -6,6 +6,8 @@
 //! node list (`ai.dll:0x10011b20`). Everything is little-endian and nothing is
 //! aligned.
 
+use serde::{Deserialize, Serialize};
+
 use crate::cursor::{Cursor, FormatError, latin1};
 
 /// The first word: the length of the function table the script was compiled against.
@@ -33,7 +35,7 @@ pub const CONST: i32 = 6;
 pub const VARSET: &str = "varset.var";
 
 /// One node of a handler.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Node {
     /// Function id, destination, source variable or number, and kind.
     pub head: [i32; 4],
@@ -69,7 +71,7 @@ impl Node {
 }
 
 /// A named entry point and the nodes behind it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Handler {
     pub name: String,
     pub index: i32,
@@ -77,7 +79,7 @@ pub struct Handler {
 }
 
 /// One `.scr` file.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Script {
     pub magic: i32,
     pub handlers: Vec<Handler>,

@@ -2,6 +2,8 @@
 //! the progress the factory screen shows. See `docs/23-economy.md`, "Construction", and
 //! `docs/36-factory.md`, "Production".
 
+use serde::{Deserialize, Serialize};
+
 /// A paid bot's time budget, whatever the bot (`Behavior.dll:0x10029ba0`).
 pub const PAID_SECONDS: f32 = 5.0;
 /// A free bot costs no ore and this much power (`0x10029f13`).
@@ -55,7 +57,7 @@ pub fn builds(factory: u8, chassis: u8) -> bool {
 }
 
 /// One build's budgets and what has been collected toward them.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Construct {
     pub seconds: f32,
     pub ore_cost: f32,

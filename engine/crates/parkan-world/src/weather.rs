@@ -12,6 +12,7 @@ use parkan_formats::gamedir;
 use parkan_formats::sky::{self, Atmosphere};
 use parkan_sim::sky::{self as atm, Kind};
 use parkan_sim::weather::{Fall, Fallen, Speck, Storm, Strike, View, colour, rain_volume};
+use serde::{Deserialize, Serialize};
 
 /// The `sky.wea` slots the snow's and the rain's materials are in: the parameter the
 /// start of each carries (`0x1006dc10`'s 7 and 8).
@@ -26,13 +27,15 @@ pub struct Drawn {
     pub colour: [f32; 4],
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Weather {
+    #[serde(with = "crate::save::atmosphere")]
     pub atmosphere: Atmosphere,
     snow: Fallen,
     rain: Fallen,
     storm: Storm,
     /// The looks the snow and the rain draw with, once the effects' looks are resolved.
+    #[serde(skip)]
     pub looks: [Option<usize>; 2],
 }
 

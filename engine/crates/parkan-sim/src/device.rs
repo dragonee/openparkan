@@ -9,6 +9,7 @@
 //! `docs/25-sensors.md`, "The dish turns while the radar runs".
 
 use parkan_formats::control::{CHANNEL_WRAP, Channel, Component};
+use serde::{Deserialize, Serialize};
 
 /// The switch word an item starts in: open and wrapping (`0x10020832`).
 pub const DEFAULT_STATE: i32 = 5;
@@ -56,7 +57,7 @@ impl Motion {
 }
 
 /// A generic device or a radar and the channels it drives.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     /// The component in its controller.
     pub component: usize,

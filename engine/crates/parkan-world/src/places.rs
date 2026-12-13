@@ -12,6 +12,7 @@ use parkan_formats::mission::{self, Mission};
 use parkan_sim::behaviour::Dock;
 use parkan_sim::damage::{Life, raise_life_share};
 use parkan_sim::economy::ModuleRand;
+use serde::{Deserialize, Serialize};
 
 use crate::assembly::Assembly;
 use crate::buildings::Child;
@@ -103,7 +104,7 @@ pub fn holds(vertex: Vec3, flags: u32, origin: Vec3) -> bool {
 
 /// One place: its vertex, its occupants when last refreshed, and when it refreshes next, and
 /// whether anybody was at work there at its last tick.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub index: usize,
     pub vertex: Vertex,
@@ -118,7 +119,7 @@ pub struct Place {
 /// (`Behavior.dll:0x100187af`, `0x10019809`). It is the base item, with no channel, so all its
 /// update does is run the record's two groups as its word goes from 0 and back to it
 /// (`Control.dll:0x10020951`, `0x10020931`).
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PlacePart {
     /// The node its record names (`IItemManager` slot 12, `Control.dll:0x1002ed90`).
     pub node: i32,
@@ -180,7 +181,7 @@ impl PlacePart {
 /// One building's docks, ore places and teleport places: every place the tick acts on. A pod
 /// and a creation node have no act in it (docs/27, "The places"), and a transport's arrival is
 /// its walker's place, not a place's cylinder (docs/32, "Transporting ore").
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Places {
     pub target: usize,
     pub part: usize,

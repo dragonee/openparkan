@@ -1649,12 +1649,13 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                 # synthetic bytes only
 cargo test --workspace -- --ignored    # against the install
+cargo test --release -p parkan-world --test install saves:: -- --ignored   # the saves, played on for whole minutes
 cargo build --release -p parkan-world && uv run openparkan golden
 ```
 
 `.github/workflows/tests.yml` runs the first three on every push to `main` and every pull request,
 and the Python toolkit's `uv run pytest` and `uv run ruff check openparkan/` with them; a newer push
-stops the runs of the one before. It has no game, so the last two are for whoever has one. The
+stops the runs of the one before. It has no game, so the last three are for whoever has one. The
 tests run on Windows, macOS and Linux, with the Rust the packages are built with. The lints read
 the code as each of the three compiles it, with the oldest Rust that will do, the `rust-version` of
 `Cargo.toml`: a newer clippy may find what this one does not.
@@ -1770,7 +1771,7 @@ to one of the other two, or takes it out if the engine already does as read.
 | M11 | Which model the designer's destination preview keeps: a picked empty row leaves the last one up (`0x1004d0dd`), a tab turned on at an empty row drops it, and what the fits do to the previews (`+0x4dffc`) is not traced | each preview shows its selected row's part | [37](../docs/37-designer.md#the-rows--read-and-seen) |
 | M11 | Which cell of its material an effect sprite samples, and when the material's track plays for a particle | the entry's cell, as a mesh batch takes it, from the key the track is on at the sprite's own age — a stream's particle counting from when it left, everything else from its instance's start; the masked colour lerp between two keys is not drawn | [07](../docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured) |
 | M12 | A save's own bytes: the quick save is the save index's seventh slot, a file as any save's, most of whose chunks are not read | F7 keeps the play itself, in memory, and says *Game saved...*; F8 puts it back. It is in no slot and goes with the window, where the game's is a file F8 runs the game again from | [14](../docs/14-controls.md#quick-save-and-quick-load--read-and-seen), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
-| M12 | What a load does with a hero saved aboard a bot: the save does not hold the interface's mode stack, *seen* for a save made in a bunker's command view, which loads on foot in the bunker | the quick load rolls the stack back a mode at a time, so a hero saved aboard a bot is put down beside it | [14](../docs/14-controls.md#quick-save-and-quick-load--read-and-seen) |
+| M12 | What a load does with a hero saved aboard a bot: the save does not hold the interface's mode stack, *seen* for a save made in a bunker's command view, which loads on foot in the bunker | a load rolls the stack back a mode at a time, so a hero saved aboard a bot is put down beside it | [17](../docs/17-saves.md#loading--read-and-seen) |
 | M12 | Function 15's order lands inside the call and its answer is the unit's `AddOrder` (`ai.dll:0x100086d4`): it refuses a unit without its leave to be ordered (flag `0x800`) or failing a float test not followed, and an order that starts at once whose start fails | the order is handed to the unit after the handler's run; the answer is 5 for no object, 0 for an idle factory's build with no free mind (which then holds one) or a task that will not take its target, and 1 otherwise | [34](../docs/34-progression.md#what-the-scripts-ask--read-and-measured-1) |
 | M12 | When a built mine's order 10 starts: derived to wait behind its construction sphere, while its draw is seen from the moment it appears | it draws its `Use_Power` from its making and digs from the sphere's end | [23](../docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read) |
 | M12 | How a building made in play is drawn, and whether the landscape's drawing is cut under it | node by node from level 0 without a lightmap; the ground queries are cut under it, the landscape's drawing is not | [03](../docs/03-terrain.md#for-an-engine) |
