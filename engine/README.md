@@ -1687,6 +1687,32 @@ the hero round, so every side of the place is drawn. In the window `--trace` pri
 every second: how far apart its frames were, and how long each was at work, less its wait for
 the screen.
 
+On an Apple M5 Pro with 20 graphics cores, through Metal on macOS 27, on 13 December 2026, the
+hero turning where the mission starts. Each line is the best of three runs, with a sixth to a
+third of the processor taken by other work; slowest and fastest are by a second of each of the
+twenty:
+
+| mission | picture | a frame, median | 99 in 100 within | worst | the processor, then the card |
+|---|---|---:|---:|---:|---|
+| C01 M03, the slowest | 1280 × 720 | 12.7 ms | 18.5 ms | 20.7 ms | 7.1 + 5.5 ms |
+| | 1920 × 1080 | 12.2 ms | 18.0 ms | 19.9 ms | 6.7 + 5.5 ms |
+| | 2560 × 1440 | 10.9 ms | 12.8 ms | 14.2 ms | 5.8 + 5.3 ms |
+| C00 M01 | 1280 × 720 | 9.5 ms | 14.9 ms | 16.4 ms | 5.1 + 4.3 ms |
+| | 1920 × 1080 | 9.4 ms | 14.1 ms | 15.9 ms | 4.9 + 4.4 ms |
+| | 2560 × 1440 | 8.8 ms | 12.8 ms | 14.5 ms | 4.4 + 4.4 ms |
+| C05 M02, the fastest | 1280 × 720 | 2.1 ms | 3.7 ms | 6.0 ms | 1.2 + 0.9 ms |
+| | 2560 × 1440 | 2.6 ms | 5.7 ms | 7.5 ms | 1.2 + 1.3 ms |
+
+A window has the processor on one frame while the card is on the one before, so there a frame
+takes nearer the longer of the two than their sum: C00 M01 fullscreen, 2560 × 1440 on a monitor
+of 120 Hz, drew 120 a second by `--trace`. The picture's size hardly counts: what is slow is the
+number of things drawn, and not the pixels. With the machine busy building the same frames took
+twice as long and more. No other card has been measured.
+
+About half of the processor's part is `queue.write_buffer`, by a profile of C03 M02: each shown
+instance's place and each played material is written by a call of its own, and every call makes a
+buffer to copy from and frees it. One write for all of them would be the first thing to try.
+
 ## Releases
 
 A release is made by a tag and by nothing else; a push is only tested.
