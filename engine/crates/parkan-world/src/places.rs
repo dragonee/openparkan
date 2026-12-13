@@ -257,12 +257,21 @@ impl Places {
     /// The next timer's length: 64 ms and the low byte of a `rand()` draw times 64 over 256
     /// (`0x1004c569`), so 64 to 127 whole ms.
     ///
-    /// STAND-IN: docs/27-ownership.md#who-stands-in-a-place--read -- the generator is the game's,
-    /// but its one stream steps at 111 other sites in the module, so no draw of it can be
-    /// reproduced here: each set draws from a stream of its own.
+    /// Each set draws from a stream of its own where the game's whole module shares one. That
+    /// stream starts at 1 with the process, is never seeded, saved or loaded, and steps with
+    /// every frame's work, so the game itself lands on another place of it each run; what holds
+    /// is the spread, 64 lengths alike, which this keeps. What its phase can move is when a
+    /// unit's coming or going is noticed, by 254 ms and a frame at the most (docs/27, "Who
+    /// stands in a place").
     fn period(&mut self) -> f64 {
         TIMER_MS + self.rand.timer_share_ms(1)
     }
+}
+
+/// Whether a timer due at `due` has run out at `now` (`Behavior.dll:0x1004c550`): once the
+/// clock, whole ms, is past it and not at it (`0x1004c55e`), and at once where it was never set.
+fn timer_out(now: f64, due: f64) -> bool {
+    due == 0.0 || now.floor() > due
 }
 
 impl Play {
@@ -304,11 +313,11 @@ impl Play {
     pub(crate) fn tick_places(&mut self, now: f64) {
         for i in 0..self.places.len() {
             self.step_place_parts(i, now);
-            if now < self.places[i].due_ms {
+            if !timer_out(now, self.places[i].due_ms) {
                 continue;
             }
             let period = self.places[i].period();
-            self.places[i].due_ms = now + period;
+            self.places[i].due_ms = now.floor() + period;
             let dt = self.places[i].since(now);
             let t = self.places[i].target;
             let Some(part) = self.battle.combat.targets.get(t).and_then(|x| x.parts.get(self.places[i].part))
@@ -324,10 +333,10 @@ impl Play {
                 if self.place_on_damaged_node(t, self.places[i].part, self.places[i].places[k].vertex.joint) {
                     continue;
                 }
-                if now >= self.places[i].places[k].due_ms {
+                if timer_out(now, self.places[i].places[k].due_ms) {
                     let period = self.places[i].period();
                     let place = &mut self.places[i].places[k];
-                    place.due_ms = now + period;
+                    place.due_ms = now.floor() + period;
                     let bound = speed_bound(place.vertex.flags);
                     place.occupants = candidates
                         .iter()
@@ -351,7 +360,7 @@ impl Play {
                         working |= self.dock(t, occupant, dt);
                     }
                     if flags & PLACE_TELEPORT_IN != 0 && self.teleport_in(t, occupant, landing) {
-                        self.places[i].places[k].due_ms = now;
+                        self.places[i].places[k].due_ms = 0.0;
                     }
                     if flags & PLACE_TELEPORT_OUT != 0 {
                         self.teleport_out(t, occupant);
@@ -709,6 +718,33 @@ mod tests {
         let ground = PLACE_TELEPORT_IN | GROUND_LEVEL;
         assert!(holds(v, ground, Vec3::new(19.9, 20.0, 17.0)), "10 across and 12 up at ground level");
         assert!(!holds(v, ground, Vec3::new(10.0, 20.0, -3.5)), "8.4 below");
+    }
+
+    /// What the timers' stream can move: on a frame every ms, a place's occupants are refreshed
+    /// at a tick of its set, 65 to 254 ms after the last time, wherever the stream stands, and
+    /// 144 on the mean.
+    #[test]
+    fn a_places_occupants_are_refreshed_within_254_ms_whatever_the_stream() {
+        let hall = HallWay { vertices: vec![vertex(PLACE_TELEPORT_IN)], links: Vec::new() };
+        for seed in [0, 1, 77, 9001] {
+            let mut set = Places::of(&hall, seed, 0).unwrap();
+            let (mut last, mut gaps) = (None, Vec::new());
+            for now in (1..2_000_000).map(f64::from) {
+                if !timer_out(now, set.due_ms) {
+                    continue;
+                }
+                set.due_ms = now + set.period();
+                if timer_out(now, set.places[0].due_ms) {
+                    set.places[0].due_ms = now + set.period();
+                    gaps.extend(last.map(|l: f64| now - l));
+                    last = Some(now);
+                }
+            }
+            let (least, most) = gaps.iter().fold((f64::MAX, 0.0_f64), |(a, b), &g| (a.min(g), b.max(g)));
+            assert!((65.0..=254.0).contains(&least) && most <= 254.0, "{least} to {most}");
+            let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
+            assert!((mean - 144.0).abs() < 2.0, "{mean}");
+        }
     }
 
     #[test]

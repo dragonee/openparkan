@@ -11243,6 +11243,37 @@ def check_ownership(check, game: Path) -> None:
                             "fr_b_plant": 1, "fr_m_plant": 1, "fr_l_plant": 1},
           ", ".join(f"{r} {n}" for r, n in sorted(ground_models.items())))
 
+    # What the place tick's timer can reach: the acting places the missions put down, and the
+    # two clocks a place is refreshed by (Behavior.dll:0x1004c550, docs/27-ownership.md, "Who
+    # stands in a place").
+    acts = {"in": 0x8000, "out": 0x4000, "dock": objmesh.PLACE_DOCK,
+            "loading": objmesh.PLACE_MINE, "unloading": objmesh.PLACE_STORE}
+    put: Counter[str] = Counter()
+    standing = holding = 0
+    files = {f.relative_to(game).as_posix().lower(): f for f in game.glob("UNITS/**/*.dat")}
+    for path in sorted(game.glob("MISSIONS/**/data.tma")):
+        for o in mission.load(path).objects:
+            if o.kind != mission.KIND_BUILDING:
+                continue
+            standing += 1
+            unit = objects.load_unit(files[o.path.replace(chr(92), "/").lower()])
+            _, flags = places.get(unit.components[0].ref.member.lower(), ("", []))
+            found = [k for a in flags for k, bits in acts.items() if a & bits]
+            put.update(found)
+            holding += bool(found)
+    beh = _image_at((game / "Behavior.dll").read_bytes())
+    check("Behavior.dll: a place's occupants are refreshed at most 254 ms and a frame apart, on "
+          "136 of the 167 placed buildings",
+          (standing, holding) == (167, 136)
+          and put == {"dock": 235, "loading": 15, "in": 8, "out": 5, "unloading": 4}
+          # out once past and not at its time, and the share a draw's low byte x 64 over 256
+          and beh(0x1004C55E, 4) == bytes.fromhex("3bf87707")
+          and beh(0x1004C574, 5) == bytes.fromhex("25ff000000")
+          # the generator's state is named by the generator alone
+          and (game / "Behavior.dll").read_bytes().count(struct.pack("<I", 0x10063C1C)) == 2,
+          f"{dict(put)}; a set's tick and, on it, a place's refresh each wait 64 to 127 ms, so "
+          f"2 x 127; the stream's state is read and written at 0x1004ce3c and 0x1004ce4c only")
+
     # A refit's pick (Behavior.dll:0x10023b60) lists Outposts, plants and generators alone and
     # takes each one's first dock with the ground-level bit in hall-way order
     # (ArealMap.dll:0x1000a7e0 asked for any of 0x620 and all of 0x10000000).

@@ -592,6 +592,33 @@ never seeded and one stream for the module
 A place set's and each place's timers are two of the 111 other sites that step it, so
 which share comes when hangs on everything else the module draws.
 
+**So there is no sequence to reproduce, and what it could move is small** (*read*, and
+*derived* 2026-12-13). The stream's state, `0x10063c1c`, has two references in the module,
+both in the generator itself (`0x1004ce3c`, `0x1004ce4c`): nothing seeds it, saves it or
+loads it. It starts at 1 with the process and runs on through every menu and mission, a step
+for each timer a frame finds out and each link a path search expands, so the game lands on
+another place of it each time it is played, and neither a save nor a recording holds which.
+What holds from run to run is the spread, which an engine's own stream of the same generator
+keeps: bits 16 to 23 of the state take every value alike, so the 64 lengths come evenly.
+
+A timer is out once the clock, whole milliseconds, is *past* it (`ja`, `0x1004c55e`), and a
+place's is asked only on a tick of its set (`0x10018b90`). So a place's occupants are
+refreshed 65 to 254 ms after the last time, 144 on the mean, and a frame more at worst,
+whatever the draws: played out over a million ticks on one stream, and on one with up to 40
+other draws between any two, the figures are the same. The phase moves when a coming or a
+going is noticed, by that much and no more:
+
+- **at a teleport's in or out place** (8 in and 5 out placed over the 29 missions), the hero
+  is sent down, or the mission won, up to 254 ms and a frame after it comes inside;
+- **at a dock** (235), the give is measured over the time since the set's last tick
+  (`0x10018b0e`), so none is lost between ticks, and a visit's two ends are each out by at
+  most 2.5% of a full charge, life or magazine, a tenth a second over 254 ms;
+- **at a mine's or a storage's place** (15 and 4), by at most 1.3 ore at each end, at the
+  Large Mine's 5 a second;
+- **the power byte** is worked out on every tick of the set, 65 to 128 ms apart.
+
+136 of the 167 placed buildings hold such a place (*measured*).
+
 **The place records** are 0x3c bytes (built at `0x100188e2`):
 
 | offset | field |
