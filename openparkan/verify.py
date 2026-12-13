@@ -30513,6 +30513,91 @@ def check_building_parts_and_spheres(check, game: Path) -> None:
           f"object's first (0x1001d6c4); the sphere's margins and its word are {constants}")
 
 
+#: The wipe's sixteen records at ``iron3d.dll:0x101044e8`` (docs/43, "The wipe"): where the rows
+#: and the columns start, end and step, the alpha from and to, what a column and a row add, and
+#: what a step does.
+WIPES = tuple(
+    (*((7, -1, -1) if bottom else (0, 8, 1)), *((7, -1, -1) if right else (0, 8, 1)),
+     *((0, 15) if closing else (15, 0)),
+     (-2 if closing else 2) * across, (-2 if closing else 2) * down, 1 if closing else -1)
+    for closing in (False, True)
+    for bottom, right, across, down in (
+        (True, False, 0, 1), (False, False, 0, 1), (False, False, 1, 0), (False, True, 1, 0),
+        (False, False, 1, 1), (False, True, 1, 1), (True, False, 1, 1), (True, True, 1, 1)))
+
+#: The parts the menus' rows are built from (docs/43, "How a row is built").
+SHELL_PARTS = (
+    *(f"{kind}_{state}" for kind in ("lamp", "lamp1") for state in ("highlight", "normal", "off")),
+    "tile_highlight", "tile", "tile_disabled",
+    "tile_not_text_highlight", "tile_not_text", "tile_not_text_disabled",
+    "stub_on", "stub_normal", "stub_off", "title_ending_on", "title_not_text_ending_off",
+    "light_neytral", "green_light_on", "green_light_normal", "red_light_normal", "red_light_on",
+    *(f"{icon}_{state}" for icon in ("arrow_left", "arrow_right", "ok_button", "cancel_button",
+                                     "back_button", "scroll_up_button", "scroll_down_button")
+      for state in ("on_selected", "off_active", "disable_active")))
+
+
+def check_shell(check, game: Path) -> None:
+    """The menus' lists, art, layout, wipe and loading screen (docs/43)."""
+    root = next((p for p in (game / "MISSIONS").iterdir() if p.name.upper() == "CAMPAIGN"), None)
+    if root is None or not (game / "iron3d.dll").exists():
+        return
+
+    def title(folder: Path) -> str:
+        descr = next(p for p in folder.iterdir() if p.name.lower() == "descr")
+        return descr.read_bytes().split(b"\n")[0].decode("latin-1").strip()
+
+    campaigns = {title(c): sum(1 for m in c.iterdir() if m.is_dir())
+                 for c in sorted(root.iterdir()) if c.is_dir()}
+    check("the campaign list is six names over 4, 4, 4, 4, 2 and 2 missions",
+          list(campaigns) == ["TARA. THE HOME BASE", "TRICKY TELLUS", "THE ALARI GORGE",
+                              "THE FLAME OF LOGY", "THE LABYRINTHS OF TIMANGO",
+                              "THE BLACK TOWER OF LAKS"]
+          and list(campaigns.values()) == [4, 4, 4, 4, 2, 2],
+          f"{campaigns}")
+
+    parts = {name.lower(): {k.lower(): v for k, v in props.items()}
+             for name, props in resources.load_cfg(game / "ui" / "shell_ctrls.cfg").items()}
+    missing = [n for n in SHELL_PARTS if n not in parts]
+    heights = Counter(int(parts[n]["height"]) for n in SHELL_PARTS if n in parts)
+    backs = NResArchive.open(game / "ui" / "ui_back.lib")
+    sizes = Counter((t.width, t.height)
+                    for t in (texm.decode(backs.read(e)) for e in backs.entries))
+    check("the menus' rows are built from named parts 25 high, over pages of 256 x 256",
+          not missing and set(heights) == {25} and sizes == {(256, 256): 32},
+          f"{len(SHELL_PARTS)} parts, missing {missing}, heights {dict(heights)}; backgrounds "
+          f"{dict(sizes)}")
+
+    iron = (game / "iron3d.dll").read_bytes()
+    at = _image_at(iron)
+    wipes = tuple(struct.unpack("<11i", at(0x101044E8 + 0x2C * i, 0x2C)) for i in range(16))
+    wait = struct.unpack("<f", at(0x100E5E4C, 4))[0]
+    check("iron3d.dll: the wipe's sixteen records are eight starts, out of black and into it",
+          wipes == WIPES and abs(wait - 0.025) < 1e-9,
+          f"a side or a corner each, 15 steps of alpha, a lag of 2 a row or column, "
+          f"{wait:g} s at least a step")
+
+    def moved(va: int) -> int:  # mov dword ptr [esp + n], imm32
+        body = at(va, 8)
+        return struct.unpack_from("<I", body, 4)[0] if body[:3] == b"\xc7\x44\x24" else -1
+
+    main = [moved(va) for va in (0x100065B5, 0x100065BD, 0x100065C5, 0x100065CD, 0x10006695)]
+    audio = [moved(va) for va in (0x1000134B, 0x1000140B, 0x100014D5, 0x10001141)]
+    check("iron3d.dll: the main menu's title and first row, and the audio options' four rows",
+          main == [77, 102, 62, 398, 108] and audio == [73, 101, 132, 163],
+          f"main menu: y {main[0]} to {main[1]}, x {main[2]} to {main[3]}, first row at {main[4]}; "
+          f"audio rows at {audio}")
+
+    words = resources.strings(iron)
+    told = [words.get(i, "") for i in range(4500, 4517)]
+    check("iron3d.dll: the loading screen has sixteen lines, the engine's start to the world's end",
+          [i for i, w in enumerate(told) if not w] == [13]
+          and (told[0], told[6], told[16]) == (
+              "Engine initiated...", "Landscape added...", "World creation completed...")
+          and words.get(5091) == "Loading...",
+          f"strings 4500 to 4516 but 4513: {[w for w in told if w]}")
+
+
 #: The twenty tasks of ``MTaskStack::CreateTaskFromOrder`` by vtable (docs/31, "The orders"),
 #: and what slot 12 answers: "base" jumps to ``0x100018a0``, "never" is 0 for every reason, and
 #: "refits" is 0 for a fight and the base for the rest.
@@ -30706,7 +30791,7 @@ def run(game: Path) -> int:
         check_planner,
         check_record_bound, check_view_light_pairs, check_light_spaces,
         check_building_parts_and_spheres,
-        check_task_priorities_and_clocks,
+        check_task_priorities_and_clocks, check_shell,
     )
     for fn in checks:
         fn(check, game)

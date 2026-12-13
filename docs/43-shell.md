@@ -1,0 +1,174 @@
+# The menus
+
+What the game shows before and between missions: the main menu and the pages
+under it, the wipe to black, and the loading screen. `iron3d.dll` calls it the
+*shell* (`createShell`, `getIShell`); how the executable runs the shell and the
+game by turns, and where a mission comes back to, is
+[34-progression.md](34-progression.md#after-the-outcome--read-and-measured)'s.
+
+**Every claim is tagged**: *measured* is re-derived by `openparkan verify`
+(`check_shell`), *read* comes from the disassembly at the address given (all
+`iron3d.dll`), *derived* follows from those, and *seen* is the recording
+`Let's Play … Part 1 [9_rcJkRzgZQ].webm`, whose first two minutes are the menus
+at 1920 × 1440 and which comes back to them at 5:15.
+
+## What it is drawn from — *read and measured*
+
+- **The page is 640 × 480** whatever the screen, each axis stretched to it
+  (`0x1008f970`).
+- **`ui/menu_resources.cfg`** names the art, the fonts by screen size and the
+  sounds. **`ui/shell_ctrls.cfg`** names the parts the rows are built from, the
+  intervals, and which background each page has.
+- **A background** is five pages of 256 × 256 (`Main_lu`, `_ru`, `_ld`, `_rd`,
+  `_side`), all 32 pages of `ui/ui_back.lib` being that size. The four quarters
+  are each pressed into 256 × 240, and the side's left half stands beside the
+  upper two and its right half beside the lower (`0x10027db0`).
+- **The words** are `MENU_FONT` in the size `menu_resources.cfg` has for the
+  screen, drawn as it is: on the recording's 1920 × 1440 the 1024 × 768 font's
+  letters are 20 pixels high, not 60.
+
+| page | background | controls from x to x | title at y | rows at y | icons at y |
+|---|---|---|---:|---|---:|
+| *Main menu* (`0x10006380`) | `Main` | 62–398 | 77 | 108, 136, 164, 192, 220, then 251 | |
+| *Start* (`0x10028500`) | `Main` | 42–488 | 42 | 73, 101, 129, then 160 | 191 |
+| *Campaigns* (`0x10003480`), and a campaign's missions (`0x1000b140`) | `Main`, `Pl00` | 42–488 | 42 | from 73, 28 apart | 31 after the last |
+| *Options* (`0x1000fa00`) | `Opts` | 62–398 | 77 | 108, 136, 164, 192 | 223 |
+| *Video options* | `Opts` | 42–590 | 42 | eight from 73 | 300 |
+| *Audio options* (`0x10001060`) | `Opts` | 42–590 | 42 | 73, 101, 132 | 163 |
+| *Are you sure you want to quit?* (`0x10011d40`) | `Main` | 92–540 | 163 | 194, 222 | |
+
+Every control is 25 high. All of it is *seen* but the last line: against the
+recording's frames of the six pages it shows, the rows' middles are within a
+pixel and a half of these figures at 2.25 pixels a unit. The lists' rows are
+the directories' ([34-progression.md](34-progression.md#missionsdispatcherini-and-how-the-lists-are-built--read-and-measured)):
+*TARA. THE HOME BASE*, *TRICKY TELLUS*, *THE ALARI GORGE*, *THE FLAME OF LOGY*,
+*THE LABYRINTHS OF TIMANGO* and *THE BLACK TOWER OF LAKS*, with 4, 4, 4, 4, 2
+and 2 missions. A list's frame has room for six, so no shipped list scrolls.
+
+## How a row is built — *read and seen*
+
+Each part is stretched across its place and mirrored for the right end
+(`0x1008f970`), sampled smoothly from half a texel in (`0x1008f830`).
+
+| row | parts from the left | drawn at |
+|---|---|---|
+| a title | `title_ending`, 58 wide; `tile`; the ending mirrored | `0x1001e8d0` |
+| a button | `lamp`, 58; `tile`; `lamp` mirrored | `0x10015c60` |
+| a choice or a volume | `lamp1`, 58; `arrow_left`, 34; `stub`, 17; `tile`; the stub mirrored; `arrow_right`; `lamp1` mirrored | `0x1001a350`, `0x10018210` |
+| a switch | the same with a light for the left arrow and `tile_not_text` for the right | `0x10016f00` |
+| the icons | `title_not_text_ending`, 58; icons 34 wide, 33 apart from the left and 34 from the right; `tile_not_text` between the two | `0x1001b250` |
+
+- **Three states:** the one under the cursor is lit with white words, the
+  others are as they are with green words (`text_flash`, 100, 255, 100), and
+  one that cannot be used has grey lamps, grey words and, for a switch,
+  `light_neytral`.
+- **A button under the cursor flashes** between its lit and its plain parts
+  every `focus_flash_interval`, 0.25 s, its words staying white. *Seen*: five
+  frames in twenty a second each way. A volume's lamps do not flash; its two
+  arrows do, in turn, until the cursor is on one.
+- **A volume's bar** is (50, 200, 50) at half alpha, 4 in from the row's top
+  and bottom, over its share of the tile (`0x10018599`).
+- **A control acts as the button goes down** (`0x10016020`), to `BUTTON_CLICK`;
+  coming under the cursor plays `HILIGHT` (`0x10014440`) and a switch
+  `CHECKBOX` (`0x100175a0`). Enter and the space bar press as the button does
+  (`0x10016220`).
+
+## The audio options — *read and seen*
+
+- **A volume is per cent.** `SFX_VOLUME` and `CD_VOLUME` are read as whole
+  numbers and divided by 100 (`0x1005ba73`), and written back times 100
+  (`0x10001988`).
+- **An arrow held moves it by 1 every `volume_scroll_interval`**, 0.1 s, a
+  click at each step (`0x10018d20`–`0x10018f29`), and each step is heard at
+  once (`0x10001a32`–`0x10001a83`).
+- **OK keeps** the two volumes and `PLAY_CD_MUSIC` in the ini; **Cancel puts
+  back** what was heard before.
+- **With neither volume in the ini** the sounds stay at the mixer's own level
+  and the CD goes to a quarter of it (`0x1005b98f`).
+
+## The wipe — *read, measured and seen*
+
+The screen goes to black and comes out of it on a grid of eight by eight cells
+(`0x1005bdf0`–`0x1005c2fe`).
+
+- **The cells** are painted into a 32 × 32 texture with 4 bits of alpha, which
+  is stretched over the whole screen: each cell is flat but for a soft edge a
+  texel, 20 × 15 units, wide.
+- **Sixteen records** of eleven words at `0x101044e8` say how: eight starts —
+  the bottom, the top, the left, the right and the four corners — out of black,
+  and the same eight into it. A cell takes 15 steps, and each row and column
+  starts 2 steps after the one before it, so a wipe from a corner is 45 steps
+  and one from a side 29 or 31.
+- **A step** is taken on the first frame more than 0.025 s after the last one.
+  *Seen*: the recording's takes one every other frame at 60 a second, 33 ms,
+  for a second and a half in all.
+- **The start is `rand()`'s** low three bits as the main menu first opens
+  (`0x10007056`), and the wipe into black comes from the other side or corner
+  (`0x1005c270`); one from the top or the bottom alone goes the same way both
+  times. *Seen*: *The Prologue* goes black from the bottom left.
+- **The cursor stays lit** over it.
+- **Both ways it plays `MISSION_START`**, `i_go.wav` (`0x100070ad`,
+  `0x10008eee`). *Seen*: the recording's sound holds its first 0.6 s at 122.30 s
+  (normalised correlation 0.98), as *The Prologue* is pressed, and at 315.51 s
+  (0.99), as the menus come back.
+
+It runs when a mission is started or the game is left (`0x10008e90`), and when
+the shell opens, after a mission too.
+
+**A track of the CD plays** as the shell opens, `main_menu_track`, whose −1 is a
+random one ([34-progression.md](34-progression.md#music-the-cds-tracks--read-and-measured)).
+Starting a mission does not stop it; the mission's briefing, or its own first
+track, does.
+
+## The loading screen — *read and seen*
+
+Once the screen is black the game draws its own (`0x10069c00`), again after
+each thing it has done:
+
+- ***Loading...*** (string 5091) in `MENU_FONT`, (100, 255, 100), in the middle
+  over the screen's centre line;
+- **a bar** under it from the centre line, a thirtieth of the screen high and as
+  wide as the words and 8 pixels, rounded up to eight whole blocks; a block is
+  (50, 225, 50) with 2 pixels clear after it, inside a frame of (50, 255, 50) 3
+  pixels out (`0x10069ef0`);
+- **what is done**, the last seventeen lines of it in `GAME_FONT` at x 5, the
+  list's foot at y 460, each line (2, 2, 2) darker than the one over it
+  (`0x1006a080`). The lines are strings 4500 to 4516 but 4513: *Engine
+  initiated...*, *Timer*, *GUI*, *Input devices*, *World created...*, *Clans
+  added...*, *Landscape*, *Atmosphere*, *Lodes*, *Buildings*, *Statics*,
+  *Warbots*, *Other objects*, *AI initialized...*, *Cameras initiated...*, *World
+  creation completed...*
+
+*Seen*: the recording's is up for 0.43 s, from 124.3 s, and has fourteen lines
+and a full bar when the briefing takes the screen.
+
+## What the engine does
+
+`parkan` with no mission on its command line opens the menus, and a mission
+started there comes back to them on its row. One named on the command line
+closes the window when it is left.
+
+- **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Load
+  game*, *Credits*, *Multiplayer*, *Customize controls*, *Tune up controls*, and
+  all eight rows of the *Video options*, which show the adapter and the window's
+  size.
+- **Every mission is open**, as `[COMMON] ALL_AVAILABLE` would have them.
+- **What the player sets** — the game level, the two volumes, the CD on or off —
+  is kept in `Iron_3D.ini` in the player's own folder, never in the install. The
+  install's own volumes are not taken: both start whole.
+- **The loading screen's lines say what this engine does**, in the game's words
+  where it does the same thing, one redrawn screen for each, with at least 29 ms
+  between them: the whole load takes it a fifth of a second.
+- **On a screen of another shape** the page keeps its own, in the middle of
+  black; `--stretch-hud` stretches it as the game does. Above 1440 pixels high
+  the words grow with the page, so they are never smaller beside it than the
+  recording's.
+
+## Not established
+
+- What share of the bar each line of the loading screen stands for.
+- What *Credits* scrolls, and the *Buy* page the demo has behind one of its
+  strings (6236, *\* Buy \**).
+- The pages this does not cover: *Load game*
+  ([17-saves.md](17-saves.md#loading--read-and-seen)), the controls' two and the
+  network game's three.
