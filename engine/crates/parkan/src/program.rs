@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Error, Result};
 use parkan_world::shell::loading::{Loading, Step};
 use parkan_world::shell::missions::Wins;
 use parkan_world::shell::{Event, Key, Played, Video};
@@ -43,6 +43,8 @@ pub struct Program {
     shown: String,
     /// `--keys` work the menus, and the mouse does not.
     hands_off: bool,
+    /// What closed the program, if it was not the player.
+    failed: Option<Error>,
 }
 
 /// The loading screen between a menu and a mission: each step done is drawn and shown.
@@ -89,7 +91,13 @@ impl Program {
         let hands_off = !args.keys.is_empty();
         let mut wins = prefs::wins(&game, args.save_to_game);
         wins.all |= args.all_missions;
-        Ok(Program { game, args, stage, menus, wins, opened: None, shown: String::new(), hands_off })
+        let (opened, shown, failed) = (None, String::new(), None);
+        Ok(Program { game, args, stage, menus, wins, opened, shown, hands_off, failed })
+    }
+
+    /// How it went, once the event loop is over.
+    pub fn outcome(self) -> Result<()> {
+        self.failed.map_or(Ok(()), Err)
     }
 
     /// The window opens on what is to be shown.
@@ -292,7 +300,7 @@ impl ApplicationHandler for Program {
             Stage::Over => true,
         };
         if !opened && let Err(e) = self.open(event_loop) {
-            eprintln!("cannot open the window: {e:#}");
+            self.failed = Some(e.context("cannot open the window"));
             event_loop.exit();
         }
     }
@@ -313,7 +321,7 @@ impl ApplicationHandler for Program {
             Stage::Over => Ok(()),
         };
         if let Err(e) = done {
-            eprintln!("{e:#}");
+            self.failed = Some(e);
             event_loop.exit();
         }
     }

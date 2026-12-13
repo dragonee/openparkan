@@ -27,10 +27,12 @@ kira = { version = "=0.12.4", default-features = false, features = ["adpcm", "cp
 miniz_oxide = "=0.8.9"
 png = "=0.18.1"
 pollster = "=0.4.0"
+rfd = { version = "=0.18.0", default-features = false, features = ["xdg-portal"] }
 serde_json = { version = "=1.0.151", features = ["preserve_order"] }
 sha2 = "=0.10.9"
 thiserror = "=2.0.20"
 wgpu = "=30.0.1"
+windows-registry = "=0.6.1"
 winit = "=0.30.13"
 
 [workspace.lints.rust]

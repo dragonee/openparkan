@@ -6,7 +6,7 @@
 //! debug camera over it, and leaving it closes the window.
 //!
 //! ```text
-//! parkan [--game DIR] [--mission MISSIONS/…] [--fly]
+//! parkan [--game DIR | --choose-game] [--mission MISSIONS/…] [--fly]
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--sway]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
@@ -84,15 +84,21 @@
 //! `--same-row` to its own as the game's does, and takes no more of the player's keys under its
 //! panel, or with `--play-on` does.
 
+// Opened from its icon on Windows, a release has its window and no console behind it. A debug
+// build keeps the console, for what is printed there.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod audio;
 mod camera;
 mod chronicle;
+mod locate;
 mod menu;
 mod prefs;
 mod program;
 mod scene;
 
 use std::collections::HashSet;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -119,6 +125,8 @@ const GAME_SAVED_TEXT: &str = "Game saved...";
 #[derive(Clone)]
 struct Args {
     game: Option<PathBuf>,
+    /// Ask for the game's folder, whether or not one is known.
+    choose_game: bool,
     /// `--mission`, or none for the menus or, where another flag asks for a mission, Mission 01.
     mission: Option<String>,
     /// `--menu SCREEN`: the menus open on that screen; `--cursor X,Y` and `--wipe MS`: where a
@@ -237,6 +245,7 @@ struct Args {
 fn args() -> Result<Args> {
     let mut out = Args {
         game: None,
+        choose_game: false,
         mission: None,
         menu: None,
         cursor: None,
@@ -296,6 +305,7 @@ fn args() -> Result<Args> {
         let mut value = || it.next().with_context(|| format!("{flag} needs a value"));
         match flag.as_str() {
             "--game" => out.game = Some(PathBuf::from(value()?)),
+            "--choose-game" => out.choose_game = true,
             "--mission" => out.mission = Some(value()?),
             "--menu" => out.menu = Some(value()?),
             "--wipe" => out.wipe = Some(value()?.parse()?),
@@ -2585,9 +2595,32 @@ fn describe(mission: &str, loaded: &scene::Loaded) {
 }
 
 fn main() -> Result<()> {
+    let done = run();
+    // Opened from its icon there is nowhere to read the error but a dialog.
+    if let Err(e) = &done
+        && std::env::args_os().len() == 1
+        && !std::io::stderr().is_terminal()
+    {
+        locate::report(e);
+    }
+    done
+}
+
+fn run() -> Result<()> {
     let args = args()?;
-    let game = gamedir::find(args.game.as_deref())
-        .context("no Parkan install found: pass --game DIR or set PARKAN_DIR")?;
+    let found = if args.choose_game { None } else { gamedir::find(args.game.as_deref()) };
+    let Some(game) = found else {
+        if let Some(dir) = &args.game {
+            bail!("no Parkan install in {}", dir.display());
+        }
+        // Hands-off runs have nobody to ask.
+        if !args.choose_game && (!args.opens_menus() || !args.keys.is_empty()) {
+            bail!("no Parkan install found: pass --game DIR or set PARKAN_DIR");
+        }
+        let mut locating = locate::Locating::new(args);
+        event_loop()?.run_app(&mut locating)?;
+        return locating.outcome();
+    };
     if let (Some(out), true) = (&args.screenshot, args.menu.is_some()) {
         return menu_screenshot(&game, &args, out);
     }
@@ -2604,8 +2637,12 @@ fn main() -> Result<()> {
         return Ok(());
     }
     let mut program = program::Program::new(game, args)?;
+    event_loop()?.run_app(&mut program)?;
+    program.outcome()
+}
+
+fn event_loop() -> Result<EventLoop<()>> {
     let event_loop = EventLoop::new()?;
     event_loop.set_control_flow(ControlFlow::Poll);
-    event_loop.run_app(&mut program)?;
-    Ok(())
+    Ok(event_loop)
 }

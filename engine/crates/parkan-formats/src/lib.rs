@@ -30,6 +30,7 @@ pub mod resources;
 pub mod rsli;
 pub mod scr;
 pub mod sky;
+pub mod stores;
 pub mod texm;
 pub mod userdir;
 pub mod wea;
