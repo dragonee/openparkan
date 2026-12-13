@@ -257,6 +257,7 @@ impl Play {
 
     /// Hand transport `t`'s task the place its round's leg walks to.
     fn send(&mut self, t: usize, round: Round) {
+        let building = Some(self.units[Self::bound_for(round)].logical_id);
         let place = match round.leg {
             Leg::ToMine => self.place_of(round.mine, PLACE_LOADING).or_else(|| self.position_of(round.mine)),
             Leg::ToStorage => {
@@ -268,7 +269,7 @@ impl Play {
             && let Some(task) = robot.behaviour.tasks.last_mut()
             && matches!(task, Task::Transport { .. })
         {
-            *task = Task::Transport { goal: place, going: false, arrived: false, aside: false };
+            *task = Task::Transport { goal: place, place: building, going: false, arrived: false };
         }
     }
 
@@ -277,7 +278,7 @@ impl Play {
         if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
             && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
         {
-            *task = Task::Transport { goal: None, going: false, arrived: false, aside: false };
+            *task = Task::Transport { goal: None, place: None, going: false, arrived: false };
         }
     }
 
@@ -320,7 +321,7 @@ impl Play {
         if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
             && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
         {
-            *task = Task::Transport { goal: Some(point), going: false, arrived: false, aside: true };
+            *task = Task::Transport { goal: Some(point), place: None, going: false, arrived: false };
         }
     }
 

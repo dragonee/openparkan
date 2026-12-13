@@ -258,7 +258,8 @@ fn the_ai_is_kept_off_a_face_past_the_cone_by_the_areals_it_walks_with_no_brake_
     let spot = |i: usize, j: usize| {
         Vec3::new(lo[0] + (hi[0] - lo[0]) * i as f32 / 48.0, lo[1] + (hi[1] - lo[1]) * j as f32 / 48.0, 0.0)
     };
-    let spots: Vec<Vec3> = (1..48).flat_map(|i| (1..48).map(move |j| (i, j))).map(|(i, j)| spot(i, j)).collect();
+    let spots: Vec<Vec3> =
+        (1..48).flat_map(|i| (1..48).map(move |j| (i, j))).map(|(i, j)| spot(i, j)).collect();
     let spots: Vec<Vec3> = spots.into_iter().filter(|&p| open(p)).collect();
     let (foot, top) = spots
         .iter()
@@ -925,6 +926,9 @@ fn mission_04s_helicopter_rides_up_a_slope_on_its_body_sphere_with_its_eye_above
     // Taken over as from command mode: the player's, boarded where it stands.
     play.units[t].clan = Some(play.player_clan);
     play.robots[r].1.size_class = 4;
+    // On Standby, so that it is not given the escape off the non-walkable areal it stands over
+    // (docs/24, "Walking out") before it is boarded.
+    play.robots[r].1.behaviour.tasks = vec![parkan_sim::behaviour::Task::StayGround];
     let at = play.robots[r].1.walker.body.position;
     play.hero.walker.body.position = at + glam::Vec3::new(5.0, 0.0, 0.0);
     for _ in 0..30 {
@@ -970,7 +974,11 @@ fn c02_m01s_warbots_cross_the_canyon_by_its_bridge_and_are_never_sent_down_into_
     assert!(!graph.usable(floor.x, floor.y), "the canyon floor is not");
 
     // The bridge's two halves: an exit on walkable ground at either bank, and ends that join.
-    let ways = play.bridge_ways();
+    let bridge = |play: &parkan_world::play::Play, t: usize| {
+        play.units[t].type_word == parkan_world::play::BUILDING_BRIDGE
+    };
+    let ways = play.hall_ways(false);
+    let ways: Vec<_> = ways.into_iter().filter(|&(b, _)| bridge(&play, b)).collect();
     assert_eq!(ways.len(), 2);
     let flagged = |w: &parkan_sim::path::Way, flag: u32| -> Vec<Vec3> {
         (0..w.points.len()).filter(|&v| w.flags[v] & flag != 0).map(|v| w.points[v]).collect()
@@ -990,7 +998,7 @@ fn c02_m01s_warbots_cross_the_canyon_by_its_bridge_and_are_never_sent_down_into_
     };
     let from = at(&play);
     assert!(from.y < 600.0 && graph.usable(from.x, from.y), "{from}");
-    let legs = play.route(t, from, north);
+    let legs = route(&mut play, t, from, north);
     assert_eq!(legs.last(), Some(&north));
     assert!(legs.iter().any(|p| deck.contains(p)), "over the bridge: {legs:?}");
     let mut start = from;
@@ -1003,7 +1011,7 @@ fn c02_m01s_warbots_cross_the_canyon_by_its_bridge_and_are_never_sent_down_into_
         }
         start = end;
     }
-    assert!(play.route(t, from, floor).is_empty(), "a goal on the canyon floor is refused");
+    assert!(route(&mut play, t, from, floor).is_empty(), "a goal on the canyon floor is refused");
 
     // Sent across, it walks over the deck and never down into the canyon, some 30 m below.
     let order = Order { code: orders::GO, parameter: 0, target: Target::Place(north.to_array()) };
@@ -1048,7 +1056,7 @@ fn c02_m02s_walker_is_refused_a_stones_box_walks_out_of_it_and_replans_when_shov
     // Refused from outside, where the walkable word alone would let it go.
     let start = at(&play);
     assert!(!graph.in_footprint(start.x, start.y), "{start}");
-    assert!(play.route(t, start, middle).is_empty(), "a goal in a stone's box");
+    assert!(route(&mut play, t, start, middle).is_empty(), "a goal in a stone's box");
 
     // Put in the box under an order to stand still: it walks out all the same, and stays out.
     let order = Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined };
@@ -1057,7 +1065,7 @@ fn c02_m02s_walker_is_refused_a_stones_box_walks_out_of_it_and_replans_when_shov
         let robot = &mut robots.iter_mut().find(|(rt, _)| *rt == t).unwrap().1;
         robot.behaviour.insert_order(&order, orders::INSERT_REPLACE);
         robot.order = Some(order);
-        robot.wizard.clear();
+        robot.trail.clear();
         put(&mut robot.walker, ground, middle);
     }
     let out = play.graph.as_ref().unwrap().leave_hole(middle).expect("a way out of the box");
@@ -1143,12 +1151,22 @@ fn every_tree_and_stone_a_mission_places_is_cut_out_of_the_areal_map() {
         missions += 1;
         placed += statics;
         // The auto-demo has no hero to play, and places no scenery.
-        let Some(play) = parkan_world::play::Play::load(&game, &m).unwrap() else {
+        let Some(mut play) = parkan_world::play::Play::load(&game, &m).unwrap() else {
             assert_eq!(statics, 0, "{}", dir.display());
             continue;
         };
-        let holes = play.graph.as_ref().map_or(0, |g| g.holes().len());
+        // A building's ring is a hole of the map's as well, one each.
+        let rings = (0..play.units.len()).filter(|&t| !play.contour(t).is_empty()).count();
+        let holes = play.graph.as_ref().map_or(0, |g| g.holes().len()) - rings;
         assert_eq!(holes, statics, "{}", dir.display());
+        // Each is the box's four lower corners and no more, and what lies inside is out of reach:
+        // all eight wound the ring twice, which leaves the ground under the box walkable.
+        let graph = play.graph.as_ref();
+        for (g, hole) in graph.into_iter().flat_map(|g| g.holes()[..statics].iter().map(move |h| (g, h))) {
+            let m = hole.iter().sum::<glam::Vec2>() / hole.len() as f32;
+            assert_eq!(hole.len(), 4, "{}", dir.display());
+            assert!(g.in_footprint(m.x, m.y) || !g.usable(m.x, m.y), "{} {m}", dir.display());
+        }
         cut += holes;
     }
     assert_eq!((missions, placed, cut), (29, 401, 401));
@@ -1202,7 +1220,7 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
     };
     let from = at(&play);
     let goal = Vec3::new(1048.0, 526.0, 0.0);
-    let legs = play.route(t, from, goal);
+    let legs = route(&mut play, t, from, goal);
     assert!(!legs.is_empty() && !crosses(from, &legs), "round the stone: {legs:?}");
     let carved = play.graph.take();
     let game = gamedir::find(None).unwrap();
@@ -1211,7 +1229,7 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
     let dir = parkan_world::terrain::map_dir(&game, &map_path).unwrap();
     let land = arealmap::load(&gamedir::resolve(&dir, "Land.map").unwrap()).unwrap();
     play.graph = Some(parkan_sim::path::Graph::new(land));
-    let uncut = play.route(t, from, goal);
+    let uncut = route(&mut play, t, from, goal);
     assert!(crosses(from, &uncut), "on the areal map alone, over it: {uncut:?}");
     play.graph = carved;
 

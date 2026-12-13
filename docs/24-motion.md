@@ -3745,10 +3745,15 @@ the points and writes the machine's velocity and spin.
   (`0x1003daab`). The heading is not a unit vector: the trajectory writes the
   point's velocity there, the leg's direction × the walk's speed, or the
   direction alone for a walk of no speed (`0x1003a7f9`–`0x1003a848`).
-- **A stop** (`0x1003d7f0`) goes through slot 19. It is the last point's
+- **A stop** (`0x1003d7f0`) goes through slot 19. It is the **machine's own**
   position plus 0.5 × its velocity, at velocity 0, 1000 ms later, with flags
-  `0x3031` or 1. From v to 0 over a second covering 0.5 v is an even
-  deceleration, so the easing is in the points — *derived*.
+  `0x3031` or 1 (~~the last point's~~, corrected 2026-12-13). From v to 0 over a
+  second covering 0.5 v is an even deceleration, so the easing is in the points —
+  *derived*. It is sent when a walk has been emptied (`+0xb4`) and at each takt
+  that finds nothing left to follow.
+- **What its points are and when they are due** is read too
+  ([A leg's points](#a-legs-points-and-their-times--read),
+  [A leg inside a building](#a-leg-inside-a-building-and-its-doors--read-and-measured)).
 - **A clear** (`0x1003c540`) empties the three queues and sets `+0xb4`.
 
 **The point flags** apply to the velocity in the machine's frame, one nibble
@@ -3791,6 +3796,19 @@ side-slips nor climbs by its points. `0x3331` zeroes all three axes.
 
    It never writes the command `+0x1bc`, the pending turn `+0x1e0` or the
    strafe angle.
+6. **What the machine does with it** (*read* 2026-12-13). While a written velocity
+   stands, body `+0x1a8`, the state step **skips the velocity integrator whole**
+   (`Control.dll:0x100153ec`–`0x100153f4`, on to `0x1001566b`): there is no pull
+   toward the command and no acceleration limit. The clamp to the live top speed,
+   each axis by itself, still applies (`0x100158d0`–`0x100158f2`, and where the
+   velocity is turned into the world, `0x10014624`–`0x100146e8`). It is passed over
+   only with the machine's `+0x618` set as well, an object simulated elsewhere
+   ([13-control.md](13-control.md#not-established)). So a point handed over too late
+   to be reached makes the machine go flat out and fall short, and cannot throw it.
+7. **Points given while it holds wait for the hold.** A hold lasts 1000 ms, points
+   appended do not cut it short (slot 17, `Wizard.dll:0x10001e10`), and only a clear
+   does (slot 18, `0x10001e70`). A segment starts from the velocity of the point the
+   last one ran to (`+0xf4`), not the machine's.
 
 **Flying** — *measured*, then *derived*. `CanFly` without `WalkChassis` is on
 `chas_fly.var` alone, of the six chassis profiles. So only a flyer's points
@@ -3816,6 +3834,80 @@ of the two, is never called — no call or jump reaches it, its address stands i
 no shipped DLL as a pointer, and it is not exported, where the same scan finds
 all 7 calls of the ground routine `0x100146b0` it calls
 ([36-factory.md](36-factory.md#not-established)).
+
+### A leg's points and their times — *read*
+
+The local path hands the trajectory one place after another, and each becomes a leg
+(`Behavior.dll:0x1003a480`, called from the takt at `0x1003d6b7`; all *read*
+2026-12-13). A leg starts at the last record of the trajectory, or with none at the
+machine's own position, velocity and forward axis. Below, v₀ is the speed it starts
+with, v the walk's, d the leg's length in three dimensions, A the angle across the
+ground it has to turn through, and the rate the live yaw rate (`+0x624`).
+
+- **How many.** A flyer's leg is cut into ⌊d⌋ ÷ 20 points. **A walker's is one.**
+- **Where it ends.** The speed at its last point is v, or 0 at a place marked to rest
+  (place word `+0x18`, `0x1003a4e9`), and 0 at the end of the walk: the global queue
+  empty and one place left locally, unless the unit is an animal
+  (`0x1003d675`–`0x1003d69c`).
+- **The times.**
+
+  | point | seconds after the one before |
+  |---|---|
+  | a turn on the spot, only for a cut leg begun below 1 m/s | 2A ÷ rate, at least 0.2 |
+  | the first of several | 2d ÷ max(2, v₀ + v) + A ÷ rate, at least 0.2 |
+  | one between | 2d ÷ max(2, 2v) |
+  | the last, and a walker's one | 2d ÷ max(2, end + v), with no term for the turn |
+
+- **Coming to rest.** Where the end speed is under 0.1 two more copies of the last
+  point follow, 500 and 200 ms on (`0x1003b1a2`–`0x1003b1f9`), so a machine at rest
+  stays 0.7 s longer before its walker is done.
+
+**The takt runs on two timers** (*read*): the unit's, `+0x938`, and one of the
+walker's own, `+0x948`, each 448 ms and up to 448 more, drawn again as it fires
+(`0x10005110`, `0x100052c5`). `SetTarget` zeroes the first, so a walk just given is
+planned and cut in the next frame. Points are dropped, and a task told its walker is
+idle, only when one of them fires, which is why a unit that has arrived stands a
+moment before its task moves on.
+
+### A leg inside a building, and its doors — *read*, and *measured*
+
+A place with a building goes to `0x1003fde0`, *"TrajectoryInBuilding"* (*read*
+2026-12-13), for a walker and a flyer alike.
+
+- **The same vertex again**: within 1 of it the place is dropped
+  (`0x1003fee2`–`0x1003ff41`). So the pod, which the capture hands over each time it
+  plans, gives no point to a unit already on it.
+- **The link** between the vertex the last record stands on and the next is
+  `MHallWay` slot 17's. With none it logs *"Link … is incorrect"*.
+- **A link with a gate** (slot 20) is planned only once the trajectory is empty and
+  the link passable (slot 15). Until then slot 16 asks its door to open and the unit
+  waits, *"Walking/Flying machine is waiting Door/Elevator link"*. A waiting **flyer**
+  more than 1.5 from the point 1 under its vertex goes back to 2 under it, at rest
+  (`0x10040086`–`0x10040304`).
+- **Corners are rounded.** Between two links walked at speed the unit passes a point
+  3.5 short of the vertex and one 3.5 past it, 14 ÷ max(2, 2v) s apart, and the leg is
+  timed over the whole distance from vertex to vertex. Where the end speed is under 1
+  it goes right onto the vertex.
+
+**The four pairs of a link's tail are its doors.** Each is a node and a state mask:
+the first and third pairs are what a walker and a flyer ask, −1 for a mask asks
+nothing, 0 is never passed, and 1 wants the door on that node open and still
+(`ArealMap.dll:0x10009b40`, `0x10009cb0`). The live link's `+0x28`–`+0x34`, the list
+the opener reads, is filled by `0x10009910` as the building's behaviour attaches
+(`MHallWay` slot 21), with the items whose channels play those four nodes.
+*Measured* over the 1096 shipped links: 44 name a door node with mask 1, the Large
+Factory's 65–58 with node 16 and the Large research centre's two ways onto its pod with
+18 and 23 among them, and the 18 a flyer alone may cross are gates too, passable to a
+flyer at once.
+
+**Booking a vertex stops nobody but an escape.** The walker looks whether a unit of its
+own clan holds one of the next places (`0x10040f90`, asked at `0x10038ea8` and
+`0x1003a418`), and waits **only where its own head task is order 20, the escape**
+(`0x10041086`). It books the two places next in its queue and the run of hall-way places
+after them (`0x100410c0`, *"LockNextPath"*), and gives each back as it passes. Any other
+unit walks on over a vertex another holds.
+
+**The engine** does all of this (`parkan-sim`'s `walker`).
 
 ### The heading curve — *read*
 
@@ -3975,9 +4067,11 @@ non-flyer anywhere ([42-selection.md](42-selection.md#a-valid-place--read-and-me
 | hall-way vertex to vertex | 3 × the distance + 5; 10 when either vertex has flag 2 | `0x1000a1dd` |
 | a vertex with flag 4 to another building's with flag 4, closer than 50 | 0.1 | `0x1000b663`, `0x1000b6bc` |
 
-An exit is a hall-way vertex with flag 1 over a walkable areal. Buildings do
+An exit is a hall-way vertex with flag 1 over a walkable areal. ~~Buildings do
 not cut areals: only a tree or a stone (object kind 10) cuts the areals it
-stands on
+stands on.~~ Corrected 2026-12-13: **a building cuts them with its ground ring**
+([A building is a static too](#a-building-is-a-static-too--read-and-measured)), as a
+tree or a stone does with its box
 ([below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)).
 
 **A bridge's halves meet at their flag-4 vertices.** *Measured*: each of the
@@ -4002,6 +4096,12 @@ So the only link across either canyon runs over the deck.
    `0x10000000` passes; `0x20000000` passes when the building's property
    `0x201` is at least the unit's `+0x960`; otherwise only a unit whose
    `+0x960` is at most 2.
+   Before that it refuses a vertex **on a node that shows its damage** to everyone
+   (`0x10042d44`, *read* 2026-12-13): `MHallWay` slot 4 fills the record's `+0x28` from
+   the node's stage value, the building's `IAnimation` slot 29 `+8`
+   (`ArealMap.dll:0x1000a735`–`0x1000a748`, `AniMesh.dll:0x10005b87`), which is 0 while
+   the node is whole
+   ([31-packages.md](31-packages.md#the-escape--read)). A unit already there may walk off.
    `+0x960` is the **size class** — T 1, S 2, M 3, L 4 — which the behaviour
    takes from the root component's member name, a unit's third letter and a
    building's fourth ([below](#not-established)), so the gate measures a unit
@@ -4059,6 +4159,12 @@ child's class and, on class 12, `CICLS_DOOR`, opens it.
 
 #### Who relinks a hall way — *read*
 
+**A building does, as its own behaviour attaches** (*read* 2026-12-13,
+[A building is a static too](#a-building-is-a-static-too--read-and-measured)): it goes
+to `OnAddStatic` by its own id, so the areals under its own exits are linked in and
+every building's exits are linked out. What follows was read first and had that call
+missing; the parts it overturns are struck.
+
 A link between the ground and an exit is two links, one each way, and they are
 made in different places at different times (*read* 2026-12-05).
 
@@ -4081,10 +4187,10 @@ both at the end of the same pass: `OnAddStatic` (`0x10022cae`) and
 `OnRemoveStatic` (`0x10023168`). Each takes the game queue's class-3 list,
 every building, and runs slot 11 on the hall way of every one that answers
 interface `0x303`: no flag or kind of building is chosen among them. So **every
-building's exits are linked out to the ground whenever a tree or a stone is
-added or taken away**
-([below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)),
-and at no other time — not as the map loads, and not as a building is made.
+building's exits are linked out to the ground whenever a static is added or taken
+away** ([below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)),
+~~and at no other time — not as the map loads, and not as a building is made~~ which a
+building's own attaching is.
 
 **The way in: the areal link pass** (`0x10023240`). The only links from the
 ground to an exit are made there, as the pass relinks one areal: for every
@@ -4102,7 +4208,8 @@ two `LINK:` lines, and the pass has three calls and no pointer kept to it:
   areals the static breaks, their walkable neighbours, one step out
   (`0x10022b1c`–`0x10022ba7`), and the areals under the static's own hall-way
   vertices — the static looked up by its own id (the game queue's slot 11,
-  `0x10022bbc`), and a tree or a stone has none.
+  `0x10022bbc`). A tree or a stone has none; **this part is for a building**, whose
+  exits stand outside its ring.
 
 **The search runs from the unit's end.** The walker hands it the unit's place
 first and the goal second (`Behavior.dll:0x10036865`–`0x1003695a`), it starts
@@ -4110,26 +4217,17 @@ from the first (`0x10020915`–`0x10020986`), and each step takes the links of t
 node it is on (`0x10042c80`). So a walk **into** a building needs a link in,
 and a walk out a link out.
 
-*Measured*, over the 28 missions with a hero to play, with the engine's placing
-of the footprints and the hall ways and an areal counted broken where its
-polygon meets a footprint: **266 of the 1047** exits over walkable areals stand
-on an areal a placed tree or stone relinks, and 7 of the missions place none.
-**On Tut_4 the read and the recording disagree.** Its one tree, `s_tree_58`,
-relinks the areal under the Large Factory's exit 70 and no other exit's; exit
-67, at (733.1, 1022.2) on areal 66, lies two steps from the tree's broken
-areals. The engine's search, given links
-in only at exit 70, finds no way from the helicopter's landing corner to the pod
-in 200 of 200 plans, flying or walking; given them at every exit it goes in by 67
-in 194 of 200. The recording's helicopter goes in by exit 67 and takes the
-factory ([31-packages.md](31-packages.md#against-the-recording--seen)). So
-something unread links the ground to exit 67
-([Not established](#not-established)).
+*Measured* over the 28 missions with a hero to play: 1075 exits, 28 of them off
+walkable ground, and 11 of the other 1047 inside a building's ring, so **1036 are linked**.
+~~266 of the 1047 exits over walkable areals stand on an areal a placed tree or stone
+relinks, and 7 of the missions place none. On Tut_4 the read and the recording disagree:
+its one tree relinks the areal under the Large Factory's exit 70 and no other exit's, the
+engine's search, given links in only there, finds no way to the pod in 200 of 200 plans, and
+the recording's helicopter goes in by exit 67.~~ They agree: exit 67 at (733.1, 1022.2)
+is linked in as the factory itself attaches.
 
-**The engine** joins a live bridge's hall way to the search, every exit both
-ways and the halves' flag-4 vertices to each other, and the building a unit is
-bound into for that walk alone
-([How a walk joins a hall way](#how-a-walk-joins-a-hall-way--read-and-measured)):
-a stand-in, which the read as it stands would not improve on.
+**The engine** links every live building's exits both ways, and the flag-4 vertices of
+two buildings to each other. A unit's walk is searched over all of them.
 
 **Where a walker may be sent.** `MWalker::SetTarget` first empties the three
 queues, and answers 1 only once the global path is found (`0x1003bfdf`).
@@ -4218,18 +4316,21 @@ its own clock more than 10 m from a point due plans its whole way afresh, with f
 draws of the search's random factor, from where it stands.
 
 **"RESET PATH !!!" is a second, rarer answer** (`0x1003ca34`). The counter reaches 2
-only where two calls drop an off point with no `0x1003f3a0` between, which the takt's
-branches allow. It empties everything, stops the Wizard, and, for a unit on a building
+only where two calls drop an off point with no `0x1003f3a0` between: one in a walker's own
+takt, whose replan comes first and is past, and the next in a unit's takt (*read*
+2026-12-13). It empties everything, stops the Wizard, and, for a unit on a building
 that is not a bridge (its parent's kind 3, Type other than `0x80001000`), logs *"Teleport
 to"* and **puts the unit on its hall way's nearest vertex** of the joint it stands on
 (`MHallWay` slot 27, `ArealMap.dll:0x1000be50`, the nearest in three dimensions; the move
 at `0x1003ccbb`), with that building and vertex as its place. Then it calls `SetTarget`
-and the takt again.
+and the takt again. The move hangs the unit on **the landscape**: what behaviour `+0x34`
+answers at slot 12 is the game queue's root object (`GetQueue`, `0x10005d77`–`0x10005d8a`;
+*"No Root object"*, and asked for `IMesh2`, `ISystemArealMap` and `ITerrain` at
+`0x10005ddc`–`0x10005e46`).
 
-**The engine** plans again as read, on the first off point, at 10 on a building too, since
-its hall-way points carry the plain walk's times and a walker pulling away from rest falls
-2.5 behind every one of them; and it has neither the teleport nor a booking of hall-way places. An animal does not plan again, under the stand-in that
-holds its height ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+**The engine** does both as read, with the bar of a unit on a building its node sphere's
+radius. An animal does not plan again, under the stand-in that holds its height
+([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
 
 ### How a unit's place comes onto a building — *read*
 
@@ -4249,8 +4350,8 @@ for `+0x88` over `Behavior.dll` finds other objects' fields beside it.
 again part way along a hall way goes from where it stands to the next vertex and never
 back to the one it counts itself at.
 
-**The engine** gives the first node no point, as read, and takes the way's nearest vertex
-for the one held, its points carrying no vertex: a stand-in.
+**The engine** does this: each place a search gives carries its building and vertex, and the
+last one passed is the unit's place.
 
 ### How a walk joins a hall way — *read*, and *measured*
 
@@ -4295,7 +4396,8 @@ exit onto an areal queues the exit's own position with the areal's ids, no appro
 search's answer fails (`0x10038771`).
 
 **Mission 04's helicopter**, measured on the engine's search as read, from the factory's
-corner vertex 9 to its pod over 1000 plans: 971 come in by exit 67, 21 by the exit beside it at (732, 1023), and 8 by the one at (823, 959). The recording's goes by exit
+corner vertex 9 to its pod over 1000 plans, the buildings' rings cut out: 969 come in by exit 67,
+26 by the exit beside it at (732, 1023), and 5 by the one at (823, 959). The recording's goes by exit
 67, at (733.1, 1022.2) ([31-packages.md](31-packages.md#against-the-recording--seen)).
 
 **A flyer hovers at its corner** (*read*). Its walk to a corner of the outer ring builds a
@@ -4314,17 +4416,26 @@ areals to the approach, raised since all of them are places of word 0, and nothi
 knows the building is there. An areal's own edges are all that turn a leg, and the leg to
 exit 67 skirts the factory's west side because the search's areals run there.
 
-**The engine** does this: `Graph::route_into` is the one search, with the approach, for a
-walker and a flyer. A stand-in remains where the read leaves off. An exit standing more than
-20 over the ground under it is no exit to a walker, which has no way up a building's ramps in
-the areals; and a walker whose way off the areals would meet the wall goes round the ground
-contour, where the game's would walk into it and plan again once 10 m from a point due. With
-no way the search will give, as for a unit past a vertex's gate, the old way in stands: the
-hall way's shortest from the door that makes the whole way shortest.
+**An upper-storey exit is kept from a walker by its links, not its height** (*read*, and
+*measured* 2026-12-13). Nothing in the search weighs how far an exit stands over the ground
+under it. Of the 1075 exits the missions place, 43 stand more than 10 m up. 41 are mines' and
+factories', and without the links only a flyer may cross each of those is a vertex by itself, or on
+a piece of the hall way with no pod and no dock. The other two are the generator's on the
+training Mission 02, 12 m over ground that is not walkable, so no areal links to them.
+
+**The engine** does this: `Graph::route` and `route_into` are the one search over the areals
+and every building's hall way.
 
 ### What a wall does to a walk — *measured*, and a stand-in
 
-**Planning again does not get a walker off a wall.** A building cuts no areal, so the search's
+**The premise of this section fell on 2026-12-13.** A building's ring is a hole of the areals
+([A building is a static too](#a-building-is-a-static-too--read-and-measured)), so no way runs
+across one, and a walker goes round it by the search. The engine's way round the ground contour,
+which no read step did, is gone with it. What was measured of the engine without the ring is kept
+below.
+
+**Planning again does not get a walker off a wall.** ~~A building cuts no areal, so~~ Without the
+ring the search's
 way may run straight across one, with waypoints under its roof. A walker that meets the wall
 falls behind its points, passes one more than 10 off, and plans again
 ([above](#dropping-the-points-a-unit-has-passed--read)), from the same areal to the same goal:
@@ -4357,16 +4468,6 @@ at a corner of the contour no wall the search for one can see lies in the way of
 there is not established, and the way round does not free it. With no way round it stands 30 s and
 gets off when its patrol moves on, so this one is a shade worse for the stand-in.
 
-**The engine** goes round, once it is there. A plan made within a building's sphere and 10 (not a
-bridge's, and not one it starts or ends inside) whose way would meet a shut wall, tested a walker's
-waist over the landscape, loses the points under the building, and the leg that still meets the wall
-takes the way round the building's ground contour, setting out for the nearest corner no wall hides;
-a goal behind the walls ends the walk at the corner nearest it. A way that merely lies across a
-building further on is left as the search gave it, so a walker comes to the wall by the read's way
-and only its planning again is changed. This is a stand-in: no read step does it, and what the game's walker does
-at a wall beyond planning again is not established. Whether the game's units stand at such a wall too is not known; no recording looked
-at shows one.
-
 ### Walking out — *read*
 
 A walker has two walks that are not the search's. Each comes from `0x1003dde0`, which the
@@ -4376,7 +4477,7 @@ clear); a shutdown skips it (`0x1003de10`, order 19). The takt runs it only for 
 move, whose live top speed is over 0.5 and over its floor (`0x100051b0`–`0x100051d8`).
 
 - **Off a non-walkable areal** ("Cannot leave Non-Walkable Areal", `0x1003e2dc`), not for a
-  flyer. The point is above ([The global path](#the-global-path--read-and-measured)); an
+  flyer, which has the escape instead (below). The point is above ([The global path](#the-global-path--read-and-measured)); an
   animal, a unit whose slot 14 answers `0x20000000`, doubles the square before every try. The
   walker does not search for it: it queues the place twice and builds the trajectory itself
   (`0x1003e7d5`–`0x1003e80b`), **straight at 12 m/s, 20 for an animal** (`0x1003e7c1`,
@@ -4390,7 +4491,14 @@ Either sets `+0x164`, and **what is asked meanwhile waits**: `SetTarget` keeps t
 sets `+0x54` (`0x1003bb99`), and the dropper's tail hands it back once the queues have run dry
 (`0x1003cf5f`).
 
-A flyer has one of its own (`0x1003eacb`). Idle under task 0 or 1 and standing on a building,
+**A flyer leaves both** (*read* 2026-12-13). The walk out of a hole has no `CanFly` test
+(`0x1003de8d`). Idle over an areal whose word is 0, with no order or a stop, it is given order
+20, the escape, at the head of its list (`0x1003e15e`–`0x1003e252`); an animal never is, being
+made with the order to migrate (`0x100088f0`). *Seen* in Mission 04: the helicopter is placed
+at (477.9, 530.6), over areal 355, whose word is 0, and stands *[no order]* at about
+(508, 492), on walkable ground, at 86 s, before the player has given it any.
+
+A flyer has one more of its own (`0x1003eacb`). Idle under task 0 or 1 and standing on a building,
 it takes the first of 20 random points on a walkable areal at 70 m to a bound of 100, the bound
 5 more each round up to 700, and goes there at 12, its point 50 up from where it is. The engine
 has its own escape off a building and not this walk.
@@ -4496,6 +4604,44 @@ the goal crosses the edge, the point is the crossing. Otherwise it is an end
 moved 0.2 × the edge's length in. A second point is pushed into the next
 node, 0.2 at a time up to 2.
 
+#### A building is a static too — *read*, and *measured*
+
+`OnAddStatic` has a second caller, which this page did not have (*read* 2026-12-13): **a
+building's own behaviour**, with the building's id.
+
+- **As it attaches.** The behaviour's second handler of `GMSG_INTERNAL_INIT`
+  (`Behavior.dll:0x10005e60`, slot 63 of `0x10059250`, called at `0x10005a78`), for a logic id
+  with the top bit (`0x10006002`–`0x10006014`), runs its hall way's slot 21, logs
+  *"CreateGraph()[…]: Attached Time"* and calls the system areal map's **slot 44**
+  (`0x10006069`–`0x10006078`).
+- **As its construction sphere runs** (`0x10006220`, the call at `0x10006243`): at each phase
+  that writes its contour, and at the end (`0x10031355`, `0x10031386`, `0x10031759`,
+  `0x1003178e`, `0x10031a91`).
+
+The search that found both was for calls through slots 44 and 45 (`+0xb0`, `+0xb4`) in every
+shipped DLL: the two above, and `ArealMap.dll:0x1001f960` and `0x1001f7b0`, the tree's and the
+stone's, which were known. Four more calls at those offsets in `Behavior.dll` are through the
+behaviour's own table.
+
+**Its footprint is its contour.** `0x1000f660` has a branch for class 3 that asks the building's
+variable `0x203` (`0x1000f728`–`0x1000f75c`): the `.bas` outer ring standing, eight points about
+the construction sphere while its phase writes 2, or none
+([31-packages.md](31-packages.md#the-plan-slot-15-0x100306f0--read)). So **the ground under a
+building is a hole of the areals**: a walk goes round it, one to a point inside it is refused, and a
+unit idle inside it walks out.
+
+**Its exits are outside it.** *Measured* on the 42 buildings the missions place: an exit lies 2.7
+to 31.6 m outside its own ring, but for `mplant01`'s 67, 9.2 inside, the main teleport's 4 and 10,
+on the ring, and `e_ruin`'s 8, 7.1 inside.
+
+**A building destroyed leaves its hole.** `OnRemoveStatic` has only the tree's and the stone's
+caller (`ArealMap.dll:0x1001f7b0`, kind 10 alone), so the ring stays cut until something else
+cuts one of the same areals again.
+
+**The engine** cuts each live building's contour, and cuts them all again when one changes. It
+keeps a destroyed building's hole for good, a stand-in: the game asks each static on an areal for
+its contour afresh when the areal is next cut, and one that is gone has none.
+
 #### The local path — *read*
 
 The generator (`0x10038e00`, from the takt at `0x1003d719`) takes the head of the
@@ -4562,9 +4708,11 @@ patrol runs past it.
   right, and the push's place in the frame was written up wrongly here
   ([Collision between objects](#collision-between-objects--read), "Where the frame
   is drawn").
-- How the velocity integrator's pull toward *command × top speed*, with the
-  command left at 0, combines with a velocity the Wizard writes every frame.
-  A stand-in takes the written velocity as the machine's own. ~~Whether the
+- ~~How the velocity integrator's pull toward *command × top speed*, with the
+  command left at 0, combines with a velocity the Wizard writes every frame.~~ — **read**
+  2026-12-13: it does not. A standing written velocity skips the integrator, and only the
+  clamp to the live top speed on each axis is left
+  ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)). ~~Whether the
   Wizard's spin, held to ±1, is a rate or a fraction (a key sends +0.7)~~ —
   **read** for the spin integrator: the spin triple is a fraction, and a step
   turns the hull by spin × the live turn rate × dt (`0x10014b56`,
@@ -4625,19 +4773,15 @@ patrol runs past it.
   the Wizard passing a point the search put there or by the teleport, and the
   search starts from that vertex, giving it no point
   ([How a unit's place comes onto a building](#how-a-units-place-comes-onto-a-building--read)).
-  ~~How a walk to a door gets past the building's own walls~~ — **narrowed**: it
-  does not, by any read step. The search's leg runs across the areal to a point 3
-  beyond the exit ([How a walk joins a hall way](#how-a-walk-joins-a-hall-way--read-and-measured)),
-  and a walker held at a wall plans again once 10 m from a point due, the same way
-  into the same wall. Whether the game's stand there too is not established; the
-  engine's way round the ground contour, for a walker planning from a building's wall,
-  remains a stand-in ([What a wall does to a walk](#what-a-wall-does-to-a-walk--measured-and-a-stand-in)). ~~Who calls
+  ~~How a walk to a door gets past the building's own walls~~ — **read** 2026-12-13: the
+  building's ring is cut out of the areals, so the search goes round it to the exit, which
+  stands outside it
+  ([A building is a static too](#a-building-is-a-static-too--read-and-measured)). ~~Who calls
   `MHallWay` slot 11 (`0x1000b390`, which links a building's exits)~~ —
   **read**: `OnAddStatic` and `OnRemoveStatic` alone, on every building
   ([Who relinks a hall way](#who-relinks-a-hall-way--read)); and it links them
-  only **out**: the links **in** are the areal link pass's, on the areals it runs
-  on with the building standing — at load there is none — and **what links
-  Tut_4's Large Factory exit 67 in is not read**, below; ~~what a
+  only **out**: the links **in** are the areal link pass's, which a building's own
+  `OnAddStatic` runs on the areals under its exits; ~~what a
   vertex's size gate reads from the unit (`+0x960`) and its record (`+0x28`),
   what the link flags `0x10000` and `0x20000` mean~~ — **read**, and
   **measured**: the unit's size class against the vertex's own flag word, and
@@ -4656,21 +4800,16 @@ patrol runs past it.
   the ground under each point, as the behaviour's ground routine answers it, and
   15 — 115 over a building, a tree or a stone — and for an animal 45 to 95
   ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
-- **What links the ground to Tut_4's Large Factory exit 67.** Read, a link
-  from the ground into an exit is made only by the areal link pass
-  (`ArealMap.dll:0x10023240`), on the areal it runs on and with the building in
-  the game: at the map's load, before any building is made, and on the areals a
-  tree or a stone breaks as it is added or taken away and on their walkable
-  neighbours. The search runs from the unit's end, so a walk in needs that link.
-  On Tut_4 the one tree relinks the areal under exit 70 alone, and from there the
-  search finds no way to the pod; yet the recording's helicopter goes in by exit
-  67, on areal 66, two steps from the tree, and takes the factory
-  ([Who relinks a hall way](#who-relinks-a-hall-way--read)). Unread candidates:
-  a static added or taken away in play before the helicopter plans its way in at
-  136 s, or a link the searches for `0xfff3` and for the pass's three calls did
-  not see. Until it is read the
-  engine keeps its stand-in: a live bridge's hall way joins the search both
-  ways, and the building a unit is bound into for that walk.
+- ~~**What links the ground to Tut_4's Large Factory exit 67.** Read, a link
+  from the ground into an exit is made only by the areal link pass, at the map's load, before
+  any building is made, and on the areals a tree or a stone breaks; on Tut_4 that is exit 70's
+  alone, yet the recording's helicopter goes in by exit 67.~~ — **read** 2026-12-13: the factory.
+  Its behaviour sends its own id to `OnAddStatic` as it attaches, which relinks the areals under
+  its own hall-way vertices
+  ([A building is a static too](#a-building-is-a-static-too--read-and-measured)).
+- What cuts a destroyed building's hole again. No call to `OnRemoveStatic` for a building was
+  found, the search above being over every shipped DLL, so its hole should stand until a static
+  added beside it breaks the same areals. No recording looked at shows a walk across one.
 - ~~**Whether the walk-face query reads a door's faces.** A large walker that
   reaches the Large Factory's front leaf while it is still sinking is lifted
   5.6 m onto the leaf's top by its feet's up pass, whose bound is 7.5, and rides

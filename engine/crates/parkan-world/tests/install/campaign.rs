@@ -693,17 +693,17 @@ fn c03_m02s_raider_lands_its_winged_ssm_on_the_bunker_from_afar_and_spends_none_
     assert!(point.distance(aimed_at) < 5.0, "it lands on the part aimed at: {point} against {aimed_at}");
     // A winged SSM leaves at its shooter's velocity alone and thrusts to its 45 m/s along its
     // axis; across, only the bleed takes the shooter's swing off (`Control.dll:0x1002a467`,
-    // `0x100153fa`; docs/29, "The round's start"). On this draw the raider tops the rise at
-    // 14.3 m/s, 43° off its aim, so its first missile leaves 9.7 m/s across its axis: 2.5 s and
-    // 58 m on it is 13 m left of the line it was aimed along, and meets the rise there; its blast
-    // ends the second a step later, 4 m off. The second pair lands. Over 24 draws the first pair
-    // is lost so on 15; on the other 9 it lands 9.9 to 10.5 s after it leaves, with the raider
-    // 255 to 268 m off. The recording's one raid lost none, and struck 9.7 s after with the
-    // raider 290 m off: whether the game's raider tops the rise swinging like this one is queued
-    // (docs/29, "Not established"). A round held to its top speed, which this test once pinned,
-    // was a misread of `0x100158c4`, which every round's state passes over.
-    assert!(at > 270.0 && at < 300.0, "with the raider {at:.0} m off, where the recording has 292");
-    assert_eq!(short, 1, "the first of the pair meets the rise, and its blast ends the other in the air");
+    // `0x100153fa`; docs/29, "The round's start"). So a pair that leaves as the raider tops the
+    // rise swinging may meet the rise, and the next pair lands. Which it is, is the draw's: over
+    // 24 draws of the raider's stream the first pair lands on 11, with the raider 265 to 310 m
+    // off, and is lost on 13, when the next lands with it 227 to 280 m off. The recording's one
+    // raid lost none and struck with the raider 290 m off, inside the first span. It stood outside
+    // it, at 255 to 268 m, until the walker's points were timed as read (docs/24, "A leg's points
+    // and their times"). A round held to its top speed, which this test once pinned, was a misread
+    // of `0x100158c4`, which every round's state passes over.
+    let span = if short == 0 { 260.0..315.0 } else { 220.0..285.0 };
+    assert!(span.contains(&at), "with the raider {at:.0} m off, {short} lost, not {span:?}");
+    assert!(short <= 2, "{short} met the rise");
 }
 
 /// C03 Mission 02's raider outlives its own winged SSM. A hit names the object that fired it and
@@ -1116,7 +1116,7 @@ fn c02_m03s_wheeled_warbot_drives_down_the_factorys_first_ramp_to_its_pod() {
     };
     let origin = play.battle.combat.targets[plant].parts[0].nodes[0].translation;
     let origin = glam::Vec3::new(origin[0] as f32, origin[1] as f32, origin[2] as f32);
-    let spot = origin + glam::Vec3::new(70.0, 70.0, 0.0);
+    let spot = clear_ground(&play, origin + glam::Vec3::new(70.0, 70.0, 0.0), glam::Vec3::new(2.0, 2.0, 0.0));
     let z = play.ground.below(spot.x, spot.y, 1.0e5).map_or(spot.z, |h| h.point.z);
     let clan = play.player_clan;
     let bot = play.spawn(&project, clan, spot.with_z(z + 1.0), 0.0).expect("a wheeled warbot");
@@ -1130,8 +1130,9 @@ fn c02_m03s_wheeled_warbot_drives_down_the_factorys_first_ramp_to_its_pod() {
         .and_then(|p| p.pod)
         .expect("the factory has a pod");
     let from = play.robots.iter().find(|(t, _)| *t == bot).unwrap().1.walker.body.position;
-    let mut way = play.way_in(plant, from, pod, false).expect("a way in");
-    way.push(pod);
+    let graph = play.graph.as_ref().expect("an areal map");
+    assert!(graph.usable(from.x, from.y) && !graph.in_footprint(from.x, from.y), "clear of the ring: {from}");
+    let way = way_in(&mut play, bot, plant, from, pod);
     let ramp = way.windows(2).position(|w| w[0].z - w[1].z > 4.0).expect("a ramp down on the way in");
 
     play.enter_command(bunker);
@@ -1705,9 +1706,8 @@ fn c02_m03s_enemy_factory_turns_out_the_designs_its_tree_has_researched_until_it
     let holds = |play: &parkan_world::play::Play, t: usize| {
         play.units[t].clan == Some(enemy) && play.units[t].type_word & CLASS_ROBOT != 0
     };
-    let mut alive: Vec<usize> = (0..placed)
-        .filter(|&t| holds(&play, t) && play.battle.combat.targets[t].alive)
-        .collect();
+    let mut alive: Vec<usize> =
+        (0..placed).filter(|&t| holds(&play, t) && play.battle.combat.targets[t].alive).collect();
     let mut lost: Vec<f32> = Vec::new();
 
     let mut made: Vec<(f32, u32, u8, String)> = Vec::new();
@@ -1736,7 +1736,10 @@ fn c02_m03s_enemy_factory_turns_out_the_designs_its_tree_has_researched_until_it
     assert!(made.len() >= spare, "the three it has minds for: {made:?}");
     for (k, m) in made.iter().enumerate().skip(spare) {
         let freed = lost.get(k - spare);
-        assert!(freed.is_some_and(|&at| at < m.0), "warbot {k} on a mind a loss freed: {made:?}, lost {lost:?}");
+        assert!(
+            freed.is_some_and(|&at| at < m.0),
+            "warbot {k} on a mind a loss freed: {made:?}, lost {lost:?}"
+        );
     }
     let building = play.factories.iter().find(|f| f.target == plant).is_some_and(|f| !f.idle());
     assert_eq!(
@@ -2707,10 +2710,8 @@ fn single_01s_enemy_researches_what_it_could_not_build_and_its_best_design_chang
 /// 80 s on, and a unit each on C01 M03 and C01 M04 against a wall of theirs.
 fn assert_no_walker_stands(mut play: parkan_world::play::Play) {
     let found = standing_units(&mut play, 150.0);
-    let walkers: Vec<_> = found
-        .into_iter()
-        .filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer))
-        .collect();
+    let walkers: Vec<_> =
+        found.into_iter().filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer)).collect();
     assert!(walkers.is_empty(), "walkers at speed going nowhere: {walkers:?}");
 }
 
@@ -2741,10 +2742,8 @@ fn c02_m04s_walkers_go_round_their_buildings_but_for_one_in_a_notch_of_a_buildin
     // read (docs/24, "What a wall does to a walk"). Any other is a new one.
     let mut play = campaign_play(gamedir::C02_MISSION_04);
     let found = standing_units(&mut play, 150.0);
-    let walkers: Vec<_> = found
-        .into_iter()
-        .filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer))
-        .collect();
+    let walkers: Vec<_> =
+        found.into_iter().filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer)).collect();
     assert!(walkers.iter().all(|(t, ..)| *t == 10), "walkers at speed going nowhere: {walkers:?}");
 }
 
@@ -2769,8 +2768,8 @@ fn c02_m03s_patrol_to_its_far_end_keeps_to_the_straight_line_past_the_gun_that_k
         };
         let mut at = from.truncate();
         let near = legs.iter().any(|p| {
-            let (a, d) = (at, p.truncate() - at);
-            at = p.truncate();
+            let (a, d) = (at, p.position.truncate() - at);
+            at = p.position.truncate();
             let s = ((gun - a).dot(d) / d.length_squared().max(1e-6)).clamp(0.0, 1.0);
             (a + d * s).distance(gun) < 60.0
         });
@@ -2851,7 +2850,7 @@ fn c03_m02s_hurt_enemy_2_warbot_refits_at_a_ground_level_dock_of_its_own_clan() 
             if track.len() > 60 {
                 track.pop_front();
                 let moved = track.front().expect("sixty").distance(at);
-                if moved < 1.0 && !r.wizard.idle(r.time_ms) && held.is_none() {
+                if moved < 1.0 && !r.trail.idle() && held.is_none() {
                     held = Some((s, at));
                 }
             }

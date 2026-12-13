@@ -563,13 +563,13 @@ yet: the game menu's save page, and the shell behind *Load game* and *Quit game*
   foreign, finished building across the ground, a generator at half its distance, never a
   bridge or a main teleport. A flyer lands first at the nearest corner of the building's
   contour (its `.bas` outer ring, or an octagon about its construction sphere) and then walks
-  in; a walker walks straight in, along the building's hall way to the pod from the exit (or a
-  vertex within 5) that makes the whole way shortest, and holds on the pod until it fires. A
-  search on one building ends there; a search by type walks back out along the hall way to
-  the next building, and roams once none is left. A script's `ORDER_ROBOT_CAPTURE` takes the
+  in; a walker walks straight in, to the pod by the exit its search over the areals and the hall
+  ways draws, waiting at each door until it is open, and holds on the pod until it fires. A
+  search on one building ends there; a search by type walks on from the pod to
+  the next building, a flyer landing first again, and roams once none is left. A script's `ORDER_ROBOT_CAPTURE` takes the
   one-building path.
 - A unit with no order standing on a live building that is not a ruin is given the escape, and
-  one that walked into a building along its hall way walks out the same way.
+  one that walked into a building along its hall way walks out along it.
 - A change of owner says what `0x100a48a0` says: string 5039 and a voice by the old clan when
   the player's clan gains a building (the neutral's for a neutral clan or a word of 1, the
   enemy's for 0, else the plain one), and the plain voice alone when it loses one.
@@ -798,8 +798,8 @@ presses a hero standing at it down), and which of Mission 04's units holds no mi
 - **A bot built in a factory leaves by its doors** (docs/31, "The escape"). It is made at the
   factory's creation vertex, inside the building, and its walker's place holds that vertex from
   birth (variable `0x801`), so its escape runs out along the hall way. On Mission 02 the Large Factory's bot
-  walks north from the creation vertex, waits 2.25 s at the front door it opened by standing
-  near it, and is out on the landscape 1.5 s later; before, the escape's straight line took it
+  walks north from the creation vertex, waits at the front door until it is open, 2.25 s, and is
+  out on the landscape within six seconds of that, going round the factory to open ground; before, the escape's straight line took it
   through the wall and the ground contact put it on the roof.
 - **The areals keep an AI unit off a slope** (docs/24, "Ground and slope"). The mode-2 brake
   passes over a velocity the Wizard writes, as read, so a chassis that gets nowhere up a 40
@@ -989,9 +989,9 @@ More feedback on the first chapter: armour, docks, turrets, batteries and repair
   logical id 22, completes once the warbot is destroyed.
 - **The walker's global path** (docs/24, "The global path"). The engine reads each map's
   `Land.map` and links its areals as the game does: only a walkable areal, one whose first flag
-  word is set, links to a walkable neighbour, at the distance between their centres + 1, and a
-  live bridge's hall-way exits join the areals under them and its halves join each other at
-  their flag-4 vertices. A non-flyer's walk is an A\* search over those links, each link's cost
+  word is set, links to a walkable neighbour, at the distance between their centres + 1, and every
+  live building's hall-way exits join the areals under them, a bridge's halves joining each other
+  at their flag-4 vertices. A non-flyer's walk is an A\* search over those links, each link's cost
   scaled by 1 + a random share up to 0.7, given up after 2048 nodes. Each step puts a waypoint
   where the line to the goal crosses the shared edge, or 3 in from the nearer end. A goal on no
   walkable areal is refused and the unit holds. A unit on one no link leaves makes for the first
@@ -1001,15 +1001,21 @@ More feedback on the first chapter: armour, docks, turrets, batteries and repair
   (C02 M01) the warbots that walked straight into the canyon under the bridge now cross over
   its deck, and a goal on the canyon floor is refused. Follow me takes the first of 77 spots
   about the leader on walkable ground, as read, so wingmen follow the hero over the bridge
-  rather than stop at its end. A walker's legs are timed across the ground: the bridge's
-  hall-way vertices stand 4 m over its deck, and a leg's height had slowed a follower planned
-  again just short of one to a standstill at the halves' joint.
+  rather than stop at its end, measuring every 5 to 6 s and picking no oftener than every 7 to 9.
+- **A walk's points are timed as the game times them** (docs/24, "A leg's points and their times"
+  and "A leg inside a building, and its doors"). A leg lasts twice its length over the speeds at
+  its two ends, a flyer's cut every 20 m with the turn on the spot before it, and a walker's is one
+  point; a unit comes to rest at an exit's approach and at the exit, and stands at a shut door. A
+  point passed more than 10 m off plans the walk again, and two running put a unit on a building
+  back on its hall way. So Mission 04's helicopter takes the factory 81 to 83 s after its order,
+  where the recording's takes 89.5 and the engine's took 54.
 - **Trees and stones are cut out of the walkable ground** (docs/24, "A tree or a stone cuts
-  the areals it stands on"). Each tree's and stone's footprint, the lower face of its mesh's
+  the areals it stands on"), and so is the ground under every building, inside its `.bas` outer
+  ring. Each tree's and stone's footprint, the lower face of its mesh's
   box turned and scaled as it is placed, is taken out of the walkable areals it covers. An
   areal it cuts in two becomes two nodes of the search, one it lies wholly inside keeps it as
-  a hole, and a walk goes round both. A goal inside a footprint is moved to the nearest ground
-  outside it. On *Ballen's Crossing* (C02 M02) the laser walker's patrol had run straight at
+  a hole, and a walk goes round both. A goal inside one is refused, and a unit left idle in one,
+  a flyer too, walks out of it. On *Ballen's Crossing* (C02 M02) the laser walker's patrol had run straight at
   `s_stone_07`, and it spent most of a minute climbing the stone and sliding back; it now
   walks round it.
 - **Refit walks a bot to a charging station, and a hurt one goes by itself** (docs/27, "What
@@ -1030,22 +1036,13 @@ More feedback on the first chapter: armour, docks, turrets, batteries and repair
   back with no order. On Mission 03, *The Field Base*, a small warbot's refit walks it down the
   Small Bunker's ramp to the dock inside, while a large one on the same map passes that dock by
   and takes the Large Factory's ground-level one.
-- **A walk into a building goes round to a door it can reach** (docs/24, "What the links
-  cost"; docs/27, "Capture"). The global path is over the areals, and a building cuts none of
-  them, so a walk to a door on the far side ran straight at the walls: a builder sent to take
-  *The Lost Key*'s mine from the pod's own side climbed its apron and ground against it for
-  good. Two checks now stand between the plan and the walk. **A door the walk cannot reach is
-  passed over**: one standing more than 20 over the ground under it is on an upper storey, up
-  the building's own ramps, which the areal map does not carry — every exit of every building
-  the campaigns place stands within 15 of the ground under it but the two mines' upper doors,
-  which stand 28 and 29. **A way blocked by a wall goes round the ring**: where the straight
-  line from the unit to the door runs into a shut face of the building (the push's own first
-  test, the doors that stand open left out), the walk goes to the nearest corner of the
-  building's ground contour — the ring a capturing flyer lands on — and round it, the way about
-  with the fewer corners off walkable ground, to the corner by the door. A flyer goes over the
-  walls as before, and a unit that joins the hall way where it stands walks it straight rather
-  than asking the areal map for a way to a vertex under the ground. The builder now walks round
-  the mine, in by its western door, down the corridor and onto the pod in 66 s.
+- **A walk into a building goes round it to a door** (docs/24, "A building is a static too"). The
+  ground inside a building's ring is cut out of the areals, as the game cuts it, so the walker's one
+  search, over the areals and every building's hall way, goes round the building to one of its
+  exits, which stand outside the ring. An upper storey's exit joins nothing a walker can cross, so it
+  is never taken. The engine used to leave the ring out and go round the walls by a detour of its
+  own. A builder sent to take *The Lost Key*'s mine from the pod's own side walks round it, in by
+  its western door and down the corridor onto the pod.
 - **Q walks straight** (docs/14, "From a row to a command"). No shipped table holds a row for
   Q, so the pilot answers the key itself: it turns the walk forward on and off, and while it is
   on the command is held forward through every input update with no key down. W walks under it
@@ -1593,10 +1590,10 @@ a row here. A row leaves this table when research closes it.
 | M8 | The acknowledgement's xorshift: its shifts and seed | 7, 9, 8 from 0xACE1, never repeating the last voice | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
 | M8 | The shell's menus after a mission and the load-game screen (what they show is read; the engine has no shell) | Esc after the outcome closes the window, L does nothing, and a win is not written to the install | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
 | M8 | A material's start stamp, from which its track is played, and the random a mode-3 track jumps by | the world clock's 0 for a mesh batch's material, and a sprite's own start for an effect's — a stream's particle from when it left; a hash of the clock | [07](../docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured) |
-| M8 | The local path's own way about a contour; a walker's leg as one point at its end; the sub-areals' shapes and centres; how the Wizard samples its heading curve past a segment's end, where the game's t + dt runs | a leg of the global path that would leave the walkable areals, as a leg across an areal that is not convex can or one across a tree's or a stone's footprint, walks through that areal's triangles pulled straight, the read's √2 off every vertex that touches ground that is not walkable; the footprints' edges are cut into the triangles and what lies inside dropped, each areal's triangles that still hang together are a node, measured from the areal's record centre while it is one piece and from its triangles' centre once it is cut apart, and a waypoint on an edge of a cut areal stands a fifth of the edge in from an end; two footprints that overlap stay two holes; a walker's legs are cut into points a second apart, measured and timed across the ground, its points holding no height, so a hall-way vertex standing over a deck does not slow it; the heading curve is sampled no later than its segment's end, since the engine turns the hull once a state step and a heading flung past a short segment's end would turn it a whole step astray | [24](../docs/24-motion.md#the-local-path--read) |
-| M8 | How a velocity the Wizard writes combines with the velocity integrator, and whether its spin is a rate or a fraction | a driven machine takes the written velocity as its own and turns toward the heading at up to its live yaw rate; since that replaces the machine's own velocity every step, where the mode-2 brake would act the ground's fraction is taken off the written velocity whole, rather than pulled at over several steps as it is on the player's | [24](../docs/24-motion.md#not-established) |
+| M8 | The local path's own way about a contour; the sub-areals' shapes and centres; how the Wizard samples its heading curve past a segment's end, where the game's t + dt runs | a leg of the global path that would leave the walkable areals, as a leg across an areal that is not convex can or one across a tree's or a stone's footprint, walks through that areal's triangles pulled straight, the read's √2 off every vertex that touches ground that is not walkable; the footprints' edges are cut into the triangles and what lies inside dropped, each areal's triangles that still hang together are a node, measured from the areal's record centre while it is one piece and from its triangles' centre once it is cut apart, and a waypoint on an edge of a cut areal stands a fifth of the edge in from an end; two footprints that overlap stay two holes; the heading curve is sampled no later than its segment's end, since the engine turns the hull once a state step and a heading flung past a short segment's end would turn it a whole step astray | [24](../docs/24-motion.md#the-local-path--read) |
+| M8 | Whether the spin the Wizard writes is a rate or a fraction | a driven machine turns toward the heading at up to its live yaw rate | [24](../docs/24-motion.md#not-established) |
 | M8 | How an engagement scores the radar's contacts through the task (the contact record's three unnamed fields); follow's and refit's priorities for one | the nearest hostile unit within 500 is the best, and for a patrol the one nearest its centre inside its radius; follow and refit answer 0; an attack running is not given another | [31](../docs/31-packages.md#between-orders--read) |
-| M8 | The follower's two timers; the behaviour's random source | it measures once a second; a 32-bit xorshift | [31](../docs/31-packages.md#what-each-package-does--read) |
+| M8 | The behaviour's random source | a 32-bit xorshift | [31](../docs/31-packages.md#what-each-package-does--read) |
 | M8 | How the turret turns a traced point into its targets (`0x10026e20`), and where the gun's takt stores each report code | each channel is asked its value + the angle the sight is off ÷ the rate a small nudge turns it; θ follows the read share and the report is worked out from the gun's state now | [29](../docs/29-weapons.md#how-the-ai-fires--read) |
 | M8 | A gun fitted as a part of its own: its ready byte and its barrels' recoil | ready; its recoil is not played | [29](../docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured) |
 | M8 | How a knocked-off part flies: its push, its spin, its update, and the world query that ends a flight early | it drops off at 2 m/s away from the unit's centre, falls under gravity turning at 3 rad/s about a level axis across its path, and its flight ends when its sphere meets the ground (the player remembers a part falling about half a second): a dummy's side panel goes 1.3 s after it is knocked off | [26](../docs/26-damage.md#not-established) |
@@ -1636,11 +1633,7 @@ a row here. A row leaves this table when research closes it.
 | M13 | What a building's pod opens for a unit the player drives, which the game opens as it does for the hero (`iron3d.dll:0x1006268b`) | a pod opens its building for the hero alone; whoever it fires for still takes it | [27](../docs/27-ownership.md#capture--read) |
 | M13 | The colour the research box's name is drawn in (`GAME_FONT`'s, as whatever drew before left it) | white, as the recording reads | [41](../docs/41-commander.md#not-established) |
 | M13 | The research box's clip 5 inside its frame, applied to its preview | the preview's view is not clipped | [41](../docs/41-commander.md#what-it-draws--read) |
-| M13 | The hall-way trajectory (`Behavior.dll:0x1003fde0`), which times a point with the machine's turn and pull-away and waits at a door; what a walker does with an exit on an upper storey | the one search over the areals and the hall ways, past each exit's approach as read, is handed on as plain legs, a way in stopping on its last vertex rather than half its velocity beyond it; an exit more than 20 over the ground under it is no exit to a walker; a unit within 5 of a vertex, or one the search finds no way for, takes the hall way's shortest way | [24](../docs/24-motion.md#how-a-walk-joins-a-hall-way--read-and-measured) |
-| M13 | What the walker does with the pod handed to it again while the unit stands there | within 1.5 of the pod, the go task's arrival at an object, it holds | [31](../docs/31-packages.md#each-tick-slot-7-0x10030300--read) |
 | M13 | A repair system the wreck's burn switched off, once its object recovers: the AI's device manager sends a state only when it differs from the last it sent (`Behavior.dll:0x10019a80`, `+0xaf`), so the device stays off until its manager sends again (`Control.dll:0x10012c4e`) | an AI unit's and a building's repair runs on its latch again once it is critical no more; the hero's and a driven unit's switch is cleared, as read | [13](../docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured), [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
-| M13 | The walker's own `RESET PATH` (`Behavior.dll:0x1003ca34`): a unit too far from its place on two tests running, on a building, is put back on the nearest vertex of the node under it, its limit partly read | not modelled: it walks on from where it is | [31](../docs/31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured) |
-| M13 | The vertex a walker's place holds along a walk through a building, which its way out starts from (docs/31, "Which paths a unit leaves a building by") | a unit sent into a building along its hall way walks out of it along the hall way, from its nearest vertex to the exit that makes the way to its goal shortest, while it stands inside the building: within its outer ring and under one of its floors, so a unit up on the roof goes its own way | [31](../docs/31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured) |
 | M13 | The clan's contact list the maps mark other clans' objects by, kept from each unit's last scan for its 750 ms | each of the player's radars is asked at the frame by the scan's own test | [35](../docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen) |
 | M14 | The target point the guided lock projects (the target list's `+4`), and whether `getTimer`, which times its beeps, runs on a clock or on `timeGetTime` | the target's sphere centre, as the target panel's frame takes it; game time | [35](../docs/35-hud.md#the-guided-lock--read) |
 | M14 | How often the game frame runs, which paces a unit's zoom by 0.1 an update and the outer camera's ease | once a 60 Hz tick | [30](../docs/30-turrets.md#not-established) |
@@ -1655,16 +1648,13 @@ a row here. A row leaves this table when research closes it.
 | M14 | How a turret component on a chassis's own controller poses its nodes against the chassis's frames, and how an animal's gun aims, its pitch channel having no point | the turret's channels pose the mesh as a turret part's would; an AI gun with no sight fires straight at the point its fire control traces | [34](../docs/34-progression.md#the-medusas--read-and-measured) |
 | M14 | The call for help to the clan's warriors within 400; and the clan takt's 0–999 ms jitter, whose source is read — `ai.dll`'s own `rand`, never seeded, one stream that every clan's takt, function 70 and the design pick's draw all step, the first jitter 41 ms ([34](../docs/34-progression.md#when-the-mission-handler-runs--read)) — and not reproduced | the call is not modelled: a hit pulls in its victim alone. The attitude a hit lowers **is** modelled, on the read figures; the jitter uses a 32-bit xorshift a clan | [31](../docs/31-packages.md#a-hit-pulls-a-unit-in--read), [25](../docs/25-sensors.md#clan-relations-the-files-words-straight-through--read-and-measured) |
 | M14 | The behaviour's radar module: its two timers, and the hostile and friendly lists it keeps from its machine's radar | the machine's own radar scan stands in for the module, read afresh each takt; the fire control and the engagement pick from it alone, so a unit with no radar picks no target of its own, while a search still looks over the clan's areal map, which the engine keeps whole | [25](../docs/25-sensors.md#what-the-ai-does-with-it--read) |
-| M14 | How a unit's place comes to be on a building's map object, and which of its vertices the global path starts or ends at | a unit standing on a bridge's faces takes the bridge's nearest hall-way vertex; a goal over a bridge is refused, as the areal under it is not walkable | [24](../docs/24-motion.md#not-established) |
 | M18 | The one float `SELECT_BEST_RANGE` scores, the design record's `+0x11c`, which the store's own fill never writes; the other five arms are read | it scores every design 0, so the ranking keeps the store's order. No shipped raise passes `SELECT_BEST_RANGE`: the corpus's 108 are 65 `SELECT_BEST_COMBAT`, 42 `SELECT_FASTEST` and one `SELECT_SMALLEST` | [15](../docs/15-behaviour.md#what-each-select_-scores--read) |
 | M19 | Mode 6 from telepresence (2) and the game menu (7), whose handlers the table carries | mode 6 opens from mode 0 and the two command views, where a tower's pod and the panel's *Manual* button are reached | [27](../docs/27-ownership.md#what-the-modes-show--read) |
 | M15 | Whether a control pod's glass canopy keeps out a unit too tall to pass under it. The 234 `B_COMP_3G` faces are flagged `0x20`, which a mover's pair does not pass (its triangle mask is 4), and a pod waits with its canopy 5.5 to 5.8 m up: the hero, 3.77 m as the pair measures it, walks under, and a small wheeled warrior, 5.84 m, is turned back on a Small Tower's way down. No recording looked at shows a warbot at a pod | a face flagged `0x20` in a two-sided batch — those 234 and nothing else — lets every mover through; the energy bridge's `0x20` cap, in a batch that is not, is held to the read | [24](../docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in) |
-| M14 | Which hall ways the world search holds. Read: every building's exits are linked out to the ground, and its flag-4 vertices to any other building's within 50, each time a tree or a stone is added or taken away (`MHallWay` slot 11); the ground is linked in to an exit only where the areal link pass runs with the building standing, which is not at the map's load but on the areals a tree or a stone cuts and their walkable neighbours (`ArealMap.dll:0x10023240`). Not read: what links Tut_4's Large Factory exit 67 in, which the recording's helicopter takes and those rules leave unlinked | only a live bridge's hall way joins the search, each exit both ways; a way through any other building is left out | [24](../docs/24-motion.md#who-relinks-a-hall-way--read) |
+| M14 | What cuts a destroyed building's hole out of the areals again: nothing found takes its ring off, so it stands until a static next breaks one of the same areals | the hole is kept for good | [24](../docs/24-motion.md#a-building-is-a-static-too--read-and-measured) |
 | M14 | The walker's random source, `rand()`, which scales each link's cost | a 32-bit xorshift the play keeps | [24](../docs/24-motion.md#the-global-path--read-and-measured) |
-| M14 | Which vertex a unit on a way's building counts itself at, which the game keeps from the last point passed (walker `+0x88`, `+0x8c`); the bar for a point passed on a building, the unit's sphere's radius and at least 2.5; the hall-way places a walker books; "RESET PATH"'s teleport | a unit on a way's building takes the way's nearest vertex; the bar stays 10, the engine's hall-way points carrying the plain walk's times; nothing is booked and nothing teleports; an animal does not plan again | [24](../docs/24-motion.md#dropping-the-points-a-unit-has-passed--read) |
 | M14 | Which spot `SetTarget` accepts for Follow me beyond its areal: the path search is read to decide it too | the first of the 77 on a walkable areal (any, for a flyer); one the search then finds no way to is refused by the walker, and the unit holds | [31](../docs/31-packages.md#what-each-package-does--read) |
 | M14 | Each task's priority for a refit, reason 3, beyond the route's, the patrol's and the capture's | every task that moves or fights takes the base's, which lets one through while a dock is reachable; standby, shutdown, the escape and a refit already running answer 0 | [31](../docs/31-packages.md#between-orders--read) |
-| M14 | How a walk gets past a building's walls, which cut no areal: no read step does it, and the game's walker plans again once a point due lies 10 from it, the same way into the same wall | a walker planning within a building's sphere and 10 drops the points under the building, and a leg that would still run into a wall goes round its ground contour, from the nearest corner no wall hides, the way about with the fewer corners off walkable ground and then the shorter; a goal behind the walls ends at the nearest corner; a walk into a building does the same for its own walls alone; one walker, C02 M04's target 10, stands in a notch all the same | [24](../docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in) |
 | M14 | What a refitted unit's walk off takes (`0x1002ee9b`-`0x1002efcb`) | the first point of the two squares about it on a usable areal, as the follower's spot is tested; the game's go takes one only once `SetTarget` finds the global path to it (`0x1003bfdf`) | [27](../docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured) |
 | M14 | The landscape's own side of a building's cut: the insertion re-triangulates each cut face and keeps its triangles outside the outer contour; and why 4 placed buildings without the start flag stand up to 0.14 off their cut contour's mean, where the insertion sets them down (the other 12 off it carry the flag, which keeps them at their file height) | the landscape is cut to the outer contour by a mask, a texel at a time, not re-triangulated, and a buried apron 2 units past the contour, sunk 0.5, covers the mask's edge; every placed building stands at its mission height, and one the console's `bcreate` makes is set down on the mean | [03](../docs/03-terrain.md#for-an-engine) |
 | M14 | Which cells a building draws: beyond 1.3 × `PortalFarDist` ÷ the field of view a doorway's room is not drawn; the field of view the game plays at; the 57 `DEFAULT` batches with no portal bit, which the game draws black | no cell is culled: every node is drawn, and each portal quad draws by its read fade, so beyond far a doorway is the black wall standing in front of the room the game leaves out; the fade takes the eye's own field of view; the 57 are left out | [24](../docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read) |

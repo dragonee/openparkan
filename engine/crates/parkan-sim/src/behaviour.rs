@@ -20,6 +20,11 @@ pub const FOLLOW_SLACK_UP: f32 = 10.0;
 /// the leader (`0x1002b067`).
 pub const FOLLOW_TRIES: usize = 77;
 pub const FOLLOW_LIFT: f32 = 5.0;
+/// The follow task's two timers, (fixed, random) ms, as its constructor sets them
+/// (`0x10033cf9`-`0x10033d1d`): how often it measures the way to its leader while its walker is
+/// busy, and how long it keeps to a spot it has picked.
+pub const FOLLOW_MEASURE_MS: (f64, f64) = (5000.0, 1000.0);
+pub const FOLLOW_PICK_MS: (f64, f64) = (7000.0, 2000.0);
 /// The engagement: a contact scores nothing beyond this (`0x10001010`), and a task whose
 /// interrupt priority is below the bar is not pulled off (`0x100179c0`).
 pub const ENGAGE_RANGE: f32 = 500.0;
@@ -433,6 +438,11 @@ pub struct Senses<'a> {
     pub has_weapon: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
+    /// The last walk asked for was one its walker takes nowhere (`MWalker::SetTarget` answering
+    /// 0 with the walker not walking out, its `+0x164`).
+    pub walk_refused: bool,
+    /// Its walker's place is a vertex of a building's hall way (`MBehaviour` `+0x140` not −1).
+    pub on_way: bool,
     /// A neutral clan's unit never engages on its own.
     pub neutral: bool,
     /// A building: it runs its fire control and no unit takt, so it takes up no engagement
@@ -669,47 +679,25 @@ pub enum Task {
     /// s, and asks for the pasture again when its long timer (`+0x58`) runs out. `short_ms` is
     /// the short timer (`+0x64`); `started` whether slot 6 has run, which it does again when an
     /// attack over it ends.
-    Migrate {
-        pasture: Option<Pasture>,
-        long_ms: f64,
-        short_ms: f64,
-        started: bool,
-    },
+    Migrate { pasture: Option<Pasture>, long_ms: f64, short_ms: f64, started: bool },
     /// Patrol (order 4, vtable `0x10059d38`): a loop of points about what it guards, walked
     /// in turn and drawn afresh on its timer. `next_loop_ms` is `None` until the task
     /// starts, or starts again once an attack over it is dropped.
-    Patrol {
-        guarded: Guarded,
-        radius: f32,
-        speed: f32,
-        index: usize,
-        next_loop_ms: Option<f64>,
-    },
-    Follow {
-        leader: i32,
-        radius: f32,
-        next_ms: f64,
-    },
+    Patrol { guarded: Guarded, radius: f32, speed: f32, index: usize, next_loop_ms: Option<f64> },
+    /// Follow (order 22, vtable `0x10059dfc`): `measure_ms` is when it next measures with its
+    /// walker busy (`+0x60`), `pick_ms` when it may next pick a spot (`+0x68`), and `refused` how
+    /// many spots its walker has refused since one was last to be picked.
+    Follow { leader: i32, radius: f32, measure_ms: f64, pick_ms: f64, refused: usize },
     /// Search (order 5, vtable `0x10059cf8`): `building` is the one picked (`+0x6c`),
     /// `landing` the landing flag (`+0x7c`, set once a flyer is to walk in), `next_ms` the
     /// rescan timer (`+0x74`) and `started` whether slot 6 has run.
-    Search {
-        search: Search,
-        next_ms: f64,
-        building: Option<i32>,
-        landing: bool,
-        started: bool,
-    },
+    Search { search: Search, next_ms: f64, building: Option<i32>, landing: bool, started: bool },
     /// Refit (order 8, `M_Task_Reload`, vtable `0x10059be0`, which `ORDER_ROBOT_REPARE` builds
     /// too): a trip to a dock, a wait there until life, charge and ammunition are all over 98%,
     /// and a walk off. `dock` is the one picked at its start (`+0x64`), by building and index,
     /// `None` until it has started; `state` how far it has got (`+0x58`) and `since_ms` when it
     /// got there (the timer `+0x5c`).
-    Reload {
-        dock: Option<(i32, usize)>,
-        state: Refit,
-        since_ms: f64,
-    },
+    Reload { dock: Option<(i32, usize)>, state: Refit, since_ms: f64 },
     Attack {
         target: Option<i32>,
         fighting: bool,
@@ -722,43 +710,25 @@ pub enum Task {
     /// The escape (`ORDER_ROBOT_LEAVE`): off a building to open ground, ending when the
     /// walker has nothing left to do; its priority is 0 for every reason (`0x1002b9f0`). With a
     /// building's id for its target it is away from that building.
-    Leave {
-        from: Option<i32>,
-        goal: Option<Vec3>,
-    },
+    Leave { from: Option<i32>, goal: Option<Vec3> },
     /// Route (order 2, vtable `0x10059e74`): to a place at `Go_SpeedPercent`, over within 30
     /// of it once the walker stops; interrupted only by reasons 3 and 4 (`0x1002b390`).
-    Go {
-        goal: Vec3,
-        walking: bool,
-    },
+    Go { goal: Vec3, walking: bool },
     /// Build (order 7, `M_Task_Build`, vtable `0x10059c60`): to the site's origin, where the
     /// play makes the building of `type_word` at the placement `site` (x, y, z, turn).
-    Build {
-        type_word: u32,
-        site: [f32; 4],
-        state: BuildState,
-    },
+    Build { type_word: u32, site: [f32; 4], state: BuildState },
     /// Upgrade (order 24, `M_Task_Upgrade`, vtable `0x10059c20`): a trip to a building of the
     /// unit's own clan, which the play then walks one step up its scheme (docs/32, "Upgrading a
     /// building"). The task holds the building by logic id, the point beside it the walker was
     /// sent to, and how far it has got; the play takes it up once it has arrived and ends it
     /// when the new building's sphere stops.
-    Upgrade {
-        building: i32,
-        state: UpgradeState,
-        goal: Option<Vec3>,
-    },
+    Upgrade { building: i32, state: UpgradeState, goal: Option<Vec3> },
     /// Transport minerals (order 6, `M_Task_Transport`, vtable `0x10059ca8`): the play picks
     /// the mine and the storage and hands the task each place to walk to; the task tells it
-    /// when it has arrived (docs/32, "Transporting ore"). `aside`: the walk is the step aside
-    /// from a full storage, at [`TRANSPORT_ASIDE_SPEED`].
-    Transport {
-        goal: Option<Vec3>,
-        going: bool,
-        arrived: bool,
-        aside: bool,
-    },
+    /// when it has arrived (docs/32, "Transporting ore"). `place`: the building the goal is a
+    /// place of, by logic id (`0x10032f30`); with none the walk is the step aside from a full
+    /// storage, at [`TRANSPORT_ASIDE_SPEED`].
+    Transport { goal: Option<Vec3>, place: Option<i32>, going: bool, arrived: bool },
 }
 
 /// How far a refit has got (`M_Task_Reload`'s `+0x58`, its takt's jump table at `0x1002f1a4`).
@@ -861,7 +831,7 @@ impl Task {
             (orders::FOLLOW, Target::LogicId(leader)) => {
                 let p = order.parameter as f32;
                 let radius = if p > 20.0 && p < 30.0 { p } else { FOLLOW_RADIUS };
-                Task::Follow { leader, radius, next_ms: 0.0 }
+                Task::Follow { leader, radius, measure_ms: 0.0, pick_ms: 0.0, refused: 0 }
             }
             (orders::SEARCH, Target::TypeMask(mask)) => Task::search(Search::Capture(mask)),
             // A script's `ORDER_ROBOT_CAPTURE` builds the same search on one building (docs/31,
@@ -894,7 +864,7 @@ impl Task {
             (orders::UPGRADE, _) => return None,
             // The transport ignores its target (`0x10031f70`).
             (orders::TRANSPORT, _) => {
-                Task::Transport { goal: None, going: false, arrived: false, aside: false }
+                Task::Transport { goal: None, place: None, going: false, arrived: false }
             }
             _ => Task::Stop,
         })
@@ -969,6 +939,8 @@ pub struct Behaviour {
     takt_ms: f64,
     check_ms: f64,
     timers: ModuleRand,
+    /// A capture's last plan walked in, so a walk refused since is that one.
+    walked_in: bool,
     seed: u32,
 }
 
@@ -987,6 +959,7 @@ impl Behaviour {
             takt_ms: 0.0,
             check_ms: 0.0,
             timers: ModuleRand(seed | 1),
+            walked_in: false,
             seed: seed | 1,
         }
     }
@@ -1687,24 +1660,38 @@ impl Behaviour {
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
-            Task::Follow { leader, radius, next_ms } => {
+            // Slot 7 (`0x1002ae20`). With its walker idle, or every 5 to 6 s, it measures: near
+            // its leader, and off every building, it lets its walk be and may pick again at once;
+            // further off, or with its place on a building, it picks a spot, no oftener than
+            // every 7 to 9 s.
+            Task::Follow { leader, radius, mut measure_ms, mut pick_ms, refused } => {
                 let lead = *senses.find(leader).filter(|s| s.own)?;
                 let mut walk = Walk::Keep;
-                if senses.walker_idle || now >= next_ms {
+                let again = senses.walk_refused && (1..FOLLOW_TRIES).contains(&refused);
+                let mut tries = 0;
+                let due = now > measure_ms;
+                if senses.walker_idle || due || again {
+                    if !senses.walker_idle && due {
+                        measure_ms = self.timer(now, FOLLOW_MEASURE_MS);
+                    }
                     let across = lead.position.truncate().distance(at.truncate());
                     let up = (lead.position.z - at.z).abs();
-                    // The first of 77 spots about the leader the walker takes (`0x1002b059`), a
-                    // refused one having emptied its queues.
-                    //
-                    // STAND-IN: docs/31-packages.md#what-each-package-does--read -- `SetTarget`'s
-                    // acceptance is tested by the areal under the spot alone, as a flyer's by
-                    // none: a spot the search then finds no way to is refused by the walker.
-                    if across > radius + FOLLOW_SLACK || up > radius + FOLLOW_SLACK_UP {
+                    let left =
+                        across >= radius + FOLLOW_SLACK || up > radius + FOLLOW_SLACK_UP || senses.on_way;
+                    if !left {
+                        pick_ms = 0.0;
+                    } else if now > pick_ms || again {
+                        pick_ms = self.timer(now, FOLLOW_PICK_MS);
+                        // The first of 77 spots about the leader the walker takes (`0x1002b059`):
+                        // one on ground it may be sent to, and found a way to, which it answers a
+                        // takt later here. With none its queues are left empty.
                         walk = Walk::Clear;
-                        for _ in 0..FOLLOW_TRIES {
+                        tries = if again { refused } else { 0 };
+                        while tries < FOLLOW_TRIES {
+                            tries += 1;
                             let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
                             let spot = lead.position + Vec3::new(dx * radius, dy * radius, FOLLOW_LIFT);
-                            if senses.flyer || senses.usable.at(spot) {
+                            if (senses.flyer && !senses.on_way) || senses.usable.at(spot) {
                                 // The spot keeps its height, the leader's and 5 (`0x1002affc`):
                                 // a flying follower is not raised 15 over the ground.
                                 walk = Walk::Level(spot, 1.0);
@@ -1712,11 +1699,14 @@ impl Behaviour {
                             }
                         }
                     }
-                    // STAND-IN: docs/31-packages.md#what-each-package-does--read -- neither of
-                    // the follower's timers' periods is read: it measures once a second.
-                    let next = now + 1000.0;
-                    *self.tasks.last_mut()? = Task::Follow { leader, radius, next_ms: next };
                 }
+                *self.tasks.last_mut()? = Task::Follow {
+                    leader,
+                    radius,
+                    measure_ms,
+                    pick_ms,
+                    refused: tries.max(refused * usize::from(walk == Walk::Keep)),
+                };
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
@@ -1773,6 +1763,10 @@ impl Behaviour {
                 Some(Takt { walk: Walk::Keep, target: None, fire_freely: false })
             }
             Task::Go { goal, walking } => {
+                // "Target is unreachable... Fail GoOrder" (`0x1002b5f9`-`0x1002b63b`).
+                if walking && senses.walk_refused {
+                    return None;
+                }
                 self.fire = FireMode::Nearest;
                 let mut walk = Walk::Keep;
                 if !walking {
@@ -1841,16 +1835,19 @@ impl Behaviour {
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
-            Task::Transport { goal, going, arrived, aside } => {
+            Task::Transport { goal, place, going, arrived } => {
                 self.fire = FireMode::Nearest;
-                let speed = if aside { TRANSPORT_ASIDE_SPEED } else { TRANSPORT_SPEED };
+                let go = |g| match place {
+                    Some(id) => Walk::Inside(id, g, TRANSPORT_SPEED),
+                    None => Walk::To(g, TRANSPORT_ASIDE_SPEED),
+                };
                 let (walk, going, arrived) = match goal {
-                    Some(g) if !going && !arrived => (Walk::To(g, speed), true, false),
+                    Some(g) if !going && !arrived => (go(g), true, false),
                     Some(_) if going && senses.walker_idle => (Walk::Clear, false, true),
                     Some(_) if going => (Walk::Keep, true, false),
                     _ => (Walk::Clear, false, arrived),
                 };
-                *self.tasks.last_mut()? = Task::Transport { goal, going, arrived, aside };
+                *self.tasks.last_mut()? = Task::Transport { goal, place, going, arrived };
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: false })
             }
             Task::Attack { target, fighting, next_ms, limit, ordered } => {
@@ -1868,11 +1865,20 @@ impl Behaviour {
                 let mut next = next_ms;
                 if senses.walker_idle || now >= next_ms {
                     let point = if victim.building {
+                        // The first its walker takes (`0x10027580`); with none of them the move
+                        // fails, which the last stands for here.
                         let r = victim.radius;
-                        let d = r - ATTACK_BUILDING_INSIDE.0
-                            + self.random() * (ATTACK_BUILDING_INSIDE.0 - ATTACK_BUILDING_INSIDE.1);
-                        let a = self.random() * std::f32::consts::TAU;
-                        victim.position + Vec3::new(a.cos(), a.sin(), 0.0) * d.max(0.0)
+                        let mut point = victim.position;
+                        for _ in 0..ATTACK_TRIES {
+                            let d = r - ATTACK_BUILDING_INSIDE.0
+                                + self.random() * (ATTACK_BUILDING_INSIDE.0 - ATTACK_BUILDING_INSIDE.1);
+                            let a = self.random() * std::f32::consts::TAU;
+                            point = victim.position + Vec3::new(a.cos(), a.sin(), 0.0) * d.max(0.0);
+                            if senses.usable.at(point) {
+                                break;
+                            }
+                        }
+                        point
                     } else {
                         let toward = (victim.position - at).with_z(0.0).normalize_or(Vec3::Y);
                         let aside = Vec3::new(-toward.y, toward.x, 0.0);
@@ -2047,8 +2053,8 @@ impl Behaviour {
             self.plan_capture(search, &mut building, &mut landing, senses)
         } else {
             // Slot 7 (`0x10030300`): a building picked and gone or turned the unit's ends a
-            // single building, and a search by type plans the next; one still another
-            // clan's skips the timer.
+            // single building, and a search by type plans the next; one still another clan's skips
+            // the timer.
             let picked = building.map(|id| senses.find(id).filter(|b| !b.own).is_some());
             match picked {
                 Some(false) => match search {
@@ -2060,9 +2066,11 @@ impl Behaviour {
                     }
                 },
                 Some(true) if !senses.walker_idle => Walk::Keep,
-                // A flyer at its corner sets the flag and walks in; one on the pod asks again.
+                // A flyer at its corner sets the flag and walks in (`0x10030412`); one on the pod
+                // asks again; a walk in refused sends a flyer to the corner, the flag cleared, and
+                // anyone else to roam, within the one plan (`0x10030956`, `0x1003098b`).
                 Some(true) => {
-                    landing = true;
+                    landing |= senses.flyer;
                     self.plan_capture(search, &mut building, &mut landing, senses)
                 }
                 None if now >= next_ms || senses.walker_idle => {
@@ -2117,12 +2125,15 @@ impl Behaviour {
         if let Some(id) = *building {
             let places = senses.places.iter().find(|p| p.id == id);
             // `MakeInsideDest` (`0x10001270`): a finished building with a pod, a small unit.
-            if !senses.flyer || *landing {
+            let refused = senses.walk_refused && self.walked_in;
+            self.walked_in = false;
+            if (!senses.flyer || *landing) && !refused {
                 let pod = places
                     .filter(|p| p.complete && senses.size_class <= CAPTURE_SIZE_MAX)
                     .and_then(|p| p.pod);
                 if let Some(pod) = pod {
                     *landing = true;
+                    self.walked_in = true;
                     return Walk::Inside(id, pod, GO_SPEED);
                 }
             }
@@ -2295,6 +2306,8 @@ mod tests {
             usable: Usable::ANYWHERE,
             has_weapon: true,
             walker_idle: idle,
+            walk_refused: false,
+            on_way: false,
             neutral: false,
             building: false,
             animal: false,
@@ -2744,7 +2757,10 @@ mod tests {
     fn follow_me_picks_a_spot_about_its_leader_only_once_it_is_left_behind() {
         let leader = Seen { own: true, ..unit(1, 100.0, 100.0) };
         let order = Order { code: orders::FOLLOW, parameter: 50, target: Target::LogicId(1) };
-        assert_eq!(Task::from_order(&order), Task::Follow { leader: 1, radius: 20.0, next_ms: 0.0 });
+        assert_eq!(
+            Task::from_order(&order),
+            Task::Follow { leader: 1, radius: 20.0, measure_ms: 0.0, pick_ms: 0.0, refused: 0 }
+        );
         let mut b = Behaviour::new(7);
         b.order(&order);
         let near = b.takt(&senses(&[leader], 0.0, Vec3::new(130.0, 100.0, 0.0), true));
@@ -2755,27 +2771,29 @@ mod tests {
         let Walk::Level(spot, share) = far.walk else { panic!("{far:?}") };
         assert!((spot.x - 100.0).abs() <= 20.0 && (spot.y - 100.0).abs() <= 20.0 && spot.z == 5.0);
         assert_eq!(share, 1.0);
+        // It keeps to the spot for 7 to 9 s, idle or not (`+0x68`), and then picks again.
+        let seen = [leader];
+        let behind = |ms: f64, idle: bool| senses(&seen, ms, Vec3::new(200.0, 100.0, 0.0), idle);
+        assert_eq!(b.takt(&behind(8900.0, true)).walk, Walk::Keep, "6.9 s on");
         // It takes the first spot on usable ground, and with none of its 77 it holds.
         let east = |x: f32, _: f32| x > 110.0;
-        let t = b.takt(&Senses {
-            usable: Usable(&east),
-            ..senses(&[leader], 3000.0, Vec3::new(200.0, 100.0, 0.0), true)
-        });
+        let t = b.takt(&Senses { usable: Usable(&east), ..behind(11_100.0, true) });
         assert!(matches!(t.walk, Walk::Level(spot, _) if spot.x > 110.0), "{t:?}");
         let nowhere = |_: f32, _: f32| false;
-        let t = b.takt(&Senses {
-            usable: Usable(&nowhere),
-            ..senses(&[leader], 4000.0, Vec3::new(200.0, 100.0, 0.0), true)
-        });
+        let t = b.takt(&Senses { usable: Usable(&nowhere), ..behind(20_200.0, true) });
         assert_eq!(t.walk, Walk::Clear);
-        let flies = b.takt(&Senses {
-            usable: Usable(&nowhere),
-            flyer: true,
-            ..senses(&[leader], 5000.0, Vec3::new(200.0, 100.0, 0.0), true)
-        });
+        let flies = b.takt(&Senses { usable: Usable(&nowhere), flyer: true, ..behind(29_300.0, true) });
         assert!(matches!(flies.walk, Walk::Level(..)), "a flyer's spot needs no walkable areal");
+        // One its walker finds no way to is passed over for the next at once.
+        let t = b.takt(&Senses { walk_refused: true, ..behind(29_400.0, true) });
+        assert!(matches!(t.walk, Walk::Level(..)), "{t:?}");
+        // Near its leader it lets its walk be and may pick at once when left behind again; but
+        // on a building's hall way it picks however near it is (`0x1002af1f`).
+        let near = |ms: f64| senses(&seen, ms, Vec3::new(130.0, 100.0, 0.0), true);
+        assert_eq!(b.takt(&near(30_000.0)).walk, Walk::Keep);
+        assert!(matches!(b.takt(&Senses { on_way: true, ..near(30_100.0) }).walk, Walk::Level(..)));
         let gone = Seen { own: false, ..leader };
-        b.takt(&senses(&[gone], 6000.0, Vec3::ZERO, true));
+        b.takt(&senses(&[gone], 31_000.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop, "a leader of another clan ends the follow");
     }
 
@@ -2844,8 +2862,15 @@ mod tests {
         assert_eq!(b.takt(&capturer(&seen, &all, Vec3::new(500.0, 0.0, 1.0), true)).walk, inside);
         // Taken, the search by type goes on to the plant, landing first again.
         let taken = [Seen { own: true, ..generator }, plant, teleport, own];
-        let t = b.takt(&capturer(&taken, &all, Vec3::new(500.0, 0.0, 1.0), false));
-        assert_eq!(t.walk, Walk::To(Vec3::new(330.0, 5.0, 0.0), GO_SPEED));
+        let pod = Vec3::new(500.0, 0.0, 1.0);
+        let corner = Walk::To(Vec3::new(330.0, 5.0, 0.0), GO_SPEED);
+        assert_eq!(b.takt(&capturer(&taken, &all, pod, false)).walk, corner);
+        // At the corner it walks in; that walk refused, it lands again (`0x1003098b`).
+        let on = Walk::Inside(plant.id, Vec3::new(300.0, 0.0, 1.0), GO_SPEED);
+        let at = Vec3::new(330.0, 5.0, 0.0);
+        assert_eq!(b.takt(&capturer(&taken, &all, at, true)).walk, on);
+        let t = b.takt(&Senses { walk_refused: true, ..capturer(&taken, &all, at, true) });
+        assert_eq!(t.walk, corner);
 
         // A walker goes straight in.
         let mut walker = Behaviour::new(3);
@@ -3110,6 +3135,17 @@ mod tests {
     }
 
     #[test]
+    fn a_go_its_walker_finds_no_way_to_fails_at_once() {
+        // "Target is unreachable... Fail GoOrder" (`0x1002b631`).
+        let order = Order { code: orders::GO, parameter: 0, target: Target::Place([500.0, 0.0, 0.0]) };
+        let mut b = Behaviour::new(1);
+        b.order(&order);
+        assert!(matches!(b.takt(&senses(&[], 0.0, Vec3::ZERO, true)).walk, Walk::To(..)));
+        b.takt(&Senses { walk_refused: true, ..senses(&[], 16.0, Vec3::ZERO, false) });
+        assert_eq!(b.task(), Task::Stop);
+    }
+
+    #[test]
     fn roaming_patrol_and_escape_points_lie_on_usable_areals_but_a_flyers_patrol_points_need_not() {
         // Only the strip x < 300 is usable.
         let west = |x: f32, _: f32| x < 300.0;
@@ -3262,16 +3298,16 @@ mod tests {
         b.order(&Order { code: orders::TRANSPORT, parameter: -1, target: Target::NotDefined });
         assert_eq!(b.takt(&senses(&[], 0.0, Vec3::ZERO, true)).walk, Walk::Clear);
         *b.tasks.last_mut().unwrap() =
-            Task::Transport { goal: Some(Vec3::X), going: false, arrived: false, aside: false };
-        assert_eq!(b.takt(&senses(&[], 10.0, Vec3::ZERO, true)).walk, Walk::To(Vec3::X, 1.0));
+            Task::Transport { goal: Some(Vec3::X), place: Some(-5), going: false, arrived: false };
+        assert_eq!(b.takt(&senses(&[], 10.0, Vec3::ZERO, true)).walk, Walk::Inside(-5, Vec3::X, 1.0));
         b.takt(&senses(&[], 20.0, Vec3::X, true));
         assert_eq!(
             b.task(),
-            Task::Transport { goal: Some(Vec3::X), going: false, arrived: true, aside: false }
+            Task::Transport { goal: Some(Vec3::X), place: Some(-5), going: false, arrived: true }
         );
         // Stepping aside from a full storage, at a quarter of its top speed (`0x1003232a`).
         *b.tasks.last_mut().unwrap() =
-            Task::Transport { goal: Some(Vec3::Y), going: false, arrived: false, aside: true };
+            Task::Transport { goal: Some(Vec3::Y), place: None, going: false, arrived: false };
         assert_eq!(b.takt(&senses(&[], 30.0, Vec3::X, true)).walk, Walk::To(Vec3::Y, 0.25));
     }
 

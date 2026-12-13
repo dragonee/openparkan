@@ -369,6 +369,18 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     play_for(&mut play, 3.0, |_| {});
     assert_eq!(objectives(&play)[3], 1, "4. Develop and build a large flying warbot");
 
+    // A route given while it still counts itself on the factory would be searched over the areals,
+    // which no way joins to the HQ's valley, and fail ("Target is unreachable... Fail GoOrder",
+    // `Behavior.dll:0x1002b631`): the player lets its escape take it off first.
+    let trail =
+        |play: &parkan_world::play::Play| play.robots.iter().find(|(t, _)| *t == flyer).unwrap().1.trail.on;
+    assert!(trail(&play).is_some(), "made on the factory's hall way");
+    let off = (0..60).any(|_| {
+        play_for(&mut play, 1.0, |_| {});
+        trail(&play).is_none()
+    });
+    assert!(off, "its escape takes it off the factory");
+
     // Routed to the HQ; the player leaves the view and the HQ, walks over and boards the flyer.
     let at = play.battle.combat.targets[hq].position;
     play.select_unit_alone(flyer);

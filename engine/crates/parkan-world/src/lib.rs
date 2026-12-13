@@ -1,3 +1,4 @@
+pub mod areals;
 pub mod assembly;
 pub mod basement;
 pub mod battle;
@@ -35,4 +36,5 @@ pub mod terrain;
 pub mod text;
 pub mod textures;
 pub mod transport;
+pub mod walk;
 pub mod weather;

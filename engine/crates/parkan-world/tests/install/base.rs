@@ -190,9 +190,13 @@ fn mission_02s_factory_builds_a_free_warbot_which_leaves_by_the_front_door_and_c
     // hall way from the creation vertex north through the front door, at world y 854.9,
     // 873.4 just inside the door, and 885.4 on the forecourt outside it.
     let bot = play.robots.len() - 1;
-    let way = play.way_out(t, at, glam::Vec3::new(535.7, 727.9, 154.0), flyer).expect("a way out");
-    let ys: Vec<f32> = way.iter().map(|p| p.y).collect();
-    assert!(way.len() == 5 && ys[0] < 855.0 && ys[3] > 885.0, "out through the front door: {way:?}");
+    // A flyer made on a building counts itself at its creation vertex, so its walk is searched as
+    // a walker's is, and the vertex it stands at is no point of it.
+    assert!(flyer);
+    let way = play.walker_search(*unit, at, glam::Vec3::new(496.2, 864.5, 154.0)).expect("a search runs");
+    let way = way.expect("a way out");
+    let ys: Vec<f32> = way.iter().filter(|p| p.on.is_some()).map(|p| p.position.y).collect();
+    assert!(ys.len() == 4 && ys[2] > 885.0, "out through the front door: {way:?}");
 
     // Walking it: the front door (node 3) opens for the bot as it nears it, no shot fired,
     // and its leaf holds the bot inside while it stands in its way (docs/24, "Walking into a
@@ -241,8 +245,10 @@ fn mission_02s_factory_builds_a_free_warbot_which_leaves_by_the_front_door_and_c
     // across the doorway at mid-height 7.7 wide (`IJointMesh` slot 5, docs/24, "Walking into a
     // building"): not from the creation vertex 21 m in, as the leaf's 13.5 sphere had it, but
     // a few metres on. The door is rate 0.4, and the building sees it open at 0.9 / rate,
-    // 2.25 s later (docs/27, "Capture"). The bot is through it and back on the landscape
-    // within four seconds of that.
+    // 2.25 s later (docs/27, "Capture"). The link through the door is planned only once it is open
+    // and the bot's points have run out (`Behavior.dll:0x1003fde0`; docs/24, "A leg inside a
+    // building, and its doors"), so the bot starts through it from rest, and is back on the
+    // landscape within six seconds.
     let (opening, from_y) = opening_at.expect("the front door starts opening for the bot");
     let opened = opened_at.expect("the front door opens for the bot");
     let out = out_at.expect("the bot walks out onto the landscape");
@@ -252,7 +258,7 @@ fn mission_02s_factory_builds_a_free_warbot_which_leaves_by_the_front_door_and_c
         "the door opens {} s after it starts",
         opened - opening
     );
-    assert!(out > opened && out - opened < 4.0, "out {out} s after the door opened at {opened} s");
+    assert!(out > opened && out - opened < 6.0, "out {out} s after the door opened at {opened} s");
 
     assert_eq!(play.factories[f].free_bots, 99);
     // Batch starts no second bot: no mind is free.
@@ -1587,7 +1593,7 @@ fn mission_03s_transport_turned_away_by_a_full_storage_waits_by_its_mines_first_
     for _ in 0..240 {
         fill(&mut play);
         play_for(&mut play, 0.5, |_| {});
-        if let Task::Transport { goal: Some(p), aside: true, .. } = task(&play) {
+        if let Task::Transport { goal: Some(p), place: None, .. } = task(&play) {
             aside = Some(p);
             break;
         }
@@ -1605,7 +1611,7 @@ fn mission_03s_transport_turned_away_by_a_full_storage_waits_by_its_mines_first_
         fill(&mut play);
         play_for(&mut play, 0.5, |_| {});
     }
-    assert!(matches!(task(&play), Task::Transport { aside: true, .. }), "{:?}", task(&play));
+    assert!(matches!(task(&play), Task::Transport { goal: Some(_), place: None, .. }), "{:?}", task(&play));
     let pace = (from - off(&play)) / 20.0;
     eprintln!("{from} m off, {pace} m/s of {top}");
     assert!((0.15 * top..0.3 * top).contains(&pace), "{pace} m/s of a top speed of {top}");
@@ -1613,7 +1619,7 @@ fn mission_03s_transport_turned_away_by_a_full_storage_waits_by_its_mines_first_
     // Room for more than 0.5: it sets off for the mine's loading place.
     play.economy.ore.insert(storage, (most - 100.0, most));
     play_for(&mut play, 0.5, |_| {});
-    let Task::Transport { goal: Some(goal), aside: false, .. } = task(&play) else {
+    let Task::Transport { goal: Some(goal), place: Some(_), .. } = task(&play) else {
         panic!("{:?}", task(&play))
     };
     assert!(goal.truncate().distance(loading.truncate()) < 1.0, "{goal} for {loading}");
@@ -2338,7 +2344,7 @@ fn stood_in_a_building(
                     continue;
                 }
                 w.from = (w.body.position, w.body.yaw);
-                robot.wizard.clear();
+                robot.trail.clear();
                 robot.behaviour.tasks = vec![task];
                 return (r, b, part, joint);
             }
@@ -2374,10 +2380,52 @@ fn an_escape_still_on_a_building_after_20_s_is_put_on_the_nearest_vertex_of_its_
     play.tick(1000.0 / 60.0, [0.0; 2]);
     let there = play.robots[r].1.walker.body.position;
     assert!(there.truncate().distance(point.truncate()) < 0.5, "at {there}, the vertex at {point}");
-    assert_eq!(play.construction.ways.entered.get(&t), Some(&b), "its walker's place holds the vertex");
+    assert_eq!(play.robots[r].1.trail.on, Some((b, vertex)), "its walker's place holds the vertex");
     assert!(matches!(play.robots[r].1.behaviour.task(), Task::Leave { .. }));
     let clock = play.construction.ways.leaving[&t].expect("the clock runs again");
     assert!(play.robots[r].1.time_ms - clock < 100.0, "from {clock}");
+}
+
+/// "RESET PATH !!!" (`Behavior.dll:0x1003ca34`): a second point passed too far off, with no walk
+/// planned again between, puts a unit on a building on its hall way's nearest vertex of the node it
+/// stands on, whatever its task (docs/24, "Dropping the points a unit has passed").
+#[test]
+#[ignore = "needs the game install"]
+fn a_unit_two_points_off_its_walk_inside_a_building_is_put_back_on_the_nearest_vertex_of_its_node() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::walker::Place;
+    use parkan_world::capture::nearest_on_joint;
+
+    let (mut play, _) = mission_03_play();
+    // An escape under way: a task that leaves its walk alone.
+    let task = Task::Leave { from: None, goal: Some(glam::Vec3::ZERO) };
+    let (r, b, _, node) = stood_in_a_building(&mut play, task);
+    let w = &play.robots[r].1.walker;
+    let (at, yaw, ground) = (w.body.position, w.body.yaw, w.ground);
+    let (h, points) = play.hall_way_points(b).expect("its hall way");
+    let vertex = nearest_on_joint(&h, &points, node, at).expect("a vertex on its node");
+    let point = points[vertex].unwrap();
+    assert!(point.distance(at) > 1.0, "not there already: {point} from {at}");
+
+    // Held where it is while its walk runs on without it, one point off already counted each time.
+    let mut put_back = false;
+    for _ in 0..(20 * 60) {
+        let robot = &mut play.robots[r].1;
+        if robot.trail.idle() {
+            robot.trail.set([Place::at(at + glam::Vec3::X * 40.0)], 10.0);
+        }
+        robot.trail.off = 1;
+        (robot.walker.body.position, robot.walker.body.yaw, robot.walker.ground) = (at, yaw, ground);
+        robot.walker.from = (at, yaw);
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        if play.robots[r].1.trail.on == Some((b, vertex)) {
+            put_back = true;
+            break;
+        }
+    }
+    let there = play.robots[r].1.walker.body.position;
+    assert!(put_back, "never put back: at {there}");
+    assert!(there.truncate().distance(point.truncate()) < 0.5, "at {there}, the vertex at {point}");
 }
 
 #[test]

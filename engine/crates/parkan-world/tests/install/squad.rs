@@ -169,7 +169,7 @@ fn the_wingman_menu_is_the_driven_bots_and_follow_me_names_it_not_the_hero_left_
     let r = play.robots.iter().position(|(t, _)| *t == bot).expect("the driven bot");
     let start = play.robots[r].1.walker.body.position;
     put(&mut play.robots[r].1.walker, &play.ground, start + Vec3::new(60.0, -120.0, 40.0));
-    for _ in 0..(60 * 15) {
+    for _ in 0..(60 * 25) {
         play.tick(tick, [0.0; 2]);
     }
     let at = play.robots[r].1.walker.body.position;
@@ -278,7 +278,9 @@ fn wingmen_follow_seek_and_destroy_stand_by_and_fail_a_refit_with_no_dock() {
     order(&mut play, 2);
     let start = play.hero.walker.body.position;
     put(&mut play.hero.robot.walker, &play.ground, start + Vec3::new(60.0, -120.0, 40.0));
-    run(&mut play, 15);
+    // It measures every 5 to 6 s and picks a spot no oftener than every 7 to 9, so one left
+    // 130 m behind is near again within 20 s or so and not at once.
+    run(&mut play, 25);
     let hero = play.hero.walker.body.position;
     for bot in [mf1, helic] {
         let off = at(&play, bot).truncate().distance(hero.truncate());
@@ -286,9 +288,25 @@ fn wingmen_follow_seek_and_destroy_stand_by_and_fail_a_refit_with_no_dock() {
         assert!(matches!(task(&play, bot), Task::Follow { .. }));
     }
 
-    // Standby: they hold where they are.
+    // Standby: they hold where they are, once clear of the trees' boxes they were flying over,
+    // which a unit left idle in one walks out of whatever its order (docs/24, "Walking out").
     order(&mut play, 1);
     run(&mut play, 1);
+    let graph = play.graph.clone().expect("an areal map");
+    let clear = |play: &Play| {
+        [mf1, helic].iter().all(|&b| {
+            let p = at(play, b);
+            let r = &play.robots.iter().find(|(t, _)| *t == b).unwrap().1;
+            !graph.in_footprint(p.x, p.y) && r.trail.idle() && !r.walking_out
+        })
+    };
+    assert!(
+        (0..20).any(|_| {
+            run(&mut play, 1);
+            clear(&play)
+        }),
+        "out of the trees' boxes"
+    );
     let held = [at(&play, mf1), at(&play, helic)];
     put(&mut play.hero.robot.walker, &play.ground, start);
     run(&mut play, 5);
@@ -420,7 +438,7 @@ fn a_flying_wingman_follows_at_its_leaders_height_and_five_not_fifteen_over_the_
     // spot 5 over a hero on the shore below would lie under.
     let start = play.hero.walker.body.position;
     put(&mut play.hero.robot.walker, &play.ground, start + Vec3::new(-90.0, 90.0, 40.0));
-    play_for(&mut play, 20.0, |_| {});
+    play_for(&mut play, 30.0, |_| {});
     let at =
         |play: &Play, t: usize| play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
     let hero = play.hero.walker.body.position;
@@ -443,7 +461,7 @@ fn a_flying_wingman_follows_at_its_leaders_height_and_five_not_fifteen_over_the_
 /// in, and the way out through the hall is not its way.
 #[test]
 #[ignore = "needs the game install"]
-fn mission_02s_built_warbot_follows_the_hero_off_the_factory_roof_its_escape_took_it_onto() {
+fn mission_02s_built_warbot_follows_the_hero_off_the_factorys_roof() {
     use parkan_sim::behaviour::Task;
     use parkan_world::factory::Project;
     use parkan_world::play::{Mode, Play, View};
@@ -480,24 +498,24 @@ fn mission_02s_built_warbot_follows_the_hero_off_the_factory_roof_its_escape_too
     }
     let r = play.robots.len() - 1;
 
-    // Out of the front door, the escape turns back for its point over the hall and climbs over
-    // the roof: the factory's faces 15 m and more over the hall floor's 154.05 under it, with no
-    // floor of the factory above them.
-    let on_roof = |play: &Play| {
-        play.robots[r]
-            .1
-            .walker
-            .ground
-            .is_some_and(|h| h.solid.map(|s| s.0) == Some(factory) && h.point.z - 154.05 > 15.0)
-    };
-    let mut seconds = 0.0;
-    while !on_roof(&play) && seconds < 30.0 {
-        tick(&mut play, 1.0 / 60.0);
-        seconds += 1.0 / 60.0;
+    // Its escape never ends over the factory, whose ring the search takes no goal in (docs/24, "A
+    // building is a static too"), so it is put over the roof by hand: the factory's
+    // faces 15 m and more over the hall floor's 154.05 under it, with no floor of the factory
+    // above them.
+    let top = play.ground.solid_top(408.7, 868.5, |i| i == factory).expect("the factory's roof");
+    {
+        let robot = &mut play.robots[r].1;
+        robot.trail.put(None);
+        robot.behaviour.tasks = vec![Task::Stop];
+        robot.walker.body.position = glam::Vec3::new(408.7, 868.5, top + 20.0);
+        robot.walker.from = (robot.walker.body.position, robot.walker.body.yaw);
     }
-    let at = play.robots[r].1.walker.body.position;
-    assert!(on_roof(&play), "the escape takes the bot over the roof: at {at} after {seconds} s");
-    assert!(matches!(play.robots[r].1.behaviour.task(), Task::Leave { .. }), "still escaping");
+    tick(&mut play, 1.0 / 60.0);
+    let robot = &play.robots[r].1;
+    let under = robot.walker.ground.and_then(|h| h.solid.map(|s| (s.0, h.point.z)));
+    assert!(under.is_some_and(|(b, z)| b == factory && z - 154.05 > 15.0), "over the roof: {under:?}");
+    // A second for the hero's radar to list it, and so the wingman menu.
+    tick(&mut play, 1.0);
 
     let eye = play.hero.eye();
     let view = View { eye: eye.position, look: eye.forward, view_proj: glam::Mat4::IDENTITY, shift: false };
@@ -505,7 +523,7 @@ fn mission_02s_built_warbot_follows_the_hero_off_the_factory_roof_its_escape_too
     assert!(play.wingman_digit(2));
     assert!(matches!(play.robots[r].1.behaviour.task(), Task::Follow { .. }));
     // It comes down off the roof to within the radius and its slack, 20 + 20, of the hero.
-    tick(&mut play, 20.0);
+    tick(&mut play, 30.0);
     let hero = play.hero.walker.body.position;
     let (at, on) =
         (play.robots[r].1.walker.body.position, play.robots[r].1.walker.ground.and_then(|h| h.solid));
@@ -527,7 +545,28 @@ fn a_captured_bot_stands_by_until_ordered_and_with_no_order_engages_as_the_games
         bots.iter().map(|&b| play.robots.iter().find(|(t, _)| *t == b).unwrap().1.behaviour.task()).collect()
     };
     // `tut1_e1` stands about 470 from the two bots: within the engagement's 500.
+    //
+    // Both are placed in trees' boxes. While their clan is the neutral one their behaviours do
+    // not run; taken, each walks out of the hole first, Standby or not, as every unit but one shut
+    // down does, a flyer too (`Behavior.dll:0x1003de0d`, `0x1003de8d`; docs/24, "Walking out").
     let (mut play, [mf1, helic, _]) = mission_01_captured(true);
+    let graph = play.graph.clone().expect("an areal map");
+    let in_hole = |play: &Play| {
+        [mf1, helic].iter().any(|&b| {
+            let p = play.battle.combat.targets[b].position;
+            let r = &play.robots.iter().find(|(t, _)| *t == b).unwrap().1;
+            graph.in_footprint(p.x, p.y) || r.walking_out || !r.trail.idle()
+        })
+    };
+    let mut seconds = 0;
+    while in_hole(&play) && seconds < 60 {
+        for _ in 0..60 {
+            play.tick(tick, [0.0; 2]);
+        }
+        seconds += 1;
+    }
+    assert!(!in_hole(&play), "out of the trees' boxes");
+    eprintln!("clear of the trees {seconds} s after the capture");
     let at: Vec<_> = [mf1, helic].iter().map(|&b| play.battle.combat.targets[b].position).collect();
     for _ in 0..600 {
         play.tick(tick, [0.0; 2]);
@@ -1001,7 +1040,7 @@ fn a_hurt_warbot_with_no_way_to_any_dock_is_not_left_standing_on_a_refit_that_wa
         tick(&mut play, 1.0);
         let (_, r) = play.robots.iter().find(|(rt, _)| *rt == t).unwrap();
         let on_refit = matches!(r.behaviour.task(), Task::Reload { .. });
-        idle_refit = if on_refit && r.wizard.idle(r.time_ms) { idle_refit + 1 } else { 0 };
+        idle_refit = if on_refit && r.trail.idle() { idle_refit + 1 } else { 0 };
         longest = longest.max(idle_refit);
     }
     assert!(play.battle.combat.targets[t].alive);
@@ -2006,12 +2045,13 @@ fn mission_04s_helicopter_comes_into_the_factory_by_the_exit_the_search_draws_pa
     let mut exits: BTreeMap<(i32, i32), usize> = BTreeMap::new();
     const PLANS: usize = 1000;
     for _ in 0..PLANS {
-        let (outside, inner) = play.search_in(heli, plant, corner, pod).expect("a way in");
-        let exit = inner[0];
+        let places = play.search_in(heli, plant, corner, pod).expect("a search runs").expect("a way in");
+        let first = places.iter().position(|p| p.on.is_some()).expect("on the hall way");
+        let exit = places[first].position;
         *exits.entry((exit.x.round() as i32, exit.y.round() as i32)).or_default() += 1;
         // The last point off the areals is the approach, 3 from the exit, raised as any place of
         // word 0 is: a flyer's over the ground or a building under it.
-        let approach = outside.last().expect("an approach");
+        let approach = places[first - 1].position;
         assert!(approach.truncate().distance(exit.truncate()) <= 3.01, "{approach} to {exit}");
     }
     eprintln!("exits over {PLANS} plans: {exits:?}");
@@ -2040,10 +2080,22 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
     play.hq_command(2).expect("Search and capture");
     assert_eq!(status_order(&play, heli), 5, "searching");
 
+    // The recording's is ordered at 86 s from about (508, 492), where its escape off the
+    // non-walkable areal it is placed over has taken it (docs/24, "Walking out"), and takes the
+    // factory at 175.5 s and the research centre at 256: 89.5 s and 80.5 s.
+    {
+        let robot = &mut play.robots.iter_mut().find(|(t, _)| *t == heli).unwrap().1;
+        let w = &mut robot.walker;
+        let z = play.ground.landscape_top(508.0, 492.0).expect("the landscape") + 15.0;
+        w.body.position = glam::Vec3::new(508.0, 492.0, z);
+        w.from = (w.body.position, w.body.yaw);
+        w.ground = None;
+    }
+
     let mut says = Vec::new();
-    for (building, id, corner, objective) in [
-        (plant, play.units[plant].logical_id, glam::Vec2::new(734.3, 892.0), 1),
-        (centre, play.units[centre].logical_id, glam::Vec2::new(881.8, 900.3), 2),
+    for (building, id, objective, pace) in [
+        (plant, play.units[plant].logical_id, 1, 78.0..93.0),
+        (centre, play.units[centre].logical_id, 2, 55.0..95.0),
     ] {
         let (mut landed, mut was, mut taken) = (None, false, None);
         for tick in 0..(180 * 60) {
@@ -2058,13 +2110,13 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
                 break;
             }
         }
-        let taken =
-            taken.unwrap_or_else(|| panic!("{} is not taken", m.objects[play.battle.objects[building]].path));
+        let path = &m.objects[play.battle.objects[building]].path;
+        let taken = taken.unwrap_or_else(|| panic!("{path} is not taken"));
+        eprintln!("{path} taken {taken:.1} s on, landing at {landed:?}");
+        assert!(pace.contains(&taken), "{path} taken in {taken:.1} s, not {pace:?}");
+        let corner =
+            if building == plant { glam::Vec2::new(734.3, 892.0) } else { glam::Vec2::new(881.8, 900.3) };
         let landed = landed.expect("it lands first");
-        eprintln!(
-            "{} taken {taken:.1} s on, landing at {landed}",
-            m.objects[play.battle.objects[building]].path
-        );
         assert!(landed.truncate().distance(corner) < 25.0, "lands at its corner {corner}: {landed}");
         play_for(&mut play, 2.5, |p| says.append(&mut p.says));
         assert_eq!(objectives(&play)[objective], 1, "objective {objective}");
@@ -2324,7 +2376,7 @@ fn a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_i
         sphere: None,
     };
     let away = (pod.truncate() - centre.truncate()).normalize_or_zero();
-    let spot = centre + (away * 60.0).extend(0.0);
+    let spot = clear_ground(&play, centre + (away * 60.0).extend(0.0), (away * 2.0).extend(0.0));
     let t = play.spawn(&project, play.player_clan, spot, 0.0).expect("the SSW-X");
     for _ in 0..60 {
         play.update_input();
@@ -2335,7 +2387,7 @@ fn a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_i
     // the mine's east door stands 28 m over the terrain, up its own ramps, which the areal map
     // does not carry, so the ground-level door on the west is taken instead.
     let from = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
-    let way = play.way_in(mine, from, pod, false).expect("a way in");
+    let way = way_in(&mut play, t, mine, from, pod);
     let door = way[0];
     let under = play.ground.below(door.x, door.y, door.z + 40.0).expect("ground under the door").point.z;
     assert!(door.z - under < 20.0, "a door {:.1} over the ground under it: {door}", door.z - under);

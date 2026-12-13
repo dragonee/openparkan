@@ -352,7 +352,7 @@ fn mission_03_is_won_by_the_generator_the_bunker_a_mine_four_warbots_and_the_pat
             .into_iter()
             .filter(|t| {
                 play.robots.iter().find(|(rt, _)| rt == t).is_some_and(|(_, r)| {
-                    r.order.is_none_or(|o| o.code == parkan_sim::orders::LEAVE) && r.wizard.idle(now)
+                    r.order.is_none_or(|o| o.code == parkan_sim::orders::LEAVE) && r.trail.idle()
                 })
             })
             .collect();

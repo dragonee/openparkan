@@ -223,7 +223,7 @@ fn mission_02s_medusas_migrate_over_their_clans_one_pasture() {
     );
     for &r in &medusas {
         let robot = &play.robots[r].1;
-        assert!(!robot.wizard.idle(robot.time_ms), "medusa {r} has been sent to a point");
+        assert!(!robot.trail.idle(), "medusa {r} has been sent to a point");
         assert_eq!(play.robots[r].1.fire_target, None, "a grazing medusa aims at nothing");
     }
 }
@@ -421,15 +421,15 @@ fn a_flyers_walk_point_stands_15_over_the_ground_and_100_more_over_a_building_an
     assert!(lo < 50.0 && hi > 90.0, "spread over the 50: {lo} to {hi}");
 }
 
-/// Mission 02's warbot, built in the Large Factory, is given the escape, and in the engine its
-/// first point falls inside the factory's footprint. That point's height is the factory's roof
-/// and 115 more (docs/24, "A flyer's walk points"), so the bot leaves by the front door and
-/// climbs clear of the roof to it, where the stand-in's 15 over the hall floor had it pushed
-/// up over the shut door onto the roof. Hanging over the factory when the escape ends, it is
-/// given the escape again by the unit takt, and ends it on open ground to the east, 15 m up.
+/// Mission 02's warbot, built in the Large Factory, is given the escape, and its point is never over
+/// the factory: the building's ring is a hole of the areals (docs/24, "A building is a static too"),
+/// and a flyer that counts itself on a building searches its way as a walker does, so a point in
+/// the ring is refused and the next drawn. It leaves by the front door, goes round, and ends 15 m
+/// over open ground. The engine used to take a point over the hall, 115 m over the roof; the
+/// recording's bot hangs low over the ground off the factory's end (docs/39, "Against the recording").
 #[test]
 #[ignore = "needs the game install"]
-fn mission_02s_built_warbots_escape_to_a_point_over_its_factory_takes_it_115_m_over_the_roof() {
+fn mission_02s_built_warbot_escapes_to_open_ground_and_never_to_a_point_over_its_factory() {
     use parkan_sim::behaviour::Task;
     use parkan_world::factory::Project;
 
@@ -462,26 +462,17 @@ fn mission_02s_built_warbots_escape_to_a_point_over_its_factory_takes_it_115_m_o
     let Task::Leave { goal: Some(goal), .. } = play.robots[r].1.behaviour.task() else {
         panic!("{:?}", play.robots[r].1.behaviour.task())
     };
-    let roof = play.ground.solid_top(goal.x, goal.y, |i| i == factory).expect("a point over the factory");
+    let graph = play.graph.clone().expect("an areal map");
+    assert!(graph.usable(goal.x, goal.y) && !graph.in_footprint(goal.x, goal.y), "{goal}");
+    assert!(play.ground.solid_top(goal.x, goal.y, |i| i == factory).is_none(), "over the factory: {goal}");
 
-    // The escape's first point reached: over the roof, 115 m up, and the escape ends there.
-    let mut highest = f32::MIN;
-    let mut ended = None;
-    for tick in 0..(30 * 60) {
-        play.tick(1000.0 / 60.0, [0.0; 2]);
-        highest = highest.max(play.robots[r].1.walker.body.position.z);
-        if !matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(g), .. } if g == goal) {
-            ended = Some(tick);
-            break;
-        }
-    }
-    let at = play.robots[r].1.walker.body.position;
-    assert!(ended.is_some(), "the first escape ends: at {at}");
-    assert!(highest - roof > 100.0, "it rose {} m over the roof, to {highest}", highest - roof);
-    assert!(at.truncate().distance(goal.truncate()) < 5.0, "over its point: {at} to {goal}");
+    // A point over the hall is refused while it counts itself on the building.
+    let t = play.robots[r].0;
+    let hall = glam::Vec3::new(408.7, 868.5, goal.z);
+    let from = play.robots[r].1.walker.body.position;
+    assert!(play.walker_search(t, from, hall).expect("a search runs").is_err(), "a point in the ring");
 
-    // Then off the factory: the takt's escape takes it out onto the landscape and it hangs 15 m
-    // over the ground where that escape ends.
+    // It hangs 15 m over the ground where the escape ends.
     let mut settled = None;
     for tick in 0..(40 * 60) {
         play.tick(1000.0 / 60.0, [0.0; 2]);

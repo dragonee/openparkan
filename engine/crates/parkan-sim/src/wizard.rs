@@ -21,8 +21,6 @@ pub const MOVEMENT_SPEED_PERCENT: f32 = 1.0;
 pub const MOVEMENT_MAX_SPEED: f32 = 600.0;
 pub const MOVEMENT_MIN_SPEED_PERCENT: f32 = 1.0;
 pub const MIN_WALK_SPEED: f32 = 2.0;
-/// A walker's trajectory holds at least this many points (`PathFind_MinPointInTrajectory`).
-pub const MIN_POINTS: usize = 3;
 
 /// The speed the walker takes a request at: no more than the unit's top × the speed
 /// percent × the difficulty's `Speed_MaximumFactor` and 600, no less than its second
@@ -154,312 +152,103 @@ pub fn yaw_along(v: Vec3) -> Option<f32> {
 /// The points a machine follows, and the segment it is on.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Wizard {
+    /// The points held, the one being run to at their head until its time has passed
+    /// (`Wizard.dll:0x10002d69`).
     points: VecDeque<Point>,
+    /// The stop, which stands until points are given or it is cleared (`+0xb8`).
     stop: Option<Point>,
     segment: Option<Segment>,
-    /// The velocity last written, which the next segment starts from.
-    last_velocity: Vec3,
-    /// Whether the segment runs to the stop, which is no point of the walker's.
-    to_stop: bool,
-    /// The last point dropped since the walker last asked.
-    passed: Option<Vec3>,
+    /// Whether the segment was cut short, its end set to now (`0x10001e70`).
+    cut: bool,
+    /// Whether the segment holds the machine where it is.
+    holding: bool,
 }
 
+/// How long the machine holds at a time with nothing to follow, and how much longer it runs to a
+/// stop already due (`0x10002e04`, `0x10002f1e`): points given meanwhile wait for it.
+pub const HOLD_MS: f64 = 1000.0;
+/// A stop this near the one standing leaves that one (`0x10001f1a`).
+const SAME_STOP: f32 = 0.5;
+
 impl Wizard {
-    /// Where the last point dropped since the last asking stood: the walker counts itself there
-    /// (`Behavior.dll:0x1003c6a6`-`0x1003c6e8`), and measures how far off the machine is from it.
-    pub fn take_passed(&mut self) -> Option<Vec3> {
-        self.passed.take()
+    /// Slot 4: how many points it holds, the one it is running to among them.
+    pub fn held(&self) -> usize {
+        self.points.len()
     }
 
-    /// Slot 17: points appended to those held.
+    /// Slot 17: points appended to those held, and the stop dropped. The segment running, a
+    /// hold's too, runs to its end first.
     pub fn give(&mut self, points: impl IntoIterator<Item = Point>) {
+        let before = self.points.len();
         self.points.extend(points);
+        if self.points.len() > before {
+            self.stop = None;
+        }
     }
 
-    /// Slot 19: the stop the points end in.
+    /// Slot 19: where to come to rest with no point left.
     pub fn stop_at(&mut self, stop: Point) {
-        self.stop = Some(stop);
+        if self.stop.is_none_or(|s| s.position.distance(stop.position) > SAME_STOP) {
+            self.stop = Some(stop);
+        }
     }
 
-    /// Every point, the stop and the segment dropped: the machine holds.
+    /// Slot 18: every point and the stop dropped, and the segment cut short.
     pub fn clear(&mut self) {
         self.points.clear();
         self.stop = None;
-        self.segment = None;
-        self.to_stop = false;
-        self.passed = None;
-    }
-
-    /// Nothing left to follow at `now_ms`.
-    pub fn idle(&self, now_ms: f64) -> bool {
-        self.points.is_empty() && self.stop.is_none() && self.segment.is_none_or(|s| now_ms >= s.to.time_ms)
+        self.cut = true;
     }
 
     /// The Wizard's takt (`Wizard.dll:0x10001d50`) for a machine at `position` whose hull faces
-    /// along `forward` at `now_ms`, `dt_ms` since the last: a new segment once the last is due,
-    /// from where the machine is and the velocity last written to the next point whose time has
-    /// not passed, or the stop; with neither it holds. The velocity is the curve's at t + dt/2
-    /// and the heading the heading curve's at t + dt ([`Segment::facing_at`]).
+    /// along `forward` at `now_ms`, `dt_ms` since the last: a new segment once the last is due
+    /// before this frame is out, from where the machine is and the velocity of the point it was
+    /// running to. The velocity is the curve's at t + dt/2 and the heading the heading curve's at
+    /// t + dt ([`Segment::facing_at`]).
     pub fn takt(&mut self, now_ms: f64, position: Vec3, forward: Vec3, dt_ms: f64) -> Drive {
-        if self.segment.is_none_or(|s| now_ms >= s.to.time_ms) {
-            // The head stays in the Wizard's list until its time has passed, so the point it has
-            // been running to is the one the walker finds dropped (`Wizard.dll:0x10002d69`).
-            if let Some(segment) = self.segment.filter(|_| !self.to_stop) {
-                self.passed = Some(segment.to.position);
-            }
-            while self.points.front().is_some_and(|p| p.time_ms <= now_ms) {
-                self.passed = self.points.pop_front().map(|p| p.position);
-            }
-            let point = self.points.pop_front();
-            self.to_stop = point.is_none() && self.stop.is_some();
-            let next = point.or_else(|| self.stop.take());
-            self.segment = next.map(|to| Segment {
-                from: position,
-                from_velocity: self.last_velocity,
-                facing: forward,
-                to,
-                start_ms: now_ms,
-            });
+        if self.cut || self.segment.is_none_or(|s| s.to.time_ms < now_ms + dt_ms) {
+            self.next(now_ms, position, forward);
         }
-        let Some(segment) = self.segment else {
-            self.last_velocity = Vec3::ZERO;
+        let segment = self.segment.expect("a segment was just begun");
+        if self.holding {
             return Drive::HOLD;
-        };
+        }
         let (_, velocity) = segment.at(now_ms + dt_ms / 2.0);
-        self.last_velocity = velocity;
         let facing = segment.facing_at(now_ms + dt_ms);
         Drive { velocity, heading: yaw_along(facing), flags: segment.to.flags }
     }
-}
 
-/// A point's heading (`Behavior.dll:0x1003a7f9`-`0x1003a848`): its velocity, or the leg's
-/// direction when the walk has no speed.
-fn heading_of(velocity: Vec3, span: Vec3) -> Vec3 {
-    if velocity != Vec3::ZERO { velocity } else { span.normalize_or_zero() }
-}
-
-/// The stop a walk ends in (`Behavior.dll:0x1003d7f0`): the last point moved on by half its
-/// velocity, at rest, facing as it did, a second on, with flag bit 0 besides the point's own.
-fn stop_after(last: Point, flags: u32) -> Point {
-    Point {
-        position: last.position + last.velocity * 0.5,
-        velocity: Vec3::ZERO,
-        heading: last.heading,
-        time_ms: last.time_ms + STOP_AFTER_MS,
-        flags: flags | 1,
-    }
-}
-
-/// How far apart a flyer's walk points stand across the ground: a leg `d` across is cut into
-/// `⌊d⌋ / 20` points when that is more than one, the last on the leg's end, and is its end alone
-/// otherwise (`Behavior.dll:0x1003a5ea`-`0x1003a60d`, the division by 20 compiled as a multiply
-/// by `0x66666667`). A machine whose chassis profile lacks `CanFly` divides by 7777 there, so
-/// its legs are never cut.
-pub const FLIGHT_POINT_SPACING: f32 = 20.0;
-
-/// The points along a flyer's leg from `from` to `to`, before each is given its height: `n`
-/// evenly spaced to the end, `n = ⌊d⌋ / 20` for the leg `d` across the ground, or the end alone
-/// when `n` is 1 or less.
-pub fn flight_leg(from: Vec3, to: Vec3) -> Vec<Vec3> {
-    let across = (to - from).truncate().length().floor();
-    let n = (across / FLIGHT_POINT_SPACING).floor() as usize;
-    if n <= 1 {
-        return vec![to];
-    }
-    (1..=n).map(|k| from + (to - from) * (k as f32 / n as f32)).collect()
-}
-
-/// The points a flyer's walk hands the Wizard, and the stop it ends in: first the legs of `hall`,
-/// its way out of a building, cut as [`path_walk`] cuts a leg; then one point at each of `open`
-/// in turn, as its trajectory takes the points of a leg in the open (`Behavior.dll:0x1003a480`),
-/// each at the walk's `speed` along the straight line from the one before and timed by that
-/// line's length. A walk of one point in the open is that point and its stop, with no more
-/// points made up to reach the trajectory's three: the walker grows its trajectory only out of
-/// the places it has queued, and a flyer's short leg gives it one.
-pub fn flight(from: Vec3, hall: &[Vec3], open: &[Vec3], speed: f32, now_ms: f64) -> (Vec<Point>, Point) {
-    let speed = speed.max(MIN_WALK_SPEED);
-    let (mut points, mut start, mut time) = cut_legs(from, hall, speed, now_ms, 0);
-    for &to in open {
-        let span = to - start;
-        let length = span.length();
-        if length < 1e-3 {
-            continue;
+    /// The next segment (`0x10002c80`): to the first point whose time has not passed, the ones
+    /// before it dropped; with none, to the stop, or a second of holding still.
+    fn next(&mut self, now_ms: f64, position: Vec3, forward: Vec3) {
+        let ended = self.segment.filter(|_| !self.cut).map(|s| s.to.time_ms);
+        let from_velocity = self.segment.map_or(Vec3::ZERO, |s| s.to.velocity);
+        self.cut = false;
+        if self.points.front().is_some_and(|p| Some(p.time_ms) == ended) {
+            self.points.pop_front();
         }
-        time += f64::from(length / speed) * 1000.0;
-        let velocity = span / length * speed;
-        points.push(Point { position: to, velocity, heading: velocity, time_ms: time, flags: 0 });
-        start = to;
-    }
-    let Some(&last) = points.last() else {
-        return (
-            Vec::new(),
-            Point { position: from, velocity: Vec3::ZERO, heading: Vec3::ZERO, time_ms: now_ms, flags: 1 },
-        );
-    };
-    (points, stop_after(last, 0))
-}
-
-/// Each of `path` in turn from `from` at `speed`, starting at `now_ms`, cut into a point a second
-/// or more apart along it at the walk's velocity: the points, where they end, and when.
-fn cut_legs(from: Vec3, path: &[Vec3], speed: f32, now_ms: f64, flags: u32) -> (Vec<Point>, Vec3, f64) {
-    let mut points = Vec::new();
-    let (mut start, mut time) = (from, now_ms);
-    for &to in path {
-        let span = to - start;
-        let length = moving(span, flags).length();
-        if length < 1e-3 {
-            continue;
+        while self.points.front().is_some_and(|p| p.time_ms <= now_ms) {
+            self.points.pop_front();
         }
-        let seconds = f64::from(length / speed);
-        let count = seconds.ceil().max(1.0) as usize;
-        let velocity = moving(span, flags) / length * speed;
-        points.extend((1..=count).map(|k| {
-            let f = k as f32 / count as f32;
-            Point {
-                position: start + span * f,
-                velocity,
-                heading: heading_of(velocity, span),
-                time_ms: time + seconds * 1000.0 * f64::from(f),
-                flags,
-            }
-        }));
-        start = to;
-        time += seconds * 1000.0;
+        let stop = self
+            .stop
+            .map(|s| Point { time_ms: if now_ms >= s.time_ms { now_ms + HOLD_MS } else { s.time_ms }, ..s });
+        let to = self.points.front().copied().or(stop);
+        self.holding = to.is_none();
+        let to = to.unwrap_or(Point {
+            position,
+            velocity: Vec3::ZERO,
+            heading: forward,
+            time_ms: now_ms + HOLD_MS,
+            flags: HOLD_POINT,
+        });
+        self.segment = Some(Segment { from: position, from_velocity, facing: forward, to, start_ms: now_ms });
     }
-    (points, start, time)
-}
-
-/// The part of a leg `span` the points move a machine along: across the ground when the
-/// flags zero the z axis, as a walker's do, the ground contact holding its height; the whole
-/// leg for a flyer.
-fn moving(span: Vec3, flags: u32) -> Vec3 {
-    if (flags >> 12) & 0xF == 3 { span.with_z(0.0) } else { span }
-}
-
-/// The points a walker hands the Wizard for a walk from `from` to `to` at `speed`,
-/// starting at `now_ms`, and the stop it ends in.
-///
-/// STAND-IN: docs/24-motion.md#the-local-path--read -- the game gives a walker's leg one point,
-/// at its end (`Behavior.dll:0x1003a60f`); here the trajectory is the straight line, cut into at
-/// least three points a second or more apart, each at the walk's velocity, so a walker that has
-/// fallen 10 behind plans again sooner. A walker's walk is measured and timed across the
-/// ground, since its points neither let it climb nor sink: a point above the ground under it,
-/// as a hall way's vertex over a bridge's deck is, does not slow it.
-pub fn straight_walk(from: Vec3, to: Vec3, speed: f32, now_ms: f64, flags: u32) -> (Vec<Point>, Point) {
-    let span = to - from;
-    let length = moving(span, flags).length();
-    let speed = speed.max(MIN_WALK_SPEED);
-    let direction = moving(span, flags).normalize_or_zero();
-    let seconds = f64::from(length / speed);
-    let count = (seconds.ceil() as usize).max(MIN_POINTS);
-    let velocity = direction * speed;
-    let points: Vec<Point> = (1..=count)
-        .map(|k| {
-            let f = k as f32 / count as f32;
-            Point {
-                position: from + span * f,
-                velocity,
-                heading: heading_of(velocity, span),
-                time_ms: now_ms + seconds * 1000.0 * f64::from(f),
-                flags,
-            }
-        })
-        .collect();
-    let last = points.last().copied().unwrap_or(Point {
-        position: from,
-        velocity,
-        heading: heading_of(velocity, span),
-        time_ms: now_ms,
-        flags,
-    });
-    (points, stop_after(last, flags))
-}
-
-/// The points for a walk from `from` through each of `path` in turn at `speed`, starting at
-/// `now_ms`, and the stop it ends in: each leg as [`straight_walk`] cuts it, one after the
-/// other, the whole at least three points. With `rest` the stop is the last point itself, at
-/// rest.
-///
-/// STAND-IN: docs/24-motion.md#how-a-walk-joins-a-hall-way--read-and-measured -- the game's
-/// hall-way trajectory (`Behavior.dll:0x1003fde0`, "TrajectoryInBuilding"), which times a point
-/// with the machine's turn and pull-away and waits at a door, is not followed: the hall way's
-/// vertices are handed on as legs, and a way in stops on its last vertex rather than half its
-/// velocity beyond it.
-pub fn path_walk(
-    from: Vec3,
-    path: &[Vec3],
-    speed: f32,
-    now_ms: f64,
-    flags: u32,
-    rest: bool,
-) -> (Vec<Point>, Point) {
-    let speed = speed.max(MIN_WALK_SPEED);
-    let (mut points, start, _) = cut_legs(from, path, speed, now_ms, flags);
-    if !rest && points.len() < MIN_POINTS {
-        return straight_walk(from, start, speed, now_ms, flags);
-    }
-    let Some(&last) = points.last() else {
-        return (
-            Vec::new(),
-            Point {
-                position: from,
-                velocity: Vec3::ZERO,
-                heading: Vec3::ZERO,
-                time_ms: now_ms,
-                flags: flags | 1,
-            },
-        );
-    };
-    if rest {
-        points.pop();
-        return (points, Point { velocity: Vec3::ZERO, flags: flags | 1, ..last });
-    }
-    (points, stop_after(last, flags))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_path_walk_passes_each_point_in_turn_at_its_speed() {
-        let path = [Vec3::new(10.0, 0.0, 0.0), Vec3::new(10.0, 20.0, 0.0)];
-        let (points, stop) = path_walk(Vec3::ZERO, &path, 5.0, 1000.0, GROUND_POINT, false);
-        let corner = points.iter().find(|p| p.position == path[0]).expect("the corner is a point");
-        assert_eq!((corner.time_ms, corner.velocity), (3000.0, Vec3::new(5.0, 0.0, 0.0)));
-        let end = points.last().unwrap();
-        assert_eq!((end.position, end.time_ms, end.velocity), (path[1], 7000.0, Vec3::new(0.0, 5.0, 0.0)));
-        assert_eq!((stop.velocity, stop.time_ms), (Vec3::ZERO, 8000.0));
-        assert!(points.windows(2).all(|w| w[1].time_ms > w[0].time_ms));
-        // A way in comes to rest on its last point.
-        let (points, stop) = path_walk(Vec3::ZERO, &path, 5.0, 1000.0, GROUND_POINT, true);
-        assert_eq!((stop.position, stop.velocity, stop.time_ms), (path[1], Vec3::ZERO, 7000.0));
-        assert!(points.last().is_some_and(|p| p.time_ms < 7000.0));
-    }
-
-    #[test]
-    fn a_walkers_leg_to_a_point_above_the_ground_keeps_its_speed_across_the_ground_and_a_flyers_climbs() {
-        // A hall-way vertex 4.3 m over the deck, 0.65 m ahead, then one 21.6 m on.
-        let from = Vec3::new(0.0, 0.0, 61.7);
-        let path = [Vec3::new(0.0, 0.65, 66.0), Vec3::new(0.0, 22.25, 65.0)];
-        let (points, _) = path_walk(from, &path, 6.5, 0.0, GROUND_POINT, false);
-        assert!(points.iter().all(|p| p.velocity == Vec3::new(0.0, 6.5, 0.0)), "{points:?}");
-        assert!((points.last().unwrap().time_ms - 22_250.0 / 6.5).abs() < 1e-3);
-        // The Wizard keeps it walking forward all the way, once under way from rest.
-        let mut w = Wizard::default();
-        w.give(points);
-        let (mut at, mut t) = (from, 0.0);
-        while t < 3000.0 {
-            let drive = w.takt(t, at, Vec3::Y, 1000.0 / 60.0);
-            let forward = drive.velocity.y > 5.0 || t < 300.0;
-            assert!(forward && drive.heading.is_some_and(|h| h.abs() < 0.1), "at {t}: {drive:?}");
-            at += drive.velocity.with_z(0.0) * (1.0 / 60.0);
-            t += 1000.0 / 60.0;
-        }
-        let (points, _) = straight_walk(from, path[0], 6.5, 0.0, 0);
-        assert!(points[0].velocity.z > 6.0, "a flyer's points climb: {points:?}");
-    }
 
     #[test]
     fn a_walk_is_held_between_two_metres_a_second_and_the_units_capped_top() {
@@ -511,78 +300,60 @@ mod tests {
         assert!(drive.heading.is_some_and(|h| h < -1.0), "the hull's way, not the chord's: {drive:?}");
     }
 
-    #[test]
-    fn a_flyers_leg_is_cut_every_twenty_metres_across_the_ground_and_a_short_one_is_its_end() {
-        // `Behavior.dll:0x1003a5ea`-`0x1003a60d`: ⌊d⌋ ÷ 20 points for a leg d across, the last
-        // on its end; one or none is the end alone. A climb adds nothing to d.
-        let from = Vec3::ZERO;
-        let to = Vec3::new(0.0, 65.9, 30.0);
-        let cut = flight_leg(from, to);
-        assert_eq!(cut.len(), 3);
-        assert!((cut[0] - to / 3.0).length() < 1e-4 && cut[2] == to, "{cut:?}");
-        assert_eq!(flight_leg(from, Vec3::new(0.0, 39.9, 80.0)), vec![Vec3::new(0.0, 39.9, 80.0)]);
-        assert_eq!(flight_leg(from, Vec3::new(40.0, 0.0, 0.0)).len(), 2);
-        // Each point in the open is one segment at the walk's speed along the line to it.
-        let (points, stop) = flight(from, &[], &cut, 10.0, 0.0);
-        assert_eq!(points.len(), 3);
-        let first = (cut[0] - from).length();
-        assert!((points[0].time_ms - f64::from(first) * 100.0).abs() < 1e-3);
-        assert!(points.iter().all(|p| p.flags == 0 && (p.velocity.length() - 10.0).abs() < 1e-4));
-        assert_eq!((stop.velocity, stop.heading, stop.flags), (Vec3::ZERO, points[2].heading, 1));
+    /// A point on the +y axis at `y`, passed at `speed` up it at `time_ms`.
+    fn point(y: f32, speed: f32, time_ms: f64) -> Point {
+        let velocity = Vec3::Y * speed;
+        Point { position: Vec3::Y * y, velocity, heading: Vec3::Y, time_ms, flags: 0 }
     }
 
+    const DT: f64 = 1000.0 / 60.0;
+
     #[test]
-    fn the_wizard_keeps_the_point_it_runs_to_until_its_time_is_up_and_never_counts_the_stop_passed() {
+    fn the_wizard_keeps_the_point_it_runs_to_until_its_time_is_up() {
         // `Wizard.dll:0x10002d69`: the walker finds a point dropped only once its time has passed
         // (`Behavior.dll:0x1003c6a6`), whether or not the machine got there.
-        let (points, stop) = straight_walk(Vec3::ZERO, Vec3::new(0.0, 40.0, 0.0), 10.0, 0.0, GROUND_POINT);
-        assert_eq!(points.len(), 4);
         let mut w = Wizard::default();
-        w.give(points);
-        w.stop_at(stop);
-        let dt = 1000.0 / 60.0;
-        let held = Vec3::ZERO;
-        let mut t = 0.0;
-        let mut passed = Vec::new();
-        while t < 7000.0 {
-            w.takt(t, held, Vec3::Y, dt);
-            if let Some(p) = w.take_passed() {
-                passed.push((t, p));
+        w.give((1..=4).map(|k| point(10.0 * k as f32, 10.0, 1000.0 * f64::from(k))));
+        let (mut t, mut left) = (0.0, vec![4]);
+        while t < 5000.0 {
+            w.takt(t, Vec3::ZERO, Vec3::Y, DT);
+            if w.held() != left[left.len() - 1] {
+                assert!((t - 1000.0 * left.len() as f64).abs() < DT * 1.5, "{} at {t}", w.held());
+                left.push(w.held());
             }
-            t += dt;
+            t += DT;
         }
-        assert_eq!(passed.len(), 4, "{passed:?}");
-        assert!((passed[0].0 - 1000.0).abs() < dt * 1.5, "the first a second in: {passed:?}");
-        assert_eq!(passed[3].1, Vec3::new(0.0, 40.0, 0.0), "the last on the leg's end, and no stop after it");
-        // A clear forgets it.
-        w.give([Point { position: Vec3::X, velocity: Vec3::X, heading: Vec3::X, time_ms: t + 1.0, flags: 0 }]);
-        w.takt(t, held, Vec3::Y, dt);
-        w.takt(t + 2.0, held, Vec3::Y, dt);
-        w.clear();
-        assert_eq!(w.take_passed(), None);
+        assert_eq!(left, [4, 3, 2, 1, 0]);
     }
 
     #[test]
-    fn the_wizard_follows_a_straight_walk_to_its_stop_and_then_holds() {
-        let (points, stop) = straight_walk(Vec3::ZERO, Vec3::new(0.0, 100.0, 0.0), 10.0, 0.0, 0);
-        assert_eq!(points.len(), 10);
-        assert_eq!((stop.position, stop.time_ms), (Vec3::new(0.0, 105.0, 0.0), 11_000.0));
+    fn the_wizard_follows_its_points_then_its_stop_and_holds_a_second_at_a_time() {
         let mut w = Wizard::default();
-        w.give(points);
-        w.stop_at(stop);
-        let mut at = Vec3::ZERO;
-        let mut t = 0.0;
-        let dt = 1000.0 / 60.0;
+        w.give((1..=10).map(|k| point(10.0 * k as f32, 10.0, 1000.0 * f64::from(k))));
+        w.stop_at(point(105.0, 0.0, 11_000.0));
+        let (mut at, mut t) = (Vec3::ZERO, 0.0);
         while t < 13_000.0 {
-            let drive = w.takt(t, at, Vec3::Y, dt);
+            let drive = w.takt(t, at, Vec3::Y, DT);
             if (2000.0..9000.0).contains(&t) {
                 assert!((drive.velocity.y - 10.0).abs() < 0.5, "at {t}: {}", drive.velocity);
                 assert!(drive.heading.is_some_and(|h| h.abs() < 1e-3), "heading up +y");
             }
-            at += drive.velocity * (dt / 1000.0) as f32;
-            t += dt;
+            at += drive.velocity * (DT / 1000.0) as f32;
+            t += DT;
         }
-        assert!((at.y - 105.0).abs() < 2.0, "it ends near the stop: {at}");
-        assert!(w.idle(t) && w.takt(t, at, Vec3::Y, dt) == Drive::HOLD);
+        assert!((at.y - 105.0).abs() < 1.0, "it ends at the stop: {at}");
+
+        // With neither it holds, 1000 ms at a time (`Wizard.dll:0x10002f1e`), and a point given
+        // meanwhile waits for the hold to run out.
+        let mut w = Wizard::default();
+        assert_eq!(w.takt(0.0, Vec3::ZERO, Vec3::Y, DT), Drive::HOLD);
+        w.give([point(20.0, 10.0, 3000.0)]);
+        assert_eq!(w.takt(900.0, Vec3::ZERO, Vec3::Y, DT), Drive::HOLD, "still holding");
+        assert_ne!(w.takt(990.0, Vec3::ZERO, Vec3::Y, DT), Drive::HOLD, "off with the hold's end");
+        // A clear cuts the segment short, and what comes next is followed at once.
+        w.clear();
+        w.give([point(-20.0, 0.0, 3000.0)]);
+        assert!(w.takt(1000.0, Vec3::ZERO, Vec3::Y, DT).velocity.y < 10.0);
+        assert_eq!(w.held(), 1);
     }
 }

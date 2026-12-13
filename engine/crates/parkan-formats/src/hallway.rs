@@ -50,7 +50,31 @@ pub struct Link {
     pub tail: [u32; 8],
 }
 
+/// What a link asks of the door on it, one way (`ArealMap.dll:0x10009cb0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gate {
+    /// −1: nothing.
+    Clear,
+    /// 0: it is never passed this way.
+    Never,
+    /// The door on this node open and still, the word's bit 1 (`0x10009b40`).
+    Door(u32),
+}
+
 impl Link {
+    /// What the link asks of a walker, and, the other pair, of a flyer, which may go by either
+    /// (`Behavior.dll:0x1004000c`-`0x10040030`, `0x1004034e`). The tail is four pairs, a node
+    /// and a word, the first and the third read here; the live link's `+0x28`, which the opener
+    /// reads, holds the items whose channels play the four nodes, found as the building's
+    /// behaviour attaches (`ArealMap.dll:0x10009910`, through `MHallWay` slot 21).
+    pub fn gates(&self) -> [Gate; 2] {
+        [0, 4].map(|k| match (self.tail[k], self.tail[k + 1]) {
+            (_, u32::MAX) => Gate::Clear,
+            (_, 0) | (u32::MAX, _) => Gate::Never,
+            (node, _) => Gate::Door(node),
+        })
+    }
+
     /// The flags the search gives this link (`ArealMap.dll:0x1000a274`, `0x1000a294`):
     /// [`LINK_SHUT`] where both gate words are zero, [`LINK_FLYER_ONLY`] where the first is
     /// zero and the second is not.

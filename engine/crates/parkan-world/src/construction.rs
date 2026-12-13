@@ -68,13 +68,26 @@ pub const ACT_KILL_IN_SPHERE: i32 = 21;
 /// (`0x10028e89`), so at once.
 pub const BUILD_WAIT_MS: f64 = 1000.0;
 
+/// What the areal map cuts out for a building, its behaviour's word `+0x968`: nothing (0), the
+/// `.bas` outer ring (1, the constructor's) or an octagon about its construction sphere (2)
+/// (`Behavior.dll:0x1000a611`; docs/24, "A building is a static too").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Contour {
+    Nothing,
+    Ring,
+    Octagon,
+}
+
 /// One phase of a construction sphere: the code handed to the building's controller, how
-/// long it lasts, whether it clears the area.
+/// long it lasts, whether it clears the area, and the contour the building has from its start,
+/// where the record's flags write one: 8 takes it away and 1 makes it the octagon
+/// (`Behavior.dll:0x1003132f`-`0x10031386`, `0x10031733`-`0x1003178e`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Phase {
     pub code: Option<i32>,
     pub seconds: f64,
     pub clear: bool,
+    pub contour: Option<Contour>,
 }
 
 /// Order 18 with parameter 0, a new building's sphere (`0x10031150`, the 16-byte records
@@ -82,11 +95,11 @@ pub struct Phase {
 /// code sent (−1), clearing the area, then 2 for 5 s and 0 for 1. A phase with no code leaves
 /// the controller on the last one, so the sign shows for all of the first 35 s.
 pub const NEW_BUILDING: [Phase; 5] = [
-    Phase { code: Some(1), seconds: 5.0, clear: false },
-    Phase { code: None, seconds: 25.0, clear: true },
-    Phase { code: None, seconds: 5.0, clear: true },
-    Phase { code: Some(2), seconds: 5.0, clear: false },
-    Phase { code: Some(0), seconds: 1.0, clear: false },
+    Phase { code: Some(1), seconds: 5.0, clear: false, contour: Some(Contour::Nothing) },
+    Phase { code: None, seconds: 25.0, clear: true, contour: None },
+    Phase { code: None, seconds: 5.0, clear: true, contour: Some(Contour::Octagon) },
+    Phase { code: Some(2), seconds: 5.0, clear: false, contour: None },
+    Phase { code: Some(0), seconds: 1.0, clear: false, contour: None },
 ];
 
 /// Order 18 with parameter 1, the building an upgrade is taking (`0x100335a1`, "CloseSphere
@@ -94,17 +107,17 @@ pub const NEW_BUILDING: [Phase; 5] = [
 /// `0x309` is kept as property `0x205` and never reaches the controller. The swap comes 50 s
 /// in, part way through the last phase, and the building is gone before it ends.
 pub const UPGRADING: [Phase; 3] = [
-    Phase { code: Some(0x309), seconds: 25.0, clear: true },
-    Phase { code: None, seconds: 1.0, clear: false },
-    Phase { code: Some(8), seconds: 90.0, clear: false },
+    Phase { code: Some(0x309), seconds: 25.0, clear: true, contour: None },
+    Phase { code: None, seconds: 1.0, clear: false, contour: Some(Contour::Octagon) },
+    Phase { code: Some(8), seconds: 90.0, clear: false, contour: None },
 ];
 /// The code the task keeps from the controller (`Behavior.dll:0x10031307`).
 pub const CODE_UPGRADING: i32 = 0x309;
 /// Order 18 with parameter 2, the building an upgrade made (`0x10033790`): 10 for 3 s, then 0
 /// for 1. The builder waits while it runs.
 pub const UPGRADED: [Phase; 2] = [
-    Phase { code: Some(10), seconds: 3.0, clear: false },
-    Phase { code: Some(0), seconds: 1.0, clear: false },
+    Phase { code: Some(10), seconds: 3.0, clear: false, contour: Some(Contour::Octagon) },
+    Phase { code: Some(0), seconds: 1.0, clear: false, contour: None },
 ];
 /// How long after the builder arrives the old building is removed and the next one made
 /// (`0x1003363f`).
@@ -135,6 +148,14 @@ pub struct Sphere {
 }
 
 impl Sphere {
+    /// The contour the building has in the phase the sphere is in: the last one a phase wrote,
+    /// and its own ring before any has, which the order's start puts back
+    /// (`Behavior.dll:0x10031177`).
+    pub fn contour(&self) -> Contour {
+        let begun = &self.phases[..self.phases.len().min(self.phase + 1)];
+        begun.iter().rev().find_map(|p| p.contour).unwrap_or(Contour::Ring)
+    }
+
     /// Whether the building's variable `0x205`, the last code its sphere's phases wrote (behaviour
     /// `+0x9fc`), is one of the two an escape from it waits on: 1, a new building's sign, or
     /// `0x309`, an upgrade's clearing (`Behavior.dll:0x1002c1c3`, `0x1002c1d8`).

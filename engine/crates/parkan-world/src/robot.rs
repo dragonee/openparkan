@@ -27,6 +27,7 @@ use parkan_sim::motion::Limits;
 use parkan_sim::solid;
 use parkan_sim::targeting::Radar;
 use parkan_sim::turret::{ARM_FOLD, ARM_UNFOLD, Rig, view};
+use parkan_sim::walker::Trail;
 use parkan_sim::wizard::{Wizard, yaw_along};
 
 use crate::assembly::{Assembly, LoadedMesh, Part};
@@ -251,8 +252,11 @@ impl Heft {
         let hosts: Vec<(i32, i32)> = parts.iter().map(|p| (p.host, p.node)).collect();
         let mut loose = 0.0;
         for (device, &(component, node)) in assembled.devices.iter().zip(&assembled.homes) {
-            let home = part_of.get(component).copied().flatten().and_then(|p| device_home(&hosts, root, p, node));
-            match home.and_then(|(p, n)| nodes.iter_mut().find(|h: &&mut HeftNode| h.part == p && h.node == n)) {
+            let home =
+                part_of.get(component).copied().flatten().and_then(|p| device_home(&hosts, root, p, node));
+            match home
+                .and_then(|(p, n)| nodes.iter_mut().find(|h: &&mut HeftNode| h.part == p && h.node == n))
+            {
                 Some(h) => h.devices += device.mass,
                 None => loose += device.mass,
             }
@@ -398,6 +402,13 @@ pub struct Robot {
     pub flyer: bool,
     /// The points it follows, and what it does with its orders, when the AI drives it.
     pub wizard: Wizard,
+    /// Its walker's queues, and the hall-way vertex it counts itself at.
+    pub trail: Trail,
+    /// Whether its walker had nothing left to do at its last full takt, which is when its tasks
+    /// look (`Behavior.dll:0x1003dd80`).
+    pub walk_done: bool,
+    /// Whether the last walk it was told was refused.
+    pub walk_refused: bool,
     /// The walk its walker holds, the goal and speed at `MWalker` `+0xb8` and `+0xdc`, which it
     /// plans again whenever a point passed lies too far off (docs/24, "Dropping the points").
     pub walk: Option<Walk>,
@@ -895,6 +906,9 @@ impl Robot {
             object,
             flyer,
             wizard: Wizard::default(),
+            trail: Trail::default(),
+            walk_done: true,
+            walk_refused: false,
             walk: None,
             walking_out: false,
             walk_parked: None,

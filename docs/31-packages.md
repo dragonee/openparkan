@@ -511,7 +511,14 @@ readers were not traced, that is marked.
     the walker is idle or its check timer (`+0x60`) fires.
   - **It picks a new place** when the leader is more than radius + 20 away,
     or more than radius + 10 above or below (`0x1002aed7`). It does the same
-    when close but `MBehaviour` `+0x140` is not −1 (a field not identified).
+    when close but `MBehaviour` `+0x140` is not −1: its walker's place is a vertex of a
+    building ([24-motion.md](24-motion.md#how-a-units-place-comes-onto-a-building--read)).
+  - **The two timers** (*read* 2026-12-13, set in the task's constructor,
+    `0x10033cf9`–`0x10033d1d`): a busy follower measures every **5 to 6 s**, and keeps to a
+    spot it has picked for **7 to 9 s**. Near its leader the second is zeroed
+    (`0x1002af2a`), so it may pick at once when next left behind, and its walk is let be.
+    *Measured on openparkan's engine*: Mission 01's two flyers, left 130 m behind, are
+    within 27 m of the hero 20 s on, in each of 10 draws, and stay within 43.
   - **Picking is gated** by a second timer (`+0x68`). It tries up to 77 random
     spots in the square ±radius about the leader, at the leader's height + 5
     (`0x1002b067`). It hands the first that `SetTarget` accepts over at the
@@ -523,7 +530,7 @@ readers were not traced, that is marked.
     bridge most spots about a leader on it lie over the canyon, and are
     refused.
   - **When the leader stops**, the follower walks out its last trajectory to
-    that spot and stays there. Neither timer's period was read.
+    that spot and stays there.
 - **Attack.** `M_Task_Attack` on a logic id. It cancels when the unit has no
   weapon, takes the nearest target when given none (`0x10026fd0`), and ends
   when the target is dead ("mission accomplished", `0x10027250`). In between it
@@ -674,7 +681,9 @@ setter's, of what it has just stored (`0x10006f06`). The control is the same swe
 2. **It moves the unit there.** `0x10014590` writes the point into the unit's matrix, takes
    it off its parent and hangs it on the object it is given, at no joint: the mode setter
    gives it the parent it had (`0x10006d01`), the takt what the behaviour's `+0x34` answers
-   at slot 12, which was not read. The rotation stands; nothing is played. The next ground
+   at slot 12: **the landscape** (*read* 2026-12-13). `+0x34` is the game queue
+   (`0x10005d77`–`0x10005d8a`, *"Cannot receive Queue"*) and slot 12 its root object
+   (`0x10005ddc`, *"No Root object"*). The rotation stands; nothing is played. The next ground
    contact hangs it on the face it then stands on.
 3. **It writes the place**: the point, the areal under it (`+0x48` slot 48), the
    building's id and the vertex, through `0x1003c3d0`.
@@ -700,6 +709,11 @@ the floor it is on.
 *Measured*, over the 29 hall ways: the 1056 vertices sit on 180 joints of 484 nodes, and
 **211 of the 390 nodes with a walkable face have no vertex on them**, so a unit that
 strays onto those stays put when the 20 s come round, and let go there it is left be.
+
+**It empties the unit's orders both ways.** Each time the flag turns over the mode setter
+clears the order list and the task stack (`0x1000689f`–`0x100068b4`), so a unit taken at level 0
+or let go from it has no order
+([40-command-mode.md](40-command-mode.md#a-take-empties-the-order-list--read-and-seen)).
 
 **Flag `0x10` is the player's hand** (*read*). Each unit's agent carries a
 `Wizard.dll` object, and only it was found calling the mode setter
@@ -915,10 +929,12 @@ to about ±13 m.
   - The *TFW-2 Warrior* is offered the same, plus Search and capture.
   - At 86 s, after a click on that row, the helicopter's line reads
     *searching*.
-  - The HQ reads *standing* at 89 s and *patrolling* at 96 s.
+  - The HQ reads *standing* from 88.5 s and *patrolling* ~~at 96 s~~ from 92.5 s, after a
+    click on the Small Generator on the map, and so until the player boards it
+    ([40-command-mode.md](40-command-mode.md#a-take-empties-the-order-list--read-and-seen)).
 - **The flight** (the helicopter's mark on the commander's map).
   - It passes (638, 729) at 112 s, (683, 800) at 120 s and (736, 888) at 128 s.
-  - At 136 s it is at (722, 888), the factory's vertex 9.
+  - At 136 s it is at (722, 888), 13 m from the factory's vertex 9 at (734, 892).
   - It passes (692, 986) at 144 s and (727, 1025) at 152 s, by exit 67.
   - At 156 s it is at (758, 994), inside.
   - It averaged about 10 m/s to the corner.
@@ -931,11 +947,42 @@ to about ±13 m.
   - At 237 s, `T04_H02` shows: route 2.
   - At 256 s, *"Building is captured"*, then `T04_I04` at 258 s.
 - **After the last capture**, the helicopter's cross is at (959, 995) at
-  282 s and (787, 926) at 302 s. It then holds at about (715, 847) from 362 s to
-  402 s.
+  282 s and (787, 926) at 302 s. It then holds at about (715, 847) ~~from 362 s~~ from 325 s
+  to 402 s.
+  - **At 285.7 s the player opens its order menu** from the wingman panel, and it closes at
+    286.4 s. Which row was pressed is not seen.
+  - It turns for the factory at once, stands at (786, 912) from 299 to 303 s, at exit 76, is at
+    (742, 948) from 311 to 313 s, the ground-level dock, vertex 72 at (742.6, 940.3), comes out by
+    (703, 899), exit 70, at 319 s, and stops.
 
-So the plan's order (factory, then research centre) and the landing corner
+So the plan's order (factory, then research centre) and the first landing corner
 agree with the recording.
+
+**The pace** (*measured* on openparkan's engine 2026-12-13, with the walker's points and times
+as read, from where the recording's helicopter stands as it is ordered, (508, 492), over 12
+draws of the search's random factor):
+
+| leg | the recording | the engine | with the stand-ins before |
+|---|---:|---:|---:|
+| order to the corner | 42 s | 40–42 s | |
+| order to the factory taken | 89.5 s | 81.3–83.3 s | 54 s |
+| on to the research centre taken | 80.5 s | 63.8–91.1 s | 42 s |
+
+The 7 s missing from the first leg are at the corner. The recording's helicopter is there at
+128 s and 13 m west of it at 136 s; the engine's is on its way round the factory within 2 s. A corner of
+the ring is on the edge of the hole the ring cuts, and a unit that comes to rest on the inside of
+it must walk out, at 7 m/s, before it can be sent on
+([24-motion.md](24-motion.md#walking-out--read)). In a run of the engine in which it did, the
+factory fell at 90.0 s. Which side of the line it comes to rest on is decided by decimetres, and no
+frame shows it.
+
+**What held it at the end was having nothing left to do** (*derived*). Of the orders the menu
+offered only a refit does what it did. On the engine, sent from (910, 1026), where it was at 286 s,
+*Refit* brings it to exit 76 and leaves it standing with no order in 5 of 5 draws, within 120 m of
+the dock; *Search and capture* and *Seek and destroy* are still roaming at 402 s in 5 of 5 each. A refit that is over walks off
+to a point within 100 of the unit on each axis
+([27-ownership.md](27-ownership.md#which-dock-a-refit-picks--read-and-measured)) and ends, and the
+unit stands there until it is given another.
 
 ### For an engine
 
@@ -965,14 +1012,22 @@ agree with the recording.
   from its first link; a flyer does the same, hovering at its corner at the ground
   + 15 and taking no touch-down there
   ([24-motion.md](24-motion.md#how-a-walk-joins-a-hall-way--read-and-measured)).
-- How high a flyer's points are put, and so whether it touches down at its
-  corner or hovers there. ~~`Movement_FlyHeight` 40 and `FlyNearLandHeight` 15~~
+- ~~How high a flyer's points are put, and so whether it touches down at its
+  corner or hovers there.~~ — **read**: 15 over the ground, and it hovers
+  ([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)). ~~`Movement_FlyHeight` 40 and `FlyNearLandHeight` 15~~
   are ruled out: their only reader, `Behavior.dll:0x100153a0`, is never called
   ([24-motion.md](24-motion.md#how-the-ai-drives-a-machine--read-and-measured)).
-- Why the helicopter covered its first 443 m at about 10 m/s, a third of its
-  33.3 m/s forward top speed.
-- What held it at (715, 847) from 362 s: a roaming search plans again whenever
-  its walker stops.
+- ~~Why the helicopter covered its first 443 m at about 10 m/s, a third of its
+  33.3 m/s forward top speed.~~ — **read**, and *measured* 2026-12-13: its live top speed is
+  14.1 m/s, its first leg starts with a turn on the spot and half that pace, and it climbs over the
+  crest between the valleys, 15 over the ground
+  ([above](#against-the-recording--seen),
+  [24-motion.md](24-motion.md#a-legs-points-and-their-times--read)).
+- ~~What held it at (715, 847) from 362 s: a roaming search plans again whenever
+  its walker stops.~~ — *derived* 2026-12-13: the player's order at 286 s, which by its path was a
+  refit, had run out ([above](#against-the-recording--seen)).
+- Whether Mission 04's helicopter comes to rest inside the factory's ring at its corner, which would
+  account for the 7 s its first leg takes beyond the engine's.
 - ~~`IBuilding` slot 15's sphere, which the octagon contour is drawn about.~~ —
   **read**: the building's construction sphere (`Terrain.dll:0x1005c540`,
   `CBuilding::GetConstructionSphere`), the one its shield's bubble stands on

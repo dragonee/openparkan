@@ -475,6 +475,18 @@ impl Building {
         self.doors.iter().any(|d| d.phase == Phase::Open && d.nodes.contains(&node))
     }
 
+    /// Open the door that plays node `node`, as the hall-way link that names the node asks
+    /// (`MHallWay` slot 16, `ArealMap.dll:0x1000b170`, through `IBuilding` slot 14): one shut or
+    /// closing starts opening, and one opening or open is left as it is.
+    pub fn open_door(&mut self, node: usize) {
+        for d in self.doors.iter_mut().filter(|d| d.nodes.contains(&node)) {
+            if matches!(d.phase, Phase::Shut | Phase::Closing) {
+                d.item.switch(true);
+                d.phase = Phase::Opening;
+            }
+        }
+    }
+
     /// A node's level-0 box in the world, the eight corners [`capsule`] numbers, from `part`'s
     /// poses: the variant its stage draws, as `IJointMesh` slot 4 takes it (`0x100124d0` with
     /// level 0 and variant -1), and none once the node is hidden.

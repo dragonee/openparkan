@@ -483,10 +483,9 @@ impl Walker {
         }
         let step = (step_ms / 1000.0) as f32;
 
-        // STAND-IN: docs/24-motion.md#not-established -- how the velocity integrator's pull
-        // toward the command combines with a velocity the Wizard writes, and whether its
-        // spin is a rate or a fraction, are not read: a driven machine takes the written
-        // velocity as its own and turns toward the heading at up to its live yaw rate.
+        // STAND-IN: docs/24-motion.md#not-established -- whether the spin the Wizard writes is a
+        // rate or a fraction is not read: a driven machine turns toward the heading at up to its
+        // live yaw rate.
         let turned = match self.drive.and_then(|d| d.heading) {
             Some(heading) => {
                 let most = self.limits.turn[2].abs() * step;
@@ -509,7 +508,15 @@ impl Walker {
         self.body.spin = turned.map(|t| t / step);
         self.body.right(state.mode, self.controller.triples[TRIPLE_SETTLE]);
         match self.drive {
-            Some(d) => self.body.velocity = d.in_frame(self.body.yaw, self.limits.top_speed),
+            // A velocity written stands as it is, with no pull toward the command
+            // (`0x100153ec`-`0x100153f4`, body `+0x1a8`), but for the clamp to the live top speed
+            // on each axis, which only an object simulated elsewhere is spared
+            // (`0x100158d0`-`0x100158f2`).
+            Some(d) => {
+                let (written, top) =
+                    (d.in_frame(self.body.yaw, self.limits.top_speed), self.limits.top_speed);
+                self.body.velocity = std::array::from_fn(|k| written[k].clamp(-top[k].abs(), top[k].abs()));
+            }
             None => {
                 motion::integrate_velocity(&mut self.body.velocity, self.body.command, &self.limits, step)
             }
@@ -1026,6 +1033,26 @@ mod tests {
         let step = (w.machine.step_ms / 1000.0) as f32;
         assert!((w.body.position.y - 500.0 - 10.0 * step).abs() < 1e-4, "{}", w.body.position.y);
         assert_eq!(w.body.velocity, [0.0, 14.0, 0.0], "the integrated velocity is kept");
+    }
+
+    #[test]
+    fn a_written_velocity_stands_as_it_is_but_for_the_live_top_speed_on_each_axis() {
+        // `Control.dll:0x100153ec`-`0x100153f4` and `0x100158d0`-`0x100158f2`: no pull toward the
+        // command and no acceleration, and the clamp. A point given too late to be reached asks for
+        // any speed at all; without the clamp Mission 04's helicopter went 20 m through a wall.
+        let g = field();
+        let written = |velocity: Vec3| {
+            let mut w = walker(Vec3::new(500.0, 500.0, 2.0), 0.0);
+            w.machine.current = 1;
+            w.drive = Some(crate::wizard::Drive { velocity, heading: None, flags: 0 });
+            w.advance(0.0, &g);
+            (w.body.velocity, w.limits.top_speed)
+        };
+        let (_, top) = written(Vec3::ZERO);
+        let slow = Vec3::new(0.0, top[1] / 2.0, 0.0);
+        assert_eq!(written(slow).0, slow.to_array(), "reached within the one step");
+        let (v, _) = written(Vec3::new(-80.0, 80.0, -36.0));
+        assert_eq!(v, [-top[0].abs(), top[1].abs(), -top[2].abs()]);
     }
 
     #[test]

@@ -309,3 +309,42 @@ pub(crate) fn standing_units(
     }
     found.into_iter().map(|(t, (p, n, task))| (t, p, n + WINDOW, task)).collect()
 }
+
+/// The places the walker's search gives robot target `t` from `from` to `goal` on the ground, none
+/// where it refuses (`Play::walker_search`).
+pub(crate) fn route(
+    play: &mut parkan_world::play::Play,
+    t: usize,
+    from: glam::Vec3,
+    goal: glam::Vec3,
+) -> Vec<glam::Vec3> {
+    let found = play.walker_search(t, from, goal).expect("a search runs").unwrap_or_default();
+    found.into_iter().map(|p| p.position).collect()
+}
+
+/// The places it gives robot target `t` from `from` into building `b`, to the hall-way vertex
+/// nearest `goal`, from the first of them on the building on.
+pub(crate) fn way_in(
+    play: &mut parkan_world::play::Play,
+    t: usize,
+    b: usize,
+    from: glam::Vec3,
+    goal: glam::Vec3,
+) -> Vec<glam::Vec3> {
+    let found = play.search_in(t, b, from, goal).expect("a search runs").expect("a way in");
+    found.into_iter().skip_while(|p| p.on.is_none()).map(|p| p.position).collect()
+}
+
+/// The first place from `from` on along `step` that a walker may be sent to: a walkable areal, and
+/// no hole in it, which the ground under every building is (docs/24, "A building is a static too").
+pub(crate) fn clear_ground(
+    play: &parkan_world::play::Play,
+    from: glam::Vec3,
+    step: glam::Vec3,
+) -> glam::Vec3 {
+    let graph = play.graph.as_ref().expect("an areal map");
+    (0..200)
+        .map(|k| from + step * k as f32)
+        .find(|p| graph.usable(p.x, p.y) && !graph.in_footprint(p.x, p.y))
+        .expect("clear ground that way")
+}

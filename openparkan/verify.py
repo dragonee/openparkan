@@ -10990,6 +10990,16 @@ def check_hall_way_gates(check, game: Path) -> None:
           f"{len(links)} links: {blank} all -1, {named} naming a node four times over, "
           f"{len(links) - blank - named} gated")
 
+    # The tail is four (node, state mask) pairs, the first and the third what a walker and a
+    # flyer ask (ArealMap.dll:0x10009cb0): -1 nothing, 0 never, 1 the node's door open and still.
+    asks = Counter((link.extra[1], link.extra[5]) for link in links)
+    doors = [link.extra for link in links if link.extra[1] == 1]
+    check("fortif.rlb: the 44 links through a door ask the same one open of walker and flyer",
+          asks == {(0xFFFFFFFF, 0xFFFFFFFF): 1034, (1, 1): 44, (0, 0xFFFFFFFF): 18}
+          and all(e[0] == e[4] for e in doors),
+          f"{asks[1, 1]} doors, {asks[0, 0xFFFFFFFF]} a flyer alone may cross, "
+          f"{asks[0xFFFFFFFF, 0xFFFFFFFF]} clear")
+
 
 def check_batch_word_and_collision_flags(check, game: Path) -> None:
     """The batch word a mover's face query tests, the node a portal names, the collision flags

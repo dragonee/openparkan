@@ -26,7 +26,7 @@ use parkan_formats::mission::{
 use parkan_formats::pose::Pose;
 use parkan_formats::{arealmap, gamedir, landmesh};
 use parkan_sim::behaviour::{
-    Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Walk,
+    Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable,
     distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, RoundEnd, Target};
@@ -44,7 +44,6 @@ use parkan_sim::progression::Notice;
 use parkan_sim::solid::{self, NO_CONTACT, Solid};
 use parkan_sim::targeting::{Contact, TargetList};
 use parkan_sim::weather::{BOLT_HEIGHT, BOLT_WIDTH, Fall};
-use parkan_sim::wizard::{GROUND_POINT, flight, flight_leg, path_walk, straight_walk, walk_speed};
 
 use crate::assembly::Assembly;
 use crate::battle::{Battle, EffectCommand};
@@ -94,9 +93,6 @@ pub const SHIELD_FLASH_MODE: u32 = parkan_formats::fxid::TIME_ONCE;
 /// float at `0x10059974`): a compiled 15, not the profile's `FlyNearLandHeight`, whose one
 /// reader nothing calls (docs/24, "A flyer's walk points").
 pub const FLIGHT_CLEARANCE: f32 = 15.0;
-/// How far across the ground a walker may be from a point the Wizard has passed before it plans
-/// its walk again (`Behavior.dll:0x1003c82a`).
-pub const OFF_TRACK: f32 = 10.0;
 /// What the ground under a walk point is taken to be over a building, a tree or a stone: its top
 /// face and this much more (`Behavior.dll:0x100148a5`, the float at `0x100595bc`).
 pub const OVER_OBSTACLE: f32 = 100.0;
@@ -296,6 +292,8 @@ pub struct Play {
     pub ground: Ground,
     /// The map's areals cut for the walker's search, where the map has a `Land.map`.
     pub graph: Option<Graph>,
+    /// The footprints they are cut about.
+    pub statics: crate::areals::Statics,
     pub battle: Battle,
     pub assembly: Assembly,
     pub fx: Fx,
@@ -449,9 +447,6 @@ pub struct Play {
     pub weather: Option<crate::weather::Weather>,
     /// The walker's search's random source (docs/24, "The global path").
     pub walk_seed: u32,
-    /// The speed of the walk out of a hole or off a non-walkable areal the route just gave, set
-    /// by [`Play::route`] and taken by the behaviour's takt; the walk's own, not the unit's.
-    pub walk_out: Option<f32>,
     /// The random source an animal's flight heights draw from (docs/24, "A flyer's walk
     /// points"), kept apart from the search's so an animal's walk does not move anyone's route.
     pub flight_seed: u32,
@@ -1039,7 +1034,7 @@ fn share(obstacle_mass: f32, mover_mass: f32) -> f32 {
 /// The ground each tree and stone stands on, as the areal map cuts it out of the walkable
 /// areals (`ArealMap.dll:0x1000f660`): the four lower corners of its mesh's box, in the box's
 /// order, placed and scaled as the object is.
-fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<[Vec2; 4]> {
+fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<Vec<Vec2>> {
     (0..battle.objects.len())
         .filter(|&t| matches!(battle.placed_kinds.get(t), Some(&(KIND_VEGETATION | KIND_ROCK))))
         .filter_map(|t| {
@@ -1048,10 +1043,17 @@ fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<[Vec2; 4]> {
             let scale = object.placed_scale();
             let (sin, cos) = object.rotation.sin_cos();
             let at = Vec2::new(object.position[0], object.position[1]);
-            Some(std::array::from_fn(|k| {
-                let (x, y) = (corners[k][0] * scale, corners[k][1] * scale);
-                at + Vec2::new(cos * x - sin * y, sin * x + cos * y)
-            }))
+            Some(
+                // The other four stand over these (`mesh::Mesh::corners`).
+                corners
+                    .iter()
+                    .take(4)
+                    .map(|c| {
+                        let (x, y) = (c[0] * scale, c[1] * scale);
+                        at + Vec2::new(cos * x - sin * y, sin * x + cos * y)
+                    })
+                    .collect(),
+            )
         })
         .collect()
 }
@@ -1069,16 +1071,14 @@ impl Play {
         let Some(mut hero) = Hero::load(&mut assembly, mission)? else { return Ok(None) };
         let dir = terrain::map_dir(game, &mission.map_path)?;
         let land = landmesh::load(&gamedir::resolve(&dir, "Land.msh").context("the map has no Land.msh")?)?;
-        let mut graph = match gamedir::resolve(&dir, "Land.map").map(|p| arealmap::load(&p)) {
-            Some(Ok(map)) => Some(Graph::new(map)),
+        let areals = match gamedir::resolve(&dir, "Land.map").map(|p| arealmap::load(&p)) {
+            Some(Ok(map)) => Some(map),
             Some(Err(e)) => return Err(e.into()),
             None => None,
         };
         let ratio = level.map_or_else(|| settings::level_ratio(game), |l| settings::level_ratio_at(game, l));
         let mut battle = Battle::load(&mut assembly, mission, Some(hero.object), ratio)?;
-        if let Some(graph) = &mut graph {
-            graph.carve(&scenery_footprints(mission, &battle));
-        }
+        let statics = crate::areals::Statics::new(areals, scenery_footprints(mission, &battle));
         hero.arm(&mut battle, &mut assembly);
         // The player's own hero is never given the level ratio (docs/26).
         let hero_shield =
@@ -1273,7 +1273,8 @@ impl Play {
         let mut play = Play {
             hero,
             ground,
-            graph,
+            graph: None,
+            statics,
             battle,
             assembly,
             fx,
@@ -1343,10 +1344,10 @@ impl Play {
             reserved: HashMap::new(),
             weather: None,
             walk_seed: 0x2545_f491,
-            walk_out: None,
             flight_seed: 0x9e37_79b9,
             grazing: std::cell::RefCell::default(),
         };
+        play.cut_areals();
         play.research = crate::research::Research::load(game, mission, &battle_objects, &play.units);
         play.load_places(mission);
         for i in 0..play.turret_effects.len() {
@@ -2495,6 +2496,7 @@ impl Play {
         self.sync_sensitivity();
         self.update_targets();
         self.refresh_present();
+        self.cut_areals();
         self.tick_robots(dt_ms, mouse);
         self.tend_modes();
         let shots = if self.hero.dead() || self.hero_away() {
@@ -3233,7 +3235,7 @@ impl Play {
         pilot.switches.repair = self.robots[r].1.behaviour.repair;
         pilot.switches.camouflage = self.robots[r].1.power.as_ref().is_some_and(|p| p.camouflaged);
         self.hero.release_keys();
-        self.robots[r].1.wizard.clear();
+        self.robots[r].1.trail.clear();
         self.take_as_level(r);
         self.driving = Some(Driving { target: t, pilot, fire_held: false, telepresence });
         true
@@ -3253,9 +3255,11 @@ impl Play {
             robot.sensors_taken = true;
         }
         let reach = Reach::of(level, robot.sensors_taken);
+        // Flag `0x10` off: its walker's place is where it stands, at no vertex (`0x10006860`).
         if !reach.ai_moves() {
             robot.walker.drive = None;
             clear_orders(robot);
+            robot.trail.put(None);
         }
         take_over(robot, reach == Reach::Whole, !reach.ai_fights());
         robot.fire_target = None;
@@ -4100,10 +4104,12 @@ impl Play {
                 // (variable 0x801, `Behavior.dll:0x1001e153`, docs/31, "The escape"), so the
                 // escape's walk starts along the hall way. Without it the escape's straight
                 // line would run into a wall.
-                if place.is_some() {
-                    self.construction.ways.entered.insert(unit, t);
-                }
+                let creation = self.factories[f].creation;
+                let vertex = self
+                    .hall_way_points(t)
+                    .and_then(|(h, _)| h.vertices.iter().position(|v| Some(*v) == creation));
                 if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == unit) {
+                    robot.trail.put(vertex.filter(|_| place.is_some()).map(|v| (t, v)));
                     let leave = orders::Order {
                         code: orders::LEAVE,
                         parameter: 0,
@@ -4570,7 +4576,9 @@ impl Play {
                 bounds,
                 usable: Usable(&usable),
                 has_weapon: !robot.guns.is_empty(),
-                walker_idle: robot.wizard.idle(now),
+                walker_idle: robot.walk_done,
+                walk_refused: robot.walk_refused,
+                on_way: robot.trail.on.is_some(),
                 neutral: false,
                 building: false,
                 animal,
@@ -4968,6 +4976,8 @@ impl Play {
                     usable: Usable(&usable),
                     has_weapon: !robot.guns.is_empty(),
                     walker_idle: true,
+                    walk_refused: false,
+                    on_way: false,
                     neutral: false,
                     building: true,
                     animal: false,
@@ -5148,6 +5158,7 @@ impl Play {
         let t = self.robots[r].0;
         self.escape_off_building(r);
         self.escape_too_long(r);
+        let due = self.walk_due(r);
         let sensed = self.radar_ids(r, false, world);
         let others = self.seen_by(t, seen, &sensed);
         let type_word = self.units[t].type_word;
@@ -5174,11 +5185,13 @@ impl Play {
             self.dock_reach(t, &mut docks);
         }
         let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
-        let graph = &self.graph;
-        // What the walker takes: an areal it may be sent to, and no hole in it (docs/24, "A goal
-        // in a hole").
-        let usable =
-            |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y) && !g.in_footprint(x, y));
+        // What the walker takes: an areal it may be sent to, and for a walk the search plans, no
+        // hole in it (docs/24, "A goal in a hole").
+        let (graph, robot) = (&self.graph, &self.robots[r].1);
+        let straight = robot.flyer && robot.trail.on.is_none();
+        let usable = |x: f32, y: f32| {
+            graph.as_ref().is_none_or(|g| g.usable(x, y) && (straight || !g.in_footprint(x, y)))
+        };
         let grazing = &self.grazing;
         // A building's construction sphere, which an upgrade's point is drawn about (`IBuilding`
         // slot 15, docs/32, "Upgrading a building").
@@ -5188,7 +5201,7 @@ impl Play {
             targets.get(b)?.construction
         };
         let running = &self.construction.spheres;
-        let flyer = self.robots[r].1.flyer;
+        let flyer = robot.flyer;
         let clearing = |id: i32| {
             running
                 .iter()
@@ -5211,7 +5224,9 @@ impl Play {
             bounds,
             usable: Usable(&usable),
             has_weapon: !robot.guns.is_empty(),
-            walker_idle: robot.wizard.idle(now),
+            walker_idle: robot.walk_done,
+            walk_refused: robot.walk_refused,
+            on_way: robot.trail.on.is_some(),
             neutral: false,
             building: false,
             animal,
@@ -5220,162 +5235,8 @@ impl Play {
             clearing: parkan_sim::behaviour::Clearing(&clearing),
         };
         let takt = robot.behaviour.takt(&senses);
-        let (flyer, top, low) = (
-            robot.flyer,
-            robot.walker.limits.top_speed[1].abs(),
-            robot.walker.controller.triples[1][1].abs(),
-        );
-        let on_solid = robot.walker.ground.and_then(|h| h.solid).is_some();
-        let mut walk = takt.walk;
-        // The walker's book-keeping (`Behavior.dll:0x1003c5c0`, `0x1003f3a0`): a point passed
-        // more than 10 from the machine across the ground, and it plans the walk it holds again
-        // from where it stands. A walk the task gives this takt is planned anyway.
-        //
-        // STAND-IN: docs/24-motion.md#dropping-the-points-a-unit-has-passed--read -- while its
-        // place is on a building the game's bar is the unit's sphere's radius, at least 2.5
-        // (`0x1003c855`), over points its hall-way trajectory times with the machine's turn and
-        // pull-away in them (`0x1003fde0`). The engine's hall-way points carry the plain walk's
-        // times, and a walker under way from rest falls that far behind every one of them and
-        // never gets off a bridge's foot, so the bar stays 10. An animal does not plan again,
-        // under the stand-in that holds its height (docs/24, "A flyer's walk points").
-        let off = robot.wizard.take_passed().is_some_and(|p| p.truncate().distance(at.truncate()) > OFF_TRACK)
-            && !animal;
-        match walk {
-            Walk::Keep if off && !robot.walking_out => walk = robot.walk.unwrap_or(Walk::Keep),
-            Walk::Keep => {}
-            Walk::Clear if robot.walking_out => {}
-            Walk::Clear => robot.walk = None,
-            _ => robot.walk = Some(walk),
-        }
-        // Walking out (walker `+0x164`): what is asked meanwhile waits until it is out.
-        if robot.walking_out {
-            if robot.wizard.idle(now) {
-                robot.walking_out = false;
-                walk = robot.walk_parked.take().unwrap_or(walk);
-            } else {
-                if !matches!(walk, Walk::Keep | Walk::Clear) {
-                    robot.walk_parked = Some(walk);
-                }
-                walk = Walk::Keep;
-            }
-        }
-        // A walker idle in a hole or on an areal no link leaves walks out, whatever its task but
-        // a shutdown (`0x1003dde0`), once it is able to move at all (`0x100051b0`-`0x100051d8`).
-        let idle_out = !flyer
-            && !robot.walking_out
-            && !on_solid
-            && matches!(walk, Walk::Keep | Walk::Clear)
-            && robot.wizard.idle(now)
-            && top > 0.5
-            && top > low
-            && robot.behaviour.task() != Task::Shutdown;
-        let refusal = idle_out
-            .then(|| {
-                let g = graph.as_ref()?;
-                if g.in_footprint(at.x, at.y) {
-                    Some(parkan_sim::path::Refusal::Obstacle)
-                } else if g.areal_at(at.x, at.y).is_some() && !g.usable(at.x, at.y) {
-                    Some(parkan_sim::path::Refusal::Stranded)
-                } else {
-                    None
-                }
-            })
-            .flatten();
-        // A walk's legs: those it takes as a walker's are cut, and a flyer's in the open, taken
-        // one point at a time.
-        let legs = match walk {
-            Walk::Keep | Walk::Clear if refusal.is_some() => {
-                let out: Vec<Vec3> = self.walk_out_of(t, at, refusal.expect("tested"));
-                Some((out, Vec::<Vec3>::new(), 1.0, false))
-            }
-            Walk::Keep => None,
-            Walk::Clear => Some((Vec::new(), Vec::new(), 0.0, false)),
-            Walk::To(goal, share) | Walk::Level(goal, share) if flyer => {
-                // A flyer's walk out of a building keeps the hall way's vertices at their own
-                // heights; its leg on from there is cut every 20 m across the ground, and each
-                // point is given its height over what lies under it (docs/24, "A flyer's walk
-                // points") -- unless the place keeps its own, follow's, when the cut points
-                // stay on the straight line to it (`0x1003a6bc`-`0x1003a726`).
-                let level = matches!(walk, Walk::Level(..));
-                let mut hall = self.legs_to(t, at, goal);
-                let open: Vec<Vec3> = match hall.pop() {
-                    Some(end) => {
-                        let start = hall.last().copied().unwrap_or(at);
-                        let cut = flight_leg(start, end);
-                        // STAND-IN: docs/24-motion.md#a-flyers-walk-points--read-and-measured -- the
-                        // walker stands an animal's points 30 to 80 m higher still
-                        // (`0x10040f52`-`0x10040f7c`, [`Play::flight_height`]), which carries
-                        // Mission 02's grazing medusas 5.6 m up in two minutes, and a fought one
-                        // 30 to 50 m up to graze on in the air, the Wizard's descent fitting no
-                        // moving state; the player remembers the game's staying where they hover
-                        // until provoked, never flying (2026-09-22), and what holds them is not
-                        // read. An animal's points keep the walk's own height, at least 15 over
-                        // the ground under them, as every flyer's did before the read.
-                        cut.into_iter()
-                            .map(|p| {
-                                let z = if level {
-                                    p.z
-                                } else if animal {
-                                    let floor =
-                                        self.ground.below(p.x, p.y, 10_000.0).map_or(p.z, |h| h.point.z);
-                                    p.z.max(floor + FLIGHT_CLEARANCE)
-                                } else {
-                                    self.flight_height(p.x, p.y, animal)
-                                };
-                                p.with_z(z)
-                            })
-                            .collect()
-                    }
-                    None => Vec::new(),
-                };
-                Some((hall, open, share, false))
-            }
-            Walk::To(goal, share) | Walk::Level(goal, share) => {
-                let floor = self.ground.below(goal.x, goal.y, 10_000.0).map_or(goal.z, |h| h.point.z);
-                Some((self.legs_to(t, at, goal.with_z(floor)), Vec::new(), share, false))
-            }
-            Walk::Inside(id, pod, share) => Some((self.legs_inside(t, at, id, pod), Vec::new(), share, true)),
-        };
-        let (_, robot) = &mut self.robots[r];
-        match legs {
-            None => {}
-            Some((hall, open, _, _)) if hall.is_empty() && open.is_empty() => {
-                // The walk refused: its next takt stops the machine from where it is, half its
-                // velocity on, a second later (`Behavior.dll:0x1003d31e`, `0x1003d7f0`).
-                let moving = walk != Walk::Clear && !robot.wizard.idle(now);
-                let velocity = robot.walker.body.to_world(Vec3::from_array(robot.walker.body.velocity));
-                robot.wizard.clear();
-                if moving {
-                    robot.wizard.stop_at(parkan_sim::wizard::Point {
-                        position: at + velocity * 0.5,
-                        velocity: Vec3::ZERO,
-                        heading: velocity,
-                        time_ms: now + parkan_sim::wizard::STOP_AFTER_MS,
-                        flags: if flyer { 1 } else { GROUND_POINT | 1 },
-                    });
-                }
-            }
-            Some((legs, open, share, inside)) => {
-                let out = self.walk_out.take();
-                robot.walking_out = out.is_some();
-                let speed = out.unwrap_or_else(|| walk_speed(share * top, top, low, SPEED_MAXIMUM_FACTOR));
-                // A walker's points run along the ground; a flyer's follow each point's height,
-                // down to the hall way's vertices inside a building.
-                let flags = if flyer { 0 } else { GROUND_POINT };
-                let (points, stop) = if flyer && !inside {
-                    flight(at, &legs, &open, speed, now)
-                } else if legs.len() == 1 && !inside {
-                    straight_walk(at, legs[0], speed, now, flags)
-                } else {
-                    path_walk(at, &legs, speed, now, flags, inside)
-                };
-                robot.wizard.clear();
-                robot.wizard.give(points);
-                robot.wizard.stop_at(stop);
-            }
-        }
-        let forward = robot.walker.body.forward();
-        robot.walker.drive = Some(robot.wizard.takt(now, at, forward, dt_ms));
+        self.walk(r, takt.walk, due, dt_ms);
+        let robot = &mut self.robots[r].1;
         if fights {
             aim_and_fire(
                 robot,
@@ -5986,7 +5847,12 @@ impl Play {
     /// (`AniMesh.dll:0x10014c70`, `Terrain.dll:0x10058c5e`). The hero's own stands around the
     /// camera in its own view and in front of it in the outer, so it is seen in both. A round
     /// is taken at its own place, the sphere of a mesh that small.
-    fn owner_seen(&self, owner: Owner, instance: &parkan_sim::effects::Instance, planes: &crate::fx::Planes) -> bool {
+    fn owner_seen(
+        &self,
+        owner: Owner,
+        instance: &parkan_sim::effects::Instance,
+        planes: &crate::fx::Planes,
+    ) -> bool {
         match owner {
             Owner::World | Owner::Lightning | Owner::Lode(_) | Owner::Turret(_) | Owner::Chassis(_) => true,
             Owner::Round(..) => planes.hold(instance.frame.origin, 0.0),
