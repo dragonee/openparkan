@@ -211,6 +211,9 @@ impl Program {
     fn menu_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) -> Result<()> {
         let Stage::Menus(Some(shown)) = &mut self.stage else { return Ok(()) };
         let (menu, running) = &mut **shown;
+        if !self.hands_off && menu.controls_event(&event) {
+            return Ok(());
+        }
         match event {
             WindowEvent::Resized(size) => running.resize(size),
             WindowEvent::CursorMoved { .. } | WindowEvent::MouseInput { .. } if self.hands_off => {}
@@ -274,6 +277,9 @@ fn menus(
     // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
     let pick = crate::clock_seed() as usize % 8;
     let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)?;
+    if !args.game_keys {
+        menu.open_controls();
+    }
     if let (Some((screen, _)), None) = (args.menu.as_deref().and_then(menu::screen), played) {
         menu.shell.go(screen);
     }

@@ -22,6 +22,14 @@ const TITLE: u32 = WORDS[LIT];
 const FILL: u32 = 0x8032_c832;
 const FILL_INSET: f32 = 4.0;
 
+/// Where a command's row is split for its key, how far from the split's and the lamp's edge the
+/// words start, and the red of one that has none (`0x1001f782`, `0x1001f9b1`, `0x1001fad1`).
+const KEY_SHARE: f32 = 0.65;
+const KEY_INSET: f32 = 2.0;
+const LOST: u32 = 0xffeb_3232;
+/// How far under a page's icons its note is, the engine's own.
+const NOTE_BELOW: f32 = 31.0;
+
 const LAMP: [&str; 3] = ["lamp_highlight", "lamp_normal", "lamp_off"];
 const LAMP_BARE: [&str; 3] = ["lamp1_highlight", "lamp1_normal", "lamp1_off"];
 const TILE: [&str; 3] = ["tile_highlight", "tile", "tile_disabled"];
@@ -186,12 +194,17 @@ impl Pen<'_> {
 
     /// `text` in the middle of the row at `y`.
     fn text(&mut self, text: &str, [x0, x1]: [f32; 2], y: f32, colour: u32) {
+        self.text_at(text, (x0 + x1) / 2.0, Align::Centre, y, colour);
+    }
+
+    /// `text` in the row at `y`, its middle or its left end at `x`.
+    fn text_at(&mut self, text: &str, x: f32, align: Align, y: f32, colour: u32) {
         let cell = (self.font.height() + 1.0) * self.scale;
-        let [x, middle] = self.fit.pixel([(x0 + x1) / 2.0, y + ROW_HEIGHT / 2.0]);
+        let [x, middle] = self.fit.pixel([x, y + ROW_HEIGHT / 2.0]);
         self.words.push(TextRun {
             colour: argb(colour),
             scale: self.scale,
-            align: Align::Centre,
+            align,
             ..TextRun::new(text, self.fit.ndc([x.round(), (middle - cell / 2.0).round()]))
         });
     }
@@ -250,7 +263,7 @@ impl Pen<'_> {
                     }
                     Some(Part::Left) => [lit(!(held && half)), PLAIN],
                     Some(Part::Right) => [PLAIN, lit(!(held && half))],
-                    None => [PLAIN; 2],
+                    Some(Part::Tab(_)) | None => [PLAIN; 2],
                 };
                 if left.is_none() {
                     l = GREY;
@@ -283,8 +296,68 @@ impl Pen<'_> {
                 self.stubs(state, stubs, y);
                 self.part(TILE[state], tile[0], tile[1], y);
             }
+            Kind::Key { key, lost, asked } => {
+                // Its lamps flash under the cursor as a button's do, and the whole row while the
+                // key is waited for (`0x1001f660`).
+                let dim = state == LIT && shell.dim(super::FLASH_MS);
+                let waits = shell.flash(super::FLASH_MS / 2.0);
+                let state = match asked {
+                    true if waits => LIT,
+                    true => PLAIN,
+                    false => state,
+                };
+                let lamps = if dim && !asked { PLAIN } else { state };
+                self.ends(LAMP[lamps], x, ENDING, y);
+                let split = x0 + (KEY_SHARE * (x1 - x0)).trunc();
+                self.part(TILE[lamps], inner[0], split - STUB, y);
+                self.part(TILE[lamps], split + STUB, inner[1], y);
+                self.part(STUBS[lamps], split, split - STUB - 1.0, y);
+                self.part(STUBS[lamps], split, split + STUB, y);
+                self.text_at(&row.text, inner[0] + KEY_INSET, Align::Left, y, WORDS[state]);
+                let colour = if *lost { LOST } else { WORDS[state] };
+                self.text_at(key, split + STUB + KEY_INSET, Align::Left, y, colour);
+                return;
+            }
+            // The title is drawn with them ([`Pen::title`]).
+            Kind::Tabs(_) => return,
         }
         self.text(&row.text, x, y, WORDS[state]);
+    }
+
+    /// The page's title, with the icons that pick a set of commands at its right end if it has
+    /// them (`0x1001e8d0`).
+    fn title(&mut self, page: &super::Page, focus: Option<Focus>, shell: &Shell) {
+        let ([x0, x1], y) = (page.x, page.title_y);
+        let tabs = page.rows.iter().find_map(|r| match &r.kind {
+            Kind::Tabs(tabs) => Some(tabs),
+            _ => None,
+        });
+        let Some(tabs) = tabs else {
+            self.ends("title_ending_on", page.x, ENDING, y);
+            self.part(TILE[LIT], x0 + ENDING, x1 - ENDING, y);
+            return self.text(&page.title, page.x, y, TITLE);
+        };
+        self.part("title_ending_on", x0, x0 + ENDING, y);
+        self.part("title_not_text_ending_on", x1, x1 - ENDING - 1.0, y);
+        for (n, tab) in tabs.iter().enumerate() {
+            let here = matches!(focus, Some(Focus::Row(_, Part::Tab(at))) if at == n);
+            let state = match (here, tab.alert) {
+                (true, _) => "selected",
+                (false, true) => "alert",
+                (false, false) => "active",
+            };
+            let on = if tab.on || here && shell.dim(super::FLASH_MS) { "on" } else { "off" };
+            let x = page.tab_x(tabs.len(), n);
+            // Two of them are 78 wide by the file, and the icon 34 of that as the others are.
+            if let Some(mut piece) = self.art.skin.get(&format!("{}_{on}_{state}", tab.name)) {
+                piece.rect[2] = piece.rect[2].min(ICON);
+                self.piece(piece, [x, y, x + ICON, y + ROW_HEIGHT]);
+            }
+        }
+        let end = page.tab_x(tabs.len(), 0);
+        self.part(STUBS[LIT], end, end - STUB - 1.0, y);
+        self.part(TILE[LIT], x0 + ENDING, end - STUB, y);
+        self.text(&page.title, [x0 + ENDING, end - STUB], y, TITLE);
     }
 
     fn stubs(&mut self, state: usize, [left, right]: [f32; 2], y: f32) {
@@ -321,9 +394,7 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
     let scale = fit.font().1;
     let mut pen = Pen { art, fit, painter: painter(&fit), words: Vec::new(), font, scale };
     pen.background(page.background);
-    pen.ends("title_ending_on", page.x, ENDING, page.title_y);
-    pen.part(TILE[LIT], page.x[0] + ENDING, page.x[1] - ENDING, page.title_y);
-    pen.text(&page.title, page.x, page.title_y, TITLE);
+    pen.title(&page, shell.focus(), shell);
     for (n, row) in page.rows.iter().enumerate() {
         let focus = match shell.focus() {
             Some(Focus::Row(at, part)) if at == n => Some(part),
@@ -333,6 +404,9 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
     }
     if let Some(bar) = &page.bar {
         pen.bar(bar, &page, shell.focus(), shell);
+        if let Some(note) = shell.note() {
+            pen.text(&note, page.x, bar.y + NOTE_BELOW, TITLE);
+        }
     }
     // The wipe is over the words, and the cursor over the wipe.
     let mut painter = pen.painter;

@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use anyhow::{Context, Result};
 use parkan_formats::userdir;
 use parkan_world::keys::{ALT, Keys, own};
 use winit::event::MouseButton;
@@ -154,6 +155,23 @@ pub fn keys(game: &Path, game_keys: bool) -> Keys {
         eprintln!("{}: and {} more", path.display(), wrong.len() - SAID);
     }
     keys
+}
+
+/// Keep the player's own of `keys` in their folder, or with none take the file away.
+pub fn keep(keys: &Keys) -> Result<()> {
+    let path = userdir::resolve(own::FILE).context("the system names no folder to keep it in")?;
+    if !keys.has_own() {
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                Err(e).with_context(|| format!("cannot remove {}", path.display()))
+            }
+            _ => Ok(()),
+        };
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&path, keys.own_text()).with_context(|| format!("cannot write {}", path.display()))
 }
 
 #[cfg(test)]

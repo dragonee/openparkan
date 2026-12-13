@@ -123,9 +123,24 @@ closes them. While you type a design's name, Backspace deletes and Enter saves.
 
 ## Your own keys
 
+In the main menu, *Options* and then *Customize controls*. The four icons at the top are for being on
+foot, in a warbot, in a command view, and for the rest; the left and right arrows turn them too. Pick
+a command, with a click or with Enter, and press the key you want for it, or a mouse button. Esc leaves it
+as it was.
+
+- **A key does one thing.** If something else had the key, the line at the bottom says what, and
+  that is red if it has no key left. Give it another.
+- **The tick keeps your keys**, the cross drops what you changed, and the arrow beside them gives
+  back every key as it was.
+
+They hold from the next mission you start.
+
+### The file
+
 openparkan keeps the keys you have changed in `keys.man`, in its own folder: `openparkan` in
 `~/Library/Application Support` on a Mac, in `%APPDATA%` on Windows, and in `~/.local/share` on
 Linux. The game's own files are never changed. **Delete `keys.man` to have every key as it was.**
+With it a command can have two keys, or none, which the menu cannot give it.
 
 It is a text file. A line is a command, a key to hold with it or `SCAN_NULL`, and the key:
 

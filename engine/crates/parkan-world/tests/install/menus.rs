@@ -24,7 +24,7 @@ fn opened(strings: BTreeMap<u32, String>, missions: Missions) -> Shell {
 
 fn screens(missions: &Missions) -> Vec<Screen> {
     use Screen::*;
-    let mut all = vec![Main, Start, Campaigns, Singles, Options, Video, Audio, Quit];
+    let mut all = vec![Main, Start, Campaigns, Singles, Options, Video, Audio, Controls, Quit];
     all.extend((0..missions.campaigns.len()).map(Missions));
     all
 }
@@ -167,6 +167,10 @@ fn every_screen_draws_all_its_parts_on_the_page() {
                 // Two ends and a tile; with two stubs, and two arrows or a light and a blank.
                 Kind::Button => 3,
                 Kind::Pick { .. } | Kind::Level { .. } | Kind::Check { .. } => 7,
+                // Two ends, and a tile and a stub for the command and for its key.
+                Kind::Key { .. } => 6,
+                // In the title: a stub and the icons.
+                Kind::Tabs(ref tabs) => 1 + tabs.len(),
             })
             .sum();
         let bar = page.bar.as_ref().map_or(0, |b| 3 + b.left.len() + b.right.len());
@@ -175,6 +179,47 @@ fn every_screen_draws_all_its_parts_on_the_page() {
             let [x, y] = v.position;
             assert!((-1.0..=641.0).contains(&x) && (-1.0..=481.0).contains(&y), "{screen:?}: {x}, {y}");
         }
-        assert_eq!(drawn.menu.len(), 1 + page.rows.len(), "{screen:?}: its title and its rows' words");
+        // The controls' rows have two each, their icons none, and a note is under them.
+        let words = 1 + page.rows.len();
+        let words = if screen == Screen::Controls { 2 * words - 2 } else { words };
+        assert_eq!(drawn.menu.len(), words, "{screen:?}: its title and its rows' words");
     }
+}
+
+/// Every command's words and keys fit their parts of the row on the smallest screen, whose font is
+/// the widest beside it, and so does the line that asks for a key.
+#[test]
+#[ignore = "needs the game install"]
+fn the_commands_and_their_keys_fit_the_page() {
+    use parkan_world::keys::{Keys, words::Words};
+    use parkan_world::shell::{Key, Kind};
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let font = GameFont::ui(&game, "MENU_FONT").unwrap();
+    let mut menus = opened(game_strings(&game).unwrap(), Missions::open(&game, Wins::default()));
+    menus.set_controls(Keys::open(&game), Words::open(&game));
+    menus.go(Screen::Controls);
+    let mut seen = 0;
+    for _ in 0..4 {
+        menus.key(Key::Right);
+        loop {
+            for row in menus.page().rows {
+                let Kind::Key { key, lost, .. } = row.kind else { continue };
+                assert!(!lost, "{} has no key", row.text);
+                // From the lamp to the stub, and from the other stub to the green of the other
+                // lamp, whose part is dark for its first ten.
+                assert!(font.advance(&row.text) < 356.0 - 58.0 - 17.0 - 2.0, "{}", row.text);
+                assert!(font.advance(&key) < 548.0 - 356.0 - 48.0 - 17.0 - 2.0, "{key}");
+                seen += 1;
+            }
+            let before = menus.page();
+            menus.wheel(6);
+            if menus.page() == before {
+                break;
+            }
+        }
+        menus.key(Key::Enter);
+        assert!(font.advance(&menus.note().unwrap()) < 548.0, "{:?}", menus.note());
+        menus.key(Key::Escape);
+    }
+    assert!(seen > 60, "{seen}");
 }

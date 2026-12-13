@@ -70,13 +70,14 @@
 //!
 //! `--menu SCREEN` opens the menus on that screen, or draws a `--screenshot` of it: `main`,
 //! `start`, `campaigns`, `missions=N` (campaign N), `singles`, `options`, `video`, `audio`,
-//! `quit`, or for a screenshot `loading`. `--cursor X,Y` puts the screenshot's cursor there on
+//! `controls`, `quit`, or for a screenshot `loading`. `--cursor X,Y` puts the screenshot's cursor there on
 //! the 640 × 480 page, and `--wipe MS` draws it that far into going black.
 //!
 //! `--keys MS:KEY,…` works the menus' window without hands: each of `up`, `down`, `left`,
 //! `right`, `enter` and `escape` is pressed that long after the window opens, and the mouse is
-//! not heard. In a mission `escape` skips its briefing, or leaves it as *Quit game* does. With
-//! `--trace` each change of what the window shows is printed.
+//! not heard; a `--screenshot` of the menus is drawn after them all. In a mission `escape` skips
+//! its briefing, or leaves it as *Quit game* does. With `--trace` each change of what the window
+//! shows is printed.
 //!
 //! The menus open the campaigns one by one, by the wins kept in the player's own folder
 //! (`openparkan/MISSIONS/dispatcher.ini`, or with `--save-to-game` the install's own);
@@ -1121,7 +1122,11 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
     } else {
         let long_after = 60_000.0;
         menu.shell.frame(long_after);
+        if !args.game_keys {
+            menu.open_controls();
+        }
         menu.shell.go(screen);
+        args.keys.iter().for_each(|&(_, key)| menu.key(key));
         menu.cursor = args.cursor.map(|at| menu.fit(args.size).pixel(at));
         if let Some(at) = args.cursor {
             menu.shell.cursor(at);

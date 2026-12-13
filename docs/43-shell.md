@@ -86,6 +86,38 @@ Each part is stretched across its place and mirrored for the right end
 - **With neither volume in the ini** the sounds stay at the mixer's own level
   and the CD goes to a quarter of it (`0x1005b98f`).
 
+## Customize controls — *read*
+
+The page (`0x10003c30`, background `Opts`) is a list in the rectangle (42, 42)
+to (590, 275): a title, six rows and the icons, spaced as the mission lists'
+are (*derived*). No recording opens it.
+
+- **Four sets of commands**, each from its own file: `ui_hero.man`,
+  `ui_bots.man`, `ui_hq.man` and `ui_other.man` (`0x10004310`). Four icons at the
+  title's right end pick one (`0x1001e8d0`): `hero_btn`, `grbot_btn`,
+  `flybot_btn` and `othbot_btn` from the left, the last 92 in from the edge and
+  34 to each, with strings 6230 to 6233, *Human*, *Warbots*, *HQ-mode* and
+  *Miscellaneous*, for their tooltips.
+- **A row** (`0x1001f660`) is a lamp at either end, split at 65% of its width by
+  a stub on each side of the line. The command is at the left, in
+  `Command.dsc`'s words, and its key right of the split, in `ScanCode.dsc`'s,
+  both from 2 in. With no key it is 6101, *< empty >*.
+- **Picking a row waits for its key** (`0x10020ca0`): the row flashes, and the
+  next key, mouse button or joystick's button is the command's (`0x10004f40`,
+  `0x10004e80`, `0x10004ee0`). Pause and the Windows keys are passed over (the
+  list at `0x100e44bc`). The mouse's and the joystick's axes cannot be changed,
+  and are in a dark green, `0xff32aa32`.
+- **A key that two commands have** makes both red, `0xffeb3232`, and turns their
+  sets' icons to `_alert` (`0x10020e80`, `0x100210f0`). The sets that share a key
+  are asked together: the hero's with the rest, the warbots' with the rest, the
+  command view's with the rest, and not the hero's with the warbots'.
+- **OK is refused while two commands have the same key** (`0x10021519`,
+  `0x10004231`). Otherwise it writes the four files, and `addition.man`,
+  `hero.man`, `table_1.man` and `table_2.man` after them (`0x10004310`), which
+  the next mission is played by ([14-controls.md](14-controls.md#three-schemes)).
+- **The other icons under the list** are Cancel and `setdef_button`, 6229
+  *Restore defaults*, which are the four `_d` files (`0x10004c1f`–`0x10004d55`).
+
 ## The wipe — *read, measured and seen*
 
 The screen goes to black and comes out of it on a grid of eight by eight cells
@@ -172,9 +204,24 @@ window when it is left; won, it is kept as won all the same.
   the game focuses there is not read.
 
 - **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Load
-  game*, *Credits*, *Multiplayer*, *Customize controls*, *Tune up controls*, and
+  game*, *Credits*, *Multiplayer*, *Tune up controls*, and
   all eight rows of the *Video options*, which show the adapter and the window's
   size.
+- ***Customize controls*** is the page above, with what the player changes kept
+  in `keys.man` in their own folder
+  ([14-controls.md](14-controls.md#the-keys-the-engine-has)). It is another page
+  in this:
+  - **a command has its key on foot and aboard alike**, so the walk is in two
+    sets and changing it in one changes it in the other;
+  - **a key is one command's**: it is taken from what had it, which is red and
+    its set with it only if that leaves it none, and OK is never refused;
+  - **Restore defaults** gives the keys the install is played with, which the
+    `_d` files are not;
+  - the mouse's movement is not listed, and the engine's own commands are;
+  - the commands the engine does not answer are not listed;
+  - **a line under the icons** says what is waited for, whose a key was, the
+    name of the icon under the cursor and otherwise the set's;
+  - a left or right arrow turns the sets, and the wheel scrolls.
 - **What the player sets** — the game level, the two volumes, the CD on or off —
   is kept in `Iron_3D.ini` in the player's own folder, never in the install. The
   install's own volumes are not taken: both start whole.
@@ -191,6 +238,9 @@ window when it is left; won, it is kept as won all the same.
 - What share of the bar each line of the loading screen stands for.
 - What *Credits* scrolls, and the *Buy* page the demo has behind one of its
   strings (6236, *\* Buy \**).
+- How the *Customize controls*'s icons that are 78 wide in `ui/shell_ctrls.cfg`,
+  `grbot_btn_on_active` and `othbot_btn_on_active`, are drawn; here 34 of it is,
+  as of the others.
 - The pages this does not cover: *Load game*
-  ([17-saves.md](17-saves.md#loading--read-and-seen)), the controls' two and the
+  ([17-saves.md](17-saves.md#loading--read-and-seen)), *Tune up controls* and the
   network game's three.

@@ -7,6 +7,7 @@ use std::time::Instant;
 use anyhow::Result;
 use parkan_render::{Gpu, Renderer};
 use parkan_world::hud::Page;
+use parkan_world::keys::ALT;
 use parkan_world::music::{Cd, CdPlayer};
 use parkan_world::resources::Sounds;
 use parkan_world::shell::draw::{Art, Drawn, Fit, loading, shell};
@@ -15,7 +16,11 @@ use parkan_world::shell::missions::{Missions, Wins};
 use parkan_world::shell::{Event, Key, Played, RESOURCES, Screen, Settings, Shell, Video};
 use parkan_world::text::GameFont;
 
+use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
+use winit::keyboard::{KeyCode, PhysicalKey};
+
 use crate::audio::Audio;
+use crate::keyboard::{button_name, scan_name};
 
 /// The font slots the words draw in.
 const MENU: usize = 0;
@@ -32,6 +37,10 @@ pub struct Menu {
     started: Instant,
     /// The cursor, in pixels, while it is over the window.
     pub cursor: Option<[f32; 2]>,
+    /// Alt is down, which a command's new key can have with it.
+    alt: bool,
+    /// What the wheel has turned that is not a whole row yet.
+    wheel: f64,
     sounds: Option<Sounds>,
     audio: Option<Audio>,
     cd: CdPlayer,
@@ -65,6 +74,8 @@ impl Menu {
             fonts: None,
             started: Instant::now(),
             cursor: None,
+            alt: false,
+            wheel: 0.0,
             sounds: Sounds::of(game, RESOURCES).map_err(|e| eprintln!("no menu sounds: {e:#}")).ok(),
             audio: if sound { Audio::open(game) } else { None },
             cd: crate::cd_player(game),
@@ -118,6 +129,11 @@ impl Menu {
                         eprintln!("cannot keep the settings: {e:#}");
                     }
                 }
+                Event::KeepKeys(keys) => {
+                    if let Err(e) = crate::keyboard::keep(&keys) {
+                        eprintln!("cannot keep the keys: {e:#}");
+                    }
+                }
                 other => left.push(other),
             }
         }
@@ -159,6 +175,55 @@ impl Menu {
 
     pub fn key(&mut self, key: Key) {
         self.shell.key(key);
+    }
+
+    /// The *Customize controls* can be gone to, with the keys a mission would be played with.
+    pub fn open_controls(&mut self) {
+        let words = parkan_world::keys::words::Words::open(&self.game);
+        self.shell.set_controls(crate::keyboard::keys(&self.game, false), words);
+    }
+
+    /// Whether `event` is the *Customize controls*'s and no other page's: the key or the button
+    /// that a command waits for, and the wheel over the list.
+    pub fn controls_event(&mut self, event: &WindowEvent) -> bool {
+        match event {
+            WindowEvent::ModifiersChanged(modifiers) => {
+                self.alt = modifiers.state().alt_key();
+                false
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let lines = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => f64::from(*y),
+                    // A touchpad's, in pixels: a row's height or so to a row.
+                    MouseScrollDelta::PixelDelta(at) => at.y / 30.0,
+                };
+                self.wheel += lines;
+                let whole = self.wheel.trunc();
+                self.wheel -= whole;
+                self.shell.wheel(-whole as i32);
+                true
+            }
+            _ if !self.shell.asks_for_a_key() => false,
+            WindowEvent::MouseInput { state: ElementState::Pressed, button, .. } => {
+                if let Some(button) = button_name(*button) {
+                    self.shell.bind(button, None);
+                }
+                true
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let PhysicalKey::Code(code) = event.physical_key else { return true };
+                if event.state != ElementState::Pressed || event.repeat {
+                    return true;
+                }
+                if code == KeyCode::Escape {
+                    self.shell.key(Key::Escape);
+                } else if let Some(key) = scan_name(code).filter(|&k| k != ALT) {
+                    self.shell.bind(key, self.alt.then_some(ALT));
+                }
+                true
+            }
+            _ => false,
+        }
     }
 
     /// The fonts for a screen of that size into their slots.
@@ -231,6 +296,7 @@ pub fn screen(name: &str) -> Option<(Screen, bool)> {
         "options" => Screen::Options,
         "video" => Screen::Video,
         "audio" => Screen::Audio,
+        "controls" => Screen::Controls,
         "quit" => Screen::Quit,
         other => Screen::Missions(number(other.strip_prefix("missions=")?)?),
     };

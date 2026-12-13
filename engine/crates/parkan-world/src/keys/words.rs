@@ -8,7 +8,21 @@ use parkan_formats::controls::{Binding, NO_MODIFIER};
 use parkan_formats::cursor::latin1;
 use parkan_formats::gamedir;
 
-use super::{Command, Keys, key_name};
+use super::{
+    Command, Keys, OWN_LOOK_AROUND, OWN_PAGE_BUILDERS, OWN_PAGE_FACTORY, OWN_PAGE_RESEARCH,
+    OWN_PAGE_TRANSPORTS, OWN_PAGE_UNITS, OWN_WALK_STRAIGHT, key_name,
+};
+
+/// The engine's own commands, as short as the game's are.
+const OWN: [(&str, &str); 7] = [
+    (OWN_WALK_STRAIGHT, "Walk straight on/off"),
+    (OWN_LOOK_AROUND, "Look around with mouse"),
+    (OWN_PAGE_UNITS, "Page of warbots"),
+    (OWN_PAGE_TRANSPORTS, "Page of transports"),
+    (OWN_PAGE_BUILDERS, "Page of builders"),
+    (OWN_PAGE_RESEARCH, "Page of research"),
+    (OWN_PAGE_FACTORY, "Page of factory"),
+];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Words {
@@ -51,7 +65,8 @@ impl Words {
 
     /// A command, the engine's own in the engine's words.
     pub fn command(&self, c: &Command) -> String {
-        self.commands.get(c.name).map_or(c.what, String::as_str).to_owned()
+        let own = || OWN.iter().find(|(name, _)| *name == c.name).map_or(c.what, |&(_, words)| words);
+        self.commands.get(c.name).map_or_else(own, String::as_str).to_owned()
     }
 }
 
@@ -70,6 +85,8 @@ mod tests {
         assert_eq!(words.chord(&binding("", ALT, "SCAN_G_PGDN")), "Alt+Page Down");
         assert_eq!(words.command(command("CMD_QUICK_SAVE").unwrap()), "Quick save");
         let own = command(crate::keys::OWN_PAGE_FACTORY).unwrap();
-        assert_eq!(words.command(own), own.what);
+        assert_eq!(words.command(own), "Page of factory");
+        let no_words = command("CMD_PAGER").unwrap();
+        assert_eq!(words.command(no_words), no_words.what);
     }
 }

@@ -400,7 +400,7 @@ pub fn row_of<'a>(page: &'a str, command: &Command) -> Option<&'a str> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     const PAGE: &str = include_str!("../../../../../CONTROLS.md");

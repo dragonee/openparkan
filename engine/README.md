@@ -1474,7 +1474,7 @@ game's own at.
 
 [CONTROLS.md](../CONTROLS.md) has every key for a player; the tests hold it to the install's
 files and to `parkan_world::keys`, the commands the engine answers. The player's own keys
-are `keys.man` in their own folder, over the install's; `--game-keys` leaves both it and the
+are `keys.man` in their own folder, which the menus' *Customize controls* writes, over the install's; `--game-keys` leaves both it and the
 engine's second keys out. In the cockpit the hero's own
 `hero.tbl` drives it. W and S walk, A and D
 strafe, Q walks straight on and off without a key held (the engine's own key;
@@ -1783,5 +1783,6 @@ has a row here, and a switch that restores the game's behaviour.
 | A won mission stays in the player's hands under its panel until Esc, and a failure after the win replaces it | what the player holds comes up, no key or mouse is taken but Esc and the quick load, and the win stands | `--play-on` | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
 | The menus come back on the row of the mission just played, whatever came of it | after a campaign's mission is won they come back on the next one's row, and after its last on the next campaign's | `--same-row` | [34](../docs/34-progression.md#the-two-branches-and-what-leads-to-the-next-mission--read) |
 | The cruise speed and the turret lock are on the keypad alone, and the quick save and load on F7 and F8, which are the music's on a Mac | each has a second key that the game binds to nothing: `=`, `-`, Backspace and `/`, X, and K and O | `--game-keys` | [14](../docs/14-controls.md#the-keys-the-engine-has) |
+| *Customize controls* writes the install's `.man` files and tables, with one key for a walk on foot and another aboard, and lets two commands have the same key, in red | the player's keys are `keys.man` in their own data folder; a command has the same key on foot and aboard, and a key is one command's, what had it before being red if it has no other | `--game-keys` leaves the file out | [43](../docs/43-shell.md#customize-controls--read) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

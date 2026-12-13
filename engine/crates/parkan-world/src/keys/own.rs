@@ -20,7 +20,7 @@ const HEAD: &str = "\
 
 /// Whether a command acts for as long as its key is held, which a chord's two keys coming up one
 /// after the other would leave it doing.
-fn is_held(c: &Command) -> bool {
+pub fn is_held(c: &Command) -> bool {
     c.place == Place::Table || c.name.starts_with("CMD_JAMES_HQ_MOVE_")
 }
 
@@ -66,6 +66,23 @@ impl Keys {
             }
         }
         (self, wrong)
+    }
+
+    /// `command` has `key`, with `modifier` held if there is one, and no other, as the player's
+    /// own. The commands that had it have it no more; one of the player's own keys it had is gone,
+    /// so that it has the game's again if they are free. What it was taken from, or why not.
+    pub fn give(&mut self, command: &str, modifier: Option<&str>, key: &str) -> Result<Vec<String>, String> {
+        let b = binding(command, modifier.unwrap_or(NO_MODIFIER), key);
+        if let Some(why) = refused(&b) {
+            return Err(why);
+        }
+        let had = self.bound().filter(|o| collide(o, &b)).map(|o| o.command.clone()).collect();
+        self.own.retain(|o| o.command != command && !collide(o, &b));
+        // Nothing to say where that is what it has anyhow.
+        if !self.of(command).eq([&b]) {
+            self.own.push(b);
+        }
+        Ok(had)
     }
 
     /// The file that says the player's own keys.
@@ -143,6 +160,23 @@ mod tests {
         assert_eq!(chords(&k, MAP.0), ["SCAN_M"], "a command no line of which is good keeps its own");
         let junk: String = (0u8..=255).map(char::from).collect();
         assert_eq!(keys(&[MAP]).with_own(&junk).0, keys(&[MAP]));
+    }
+
+    #[test]
+    fn a_key_given_is_the_commands_only_one_and_is_gone_from_what_had_it() {
+        let mut k = keys(&[SAVE, MAP]);
+        assert_eq!(k.give(MAP.0, None, "SCAN_W").unwrap(), [FORWARD]);
+        assert_eq!((chords(&k, MAP.0), chords(&k, FORWARD)), (vec!["SCAN_W"], vec![]));
+        // The map's own W is taken in its turn, and M is the map's again.
+        assert_eq!(k.give("CMD_QUICK_SAVE", None, "SCAN_W").unwrap(), [MAP.0]);
+        assert_eq!((chords(&k, MAP.0), chords(&k, "CMD_QUICK_SAVE")), (vec!["SCAN_M"], vec!["SCAN_W"]));
+        // And W the walk's, as it was: the save has both of its own, and there is nothing to keep.
+        assert_eq!(k.give(FORWARD, None, "SCAN_W").unwrap(), ["CMD_QUICK_SAVE"]);
+        assert_eq!(k, keys(&[SAVE, MAP]));
+        for (modifier, key) in [(None, "SCAN_ESC"), (None, ALT), (Some(ALT), "SCAN_W_ENTER")] {
+            assert!(k.give(MAP.0, modifier, key).is_err(), "{key}");
+        }
+        assert_eq!(k, keys(&[SAVE, MAP]));
     }
 
     #[test]

@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 
+pub mod controls;
 pub mod draw;
 pub mod loading;
 pub mod missions;
@@ -53,6 +54,8 @@ pub enum Screen {
     Options,
     Video,
     Audio,
+    /// *Customize controls*.
+    Controls,
     Quit,
 }
 
@@ -84,6 +87,8 @@ pub enum Event {
     Hear(Settings),
     /// The player has chosen these: keep them.
     Keep(Settings),
+    /// The same of these keys.
+    KeepKeys(Box<crate::keys::Keys>),
     /// The screen is black: start the mission at that path, relative to the install.
     Start(String),
     /// The screen is black: leave the program.
@@ -102,6 +107,8 @@ pub enum Act {
     Scroll(i32),
     KeepAudio,
     DropAudio,
+    /// One of the *Customize controls*.
+    Keys(controls::Do),
     Quit,
 }
 
@@ -123,6 +130,15 @@ pub enum Kind {
     Check {
         on: bool,
     },
+    /// A command and the key it has: none, and it is `lost`; a new one is waited for, and it is
+    /// `asked`.
+    Key {
+        key: String,
+        lost: bool,
+        asked: bool,
+    },
+    /// The icons at the title's right end that pick a set of commands.
+    Tabs(Vec<controls::Tab>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -172,6 +188,8 @@ pub enum Part {
     Middle,
     Left,
     Right,
+    /// One of the title's icons, from the left.
+    Tab(usize),
 }
 
 /// The control the cursor or the keys are on.
@@ -187,6 +205,11 @@ impl Page {
     pub fn icon_x(&self, right: bool, n: usize) -> f32 {
         let [x0, x1] = self.x;
         if right { x1 - ENDING - ICON * (n as f32 + 1.0) } else { x0 + ENDING + (ICON - 1.0) * n as f32 }
+    }
+
+    /// The left edge of the `n`th of the title's `count` icons (`0x1001e8d0`).
+    pub fn tab_x(&self, count: usize, n: usize) -> f32 {
+        self.x[1] - ENDING - ICON * (count - n) as f32
     }
 
     fn icon(&self, right: bool, n: usize) -> Option<&Icon> {
@@ -214,7 +237,8 @@ impl Page {
                         Part::Middle
                     }
                 }
-                Kind::Button | Kind::Check { .. } => Part::Middle,
+                Kind::Button | Kind::Check { .. } | Kind::Key { .. } => Part::Middle,
+                Kind::Tabs(tabs) => Part::Tab((0..tabs.len()).find(|&n| arrow(self.tab_x(tabs.len(), n)))?),
             };
             return Some(Focus::Row(n, part));
         }
@@ -237,6 +261,7 @@ impl Page {
                 match (&row.kind, part) {
                     (Kind::Pick { left, .. } | Kind::Level { left, .. }, Part::Left) => left.clone(),
                     (Kind::Pick { right, .. } | Kind::Level { right, .. }, Part::Right) => right.clone(),
+                    (Kind::Tabs(_), Part::Tab(n)) => Some(Act::Keys(controls::Do::Set(n))),
                     _ => row.act.clone(),
                 }
             }
@@ -246,7 +271,8 @@ impl Page {
 
     /// Every enabled control from the top, the order the keys walk them in.
     fn controls(&self) -> Vec<Focus> {
-        let rows = self.rows.iter().enumerate().filter(|(_, r)| r.enabled);
+        let walked = |r: &Row| r.enabled && !matches!(r.kind, Kind::Tabs(_));
+        let rows = self.rows.iter().enumerate().filter(|(_, r)| walked(r));
         let mut out: Vec<Focus> = rows.map(|(n, _)| Focus::Row(n, Part::Middle)).collect();
         if let Some(bar) = &self.bar {
             let on = |list: &[Icon]| -> Vec<usize> {
@@ -292,6 +318,7 @@ pub struct Shell {
     /// What is in force, and what the *Audio options* have it at while they are open.
     settings: Settings,
     heard: Settings,
+    controls: controls::Controls,
     screen: Screen,
     /// The first row of a list that is shown.
     first: usize,
@@ -349,6 +376,7 @@ impl Shell {
             video,
             settings,
             heard: settings,
+            controls: controls::Controls::default(),
             screen,
             first,
             focus: row.map(|r| Focus::Row(r - first, Part::Middle)),
@@ -420,6 +448,7 @@ impl Shell {
             vec![Icon { name: "ok_button", act: Some(ok) }, Icon { name: "cancel_button", act: Some(cancel) }]
         };
         match self.screen {
+            Screen::Controls => self.controls_page(),
             Screen::Main => {
                 let (mut rows, last) = self.rows(
                     77.0,
@@ -495,7 +524,10 @@ impl Shell {
                     vec![
                         button(self.word(6119, "Video"), go(Screen::Video)),
                         button(self.word(6120, "Audio"), go(Screen::Audio)),
-                        button(self.word(6121, "Customize controls"), None),
+                        button(
+                            self.word(6121, "Customize controls"),
+                            go(Screen::Controls).filter(|_| self.controls.open),
+                        ),
                         button(self.word(6154, "Tune up controls"), None),
                     ],
                 );
@@ -618,7 +650,7 @@ impl Shell {
 
     /// The cursor moved to a point of the page.
     pub fn cursor(&mut self, at: [f32; 2]) {
-        if !self.leaving() {
+        if !self.leaving() && !self.asks_for_a_key() {
             let hit = self.page().hit(at);
             if hit != self.pressed {
                 self.pressed = None;
@@ -655,7 +687,7 @@ impl Shell {
     }
 
     pub fn key(&mut self, key: Key) {
-        if self.leaving() {
+        if self.leaving() || self.controls_key(key) {
             return;
         }
         let page = self.page();
@@ -705,6 +737,7 @@ impl Shell {
                     Screen::Main => Act::Go(Screen::Quit),
                     Screen::Quit => Act::Go(Screen::Main),
                     Screen::Audio => Act::DropAudio,
+                    Screen::Controls => Act::Keys(controls::Do::Drop),
                     Screen::Video => Act::Go(Screen::Options),
                     Screen::Start | Screen::Options => Act::Go(Screen::Main),
                     Screen::Campaigns | Screen::Singles => Act::Go(Screen::Start),
@@ -750,6 +783,7 @@ impl Shell {
             Act::Scroll(by) => {
                 self.first = self.first.saturating_add_signed(by as isize);
             }
+            Act::Keys(act) => self.run_controls(act),
             Act::Start(path) => self.leave(After::Start(path)),
             Act::Quit => self.leave(After::Quit),
         }
@@ -771,10 +805,10 @@ impl Shell {
     /// A frame at `now`: what has been asked for since the last.
     pub fn frame(&mut self, now: f64) -> Vec<Event> {
         self.now = now;
-        // An arrow held down goes on moving its volume.
+        // An arrow held down goes on moving its volume or its list.
         if let Some(focus) = self.pressed
             && now >= self.next
-            && let Some(act @ (Act::Sounds(_) | Act::Music(_))) = self.page().act(focus)
+            && let Some(act @ (Act::Sounds(_) | Act::Music(_) | Act::Scroll(_))) = self.page().act(focus)
         {
             self.next = now + SCROLL_MS;
             self.run(act);
@@ -805,6 +839,11 @@ impl Shell {
     /// Whether a focused control's lamps are in the dark half of their flash, of `interval` ms.
     fn dim(&self, interval: f64) -> bool {
         ((self.now - self.since) / interval).floor() as i64 % 2 != 0
+    }
+
+    /// Whether what flashes whatever is focused is lit.
+    fn flash(&self, interval: f64) -> bool {
+        (self.now / interval).floor() as i64 % 2 == 0
     }
 }
 

@@ -465,6 +465,15 @@ name. The names pair them; the contents do not settle it, since all three
 tables draw on the same command families and `hero.tbl`'s named actions match
 all three `.man` files equally well (17 each).
 
+**The code settles it** (*read* 2026-12-13). The *Customize controls* page
+writes `hero.man`, `table_1.man`, `table_2.man` and `addition.man` beside its own
+four (`iron3d.dll:0x10004310`, [43-shell.md](43-shell.md#customize-controls--read)).
+As a mission loads, the first three are read and handed back to the same writer
+(`0x1003ac20`), each with the name of a table: `M1.TBL` with `table_1.man`,
+`M2.TBL` with `table_2.man`, `HERO.TBL` with `hero.man` (`0x1005d033`–`0x1005d1ee`).
+So the tables are made again from the `.man` files for every mission
+(*inferred*: the writer's body is not followed).
+
 ## From a row to a command — *read*, and *measured*
 
 `World3D.dll`'s row handler (`0x1000fb40`) turns a row into one of three calls:
