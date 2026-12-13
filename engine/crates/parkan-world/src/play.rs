@@ -2611,6 +2611,10 @@ impl Play {
         self.tend_modes();
         let shots = if self.hero.dead() || self.hero_away() {
             self.hero.time_ms += dt_ms;
+            // Out of the world it plays no step, and has none to make up for once it is back.
+            if !self.hero.dead() {
+                self.hero.robot.walker.machine.stand(dt_ms);
+            }
             Vec::new()
         } else {
             // While the player drives a unit or a building's guns, the mouse is theirs and the

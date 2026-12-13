@@ -129,6 +129,15 @@ pub struct Machine {
     seed: u32,
 }
 
+impl Machine {
+    /// `ms` of the clock pass without the machine, which is out of the world: the step it was in
+    /// goes on from where it was.
+    pub fn stand(&mut self, ms: f64) {
+        self.clock_ms += ms;
+        self.step_start_ms += ms;
+    }
+}
+
 /// What the mesh plays at an instant: frames on pairs A and B and the weight toward B.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frames {

@@ -1770,6 +1770,31 @@ fn one_enter_takes_and_boards_mission_04s_hq_and_its_capture_completes_the_first
     assert!(p.progress.played[&10] && p.progress.played[&15], "T04_I02 and T04_H01");
 }
 
+/// The hero put out of a bot walks on from beside it, however long it rode: its machine plays no
+/// step while it is out of the world, so there is none to make up for. Walking off within the same
+/// tick as it got out, it once took the whole ride's steps in one, 380 m off on C03 Mission 04.
+#[test]
+#[ignore = "needs the game install"]
+fn a_hero_out_of_a_bot_walks_on_from_beside_it_and_not_by_the_length_of_the_ride() {
+    use parkan_world::play::Mode;
+
+    let (mut play, _, _) = mission_04_aboard_the_hq();
+    play_for(&mut play, 20.0, |_| {});
+    assert!(play.roll_back() && play.mode() == Mode::OnFoot, "out of the HQ");
+    let out = play.hero.walker.body.position;
+    // It gets out facing the HQ, which would stop it, and turns its back on it.
+    play.hero.walker.body.yaw += std::f32::consts::PI;
+    play.key("SCAN_W", true);
+    let mut last = out;
+    play_for(&mut play, 2.0, |play| {
+        let at = play.hero.walker.body.position;
+        assert!(at.distance(last) < 1.0, "{:.1} m in a tick, to {at}", at.distance(last));
+        last = at;
+    });
+    let walked = last.truncate().distance(out.truncate());
+    assert!((10.0..30.0).contains(&walked), "{walked:.1} m in 2 s");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn enter_aboard_mission_04s_hq_opens_its_command_view_whose_camera_rides_with_it_and_esc_steps_back_out() {
