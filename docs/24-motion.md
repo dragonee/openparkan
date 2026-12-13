@@ -1784,11 +1784,12 @@ contact points, so the ground contact only lifts it out of the ground and
 never pulls it down
 ([above](#holding-the-body-on-the-ground--read-and-measured)). Flying into
 rising ground raises it, and it stays up when the ground falls away again
-(*derived*). **The ceiling** is the world's box: a flyer more than 20 above its
-top is pushed back ([The map edge](#the-map-edge--read)). A flyer the AI drives
-holds the heights its walk points are given, 15 m over the ground and 115 over a
-building, a tree or a stone, except that a follower flies at its leader's height
-+ 5 ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+(*derived*, and *seen* below). **The ceiling** is the world's box: a flyer more
+than 20 above its top is pushed back ([The map edge](#the-map-edge--read)). A
+flyer the AI drives holds the heights its walk points are given, 15 m over the
+ground and 115 over a building, a tree or a stone, except that a follower flies
+at its leader's height + 5 ([A flyer's walk
+points](#a-flyers-walk-points--read-and-measured)).
 
 **What a player sees, then** (*measured* on openparkan's engine, which follows
 these reads). Turret pitch reaches nothing that moves the body, and the eye
@@ -1807,7 +1808,45 @@ does not ride the pitch.
   It keeps that height where the ground falls away. The run is the same with
   the sight pitched down or up.
 - **So** a player skimming the ground sees the altitude figure climb as the
-  terrain rises, and never fall back without F (*derived*).
+  terrain rises, and never fall back without F (*derived*, and *seen* in the
+  game, below).
+
+**The recordings show all of it** (*seen* 2026-12-13, the panel's altitude and
+speed figures read twice a second). Two players fly an L-2f:
+
+| | keys | altitude | speed |
+|---|---|---|---:|
+| *The Constructor*, 251.0–254.5 s | W | 17 | 48 |
+| 255.5–275.0 | W, R | 21 to 150, 6.62 m a second | 54 |
+| 275.5–304.5 | W | **154 throughout** | 48 |
+| 305.0–318.5 | W, F | 153 to 64 | 54 |
+| 319.0–321.0 | W | **63 throughout** | 48 |
+| 328.5 | F | 16, and 3.3 less each half second | 24 |
+| Part 3 of the let's play, 17:30.0–17:34.5 | W | 148, then 168, 172, 175, 178, 180, **182** | 77 |
+| 17:34.5–17:36.0 | W | 182 | 77 |
+| 17:36.5–17:37.0 | W, R | 183, 188 | 78, 85 |
+| 19:08.0–19:11.0 | W, R | 62, 67, 72, **83, 93, 100**, 105 | 85 |
+| 19:21.5–19:22.5 | none | 76, **78**, 78 | 77, 39, 0 |
+
+- **The sight's pitch moves neither figure.** At 154 the first player looks down
+  the ridge, up and down again and fires for 29 s; at 63 the sight goes from the
+  horizon at 319.0 s to the Outpost's foot at 320.0. As the bot is taken, its
+  sight swings from 35° down to level, 249.5–251.0 s, at 17.
+- **The speed figure says who climbs.** It is the length of the velocity, so a
+  climb on R shows in it, 54 for 48 and 85 for 77. At 17:32.0–17:34.5 the bot
+  crosses a ridge and goes up 14 m at 77: nothing of its own lifts it, and the
+  ground does. On R over a steep slope it goes up 11 m in half a second at
+  19:09.0, twice its own 5.3.
+- **And it stays up**: 182 holds as the ridge falls away under it.
+
+*Measured* against them on openparkan's engine: the design the first player
+accepted (59 / 6 t, 48 kph in the designer's box) reads 48 level, 54 climbing at
+6.61 m a second and 24 sinking on F alone at the same; and Mission 04's
+helicopter, flown up the valley's side three times by one input but for the mouse's
+Y, has one height in every frame of the three, rises only in frames whose ground
+holds its sphere up, and never comes down. A window shows a steady altitude figure
+through any sweep of the sight, and one that climbs at the level speed figure only
+where the ground comes up under the bot.
 
 **The nine flying chassis' climb**, authored (*measured*, `bases.rlb`).
 Acceleration is live, twice the file's; the live top speed can only be lower

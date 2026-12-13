@@ -305,6 +305,97 @@ fn boarded_warbot() -> (parkan_world::play::Play, parkan_formats::mission::Missi
     (play, m, t)
 }
 
+/// The warbot the recording's player accepts in Mission 02's designer at 155.5 s, the box reading
+/// *59 / 6 t, 48 kph* (docs/38, "The recording, re-derived"), spawned beside the hero and boarded.
+fn boarded_in_the_recordings_design() -> parkan_world::play::Play {
+    use parkan_world::cockpit::Cockpit;
+    use parkan_world::hud::Pages;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (mut play, _) = mission_02_play();
+    let plant = play.factories[0].target;
+    let pages = Pages::open(&game).unwrap();
+    let mut cockpit = Cockpit::open(&game, &pages, &play).unwrap();
+    cockpit.designer.open(&mut play, plant, &cockpit.strings).unwrap();
+    for part in [
+        "R_B_02",
+        "e_tur_bb_01",
+        "e_gun_bl_15",
+        "e_gun_bl_15",
+        "e_gun_bc_06",
+        "i_arm_b_02",
+        "i_eng_b_01",
+        "i_pws_b_01",
+        "i_fsh_b_01",
+        "i_dsh_b_01",
+        "i_rps_b_01",
+        "i_rdr_b_01",
+        "i_def_b_01",
+    ] {
+        let session = cockpit.designer.session.as_mut().unwrap();
+        assert!(session.fit_part(part, &mut play.assembly, &cockpit.strings), "{part} fits");
+    }
+    cockpit.designer.click(&mut play, [213.0, 462.0], &cockpit.strings);
+    let project = play.factories[0].shown().cloned().expect("the design is accepted");
+    assert_eq!(project.lines[..2], ["59 / 6 t", "48 kph"]);
+    let at = play.hero.walker.body.position + glam::Vec3::new(8.0, 0.0, 1.0);
+    let t = play.spawn(&project, play.player_clan, at, 0.0).expect("the L-2f");
+    for _ in 0..30 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert!(play.board(t));
+    play
+}
+
+/// The large flyer flown as the recording's player flies it (*The Constructor*, `VUOXXTEuxeQ`,
+/// 249.4-331.5 s; docs/39, "Against the recording"), by the figures its panel shows: boarded at
+/// rest it reads speed 0; level on W, 48 km/h; on W and R, 54 as the altitude goes from 21 at
+/// 255.5 s to 150 at 275.0, 6.62 m a second; let go, the altitude stays where it is, 154 for 29 s
+/// while the sight goes down the ridge and back up; and down on F alone, 24 at the same 6.6.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_large_flyer_flies_climbs_and_sinks_at_the_figures_the_recordings_panel_shows() {
+    const TICK: f64 = 1000.0 / 60.0;
+    let mut play = boarded_in_the_recordings_design();
+    // The panel's figures (`0x1003f6a0`, `0x1003f900`) over Tut_2's water at 150.
+    let figures = |play: &parkan_world::play::Play| {
+        let body = &play.driven().walker.body;
+        let speed = glam::Vec3::from_array(body.velocity).length() * 3.6;
+        (body.position.z - 150.0, speed.round() as i32)
+    };
+    let run = |play: &mut parkan_world::play::Play, seconds: f32, counts: f32| {
+        for _ in 0..(seconds * 60.0) as usize {
+            play.update_input();
+            play.tick(TICK, [0.0, counts]);
+        }
+    };
+    assert_eq!(figures(&play).1, 0);
+    // Up out of the ground's way first, then the recording's own climb.
+    play.key("SCAN_R", true);
+    run(&mut play, 2.0, 0.0);
+    play.key("SCAN_W", true);
+    run(&mut play, 2.0, 0.0);
+    let (from, climbing) = figures(&play);
+    run(&mut play, 10.0, 0.0);
+    let climb = (figures(&play).0 - from) / 10.0;
+    play.key("SCAN_R", false);
+    run(&mut play, 1.0, 0.0);
+    let (held, level) = figures(&play);
+    for counts in [4.0, -4.0] {
+        run(&mut play, 1.5, counts);
+        assert_eq!(figures(&play), (held, level), "the sight moves neither figure");
+    }
+    play.key("SCAN_W", false);
+    play.key("SCAN_F", true);
+    run(&mut play, 2.0, 0.0);
+    let (from, sinking) = figures(&play);
+    run(&mut play, 5.0, 0.0);
+    let sink = (from - figures(&play).0) / 5.0;
+    eprintln!("level {level}, climbing {climbing} at {climb:.2} m/s, sinking {sinking} at {sink:.2} m/s");
+    assert_eq!((level, climbing, sinking), (48, 54, 24));
+    assert!((climb - 6.62).abs() < 0.1 && (sink - 6.62).abs() < 0.1, "{climb} and {sink} m/s");
+}
+
 /// Hold the boarded bot at `at` for `seconds` of play.
 fn hover(play: &mut parkan_world::play::Play, t: usize, at: glam::Vec3, seconds: f32) {
     for _ in 0..(seconds * 60.0) as usize {

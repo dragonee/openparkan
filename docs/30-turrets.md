@@ -297,7 +297,9 @@ not a yaw and a pitch but the point itself:
   sees 1 − y, and pitch channels carry no invert flag (0 on all 58). So the
   value falls, the frame falls toward `first`, and the sight lowers: every
   pitch channel's elevation rises with its frame (*measured*). Mouse down looks
-  down unless `MOUSE_REV_Y` is set.
+  down unless `MOUSE_REV_Y` is set. It moves the sight and nothing else: a flown
+  bot's altitude figure stays put through a whole sweep of it (*seen*,
+  [24-motion.md](24-motion.md#a-flyers-height--read-and-measured)).
 - **A machine's yaw.** Mouse right adds to the stored x. The upright 1 − v
   and the yaw channel's invert flag (3 on all 58) cancel, so the value rises
   toward 0.75, which faces +x. The running gear puts the left side at −x

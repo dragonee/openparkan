@@ -625,6 +625,79 @@ fn a_driven_flyers_hull_comes_round_under_its_turret_while_the_lock_holds_and_it
     assert!(!robot.walker.body.turret_lock && robot.walker.body.spin_set == [0.0; 3]);
 }
 
+/// Docs/24, "A flyer's height": the sight's pitch moves a driven flyer nowhere, and the ground
+/// moves a low one, up alone. Mission 04's helicopter, boarded where it stands and held on W up
+/// the valley's west side, is flown three times by the same input but for the mouse's Y: the sight
+/// left alone, brought down and brought up. The three heights are one in every frame; it rises
+/// only in a frame whose ground holds its sphere up (`Control.dll:0x1001b3c3`), with no vertical
+/// velocity of its own, so the speed figure never leaves the level's; and it never comes down.
+///
+/// *Seen* in "Let's Play - Parkan: Iron Strategy, Part 3": the hero's LFW-2 crosses a ridge at
+/// 17:32.0-17:34.5 with the altitude figure going 168, 172, 175, 178, 180, 182 at a speed figure
+/// of 77, its level one -- held on R it reads 85 -- and the 182 stays as the ground falls away.
+#[test]
+#[ignore = "needs the game install"]
+fn a_low_flyer_driven_up_a_slope_is_lifted_by_the_ground_alone_whatever_its_sight_does() {
+    const TICK: f64 = 1000.0 / 60.0;
+
+    let fly = |counts: f32| {
+        let (mut play, m) = mission_04_play();
+        let t = object_target(&play, &m, "tut4_f1.dat");
+        let r = play.robots.iter().position(|(rt, _)| *rt == t).expect("the helicopter");
+        play.units[t].clan = Some(play.player_clan);
+        play.robots[r].1.walker.body.yaw = std::f32::consts::FRAC_PI_2;
+        // The helicopter is tiny; boarding it stands in for taking it over from command mode.
+        play.robots[r].1.size_class = 4;
+        let at = play.robots[r].1.walker.body.position;
+        play.hero.walker.put(at + glam::Vec3::new(5.0, 0.0, 0.0));
+        for _ in 0..30 {
+            play.update_input();
+            play.tick(TICK, [0.0; 2]);
+        }
+        assert!(play.board(t));
+        play.robots[r].1.walker.body.yaw = std::f32::consts::FRAC_PI_2;
+        play.key("SCAN_W", true);
+        // Each frame's height, the gap under its sphere, and its velocity's length.
+        let mut run = Vec::new();
+        for frame in 0..(16 * 60) {
+            play.update_input();
+            play.tick(TICK, [0.0, if frame < 120 { counts } else { 0.0 }]);
+            let robot = play.driven();
+            let w = &robot.walker;
+            let centre = w.drawn(robot.time_ms).0 + w.drawn_turn(robot.time_ms) * w.centre;
+            let under = w.ground.expect("ground under it").point.z;
+            run.push((w.body.position.z, centre.z - under - w.radius, w.body.velocity));
+        }
+        (run, play.eye().forward.z)
+    };
+    let (level, sight) = fly(0.0);
+    let (down, down_sight) = fly(4.0);
+    let (up, up_sight) = fly(-4.0);
+    assert!(down_sight < sight - 0.2 && up_sight > sight + 0.2, "{down_sight} {sight} {up_sight}");
+    for (frame, ((a, b), c)) in level.iter().zip(&down).zip(&up).enumerate() {
+        assert_eq!((a.0, a.0), (b.0, c.0), "the sight moved the flyer at frame {frame}");
+    }
+    let mut lifted = 0;
+    for pair in level.windows(2) {
+        let (before, now) = (pair[0], pair[1]);
+        assert!(now.0 >= before.0 - 1e-4, "it came down from {} to {}", before.0, now.0);
+        assert!(now.1 > -1e-3, "its sphere stands in the ground: {}", now.1);
+        assert_eq!(now.2[2], 0.0, "it has no climb of its own");
+        if now.0 > before.0 + 1e-4 {
+            assert!(now.1 < 1e-3, "it rose with {} of air under it", now.1);
+            lifted += 1;
+        }
+    }
+    let rose = level.last().unwrap().0 - level[0].0;
+    let free = level.iter().filter(|f| f.1 > 1.0).count();
+    eprintln!(
+        "the helicopter rose {rose:.1} m in {lifted} of {} frames, {free} of them over air",
+        level.len()
+    );
+    assert!(rose > 20.0 && lifted > 60, "the slope lifts it: {rose} m in {lifted} frames");
+    assert!(free > 10, "the ground falls away under it in {free} frames, and it stays up");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn a_units_live_limits_come_from_its_engine_and_load_so_a_driven_hull_follows_its_turret_at_the_games_rate() {
