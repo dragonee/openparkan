@@ -14834,6 +14834,8 @@ def check_firing(check, game: Path) -> None:
     seen: set[str] = set()
     fitted = with_fx = on_barrel = made = 0
     fx_modes: Counter[int] = Counter()
+    sound_on: Counter[tuple[bool, bool]] = Counter()
+    node_modes: Counter[tuple[int, bool]] = Counter()
     for record in records:
         ctl_ref, cpt_ref = record.slot_with_suffix("ctl"), record.slot_with_suffix("cpt")
         if not ctl_ref or ctl_ref.member.lower() not in in_guns or ctl_ref.member.lower() in seen:
@@ -14856,12 +14858,29 @@ def check_firing(check, game: Path) -> None:
             on_barrel += 0 <= r.args[0] < len(points) and points[r.args[0]].nodes[0] in barrel_nodes
             fx = fx_library.get(r.resource.member)
             fx_modes[fx.mode if fx else -1] += 1
+        heard = [r for r in load if r.resource.member
+                 and (fx := fx_library.get(r.resource.member)) and fx.sounds]
+        on_node = [r for r in heard if r.action == control.ACT_EFFECT_POINT]
+        on_points = any(r.action == control.ACT_EFFECT_POINTS for r in heard)
+        sound_on[on_points, bool(on_node)] += 1
+        shot_groups_named = {p.group for p in comps} - {control.NO_GROUP}
+        started = {r.args[0] for r in c.references
+                   if r.group in shot_groups_named and r.action == control.ACT_EFFECT_START}
+        for r in on_node:
+            node_modes[fx_library.get(r.resource.member).mode, r.args[3] in started] += 1
     check("guns.rlb: a fitted gun's load group hangs its shot effects on its barrel, time mode 4",
           fitted and with_fx and made == on_barrel and list(fx_modes) == [effects.TIME_POINT],
           f"{with_fx} of {fitted} fitted guns' controllers create {made} effects at load, "
           f"{on_barrel} with their first control point on a node a barrel channel plays; "
           f"their header time modes {dict(fx_modes)}.  So the flash and the report run "
           f"through each stroke, 0 -> 0.5 -> 1, as the hero's hero_cannon does")
+    check("guns.rlb: a cannon's report is on its points; a laser's, taser's and flamer's on a node",
+          sound_on[(True, False)] == 12 and sound_on[(False, True)] == 23
+          and not sound_on[(True, True)]
+          and node_modes == {(effects.TIME_ONCE, True): 18, (effects.TIME_POINT, False): 5},
+          f"{sound_on[(True, False)]} controllers sound by action 4, {sound_on[(False, True)]} by "
+          f"action 3 and {sound_on[(True, True)]} by both; the action-3 sounds by time mode and "
+          f"whether the shot group starts them: {dict(node_modes)}")
 
     turrets = NResArchive.open(game / "turrets.rlb")
     tur = control.parse(turrets.read_name("o_tur_ht_02.ctl"), names)

@@ -828,6 +828,32 @@ fade steps and its last step can land up to 0.1 s later.
     `gun_can_03.wav` (audible 12 to 100 m) from 0.01 to 1. So a tower's or a
     bot's cannon flashes and reports through each stroke. Its shot group adds
     `smoke_gunf_m_gun` (action 4, time mode 1, 3 s).
+- **A laser's, a taser's and a flame thrower's report hangs on a node** (*measured*).
+  Of those 35 controllers, 12 have a sound among their action-4 effects, the
+  cannons'; the other 23 make one more effect at load with **action 3**, on a
+  node of the gun, and that is their only sound. None has both.
+  - The 14 lasers' and 4 tasers' are `gun_las_01_sfx`, `_02`, `_03` and `_p` and
+    `gun_tas_01_sfx`: time mode 1, 1 s, the sound from 10 to 100 m. Their shot
+    group starts it with action 10 at each stroke, with the flashes.
+  - The 5 flame throwers' are `gun_flamer_01_sfx` to `_03`, in time mode 4 on
+    the node their barrel channel plays, as a cannon's. They name no shot group.
+  - **A laser sounds twice a shot** (*derived*, and *seen*). Its effect and the
+    taser's are folded (header flag `0x20`), with the trigger at 0.25 and 0.01: *t* passes the
+    trigger going up, 0.125 s in, and at its crest, where it is exactly 1, the
+    sound's update takes it as 0 ([11-effects.md](11-effects.md#type-2-is-a-sound--read-and-measured))
+    and passes the trigger again on the next one, 0.5 s in. Matched against the
+    let's play's sound track, `gun_las_01.wav` is in Part 4 76 times and in Part
+    2 six, and 21 of them follow another by **0.37 to 0.40 s**, where the two
+    crossings are 0.375 s apart. Not every shot has the second: an update has
+    to fall on the crest itself, so how many do goes with the frame rate
+    (*inferred*).
+  - **Nothing is heard of it as a mission starts**, though the load group makes
+    it in mode 1, which runs at once: none of the recordings has a laser or a
+    taser at its start. The second it lasts is over behind the loading screen
+    (*inferred*).
+    A gun made in play, a factory's new bot's, runs the same group in front of
+    the player, so it should be heard once as the bot is made (*derived*; not
+    looked for in a recording).
 - **The hero's guns name none.**
   - The turret's load group creates `hero_cannon`, `hero_prifle` and
     `hero_redlaser` at the barrel points, and the `*_sfx` effects at the

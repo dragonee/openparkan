@@ -1332,6 +1332,7 @@ C02 M03 and M04.
   its barrel channel plays: `gun_can152_fx`, `gunf_laser_b` and their like run their flash and
   their sound through the stroke, 0 to 0.5 to 1. The shot group the gun component names runs
   as each barrel starts its stroke: `smoke_gunf_m_gun` from a Huge Cannon, a laser's restart.
+  The lasers', tasers' and flame throwers' sounds (23 controllers) hang on a node of the gun.
   So a tower's cannons, and every bot's fitted guns, sound, whoever holds them.
 - **A building repairs itself, part by part** (docs/26, "Repair"). Every building's own
   repair system, class 15 (the root's, or the `i_rps_f` part in its slot), now runs as a unit's

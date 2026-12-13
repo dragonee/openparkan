@@ -1340,3 +1340,45 @@ fn the_winged_missiles_and_two_shells_go_off_node_by_node_and_a_one_node_round_b
     assert!(hero_missile.nodes.is_empty());
     assert!((hero_missile.node_sphere.1 - hero_missile.radius).abs() < 1e-6);
 }
+
+/// A bot's laser is heard as it fires (docs/29, "What a shot plays"): the 14 lasers, 4 tasers and
+/// 5 flame throwers hang their one sound on a node of the gun (action 3), where the cannons hang
+/// theirs on its control points (action 4). Mission 04's helicopter carries two Tiny Lasers, each
+/// shot of which starts `gun_las_01_sfx`. *Seen*: that sound is in the let's play's Part 4 76
+/// times, and in none of the recordings as a mission starts.
+#[test]
+#[ignore = "needs the game install"]
+fn a_bots_laser_sounds_with_each_shot_and_not_as_the_mission_starts() {
+    let (mut play, m, hq) = mission_04_aboard_the_hq();
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    press_enter(&mut play);
+    assert_eq!(play.mode(), parkan_world::play::Mode::HqCommand(hq));
+    let lasers = |play: &parkan_world::play::Play| {
+        play.cues.iter().filter(|c| c.sound.to_ascii_lowercase().starts_with("gun_las")).count()
+    };
+    command_frames(&mut play, 3 * 60, |_| {});
+    assert_eq!(lasers(&play), 0, "nothing has fired yet");
+    // Taken over and fired by the button, as the player does.
+    assert!(play.telepresence(heli, 0));
+    command_frames(&mut play, 60, |_| {});
+    play.cues.clear();
+    play.key("SCAN_LMOUSE", true);
+    let mut shots = 0;
+    for _ in 0..(4 * 60) {
+        play.update_input();
+        for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
+            shots += usize::from(matches!(e, parkan_sim::combat::Event::Ended { .. }));
+        }
+    }
+    play.key("SCAN_LMOUSE", false);
+    let heard = lasers(&play);
+    // Two guns at 1.43 shots a second, less what the battery will not bear.
+    assert!(shots >= 6, "its guns fire at the button: {shots} shots");
+    // Each shot sounds twice, 0.38 s apart: the effect is folded (header flag 0x20), so its time
+    // passes the trigger going up, and at its crest of exactly 1 is taken as 0 and passes it again.
+    // *Seen*: 21 such pairs, 0.37 to 0.40 s apart, in the let's play's Parts 2 and 4.
+    assert!((2 * shots - 2..=2 * shots).contains(&heard), "{heard} heard of {shots} shots");
+    let at = play.battle.combat.targets[heli].position;
+    let far = play.cues.iter().filter(|c| c.sound.starts_with("gun_las")).map(|c| c.position.distance(at));
+    assert!(far.fold(0.0, f32::max) < 6.0, "from the gun itself");
+}

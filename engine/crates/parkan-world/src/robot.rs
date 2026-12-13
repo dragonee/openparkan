@@ -20,6 +20,7 @@ use parkan_formats::pose::{IDENTITY, Pose, multiply, rotate};
 use parkan_sim::behaviour::{Behaviour, Walk};
 use parkan_sim::damage::GroundDamage;
 use parkan_sim::device::{Item, Motion};
+use parkan_sim::effects::Frame;
 use parkan_sim::ground::{Ground, up_bound};
 use parkan_sim::guns::{Gun, Shot, Sight, TargetGate};
 use parkan_sim::machine::Walker;
@@ -32,6 +33,7 @@ use parkan_sim::wizard::{Wizard, yaw_along};
 
 use crate::assembly::{Assembly, LoadedMesh, Part};
 use crate::battle::{Battle, STARTS_SELECTED};
+use crate::building_fx::On;
 
 /// A unit without a radar senses 1 m (`Control.dll:0x1000e7fc`); every shipped radar
 /// holds a scan 750 ms.
@@ -82,17 +84,19 @@ pub struct GunPart {
     pub running: bool,
 }
 
-/// An effect a fitted gun's controller creates on three of its control points (action 4,
-/// `Control.dll:0x10002a8d`), under its record's id. Its **node** is what a time-mode-4 effect
-/// takes its time from: action 4 hands the instance the node its first control point hangs
-/// on (`0x10002ad8`–`0x10002b1b`), and an action 14 names another in its place
+/// An effect a fitted gun's controller creates, under its record's id, on three of its control
+/// points (action 4, `Control.dll:0x10002a8d`) or on a node of its mesh (action 3,
+/// `0x10002972`): the 12 cannons' controllers hang their report on their points with their flash,
+/// the 14 lasers', 4 tasers' and 5 flame throwers' a sound alone on a node. Its **node** is what a
+/// time-mode-4 effect takes its time from: action 3's own, or the one action 4's first control
+/// point hangs on (`0x10002ad8`–`0x10002b1b`), and an action 14 names another in its place
 /// (`0x10003031`, docs/11, "Time mode 4 is a node's animation value"). A gun's barrel point
 /// hangs on the node its barrel channel plays, so its flash and its report run through each
 /// stroke: `L152mmMC`'s `gun_can152_fx` on node 3, which its barrel channel plays.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GunEffect {
     pub name: String,
-    pub points: [usize; 3],
+    pub on: On,
     pub id: i32,
     pub node: i32,
 }
@@ -103,7 +107,7 @@ pub type EffectStart = (i32, Option<u32>);
 /// What a gun's shot group does as a barrel starts its stroke (the section-5 group its gun
 /// component names at `+0xc`, docs/29, "What a shot plays"): action 4 creates an effect on
 /// three control points, as `L152mmMC`'s creates `smoke_gunf_m_gun`, and action 10 starts one
-/// its load group created, as a laser's restarts its flash.
+/// its load group created, as a laser's restarts its flash and its report.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ShotAct {
     Create(GunEffect),
@@ -119,20 +123,22 @@ fn gun_part_effects(
     let node_of = |p: i32| usize::try_from(p).ok().and_then(|p| points.get(p)).map_or(-1, |p| p.nodes().0);
     let effect = |r: &control::Reference| {
         let [.., v4, v5, v6, v7, _] = r.values;
-        GunEffect {
-            name: r.resource.member.clone(),
-            points: [v4, v5, v6].map(|v| usize::try_from(v).unwrap_or(0)),
-            id: v7,
-            node: node_of(v4),
-        }
+        let (on, node) = match r.action() {
+            _ if r.resource.member.is_empty() => return None,
+            control::ACT_EFFECT_POINTS => {
+                (On::Points([v4, v5, v6].map(|v| usize::try_from(v).unwrap_or(0))), node_of(v4))
+            }
+            control::ACT_EFFECT_NODE => (On::Node(usize::try_from(v4).ok()?), v4),
+            _ => return None,
+        };
+        Some(GunEffect { name: r.resource.member.clone(), on, id: v7, node })
     };
     let (mut effects, mut starts) = (Vec::new(), Vec::new());
     let load = ctl.group(control::ENTRY_LOAD);
     for r in control::run_group(&load, &[false; control::CONDITIONS]) {
         match r.action() {
-            control::ACT_EFFECT_POINTS if !r.resource.member.is_empty() => effects.push(effect(r)),
             control::ACT_START_EFFECT => starts.push((r.values[4], u32::try_from(r.values[5]).ok())),
-            _ => {}
+            _ => effects.extend(effect(r)),
         }
     }
     for r in load.iter().filter(|r| r.action() == control::ACT_EFFECT_TIME_POINT) {
@@ -144,9 +150,8 @@ fn gun_part_effects(
     let shot = control::run_group(&shots, &[false; control::CONDITIONS])
         .into_iter()
         .filter_map(|r| match r.action() {
-            control::ACT_EFFECT_POINTS if !r.resource.member.is_empty() => Some(ShotAct::Create(effect(r))),
             control::ACT_START_EFFECT => Some(ShotAct::Start((r.values[4], u32::try_from(r.values[5]).ok()))),
-            _ => None,
+            _ => effect(r).map(ShotAct::Create),
         })
         .collect();
     (effects, starts, shot)
@@ -1387,6 +1392,28 @@ impl Robot {
         let at = f(pose.apply(point.position.map(f64::from)));
         let dir = f(rotate(pose.rotation, point.direction.map(f64::from)));
         Some((position + heading * at, heading * dir))
+    }
+
+    /// The frame an effect of fitted gun `gun` hangs on now, or `None` where the gun's part does
+    /// not carry what it names: its three control points', or its node's own origin and axis, as
+    /// a building's ([`crate::building_fx::BuildingEffects::frame`]).
+    pub fn fitted_frame(&self, gun: usize, on: On) -> Option<Frame> {
+        match on {
+            On::Points(points) => {
+                let [a, b, c] = points.map(|i| self.fitted_point(gun, i));
+                Some(Frame::from_points([a?, b?, c?]))
+            }
+            On::Node(node) => {
+                let Some(Some(fitted)) = self.gun_parts.get(gun) else { return None };
+                self.parts.get(fitted.part)?.mesh.mesh.nodes.get(node)?;
+                let (position, _) = self.walker.drawn(self.time_ms);
+                let heading = self.walker.drawn_turn(self.time_ms);
+                let pose = self.part_pose(fitted.part, node);
+                let f = |v: [f64; 3]| Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32);
+                let axis = f(rotate(pose.rotation, [0.0, 1.0, 0.0]));
+                Some(Frame::along(position + heading * f(pose.translation), heading * axis, 1.0))
+            }
+        }
     }
 
     /// The turret put in `CIS_POINTTRACE` on `point` (`0x10024c51`): its yaw and pitch

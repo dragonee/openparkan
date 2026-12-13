@@ -422,6 +422,9 @@ pub struct Play {
     pub reskinned: Vec<usize>,
     /// Every building's load-group effects, and the value each door-driven one last showed.
     pub building_effects: Vec<BuildingEffects>,
+    /// Whether the guns placed with the mission have had their load groups run
+    /// ([`Play::follow_gun_effects`]).
+    pub gun_effects_made: bool,
     /// The viewport the effects' levels are asked through (docs/11, "An instance's level"):
     /// its width in pixels and its pixels to the radian. The window sets it as it draws; with
     /// none it is 1024 across the game's 1.7 rad.
@@ -528,6 +531,10 @@ type Sighting = (Option<usize>, Seen, Option<i64>);
 /// them on a face whose record carries it (`Terrain.dll:0x100444cb`–`0x10044507`), and field 0
 /// carries it, over its constant `0x600`, on every face (docs/03, "The face record").
 pub const LANDSCAPE_LIT: u16 = 0x200;
+/// How long before a mission's first frame its guns' load groups have run, ms: the once-through
+/// ones, 14 lasers' and 4 tasers' sounds, last 1 s each, so they are over as the mission is first
+/// seen. A gun made in play runs its group there and then.
+pub const GUN_EFFECTS_MADE_BEFORE_MS: f64 = 1000.0;
 
 /// The light template drawn over a face: its corners and their (u, v), the look it draws with,
 /// the light's colour over its length and its alpha.
@@ -1356,6 +1363,7 @@ impl Play {
             added: Vec::new(),
             reskinned: Vec::new(),
             building_effects,
+            gun_effects_made: false,
             lens: parkan_sim::effects::Lens::default(),
             driving: None,
             command: crate::command::Camera::default(),
@@ -1772,12 +1780,12 @@ impl Play {
     }
 
     /// Each fitted gun's effects (docs/29, "What a shot plays"): its load group's, created and
-    /// started the first time the gun is seen, follow their control points, and a time-mode-4
-    /// one reads the value of the barrel channel that plays its node, so a cannon's flash and
+    /// started the first time the gun is seen, follow their control points or their node, and a
+    /// time-mode-4 one reads the value of the barrel channel that plays its node, so a cannon's flash and
     /// its report run through each stroke; as a barrel starts its stroke the gun's shot group
     /// runs. A deleted unit's go with it (`World3D.dll!KillGameObject`).
     fn follow_gun_effects(&mut self, now: f64) {
-        let Play { robots, emplacements, fx, deleted, battle, .. } = self;
+        let Play { robots, emplacements, fx, deleted, battle, gun_effects_made, .. } = self;
         // A gun built into a turret or a body runs its shot group on the effects that part's own
         // load group made: an animal's `sht_anl_03` and `_04` is started and let fall at once.
         let mut asks: Vec<(Owner, i32, i32)> = Vec::new();
@@ -1800,15 +1808,17 @@ impl Play {
                     }
                     continue;
                 };
-                // An effect whose points the gun's part does not carry is not made.
-                let frame = |e: &crate::robot::GunEffect| {
-                    let [a, b, c] = e.points.map(|i| robot.fitted_point(g, i));
-                    Some(Frame::from_points([a?, b?, c?]))
-                };
+                // An effect whose points or node the gun's part does not carry is not made.
+                let frame = |e: &crate::robot::GunEffect| robot.fitted_frame(g, e.on);
                 if !fitted.running {
+                    // An effect runs in its own mode from its making, and a laser's report is in
+                    // mode 1, once through. The game makes a mission's before its first frame,
+                    // behind the loading screen, where that run is over before anything is heard:
+                    // no recording has one as its mission starts.
+                    let made = if *gun_effects_made { now } else { now - GUN_EFFECTS_MADE_BEFORE_MS };
                     for e in &fitted.effects {
                         if let Some(frame) = frame(e) {
-                            fx.start(Owner::Gun(t, g, e.id), &e.name, frame, 1.0, now, None);
+                            fx.start(Owner::Gun(t, g, e.id), &e.name, frame, 1.0, made, None);
                         }
                     }
                     for &(id, mode) in &fitted.starts {
@@ -1846,6 +1856,7 @@ impl Play {
                 }
             }
         }
+        *gun_effects_made = true;
         for g in &mut self.hero.guns {
             g.stroked.clear();
         }
