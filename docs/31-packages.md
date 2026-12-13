@@ -555,8 +555,10 @@ shipped mission script names it ([How the missions use them](#how-the-missions-u
   names which ("Leave found 150m. place" …). With none it fails ("Cannot
   Leave").
 - **Away from a building** (by its logic id) it takes a random point 20 to 70
-  beyond the building's bounding sphere, at a random angle, 200 tries
-  ("LeaveOut found").
+  beyond the building's ~~bounding~~ **construction** sphere (`IBuilding` slot 15,
+  `0x1002bfce`–`0x1002c0c9`, *read* 2026-12-13), at a random angle, the first of 200 its
+  walker takes ("LeaveOut found"). Nothing holds it inside the map, as the points
+  with no target are held.
 
 It walks there at the unit's speed × `Go_SpeedPercent`.
 
@@ -575,8 +577,10 @@ end: that the point, on a usable areal, is always off the building is a
   `MBehaviour+0x9fc` for it (`0x1000a784`), which the sphere task writes at its
   start and at each phase change (`0x1003130d`, `0x10031711`). 1 is the sign
   and `0x309` the upgrade's clear-out ([32-builder.md](32-builder.md)), and
-  `0x20c` reads 1 while the sphere task runs. So an escape from a building
-  keeps going while that building's sphere clears its area.
+  `0x20c` reads 1 while the sphere task runs; that last test is **a flyer's alone**
+  (`0x1002c1eb`, *read* 2026-12-13). So an escape from a building
+  keeps going while that building's sphere clears its area, and a flyer's until the
+  sphere is gone.
 
 **Nothing interrupts it**: its priority is 0 for every reason (`0x1002b9f0`),
 so an escaping unit neither engages nor refits on the way. When it ends, the

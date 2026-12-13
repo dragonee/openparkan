@@ -134,6 +134,16 @@ pub struct Sphere {
     pub effects: Vec<(i32, String)>,
 }
 
+impl Sphere {
+    /// Whether the building's variable `0x205`, the last code its sphere's phases wrote (behaviour
+    /// `+0x9fc`), is one of the two an escape from it waits on: 1, a new building's sign, or
+    /// `0x309`, an upgrade's clearing (`Behavior.dll:0x1002c1c3`, `0x1002c1d8`).
+    pub fn clears(&self) -> bool {
+        let begun = &self.phases[..self.phases.len().min(self.phase + 1)];
+        matches!(begun.iter().rev().find_map(|p| p.code), Some(1 | CODE_UPGRADING))
+    }
+}
+
 /// A building's controller as the construction sphere drives it: the code `IControl` slot 19
 /// hands it, and its states played one step at a time on the controller's own clock, each
 /// state's action group run as the state is taken off the queue (`Control.dll:0x1000c2a5`–
@@ -1177,7 +1187,10 @@ impl Play {
         }
         if phase.clear {
             let reach = sphere.radius + if first { CLEAR_ON_START } else { CLEAR_ON_CHANGE };
-            let leave = Order { code: orders::LEAVE, parameter: 0, target: Target::NotDefined };
+            // From that building, first in the unit's list, so that what it was at goes on once it
+            // is out (`0x1003152f`-`0x1003157b`, target kind `0x201` with the building's own id).
+            let id = self.units[sphere.target].logical_id;
+            let leave = Order { code: orders::LEAVE, parameter: 0, target: Target::LogicId(id) };
             for (t, robot) in &mut self.robots {
                 let Some(target) = self.battle.combat.targets.get(*t).filter(|x| x.alive) else { continue };
                 if target.position.truncate().distance(sphere.centre.truncate()) > reach
@@ -1186,8 +1199,8 @@ impl Play {
                     continue;
                 }
                 robot.order = Some(leave);
-                robot.behaviour.order(&leave);
-                // From that building: its escape has no 20-second check (`0x1002c219`).
+                robot.behaviour.insert_order(&leave, orders::INSERT_TO_START);
+                // Such an escape has no 20-second check (`0x1002c219`).
                 self.construction.ways.leaving.insert(*t, None);
             }
         }

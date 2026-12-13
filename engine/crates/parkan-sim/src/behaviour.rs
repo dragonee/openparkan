@@ -4,7 +4,7 @@
 //! does", "Between orders", "The fire control" and "The attack, tick by tick", and
 //! `docs/29-weapons.md`, "How the AI fires".
 
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use crate::economy::ModuleRand;
 use crate::orders::{self, Order, Target};
@@ -62,6 +62,10 @@ pub const ATTACK_TRIES: usize = 77;
 /// The escape's rings of tries (`0x1002ba50`): so many points within so far of the unit along
 /// each axis, each inside the map by the roaming inset and on a usable areal.
 pub const LEAVE_RINGS: [(usize, f32); 4] = [(400, 150.0), (300, 300.0), (200, 400.0), (200, 1000.0)];
+/// An escape from a building tries this many points, each this far beyond the building's
+/// construction sphere and up to the second figure more (`0x1002c05f`-`0x1002c075`).
+pub const LEAVE_OUT_TRIES: usize = 200;
+pub const LEAVE_OUT: (f32, f32) = (20.0, 50.0);
 /// The fight module's two bars (`0x10024e7a`–`0x10024ec5`), and the live forward top speed,
 /// m/s, from which a machine that cannot fly takes the high one ([`fire_bar`]).
 pub const FIRE_BAR_LOW: f32 = 0.45;
@@ -441,6 +445,7 @@ pub struct Senses<'a> {
     pub pastures: Pastures<'a>,
     /// A building's construction sphere, which an upgrade's point is drawn about.
     pub spheres: Spheres<'a>,
+    pub clearing: Clearing<'a>,
 }
 
 /// A building's construction sphere in the world, by logic id, as `IBuilding` slot 15 answers
@@ -465,6 +470,26 @@ impl Spheres<'_> {
 impl std::fmt::Debug for Spheres<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Spheres")
+    }
+}
+
+/// Whether a building, by logic id, is clearing its ground as an escape from it asks: its variable
+/// `0x205` reads 1 or `0x309`, the codes of a new building's and of an upgrade's clearing, or,
+/// asked by a flyer, its `0x20c` reads 1, its construction sphere running.
+#[derive(Clone, Copy)]
+pub struct Clearing<'a>(pub &'a dyn Fn(i32) -> bool);
+
+fn not_clearing(_: i32) -> bool {
+    false
+}
+
+impl Clearing<'_> {
+    pub const NONE: Clearing<'static> = Clearing(&not_clearing);
+}
+
+impl std::fmt::Debug for Clearing<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Clearing")
     }
 }
 
@@ -695,8 +720,10 @@ pub enum Task {
         ordered: bool,
     },
     /// The escape (`ORDER_ROBOT_LEAVE`): off a building to open ground, ending when the
-    /// walker has nothing left to do; its priority is 0 for every reason (`0x1002b9f0`).
+    /// walker has nothing left to do; its priority is 0 for every reason (`0x1002b9f0`). With a
+    /// building's id for its target it is away from that building.
     Leave {
+        from: Option<i32>,
         goal: Option<Vec3>,
     },
     /// Route (order 2, vtable `0x10059e74`): to a place at `Go_SpeedPercent`, over within 30
@@ -842,7 +869,8 @@ impl Task {
             (orders::SEARCH | orders::CAPTURE, Target::LogicId(id)) => Task::search(Search::Building(id)),
             (orders::SEARCH, _) => Task::search(Search::Enemies),
             (orders::RELOAD | orders::REPARE, _) => Task::reload(),
-            (orders::LEAVE, _) => Task::Leave { goal: None },
+            (orders::LEAVE, Target::LogicId(id)) => Task::Leave { from: Some(id), goal: None },
+            (orders::LEAVE, _) => Task::Leave { from: None, goal: None },
             (orders::ATTACK, Target::LogicId(id)) => {
                 Task::Attack { target: Some(id), fighting: false, next_ms: 0.0, limit: None, ordered: true }
             }
@@ -1714,33 +1742,34 @@ impl Behaviour {
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
             }
-            // The first point of the rings inside the map by 100 on a usable areal; with none
-            // the escape fails ("Cannot Leave").
-            Task::Leave { goal: None } => {
-                let (lo, hi) = senses.bounds;
-                let inside = |p: Vec3| (0..2).all(|a| p[a] > lo[a] + ROAM_INSET && p[a] < hi[a] - ROAM_INSET);
-                let mut goal = None;
-                'rings: for (tries, reach) in LEAVE_RINGS {
-                    for _ in 0..tries {
-                        let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
-                        let p = at + Vec3::new(dx * reach, dy * reach, 0.0);
-                        if inside(p) && senses.usable.at(p) {
-                            goal = Some(p);
-                            break 'rings;
-                        }
+            // The first point of the rings inside the map by 100 on a usable areal, or, away from
+            // a building, the first its walker takes of 200 at a random angle 20 to 70 beyond the
+            // building's construction sphere (`0x1002bfce`-`0x1002c0be`); with none the escape
+            // fails ("Cannot Leave", "Cannot LeaveOut"), as it does with the building gone.
+            Task::Leave { from, goal: None } => {
+                let goal = match from {
+                    Some(id) => {
+                        let (centre, radius) = (senses.spheres.0)(id)?;
+                        (0..LEAVE_OUT_TRIES).find_map(|_| {
+                            let angle = self.random() * 2.0 * std::f32::consts::TAU;
+                            let reach = radius + LEAVE_OUT.0 + self.random() * LEAVE_OUT.1;
+                            let p = centre + Vec2::from_angle(angle).extend(0.0) * reach;
+                            senses.usable.at(p).then_some(p.with_z(at.z))
+                        })
                     }
-                }
-                let goal = goal?;
-                *self.tasks.last_mut()? = Task::Leave { goal: Some(goal) };
+                    None => self.leave_point(senses, at),
+                }?;
+                *self.tasks.last_mut()? = Task::Leave { from, goal: Some(goal) };
                 self.fire = FireMode::None;
                 Some(Takt { walk: Walk::To(goal, 1.0), target: None, fire_freely: false })
             }
-            Task::Leave { goal: Some(goal) } => {
-                if senses.walker_idle {
+            // Over once the walker has nothing left to do, but that an escape from a building
+            // stands by while the building's sphere clears its ground (`0x1002c181`-`0x1002c201`).
+            Task::Leave { from, goal: Some(_) } => {
+                if senses.walker_idle && !from.is_some_and(|id| (senses.clearing.0)(id)) {
                     return None;
                 }
                 self.fire = FireMode::None;
-                let _ = goal;
                 Some(Takt { walk: Walk::Keep, target: None, fire_freely: false })
             }
             Task::Go { goal, walking } => {
@@ -1937,6 +1966,20 @@ impl Behaviour {
             }
         }
         None
+    }
+
+    /// Where an escape with no building to keep off goes: the first point of the rings about the
+    /// unit inside the map by 100 and on an areal its walker takes (`0x1002ba78`-`0x1002bfae`).
+    fn leave_point(&mut self, senses: &Senses, at: Vec3) -> Option<Vec3> {
+        let (lo, hi) = senses.bounds;
+        let inside = |p: Vec3| (0..2).all(|a| p[a] > lo[a] + ROAM_INSET && p[a] < hi[a] - ROAM_INSET);
+        LEAVE_RINGS.into_iter().flat_map(|(tries, reach)| std::iter::repeat_n(reach, tries)).find_map(
+            |reach| {
+                let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
+                let p = at + Vec3::new(dx * reach, dy * reach, 0.0);
+                (inside(p) && senses.usable.at(p)).then_some(p)
+            },
+        )
     }
 
     /// The first of up to 150 random points at least 100 inside the map that lies on a usable
@@ -2257,6 +2300,7 @@ mod tests {
             animal: false,
             pastures: Pastures::NONE,
             spheres: Spheres::NONE,
+            clearing: Clearing::NONE,
         }
     }
 
@@ -3031,6 +3075,38 @@ mod tests {
         b.order(&Order { code: orders::SEARCH, parameter: 0, target: Target::Any });
         b.takt(&Senses { condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
         assert!(matches!(b.task(), Task::Search { .. }));
+    }
+
+    #[test]
+    fn an_escape_from_a_building_goes_20_to_70_beyond_its_construction_sphere_and_waits_it_out() {
+        // `0x1002bfce`-`0x1002c0c9`: about the sphere `IBuilding` slot 15 answers, not the unit.
+        let (centre, radius) = (Vec3::new(900.0, 700.0, 10.0), 60.0);
+        let sphere = move |id: i32| (id == -7).then_some((centre, radius));
+        let order = Order { code: orders::LEAVE, parameter: 0, target: Target::LogicId(-7) };
+        let at = Vec3::new(905.0, 705.0, 3.0);
+        for seed in 1..200 {
+            let mut b = Behaviour::new(seed);
+            b.order(&order);
+            let t = b.takt(&Senses { spheres: Spheres(&sphere), ..senses(&[], 0.0, at, true) });
+            let Walk::To(p, _) = t.walk else { panic!("{t:?}") };
+            let d = p.truncate().distance(centre.truncate()) - radius;
+            assert!((20.0..=70.0).contains(&d), "{d} beyond the sphere");
+        }
+        // There, it stands by while the building clears its ground, and then it is over.
+        let clearing = |id: i32| id == -7;
+        let mut b = Behaviour::new(1);
+        b.order(&order);
+        let there = |idle: bool| Senses { spheres: Spheres(&sphere), ..senses(&[], 0.0, at, idle) };
+        b.takt(&there(true));
+        b.takt(&Senses { clearing: Clearing(&clearing), ..there(true) });
+        assert!(matches!(b.task(), Task::Leave { from: Some(-7), .. }));
+        b.takt(&there(true));
+        assert_eq!(b.task(), Task::Stop);
+        // With the building gone there is nothing to keep off: "Cannot LeaveOut".
+        let mut gone = Behaviour::new(1);
+        gone.order(&order);
+        gone.takt(&senses(&[], 0.0, at, true));
+        assert_eq!(gone.task(), Task::Stop);
     }
 
     #[test]

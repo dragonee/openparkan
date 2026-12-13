@@ -4576,6 +4576,7 @@ impl Play {
                 animal,
                 pastures: parkan_sim::behaviour::Pastures::NONE,
                 spheres: parkan_sim::behaviour::Spheres::NONE,
+                clearing: parkan_sim::behaviour::Clearing::NONE,
             };
             robot.behaviour.hurt_now(firer, &senses);
         } else {
@@ -4972,6 +4973,7 @@ impl Play {
                     animal: false,
                     pastures: parkan_sim::behaviour::Pastures::NONE,
                     spheres: parkan_sim::behaviour::Spheres::NONE,
+                    clearing: parkan_sim::behaviour::Clearing::NONE,
                 };
                 let takt = robot.behaviour.takt(&senses);
                 aim_and_fire(
@@ -5185,6 +5187,13 @@ impl Play {
             let b = units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING)?;
             targets.get(b)?.construction
         };
+        let running = &self.construction.spheres;
+        let flyer = self.robots[r].1.flyer;
+        let clearing = |id: i32| {
+            running
+                .iter()
+                .any(|s| units.get(s.target).is_some_and(|u| u.logical_id == id) && (flyer || s.clears()))
+        };
         let (_, robot) = &mut self.robots[r];
         let now = robot.time_ms;
         let ask = || clan.and_then(|c| grazing.borrow_mut().ask(c, &zones, now));
@@ -5208,6 +5217,7 @@ impl Play {
             animal,
             pastures: parkan_sim::behaviour::Pastures(&ask),
             spheres: parkan_sim::behaviour::Spheres(&sphere),
+            clearing: parkan_sim::behaviour::Clearing(&clearing),
         };
         let takt = robot.behaviour.takt(&senses);
         let (flyer, top, low) = (

@@ -2354,7 +2354,7 @@ fn an_escape_still_on_a_building_after_20_s_is_put_on_the_nearest_vertex_of_its_
     use parkan_world::capture::{LEAVE_TOO_LONG_MS, nearest_on_joint};
 
     let (mut play, _) = mission_03_play();
-    let (r, b, _, node) = stood_in_a_building(&mut play, Task::Leave { goal: None });
+    let (r, b, _, node) = stood_in_a_building(&mut play, Task::Leave { from: None, goal: None });
     let t = play.robots[r].0;
     let at = play.robots[r].1.walker.body.position;
     let (h, points) = play.hall_way_points(b).expect("its hall way");
@@ -2364,7 +2364,7 @@ fn an_escape_still_on_a_building_after_20_s_is_put_on_the_nearest_vertex_of_its_
 
     // Within the 20 s it walks: its first takt takes a point, and the clock starts.
     play.tick(1000.0 / 60.0, [0.0; 2]);
-    assert!(matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(_) }));
+    assert!(matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(_), .. }));
     let now = play.robots[r].1.time_ms;
     let near = play.robots[r].1.walker.body.position;
     assert!(near.truncate().distance(at.truncate()) < 1.0, "{near} from {at}");
@@ -2574,6 +2574,57 @@ fn a_transport_ordered_as_a_new_mine_shows_takes_it_and_waits_for_its_sphere() {
     let task = play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task();
     assert!(matches!(task, Task::Transport { goal: Some(_), .. }), "it sets off: {task:?}");
     assert_eq!(play.economy.rounds[&transport].leg, Leg::ToMine);
+}
+
+/// A building's sphere clears its ground with an escape *from that building*, first in each unit's
+/// list (`Behavior.dll:0x1003152f`-`0x1003157b`): a unit near the site goes 20 to 70 beyond the
+/// sphere (`0x1002bfce`-`0x1002c0c9`), stands by while the sphere clears, and then takes up what it
+/// was at. The engine used to send it anywhere within 150 of itself and drop its orders.
+#[test]
+#[ignore = "needs the game install"]
+fn a_new_mine_clears_a_standing_transport_off_past_its_sphere_and_gives_it_back_its_order() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{Order, STAYGROUND, Target};
+    use parkan_world::construction::BUILDING_MINE;
+
+    let (mut play, m) = mission_03_play();
+    let transport = object_target(&play, &m, "tut3_t.dat");
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let order = Order { code: STAYGROUND, parameter: 0, target: Target::NotDefined };
+    {
+        let parkan_world::play::Play { robots, ground, .. } = &mut play;
+        let robot = &mut robots.iter_mut().find(|(t, _)| *t == transport).unwrap().1;
+        robot.behaviour.order(&order);
+        put(&mut robot.walker, ground, at + glam::Vec3::new(20.0, 0.0, 5.0));
+    }
+    let now = play.hero.time_ms;
+    let mine = play.create_building(play.player_clan, BUILDING_MINE, at, 0.0, now).expect("the mine");
+    let (id, (centre, radius)) =
+        (play.units[mine].logical_id, play.battle.combat.targets[mine].construction.expect("its sphere"));
+    let task = |play: &parkan_world::play::Play| {
+        play.robots.iter().find(|(t, _)| *t == transport).unwrap().1.behaviour.task()
+    };
+    let (mut goal, mut back) = (None, None);
+    for tick in 0..(90 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        match task(&play) {
+            Task::Leave { from, goal: Some(g) } => {
+                assert_eq!(from, Some(id), "from that building");
+                goal.get_or_insert(g);
+            }
+            Task::StayGround if goal.is_some() => {
+                back = Some(tick as f32 / 60.0);
+                break;
+            }
+            _ => {}
+        }
+    }
+    let goal = goal.expect("the sphere sends it out");
+    let beyond = goal.truncate().distance(centre.truncate()) - radius;
+    assert!((20.0..=70.0).contains(&beyond), "{beyond} beyond the sphere");
+    eprintln!("sent {beyond:.0} m beyond the sphere, back on Standby {back:?} s in");
+    assert!(back.is_some(), "its order stands under the escape: {:?}", task(&play));
 }
 
 /// A building's construction sphere is what its controller stands the sphere's effects in and

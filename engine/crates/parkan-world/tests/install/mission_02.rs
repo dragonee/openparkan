@@ -454,12 +454,12 @@ fn mission_02s_built_warbots_escape_to_a_point_over_its_factory_takes_it_115_m_o
     }
     let r = play.robots.len() - 1;
     for _ in 0..10 {
-        if matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(_) }) {
+        if matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(_), .. }) {
             break;
         }
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }
-    let Task::Leave { goal: Some(goal) } = play.robots[r].1.behaviour.task() else {
+    let Task::Leave { goal: Some(goal), .. } = play.robots[r].1.behaviour.task() else {
         panic!("{:?}", play.robots[r].1.behaviour.task())
     };
     let roof = play.ground.solid_top(goal.x, goal.y, |i| i == factory).expect("a point over the factory");
@@ -470,7 +470,7 @@ fn mission_02s_built_warbots_escape_to_a_point_over_its_factory_takes_it_115_m_o
     for tick in 0..(30 * 60) {
         play.tick(1000.0 / 60.0, [0.0; 2]);
         highest = highest.max(play.robots[r].1.walker.body.position.z);
-        if !matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(g) } if g == goal) {
+        if !matches!(play.robots[r].1.behaviour.task(), Task::Leave { goal: Some(g), .. } if g == goal) {
             ended = Some(tick);
             break;
         }

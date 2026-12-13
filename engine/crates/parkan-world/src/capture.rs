@@ -595,7 +595,7 @@ impl Play {
         let robot = &mut self.robots[r].1;
         robot.wizard.clear();
         if let Some(task) = robot.behaviour.tasks.last_mut() {
-            *task = Task::Leave { goal: None };
+            *task = Task::Leave { from: None, goal: None };
         }
     }
 
