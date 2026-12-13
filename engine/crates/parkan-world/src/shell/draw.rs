@@ -28,7 +28,7 @@ const KEY_SHARE: f32 = 0.65;
 const KEY_INSET: f32 = 2.0;
 const LOST: u32 = 0xffeb_3232;
 /// How far under a page's icons its note is, the engine's own.
-const NOTE_BELOW: f32 = 31.0;
+pub const NOTE_BELOW: f32 = 31.0;
 
 const LAMP: [&str; 3] = ["lamp_highlight", "lamp_normal", "lamp_off"];
 const LAMP_BARE: [&str; 3] = ["lamp1_highlight", "lamp1_normal", "lamp1_off"];
@@ -54,6 +54,13 @@ const LINE_DARKER: u32 = 0x0002_0202;
 /// The engine's own line in the corner: the end of its first line's top, and its colour.
 const CORNER_AT: [f32; 2] = [590.0, 41.0];
 const CORNER: u32 = 0xff46_a046;
+/// The engine's own notice: the box's sides and foot, which are the background's screen's, how far
+/// it stays from the page above it and its words from its edge, and the colours.
+const NOTICE_X: [f32; 2] = [56.0, 586.0];
+const NOTICE_FOOT: f32 = 438.0;
+const NOTICE_GAP: f32 = 8.0;
+const NOTICE_WORDS: u32 = 0xffff_dc8c;
+const NOTICE_BOX: u32 = 0xd000_0000;
 
 /// The font sizes `ui/menu_resources.cfg` has, by the screen they are for.
 pub const FONT_SCREENS: [(u32, u32); 3] = [(640, 480), (800, 600), (1024, 768)];
@@ -448,6 +455,38 @@ pub fn corner(text: &str, fit: Fit) -> TextRun {
         align: Align::Right,
         ..TextRun::new(text, fit.ndc([x.round(), y.round()]))
     }
+}
+
+/// What the engine has to tell the player, in `font`, which is `GAME_FONT` in the size [`Fit::font`]
+/// picks: a box at the foot of the background's screen, under the rows of every page and the note
+/// under its icons, with as many lines as there is room for.
+pub fn notice(text: &str, page: &super::Page, font: &GameFont, fit: Fit) -> Drawn {
+    let scale = fit.font().1;
+    let [sx, sy] = fit.space.scales();
+    let [x0, x1] = NOTICE_X;
+    let under = page.bar.iter().map(|b| b.y + NOTE_BELOW);
+    let last = page.rows.iter().map(|r| r.y).chain(under).fold(page.title_y, f32::max);
+    let top = last + ROW_HEIGHT + NOTICE_GAP;
+    let wrap = Some((x1 - x0 - 2.0 * NOTICE_GAP) * sx);
+    let mut lines = font.lines(&TextRun { wrap, scale, ..TextRun::new(text, [0.0; 2]) });
+    let step = font.line_height * scale / sy;
+    let room = ((NOTICE_FOOT - top - 2.0 * NOTICE_GAP) / step).floor().max(1.0);
+    lines.truncate(room as usize);
+    let height = lines.len() as f32 * step + 2.0 * NOTICE_GAP;
+    let y0 = NOTICE_FOOT - height;
+    let mut painter = Painter::new(fit.space);
+    painter.pin = Pin::TOP_LEFT;
+    painter.fill(Blend::Alpha, [x0, y0, x1 - x0, height], argb(NOTICE_BOX));
+    for edge in [[x0, y0, x1 - x0, 1.0], [x0, NOTICE_FOOT - 1.0, x1 - x0, 1.0]] {
+        painter.fill(Blend::Alpha, edge, argb(CORNER));
+    }
+    let [x, y] = fit.pixel([x0 + NOTICE_GAP, y0 + NOTICE_GAP]);
+    let words = TextRun {
+        colour: argb(NOTICE_WORDS),
+        scale,
+        ..TextRun::new(lines.join("\n"), fit.ndc([x.round(), y.round()]))
+    };
+    Drawn { batches: placed(painter, &fit), menu: Vec::new(), game: vec![words] }
 }
 
 /// The loading screen, `menu` and `game` being `MENU_FONT` and `GAME_FONT` in the size

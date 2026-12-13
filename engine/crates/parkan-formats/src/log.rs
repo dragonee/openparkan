@@ -95,6 +95,11 @@ pub fn last_words(said: &str) {
     }
 }
 
+/// `said` with the player's home folder written as `~`, as the log writes it.
+pub fn without_home(said: &str) -> String {
+    without(said, &private())
+}
+
 fn lock() -> MutexGuard<'static, Option<Log>> {
     LOG.lock().unwrap_or_else(PoisonError::into_inner)
 }

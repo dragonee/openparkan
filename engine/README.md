@@ -1607,6 +1607,14 @@ try this: `start` before there is a window, `frame` as one is drawn, `thread` on
 `frame-callback` or `thread-callback` where Rust stops the program on the spot, as in the calls the
 system makes on macOS.
 
+What goes wrong and leaves the game to be played is said in the menus, in a box under the rows of
+whatever page is open, until the next mission is started: a mission that will not load, no sound,
+a player's folder that takes no files, no graphics card but the processor
+(`engine/crates/parkan/src/notice.rs`). A mission with no script, no messages or no HUD does not
+start, since it could not be played to an end, and a panic while one loads comes back to the menus
+as an error does. Menus with no art or no font end the program, with a dialog that names the file
+and says that Steam and GOG Galaxy can check and repair the game's.
+
 The graphics have their own way of failing. What wgpu would panic over is logged and the frame is
 the poorer; a card that is lost or out of memory, or a window that gives no frame for ten seconds
 while it is up, ends the program with words, and `--panic device` takes the card away to try it.

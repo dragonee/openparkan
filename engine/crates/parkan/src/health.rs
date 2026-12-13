@@ -31,6 +31,10 @@ pub const NEEDS: &str = if cfg!(target_os = "macos") {
      driver: installing your distribution's Vulkan driver for the card is the first thing to try."
 };
 
+/// What they are told where the system draws with the processor, for want of a card.
+pub const NO_CARD: &str = "No graphics card could be used, so the processor draws the game, and slowly. \
+                           Installing the card's own driver is the first thing to try.";
+
 /// What to do about a frame that was not given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cure {

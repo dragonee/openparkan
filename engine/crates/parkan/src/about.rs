@@ -7,6 +7,7 @@ use parkan_formats::{fault, note};
 pub fn open_log() {
     if let Err(e) = parkan_formats::log::open() {
         fault!("no log: {e}");
+        crate::notice::cannot_write(&e.to_string());
     }
     note!("openparkan {}", crate::VERSION);
     note!("{}, {}", system(), std::env::consts::ARCH);

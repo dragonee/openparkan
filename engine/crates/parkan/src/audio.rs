@@ -18,6 +18,8 @@ use parkan_sim::effects::{Cue, CueKind};
 use parkan_world::music::Cd;
 use parkan_world::resources::Sound;
 
+use crate::notice;
+
 pub struct Audio {
     /// What the sounds and the music play through, each at its own volume.
     sounds_track: TrackHandle,
@@ -101,9 +103,13 @@ fn level(percent: u8) -> f32 {
 const MOVE_TWEEN: Duration = Duration::from_millis(30);
 
 impl Audio {
-    /// The audio device and `sounds.lib`, or `None` when either is missing.
+    /// The audio device and `sounds.lib`, or `None` when either is missing, which the menus say.
     pub fn open(game: &Path) -> Option<Audio> {
-        let archive = gamedir::resolve(game, "sounds.lib").and_then(|p| Archive::open(&p).ok())?;
+        let archive = gamedir::resolve(game, "sounds.lib")
+            .ok_or_else(|| "the game has no sounds.lib".to_owned())
+            .and_then(|path| Archive::open(&path).map_err(|e| e.to_string()))
+            .map_err(|e| notice::no_sounds(&e))
+            .ok()?;
         let made = AudioManager::<DefaultBackend>::new(AudioManagerSettings::default())
             .map_err(|e| e.to_string())
             .and_then(|mut manager| {
@@ -130,7 +136,7 @@ impl Audio {
                 Some(audio)
             }
             Err(e) => {
-                fault!("no sound: {e}");
+                notice::no_sound_device(&e);
                 None
             }
         }

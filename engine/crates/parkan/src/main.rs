@@ -101,6 +101,7 @@ mod health;
 mod keyboard;
 mod locate;
 mod menu;
+mod notice;
 mod prefs;
 mod program;
 mod scene;
@@ -1492,22 +1493,21 @@ impl App {
     }
 
     /// The fonts and the cockpit's HUD into that renderer.
-    fn open_hud(&mut self, renderer: &mut Renderer, gpu: &Gpu) {
+    fn open_hud(&mut self, renderer: &mut Renderer, gpu: &Gpu) -> Result<()> {
         match parkan_world::text::GameFont::open(&self.game) {
             Ok(font) => renderer.set_font(&gpu.device, &gpu.queue, font),
             Err(e) => fault!("no game font: {e:#}"),
         }
         scene::panel_fonts(renderer, &gpu.device, &gpu.queue, &self.game);
         if let Some(p) = self.play.as_ref() {
-            match scene::hud(renderer, &gpu.device, &gpu.queue, &self.game, &self.loaded.dir, p, &self.args) {
-                Ok(mut hud) => {
-                    // A mission started fresh opens its objectives screen (`0x1005e117`).
-                    hud.cockpit.objectives.open_at_start();
-                    self.hud = Some(hud);
-                }
-                Err(e) => fault!("no cockpit HUD: {e:#}"),
-            }
+            let mut hud =
+                scene::hud(renderer, &gpu.device, &gpu.queue, &self.game, &self.loaded.dir, p, &self.args)
+                    .context("no cockpit HUD")?;
+            // A mission started fresh opens its objectives screen (`0x1005e117`).
+            hud.cockpit.objectives.open_at_start();
+            self.hud = Some(hud);
         }
+        Ok(())
     }
 
     /// The mission is drawn in that window, whose renderer is its own, from now on.
@@ -2455,7 +2455,8 @@ impl App {
                 // load-game screen, which the engine does not have.
                 if code == KeyCode::KeyR && event.state == ElementState::Pressed && outcome == Some(false) {
                     if let Err(e) = self.restart() {
-                        fault!("cannot restart the mission: {e:#}");
+                        notice::no_mission("the mission again", &e);
+                        self.leave = true;
                     }
                     return;
                 }

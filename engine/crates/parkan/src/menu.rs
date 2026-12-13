@@ -11,7 +11,7 @@ use parkan_world::hud::Page;
 use parkan_world::keys::ALT;
 use parkan_world::music::{Cd, CdPlayer};
 use parkan_world::resources::Sounds;
-use parkan_world::shell::draw::{Art, Drawn, Fit, corner, loading, shell};
+use parkan_world::shell::draw::{Art, Drawn, FONT_SCREENS, Fit, corner, loading, notice, shell};
 use parkan_world::shell::loading::Loading;
 use parkan_world::shell::missions::{Missions, Wins};
 use parkan_world::shell::{Event, Key, Played, RESOURCES, Screen, Settings, Shell, Video};
@@ -62,6 +62,8 @@ impl Menu {
         sound: bool,
     ) -> Result<Menu> {
         let (art, pages) = Art::open(game)?;
+        // Without it there is not a word in them, and no way to tell the player so.
+        GameFont::ui_at(game, "MENU_FONT", FONT_SCREENS[0])?;
         let strings = parkan_world::resources::game_strings(game)?;
         let missions = Missions::open(game, wins);
         let shell = Shell::new(strings, missions, settings, video, played, pick, 0.0);
@@ -126,7 +128,7 @@ impl Menu {
                 Event::Keep(settings) => {
                     self.hear(&settings);
                     if let Err(e) = crate::prefs::keep(&settings) {
-                        fault!("cannot keep the settings: {e:#}");
+                        crate::notice::not_kept("the settings", &e);
                     }
                 }
                 Event::KeepKeys(keys) => {
@@ -249,6 +251,11 @@ impl Menu {
         let mut drawn = shell(&self.shell, &self.art, font, fit, cursor);
         if self.shell.screen() == Screen::Main {
             drawn.game.push(corner(&format!("openparkan {}", crate::VERSION), fit));
+        }
+        if let (Some(text), Some(game)) = (crate::notice::posted(), renderer.font_slot(GAME)) {
+            let said = notice(&text, &self.shell.page(), game, fit);
+            drawn.batches.extend(said.batches);
+            drawn.game.extend(said.game);
         }
         self.put(renderer, gpu, size, &drawn);
     }

@@ -8,7 +8,7 @@
 //! which Rust stops the program where it stands, has the hook itself see to the dialog.
 
 use std::backtrace::Backtrace;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::io::IsTerminal;
 use std::panic::{AssertUnwindSafe, PanicHookInfo, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +16,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
+use anyhow::{Result, anyhow};
 use parkan_formats::log;
 use rfd::MessageLevel;
 use winit::application::ApplicationHandler;
@@ -77,7 +78,21 @@ pub fn watch(hands_off: bool) {
     }));
 }
 
+/// Run what may meet a file it can make nothing of. A panic in it is logged as any other is, and
+/// comes back as an error, with the program going on.
+pub fn contained<T>(run: impl FnOnce() -> Result<T>) -> Result<T> {
+    CONTAINED.set(Some(String::new()));
+    let done = catch_unwind(AssertUnwindSafe(run));
+    let said = CONTAINED.take();
+    done.unwrap_or_else(|_| {
+        ONCE.set(false);
+        Err(anyhow!("{}", said.unwrap_or_default()))
+    })
+}
+
 thread_local! {
+    /// What the panic said that is to come back as an error, once there has been one.
+    static CONTAINED: RefCell<Option<String>> = const { RefCell::new(None) };
     /// This thread has panicked, and has panicked since.
     static ONCE: Cell<bool> = const { Cell::new(false) };
     static AGAIN: Cell<bool> = const { Cell::new(false) };
@@ -85,11 +100,10 @@ thread_local! {
 
 /// Nothing in here may panic: that ends the program at once, with nothing said.
 fn panicked(info: &PanicHookInfo, main: ThreadId) {
-    let _ = ONCE.try_with(|once| {
-        if once.replace(true) {
-            let _ = AGAIN.try_with(|again| again.set(true));
-        }
-    });
+    let again = ONCE.try_with(|once| once.replace(true)).unwrap_or(true);
+    if again {
+        let _ = AGAIN.try_with(|again| again.set(true));
+    }
     let thread = std::thread::current();
     let name = match thread.name() {
         _ if thread.id() == main => "the main thread".to_owned(),
@@ -99,15 +113,25 @@ fn panicked(info: &PanicHookInfo, main: ThreadId) {
     let message = info.payload_as_str().unwrap_or("a panic with no words").trim();
     let place = info.location().map_or(String::new(), |at| format!(" ({}:{})", at.file(), at.line()));
     log::last_words(&format!("panic on {name}{place}: {message}\n{}", Backtrace::force_capture()));
+    // The first lines are what went wrong; a graphics error goes on for a screenful.
+    let message = message.lines().take(6).collect::<Vec<_>>().join("\n");
+    let what = format!("{}{place}", message.chars().take(500).collect::<String>());
+    let comes_back = CONTAINED.try_with(|contained| match contained.try_borrow_mut() {
+        Ok(mut said) if said.is_some() && !again => {
+            *said = Some(what.clone());
+            true
+        }
+        _ => false,
+    });
+    if comes_back == Ok(true) {
+        return;
+    }
     if thread.id() == main {
         OVER.store(true, Ordering::Relaxed);
     }
     let mut telling = telling();
     if matches!(*telling, Telling::Nothing) || thread.id() == main && matches!(*telling, Telling::Done) {
-        // The first lines are what went wrong; a graphics error goes on for a screenful.
-        let message: String =
-            message.lines().take(6).collect::<Vec<_>>().join("\n").chars().take(500).collect();
-        *telling = Telling::Due(format!("{message}{place}"));
+        *telling = Telling::Due(what);
     }
 }
 
@@ -234,5 +258,26 @@ impl<T: ApplicationHandler> ApplicationHandler for Guarded<'_, T> {
     /// After a panic as well: the window goes in it.
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
         let _ = catch_unwind(AssertUnwindSafe(|| self.0.exiting(event_loop)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_contained_panic_is_an_error_and_the_program_is_not_over() {
+        watch(true);
+        let damaged: Vec<u8> = Vec::new();
+        let e = contained(|| Ok(damaged[7])).unwrap_err().to_string();
+        assert!(e.contains("index is 7") && e.contains("crash.rs:"), "{e}");
+        assert!(!over() && !due());
+        // It leaves nothing behind for the next.
+        assert_eq!(contained(|| Ok(1)).unwrap(), 1);
+        assert_eq!(
+            contained::<()>(|| Err(anyhow!("a file is missing"))).unwrap_err().to_string(),
+            "a file is missing"
+        );
+        assert!(contained::<()>(|| panic!("again")).unwrap_err().to_string().starts_with("again"));
     }
 }

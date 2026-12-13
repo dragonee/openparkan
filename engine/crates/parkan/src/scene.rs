@@ -285,9 +285,8 @@ pub fn play(
         if args.god_mode {
             p.god_mode();
         }
-        if let Err(e) = p.load_progression(game, &loaded.dir, &loaded.mission) {
-            fault!("no mission progression: {e:#}");
-        }
+        // Without its script and its messages a mission has neither an aim nor an end.
+        p.load_progression(game, &loaded.dir, &loaded.mission).context("no mission progression")?;
         if let Some(p) = p.progression.as_mut() {
             p.progress.win_is_final = !args.play_on;
             // A screenshot's is given once it has played.

@@ -5,11 +5,12 @@ use std::collections::BTreeMap;
 use parkan_formats::gamedir;
 use parkan_world::hud::Vertex;
 use parkan_world::resources::{Sounds, game_strings};
-use parkan_world::shell::draw::{Art, Fit, shell};
+use parkan_world::shell::draw::{Art, Fit, NOTE_BELOW, notice, shell};
 use parkan_world::shell::loading::Step;
 use parkan_world::shell::missions::{DISPATCHER, Missions, Place, Wins};
 use parkan_world::shell::{
-    Page, RESOURCES, SOUND_CHECK, SOUND_CLICK, SOUND_HILIGHT, SOUND_START, Screen, Settings, Shell, Video,
+    Page, RESOURCES, ROW_HEIGHT, SOUND_CHECK, SOUND_CLICK, SOUND_HILIGHT, SOUND_START, Screen, Settings,
+    Shell, Video,
 };
 use parkan_world::text::GameFont;
 
@@ -222,4 +223,34 @@ fn the_commands_and_their_keys_fit_the_page() {
         menus.key(Key::Escape);
     }
     assert!(seen > 60, "{seen}");
+}
+
+/// The engine's notice, however long, is under the rows of every screen and above its foot, so
+/// that it hides nothing a player would press.
+#[test]
+#[ignore = "needs the game install"]
+fn a_notice_covers_no_row_of_any_screen() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let missions = Missions::open(&game, Wins::default());
+    let mut menus = opened(game_strings(&game).unwrap(), missions.clone());
+    let long = "A file of the game is missing or damaged. ".repeat(40);
+    for (width, height) in [(640.0, 480.0), (800.0, 600.0), (1280.0, 720.0), (3440.0, 1440.0)] {
+        let fit = Fit::new(width, height, false);
+        let font = GameFont::ui_at(&game, "GAME_FONT", fit.font().0).unwrap();
+        for screen in screens(&missions) {
+            menus.go(screen);
+            let page = menus.page();
+            let note = page.bar.iter().map(|b| b.y + NOTE_BELOW);
+            let last = page.rows.iter().map(|r| r.y).chain(note).fold(page.title_y, f32::max) + ROW_HEIGHT;
+            for text in ["There is no sound.", long.as_str()] {
+                let said = notice(text, &page, &font, fit);
+                let lines = said.game[0].text.lines().count();
+                assert!(lines >= 1 && (lines > 3) == (text == long), "{screen:?}: {lines} lines");
+                for v in said.batches.iter().flat_map(|b| &b.vertices) {
+                    let [_, y] = fit.layout(v.position);
+                    assert!((last..450.0).contains(&y), "{screen:?} at {width}: {y}, its rows to {last}");
+                }
+            }
+        }
+    }
 }

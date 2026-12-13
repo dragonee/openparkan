@@ -1,0 +1,85 @@
+//! What went wrong and leaves the game to be played on, said in the menus, where a player reads it
+//! with the window in front of them: the game has no words for it, and no dialog is worth it.
+
+use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use anyhow::Error;
+use parkan_formats::{fault, log, userdir};
+
+/// What is to be said, until a mission is started.
+static NOTICES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// What a player can do about a file of the game's.
+const REPAIR: &str = "Steam and GOG Galaxy can check the game's files and put them right.";
+
+fn notices() -> MutexGuard<'static, Vec<String>> {
+    NOTICES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Have the menus say `text`, once however often it is asked for.
+pub fn post(text: String) {
+    let mut notices = notices();
+    if !notices.contains(&text) {
+        notices.push(text);
+    }
+}
+
+/// It has been read: a mission is being started.
+pub fn clear() {
+    notices().clear();
+}
+
+/// All there is to say, or nothing.
+pub fn posted() -> Option<String> {
+    let notices = notices();
+    (!notices.is_empty()).then(|| notices.join("\n"))
+}
+
+/// The mission at `mission` would not load, or not go on.
+pub fn no_mission(mission: &str, e: &Error) {
+    fault!("cannot start {mission}: {e:#}");
+    post(format!("The mission cannot be started: {e:#}. {REPAIR}"));
+}
+
+/// Something of the player's, `what`, could not be written into their folder.
+pub fn not_kept(what: &str, e: &Error) {
+    fault!("cannot keep {what}: {e:#}");
+    cannot_write(&format!("{e:#}"));
+}
+
+/// The player's folder takes no files, so that everything is forgotten in the end.
+pub fn cannot_write(why: &str) {
+    let folder = userdir::find().map_or_else(|| "your own folder".to_owned(), |f| f.display().to_string());
+    post(format!(
+        "Nothing can be written to {}, so your settings and the missions you win are forgotten when you \
+         close the game. ({})",
+        log::without_home(&folder),
+        log::without_home(why)
+    ));
+}
+
+/// The computer has nothing to play a sound through, or will not let it be had.
+pub fn no_sound_device(why: &str) {
+    fault!("no sound: {why}");
+    post(format!("There is no sound: {} It is tried again when a mission starts.", sentence(why)));
+}
+
+/// The game's sounds could not be had.
+pub fn no_sounds(why: &str) {
+    fault!("no sound: {why}");
+    post(format!("There is no sound: {} {REPAIR}", sentence(why)));
+}
+
+/// The game at `game` could not be opened for what is in it.
+pub fn damaged(game: &Path) -> String {
+    format!(
+        "The game's files could not be read. One may be missing or damaged in {}. {REPAIR}",
+        game.display()
+    )
+}
+
+fn sentence(text: &str) -> String {
+    let text = text.trim();
+    if text.ends_with('.') { text.to_owned() } else { format!("{text}.") }
+}

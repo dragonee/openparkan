@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Error, Result};
-use parkan_formats::{fault, note};
+use parkan_formats::note;
 use parkan_world::shell::loading::{Loading, Step};
 use parkan_world::shell::missions::Wins;
 use parkan_world::shell::{Event, Key, Played, Video};
@@ -17,7 +17,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, WindowId};
 
 use crate::menu::{self, Menu};
-use crate::{App, Args, Running, crash, health, prefs};
+use crate::{App, Args, Running, crash, health, notice, prefs};
 
 const TITLE: &str = "parkan";
 
@@ -88,7 +88,8 @@ impl Program {
             Stage::Menus(None)
         } else {
             let mission = args.mission().to_owned();
-            Stage::Mission(Box::new(App::load(&game, &args, &mission, None, &mut |_| {})?), mission)
+            let app = App::load(&game, &args, &mission, None, &mut |_| {});
+            Stage::Mission(Box::new(app.with_context(|| notice::damaged(&game))?), mission)
         };
         let hands_off = !args.keys.is_empty();
         let mut wins = prefs::wins(&game, args.save_to_game);
@@ -114,12 +115,17 @@ impl Program {
     /// The window opens on what is to be shown.
     fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         let running = Running::open(event_loop, TITLE).context(health::NEEDS)?;
+        if running.gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
+            notice::post(health::NO_CARD.to_owned());
+        }
         self.opened = Some(Instant::now());
         match &mut self.stage {
             Stage::Menus(shown @ None) => {
                 *shown = Some(menus(&self.game, &self.args, running, &self.wins, None)?);
             }
-            Stage::Mission(app, _) if app.running.is_none() => enter(app, running),
+            Stage::Mission(app, _) if app.running.is_none() => {
+                enter(app, running).with_context(|| notice::damaged(&self.game))?;
+            }
             _ => {}
         }
         Ok(())
@@ -130,6 +136,7 @@ impl Program {
     fn start(&mut self, mission: String) -> Result<()> {
         let Stage::Menus(shown) = &mut self.stage else { return Ok(()) };
         let Some((mut menu, mut running)) = shown.take().map(|shown| *shown) else { return Ok(()) };
+        notice::clear();
         // `--level` is where the menu starts; what the player picks there holds from then on.
         self.args.level = Some(menu.shell.settings().level);
         let args = self.args.clone();
@@ -137,20 +144,24 @@ impl Program {
         let at = Loading::new(menu.shell.strings());
         let mut loader = Loader { menu: &mut menu, running: &mut running, at, shown: Instant::now() };
         loader.show();
-        match App::load(&self.game, &args, &mission, audio, &mut |step| loader.done(step)) {
-            Ok(mut app) => {
-                // The loading screen keeps the menus' renderer until the mission's is ready.
-                let mut renderer = app.renderer(&loader.running.gpu, loader.running.config.format);
-                loader.done(Step::Upload);
-                app.open_hud(&mut renderer, &loader.running.gpu);
-                loader.done(Step::Gui);
-                loader.done(Step::Done);
+        let loaded = crash::contained(|| {
+            let mut app = App::load(&self.game, &args, &mission, audio, &mut |step| loader.done(step))?;
+            // The loading screen keeps the menus' renderer until the mission's is ready.
+            let mut renderer = app.renderer(&loader.running.gpu, loader.running.config.format);
+            loader.done(Step::Upload);
+            app.open_hud(&mut renderer, &loader.running.gpu)?;
+            loader.done(Step::Gui);
+            loader.done(Step::Done);
+            Ok((app, renderer))
+        });
+        match loaded {
+            Ok((mut app, renderer)) => {
                 running.renderer = renderer;
                 app.enter(running);
                 self.stage = Stage::Mission(Box::new(app), mission);
             }
             Err(e) => {
-                fault!("cannot start {mission}: {e:#}");
+                notice::no_mission(&mission, &e);
                 let played = Some(Played { path: &mission, onward: false });
                 self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
             }
@@ -167,7 +178,7 @@ impl Program {
         if won {
             self.wins.add(mission);
             if let Err(e) = prefs::keep_win(&self.game, self.args.save_to_game, mission) {
-                fault!("cannot keep the win: {e:#}");
+                notice::not_kept("the win", &e);
             }
         }
         let (Some(running), true) = (app.running.take(), self.menus) else {
@@ -294,7 +305,8 @@ fn menus(
     let video = Video { adapter: running.gpu.adapter.get_info().name, size: running.size() };
     // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
     let pick = crate::clock_seed() as usize % 8;
-    let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)?;
+    let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)
+        .with_context(|| notice::damaged(game))?;
     if !args.game_keys {
         menu.open_controls();
     }
@@ -309,11 +321,12 @@ fn menus(
 }
 
 /// `app` takes the window, its world and its HUD uploaded.
-fn enter(app: &mut App, mut running: Running) {
+fn enter(app: &mut App, mut running: Running) -> Result<()> {
     let mut renderer = app.renderer(&running.gpu, running.config.format);
-    app.open_hud(&mut renderer, &running.gpu);
+    app.open_hud(&mut renderer, &running.gpu)?;
     running.renderer = renderer;
     app.enter(running);
+    Ok(())
 }
 
 impl ApplicationHandler for Program {
