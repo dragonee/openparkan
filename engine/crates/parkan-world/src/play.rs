@@ -3725,6 +3725,10 @@ impl Play {
         // The opening acts only for the player's own unit (`0x10062630`). Its switch on the Type
         // less `0x80000002` stops at `0x3e`: a main teleport opens nothing and selects nothing
         // (`0x100626f2`, docs/27, "Taking it").
+        //
+        // STAND-IN: docs/27-ownership.md#capture--read -- the game opens it for a unit the player
+        // drives as for the hero (`+0xa2`, `0x1006268b`), from telepresence among others; here
+        // it opens for the hero alone.
         if fired.child != Child::Hero
             || taker != self.player_clan
             || self.units[t].type_word == parkan_sim::behaviour::MAIN_TELEPORT

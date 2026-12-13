@@ -395,7 +395,8 @@ of `IBuilding` (`0x1005b250`) is where `iron3d.dll` stores its callback
 So what keeps a large bot from capturing is not the capture code. The capture
 order refuses anything bigger than size class 2, and `MakeInsideDest` will not
 route one to a pod (above). Whether a large bot driven by the player could reach
-a pod is not established.
+a pod is *measured* on the main teleport alone, whose door lets in no medium or large
+machine ([Taking it](#taking-it--read-and-measured)); the other 20 were not measured.
 
 **What changes** (`MBehaviour::Capture`, `Behavior.dll:0x10008e40`): the
 building's task list is dropped, it leaves its old clan's power distributor,
@@ -573,9 +574,39 @@ follows switches on the Type less `0x80000002` against `0x3e`
 so it opens no screen and selects nothing.
 
 A unit's capture order refuses a main teleport (`0x10030252`,
-[31-packages.md](31-packages.md#what-each-package-does--read)). So only a hero
+[31-packages.md](31-packages.md#what-each-package-does--read)). ~~So only a hero
 on foot takes it, or a player-driven small unit standing in the pod room.
-Whether such a unit fits is not established.
+Whether such a unit fits is not established.~~ So no unit is *sent* to take it. **But a
+small unit that comes to stand in the pod room takes it, whoever drives it** (*read*, and
+*measured* 2026-12-13):
+
+- **The pod asks nothing the hero alone has.** The zone test reads a position
+  (`Terrain.dll:0x10059d80`) of any object standing on the building that has a mesh and a
+  life system (`0x10059f40`), and the callback compares the occupant's clan with the
+  building's record's and nothing else (`iron3d.dll:0x100610c2`): no Type, no size, no
+  driver, no order. The Type `0x1020000` is asked by the arc's and the field's places alone,
+  below, and the opening that follows for the player's own unit (`+0xa2` set, or a hero)
+  puts up no screen at a main teleport.
+- **The size is asked of a walk, and kept by the door.** All 21 pod vertices let a walk of
+  size 1 or 2 alone through
+  ([24-motion.md](24-motion.md#the-hall-way-gates-in-the-shipped-buildings--read-and-measured)),
+  which is the search's test and not the player's keys'. What a driven machine meets is the
+  walls. Over `fr_m_mtp`'s 1,214 level-0 faces, less the 72 a mover passes, the widest sphere
+  that gets from outside the third exit into the pod's zone, in at the tower's door at model
+  (0, −42), has a radius of **3.17**. The pair is made with the node sphere
+  ([24-motion.md](24-motion.md#collision-between-objects--read)): of the 328 units in
+  `UNITS/UNITS` all 21 tiny ones fit (1.85 to 1.91) and 137 of the 143 small (1.59, the
+  heroes', to 3.14), the other six being animals; **no medium one does, 3.97 at the least,
+  and no large, 4.48**.
+- **On Mission 04** that is the helicopter, tiny, 1.86: the player takes it over from the
+  HQ's command view ([40-command-mode.md](40-command-mode.md#telepresence-mode-2--read)) and
+  flies it up the stair. The script asks whose the teleport is (function 52) and not who took
+  it, so the fifth objective completes and message 14 plays; the fourth robot's message 13
+  has nothing to do with the pod. Only the hero can then go through.
+
+*Derived*: an AI's small unit that strays into the zone, a follower at the hero's heels,
+takes it the same way. No recording shows either. openparkan's does it, on the player's keys
+(`mission_04s_helicopter_driven_from_the_hq_flies_in_at_the_teleports_door_and_takes_it`).
 
 ### Who stands in a place — *read*
 
@@ -1228,6 +1259,12 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
   generator, mine, storage or Outpost~~ — **read**: no screen; they select the
   building and make it the interface's current one
   ([Capture](#capture--read)).
+- **What a pod opens for a unit the player drives.** The opening acts for any record of
+  the player's with `+0xa2` set, not the hero's alone (`iron3d.dll:0x1006268b`), and the mode
+  table has handlers from telepresence, mode 2, to a bunker's view, a building's screen and a
+  tower's guns (`0x10063f30`, `0x10064520`, `0x10064310`). So a small unit driven into the
+  player's own plant's pod opens the plant's screen (*derived*); openparkan opens a pod for
+  the hero alone.
 - The hero's target field (record `+0x38`, `+4`) and what sets it.
 - ~~A captured **building's** emblem has not been seen in a recording. That it
   becomes the taker's is *read*
@@ -1271,6 +1308,8 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
     `Behavior.dll` only tests it; `iron3d.dll` was not searched.~~ **Read**: `iron3d.dll`
     sets it to 0 on every record, through `MBehaviour`'s slot 37, and nothing sets it to
     anything else or calls it ([Teleport out](#teleport-out-0x4000--read)).
-  - Whether a unit the player drives, and not the hero, can stand in the pod
-    room and take the teleport.
+  - ~~Whether a unit the player drives, and not the hero, can stand in the pod
+    room and take the teleport.~~ **Read**, and **measured**: any tiny or small machine can
+    and does, and no medium or large one gets in at the door
+    ([Taking it](#taking-it--read-and-measured)).
   - Why the recording's hero panel dims in the pod room (408–411 s).

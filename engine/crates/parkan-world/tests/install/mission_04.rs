@@ -238,6 +238,23 @@ fn fly_to(
     above: f32,
     seconds: usize,
 ) -> bool {
+    fly_at(play, to, near, 3.0, seconds, |play, way| {
+        let at = play.driven().walker.body.position.truncate();
+        let ground = |p: glam::Vec2| play.ground.below(p.x, p.y, 1.0e5).map_or(0.0, |h| h.point.z);
+        ground(at).max(ground(at + way.normalize_or_zero() * 40.0)) + above
+    })
+}
+
+/// [`fly_to`] at the height `height` asks, the way left given, R and F pressed once it is more
+/// than `slack` off.
+fn fly_at(
+    play: &mut parkan_world::play::Play,
+    to: glam::Vec2,
+    near: f32,
+    slack: f32,
+    seconds: usize,
+    height: impl Fn(&parkan_world::play::Play, glam::Vec2) -> f32,
+) -> bool {
     use std::f32::consts::{PI, TAU};
     let wrap = |a: f32| (a + PI).rem_euclid(TAU) - PI;
     let heading = |v: glam::Vec2| (-v.x).atan2(v.y);
@@ -247,10 +264,8 @@ fn fly_to(
         let body = play.driven().walker.body.position;
         let way = to - body.truncate();
         there = way.length() <= near;
-        let ahead = body.truncate() + way.normalize_or_zero() * 40.0;
-        let ground = |p: glam::Vec2| play.ground.below(p.x, p.y, 1.0e5).map_or(0.0, |h| h.point.z);
-        let want = ground(body.truncate()).max(ground(ahead)) + above;
-        let keys = [!there, body.z < want - 3.0, body.z > want + 3.0];
+        let want = height(play, way);
+        let keys = [!there, body.z < want - slack, body.z > want + slack];
         for (i, key) in ["SCAN_W", "SCAN_R", "SCAN_F"].into_iter().enumerate() {
             if held[i] != keys[i] {
                 play.key(key, keys[i]);
@@ -451,4 +466,135 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     assert_eq!(p.progress.outcome, Some(true));
     assert_eq!(objectives(&play), [1, 1, 1, 1, 1, 0]);
     eprintln!("won {:.1} s in", seconds(&play));
+}
+
+/// Whether a unit the player drives can take the teleport (docs/27, "Taking it"): nothing the pod
+/// asks is the hero's. The building looks for any object standing on it whose sphere's centre is
+/// in the first computer's zone (`Terrain.dll:0x10059d80`), and the callback compares the two
+/// clans alone (`iron3d.dll:0x100610c2`), so the helicopter, driven from the HQ's command view
+/// and flown by the keys in by the stair's door, takes it for the player: a tiny machine whose
+/// node sphere, 1.86 across its radius, goes through a door a sphere of 3.17 does.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_helicopter_driven_from_the_hq_flies_in_at_the_teleports_door_and_takes_it() {
+    use parkan_world::play::Mode;
+    use parkan_world::progress::{Say, Sender};
+
+    let (mut play, m, hq) = mission_04_aboard_the_hq();
+    let player = play.player_clan;
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    let t = object_target(&play, &m, "mtp_m_n1.dat");
+    command_frames(&mut play, 60, |_| {});
+    press_enter(&mut play);
+    assert_eq!(play.mode(), Mode::HqCommand(hq));
+    assert!(play.telepresence(heli, 0), "the unit page's drive button");
+    // Over the plateau before the stair, where the way from the HQ's comes up.
+    {
+        let (_, robot) = play.robots.iter_mut().find(|(r, _)| *r == heli).unwrap();
+        robot.walker.body.position = glam::Vec3::new(1215.0, 1198.0, 112.0);
+        robot.walker.from = (robot.walker.body.position, robot.walker.body.yaw);
+        assert!(robot.pair.1 < 3.17 && robot.size_class == 1, "{} {}", robot.pair.1, robot.size_class);
+    }
+    // In by the third exit's door at the hall way's height, the vertices' own.
+    let by_the_stair = |p: [f32; 2]| glam::Vec2::from_array(p);
+    let mut route = vec![[1197.0, 1218.3]];
+    route.extend(TELEPORT_POD_ROUTE);
+    for p in route {
+        fly_at(&mut play, by_the_stair(p), 2.5, 0.5, 20, |_, _| 104.2);
+        if play.units[t].clan == Some(player) {
+            break;
+        }
+    }
+    for _ in 0..(6 * 60) {
+        if play.units[t].clan == Some(player) {
+            break;
+        }
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let at = play.driven().walker.body.position;
+    assert_eq!(play.units[t].clan, Some(player), "taken, the helicopter at {at}");
+    assert!(at.truncate().distance(by_the_stair(TELEPORT_POD_ROUTE[2])) < 6.0, "in the pod room: {at}");
+    assert!((101.6..112.0).contains(&at.z), "between its floor and its roof: {at}");
+    assert!(
+        play.says
+            .iter()
+            .any(|s| matches!(s, Say::Text(Sender::System, text) if text == "Building is captured")),
+        "{:?}",
+        play.says
+    );
+    // It opens no screen: the player still flies the helicopter.
+    assert_eq!(play.mode(), Mode::Driving(heli));
+    // The script asks whose the teleport is and not who took it: the fifth objective and its
+    // message, and no win, which only the hero's going through gives.
+    tick_for(&mut play, 3.0);
+    let p = play.progression.as_ref().unwrap();
+    assert_eq!(p.progress.objectives[4].state, 1, "5. Find and capture the Teleport");
+    assert!(p.progress.played[&14], "T04_I06");
+    assert_eq!(p.progress.outcome, None);
+}
+
+/// Which machines get in at the teleport's door (docs/27, "Taking it"). At the narrowest of the
+/// way in, model y -42, the widest sphere that stands clear of every face a mover does not pass
+/// is 3.17 m across its radius, and a machine is paired with a building as its node sphere: every
+/// tiny and small machine under `UNITS/UNITS` that is no animal goes through, and no medium or
+/// large one does.
+#[test]
+#[ignore = "needs the game install"]
+fn the_teleports_door_lets_in_every_tiny_and_small_machine_and_no_medium_or_large_one() {
+    use parkan_formats::mission::{KIND_UNIT, Object};
+    use parkan_sim::solid::{COLLISION_SKIPS_BATCH, COLLISION_SKIPS_FACE};
+
+    let (mut play, m) = mission_04_play();
+    let t = object_target(&play, &m, "mtp_m_n1.dat");
+    let walls: Vec<[glam::Vec3; 3]> = play.ground.solids[t]
+        .faces
+        .iter()
+        .filter(|f| {
+            f.triangle_flags & COLLISION_SKIPS_FACE == 0 && f.batch_flags & COLLISION_SKIPS_BATCH == 0
+        })
+        .map(|f| [f.a, f.b, f.c])
+        .collect();
+    let nearest = |p: glam::Vec3, [a, b, c]: [glam::Vec3; 3]| {
+        let edge = |a: glam::Vec3, b: glam::Vec3| {
+            let ab = b - a;
+            p.distance(a + ab * ((p - a).dot(ab) / ab.length_squared().max(1e-9)).clamp(0.0, 1.0))
+        };
+        let n = (b - a).cross(c - a).normalize_or_zero();
+        let q = p - n * (p - a).dot(n);
+        let inside = [(a, b), (b, c), (c, a)].iter().all(|(a, b)| (*b - *a).cross(q - *a).dot(n) >= 0.0);
+        if inside { p.distance(q) } else { edge(a, b).min(edge(b, c)).min(edge(c, a)) }
+    };
+    // Mission 04 stands it at (1153.67, 1265.86, 96.29), turned 0.739.
+    let (sin, cos) = 0.739_f32.sin_cos();
+    let mut widest = 0.0_f32;
+    for x in (-24..=24).map(|k| k as f32 * 0.125) {
+        for z in (56..=96).map(|k| k as f32 * 0.125) {
+            let y = -42.0;
+            let p = glam::Vec3::new(1153.67 + cos * x - sin * y, 1265.86 + sin * x + cos * y, 96.29 + z);
+            widest = widest.max(walls.iter().map(|&f| nearest(p, f)).fold(f32::MAX, f32::min));
+        }
+    }
+    assert!((3.1..3.25).contains(&widest), "{widest}");
+
+    let like: Object = m.objects.iter().find(|o| o.kind == KIND_UNIT).unwrap().clone();
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut folders = vec![game.join("UNITS/UNITS")];
+    let mut counts = [[0usize; 2]; 5];
+    while let Some(folder) = folders.pop() {
+        for path in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+            let name = path.strip_prefix(&game).unwrap().to_string_lossy().replace('/', "\\").to_lowercase();
+            if path.is_dir() {
+                folders.push(path);
+            } else if name.ends_with(".dat") && !name.contains("\\animal\\") {
+                let placed = Object { path: name, ..like.clone() };
+                let robot = parkan_world::robot::Robot::load_placed(&mut play.assembly, &placed, 0);
+                if let Some(robot) = robot.unwrap() {
+                    counts[usize::from(robot.size_class)][usize::from(robot.pair.1 < widest)] += 1;
+                }
+            }
+        }
+    }
+    // Kept out, let in, by size class: none, tiny, small, medium, large.
+    assert_eq!(counts, [[3, 0], [0, 21], [0, 136], [75, 0], [86, 0]]);
 }
