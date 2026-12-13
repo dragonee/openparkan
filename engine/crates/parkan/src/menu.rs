@@ -270,12 +270,17 @@ impl Menu {
     }
 }
 
-/// A key the menus take, as `--keys` gives it.
-pub type Pressed = Key;
+/// What `--keys` presses: a key the menus take, or the switch to fullscreen and back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pressed {
+    Key(Key),
+    Fullscreen,
+}
 
 /// The key `--keys` names.
 pub fn key(name: &str) -> Option<Pressed> {
-    Some(match name {
+    Some(Pressed::Key(match name {
+        "fullscreen" => return Some(Pressed::Fullscreen),
         "up" => Key::Up,
         "down" => Key::Down,
         "left" => Key::Left,
@@ -283,7 +288,7 @@ pub fn key(name: &str) -> Option<Pressed> {
         "enter" => Key::Enter,
         "escape" => Key::Escape,
         _ => return None,
-    })
+    }))
 }
 
 /// The screen `--menu` names, and whether the loading screen is asked for instead.

@@ -234,6 +234,23 @@ window when it is left; won, it is kept as won all the same.
   the words grow with the page, so they are never smaller beside it than the
   recording's.
 
+## Fullscreen and the window
+
+openparkan's own: the game's window is what its ini says for as long as it runs
+([22-settings.md](22-settings.md#iron_3dini-and-dispatcherini--the-players-not-the-games)).
+
+- **Alt+Enter** goes between a window and fullscreen, in the menus, a briefing
+  and a mission alike, and so does the system's own key: F11 on Windows and
+  Linux, Ctrl+Cmd+F on a Mac, whose F11 shows the desktop. `ui_other.man`,
+  `addition.man` and `hero.tbl` bind neither. The Enter of it reaches neither the
+  menus nor the mission, and every other key held comes up.
+- **Fullscreen is the whole of the window's monitor**, at the size that monitor
+  is at: nothing changes its mode, so another window can come in front.
+- **Which it was is kept** as `[CS] WINDOW_MODE` in the player's own
+  `Iron_3D.ini`. `--fullscreen` and `--windowed` open it so for one run and keep
+  nothing. Until the player has said, it is a window: the mouse is not taken from
+  whatever else is on the screen, and one that hangs can be put aside.
+
 ## Not established
 
 - What share of the bar each line of the loading screen stands for.

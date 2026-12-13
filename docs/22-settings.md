@@ -187,6 +187,21 @@ difficulty multipliers — 0.5, 0.7, 1.0 — that `GAME_LEVEL` picks between:
 The ratio scales enemy warriors' hit points, shields and gun damage
 ([26-damage.md](26-damage.md#the-difficulty-ratio--read-and-measured)).
 
+**`WINDOW_MODE` is the game's window, and only the file sets it** (*read*). The
+window is made once (`iron3d.dll:0x100a0939`–`0x100a09f5`), centred on the
+screen, for a picture of `DISPLAY_WIDTH` × `DISPLAY_HEIGHT`: with 0 a bare
+topmost one of that size (`WS_POPUP`, `WS_EX_TOPMOST`), with anything else one
+with a title bar around it (`WS_CAPTION | WS_SYSMENU`), which the player can
+move and close but not stretch. No other code of `iron3d.dll` names the key, so
+no menu has a row for it: OK on the *Video options* (`0x1002b900`) writes
+`CURRENT_D3DCARD`, `DISPLAY_WIDTH`, `DISPLAY_HEIGHT`, `BITDEPTH`,
+`RENDER_QUALITY`, `REFLECTIONS`, `EMBOSS_BUMP`, `EMBM`, `FORCE_SOFTWARE_CURSOR`
+(the *Hardware cursor* row turned over) and `SUBTITLES`.
+
+openparkan keeps fullscreen under the same key in the player's own file, 0 for
+fullscreen and 1 for a window
+([43-shell.md](43-shell.md#fullscreen-and-the-window)).
+
 `dispatcher.ini` is one `[COMPLETE]` section with one key per mission
 finished, value 1. The shell writes it when a won mission hands control back
 ([34-progression.md](34-progression.md#after-the-outcome--read-and-measured)).

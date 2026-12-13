@@ -12,7 +12,7 @@
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
-//!        [--all-missions] [--same-row] [--play-on] [--game-keys]
+//!        [--all-missions] [--same-row] [--play-on] [--game-keys] [--fullscreen | --windowed]
 //! parkan --version
 //! ```
 //!
@@ -86,6 +86,11 @@
 //! `--all-missions` opens everything. A mission won comes back to the next one's row, or with
 //! `--same-row` to its own as the game's does, and takes no more of the player's keys under its
 //! panel, or with `--play-on` does.
+//!
+//! Alt+Enter goes between a window and fullscreen, and so do F11 on Windows and Linux and
+//! Ctrl+Cmd+F on a Mac; which of the two it was is kept in the player's own `Iron_3D.ini`.
+//! `--fullscreen` and `--windowed` open it so this once, and `fullscreen` among `--keys` is the
+//! same switch without hands.
 
 // Opened from its icon on Windows, a release has its window and no console behind it. A debug
 // build keeps the console, for what is printed there.
@@ -105,6 +110,7 @@ mod notice;
 mod prefs;
 mod program;
 mod scene;
+mod window;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -194,6 +200,8 @@ struct Args {
     /// `--all-missions`: the menus have every campaign and mission open, as `[COMMON]
     /// ALL_AVAILABLE` in `MISSIONS/dispatcher.ini` has the game's.
     all_missions: bool,
+    /// `--fullscreen` or `--windowed`: how the window opens this once, whatever is kept.
+    fullscreen: Option<bool>,
     /// `--outcome won|lost`: the mission is taken to have that outcome from its start.
     outcome: Option<bool>,
     /// `--text`: a string a screenshot draws in the game font.
@@ -290,6 +298,7 @@ fn args() -> Result<Args> {
         same_row: false,
         game_keys: false,
         all_missions: false,
+        fullscreen: None,
         outcome: None,
         text: None,
         face: None,
@@ -372,6 +381,8 @@ fn args() -> Result<Args> {
             "--same-row" => out.same_row = true,
             "--game-keys" => out.game_keys = true,
             "--all-missions" => out.all_missions = true,
+            "--fullscreen" => out.fullscreen = Some(true),
+            "--windowed" => out.fullscreen = Some(false),
             "--outcome" => out.outcome = Some(value()? == "won"),
             "--text" => out.text = Some(value()?),
             "--skip-briefing" => out.skip_briefing = true,
@@ -1163,7 +1174,11 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
             menu.open_controls();
         }
         menu.shell.go(screen);
-        args.keys.iter().for_each(|&(_, key)| menu.key(key));
+        for &(_, key) in &args.keys {
+            if let menu::Pressed::Key(key) = key {
+                menu.key(key);
+            }
+        }
         menu.cursor = args.cursor.map(|at| menu.fit(args.size).pixel(at));
         if let Some(at) = args.cursor {
             menu.shell.cursor(at);
@@ -1185,12 +1200,14 @@ struct Running {
     gpu: Gpu,
     renderer: Renderer,
     health: health::Health,
+    desk: window::Desk,
 }
 
 impl Running {
     /// The window, and a renderer with nothing to draw yet.
-    fn open(event_loop: &ActiveEventLoop, title: &str) -> Result<Running> {
-        let window = Arc::new(event_loop.create_window(Window::default_attributes().with_title(title))?);
+    fn open(event_loop: &ActiveEventLoop, title: &str, opening: &window::Opening) -> Result<Running> {
+        let window = Arc::new(event_loop.create_window(opening.attributes().with_title(title))?);
+        let desk = window::Desk::new(window.clone());
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window.clone())?;
         let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;
@@ -1207,9 +1224,10 @@ impl Running {
         config.view_formats = vec![config.format.remove_srgb_suffix()];
         surface.configure(&gpu.device, &config);
         note!("{}", about::graphics(&gpu.adapter.get_info()));
-        note!("window: {} x {}, at {} times the size", config.width, config.height, window.scale_factor());
+        let mode = if desk.fullscreen() { "fullscreen" } else { "a window" };
+        note!("{mode}: {} x {}, at {} times the size", config.width, config.height, window.scale_factor());
         let renderer = Renderer::new(&gpu.device, config.format);
-        Ok(Running { window, surface, config, gpu, renderer, health })
+        Ok(Running { window, surface, config, gpu, renderer, health, desk })
     }
 
     fn size(&self) -> (u32, u32) {

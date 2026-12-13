@@ -1444,6 +1444,12 @@ for a mission from the command line too. The missions won are kept beside it, in
 2000:down,2100:enter,6000:escape,7000:escape` starts *Line of Fire*, skips its briefing and
 comes back.
 
+Alt+Enter goes between a window and fullscreen anywhere, and so do F11 on Windows and Linux
+and Ctrl+Cmd+F on a Mac. Which it was is kept in the player's own `Iron_3D.ini`, under the
+game's `WINDOW_MODE`; `--fullscreen` and `--windowed` open it so for one run, and
+`--keys MS:fullscreen` switches it without hands
+([43-shell.md](../docs/43-shell.md#fullscreen-and-the-window)).
+
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s
 `[CS] GAME_LEVEL`: the clans' scripts take their `fDifficulty` from it and the other clans'
 units their hit points. With `--headless`, `--log` prints a line as each thing happens in
@@ -1591,7 +1597,7 @@ half a second apart after `--ticks` play (`--skip-briefing --ticks 60 --outer 2`
 A run with a window leaves `openparkan.log` in the player's own folder (above), and the run
 before's beside it as `openparkan.previous.log`. At its head are the build, the system, the
 command line, where the game was found, the graphics card with its driver and what it is reached
-through, and the window's size; then each mission as it starts and how it stood when it was left,
+through, and the window's size and whether it is fullscreen; then each mission as it starts and how it stood when it was left,
 and every fault, with the seconds since the start. The player's home folder is written as `~`,
 for the log is there to be shown to others. A fault that comes again and again is one line and a
 count, and a log of a mebibyte takes no more. One that cannot be written is gone without. A run

@@ -16,7 +16,8 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, WindowId};
 
-use crate::menu::{self, Menu};
+use crate::menu::{self, Menu, Pressed};
+use crate::window::{Heard, Opening};
 use crate::{App, Args, Running, crash, health, notice, prefs};
 
 const TITLE: &str = "parkan";
@@ -115,7 +116,9 @@ impl Program {
 
     /// The window opens on what is to be shown.
     fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        let running = Running::open(event_loop, TITLE).context(health::NEEDS)?;
+        // The first time, before the player has said, it is a window.
+        let fullscreen = self.args.fullscreen.or_else(prefs::fullscreen).unwrap_or(false);
+        let running = Running::open(event_loop, TITLE, &Opening { fullscreen }).context(health::NEEDS)?;
         if running.gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
             notice::post(health::NO_CARD.to_owned());
         }
@@ -130,6 +133,30 @@ impl Program {
             _ => {}
         }
         Ok(())
+    }
+
+    fn running_mut(&mut self) -> Option<&mut Running> {
+        match &mut self.stage {
+            Stage::Menus(Some(shown)) => Some(&mut shown.1),
+            Stage::Mission(app, _) => app.running.as_mut(),
+            _ => None,
+        }
+    }
+
+    /// Between a window and fullscreen, which is kept.
+    fn switch_fullscreen(&mut self) {
+        let Some(running) = self.running_mut() else { return };
+        let on = running.desk.switch();
+        if self.args.trace {
+            eprintln!("window: fullscreen {on}");
+        }
+        if let Err(e) = prefs::keep_fullscreen(on) {
+            notice::not_kept("whether the window is fullscreen", &e);
+        }
+        // The ups of what is held can be lost while the system has the window.
+        if let Stage::Mission(app, _) = &mut self.stage {
+            app.release_keys();
+        }
     }
 
     /// The screen is black: the mission at `mission` is loaded under the loading screen and
@@ -210,6 +237,10 @@ impl Program {
             && at <= now
         {
             self.args.keys.remove(0);
+            let Pressed::Key(key) = key else {
+                self.switch_fullscreen();
+                continue;
+            };
             match &mut self.stage {
                 Stage::Menus(Some(shown)) => shown.0.key(key),
                 Stage::Mission(app, _) if key == Key::Escape => match app.briefing.as_mut() {
@@ -346,6 +377,18 @@ impl ApplicationHandler for Program {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if matches!(event, WindowEvent::CloseRequested) {
             return event_loop.exit();
+        }
+        if self.args.trace
+            && let WindowEvent::Resized(size) = event
+            && let Some(running) = self.running()
+        {
+            let mode = if running.desk.fullscreen() { "fullscreen" } else { "a window" };
+            eprintln!("window: {}x{}, {mode}", size.width, size.height);
+        }
+        match self.running_mut().and_then(|r| r.desk.hear(&event)) {
+            Some(Heard::Switch) => return self.switch_fullscreen(),
+            Some(Heard::Taken) => return,
+            None => {}
         }
         if matches!(event, WindowEvent::RedrawRequested) {
             self.rehearse();

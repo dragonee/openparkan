@@ -11,6 +11,9 @@ use parkan_world::shell::Settings;
 use parkan_world::shell::missions::{COMPLETE, DISPATCHER, Wins, key};
 
 const SECTION: &str = "CS";
+/// The game's own key for what its window is: 0 fullscreen, anything else a window
+/// (`iron3d.dll:0x100a0939`).
+const WINDOW_MODE: &str = "WINDOW_MODE";
 
 /// The player's own settings; for those never set, the install's game level and its music on or
 /// off, and whole volumes.
@@ -20,8 +23,13 @@ const SECTION: &str = "CS";
 /// system's mixer, and this engine plays at the level its files have until the player turns it
 /// down here.
 pub fn load(game: &Path) -> Settings {
+    from(&own(), |key| settings::value(game, SECTION, key))
+}
+
+/// The player's own ini, empty without one.
+fn own() -> String {
     let own = userdir::resolve(settings::FILE).and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
-    from(&String::from_utf8_lossy(&own), |key| settings::value(game, SECTION, key))
+    String::from_utf8_lossy(&own).into_owned()
 }
 
 fn from(own: &str, install: impl Fn(&str) -> Option<String>) -> Settings {
@@ -51,6 +59,25 @@ fn with(text: &str, s: &Settings) -> String {
 /// Keep `settings` in the player's folder, its other lines as they were.
 pub fn keep(settings: &Settings) -> Result<()> {
     change(userdir::resolve(settings::FILE), |text| with(text, settings))
+}
+
+/// Whether the player has the window fullscreen; `None` until they have said.
+pub fn fullscreen() -> Option<bool> {
+    fullscreen_in(&own())
+}
+
+fn fullscreen_in(own: &str) -> Option<bool> {
+    let mode = settings::value_in(own, SECTION, WINDOW_MODE)?;
+    Some(mode.trim().parse::<i64>().ok()? == 0)
+}
+
+/// Keep whether the window is fullscreen.
+pub fn keep_fullscreen(on: bool) -> Result<()> {
+    change(userdir::resolve(settings::FILE), |text| with_fullscreen(text, on))
+}
+
+fn with_fullscreen(text: &str, on: bool) -> String {
+    settings::with_value(text, SECTION, WINDOW_MODE, if on { "0" } else { "1" })
 }
 
 /// Write `path` again as `changed` has its text, or make it.
@@ -122,5 +149,15 @@ mod tests {
         let set = Settings { level: 2, sounds: 40, music: 0, play_music: false };
         assert_eq!(from(&with("", &set), install), set);
         assert_eq!(from(&with(&with("[TEMP]\nA=1\n", &fresh), &set), install), set);
+    }
+
+    #[test]
+    fn fullscreen_is_kept_under_the_games_own_key_and_asked_for_until_it_is_set() {
+        assert_eq!(fullscreen_in(""), None);
+        assert_eq!(fullscreen_in("[CS]\nWINDOW_MODE=\n"), None);
+        for on in [false, true] {
+            assert_eq!(fullscreen_in(&with_fullscreen("[CS]\nGAME_LEVEL=1\n", on)), Some(on));
+        }
+        assert_eq!(with_fullscreen("[CS]\nWINDOW_MODE=1\n", true), "[CS]\nWINDOW_MODE=0\n");
     }
 }
