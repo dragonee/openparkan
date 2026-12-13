@@ -1257,6 +1257,23 @@ What follows from it:
 - **The win follows `Hero_Teleported`**, 4.6 s after the hero reaches the
   chamber, with objective 5 still open.
 
+**The briefing's route, piece by piece** (2026-12-13). The briefing sends the large
+flyer to the HQ and the player aboard it up to the Teleport. This recording walks, so
+each piece is set beside the nearest thing a recording on hand has:
+
+| piece | openparkan (*measured*) | the nearest recording (*seen*) |
+|---|---|---|
+| the build | the L-2f 60.0 s after the click | this one: its design without guns, 62 s from the 1% to `T04_I05`, the script's message |
+| its flight to the HQ | routed there by its AI, 56 s over 690 m: 8 to 89 m over the ground, 19 at the middle of its seconds | **none**. This one's satellite map follows the helicopter on its own capture order |
+| boarding it | one Enter, the hero 12 m under it and 9 off | Mission 02's, 249.3 s, on the ground; and C02 M02's LFW-2 at 19:03 of the let's play's Part 3, from 22 m under it |
+| the climb, level flight and the descent | Mission 02's accepted design: 54 at 6.61 m a second, 48, and 24 at 6.61 on F alone | Mission 02's: 54 at 6.62, 48, and 24 at 6.6 ([24-motion.md](24-motion.md#a-flyers-height--read-and-measured)) |
+| setting down and getting out | at less than 11 over the plateau | Mission 02's island, at altitude 11; Part 3 is refused over rough ground, "Risk area! Landing impossible.", 19:23 |
+
+So the parts of the flight the player flies are as the recordings have them, on another
+map. **Not seen in any**: a large flyer its AI takes to a place or to an HQ; the Teleport's
+plateau from the air, or any bot set down on it; and this mission's design, the L-2f with
+the Large Battle Turret, whose speeds its weight would change.
+
 ### For an engine
 
 1. **Keep a repeated `mission.cfg` key** in the objective lists, so Mission 04
