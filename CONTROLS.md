@@ -106,6 +106,7 @@ These work everywhere in a mission.
 
 | What it does | Key |
 |---|---|
+| Help: the mission, the keys and every message so far | `F1`; the game waits meanwhile |
 | Mission objectives | `F12` |
 | Satellite map | `M` |
 | The map less see-through | `]` |
@@ -119,15 +120,18 @@ These work everywhere in a mission.
 | Leave a mission that is won or lost | `Esc` |
 | Start a lost mission again | `R` |
 
+In the help screen Tab and the left and right arrows turn the pages, and the up and down arrows and
+the wheel scroll. Its second page has every key as you have it.
+
 A factory's, a research centre's and the warbot designer's screens are used with the mouse, and Esc
 closes them. While you type a design's name, Backspace deletes and Enter saves.
 
 ## Your own keys
 
-In the main menu, *Options* and then *Customize controls*. The four icons at the top are for being on
-foot, in a warbot, in a command view, and for the rest; the left and right arrows turn them too. Pick
-a command, with a click or with Enter, and press the key you want for it, or a mouse button. Esc leaves it
-as it was.
+In the main menu, *Options* and then *Customize controls*. The four icons at the top are for being
+on foot, in a warbot, in a command view, and for the rest; the left and right arrows turn them too.
+Pick a command, with a click or with Enter, and press the key you want for it, or a mouse button.
+Esc leaves it as it was.
 
 - **A key does one thing.** If something else had the key, the line at the bottom says what, and
   that is red if it has no key left. Give it another.
@@ -160,7 +164,8 @@ CMD_PAGER               SCAN_NULL SCAN_NULL     // no key
   but for a key that the file gives to something else.
 - The same key can do one thing in a warbot and another in a command view, as `,` does. Otherwise
   it does one thing: of two lines with the same key the first holds.
-- A line openparkan cannot use is passed over, and said in the terminal. The others hold.
+- A line openparkan cannot use is passed over, and `openparkan.log`, beside the file, says why. The
+  others hold.
 - `Esc` and `F11` stay as they are, and so do the mouse's movement, the keys of the menus and those
   of a mission that is over. What a unit does while you hold a key, such as walking, takes no
   second key to hold with it.

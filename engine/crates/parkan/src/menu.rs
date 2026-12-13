@@ -16,11 +16,11 @@ use parkan_world::shell::missions::{Missions, Wins};
 use parkan_world::shell::{Event, Key, Played, RESOURCES, Screen, Settings, Shell, Video};
 use parkan_world::text::GameFont;
 
-use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, WindowEvent};
 use winit::keyboard::{KeyCode, PhysicalKey};
 
 use crate::audio::Audio;
-use crate::keyboard::{button_name, scan_name};
+use crate::keyboard::{Wheel, button_name, scan_name};
 
 /// The font slots the words draw in.
 const MENU: usize = 0;
@@ -39,8 +39,7 @@ pub struct Menu {
     pub cursor: Option<[f32; 2]>,
     /// Alt is down, which a command's new key can have with it.
     alt: bool,
-    /// What the wheel has turned that is not a whole row yet.
-    wheel: f64,
+    wheel: Wheel,
     sounds: Option<Sounds>,
     audio: Option<Audio>,
     cd: CdPlayer,
@@ -75,7 +74,7 @@ impl Menu {
             started: Instant::now(),
             cursor: None,
             alt: false,
-            wheel: 0.0,
+            wheel: Wheel::default(),
             sounds: Sounds::of(game, RESOURCES).map_err(|e| eprintln!("no menu sounds: {e:#}")).ok(),
             audio: if sound { Audio::open(game) } else { None },
             cd: crate::cd_player(game),
@@ -192,15 +191,7 @@ impl Menu {
                 false
             }
             WindowEvent::MouseWheel { delta, .. } => {
-                let lines = match delta {
-                    MouseScrollDelta::LineDelta(_, y) => f64::from(*y),
-                    // A touchpad's, in pixels: a row's height or so to a row.
-                    MouseScrollDelta::PixelDelta(at) => at.y / 30.0,
-                };
-                self.wheel += lines;
-                let whole = self.wheel.trunc();
-                self.wheel -= whole;
-                self.shell.wheel(-whole as i32);
+                self.shell.wheel(self.wheel.turned(*delta) as i32);
                 true
             }
             _ if !self.shell.asks_for_a_key() => false,

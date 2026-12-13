@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use parkan_formats::controls::{Binding, NO_MODIFIER};
-use parkan_formats::cursor::latin1;
 use parkan_formats::gamedir;
 
 use super::{
@@ -44,7 +43,7 @@ impl Words {
     pub fn open(game: &Path) -> Words {
         let read = |name: &str| {
             let data = gamedir::resolve(game, name).and_then(|p| std::fs::read(p).ok());
-            descriptor(&latin1(&data.unwrap_or_default()))
+            descriptor(&crate::text::windows_1251(&data.unwrap_or_default()))
         };
         Words { keys: read("ScanCode.dsc"), commands: read("Command.dsc") }
     }

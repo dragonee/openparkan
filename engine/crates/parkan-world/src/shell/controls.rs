@@ -15,17 +15,17 @@ use crate::keys::{
 };
 
 /// One of the page's four sets of commands.
-struct Set {
+pub(crate) struct Set {
     /// Its icon's part, less its state.
     icon: &'static str,
     /// Its name's string, and its title's, which the help screen puts over the same set.
     name: (u32, &'static str),
-    title: (u32, &'static str),
-    commands: &'static [&'static str],
+    pub(crate) title: (u32, &'static str),
+    pub(crate) commands: &'static [&'static str],
 }
 
 /// The sets, their icons left to right.
-const SETS: [Set; 4] = [
+pub(crate) const SETS: [Set; 4] = [
     Set { icon: "hero_btn", name: (6230, "Human"), title: (6163, "HUMAN CONTROLS"), commands: HUMAN },
     Set { icon: "grbot_btn", name: (6231, "Warbots"), title: (6161, "WARBOT CONTROLS"), commands: WARBOTS },
     Set { icon: "flybot_btn", name: (6232, "HQ-mode"), title: (6162, "HQ-MODE CONTROLS"), commands: HQ },
@@ -104,6 +104,7 @@ const OTHER: &[&str] = &[
     "CMD_CAMERA_INFRARED",
     "CMD_DEC_MAP_ALPHA",
     "CMD_INC_MAP_ALPHA",
+    "CMD_HELP",
     "CMD_PAGER",
     "CMD_GAME_MENU",
     "CMD_JAMES_MISSION_OBJ",

@@ -19,8 +19,6 @@ pub const MOST_LINES: usize = 6;
 pub const TRUNCATED_SHARE: f32 = 0.95;
 pub const ELLIPSIS: &str = "...";
 pub const STRING_SEE_MORE: u32 = 6208;
-/// The key `CMD_HELP` is bound to in `addition.man` and `ui_other.man`.
-pub const HELP_KEY: &str = "F1";
 pub const FILL: u32 = 0x8000_8000;
 pub const LINE_COLOUR: u32 = 0xffdc_dcdc;
 /// The frame's pieces: its corners 8 square, its edges 5 thick, and the fill 5 in.
@@ -117,8 +115,9 @@ pub fn draw_at(cockpit: &mut Cockpit, ink: &mut Ink, now_ms: f64, left: f32, top
         }
         ink.text(line, [x0 + 8.0, y], LINE_COLOUR);
     }
-    if cut {
-        let footer = cockpit.string(STRING_SEE_MORE).replace("%s", HELP_KEY);
+    // The key bound to 749, F1 in `addition.man`; without one there is none to press.
+    if cut && let Some(key) = cockpit.key_of(parkan_formats::controls::CMD_HELP) {
+        let footer = cockpit.string(STRING_SEE_MORE).replace("%s", key);
         ink.text(&footer, [x0 + 8.0, y + 1.5 * l], WHITE);
     }
 }

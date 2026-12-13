@@ -213,7 +213,14 @@ fn put(cockpit: &Cockpit, ink: &mut Ink, name: &str, rect: [f32; 4], colour: u32
 
 /// A long button (`0x1009a9e0`) from `x0` to `x1` at `y`: its piece for its variant and its
 /// 30 × 15 icon at (+10, +2) in the variant's colour.
-fn long_button(cockpit: &Cockpit, ink: &mut Ink, [x0, x1]: [f32; 2], y: f32, icon: &str, variant: usize) {
+pub(super) fn long_button(
+    cockpit: &Cockpit,
+    ink: &mut Ink,
+    [x0, x1]: [f32; 2],
+    y: f32,
+    icon: &str,
+    variant: usize,
+) {
     let piece =
         ["ccres_long_button_off", "ccres_long_button_normal", "ccres_long_button_pressed"][variant.min(2)];
     put(cockpit, ink, piece, [x0, y, x1, y + ROW_HEIGHT], WHITE);

@@ -8,6 +8,7 @@ pub mod designer;
 pub mod escape;
 pub mod factory;
 pub mod game_menu;
+pub mod help;
 pub mod map;
 pub mod markers;
 pub mod messages;
@@ -105,6 +106,7 @@ pub struct Cockpit {
     /// The first key of each command that has one, as the game calls it.
     keys: BTreeMap<&'static str, String>,
     pub messages: messages::MessageBox,
+    pub help: help::Help,
     pub weapons: weapons::Latches,
     pub panels: panels::Panels,
     /// The `textures` resource's pages by name.
@@ -157,7 +159,11 @@ impl Cockpit {
         let panels = panels::Panels::new(play, &strings);
         let words = crate::keys::words::Words::open(game);
         let key = |c: &crate::keys::Command| Some((c.name, words.key_of(&play.assembly.keys, c.name)?));
+        let mut help = help::Help::default();
+        let string = |id: u32, own: &str| strings.get(&id).map_or(own, String::as_str).to_owned();
+        help.set_keys(&play.assembly.keys, &words, string);
         Ok(Cockpit {
+            help,
             skin: Skin::open(game, pages)?,
             strings,
             keys: crate::keys::COMMANDS.iter().filter_map(key).collect(),
@@ -182,6 +188,23 @@ impl Cockpit {
 
     pub fn string(&self, id: u32) -> &str {
         self.strings.get(&id).map_or("", String::as_str)
+    }
+
+    /// The game says `text`: the box at the top has it, and the help screen's history.
+    ///
+    /// A message heard before is 6170 and then 6223, with the key bound to 749 (`0x10095347`).
+    /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- how the two are put
+    /// together is not followed: here one after the other, with a space.
+    pub fn say(&mut self, sender: crate::progress::Sender, mut text: String, now_ms: f64) {
+        if text == self.string(crate::progress::STRING_IN_HISTORY)
+            && let Some(key) = self.key_of(parkan_formats::controls::CMD_HELP)
+        {
+            text = format!("{text} {}", self.string(6223).replace("%s", key));
+        }
+        let count = self.strings.get(&6168).map_or("Message %d", String::as_str);
+        let from = self.strings.get(&sender.header()).map_or("", String::as_str);
+        self.help.add(count, from, &text);
+        self.messages.show(sender, text, now_ms);
     }
 
     /// The key `command` has, as the game calls it.
@@ -266,8 +289,13 @@ impl Cockpit {
             Ink { painter: Painter::new(space), text: Vec::new(), font, menu_runs: Vec::new(), menu };
         // The game menu, while it is up, is drawn and nothing else (`0x1008d211`), with the
         // cursor shown: `ARROW`, the pick answering nothing while the menu is up (`0x1008dafb`).
-        if play.mode() == crate::play::Mode::GameMenu {
-            game_menu::draw(self, &mut ink, play);
+        if play.mode() != crate::play::Mode::GameMenu {
+            self.help.close();
+        } else {
+            match self.help.is_up() {
+                true => help::draw(self, &mut ink),
+                false => game_menu::draw(self, &mut ink, play),
+            }
             commander::cursor(self, &mut ink, crate::pick::ARROW, now_ms);
             return Drawn {
                 batches: ink.painter.batches,

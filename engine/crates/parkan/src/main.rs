@@ -10,7 +10,7 @@
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--sway]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
-//!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu]
+//!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //!        [--all-missions] [--same-row] [--play-on] [--game-keys]
 //! ```
@@ -66,7 +66,8 @@
 //! The objectives screen opens as the cockpit first shows and closes 7 s later; F12 opens and
 //! closes it, and Esc closes it. M opens the satellite map, and ] and [ make it more or less
 //! opaque. A `--screenshot` draws the cockpit with neither, unless `--objectives` or `--map`;
-//! `--game-menu` draws the game menu with the cursor on *Resume game*.
+//! `--game-menu` draws the game menu with the cursor on *Resume game*, and `--help-screen` the
+//! help screen on its page `mission`, `controls` or `history`.
 //!
 //! `--menu SCREEN` opens the menus on that screen, or draws a `--screenshot` of it: `main`,
 //! `start`, `campaigns`, `missions=N` (campaign N), `singles`, `options`, `video`, `audio`,
@@ -217,6 +218,8 @@ struct Args {
     map: bool,
     /// `--game-menu`: the game menu up, the cursor on *Resume game* (docs/39).
     game_menu: bool,
+    /// `--help-screen mission|controls|history`: the help screen up on that page.
+    help_screen: Option<usize>,
     /// `--page N`: a screenshot in command mode with the commander panel on page N.
     page: Option<u8>,
     /// `--ghost X,Y`: a screenshot in command mode with the first builder placing a mine at X,Y.
@@ -292,6 +295,7 @@ fn args() -> Result<Args> {
         objectives: false,
         map: false,
         game_menu: false,
+        help_screen: None,
         page: None,
         ghost: None,
         camera_yaw: None,
@@ -363,6 +367,12 @@ fn args() -> Result<Args> {
             "--objectives" => out.objectives = true,
             "--map" => out.map = true,
             "--game-menu" => out.game_menu = true,
+            "--help-screen" => {
+                let pages = ["mission", "controls", "history"];
+                let page = value()?;
+                let at = pages.iter().position(|p| *p == page);
+                out.help_screen = Some(at.context("--help-screen is mission, controls or history")?);
+            }
             "--page" => out.page = Some(value()?.parse()?),
             "--camera-yaw" => out.camera_yaw = Some(value()?.parse()?),
             "--capture" => out.capture = true,
@@ -982,6 +992,11 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
                     hud.cockpit.objectives.open_at_start();
                 }
                 hud.cockpit.map.open = args.map;
+                if let Some(page) = args.help_screen
+                    && p.game_menu()
+                {
+                    hud.cockpit.help.open_on(page);
+                }
                 if args.game_menu && p.game_menu() {
                     let space = hud_space(width, height, args);
                     let resume = space.pixel([300.0, 220.0], parkan_world::hud::Pin::CENTRE);
@@ -1046,7 +1061,7 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
                 let now = p.hero.time_ms;
                 for say in std::mem::take(&mut p.says) {
                     if let parkan_world::progress::Say::Text(sender, text) = say {
-                        hud.cockpit.messages.show(sender, text, now);
+                        hud.cockpit.say(sender, text, now);
                     }
                 }
                 // The HUD's model views are cameras of their own, and the infrared is the scene
@@ -1247,6 +1262,7 @@ struct App {
     /// Where the cursor is in the window, in pixels, and whether it is over the window.
     cursor: [f32; 2],
     cursor_in: bool,
+    wheel: keyboard::Wheel,
     /// Cmd is down: the keys pressed now are a system shortcut's.
     shortcut: bool,
     /// In command mode: when the left button went down and where, for a band, and whether the
@@ -1402,6 +1418,7 @@ impl App {
             grabbed: false,
             cursor: [0.0; 2],
             cursor_in: false,
+            wheel: keyboard::Wheel::default(),
             shortcut: false,
             left_down: None,
             cursor_hidden: false,
@@ -1662,8 +1679,22 @@ impl App {
                 let menu = play.mode() == parkan_world::play::Mode::GameMenu;
                 match command.as_str() {
                     // F3 opens the game menu, or closes it (`0x10072359`).
+                    // Not while the help screen is up.
+                    CMD_GAME_MENU if screens.help.is_up() => {}
                     CMD_GAME_MENU => {
                         play.game_menu();
+                    }
+                    // F1 closes the help screen, or opens it but over the game menu or while a
+                    // building is placed (`0x100722dc`); a message in the box has it asked for.
+                    CMD_HELP if screens.help.is_up() => {
+                        play.roll_back();
+                    }
+                    CMD_HELP if menu => {}
+                    CMD_HELP => {
+                        let asked = screens.messages.on_screen(now);
+                        if play.game_menu() {
+                            screens.help.open(asked);
+                        }
                     }
                     CMD_PAGER => screens.messages.pager(),
                     // No objectives screen while the game menu is up (`0x1007213b`).
@@ -2087,7 +2118,7 @@ impl App {
                     parkan_world::progress::Say::Text(sender, text) => {
                         println!("{text}");
                         if let Some(hud) = self.hud.as_mut() {
-                            hud.cockpit.messages.show(sender, text, now);
+                            hud.cockpit.say(sender, text, now);
                         }
                     }
                     parkan_world::progress::Say::Voice(s) => {
@@ -2406,6 +2437,17 @@ impl App {
                     return;
                 }
                 let pressed = event.state == ElementState::Pressed;
+                // Tab and the arrows work the help screen (`0x10067950`), a held one on and on.
+                if pressed && let Some(hud) = self.hud.as_mut().filter(|h| h.cockpit.help.is_up()) {
+                    let help = &mut hud.cockpit.help;
+                    match code {
+                        KeyCode::Tab | KeyCode::ArrowRight => return help.next(false),
+                        KeyCode::ArrowLeft => return help.next(true),
+                        KeyCode::ArrowUp => return help.scroll(-1),
+                        KeyCode::ArrowDown => return help.scroll(1),
+                        _ => {}
+                    }
+                }
                 if self.play.is_some() {
                     match keyboard::scan_name(code) {
                         Some(scan) if !event.repeat => self.scan(scan, pressed),
@@ -2498,6 +2540,24 @@ impl App {
                     }
                     return;
                 }
+                // The help screen takes the left button, in the game menu's place.
+                if let (Some(play), Some(r), Some(hud)) =
+                    (self.play.as_mut(), self.running.as_ref(), self.hud.as_mut())
+                    && hud.cockpit.help.is_up()
+                {
+                    use parkan_world::cockpit::help::Click;
+                    let space = hud_space(r.config.width, r.config.height, &self.args);
+                    let at = space.layout(self.cursor, parkan_world::hud::Pin::CENTRE);
+                    let help = &mut hud.cockpit.help;
+                    match (button, pressed) {
+                        (MouseButton::Left, false) => help.release(),
+                        (MouseButton::Left, true) if help.click(at) == Click::Close => {
+                            play.roll_back();
+                        }
+                        _ => {}
+                    }
+                    return;
+                }
                 // The game menu takes a left press on its buttons (its listener's slot 4,
                 // `0x10065d00`, `0x10065a40`): Resume game closes it, Quit game leaves the mission.
                 if let Some(play) = self.play.as_mut()
@@ -2558,6 +2618,12 @@ impl App {
                     }
                 } else if button == MouseButton::Right {
                     self.looking = pressed;
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                if let Some(hud) = self.hud.as_mut().filter(|h| h.cockpit.help.is_up()) {
+                    let steps = self.wheel.turned(delta);
+                    hud.cockpit.help.wheel(steps);
                 }
             }
             WindowEvent::RedrawRequested => self.redraw(),

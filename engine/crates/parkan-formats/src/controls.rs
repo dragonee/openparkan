@@ -214,6 +214,8 @@ pub const CMD_JAMES_MISSION_OBJ: &str = "CMD_JAMES_MISSION_OBJ";
 pub const CMD_JAMES_SATELLITE_MAP: &str = "CMD_JAMES_SATELLITE_MAP";
 pub const CMD_INC_MAP_ALPHA: &str = "CMD_INC_MAP_ALPHA";
 pub const CMD_DEC_MAP_ALPHA: &str = "CMD_DEC_MAP_ALPHA";
+/// The help screen, F1 (749, docs/35, "The help screen").
+pub const CMD_HELP: &str = "CMD_HELP";
 /// The game menu, F3 (748, docs/39, "The game menu").
 pub const CMD_GAME_MENU: &str = "CMD_GAME_MENU";
 /// 753 and 754, the last two rows of the command table (`iron3d.dll:0x100726f8`): F7 and F8 in

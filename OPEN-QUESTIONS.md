@@ -428,6 +428,13 @@ remainder a closed line names stays here as a line of its own.
   ([34-progression](docs/34-progression.md#messages--read-and-measured)).
 - [ ] [M10] Which keys do anything while a briefing plays, state 5, besides Esc. Queued 2026-12-13 from the README's table. In the
   engine none does ([21-briefing](docs/21-briefing.md#not-established)).
+- [ ] [M20] The help screen's *Controls* page: where a command's key stands beside it, which the
+  page's own draw of a pair says, and what the list under *FREQUENTLY USED KEYS* holds, a set of
+  bindings handed in at `iron3d.dll:0x10068a7f`
+  ([35-hud](docs/35-hud.md#the-help-screen--read)).
+- [ ] [M20] How strings 6170 and 6223 are put together for a message heard before: one line or two,
+  and in which of the record's texts (`iron3d.dll:0x10095347`–`0x10095447`)
+  ([34-progression](docs/34-progression.md#messages--read-and-measured)).
 
 ## Files and formats
 

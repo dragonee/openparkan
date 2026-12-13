@@ -536,7 +536,8 @@ The flag the Enter test reads is written, besides the drive switch:
 | `0x1006788a` | 0 | the help screen opens (`0x10067820`), with slot 9 and the game paused |
 | `0x1006792a` | 1 | it closes (`0x100678c0`), with slot 10 and the pause lifted |
 
-`CMD_HELP` (749, F1) toggles the help screen (`0x100722dc`). An earlier line in
+`CMD_HELP` (749, F1) toggles the help screen (`0x100722dc`,
+[35-hud.md](35-hud.md#the-help-screen--read)). An earlier line in
 [27-ownership.md](27-ownership.md) read the last two as the hero's body shown
 and hidden.
 

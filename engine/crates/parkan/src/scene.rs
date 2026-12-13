@@ -460,6 +460,7 @@ pub fn hud(
     renderer.set_font_slot(device, queue, HUD_MENU_SLOT, GameFont::ui(game, "MENU_FONT")?);
     renderer.set_font_slot(device, queue, HUD_TIP_SLOT, GameFont::ui(game, "TOOL_FONT")?);
     let mut cockpit = parkan_world::cockpit::Cockpit::open(game, &pages, play)?;
+    cockpit.help.set_mission(mission_dir);
     // The designer loads from the game's `units/` (docs/37, "The buttons") and saves to the
     // player's own folder, or with `--save-to-game` to `units/` as the game does.
     use parkan_formats::userdir;

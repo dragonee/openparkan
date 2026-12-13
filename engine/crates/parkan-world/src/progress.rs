@@ -1394,10 +1394,8 @@ impl Progression {
     /// mission").
     ///
     /// The outcome's title is the panel's, not a message ([`Progression::panel`]).
-    ///
-    /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- a repeated message says
-    /// string 6170 alone, where string 6223 follows it with the key bound to `CMD_HELP`
-    /// (`iron3d.dll:0x10095374`).
+    /// A repeated message says string 6170, which the cockpit ends with the key that shows it
+    /// ([`crate::cockpit::Cockpit::say`]).
     pub fn say(&self, notice: &Notice) -> Vec<Say> {
         let mut out = Vec::new();
         match *notice {

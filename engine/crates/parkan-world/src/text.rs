@@ -109,6 +109,15 @@ const WINDOWS_1251_HIGH: [char; 128] = [
     'р', 'с', 'т', 'у', 'ф', 'х', 'ц', 'ч', 'ш', 'щ', 'ъ', 'ы', 'ь', 'э', 'ю', 'я',
 ];
 
+/// Text of the install's in Windows-1251, its plain files and its descriptors.
+pub fn windows_1251(bytes: &[u8]) -> String {
+    let char_of = |&b: &u8| match b.checked_sub(0x80) {
+        Some(high) => WINDOWS_1251_HIGH[usize::from(high)],
+        None => char::from(b),
+    };
+    bytes.iter().map(char_of).collect()
+}
+
 /// The glyph index a character draws with in an atlas laid out in `encoding`.
 ///
 /// Nothing is ever replaced by `?`: every byte indexes one of the 256 records, and a
@@ -350,6 +359,7 @@ mod tests {
         assert_eq!((glyph_index(Windows1251, 'Ё'), glyph_index(Cp866, 'Ё')), (0xA8, 0xF0));
         assert_eq!((glyph_index(Windows1251, 'ё'), glyph_index(Cp866, 'ё')), (0xB8, 0xF1));
         assert_eq!(glyph_index(Windows1251, '€'), 0x88, "Windows-1251 has it");
+        assert_eq!(windows_1251(b"F1 \xC0\xFF"), "F1 Ая");
         // Nothing draws a `?` for a character the page has no byte for: index 0 is a placeholder.
         assert_eq!((glyph_index(Windows1251, '漢'), glyph_index(Cp866, '€')), (0, 0));
     }

@@ -6,7 +6,7 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use parkan_formats::userdir;
 use parkan_world::keys::{ALT, Keys, own};
-use winit::event::MouseButton;
+use winit::event::{MouseButton, MouseScrollDelta};
 use winit::keyboard::KeyCode;
 
 /// Every key of the table that a keyboard has, but Esc and F11, which are the engine's own
@@ -131,6 +131,25 @@ pub fn button_name(button: MouseButton) -> Option<&'static str> {
     }
 }
 
+/// What the wheel has turned that is not a whole step yet.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wheel(f64);
+
+impl Wheel {
+    /// The whole steps down `delta` makes: a wheel's lines, or a touchpad's pixels, a row's height
+    /// or so to a step.
+    pub fn turned(&mut self, delta: MouseScrollDelta) -> isize {
+        const PIXELS: f64 = 30.0;
+        self.0 += match delta {
+            MouseScrollDelta::LineDelta(_, y) => f64::from(y),
+            MouseScrollDelta::PixelDelta(at) => at.y / PIXELS,
+        };
+        let whole = self.0.trunc();
+        self.0 -= whole;
+        -whole as isize
+    }
+}
+
 /// The keys a mission is played with: the install's, the second ones and the player's own over
 /// both, or with `--game-keys` the install's alone. What is wrong with the player's file is said.
 pub fn keys(game: &Path, game_keys: bool) -> Keys {
@@ -177,6 +196,14 @@ pub fn keep(keys: &Keys) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_wheel_steps_by_whole_lines_and_a_touchpad_adds_up_to_them() {
+        let mut wheel = Wheel::default();
+        assert_eq!(wheel.turned(MouseScrollDelta::LineDelta(0.0, -1.0)), 1);
+        let drag = MouseScrollDelta::PixelDelta(winit::dpi::PhysicalPosition::new(0.0, 12.0));
+        assert_eq!([0; 5].map(|_| wheel.turned(drag)), [0, 0, -1, 0, -1]);
+    }
     use parkan_world::keys::KEYS as BINDABLE;
 
     #[test]

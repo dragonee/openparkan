@@ -352,7 +352,8 @@ message and plays it (`0x100952d0`).
 - **Any later time**, nothing is voiced. The history gets `iron3d.dll`'s
   strings 6170 and 6223 instead: *"Recieved message is already in history"*
   and *"Press %s to see it."* (spelling the binary's), the key being the one
-  bound to `CMD_HELP`, 749, F1 (`0x10095374`, *read* 2026-12-13).
+  bound to `CMD_HELP`, 749, F1 (`0x10095374`, *read* 2026-12-13). How the two are
+  put together is not followed.
 
 **Voices queue** (`services.dll`, `ISoundServer`, vtable `0x1003a4a4`):
 

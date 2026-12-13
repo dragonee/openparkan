@@ -136,6 +136,7 @@ pub const COMMANDS: &[Command] = {
         c("CMD_DEC_MAP_ALPHA", Both, &["SCAN_LBRACKET"], "The map more see-through"),
         c("CMD_JAMES_MISSION_OBJ", Both, &["SCAN_F12"], "Mission objectives"),
         c("CMD_PAGER", Both, &["SCAN_F2"], "Hide the message at the top, or show it again"),
+        c("CMD_HELP", Both, &["SCAN_F1"], "Help: the mission, the keys and every message so far"),
         c("CMD_GAME_MENU", Both, &["SCAN_F3"], "Game menu"),
         c("CMD_QUICK_SAVE", Both, &["SCAN_F7", "SCAN_K"], "Quick save"),
         c("CMD_QUICK_LOAD", Both, &["SCAN_F8", "SCAN_O"], "Quick load"),

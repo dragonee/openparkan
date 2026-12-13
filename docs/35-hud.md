@@ -355,7 +355,8 @@ recording shows the lock.
   that no later message replaced left 19.75 s and 20.0 s after their text
   appeared.
 - **Hiding.** `CMD_PAGER` (729, F2) hides the box, or shows it again while it
-  lives (`0x10071ed5`). `CMD_HELP` (749, F1) opens the history.
+  lives (`0x10071ed5`). `CMD_HELP` (749, F1) opens the help screen, whose third
+  page is the history ([below](#the-help-screen--read)).
 
 **The text** (`0x1007fad0`):
 
@@ -1600,7 +1601,7 @@ mission loads (`0x1008ce90`, called at `0x1005e0f1`):
 | `+0x04` | `0x100433a0` | 0x15c | the cockpit HUD ([above](#everything-is-drawn-on-a-640--480-screen--read)) |
 | `+0x10` | `0x1006a210` | 0x594 | **the objectives screen** |
 | `+0x14` | `0x10072f90` | 0x264 | **the satellite map** ([below](#the-satellite-map)) |
-| `+0x1c` | `0x100672c0` | 0x290 | the help screen, titled `Help:` |
+| `+0x1c` | `0x100672c0` | 0x290 | the help screen, titled `Help:` ([below](#the-help-screen--read)) |
 | `+0x20` | `0x10065230` | 0x460 | the eight clans' signs, 32 × 32 cells of `icons` along y 224, which the unit marker draws ([25-sensors.md](25-sensors.md#the-unit-markers-layout--read-and-measured)) |
 | `+0x24` | a byte of its own | 1 | the pause byte Esc clears first ([34-progression.md](34-progression.md#after-the-outcome--read-and-measured)) |
 
@@ -1730,6 +1731,66 @@ lifting a pause, leaving after an outcome, the help screen, a briefing.
 - The network game's statistics (`0x1006b470`).
 - Why the lines read about 127 rather than 120 in the recording (their shadow,
   or the video's compression).
+
+## The help screen — *read*
+
+F1 (`CMD_HELP`, 749) opens and closes it (`0x100722dc`), but not over the game
+menu, under the pause or while a building is being placed. The message history
+that the message box's *Press F1 to see more* speaks of and the screen titled
+`Help:` are **the same thing**: the history is its third page. While it is up
+the game is paused and the unit the player drives takes no input
+([39-boarding.md](39-boarding.md#the-other-writers-of-0xa2--read)). No recording
+opens it.
+
+**Its three pages** are kept by name, `mission`, `controls_help` and the
+history (`0x1006768f`–`0x100676cc`). It opens on the page it was last on, the
+first at the start (`0x1006789a`).
+
+| tab | string | what is on it |
+|---|---|---|
+| 1 | 5087 *Mission* | the mission's `mistips.mis` (`0x10069310`), or *"No mission tips"* |
+| 2 | 5088 *Controls* | 6209 *FREQUENTLY USED KEYS*, 6210 *"To Save, Load or Quit use %s key."* with the key of 748, and the four sets of the *Customize controls* page with their keys, under 6163, 6161, 6162 and 6164: *HUMAN CONTROLS*, *WARBOT CONTROLS*, *HQ-MODE CONTROLS*, *MISCELLANEOUS CONTROLS* (`0x10068960`) |
+| 3 | 5090 *Message history* | 6167 *No messages*, or for each message (`0x10068480`) a line in yellow of 6168 *Message %d* and whom it is from, as the message box heads it, its text in white, and an empty line |
+
+**`mistips.mis`** is plain text in the mission's folder with four tags:
+`<<br>>` ends a line, `<<color=R,G,B>>` colours what follows until `<</color>>`,
+and `<<interleave=N>>` is a line's step in hundredths of the font's height. Its
+own line ends are none. *Measured*: 28 of the 29 missions have one, two of them
+empty, 26 set `interleave` once, to 150, and no other tag is in any.
+
+**The layout** (`0x10067bc0`), on the 640 × 480 screen:
+
+- **the whole screen** black;
+- **the tabs** from (2, 2), (199, 2) and (396, 2): `lamp_text_ending`, a text
+  box 179 wide, the lamp mirrored. The page's own is `_pressed` with white words;
+  the others are `_normal` with `0xff00ff00`, and under the cursor turn between
+  the two every 250 ms, with white and `0xff64ff64`;
+- **the exit button** at (593, 2), with the tooltip 6169 *Close*;
+- **the box** (2, 24)–(637, 454), framed as the message box is and filled in
+  `0xff004000`;
+- **the lines** from (15, 35) to y 430 in `GAME_FONT`, wrapped to 628, as many
+  as the box has room for from the page's first one on;
+- **a bottom row** at y 458: `ending_stub`, a blank 526 wide, `scroll_up_icon`
+  and `scroll_down_icon` on long buttons, and the end mirrored.
+
+**What works it.** A click on a tab, the exit or a scroll button, which goes on
+a line every 50 ms while it is held (`0x10067a20`, `0x10068160`); Tab and the
+right arrow for the next page and the left for the one before, and the up and
+down arrows for a line (`0x10067950`, its index at `0x100679e8`); and the wheel,
+two lines a notch (`0x10067b70`). Esc closes it
+([40-command-mode.md](40-command-mode.md#input--read-and-measured)).
+
+**What openparkan does otherwise.** With a message in the box at the top, F1
+opens the history at its end, which is what the box says to press it for (a
+departure). A line wraps at 612, where the game's 628 runs over the box's frame.
+After the mission is over it does not open.
+
+### Not established
+
+- Where a command's key stands beside it on the *Controls* page: a pair is drawn
+  by the page's own routine, not followed. openparkan has it at x 330.
+- What the list under *FREQUENTLY USED KEYS* holds, a set of its own
+  (`0x10068a7f`); openparkan has the line about saving alone.
 
 ## The satellite map
 

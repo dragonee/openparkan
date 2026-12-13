@@ -157,3 +157,83 @@ fn the_install_has_words_for_every_command_of_the_games_and_their_keys() {
     assert_eq!(key("CMD_OBJ_SPEED_MORE").as_deref(), Some("Gray+"));
     assert_eq!(key(keys::OWN_PAGE_UNITS).as_deref(), Some("Alt+W"));
 }
+
+/// The box cuts a long message and names the key, and that key's screen has the whole of it, over
+/// a world that stands still; Esc, which closes the game menu, closes it.
+#[test]
+#[ignore = "reads the original game: set PARKAN_DIR"]
+fn a_long_message_is_whole_on_the_help_screen_its_box_says_to_open() {
+    use parkan_world::cockpit::{Cockpit, help};
+    use parkan_world::hud::{Pages, Space};
+    use parkan_world::progress::Sender;
+    use parkan_world::text::GameFont;
+
+    let game = install();
+    let dir = gamedir::resolve(&game, gamedir::MISSION_01).unwrap();
+    let (mut play, _) = super::common::mission_01_play();
+    let mut cockpit = Cockpit::open(&game, &Pages::open(&game).unwrap(), &play).unwrap();
+    cockpit.help.set_mission(&dir);
+    let [font, menu] = ["GAME_FONT", "MENU_FONT"].map(|f| GameFont::ui(&game, f).unwrap());
+    let words = |cockpit: &mut Cockpit, play: &parkan_world::play::Play| -> Vec<String> {
+        let drawn = cockpit.draw(play, Space::new(640.0, 480.0), &font, &menu, glam::Mat4::IDENTITY);
+        drawn.text.into_iter().map(|r| r.text).collect()
+    };
+    let long = "One two three four five six seven eight nine ten. ".repeat(12) + "The end.";
+    cockpit.say(Sender::Training, long, play.hero.time_ms);
+    let boxed = words(&mut cockpit, &play);
+    assert!(boxed.contains(&"Press F1 to see more".to_owned()), "{boxed:?}");
+    assert!(!boxed.iter().any(|l| l.contains("The end.")));
+
+    // Seven more, so that the last is past the first screenful.
+    for _ in 0..7 {
+        let again = "One two three four five six seven eight nine ten. ".repeat(12);
+        cockpit.say(Sender::System, again + "Again.", play.hero.time_ms);
+    }
+    assert!(play.game_menu());
+    cockpit.help.open(true);
+    let history = words(&mut cockpit, &play);
+    assert!(history.contains(&"Message history".to_owned()));
+    assert!(history.contains(&"Message 8 from: System".to_owned()), "its end is shown: {history:?}");
+    cockpit.help.scroll(-1000);
+    let history = words(&mut cockpit, &play);
+    assert!(history.contains(&"Message 1 from: Training assistant".to_owned()));
+    assert!(history.iter().any(|l| l.ends_with("The end.")));
+    cockpit.help.open_on(help::CONTROLS);
+    let controls = words(&mut cockpit, &play);
+    for line in ["HUMAN CONTROLS", "Move forward", "W, Up", "To Save, Load or Quit use F3 key."] {
+        assert!(controls.contains(&line.to_owned()), "no {line}: {controls:?}");
+    }
+    cockpit.help.open_on(help::MISSION);
+    assert!(words(&mut cockpit, &play).contains(&"Line of Fire.".to_owned()));
+    let before = play.hero.time_ms;
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    assert_eq!(play.hero.time_ms, before, "the world waits");
+    assert!(play.roll_back());
+    words(&mut cockpit, &play);
+    assert!(!cockpit.help.is_up());
+}
+
+/// Every mission's tips are read to the end, with no tag left in them.
+#[test]
+#[ignore = "reads the original game: set PARKAN_DIR"]
+fn every_missions_tips_are_read_and_no_tag_is_left_in_them() {
+    use parkan_world::cockpit::help::Help;
+    let missions = gamedir::resolve(&install(), "MISSIONS").unwrap();
+    let campaigns = gamedir::resolve(&missions, "CAMPAIGN").unwrap();
+    let folders = |dir: &std::path::Path| -> Vec<std::path::PathBuf> {
+        std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.is_dir()).collect()
+    };
+    let mut all = folders(&missions);
+    all.extend(folders(&campaigns).iter().flat_map(|c| folders(c)));
+    all.retain(|dir| gamedir::resolve(dir, "data.tma").is_some());
+    assert_eq!(all.len(), 29);
+    let mut with = 0;
+    for dir in all {
+        let mut help = Help::default();
+        help.set_mission(&dir);
+        let tips = format!("{help:?}");
+        assert!(!tips.contains("<<") && !tips.contains(">>"), "{}", dir.display());
+        with += usize::from(!tips.contains("No mission tips"));
+    }
+    assert_eq!(with, 26);
+}
