@@ -17,7 +17,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, WindowId};
 
 use crate::menu::{self, Menu};
-use crate::{App, Args, Running, prefs};
+use crate::{App, Args, Running, crash, prefs};
 
 const TITLE: &str = "parkan";
 
@@ -99,9 +99,6 @@ impl Program {
 
     /// How it went, once the event loop is over.
     pub fn outcome(self) -> Result<()> {
-        if let Stage::Mission(app, _) = &self.stage {
-            note!("mission closed with the window, {}", app.standing());
-        }
         self.failed.map_or(Ok(()), Err)
     }
 
@@ -180,6 +177,7 @@ impl Program {
 
     /// `--keys` that are due, and `--trace` of what the window shows.
     fn rehearse(&mut self) {
+        crash::on_purpose(&mut self.args.panic, false);
         let Some(opened) = self.opened else { return };
         let now = opened.elapsed().as_secs_f64() * 1000.0;
         while let Some(&(at, key)) = self.args.keys.first()
@@ -345,6 +343,14 @@ impl ApplicationHandler for Program {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if crash::due() {
+            // A dialog wants the mouse, and takes the keys.
+            if let Stage::Mission(app, _) = &mut self.stage {
+                app.grab(false);
+                app.release_keys();
+            }
+            crash::tell();
+        }
         let window = match &self.stage {
             Stage::Menus(Some(shown)) => Some(&shown.1.window),
             Stage::Mission(app, _) => app.running.as_ref().map(|r| &r.window),
@@ -353,5 +359,14 @@ impl ApplicationHandler for Program {
         if let Some(window) = window {
             window.request_redraw();
         }
+    }
+
+    /// The window goes while the loop is there to see it off. On X11 it would stay up, holding the
+    /// mouse, under a dialog that says why the program ended.
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Stage::Mission(app, _) = &self.stage {
+            note!("mission closed with the window, {}", app.standing());
+        }
+        self.stage = Stage::Over;
     }
 }

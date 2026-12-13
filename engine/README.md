@@ -1597,6 +1597,16 @@ for the log is there to be shown to others. A fault that comes again and again i
 count, and a log of a mebibyte takes no more. One that cannot be written is gone without. A run
 with `--headless` or `--screenshot` has its terminal, and leaves the log alone.
 
+A panic writes its message, its place and a backtrace there, and then a dialog tells the player
+what happened and where the log is, and offers to show it. One on the main thread ends the program
+first, so that the window is gone from under the dialog; after one on another thread, the sound's
+for instance, the dialog is the main thread's to open and the game goes on. The dialog is for a
+player alone: a run in a terminal has printed it, and one that flags work (`--keys`, `--hold`,
+`--ticks`, `--trace` and their like) has nobody to read it. `--panic WHERE` panics on purpose to
+try this: `start` before there is a window, `frame` as one is drawn, `thread` on another thread, and
+`frame-callback` or `thread-callback` where Rust stops the program on the spot, as in the calls the
+system makes on macOS.
+
 Code that reports a fault uses `parkan_formats::fault!` in `eprintln!`'s place, which prints the
 line and logs it; `parkan_formats::note!` logs alone. What the libraries under the program warn
 of through the `log` crate is logged too, wgpu's reasons for passing over a graphics driver

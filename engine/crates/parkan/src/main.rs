@@ -95,6 +95,8 @@ mod about;
 mod audio;
 mod camera;
 mod chronicle;
+mod crash;
+mod dialog;
 mod keyboard;
 mod locate;
 mod menu;
@@ -103,8 +105,8 @@ mod program;
 mod scene;
 
 use std::collections::HashSet;
-use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -253,6 +255,8 @@ struct Args {
     press: u32,
     release: Option<u32>,
     mouse: [f32; 2],
+    /// `--panic WHERE`: a panic on purpose, to see what it leaves ([`crash::on_purpose`]).
+    panic: Option<String>,
 }
 
 fn args() -> Result<Args> {
@@ -314,6 +318,7 @@ fn args() -> Result<Args> {
         press: 0,
         release: None,
         mouse: [0.0; 2],
+        panic: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(flag) = it.next() {
@@ -413,6 +418,7 @@ fn args() -> Result<Args> {
             "--design" => out.design = value()?.split(',').map(str::to_owned).collect(),
             "--ticks" => out.ticks = value()?.parse()?,
             "--hold" => out.hold = value()?.split(',').map(str::to_owned).collect(),
+            "--panic" => out.panic = Some(value()?),
             "--press" => out.press = value()?.parse()?,
             "--release" => out.release = Some(value()?.parse()?),
             "--mouse" => {
@@ -457,6 +463,16 @@ impl Args {
             || self.ticks > 0
             || !self.hold.is_empty()
             || !self.tap.is_empty()
+    }
+
+    /// Whether the flags work the program, and nobody is at its window to read a dialog.
+    fn hands_off(&self) -> bool {
+        self.headless
+            || self.screenshot.is_some()
+            || self.trace
+            || !self.keys.is_empty()
+            || self.mouse != [0.0; 2]
+            || self.places_hero()
     }
 
     /// The mission a command line that opens one opens.
@@ -2655,20 +2671,25 @@ fn describe(mission: &str, loaded: &scene::Loaded) {
     );
 }
 
-fn main() -> Result<()> {
-    let done = run();
-    match &done {
-        Ok(()) => note!("closed"),
-        Err(e) => note!("stopped by a fault: {e:#}"),
+fn main() -> ExitCode {
+    let done = std::panic::catch_unwind(run);
+    // Whatever went down, the window has gone with it by now.
+    crash::tell();
+    match done {
+        Ok(_) if crash::over() => ExitCode::from(101),
+        Err(_) => ExitCode::from(101),
+        Ok(Ok(())) => {
+            note!("closed");
+            ExitCode::SUCCESS
+        }
+        Ok(Err(e)) => {
+            fault!("Error: {e:?}");
+            if crash::player() {
+                dialog::report(&e);
+            }
+            ExitCode::FAILURE
+        }
     }
-    // Opened from its icon there is nowhere to read the error but a dialog.
-    if let Err(e) = &done
-        && std::env::args_os().len() == 1
-        && !std::io::stderr().is_terminal()
-    {
-        locate::report(e);
-    }
-    done
 }
 
 fn run() -> Result<()> {
@@ -2676,12 +2697,14 @@ fn run() -> Result<()> {
         println!("openparkan {VERSION}");
         return Ok(());
     }
-    let args = args()?;
+    let mut args = args()?;
     // A run with no window is a script's, and what it says is on its terminal: the log may be that
     // of a game being played beside it.
     if !args.headless && args.screenshot.is_none() {
         about::open_log();
+        crash::watch(args.hands_off());
     }
+    crash::on_purpose(&mut args.panic, true);
     let found = if args.choose_game { None } else { gamedir::find(args.game.as_deref()) };
     let Some(game) = found else {
         if let Some(dir) = &args.game {
@@ -2692,7 +2715,7 @@ fn run() -> Result<()> {
             bail!("no Parkan install found: pass --game DIR or set PARKAN_DIR");
         }
         let mut locating = locate::Locating::new(args);
-        event_loop()?.run_app(&mut locating)?;
+        event_loop()?.run_app(&mut crash::Guarded(&mut locating))?;
         return locating.outcome();
     };
     if let (Some(out), true) = (&args.screenshot, args.menu.is_some()) {
@@ -2711,7 +2734,7 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let mut program = program::Program::new(game, args)?;
-    event_loop()?.run_app(&mut program)?;
+    event_loop()?.run_app(&mut crash::Guarded(&mut program))?;
     program.outcome()
 }
 

@@ -6,16 +6,16 @@ use std::path::PathBuf;
 
 use anyhow::{Error, Result};
 use parkan_formats::{fault, gamedir};
-use rfd::{FileDialog, MessageDialog, MessageLevel};
+use rfd::{FileDialog, MessageLevel};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::window::WindowId;
 
 use crate::Args;
+use crate::dialog::say;
 use crate::program::Program;
 
-const TITLE: &str = "openparkan";
 const PICK: &str = "Choose the folder of Parkan: Iron Strategy";
 
 /// The program, once the player has said where the game is. The dialogs open from the event
@@ -78,6 +78,12 @@ impl ApplicationHandler for Locating {
             program.about_to_wait(event_loop);
         }
     }
+
+    fn exiting(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(program) = self.program.as_mut() {
+            program.exiting(event_loop);
+        }
+    }
 }
 
 /// The install the player picks, kept for the next time; `None` once they give up.
@@ -112,14 +118,4 @@ fn ask() -> Option<PathBuf> {
         );
         title = format!("The game is not in that folder. {PICK}");
     }
-}
-
-/// Tell the player what closed the program, which without a terminal nothing else does.
-pub fn report(e: &Error) {
-    say(MessageLevel::Error, "openparkan cannot go on", &format!("{e:#}"));
-}
-
-fn say(level: MessageLevel, title: &str, text: &str) {
-    let title = if cfg!(target_os = "macos") { title.to_owned() } else { format!("{TITLE}: {title}") };
-    MessageDialog::new().set_level(level).set_title(title).set_description(text).show();
 }

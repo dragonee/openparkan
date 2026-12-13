@@ -88,3 +88,18 @@ fn a_log_that_cannot_be_written_stops_nothing() {
     let said = String::from_utf8_lossy(&run.stderr);
     assert!(said.contains("no log: ") && said.contains("no Parkan install in elsewhere"), "{said}");
 }
+
+#[test]
+fn a_panic_is_in_the_log_with_its_place_and_the_way_to_it() {
+    let ann = Player::new("panic");
+    let run = ann.runs(&["--panic", "start"]);
+    assert_eq!(run.status.code(), Some(101));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("asked for with --panic start"));
+    let log = ann.file("openparkan.log");
+    let panic = log.split_once("panic on the main thread").expect(&log).1;
+    assert!(panic.lines().next().unwrap().contains("crash.rs:"), "{log}");
+    assert!(panic.contains("asked for with --panic start"), "{log}");
+    // The trace, with names in it.
+    assert!(panic.contains("parkan::main") || panic.contains("parkan::run"), "{log}");
+    assert!(!log.contains("closed"), "{log}");
+}
