@@ -14,9 +14,10 @@ use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{CursorGrabMode, WindowId};
+use winit::window::WindowId;
 
 use crate::menu::{self, Menu, Pressed};
+use crate::mouse::Hold;
 use crate::window::{Heard, Opening};
 use crate::{App, Args, Running, crash, health, notice, prefs};
 
@@ -119,7 +120,7 @@ impl Program {
         // The first time, before the player has said, it is a window.
         let (fullscreen, size) = prefs::window();
         let fullscreen = self.args.fullscreen.or(fullscreen).unwrap_or(false);
-        let opening = Opening { fullscreen, size };
+        let opening = Opening { fullscreen, size, attended: !self.args.unattended() };
         let running = Running::open(event_loop, TITLE, &opening).context(health::NEEDS)?;
         if running.gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
             notice::post(health::NO_CARD.to_owned());
@@ -223,7 +224,7 @@ impl Program {
                 notice::not_kept("the win", &e);
             }
         }
-        let (Some(running), true) = (app.running.take(), self.menus) else {
+        let (Some(mut running), true) = (app.running.take(), self.menus) else {
             self.stage = Stage::Over;
             event_loop.exit();
             return Ok(());
@@ -231,7 +232,7 @@ impl Program {
         let mission = std::mem::take(mission);
         // Everything of the mission's goes first, its sounds with it.
         self.stage = Stage::Menus(None);
-        let _ = running.window.set_cursor_grab(CursorGrabMode::None);
+        running.desk.mouse.hold(Hold::Free);
         let played = Some(Played { path: &mission, onward: won && !self.args.same_row });
         self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
         Ok(())
@@ -283,6 +284,29 @@ impl Program {
         }
     }
 
+    /// What the menus or the mission make of an event.
+    fn tell(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) {
+        let done = match &mut self.stage {
+            Stage::Menus(_) => self.menu_event(event_loop, event),
+            Stage::Mission(app, _) => {
+                app.window_event(event);
+                if app.leave { self.leave(event_loop) } else { Ok(()) }
+            }
+            Stage::Over => Ok(()),
+        };
+        if let Err(e) = done {
+            self.failed = Some(e);
+            event_loop.exit();
+        }
+    }
+
+    /// The window's own cursor has moved, which the system says nothing of.
+    fn point(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(position) = self.running_mut().and_then(|r| r.desk.mouse.news()) {
+            self.tell(event_loop, WindowEvent::CursorMoved { device_id: DeviceId::dummy(), position });
+        }
+    }
+
     fn menu_event(&mut self, event_loop: &ActiveEventLoop, event: WindowEvent) -> Result<()> {
         let Stage::Menus(Some(shown)) = &mut self.stage else { return Ok(()) };
         let (menu, running) = &mut **shown;
@@ -316,6 +340,7 @@ impl Program {
                 }
             }
             WindowEvent::RedrawRequested => {
+                running.desk.mouse.hold(if running.desk.keeps_mouse() { Hold::Point } else { Hold::Free });
                 let size = running.size();
                 menu.draw(&mut running.renderer, &running.gpu, size);
                 running.show(glam::Mat4::IDENTITY);
@@ -363,7 +388,7 @@ fn menus(
     running.renderer = menu.renderer(&running.gpu, running.config.format);
     running.window.set_title(TITLE);
     // The menus draw their own cursor.
-    running.window.set_cursor_visible(false);
+    running.desk.mouse.show(false);
     Ok(Box::new((menu, running)))
 }
 
@@ -407,22 +432,19 @@ impl ApplicationHandler for Program {
         }
         if matches!(event, WindowEvent::RedrawRequested) {
             self.rehearse();
+            self.point(event_loop);
         }
-        let done = match &mut self.stage {
-            Stage::Menus(_) => self.menu_event(event_loop, event),
-            Stage::Mission(app, _) => {
-                app.window_event(event);
-                if app.leave { self.leave(event_loop) } else { Ok(()) }
-            }
-            Stage::Over => Ok(()),
-        };
-        if let Err(e) = done {
-            self.failed = Some(e);
-            event_loop.exit();
-        }
+        self.tell(event_loop, event);
     }
 
-    fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+    fn device_event(&mut self, event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
+        if let DeviceEvent::MouseMotion { delta } = event
+            && let Some(running) = self.running_mut()
+            && !running.desk.mouse.moved(delta)
+        {
+            return;
+        }
+        self.point(event_loop);
         if let Stage::Mission(app, _) = &mut self.stage {
             app.device_event(event);
         }
@@ -435,7 +457,10 @@ impl ApplicationHandler for Program {
                 app.grab(false);
                 app.release_keys();
             }
-            crash::tell();
+            match self.running_mut().filter(|_| crash::player()) {
+                Some(running) => running.desk.aside(crash::tell),
+                None => crash::tell(),
+            }
         }
         let Some(running) = self.running_mut() else { return };
         running.desk.frame();

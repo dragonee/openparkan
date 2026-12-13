@@ -250,6 +250,15 @@ openparkan's own: the game's window is what its ini says for as long as it runs
   `Iron_3D.ini`. `--fullscreen` and `--windowed` open it so for one run and keep
   nothing. Until the player has said, it is a window: the mouse is not taken from
   whatever else is on the screen, and one that hangs can be put aside.
+- **In fullscreen the mouse is the game's.** Where the menus, a command view or a
+  building's screen show a cursor it cannot leave the screen, so one held at an
+  edge to turn the camera ([40-command-mode.md](40-command-mode.md#the-cursor-at-an-edge-turns-and-tilts-it))
+  does not slide to a second monitor; on foot and aboard a unit the mouse is taken
+  without the click a window waits for. Cmd or the Windows key lets it go until
+  the next click, and so does leaving the window. Windows, X11 and Wayland keep
+  their own cursor inside. A Mac has no such thing to ask for: there the system's
+  cursor stands still and the game's is moved by what the mouse moves, which also
+  keeps the menu bar and the Dock from sliding in at the edges.
 - **The window's size** is kept too, as it was last when neither fullscreen nor
   stretched over the screen, in the game's `DISPLAY_WIDTH` and `DISPLAY_HEIGHT`.
   It is in the system's own units: on a display with two pixels to one, 1280 ×

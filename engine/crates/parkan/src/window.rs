@@ -1,5 +1,5 @@
 //! The window, apart from what is drawn in it: its size and its place, its icon, fullscreen and
-//! the keys that switch it.
+//! the keys that switch it, and whether the mouse is kept in it.
 //!
 //! Sizes are in the system's own units, which a display of high density has several pixels to: so
 //! a window is as large to the eye on any.
@@ -13,6 +13,8 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
 use winit::monitor::MonitorHandle;
 use winit::window::{Fullscreen, Window, WindowAttributes};
+
+use crate::mouse::{Hold, Mouse, OfWindow};
 
 /// A width and a height.
 pub type Size = (u32, u32);
@@ -50,6 +52,8 @@ pub struct Opening {
     pub fullscreen: bool,
     /// The size the player left it at.
     pub size: Option<Size>,
+    /// Somebody is at the mouse and the keyboard, and not the command line.
+    pub attended: bool,
 }
 
 impl Opening {
@@ -66,12 +70,17 @@ impl Opening {
         if let Some(monitor) = monitor {
             attributes = attributes.with_position(monitor.middle(size));
         }
+        let window = Arc::new(event_loop.create_window(attributes)?);
         Ok(Desk {
-            window: Arc::new(event_loop.create_window(attributes)?),
+            mouse: Mouse::new(OfWindow::new(window.clone(), event_loop)),
+            window,
             keys: SwitchKeys { mac: cfg!(target_os = "macos"), ..Default::default() },
             size,
             kept: (self.fullscreen, size),
             settling: self.fullscreen,
+            attended: self.attended,
+            focused: false,
+            let_go: false,
         })
     }
 }
@@ -173,13 +182,15 @@ fn icon_pixels(side: u32) -> Option<Vec<u8>> {
 pub enum Heard {
     /// Fullscreen is asked for, or the window back.
     Switch,
-    /// Part of what asked for it: nobody else's.
+    /// Nobody else's: part of what asked for it, or of where the system's cursor stands while
+    /// the window's own points.
     Taken,
 }
 
 /// An open window.
 pub struct Desk {
     pub window: Arc<Window>,
+    pub mouse: Mouse,
     keys: SwitchKeys,
     /// Its size when last it was a window.
     size: Size,
@@ -187,16 +198,23 @@ pub struct Desk {
     kept: (bool, Size),
     /// Opened fullscreen, it has not been a window yet.
     settling: bool,
+    attended: bool,
+    /// The window has the keyboard.
+    focused: bool,
+    /// Cmd was pressed, for a shortcut of the system's that may want the mouse, and nothing has
+    /// been clicked since.
+    let_go: bool,
 }
 
 impl Desk {
     /// An event of the window; `None` for what is left to the menus or the mission.
     pub fn hear(&mut self, event: &WindowEvent) -> Option<Heard> {
         match event {
-            // Stretched over the screen, fullscreen or not, or put away, it keeps the size it
-            // has in between.
-            WindowEvent::Resized(size) if size.width > 0 && !self.settling => {
-                if !self.fullscreen() && !self.window.is_maximized() {
+            WindowEvent::Resized(size) if size.width > 0 => {
+                self.mouse.resized();
+                // Stretched over the screen, fullscreen or not, it keeps the size it has in
+                // between.
+                if !self.settling && !self.fullscreen() && !self.window.is_maximized() {
                     let size: LogicalSize<u32> = size.to_logical(self.window.scale_factor());
                     self.size = (size.width, size.height);
                 }
@@ -206,15 +224,27 @@ impl Desk {
                 self.keys.held = modifiers.state();
                 None
             }
-            WindowEvent::Focused(false) => {
-                self.keys.taken = None;
+            WindowEvent::Focused(focused) => {
+                (self.focused, self.let_go, self.keys.taken) = (*focused, false, None);
+                if !focused {
+                    self.mouse.hold(Hold::Free);
+                }
                 None
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(code) = event.physical_key else { return None };
-                self.keys.key(code, event.state == ElementState::Pressed, event.repeat)
+                let pressed = event.state == ElementState::Pressed;
+                if pressed && matches!(code, KeyCode::SuperLeft | KeyCode::SuperRight) {
+                    self.let_go = true;
+                    self.mouse.hold(Hold::Free);
+                }
+                self.keys.key(code, pressed, event.repeat)
             }
-            _ => None,
+            WindowEvent::MouseInput { state: ElementState::Pressed, .. } => {
+                self.let_go = false;
+                None
+            }
+            _ => self.mouse.hear(event).then_some(Heard::Taken),
         }
     }
 
@@ -236,8 +266,29 @@ impl Desk {
     pub fn switch(&mut self) -> bool {
         let on = !self.fullscreen();
         self.window.set_fullscreen(on.then_some(BORDERLESS));
-        self.kept.0 = on;
+        (self.kept.0, self.let_go) = (on, false);
         on
+    }
+
+    /// Out of the way of a dialog of the system's, for as long as `show` has one up: a fullscreen
+    /// window could lie over it, and a mouse that is held could not answer it.
+    pub fn aside(&mut self, show: impl FnOnce()) {
+        self.mouse.hold(Hold::Free);
+        let fullscreen = self.fullscreen();
+        if fullscreen {
+            self.window.set_fullscreen(None);
+        }
+        show();
+        if fullscreen {
+            self.window.set_fullscreen(Some(BORDERLESS));
+        }
+    }
+
+    /// Whether the mouse is the window's for as long as it has the keyboard, as it is in
+    /// fullscreen: there is nothing of the system's there to point at, and at an edge the cursor
+    /// turns the command view's camera, which it must not slide past to another monitor.
+    pub fn keeps_mouse(&self) -> bool {
+        self.attended && self.focused && !self.let_go && self.fullscreen()
     }
 
     /// A window of `size`, in the middle of the monitor it is on.

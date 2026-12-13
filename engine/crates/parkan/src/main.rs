@@ -107,6 +107,7 @@ mod health;
 mod keyboard;
 mod locate;
 mod menu;
+mod mouse;
 mod notice;
 mod prefs;
 mod program;
@@ -122,6 +123,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use camera::FlyCamera;
 use glam::Vec3;
+use mouse::Hold;
 use parkan_formats::{fault, gamedir, note};
 use parkan_render::{Gpu, Renderer};
 use parkan_world::keys::Keys;
@@ -130,7 +132,7 @@ use parkan_world::terrain::Terrain;
 use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
-use winit::window::{CursorGrabMode, Window};
+use winit::window::Window;
 
 /// What this build is called (`build.rs`).
 const VERSION: &str = env!("OPENPARKAN_BUILD");
@@ -455,6 +457,12 @@ fn args() -> Result<Args> {
 }
 
 impl Args {
+    /// Whether a flag works the window in the player's place, where others of those that are
+    /// [`Args::hands_off`] only set the scene for them.
+    fn unattended(&self) -> bool {
+        self.trace || !self.keys.is_empty() || !self.hold.is_empty() || self.mouse != [0.0; 2]
+    }
+
     /// Whether the menus open: asked for, or with no mission named and nothing that needs one.
     fn opens_menus(&self) -> bool {
         self.menu.is_some()
@@ -1530,9 +1538,9 @@ impl App {
     }
 
     /// The mission is drawn in that window, whose renderer is its own, from now on.
-    fn enter(&mut self, running: Running) {
+    fn enter(&mut self, mut running: Running) {
         running.window.set_title(&format!("parkan — {}", self.loaded.mission.map_name()));
-        running.window.set_cursor_visible(true);
+        running.desk.mouse.show(true);
         self.running = Some(running);
         self.last = Instant::now();
     }
@@ -1827,13 +1835,31 @@ impl App {
     }
 
     fn grab(&mut self, on: bool) {
-        let Some(r) = self.running.as_ref() else { return };
-        let mode = if on { CursorGrabMode::Locked } else { CursorGrabMode::None };
-        let ok = r.window.set_cursor_grab(mode).or_else(|_| {
-            r.window.set_cursor_grab(if on { CursorGrabMode::Confined } else { CursorGrabMode::None })
-        });
-        r.window.set_cursor_visible(!on);
-        self.grabbed = on && ok.is_ok();
+        let Some(r) = self.running.as_mut() else { return };
+        let held = r.desk.mouse.hold(if on { Hold::Look } else { Hold::Free });
+        r.desk.mouse.show(!on);
+        self.grabbed = on && held;
+    }
+
+    /// The mouse as the mode wants it. A building's screen shows the cursor, as command mode does
+    /// (docs/36, "The cursor in mode 5"): the grab is let go, and the cockpit draws the cursor.
+    /// A window that keeps the mouse keeps that cursor in it, and takes the mouse for the hero
+    /// where another waits for a click.
+    fn hold_mouse(&mut self) {
+        let Some(points) = self.play.as_ref().map(|p| p.mode().shows_cursor()) else { return };
+        let Some(r) = self.running.as_mut() else { return };
+        match (r.desk.keeps_mouse(), points) {
+            (true, true) => {
+                self.grabbed = false;
+                r.desk.mouse.hold(Hold::Point);
+            }
+            (true, false) if !self.grabbed => self.grab(true),
+            (false, true) if self.grabbed => self.grab(false),
+            (false, _) if !self.grabbed => {
+                r.desk.mouse.hold(Hold::Free);
+            }
+            _ => {}
+        }
     }
 
     /// A mouse button in command mode (docs/42, "The mouse's way in").
@@ -1986,10 +2012,10 @@ impl App {
         // (`0x1008d51c`, `0x1008d4f1`, `0x1008d457`), and the cockpit draws it in software in
         // place of the system's (docs/42, "The cursor shows a state").
         let shown = self.play.as_ref().is_some_and(|p| p.mode().shows_cursor());
-        if let Some(r) = self.running.as_ref()
+        if let Some(r) = self.running.as_mut()
             && shown != self.cursor_hidden
         {
-            r.window.set_cursor_visible(!shown);
+            r.desk.mouse.show(!shown && !self.grabbed);
             self.cursor_hidden = shown;
         }
         // Over the designer the pick answers nothing, and the cursor is `ARROW` (`0x1008dae5`).
@@ -2050,11 +2076,7 @@ impl App {
     }
 
     fn redraw(&mut self) {
-        // A building's screen shows the cursor, as command mode does (docs/36, "The cursor in
-        // mode 5"): the grab is let go, and the cockpit draws the cursor.
-        if self.grabbed && self.play.as_ref().is_some_and(|p| p.mode().shows_cursor()) {
-            self.grab(false);
-        }
+        self.hold_mouse();
         // Every transition into a command view clears the left button's held flag, its moved
         // flag and its stamp (`0x10063cd6`, `0x10063e0d` and nine more, docs/40): a press made
         // before it, the click that made it among them, grows no band.

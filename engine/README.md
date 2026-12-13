@@ -1448,7 +1448,8 @@ Alt+Enter goes between a window and fullscreen anywhere, and so do F11 on Window
 and Ctrl+Cmd+F on a Mac. Which it was is kept in the player's own `Iron_3D.ini`, under the
 game's `WINDOW_MODE`; `--fullscreen` and `--windowed` open it so for one run, and
 `--keys MS:fullscreen` switches it without hands. The window's size is kept beside it, and the
-first time it is as large as leaves its monitor some room
+first time it is as large as leaves its monitor some room. In fullscreen the mouse is taken
+without a click and its cursor cannot leave the screen; Cmd or the Windows key lets it go
 ([43-shell.md](../docs/43-shell.md#fullscreen-and-the-window)).
 
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s
@@ -1607,10 +1608,10 @@ with `--headless` or `--screenshot` has its terminal, and leaves the log alone.
 A panic writes its message, its place and a backtrace there, and then a dialog tells the player
 what happened and where the log is, and offers to show it. One on the main thread ends the program
 first, so that the window is gone from under the dialog; after one on another thread, the sound's
-for instance, the dialog is the main thread's to open and the game goes on. The dialog is for a
-player alone: a run in a terminal has printed it, and one that flags work (`--keys`, `--hold`,
-`--ticks`, `--trace` and their like) has nobody to read it. `--panic WHERE` panics on purpose to
-try this: `start` before there is a window, `frame` as one is drawn, `thread` on another thread, and
+for instance, the dialog is the main thread's to open and the game goes on, out of fullscreen
+while it is up. The dialog is for a player alone: a run in a terminal has printed it, and one that
+flags work (`--keys`, `--hold`, `--ticks`, `--trace` and their like) has nobody to read it.
+`--panic WHERE` panics on purpose to try this: `start` before there is a window, `frame` as one is drawn, `thread` on another thread, and
 `frame-callback` or `thread-callback` where Rust stops the program on the spot, as in the calls the
 system makes on macOS.
 

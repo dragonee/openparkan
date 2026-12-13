@@ -16,7 +16,7 @@ arrows up and down.
 | Fullscreen, or a window again | `Alt+Enter`; on Windows and Linux also `F11`, on a Mac also `Ctrl+Cmd+F` |
 | Let the mouse go to use another window, on a Mac | `Cmd`; a click takes it back |
 
-The mission takes the mouse once you click in it.
+In a window the mission takes the mouse once you click in it, and in fullscreen at once.
 
 ## On foot and in a warbot
 
