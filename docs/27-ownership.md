@@ -1316,4 +1316,8 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
     room and take the teleport.~~ **Read**, and **measured**: any tiny or small machine can
     and does, and no medium or large one gets in at the door
     ([Taking it](#taking-it--read-and-measured)).
-  - Why the recording's hero panel dims in the pod room (408–411 s).
+  - ~~Why the recording's hero panel dims in the pod room (408–411 s).~~ **Narrowed**
+    2026-12-13: not the clock. The figure's own lights give it nothing there, and elsewhere
+    they are scaled by what fits the diffuse of the floor the hero stands on, which is black
+    in the pod room; what does it is not read
+    ([10-sky.md](10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).

@@ -2063,6 +2063,48 @@ and every view's materials take it, a HUD or designer model view's as much as th
 world's ([37-designer.md](37-designer.md#the-previews--read-and-seen)); before any
 sky has sent one it is 0.2 grey.
 
+**The Main Teleport's chamber shows the floor for what it is** — *seen* 2026-12-13. Its
+walls are red under a black ambient and no sun, and its field is self-lit, so an engine
+that added the scene colour, (104, 57, 77) by then, made the whole of it grey. Mission 04's
+recording at 420.0 s ("training mission 4 teleport", xoPlGMdKVSY) beside openparkan's
+render of the chamber at the same time of the sky's clock, from 22 m before the field, as
+the mean over a patch of each:
+
+| patch | recording | openparkan |
+|---|---|---|
+| the field's hexagon, `B_TELEPORT` | (66, 107, 127) | (68, 116, 134) |
+| the red walls beside it | (39, 7, 11) | (40, 7, 11) |
+| the roof | (15, 10, 12) | (16, 12, 15) |
+
+The recording's spread is the narrower one, its compression's.
+
+**Mission 04's sky moves its scene colour as Mission 03's does**: the two `sky.ske` hold the
+same colour on all 48 keyframes (*measured*), (104, 57, 65) at 02:40 of the day, (40, 40, 40)
+from 03:40 to 11:00 and (104, 57, 65) again at 12:00.
+
+**And that is not what dims the hero's panel in the pod room** (*measured*, and not
+explained). In that recording the sky's clock puts the scene colour at (104, 57, 71) at
+408 s and (104, 57, 72) at 411 s. Ten frames a second over the panel's figure:
+
+| seconds | where the hero stands | the figure |
+|---|---|---|
+| 360–407.2 | the landscape, up to the tower | lit: median (131, 216, 120) |
+| 407.4–407.6, 411.8–415.4 | by the tower, and round to the arch | the same light × 0.69, 0.66, 0.66 |
+| 407.8, 411.6 | a step of the stair | × 0.83, 0.48, 0.61: reddish |
+| 408.2–411.2 | the pod room | **flat, (101, 127, 70)** |
+| 415.6–421.2 | under the arch, then the chamber | × 0.77 on all three |
+
+(101, 127, 70) is the figure's own green, 127, held up to the scene colour: **in the pod room
+its lights give it nothing**, and elsewhere they give it one colour times what they give it
+in the open, the same over the whole figure, changing in steps as the hero changes floors.
+The target panel beside it does not move. The colours fit the **diffuse of the floor's
+material**: the pod room's glowing floor is `B_COMP_4G`, whose diffuse is black; the
+chamber's and the arch's `B_MTP_02L`, (180, 180, 180), 0.71; and `B_MTP_01`, (221, 104, 121),
+is the reddest on the way. It is a fit, and nothing read takes a floor's material to the two
+lights a panel's figure is lit by
+([35-hud.md](35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)); openparkan
+lights the figure the same everywhere.
+
 ### The render settings
 
 `Terrain.dll` reads 36 settings from `shade.cfg` (`0x1005f652`). No
