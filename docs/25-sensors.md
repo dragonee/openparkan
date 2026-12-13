@@ -255,10 +255,12 @@ the three shows them, with every idling device on, full guns, and an engine only
   beyond it — the hero starts 613 to 854 m from them — and the panel holds no target at all.
   openparkan, which has no turret on them to make them robots, took them for 1,000,000 kg;
   it now weighs them as their chassis.
-- **Against the recording.** At the scale of the satellite map the rim is a pixel or less,
-  and no frame of the recordings has been set against it. The one *seen* limit is the target
-  list's: in *Outflanking Maneuver* at 164–166.3 s the hero's own SWW-2 reads 218, 223,
-  226, 238, 243 and 245 m as it draws away, and the panel turns to the next target
+- **Against the recording.** The ranges are *seen* on the satellite map, to the pixel: a
+  helicopter's and a hero's 250 m and a Small Bunker's 500
+  ([35-hud.md](35-hud.md#the-panel-in-the-cockpit--read-and-seen), 2026-12-13). The rim is not:
+  at the map's scale it is a pixel to a pixel and a half, no more than the radar's 750 ms
+  move the edge by. The other *seen* limit is the target list's: in *Outflanking
+  Maneuver* at 164–166.3 s the hero's own SWW-2 reads 218, 223, 226, 238, 243 and 245 m as it draws away, and the panel turns to the next target
   at the next third of a second. That is a current target dropped by the list's own range test
   ([The player's target](#the-players-target--read-and-measured)), which does not ask for
   a contact, so it neither supports nor counts against 0.96.
@@ -825,9 +827,9 @@ holds decides:
 
   It skips the player's own hero. It also skips a unit neither of the player's
   clan nor in the list at the player clan record's `+0x54` (`0x1007e660`,
-  `0x10039370`). That list holds the ids on the player's units' contact lists,
-  emptied on every pass of the game's run loop and refilled by each unit's
-  target-list takt, so it is what the clan's radars see now
+  `0x10039370`). That list holds the ids on the contact lists of the player's units,
+  bunkers and towers, emptied on every pass of the game's run loop and refilled by each
+  record's target-list takt, so it is what the clan's radars last answered
   ([35-hud.md](35-hud.md#the-panel-in-the-cockpit--read-and-seen)).
 - **The map** (`0x10077690` for units, `0x100347f0` for buildings): each mark
   in the rule's colour. A selected unit is outlined in white, and a hero in

@@ -192,7 +192,7 @@ the Y key left at 1 or 2, and that was let go since, is boarded at that level
   constructor (`0x100622a3`).
   A bot the component test passes (`0x10076d30`, `0x1005eabf`) has its kind-2
   world matrix read (`IGameObject` slot 8), its element 7, the y, lowered by
-  the bot record's `+0x94` — its node sphere's radius, 11.84 on the L-2f — and
+  the bot record's `+0x94` — its node sphere's radius, 11.65 on the L-2f — and
   the result given to the hero's object as its world matrix (slot 7 with kind
   2, `0x1005ead6`–`0x1005eb39`). A parentless object hands back from slot 8
   what slot 7 last wrote (`AniMesh.dll:0x10002470`). A bot the test refuses
@@ -208,10 +208,10 @@ the Y key left at 1 or 2, and that was let go since, is boarded at that level
   the hero flies the warbot over the lake, 500 m from where it boarded
   ([34-progression.md](34-progression.md#seen-in-a-recording)), and route
   messages asked again show "already in history" in flight, 268–286 s. The
-  11.84 m does not show in the recording, which does not give the bot's place
+  11.65 m does not show in the recording, which does not give the bot's place
   at 312 s. On openparkan's engine, which now reports the hero from that
-  place, route 4's south edge takes the hero only once the bot is 11.84 m
-  past it, and its north-east edge while the bot is still 11.84 m short;
+  place, route 4's south edge takes the hero only once the bot is 11.65 m
+  past it, and its north-east edge while the bot is still 11.65 m short;
 - **it leaves the collision manager** (*read*). `CGameObject::DetachChild`
   (`AniMesh.dll:0x10017680`, and the copy the landscape's `IGameObject` slot 5
   runs, `Terrain.dll:0x1008a8a0`; both name themselves in a panic string) tells
@@ -314,11 +314,12 @@ Leaving ends in `stdClearKeyboard`, which removes that pending character
   (`0x100634ad`).
 - **Otherwise eight places are tried** at r = the bot's sphere radius + the
   hero's (the records' `+0x94`, the radius of the sphere interface `0x20`
-  slot 3 answers to kind 1 and an all-zero request, `0x1007e5f2`–`0x1007e60e`:
+  slot 3 answers to kind 1 and its default request, `{0xfff, 0, 1, 2}`, zeros in the
+  file that an initialiser fills, `0x1007e9e5`–`0x1007e9fe`; `0x1007e5f2`–`0x1007e60e`:
   the object's node sphere,
   [24-motion.md](24-motion.md#finding-the-ground--read)), at angles i × π/4
   from +x, i = 0…7 (`0x100633ce`): (bot x + r cos, bot y + r sin). On the L-2f
-  and the hero that is 11.84 + 1.59 = 13.43 (*measured*). The first that
+  and the hero that is 11.65 + 1.59 = 13.23 (*measured*). The first that
   passes wins:
   - `IWorld` slot 8's vertical query for **landscape** faces (object class 1,
     mask 2: `Terrain.dll:0x10025ba0`, table `0x1009a5f0`) must find one there;
@@ -724,8 +725,8 @@ Outpost 31–33 m off: the bot rests on the island's flat ground at 151.67, whic
 runs from the Outpost's walls to its shores. Resting on the agent's sphere's
 radius about the node sphere's centre
 ([24-motion.md](24-motion.md#finding-the-ground--read)), the L-2f's origin
-stands 9.67 over it: 161.34, which reads **11**, and every place 13.43 m out on
-the same ground lies 9.67 below, so it passes. The hero comes out standing
+stands 9.30 over it: 160.97, which reads **11**, and every place 13.23 m out on
+the same ground lies 9.30 below, so it passes. The hero comes out standing
 with its origin 1.40 over the ground, 153.07, which reads **3** (*measured* on
 openparkan's engine). On the agent's sphere alone the bot would read 12 there
 and every place about it would be refused; on the chassis's own sphere it
