@@ -394,36 +394,49 @@ pub fn draw_in(
             );
         }
     }
+    let selected = play.selected_units();
+    let rgb = |clan: Option<i64>| {
+        let c = play.mark_colour(clan).map(|v| f32::from(v) / 255.0);
+        [c[0], c[1], c[2], 1.0]
+    };
+    // The hero, a walker, always outlined and with its heading line, in green: nothing selects
+    // it (`0x1007d0d4`). Aboard a bot it hangs on no parent and is passed over (`0x1007770c`),
+    // and the bot's own mark, selected as it was boarded, is the one that stands there.
+    let hero = |ink: &mut Ink| {
+        if play.hero_in_world() {
+            let body = &play.hero.walker.body;
+            let forward = body.forward();
+            let lined = Some(([forward.x, -forward.y], HERO_GREEN));
+            let place = at(map_point(body.position, side));
+            unit_mark(ink, place, false, rgb(Some(play.player_clan)), lined, [sx, sy], px);
+        }
+    };
+    // Every unit in the level's order, the mission's, the hero at its own place among them.
+    let mut hero_drawn = false;
     for (t, u) in play.units.iter().enumerate() {
+        if !hero_drawn && play.battle.objects.get(t).is_some_and(|&o| o > play.hero.object) {
+            hero(ink);
+            hero_drawn = true;
+        }
         if u.kind != KIND_UNIT || u.logical_id == play.hero_id || !known.get(t).copied().unwrap_or(false) {
             continue;
         }
         let Some(target) = play.battle.combat.targets.get(t).filter(|t| t.alive) else { continue };
+        let place = at(map_point(target.position, side));
+        // A selected unit's route goes down first, then its mark, then its outline and heading.
+        let chosen = selected.contains(&t).then(|| {
+            let points: Vec<[f32; 2]> = route(play, t).into_iter().map(|p| at(map_point(p, side))).collect();
+            draw_route(ink, place, &points, px);
+            let forward = play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.walker.body.forward());
+            let forward = forward.unwrap_or(Vec3::Y);
+            ([forward.x, -forward.y], super::WHITE)
+        });
         let flyer = u.designation.chassis_type == 1;
-        let colour = play.mark_colour(u.clan).map(|v| f32::from(v) / 255.0);
-        unit_mark(
-            ink,
-            at(map_point(target.position, side)),
-            flyer,
-            [colour[0], colour[1], colour[2], 1.0],
-            None,
-            [sx, sy],
-            px,
-        );
+        unit_mark(ink, place, flyer, rgb(u.clan), chosen, [sx, sy], px);
     }
-    // The hero, a walker, always outlined and with its heading line, green unselected.
-    let hero = play.driven();
-    let colour = play.mark_colour(Some(play.player_clan)).map(|v| f32::from(v) / 255.0);
-    let forward = hero.walker.body.forward();
-    unit_mark(
-        ink,
-        at(map_point(hero.walker.body.position, side)),
-        false,
-        [colour[0], colour[1], colour[2], 1.0],
-        Some([forward.x, -forward.y]),
-        [sx, sy],
-        px,
-    );
+    if !hero_drawn {
+        hero(ink);
+    }
     // The command camera, in view states 2 and 4: a square with its diagonals, and a tick from
     // 2 to 7 out along its view.
     if commander {
@@ -466,26 +479,12 @@ pub fn building_icon(type_word: u32) -> Option<[f32; 2]> {
 }
 
 /// Which objects the player may see on a map this frame (`0x1007e660`): the player's clan's,
-/// and another clan's while one of the player's live units has it on its radar — neither a
-/// bridge nor a ruin, and not a hostile unit shut down.
-///
-/// STAND-IN: docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen -- the clan's id list is
-/// the units' target lists refilled each pass from the radar's answer, which holds for its
-/// 750 ms; here each radar is asked now, against what every target gives away now.
+/// and another clan's whose id is on the clan's list, the contacts each of its machines' target
+/// lists holds ([`Play::heard`]), which a radar keeps for its 750 ms -- so a mark stays up to
+/// that long past the range, and shows up to that late inside it. A list leaves out a bridge, a
+/// ruin and a hostile unit shut down (`0x10091c80`, `0x10091d15`) as it is made, every pass.
 pub fn known_to_player(play: &Play) -> Vec<bool> {
     let player = Some(play.player_clan);
-    let world = play.radar_world();
-    let mut eyes: Vec<(glam::Vec3, &parkan_sim::targeting::Radar)> = play
-        .robots
-        .iter()
-        .filter(|(t, _)| {
-            play.units[*t].clan == player && play.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
-        })
-        .map(|(_, r)| (r.walker.body.position, &r.radar))
-        .collect();
-    if !play.hero.dead() {
-        eyes.push((play.hero.walker.body.position, &play.hero.radar));
-    }
     play.units
         .iter()
         .enumerate()
@@ -493,53 +492,114 @@ pub fn known_to_player(play: &Play) -> Vec<bool> {
             if u.clan == player {
                 return true;
             }
-            let Some(contact) = world.get(t).filter(|x| x.alive) else { return false };
-            let shut_down = play.hostile(u.clan)
-                && play.robots.iter().any(|(rt, r)| *rt == t && r.order.is_some_and(|o| o.code == SHUTDOWN));
-            u.type_word != BUILDING_BRIDGE
+            let alive = play.battle.combat.targets.get(t).is_some_and(|x| x.alive);
+            let shut_down = || {
+                play.hostile(u.clan)
+                    && play
+                        .robots
+                        .iter()
+                        .any(|(rt, r)| *rt == t && r.order.is_some_and(|o| o.code == SHUTDOWN))
+            };
+            alive
+                && u.type_word != BUILDING_BRIDGE
                 && u.type_word != BUILDING_RUINE
-                && !shut_down
-                && eyes.iter().any(|(at, radar)| radar.sees(*at, contact))
+                && play.heard.values().any(|h| h.contacts.contains(&t))
+                && !shut_down()
         })
         .collect()
 }
 
-/// A unit's mark at `at`: a cross for a flyer, else a square, in screen pixels about the
-/// point; with `heading`, the outline and the heading line in the hero's green. The line runs
-/// along the record's (`+0xd8`, −`+0xdc`): the x and y of its world matrix's second column
-/// (`+4`, `+0x14`), which the unit record's takt copies each takt
+/// The colours of a selected unit's route: its lines, and the 3 × 3 square at each point
+/// (`0x100779d0`, `0x100779ed`).
+pub const ROUTE_LINE: u32 = 0xff64_c864;
+pub const ROUTE_POINT: u32 = 0xffc8_c864;
+
+/// The places a selected unit's route runs through, from the unit (`0x100777e8`): its point
+/// list while that holds any, else the places its orders name, in their order.
+pub fn route(play: &Play, t: usize) -> Vec<Vec3> {
+    match play.commander.points.get(&t).filter(|p| !p.is_empty()) {
+        Some(points) => points.clone(),
+        None => play
+            .robots
+            .iter()
+            .find(|(rt, _)| *rt == t)
+            .map_or_else(Vec::new, |(_, robot)| robot.behaviour.places()),
+    }
+}
+
+/// A route from map point `from`: to each point a line and, over it, a filled square from 1
+/// left of and above the point to 2 beyond (`0x1007794c`-`0x10077a29`).
+fn draw_route(ink: &mut Ink, from: [f32; 2], points: &[[f32; 2]], px: f32) {
+    let mut last = from;
+    for &p in points {
+        ink.painter.line(Blend::Alpha, last, p, px, argb(ROUTE_LINE));
+        ink.painter.fill(Blend::Alpha, [p[0] - 1.0, p[1] - 1.0, 3.0, 3.0], argb(ROUTE_POINT));
+        last = p;
+    }
+}
+
+/// A unit mark's rectangle in window pixels about `at`, from its window's corner the layout is
+/// pinned to: a flyer's cross is 4 of the layout's units each way, rounded and made even, its
+/// arms crossing at the point (`0x10077b07`-`0x10077b78`); any other unit's square 3, rounded,
+/// from half its size, whole, left of and above the point (`0x10077c34`-`0x10077caf`).
+fn mark_rect(at: [f32; 2], flyer: bool, scales: [f32; 2]) -> [f32; 4] {
+    let axis = |at: f32, s: f32| {
+        if flyer {
+            let size = (4.0 * s).round_ties_even() as i32 / 2 * 2;
+            let from = (at * s).round_ties_even() - (size / 2) as f32;
+            [from, from + size as f32]
+        } else {
+            let size = (3.0 * s).round_ties_even() as i32;
+            let from = (at * s - (size / 2) as f32).round_ties_even();
+            [from, from + size as f32]
+        }
+    };
+    let ([x0, x1], [y0, y1]) = (axis(at[0], scales[0]), axis(at[1], scales[1]));
+    [x0, y0, x1, y1]
+}
+
+/// A unit's mark at `at`: a cross for a flyer, else a square; with `heading`, the outline, a
+/// pixel clear of the mark, and the heading line from its middle, 1.8 of its size along the
+/// record's (`+0xd8`, −`+0xdc`), in the colour given -- white for a selected unit, green for a
+/// hero that is not a flyer (`0x10077cdc`). Those two are the x and y of its world matrix's
+/// second column (`+4`, `+0x14`), which the unit record's takt copies each takt
 /// (`0x10075761`-`0x1007576d`) -- its forward axis, local +y, in the world.
 fn unit_mark(
     ink: &mut Ink,
     at: [f32; 2],
     flyer: bool,
     colour: [f32; 4],
-    heading: Option<[f32; 2]>,
-    [sx, sy]: [f32; 2],
+    heading: Option<([f32; 2], u32)>,
+    scales: [f32; 2],
     px: f32,
 ) {
-    let even = |v: f32| ((v.round() as i32) / 2 * 2) as f32;
-    let (w, h) =
-        if flyer { (even(4.0 * sx), even(4.0 * sy)) } else { ((3.0 * sx).round(), (3.0 * sy).round()) };
-    let (w, h) = (w * px, h * px);
+    let [x0, y0, x1, y1] = mark_rect(at, flyer, scales);
+    let mut fill = |[x0, y0, x1, y1]: [f32; 4], colour: [f32; 4]| {
+        ink.painter.fill(Blend::Alpha, [x0 * px, y0 * px, (x1 - x0) * px, (y1 - y0) * px], colour);
+    };
+    let (w, h) = (x1 - x0, y1 - y0);
+    let (cx, cy) = (x0 + (w / 2.0).floor(), y0 + (h / 2.0).floor());
     if flyer {
-        ink.painter.fill(Blend::Alpha, [at[0] - w / 2.0, at[1] - px / 2.0, w, px], colour);
-        ink.painter.fill(Blend::Alpha, [at[0] - px / 2.0, at[1] - h / 2.0, px, h], colour);
+        fill([x0, cy, x1, cy + 1.0], colour);
+        fill([cx, y0, cx + 1.0, y1], colour);
     } else {
-        ink.painter.fill(Blend::Alpha, [at[0] - w / 2.0, at[1] - h / 2.0, w, h], colour);
+        fill([x0, y0, x1, y1], colour);
     }
-    let Some([dx, dy]) = heading else { return };
-    let green = argb(HERO_GREEN);
-    let beyond = if flyer { 2.0 } else { 1.0 } * px;
-    let (x0, y0) = (at[0] - w / 2.0 - 2.0 * px, at[1] - h / 2.0 - 2.0 * px);
-    let (x1, y1) = (at[0] + w / 2.0 + beyond, at[1] + h / 2.0 + beyond);
-    for rect in
-        [[x0, y0, x1 - x0, px], [x0, y1, x1 - x0, px], [x0, y0, px, y1 - y0], [x1, y0, px, y1 - y0 + px]]
+    let Some(([dx, dy], lined)) = heading else { return };
+    let lined = argb(lined);
+    let beyond = if flyer { 2.0 } else { 1.0 };
+    let [l, t, r, b] = [x0 - 2.0, y0 - 2.0, x1 + beyond, y1 + beyond];
+    for edge in
+        [[l, t, r + 1.0, t + 1.0], [l, b, r + 1.0, b + 1.0], [l, t, l + 1.0, b], [r, t, r + 1.0, b + 1.0]]
     {
-        ink.painter.fill(Blend::Alpha, rect, green);
+        fill(edge, lined);
     }
-    let length = HEADING_SHARE * w;
-    ink.painter.line(Blend::Alpha, at, [at[0] + dx * length, at[1] + dy * length], px, green);
+    let centre = [(cx + 0.5) * px, (cy + 0.5) * px];
+    let end = [
+        centre[0] + (HEADING_SHARE * w * dx).round() * px,
+        centre[1] + (HEADING_SHARE * h * dy).round() * px,
+    ];
+    ink.painter.line(Blend::Alpha, centre, end, px, lined);
 }
 
 #[cfg(test)]
@@ -552,6 +612,20 @@ mod tests {
         assert_eq!(map_point(Vec3::new(1746.59, 1746.59, 9.0), 1746.59), [635.0, 5.0]);
         // The hero's start on Tut_1.
         assert_eq!(map_point(Vec3::new(433.0, 477.1, 14.1), 1746.59), [379.0 + 63.0, 261.0 - 70.0]);
+    }
+
+    #[test]
+    fn a_units_mark_is_whole_window_pixels_about_its_point() {
+        // At the layout's own size: a square from 1 left of and above the point to 2 beyond, a
+        // cross 4 each way.
+        assert_eq!(mark_rect([400.0, 100.0], false, [1.0; 2]), [399.0, 99.0, 402.0, 102.0]);
+        assert_eq!(mark_rect([400.0, 100.0], true, [1.0; 2]), [398.0, 98.0, 402.0, 102.0]);
+        // At 960 × 720 a square is round(4.5), 4, as `fistp` rounds it, and a cross 6.
+        assert_eq!(mark_rect([400.0, 100.0], false, [1.5; 2]), [598.0, 148.0, 602.0, 152.0]);
+        assert_eq!(mark_rect([400.0, 100.0], true, [1.5; 2]), [597.0, 147.0, 603.0, 153.0]);
+        // A cross is even whatever the scale: 4 × 1.8 is 7, so 6.
+        let [x0, _, x1, _] = mark_rect([400.0, 100.0], true, [1.8; 2]);
+        assert_eq!(x1 - x0, 6.0);
     }
 
     #[test]

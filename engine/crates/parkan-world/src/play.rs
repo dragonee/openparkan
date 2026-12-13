@@ -338,6 +338,11 @@ pub struct Play {
     /// Every building that carries guns on a turret, as a robot that does not move, with its
     /// target in the battle (docs/31, "Which objects run a behaviour").
     pub emplacements: Vec<(usize, Robot)>,
+    /// What the target list of each of the player's clan's units, the hero's among them by
+    /// [`Combat::hero_index`](parkan_sim::combat::Combat::hero_index), and gunned buildings
+    /// last heard: the clan's id list (`+0x54`) is theirs together, emptied and filled again
+    /// every pass of the game's loop (docs/35, "Which get a mark").
+    pub heard: std::collections::BTreeMap<usize, parkan_sim::targeting::Heard>,
     /// What every other building and unit weighs, by target: a building through the agent its
     /// `FORT` record names, a target dummy as its chassis alone. A radar weighs their mass as
     /// any unit's (docs/25, "Who the rule hides").
@@ -1304,6 +1309,7 @@ impl Play {
             sun_told: None,
             daylit: HashSet::new(),
             says: Vec::new(),
+            heard: std::collections::BTreeMap::new(),
             paused: false,
             fallen: None,
             training: false,
@@ -2117,6 +2123,43 @@ impl Play {
         }
     }
 
+    /// The target lists' takts on the player's clan's own machines: every live unit's record
+    /// runs its list's takt every pass (`iron3d.dll:0x1007d7c8` → `0x1007572d`), every
+    /// building's too (`0x100333fc`), of which only a bunker and a tower carry a radar; and each
+    /// adds what it lists to its clan's (`0x10090da8`). The hero's goes on aboard a bot, where
+    /// the game frame keeps its object's place ([`Play::hero_place`]).
+    ///
+    /// STAND-IN: docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen -- a unit its AI runs is
+    /// asked by two callers for two class masks, and each ask throws the other's answer away
+    /// (`Control.dll:0x100243c9`), so its list is also made again at the AI's own asks, every
+    /// 0.45 to 1.9 s by the game's random stream: here every list holds its 750 ms out.
+    fn hear(&mut self) {
+        let now = self.hero.time_ms;
+        let hero = self.battle.combat.hero_index();
+        let mut heard = std::mem::take(&mut self.heard);
+        let mut asked: Vec<(usize, Vec3, &parkan_sim::targeting::Radar)> = self
+            .robots
+            .iter()
+            .chain(&self.emplacements)
+            .filter(|(t, _)| {
+                self.units[*t].clan == Some(self.player_clan)
+                    && self.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
+            })
+            .map(|(t, r)| (*t, r.walker.body.position, &r.radar))
+            .collect();
+        if !self.hero.dead() {
+            asked.push((hero, self.hero_place(), &self.hero.radar));
+        }
+        heard.retain(|t, _| asked.iter().any(|(a, ..)| a == t));
+        // The world is only gathered for a tick that scans it.
+        let due = asked.iter().any(|(t, ..)| heard.get(t).is_none_or(|h| h.due(now)));
+        let world = if due { self.radar_world() } else { Vec::new() };
+        for (t, at, radar) in asked {
+            heard.entry(t).or_default().takt(now, radar, at, t, &world);
+        }
+        self.heard = heard;
+    }
+
     /// The target list's takt on the hero, and the neutral units that make themselves its
     /// target (`iron3d.dll:0x100757ad`).
     fn update_targets(&mut self) {
@@ -2500,6 +2543,7 @@ impl Play {
         }
         self.sync_sensitivity();
         self.update_targets();
+        self.hear();
         self.refresh_present();
         self.cut_areals();
         self.tick_robots(dt_ms, mouse);

@@ -25,13 +25,11 @@ pub enum PickMode {
     PlaceFm,
 }
 
-/// What an order row left open on the first selected unit (`+0xa8`–`+0xc0`).
+/// What an order row left open on the first selected unit (`+0xa8`–`+0xbc`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pending {
     pub unit: usize,
     pub kind: PendingKind,
-    /// The unit's point list: a route's places.
-    pub points: Vec<Vec3>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -452,6 +450,7 @@ impl Play {
             8 if self.commander.pick_mode == PickMode::Guard => {
                 let p = pick.point?;
                 self.commander.pick_mode = PickMode::Free;
+                self.add_point(p);
                 self.close_guard(Order {
                     code: orders::PATROL,
                     parameter: GUARD_PICK_RADIUS,
@@ -472,12 +471,7 @@ impl Play {
                 parameter: GUARD_CLICK_RADIUS,
                 target: Target::LogicId(target_id?),
             }),
-            12 => {
-                let p = pick.point?;
-                if let Some(pending) = self.commander.pending.as_mut() {
-                    pending.points.push(p);
-                }
-            }
+            12 => self.add_point(pick.point?),
             16 => self.commander.pick_mode = PickMode::Free,
             17 => {
                 let t = pick.object?;
@@ -493,10 +487,21 @@ impl Play {
         None
     }
 
+    /// A place clicked under the Route or the Guard pick joins every selected unit's point list
+    /// (kinds 8 and 12), though only the pending unit gives its orders.
+    fn add_point(&mut self, p: Vec3) {
+        for t in self.selected_units() {
+            self.commander.points.entry(t).or_default().push(p);
+        }
+    }
+
     /// Give `order` to every selected unit, replacing its queue, and the last acknowledges
-    /// (`0x10079230`, `0x1008e840`).
+    /// (`0x10079230`, `0x1008e840`). A `GO` empties the unit's point list (`0x100792f6`).
     pub fn dispatch(&mut self, order: Order) {
         let selected = self.selected_units();
+        if order.code == hq::GO {
+            self.commander.points.retain(|t, _| !selected.contains(t));
+        }
         let mut class = None;
         for t in &selected {
             if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| rt == t) {
@@ -528,6 +533,7 @@ impl Play {
     /// The pending pick's own unit takes `order`, replacing its queue, and acknowledges.
     fn give_pending(&mut self, order: Order) {
         let Some(pending) = self.commander.pending.take() else { return };
+        self.commander.points.remove(&pending.unit);
         if let Some((_, robot)) = self.robots.iter_mut().find(|(t, _)| *t == pending.unit) {
             robot.order = Some(order);
             robot.behaviour.order(&order);
@@ -537,28 +543,31 @@ impl Play {
     }
 
     /// An order row with a target opens its pick on the first selected unit (`0x1007b740`,
-    /// `0x10079700`). Returns whether the satellite map is to be shown, as a route's is.
+    /// `0x10079700`). Its point list is emptied first (`0x1007bac4`), and a route starts it with
+    /// the unit's own place. Returns whether the satellite map is to be shown, as a route's is.
     pub fn open_pick(&mut self, act: hq::Act) -> bool {
         let Some(&unit) = self.selected_units().first() else { return false };
         let position = self.battle.combat.targets.get(unit).map_or(Vec3::ZERO, |t| t.position);
+        if matches!(act, hq::Act::Route | hq::Act::Guard | hq::Act::Build(_)) {
+            self.commander.points.remove(&unit);
+        }
         match act {
             hq::Act::Route => {
                 self.commander.pick_mode = PickMode::Route;
-                self.commander.pending =
-                    Some(Pending { unit, kind: PendingKind::Route, points: vec![position] });
+                self.commander.pending = Some(Pending { unit, kind: PendingKind::Route });
+                self.commander.points.insert(unit, vec![position]);
                 true
             }
             hq::Act::Guard => {
                 self.commander.pick_mode = PickMode::Guard;
-                self.commander.pending = Some(Pending { unit, kind: PendingKind::Guard, points: Vec::new() });
+                self.commander.pending = Some(Pending { unit, kind: PendingKind::Guard });
                 false
             }
             hq::Act::Build(type_word) => {
                 // Pick mode 6 for a mine, 4 for any other building (`0x10079e57`).
                 self.commander.pick_mode =
                     if type_word == hq::BUILD_TYPES[0] { PickMode::PlaceFm } else { PickMode::PlaceFb };
-                self.commander.pending =
-                    Some(Pending { unit, kind: PendingKind::Build(type_word), points: Vec::new() });
+                self.commander.pending = Some(Pending { unit, kind: PendingKind::Build(type_word) });
                 false
             }
             _ => false,
@@ -573,9 +582,10 @@ impl Play {
                 // The route is finished and given: a GO a point, the first replacing.
                 self.commander.pick_mode = PickMode::Free;
                 if let Some(pending) = self.commander.pending.take()
+                    && let Some(points) = self.commander.points.remove(&pending.unit)
                     && let Some((_, robot)) = self.robots.iter_mut().find(|(t, _)| *t == pending.unit)
                 {
-                    for (i, p) in pending.points.iter().enumerate() {
+                    for (i, p) in points.iter().enumerate() {
                         let order = Order { code: hq::GO, parameter: 0, target: Target::Place(p.to_array()) };
                         let insert = if i == 0 { orders::INSERT_REPLACE } else { orders::INSERT_TO_END };
                         robot.behaviour.insert_order(&order, insert);

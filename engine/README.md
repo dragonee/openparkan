@@ -575,8 +575,9 @@ yet: the game menu's save page, and the shell behind *Load game* and *Quit game*
   enemy's for 0, else the plain one), and the plain voice alone when it loses one.
 - Both satellite maps mark buildings with their `icons` cell, 20 × 20 about their place, in the
   marking rule's colour, white for the player's own selected building; another clan's
-  buildings and units show only while one of the player's units has them within its radar's
-  range.
+  buildings and units show only while one of the player's machines, its bunkers and towers among
+  them, has them on its radar, whose answer holds 750 ms. A selected unit's mark is outlined in
+  white with a heading line, its route drawn from it.
 
 On Mission 04 the helicopter ordered Search and capture takes the Large Factory 54 s after the
 order, landing at its ring's vertex 9 and walking in by exit 67 as the recording's does, and

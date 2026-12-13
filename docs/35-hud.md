@@ -1886,39 +1886,98 @@ units, goes to (x₀ + 5 + round(256 x ÷ L), y₁ − 5 − round(256 y ÷ L)).
        (`0x10074e27`–`0x10074e33`), and so does its takt each time it runs
        (`0x10075761`–`0x1007576d`), with the position beside them;
      - its route, lines in `0xff64c864` with 3 × 3 squares in `0xffc8c864` at
-       the points, starting from the unit.
+       the points, starting from the unit. **The points** (`0x100777e8`–`0x10077923`)
+       are the unit's own point list, `+0xc0`, while that holds any: a Route or a Guard
+       pick being made ([42-selection.md](42-selection.md#an-order-row-leaves-a-pick-open--read)).
+       Otherwise they are the places of its orders, in the list's order: of each whose
+       code is 2, `GO`, or whose target is by place, `0x202`.
+     - The route goes down first, then the mark, then the outline and the line. *Seen*,
+       Mission 04 from 112 s to 158 s: the helicopter's light-blue cross in a white
+       square outline a pixel clear of it, with a short white line along its nose, and the
+       HQ's outline gone once it is not the one selected; no route, its search naming no
+       place. From 282 s on, not selected, it is the bare cross.
    - **The hero** (`Type` `0x1020000`), when it is not a flyer, gets the
      outline and the line even when not selected, then in green `0xff00ff00`.
+     Aboard a bot it has no mark: its object hangs on no parent, which skips a unit
+     (`0x1007770c`, below), and the bot it boarded is selected
+     ([39-boarding.md](39-boarding.md#boarding--read)).
 4. **In view states 2 and 4 only**, the camera, in yellow `0xffffff00`: a
    square (x ± 2, y ± 2) with its two diagonals, and a tick from 2 to 7 units
    out along its view.
 
 **Which get a mark.** The unit or building must be the player's clan's, or
-**on a contact list of one of the player's units this frame** (`0x1007e660`,
+**on a contact list of one of the player's machines** (`0x1007e660`,
 *read*):
 
 - **The test.** It passes at once when the record's owner (`+0x24`) is the
   player's clan. Otherwise it looks for the record's object id (`+0x28`, taken
   from `IGameObject` slot 9 as the record binds, `0x1007e51f`) in the player
   clan record's id list, `+0x54`–`+0x58` (`0x10039370`).
-- **Who fills the list.** Every unit record's takt runs its target list's takt
-  ([25-sensors.md](25-sensors.md#the-players-target--read-and-measured)).
-  That rebuilds the list from the unit's radar contacts. Then, for every unit
-  and not only the driven one (`0x10090c09`), it appends each listed id that
-  is not yet there to the list of **the unit's own clan** (`0x10090da8` →
-  `0x100393a0`).
+- **Who fills the list.** Every record's takt runs its target list's takt, which
+  rebuilds that list from the machine's radar contacts
+  ([25-sensors.md](25-sensors.md#the-players-target--read-and-measured)) and then, on
+  every record and not only the driven one (`0x10090c09`), appends each listed id that
+  is not yet there to the list of **the record's own clan** (`0x10090da8` →
+  `0x100393a0`). The list's takt has two callers: the unit record's (`0x1007572d`,
+  every live unit, the hero's among them, `0x1007d6e0`–`0x1007d7d2`) and **the building
+  record's** (`0x100333fc`, *read* 2026-12-13). So a bunker and a tower, the buildings
+  that carry a radar, put what they see on their clan's maps as its units do.
 - **Who empties it.** The game's run loop, which pumps the window messages
   and runs until its state is 3 (back-edge `0x1005ef9e`), empties every clan's
   list on each pass (`0x1005e780` → `0x10039410`).
-- **So** another clan's building shows while a unit of the player's clan has
-  it on its radar, and goes when none does (*derived*). A building, heavy and with
-  no shield, shows to 0.9995 of the range and more
+- **So the 750 ms are the radar's, and they are the only memory** (*read*
+  2026-12-13). The clan's list and the machines' own are made again on every pass; what
+  lasts between passes is the radar's answer, which is handed out again until its
+  period has passed and the same class mask asks (`Control.dll:0x100243b3`–`0x100243cf`,
+  [25-sensors.md](25-sensors.md#a-scan-is-a-sphere-a-falloff-and-three-tests--read)).
+  An entry comes with the first scan that finds it and goes with the first that does
+  not, up to 750 ms after either happened, and at once when every machine that had it is
+  gone; the mark itself moves every frame, with the object.
+- **A unit its AI runs is scanned oftener.** The target list asks with the mask `0x18`,
+  units and buildings, and the AI's radar module with `0x10`, units, every 0.45 to 1.9 s;
+  each ask under another mask is a new scan, so the list is made again on the pass after
+  the AI's. The hero's and a driven bot's, which no AI asks, hold their 750 ms out.
+- **So** another clan's building shows while a machine of the player's clan has
+  it on its radar, and goes when none does (*derived*, and *seen* below). A building,
+  heavy and with no shield, shows to all but 10⁻⁷ of the range
   ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)), a unit to 0.96 at least
   with its shield on and to 0.33 under camouflage. That the refill runs between the
-  emptying and the draw is *derived* from the recording, which shows other clans'
-  buildings.
-- **openparkan** asks each of the player's radars at the frame, by the scan's own test,
-  where the list holds what the last scan found for its 750 ms.
+  emptying and the draw is *derived* from the recordings, which show other clans' marks.
+- **openparkan** keeps each of the player's machines' answer as the radar does, for its
+  period, and asks at the frame nothing; what it does not follow is the AI's own asks,
+  which run on the game's random stream, so a list of an AI's unit may stand up to
+  750 ms where the game's was made again sooner.
+
+**Against the recordings** (*seen* 2026-12-13). One map pixel of the 640 × 480 layout
+is 6.6 m on Tut_4 and 7.8 m on Tut_3, so a mark gives a place to ± 3.3 m or ± 3.9 m in
+x and in y, and a distance to about ± 5.
+
+- **The helicopter's 250 m**, "training mission 4", its mark outlined and followed at 10
+  frames a second from 109 s to 158 s. The factory's gears come on at 117.8 s with it
+  245–254 m off across the ground; the research centre's compasses at 124.5 s, 248–255 m
+  off. Set there in openparkan, the helicopter shows the same icons on each of eight
+  frames from 112 s to 152 s.
+- **The hold.** Leaving, the centre's icon stands three video frames, 137.93 to 138.00 s,
+  with the helicopter's mark already at 254–263 m from it, and is gone on the next with the
+  helicopter where it was: past the range, on an answer not yet renewed.
+- **The hero's 250 m.** The Teleport's arrow comes on at 378.5 s, 243–248 m from the
+  green square across the ground.
+- **A bunker's 500 m**, "training mission 3": the patrol's first two flyers come on
+  together at 395.8 s at (1417, 1268) and (1458, 1263), **481 and 491 m** from the
+  player's Small Bunker across the ground. The nearest of the player's units is 373 m from
+  the first of them, and how far those see the third flyer tells: it comes on at 403.6 s,
+  560 m from the bunker and 270 m from the nearest unit. openparkan asked its units'
+  radars alone and showed the first two only once a unit was near.
+
+**What one frame can tell.** A mark or its absence more than a pixel either side of the
+range: whether a machine is of the player's, which radar sees, and that range. Not the
+last 4% of it: the rim the detection rule hides from a unit with its shield on, 10 m of
+the T-2's 250 and 8 of the hero's, is a pixel to a pixel and a half, and the hold moves the edge by as
+much, 750 ms at 14 m/s being 10.5 m, outward on leaving and inward on coming. Two frames
+either side of a crossing bound the edge and still do not part the two. A target standing
+still between 0.96 and 1 of a still machine's range for over 750 ms would; no recorded
+frame was found that has one. Camouflage's third of the range it would show at a glance,
+and no recorded unit wears it.
 
 An exception runs when the game's `+0xea` byte is set and `0x1005a850`
 answers; that was not read. Also skipped:
@@ -2086,6 +2145,11 @@ From 417 s to 420 s the same line is the empty one.
 
 ### Not established
 
+- ~~The maps' contact list against a frame.~~ — **seen** 2026-12-13, on both variants:
+  the helicopter's and the hero's 250 m, a bunker's 500 m and the radar's hold past the
+  range ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)). What is
+  left is the 4% rim of a shielded unit, which a frame parts from the hold only with both
+  standing still.
 - What the level's `+0x700` list holds. ~~The player clan record's `+0x54`
   list~~ — **read**: the ids on its units' contact lists this frame
   ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)).

@@ -1,14 +1,15 @@
-//! The research page, against the install and the recording of
-//! Mission 04 (docs/41, "The research page, 4").
+//! The satellite maps' marks and the research page, against the install and the recording of
+//! Mission 04 (docs/35, "The marks"; docs/41, "The research page, 4").
 
 use glam::{Mat4, Vec3};
 use parkan_formats::gamedir;
+use parkan_world::cockpit::map::{self, known_to_player, map_point};
 use parkan_world::cockpit::{Cockpit, Drawn, designer, research};
 use parkan_world::hud::{Pages, Space};
 use parkan_world::play::{Mode, Play};
 use parkan_world::text::GameFont;
 
-use super::common::{mission_04_play, object_target};
+use super::common::{mission_03_play, mission_04_play, object_target, play_for};
 
 const SPACE: Space = Space { width: 640.0, height: 480.0, stretch: false };
 
@@ -33,6 +34,27 @@ impl Screen {
         self.cockpit.update(play, now);
         self.cockpit.draw(play, SPACE, &self.fonts[0], &self.fonts[1], Mat4::IDENTITY)
     }
+}
+
+/// The boxes, in pixels, of the quads `drawn` has in `colour`, in their order.
+fn quads(drawn: &Drawn, colour: u32) -> Vec<[f32; 4]> {
+    let c = parkan_world::cockpit::argb(colour);
+    let close = |v: [f32; 4]| v.iter().zip(&c).all(|(a, b)| (a - b).abs() < 1e-4);
+    drawn
+        .batches
+        .iter()
+        .flat_map(|b| b.vertices.chunks(6))
+        .filter(|q| q.len() == 6 && q.iter().all(|v| v.page.is_none() && close(v.colour)))
+        .map(|q| {
+            let at = |k: usize| q.iter().map(move |v| v.position[k]);
+            [
+                at(0).fold(f32::MAX, f32::min),
+                at(1).fold(f32::MAX, f32::min),
+                at(0).fold(f32::MIN, f32::max),
+                at(1).fold(f32::MIN, f32::max),
+            ]
+        })
+        .collect()
 }
 
 /// Mission 04 with the research centre the player's and its pod's screen up.
@@ -128,4 +150,155 @@ fn the_research_pages_buttons_hand_the_tooltips_their_words() {
 fn screen_text(id: u32) -> String {
     let game = gamedir::find(None).unwrap();
     parkan_world::resources::game_strings(&game).unwrap()[&id].clone()
+}
+
+/// A selected unit's mark has a white outline and heading line, and its route: a line and a 3 × 3
+/// square to each of the points it was given, or of the places its orders name, in their order,
+/// from the unit. A unit not selected has none of them, and the hero its own in green.
+#[test]
+#[ignore = "needs the game install"]
+fn a_selected_units_mark_on_the_map_is_outlined_in_white_with_its_route_from_it() {
+    use parkan_sim::hq::Act;
+    use parkan_world::pick::Pick;
+
+    let (mut play, m) = mission_04_play();
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    play.units[heli].clan = Some(play.player_clan);
+    play_for(&mut play, 0.1, |_| {});
+    let mut screen = Screen::open(&play);
+    let green = quads(&screen.frame(&mut play, None), map::HERO_GREEN).len();
+    screen.cockpit.map.open = true;
+    let white = parkan_world::cockpit::WHITE;
+
+    let drawn = screen.frame(&mut play, None);
+    assert!(quads(&drawn, map::ROUTE_LINE).is_empty() && quads(&drawn, map::ROUTE_POINT).is_empty());
+    let untouched = quads(&drawn, white).len();
+    assert_eq!(quads(&drawn, map::HERO_GREEN).len(), green + 5, "the hero's four edges and its line");
+
+    play.select_unit_alone(heli);
+    let drawn = screen.frame(&mut play, None);
+    assert_eq!(quads(&drawn, white).len(), untouched + 5, "four edges and a line, in white");
+    let side = play.ground.world_box().1.truncate().max_element();
+    let [cx, cy] = map_point(play.battle.combat.targets[heli].position, side);
+    // The cross is 4 each way about the point, and the outline 2 clear of it.
+    let outline: Vec<_> = quads(&drawn, white).split_off(untouched);
+    let (l, t) = (outline[0][0], outline[0][1]);
+    assert_eq!([l, t], [cx - 4.0, cy - 4.0], "{outline:?}");
+    assert_eq!([outline[1][2], outline[1][3]], [cx + 5.0, cy + 5.0], "{outline:?}");
+
+    // The Route pick collects places, and its line runs from the unit through its own place.
+    assert!(play.open_pick(Act::Route), "the map is shown");
+    let points = [Vec3::new(600.0, 800.0, 0.0), Vec3::new(900.0, 900.0, 0.0)];
+    for p in points {
+        play.click_world(Pick { kind: 12, point: Some(p), ..Pick::default() });
+    }
+    let squares = |play: &mut Play, screen: &mut Screen| {
+        let drawn = screen.frame(play, None);
+        let lines = quads(&drawn, map::ROUTE_LINE).len();
+        let at: Vec<[f32; 2]> =
+            quads(&drawn, map::ROUTE_POINT).iter().map(|q| [q[0] + 1.0, q[1] + 1.0]).collect();
+        assert_eq!(lines, at.len());
+        at
+    };
+    let want = points.map(|p| map_point(p, side));
+    assert_eq!(squares(&mut play, &mut screen), [[cx, cy], want[0], want[1]]);
+    // Finished, the list is emptied, and the same line is drawn from the orders.
+    play.right_click(1, true);
+    assert!(play.commander.points.is_empty());
+    assert_eq!(squares(&mut play, &mut screen), [[cx, cy], want[0], want[1]]);
+    // Let go of, it has none.
+    play.clear_selection();
+    assert!(squares(&mut play, &mut screen).is_empty());
+}
+
+/// The clan's list is what its machines' radars last answered, and a radar keeps an answer for
+/// 750 ms: a building stays on the map that long after the last unit of the player's to see it is
+/// out of range, and no longer.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_stays_on_the_maps_for_what_is_left_of_the_radars_750_ms() {
+    let (mut play, m) = mission_04_play();
+    let plant = object_target(&play, &m, "lplant01.dat");
+    let [x, y, z] = play.battle.combat.targets[plant].position.to_array();
+    play_for(&mut play, 0.1, |_| {});
+    assert!(!known_to_player(&play)[plant], "far from the start");
+    play.hero.walker.body.position = Vec3::new(x - 200.0, y, z + 5.0);
+    play_for(&mut play, 0.8, |_| {});
+    assert!(known_to_player(&play)[plant], "200 m off, inside the hero's 250");
+    play.hero.walker.body.position = Vec3::new(x - 400.0, y, z + 5.0);
+    let mut held = 0;
+    while known_to_player(&play)[plant] {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        held += 1;
+        assert!(held < 120, "it goes");
+    }
+    assert!((1..=46).contains(&held), "gone {held} ticks after, with the next scan");
+}
+
+/// A building's record runs its target list's takt as a unit's does (`iron3d.dll:0x100333fc`),
+/// so the player's own bunker, whose radar reaches 500 m, puts what it sees on the maps. In
+/// Mission 03's recording the patrol's first two flyers come on the map together at 395.8 s, 481
+/// and 491 m from the bunker across the ground by their marks and 373 from the nearest of the
+/// player's units, which see the third flyer only at 270.
+#[test]
+#[ignore = "needs the game install"]
+fn the_players_own_bunkers_radar_puts_what_it_sees_on_the_maps() {
+    let (mut play, m) = mission_03_play();
+    let bunker = object_target(&play, &m, "sbunk01.dat");
+    let at = play.battle.combat.targets[bunker].position;
+    // An enemy where the first of the two marks stands, over the ground at its patrol's height,
+    // and the hero, the builder and the transport far out of their own radars' reach of it.
+    let r = play
+        .robots
+        .iter()
+        .position(|(t, _)| play.units[*t].clan != Some(play.player_clan))
+        .expect("an enemy");
+    let enemy = play.robots[r].0;
+    // Mission 03's stand shut down until its script wakes them, and no list takes one so.
+    play.robots[r].1.order = None;
+    let there = Vec3::new(1416.5, 1268.6, at.z + 100.0);
+    assert!(there.distance(at) < 500.0 && play.hero.walker.body.position.distance(there) > 320.0);
+    let seen = |play: &mut Play| {
+        play.robots[r].1.walker.body.position = there;
+        play.battle.combat.targets[enemy].position = there;
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        known_to_player(play)[enemy]
+    };
+    assert!(!seen(&mut play), "no unit of the player's is near");
+    play.units[bunker].clan = Some(play.player_clan);
+    assert!(seen(&mut play), "the bunker's radar has it");
+}
+
+/// The other clans' marks on eight frames of Mission 04's recording, its helicopter where its own
+/// mark stands on each (a map pixel is 6.6 m): the Large Factory's gears from 117.8 s, and the
+/// Research Center's compasses only while it is within its radar's 250 m of it.
+#[test]
+#[ignore = "needs the game install"]
+fn the_helicopter_marks_the_buildings_the_recordings_map_shows_on_eight_frames() {
+    let (mut play, m) = mission_04_play();
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    let plant = object_target(&play, &m, "lplant01.dat");
+    let centre = object_target(&play, &m, "einst01.dat");
+    let r = play.robots.iter().position(|(t, _)| *t == heli).unwrap();
+    // The seconds, the place, and whether the factory's and the centre's marks show.
+    let frames = [
+        (112.2, [641.0, 718.0], [false, false]),
+        (119.0, [681.0, 789.0], [true, false]),
+        (126.2, [725.0, 873.0], [true, true]),
+        (130.2, [738.0, 895.0], [true, true]),
+        (136.2, [725.0, 886.0], [true, true]),
+        (140.2, [694.0, 930.0], [true, false]),
+        (146.2, [716.0, 1005.0], [true, false]),
+        (152.2, [729.0, 1027.0], [true, false]),
+    ];
+    for (at, [x, y], shown) in frames {
+        let z = play.ground.below(x, y, 1.0e4).unwrap().point.z + 5.0;
+        // Long enough for the list to be made again where it stands.
+        for _ in 0..50 {
+            play.robots[r].1.walker.body.position = Vec3::new(x, y, z);
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+        }
+        let known = known_to_player(&play);
+        assert_eq!([known[plant], known[centre]], shown, "{at} s");
+    }
 }

@@ -91,6 +91,40 @@ impl Radar {
     }
 }
 
+/// What a unit record's target list last heard from its machine's radar, when nothing but the
+/// list asks it: the radar keeps an answer for its period and for the class mask that asked
+/// (`Control.dll:0x100243b3`-`0x100243cf`), and the list asks for units and buildings both
+/// (`iron3d.dll:0x10090bd9`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Heard {
+    pub contacts: Vec<usize>,
+    next_ms: f64,
+}
+
+impl Default for Heard {
+    fn default() -> Self {
+        Self { contacts: Vec::new(), next_ms: f64::NEG_INFINITY }
+    }
+}
+
+impl Heard {
+    /// Whether the answer's period has run out, so that the next takt scans.
+    pub fn due(&self, now_ms: f64) -> bool {
+        now_ms >= self.next_ms
+    }
+
+    /// The list's takt on a machine at `at` with `radar`: nothing while the radar is broken, the
+    /// last answer while it is fresh, else a new scan of `world`, less the machine itself, `own`.
+    pub fn takt(&mut self, now_ms: f64, radar: &Radar, at: Vec3, own: usize, world: &[Contact]) {
+        if radar.broken {
+            *self = Self::default();
+        } else if self.due(now_ms) {
+            self.next_ms = now_ms + f64::from(radar.period_ms);
+            self.contacts = (0..world.len()).filter(|&i| i != own && radar.sees(at, &world[i])).collect();
+        }
+    }
+}
+
 /// The distance across the ground, in x and y.
 fn across(a: Vec3, b: Vec3) -> f32 {
     a.truncate().distance(b.truncate())

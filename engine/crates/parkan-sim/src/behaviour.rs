@@ -1067,6 +1067,21 @@ impl Behaviour {
         self.tasks.len() - usize::from(self.tasks.first() == Some(&Task::Stop))
     }
 
+    /// The places the orders held name, the running one's first: every `GO`'s, and that of any
+    /// other order on a place (`TARGET_BY_PLACE`), which the satellite map draws as a selected
+    /// unit's route (`iron3d.dll:0x100778b5`-`0x100778d7`).
+    pub fn places(&self) -> Vec<Vec3> {
+        self.tasks
+            .iter()
+            .rev()
+            .filter_map(|task| match *task {
+                Task::Go { goal, .. } => Some(goal),
+                Task::Patrol { guarded: Guarded::Place(at), .. } => Some(at),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// The task running.
     pub fn task(&self) -> Task {
         self.tasks.last().copied().unwrap_or(Task::Stop)

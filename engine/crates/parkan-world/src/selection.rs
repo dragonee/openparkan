@@ -51,6 +51,10 @@ pub struct Commander {
     /// The pick mode, and the pick an order row left open (docs/42).
     pub pick_mode: crate::pick::PickMode,
     pub pending: Option<crate::pick::Pending>,
+    /// Each unit's point list, its record's `+0xc0`, by target: the places a Route or a Guard
+    /// pick collects, which the satellite map draws of a selected unit before its orders
+    /// (docs/42, "An order row leaves a pick open").
+    pub points: std::collections::BTreeMap<usize, Vec<glam::Vec3>>,
     /// The building a Build row places, and whether its ray has missed once.
     pub ghost: Option<crate::pick::Ghost>,
     pub missed: bool,
@@ -294,6 +298,8 @@ impl Play {
                 hq::Act::Order(order) => order,
                 hq::Act::Upgrade(kind) => {
                     let Some(b) = self.upgrade_target_for(kind, t) else { continue };
+                    // Case 32 empties the unit's point list (`0x10079106`).
+                    self.commander.points.remove(&t);
                     parkan_sim::orders::Order {
                         code: parkan_sim::orders::UPGRADE,
                         parameter: kind as i32,

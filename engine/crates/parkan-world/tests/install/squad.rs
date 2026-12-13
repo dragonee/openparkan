@@ -2212,8 +2212,10 @@ fn a_click_on_a_buildings_mark_on_the_map_captures_with_a_small_bot_and_attacks_
     let heli = object_target(&play, &m, "tut4_f1.dat");
     let centre = object_target(&play, &m, "einst01.dat");
     let id = play.units[centre].logical_id;
-    // The whole map on the hero's radar, so the map marks every live object on it.
+    // The whole map on the hero's radar, so the map marks every live object on it once the
+    // hero's list has been made.
     play.hero.radar.range = 1.0e5;
+    play.tick(1000.0 / 60.0, [0.0; 2]);
     play.commander.units = vec![heli];
     let at = play.battle.combat.targets[centre].position;
     // The centre's mark with the helicopter selected: kind 4, the CAPTURE cursor, and a search

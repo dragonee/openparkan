@@ -230,4 +230,8 @@ fn a_band_during_the_guard_pick_that_leaves_its_unit_out_drops_it_with_no_order(
     assert_eq!(play.commander.pick_mode, PickMode::Free);
     assert!(play.commander.pending.is_none(), "the pick is dropped");
     assert_eq!((order_of(&play, builder), order_of(&play, transport)), before);
+    // The place joined the list of the one selected, which no order of its own empties: the map
+    // goes on drawing it as that unit's route.
+    assert_eq!(parkan_world::cockpit::map::route(&play, transport), [pick.point.unwrap()]);
+    assert!(parkan_world::cockpit::map::route(&play, builder).is_empty());
 }
