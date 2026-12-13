@@ -1,16 +1,24 @@
 # Release checklist: the first alpha
 
-Compiled on 2026-12-13 and worked the same day, in six packages that are all on `main`. A ticked
-line is in the engine and tested there. What is left wants a person, another computer or GitHub.
+**Published on 2026-12-13 as
+[v0.1.0-alpha.1](https://github.com/dragonee/openparkan/releases/tag/v0.1.0-alpha.1).** Compiled and
+worked the same day, in six packages that are all on `main`. A ticked line under *Done* is in the
+engine and tested there. What is left wants a person or another computer.
 What is not known about the game itself is in [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
-## Left before the tag
+## The release
 
-- [ ] **Each package on a clean machine.** `packaging/windows.sh` has never run, and neither it nor
-  the x86-64 AppImage has been opened by anyone. A tag builds all three and leaves them as a draft,
-  so they can be tried before anybody sees them.
-- [ ] **Publish soon after the README goes up.** Its download links name `v0.1.0-alpha.1` and lead
-  nowhere until that draft is published.
+- [x] **Built** from the tag by the release workflow, its tests first, all three packages at the first
+  try.
+- [x] **The Windows package**, opened and run on Windows by hand.
+- [x] **Published**, and the download links in [README.md](README.md) lead to it.
+
+## Left
+
+- [ ] **The Linux package on a desktop.** It has played two missions in an Ubuntu 22.04 container with
+  no window. Nobody has seen it draw.
+- [ ] **The macOS package from a browser's download**, with the warning macOS gives then, and on an
+  Intel Mac. The same file runs in a window on an M5 Pro.
 - [ ] **By hand, in a window:** the list [below](#to-try-by-hand).
 - [ ] **A playthrough from a package.** The training campaign and *Tricky Tellus*, start to finish.
 - [ ] **A GOG copy.** The release notes say it has not been tried. Better to try it.
@@ -43,7 +51,7 @@ What is not known about the game itself is in [OPEN-QUESTIONS.md](OPEN-QUESTIONS
 
 ## To try by hand
 
-Nothing below has been done by a person yet. From `engine/`, `cargo run --release -p parkan`.
+None of this is known to have been done by a person yet. From `engine/`, `cargo run --release -p parkan`.
 
 1. **The mouse in fullscreen.** With a second monitor connected, take Mission 03's bunker by its pod
    and push the cursor at each edge: the camera turns, and the cursor, the menu bar and the Dock
