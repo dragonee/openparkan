@@ -8,12 +8,11 @@ truth; this is the queue.
 
 **[M1]–[M5]** marks a question the engine currently answers with a stand-in,
 by milestone. Those come first. Left out: behaviour already read and waiting
-only on the engine (the README's *Read since the stand-in was written*), and
-engineering such as terrain culling or drawing the sky's textures. **That rule
-misfired** until 2026-09-21: from Engine M6 on, the README filed its new
-stand-ins under *Read since*, so this file left out 61 open stand-ins as read.
-They are refiled, and compiling them is a line of its own under *Not looked at
-at all*.
+only on the engine (the README's *Read since the stand-in was written*), what
+nothing in the game's files can answer (its *Settled*), and engineering such as
+terrain culling or drawing the sky's textures. **Every row of the README's first
+table has a line here**, set against this file row by row on 2026-12-13
+([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#not-looked-at-at-all)).
 
 A line stays here until it is researched enough to close. A closed line moves to
 [COMPLETED-QUESTIONS.md](COMPLETED-QUESTIONS.md) with its answer, under the same
@@ -84,9 +83,9 @@ remainder a closed line names stays here as a line of its own.
   swap leaves alone — whether the patch is one of those is not established); what puts it out
   in Part 1 at 13:32–13:36, at the bunker's pod, where neither firing nor a hit does (725 of
   725 samples of "Tricky Tellus mission 2"); a camouflaged machine seen from outside on a floor
-  or a bridge, and any enemy in the ground's texture, neither found in a frame; and, in the
-  engine, a boarded bot and the AI's machines, which stay in their own skin, and camouflage's
-  cut of the three signatures, which is not applied
+  or a bridge, and any enemy in the ground's texture, neither found in a frame. (~~In the engine, a boarded bot and the AI's
+  machines, which stay in their own skin, and camouflage's cut of the three signatures~~ — built:
+  every machine is dressed, and the cut is applied)
   ([07-objects](docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
 - [ ] **A loaded game's emblems.** Raised 2026-10-03: after a load every clan's sign is 0, the
   arrow — the loop that gives clan *i* sign *i* (`iron3d.dll:0x100a2420`) runs only on a fresh
@@ -107,6 +106,23 @@ remainder a closed line names stays here as a line of its own.
 - [ ] The plant in C02 M03's briefing shot. *Seen 2026-10-31, not investigated*: at briefing time
   10 s (Part 4, Qqs8_i9IeUU, 0:42) the engine draws the plant at the middle of the frame pale white
   where the recording fogs it into the sky.
+- [ ] [M10] The microtexture on a liquid drawn without its reflection. Queued 2026-12-13 from the README's table. The face takes
+  it in passes of its own, within 260 units of the eye over the field of view, at an alpha of at most
+  0.3 (`Terrain.dll:0x1002b512` on, the 0.3 at `0x1004f065`); the passes were not followed, and the
+  engine draws none ([03-terrain](docs/03-terrain.md#not-established)).
+- [ ] [M8] A material's start stamp, from which its track is played. Queued 2026-12-13 from the README's table. It is the list
+  record's `+4`, set by slot 10 (`World3D.dll:0x10003ae0`), and who calls that with what is not read;
+  nor whose `rand()` a mode-3 track jumps by. The engine starts a mesh batch's at the world clock's 0
+  and a sprite's at the sprite's own birth
+  ([07-objects](docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured)).
+- [ ] [M12] How a building made in play is drawn, and whether the landscape's drawing is cut under
+  it. Queued 2026-12-13 from the README's table. The insertion that cuts the ground for a placed building is read, and whether
+  the run-time one draws any differently is not followed; the engine draws it from level 0 without a
+  lightmap, and cuts the ground queries under it and not the drawing
+  ([03-terrain](docs/03-terrain.md#for-an-engine)).
+- [ ] [M9] The stage sets 1 and 7 a 2D sprite may pick (slot 30), and how the 2D layer samples its
+  pages. Queued 2026-12-13 from the README's table. The engine samples nearest, every sprite the default
+  ([35-hud](docs/35-hud.md#how-the-radar-draws--read)).
 
 ## Effects and sound
 
@@ -151,6 +167,16 @@ remainder a closed line names stays here as a line of its own.
   which is `tree_light_33b`'s 8–10 m sprites, and the beat was not measured again. Whether the
   engine's flame still differs is not looked at
   ([11-effects](docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen)).
+- [ ] [M11] Which cell of its material an effect sprite samples. Queued 2026-12-13 from the README's table. A mesh batch is read
+  to take the entry's; that the effect draw does too is assumed, and the masked colour lerp between
+  two keys is left out of it
+  ([07-objects](docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured),
+  [11-effects](docs/11-effects.md#a-phase-is-where-its-materials-animation-stands--read-and-measured)).
+- [ ] [M4] Which record's word switches a point light's disc on over a landscape face. Queued 2026-12-13 from the README's table,
+  where it had a marker and no row. The gate is `0x200` on the `+0x3c` word of what the shade's face
+  source answers (`Terrain.dll:0x100444cb`–`0x10044507`), *derived* to be the face's field 0, which
+  carries it on every face, so nothing seen turns on it
+  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Motion, ground and controls
 
@@ -160,7 +186,9 @@ remainder a closed line names stays here as a line of its own.
 - [ ] [M14] What the walker's line left, *narrowed 2026-12-13*: the way past a building's walls and
   `RESET PATH` closed with Mission 04's hall ways ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)),
   since a building cuts its ring out of the areals and a walk goes round it. **Left**: the local path
-  itself in the engine, which walks an areal's triangles where the game runs the contour
+  itself in the engine, which walks an areal's triangles where the game runs the contour; the
+  sub-areals' shapes and centres (`0x1000fe00`); and how the Wizard samples its heading curve past a
+  segment's end, where the engine stops at it
   ([24-motion](docs/24-motion.md#not-established)).
 - [ ] [M3] What the ground contact's line left, 2026-12-13 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)):
   the landscape kept whole under a building's footing, where the game cuts it and links its faces to
@@ -211,6 +239,22 @@ remainder a closed line names stays here as a line of its own.
   byte 15, so nothing an artist wrote turns on it. The remainder of the `.ctl` values line closed
   2026-09-20 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls),
   [13-control](docs/13-control.md#control-message-7-says-who-simulates-the-object--read)).
+- [ ] [M7] Which pose the mesh holds when the loader compares a state's last pose with a contact's
+  height, which decides the states that plant a foot. Queued 2026-12-13 from the README's table. The record is filled from the
+  point's position at load (`Control.dll:0x1001a017`, `0x1001b6a0`); the rest pose is assumed
+  ([13-control](docs/13-control.md#not-established)).
+- [ ] [M8] Whether a digit that picks a wingman or an order also toggles the hero's guns. Queued 2026-12-13 from the README's table.
+  The character handler takes the key, but `World3D.dll`'s input table reads DirectInput
+  separately; the engine says it does not ([31-packages](docs/31-packages.md#not-established)).
+- [ ] [M10] Who sets the two countdowns, `+0xd0` and `+0xd4`, under which a device's channels are
+  played between its steps. Queued 2026-12-13 from the README's table. `IControl` slot 8 does (`Control.dll:0x10004710`), and no
+  caller of it was found in any module, though a deflector is *seen* to turn smoothly, so one is kept
+  set; the engine plays them every tick
+  ([28-chassis](docs/28-chassis.md#what-a-devices-value-turns--read-and-measured)).
+- [ ] [M10] What a device's byte 0 of 1 adds from the machine's list at `+0xc4`
+  (`Control.dll:0x10020c25`, count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), which the held
+  wheels and rollers play. Queued 2026-12-13 from the README's table. The engine adds nothing
+  ([28-chassis](docs/28-chassis.md#not-established)).
 
 ## Turrets, weapons and camera
 
@@ -289,6 +333,18 @@ remainder a closed line names stays here as a line of its own.
   dock lifts it over the mark is not read; the engine lets it run on its latch again
   ([13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured),
   [26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+- [ ] [M8] How a knocked-off part flies. Queued 2026-12-13 from the README's table: the push and spin it is given
+  (`Control.dll:0x100102a0`, its subtree's box and mass from `0x10010760`), how its update
+  (`0x100131da`) integrates them, and what the world query at `0x100134c1` asks before it ends the
+  flight. The engine drops it at 2 m/s from the unit's centre, turning at 3 rad/s
+  ([26-damage](docs/26-damage.md#not-established)).
+- [ ] [M14] How a turret component on a chassis's own controller poses its nodes against the
+  chassis's frames, and how an animal's gun aims, its pitch channel having no point. Queued 2026-12-13 from the README's table. The
+  medusa is the case; the engine poses it as a turret part and fires straight at the traced point
+  ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
+- [ ] [M14] The point of the target the guided lock projects, the target list's `+4`. Queued 2026-12-13 from the README's table. The
+  engine takes the target's sphere centre, as the target panel's frame does
+  ([35-hud](docs/35-hud.md#the-guided-lock--read)).
 
 ## AI, scripts, packages and economy
 
@@ -324,6 +380,18 @@ remainder a closed line names stays here as a line of its own.
 - [ ] What a new SuperAI after a load does with the seven counts function 11 tests. Nothing lowers
   them in play, and it starts at zero; how a loaded game's buildings are filed again is not read
   ([15-behaviour](docs/15-behaviour.md#function-11s-two-bars--read-and-measured)).
+- [ ] [M6] How the loader turns a `varset.var` default into a value. Queued 2026-12-13 from the README's table. The engine reads hex
+  after `0x`, a decimal, or a float truncated for an integer type, and every shipped default reads
+  either way, so only a modified file could tell
+  ([15-behaviour](docs/15-behaviour.md#the-vocabulary-varsetvar)).
+- [ ] [M6] What the formula parser does with `N`, `S`, `B` and `A`. Queued 2026-12-13 from the README's table. The tokeniser hands
+  the four to a branch of its own rather than the precedence stack (`ai.dll:0x1001543b`); the arms
+  themselves are read and followed, and no shipped formula uses one
+  ([15-behaviour](docs/15-behaviour.md#the-fml-operators--read-and-measured)).
+- [ ] [M12] When a built mine's order 10 starts. Queued 2026-12-13 from the README's table. It is *derived* to wait behind the
+  construction sphere's, while the mine's draw is *seen* from the moment it appears; the engine draws
+  from its making and digs from the sphere's end
+  ([23-economy](docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).
 
 ## Mission progression
 
@@ -340,6 +408,16 @@ remainder a closed line names stays here as a line of its own.
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)); and the engine still hands the order over
   after the handler's run, where the game hands it inside the call
   ([34-progression](docs/34-progression.md#what-the-scripts-ask--read-and-measured-1)).
+- [ ] [M6] Which flag the ambient variations' day and night lists are picked by. Queued 2026-12-13 from the README's table. It is
+  slot 6 of interface 3 of the level's `+0xae4` object (`iron3d.dll:0x1008e7f7`–`0x1008e81a`); which
+  object that is was not followed. The engine calls it night when no celestial body is up
+  ([34-progression](docs/34-progression.md#ambient-sound--read-and-measured)).
+- [ ] [M6] The order the resource manager looks a sound's name up in, when two descriptors bind it.
+  Queued 2026-12-13 from the README's table. The engine takes the mission's own before `ui/game_resources.cfg`, and every training
+  message resolves so to the member its descriptor names
+  ([34-progression](docs/34-progression.md#messages--read-and-measured)).
+- [ ] [M10] Which keys do anything while a briefing plays, state 5, besides Esc. Queued 2026-12-13 from the README's table. In the
+  engine none does ([21-briefing](docs/21-briefing.md#not-established)).
 
 ## Files and formats
 
@@ -409,7 +487,7 @@ remainder a closed line names stays here as a line of its own.
 **Walking into the Large Factory**
 
 - [ ] [M14] Why 4 placed buildings whose start flag is clear stand 0.03 to 0.14 off their cut contour's mean, where the insertion sets such a building down: C01 Mission 01's bunker (0.14), C03 Mission 01's generator (0.14) and bunker (−0.07), and C04 Mission 02's generator (0.03). The other 12 of the 16 off their mean carry the flag, which keeps them at their file height ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)). The engine keeps every placed building at its mission height, sets down one the console's `bcreate` makes, and cuts the landscape by a mask with a buried apron rather than re-triangulating it ([03-terrain](docs/03-terrain.md#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)).
-- [ ] [M11] ~~What reconciles two reads with the recordings: the slope brake on a building's faces, which kept the hero off Mission 04's teleport chamber~~ — **answered** 2026-09-22 for the brake: it acts only while body `+0x1aa` is set (`Control.dll:0x10015690`), and the ground contact clears that on any held face whose class carries 2 (`0x1001a9b4`–`0x1001a9be`, re-read by the coordinator): a building face's triangle word, where 2 marks a walk-through floor, and the landscape's class from flags `0x8000`, on **0 of 275,882** landscape faces where `0x2000` is on 6,102 and `0x4` on 32,450. Of `fortif.rlb`'s 15,562 walkable level-0 faces 4,534 are floors, and the stairs and the chamber are among them: the engine's hero now wins Mission 04 6.0 s after the landing, the recording's 4.6. **What is left: what keeps a flyer's sphere off a building's floor it is made on.** With the read walk-point heights Mission 02's L-2f climbs clear of the factory rather than onto its roof, but kept, the floors still push it 33 m up in its first frame, so no robot keeps them ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
+- [ ] [M11] ~~What reconciles two reads with the recordings: the slope brake on a building's faces, which kept the hero off Mission 04's teleport chamber~~ — **answered** 2026-09-22 for the brake: it acts only while body `+0x1aa` is set (`Control.dll:0x10015690`), and the ground contact clears that on any held face whose class carries 2 (`0x1001a9b4`–`0x1001a9be`, re-read by the coordinator): a building face's triangle word, where 2 marks a walk-through floor, and the landscape's class from flags `0x8000`, on **0 of 275,882** landscape faces where `0x2000` is on 6,102 and `0x4` on 32,450. Of `fortif.rlb`'s 15,562 walkable level-0 faces 4,534 are floors, and the stairs and the chamber are among them: the engine's hero now wins Mission 04 6.0 s after the landing, the recording's 4.6. ~~What is left: what keeps a flyer's sphere off a building's floor it is made on~~ — **answered** 2026-12-13: the pair pushes out its node sphere, held to 7.5, so a floor it rests on only touches it. **What is left now: which way a flyer takes to a pod under a floor.** With the floors kept, as its collision flags are read to keep them, Mission 04's helicopter stops over the Large Factory's hall floor, 14 m from the pod in the room under it, so no robot keeps them ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
 - [ ] [M14] What the engine still draws that the portal fade would leave out, and two figures under it: every cell is drawn, so beyond far a black doorway covers a room the game skips; the field of view in play is taken as 1.3 rad, not read; and 57 non-portal `DEFAULT` batches — on trees, internal systems, turrets and lower detail levels — which the game draws black and openparkan leaves out ([24-motion](docs/24-motion.md#not-established)).
 
 ## Mission 03, *The Field Base*
@@ -558,5 +636,4 @@ Factory's masts (*Effects and sound*).
 
 ## Not looked at at all
 
-- [ ] **The 61 stand-ins refiled on 2026-09-21.** From Engine M6 on, `engine/README.md` filed new stand-ins under *Read since the stand-in was written*, and this file's rule leaves those rows out as waiting only on the engine, so most never reached it: of a sample of 24 of their subjects, **19 have no line here**. They are back in the *Stand-ins* table (`78e745f`), and each wants either a line in the area it belongs to or a check that it is answered.
 - [ ] The network protocol.

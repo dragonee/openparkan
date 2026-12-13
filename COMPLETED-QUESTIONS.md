@@ -1127,6 +1127,29 @@ camouflaged, a lost HQ's view, a route drawn on the maps, a destroyed building's
 place's glow stopped within 3 s of its start. The merged tree passed every check: 404 tests, 1146 of
 1146 checks, 712 engine tests and 317 install tests, 286 of them `parkan-world`'s, `ruff` clean.
 
+**The README's stand-ins were set against this queue row by row on 2026-12-13**, before a nineteenth
+round: 104 rows, 92 of them under *what is unknown*. Nothing the engine does changed. **Of the 92, 39
+are unknown**: 21 had a line in the queue and 18 had none. 36 are read and wait on the engine, and
+moved to *Read since*. 13 can never close, what they stand for being a shared random stream, a clock,
+memory the game never fills or another vendor's mixer, and have a table of their own, *Settled*. 4 went:
+3 where the engine already does as read, and one said twice. Of the 126 markers in the code, ten had no
+row: three marked nothing any more and were taken out, and seven have one now. Four rows had no marker
+and have one. The tables hold 41, 53 and 14 rows, every row of the first has a line in the queue, and
+the queue stands at 90 lines where it stood at 72.
+
+**Of the 36, about thirty had been read in an earlier round and the row never moved.** Eight rows
+were settled here by a short look at the binary: every task's answer to an engagement and to a refit,
+the voice picker, what starts the behaviour's generators, `getTimer`'s clock, `SUBTITLES`' default,
+string 6223's key and what a dock does with a part in the air. **Three of the 36 change what the player
+sees, and none is fixed yet.** A wingman on Follow me takes up fights of its own in the game, and here
+only answers fire. A contact is scored by its wounds and its guns over its distance, where the engine
+takes the nearest. And a building's footing takes no light, where the engine lights it by its faces'
+normals. **Three premises are corrected**: [31-packages](docs/31-packages.md) had the acknowledgements
+drawn by a 16-bit xorshift, which is the ambient variations' pair of words; a comment in the engine had
+the footings lit like the ground around them, where [03-terrain](docs/03-terrain.md) reads no light
+reaching them; and two lines of this queue still gave the engine's camouflage and a flyer's floor as
+they stood before the eighteenth round.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -4327,3 +4350,13 @@ briefing's route. [40-command-mode](docs/40-command-mode.md#not-established),
   dock was never the game's: the new test has the unit make for its own generator's ground-level
   dock, refitted at 348 s
   ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
+
+## Not looked at at all
+
+- [x] ~~**The 61 stand-ins refiled on 2026-09-21.** From Engine M6 on, `engine/README.md` filed new
+  stand-ins under *Read since the stand-in was written*, and this file's rule leaves those rows out as
+  waiting only on the engine, so most never reached it: of a sample of 24 of their subjects, 19 have no
+  line here.~~ — closed 2026-12-13: all 104 rows of the README's two tables were set against the
+  queue, since many of the 61 had been reworded or had left. 39 of the 92 under *what is unknown* still
+  are, and the 18 of those with no line have one; 36 were read already, 13 can never close and 4 went
+  ([the README](engine/README.md#stand-ins)).
