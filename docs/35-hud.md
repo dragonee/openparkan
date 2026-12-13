@@ -1795,7 +1795,9 @@ units, goes to (x₀ + 5 + round(256 x ÷ L), y₁ − 5 − round(256 y ÷ L)).
 2. **Every building** (`+0x71c`, `0x100347f0`): an icon by its type, drawn 20 ×
    20 about its place, (x − 10, y − 10)–(x + 10, y + 10).
    - **The colour** is the clan rule's, or white when the player's own
-     building is selected (`+0x80`).
+     building is selected (`+0x80`). Taking a building selects it, a main teleport too
+     ([27-ownership.md](27-ownership.md#capture--read)), so its icon turns white on the
+     frame it is taken and the one selected before turns light blue.
    - **The icons** are 24 × 24 cells of the `icons` page (`0x10064f10`; type to
      index `0x1009f4c0`):
 
@@ -1901,10 +1903,16 @@ variants:
   270 m from it, beyond its 250 m radar. At 136 s it had been about 240 m away.
 - **The factory's icon turns light blue** between 175.0 and 175.5 s, as
   *"Building is captured"* shows.
-- **In the cockpit's map at 362 s** it is white, while the player has the
-  factory selected at its screen.
-- **The teleport's arrow** appears in grey at 382 s, once the walking hero has
+- **The white icon follows the last building entered.** The research centre's is white
+  from 302.6 s, when its screen comes up for the hero on its pod, the factory's from
+  335 s, when its does, and stays so in the cockpit after the screen is closed.
+- **The teleport's arrow** appears in grey at 378.5 s, once the walking hero has
   come near.
+- **At 410.43 s it turns white**, (255, 254, 253) from (165, 164, 171), and on the same
+  video frame the factory's gears go from white to the light blue (153, 141, 241) of the
+  player's own; both stay so to the mission's end. That is the cockpit's satellite map,
+  with no cursor up and nothing clicked: the hero on the teleport's pod has just taken
+  it, and the taking selects it.
 
 ### The commander's variant — *read*, and *seen*
 

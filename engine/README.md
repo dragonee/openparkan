@@ -594,8 +594,8 @@ recording's took 90 s and 81 s.
   the hall way's `0x10000` vertex in the chamber buried under it, turned as it was; a hero in
   the out place runs the teleport's clan's `Hero_Teleported`, the handler three after
   `Mech_GeneratorFound`, and Mission 04's wins.
-- The Main Teleport's pod takes it like any building's, and opens no screen and selects
-  nothing. The hero climbs its stair from the third exit to the pod, which fires 2 s after.
+- The Main Teleport's pod takes it like any building's, selecting it, and opens no screen. The
+  hero climbs its stair from the third exit to the pod, which fires 2 s after.
 - The push-out gathers every face in the sphere, a floor too, drops a face another hides from
   the centre, and only then lets a floor or a see-through face by: the pod computer's wall
   standing under the Teleport's pod room floor no longer stops the hero on the stair. A face
@@ -1630,11 +1630,11 @@ a row here. A row leaves this table when research closes it.
 | M12 | What makes the walker take a migrate point (`0x10001960`), and the areal map's `rand()` its clan's pasture pick and timer draw on | the areal under the point, a flyer's none, as the follower's spot; a 32-bit xorshift of the play's | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |
 | M12 | When a built mine's order 10 starts: derived to wait behind its construction sphere, while its draw is seen from the moment it appears | it draws its `Use_Power` from its making and digs from the sphere's end | [23](../docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read) |
 | M12 | How a building made in play is drawn, and whether the landscape's drawing is cut under it | node by node from level 0 without a lightmap; the ground queries are cut under it, the landscape's drawing is not | [03](../docs/03-terrain.md#for-an-engine) |
-| M13 | What a building's pod opens for a unit the player drives, which the game opens as it does for the hero (`iron3d.dll:0x1006268b`) | a pod opens its building for the hero alone; whoever it fires for still takes it | [27](../docs/27-ownership.md#capture--read) |
+| M13 | What a building's pod opens for a unit the player drives: from telepresence, mode 2, the mode table has a building's screen, a bunker's view and a tower's guns, as for the hero (`iron3d.dll:0x1006268b`) | the building is selected, and a generator, mine, storage or Outpost hands the selection to the unit, as read; nothing opens over it | [27](../docs/27-ownership.md#capture--read) |
 | M13 | The colour the research box's name is drawn in (`GAME_FONT`'s, as whatever drew before left it) | white, as the recording reads | [41](../docs/41-commander.md#not-established) |
 | M13 | The research box's clip 5 inside its frame, applied to its preview | the preview's view is not clipped | [41](../docs/41-commander.md#what-it-draws--read) |
 | M13 | A repair system the wreck's burn switched off, once its object recovers: the AI's device manager sends a state only when it differs from the last it sent (`Behavior.dll:0x10019a80`, `+0xaf`), so the device stays off until its manager sends again (`Control.dll:0x10012c4e`) | an AI unit's and a building's repair runs on its latch again once it is critical no more; the hero's and a driven unit's switch is cleared, as read | [13](../docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured), [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
-| M13 | The clan's contact list the maps mark other clans' objects by, kept from each unit's last scan for its 750 ms | each of the player's radars is asked at the frame by the scan's own test | [35](../docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen) |
+| M13 | When an AI-run unit's list on the maps is made again before its radar's 750 ms: the AI's own ask under another class mask throws the answer away, every 0.45 to 1.9 s by the game's random stream | every list holds its 750 ms out | [35](../docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen) |
 | M14 | The target point the guided lock projects (the target list's `+4`), and whether `getTimer`, which times its beeps, runs on a clock or on `timeGetTime` | the target's sphere centre, as the target panel's frame takes it; game time | [35](../docs/35-hud.md#the-guided-lock--read) |
 | M14 | How often the game frame runs, which paces a unit's zoom by 0.1 an update and the outer camera's ease | once a 60 Hz tick | [30](../docs/30-turrets.md#not-established) |
 | M14 | What silences the hero's breath in its own view: its effect is read to run, its loop inside its near distance, and the recording has none of it | the hero's own turret effects flagged `0x800` (`hero_breath`; `hero_helm_light` is a light) play no sound | [11](../docs/11-effects.md#how-a-sound-is-heard--read-and-measured) |

@@ -39,13 +39,17 @@ fn mission_04_lists_six_objectives_under_a_repeated_key_and_greets_the_hero_in_r
 
 #[test]
 #[ignore = "needs the game install"]
-fn mission_04s_hero_climbs_the_teleports_stair_and_its_pod_takes_it_opening_nothing_and_winning_nothing() {
+fn mission_04s_hero_climbs_the_teleports_stair_and_its_pod_takes_and_selects_it_opening_nothing() {
     use parkan_world::play::Mode;
     use parkan_world::progress::{Say, Sender};
 
     let (mut play, m) = mission_04_play();
     let t = object_target(&play, &m, "mtp_m_n1.dat");
     assert_eq!(play.units[t].clan, Some(1), "neutral");
+    // The factory selected, as its screen leaves it: its icon on the map is white.
+    let plant = object_target(&play, &m, "lplant01.dat");
+    play.units[plant].clan = Some(play.player_clan);
+    play.select_building(plant);
     // The route messages share one latch, which a run finding the hero in no route opens: out of
     // route 0 for longer than a takt's report and a Mission run take, then outside the third
     // exit, in route 1.
@@ -69,9 +73,13 @@ fn mission_04s_hero_climbs_the_teleports_stair_and_its_pod_takes_it_opening_noth
         "{:?}",
         play.says
     );
-    // A main teleport opens no screen and selects nothing (`0x100626f2`).
+    // A main teleport opens no screen (`0x100626f2`), but the opening selects it alone first, as
+    // it does every building (`0x100626ba`): in the recording its icon turns white and the
+    // factory's light blue on one frame, at 410.43 s.
     assert_eq!(play.mode(), Mode::OnFoot);
-    assert!(!play.selected.contains(&t));
+    assert_eq!(play.selected, [t]);
+    let voice = play.progression.as_ref().unwrap().sound("VOICE_SELECTED").expect("its voice");
+    assert_eq!(play.says.iter().filter(|s| **s == Say::Voice(voice.clone())).count(), 2, "both selections");
     tick_for(&mut play, 3.0);
     let p = play.progression.as_ref().unwrap();
     assert_eq!(p.progress.objectives[4].state, 1, "5. Find and capture the Teleport");

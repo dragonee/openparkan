@@ -111,6 +111,9 @@ const RADAR_CHANNEL: usize = 2;
 pub const BUILDING_PLANT: u32 = 0x8000_0010;
 /// A generator's `Type` (docs/27, "Capture").
 pub const BUILDING_GENERATOR: u32 = 0x8000_0002;
+/// The buildings whose opening selects the unit that took them in their place: the generator,
+/// the mine, the storage and the Outpost (`iron3d.dll:0x10062708`).
+pub const SELECTS_ITS_TAKER: [u32; 4] = [0x8000_0002, 0x8000_0004, 0x8000_0008, 0x8000_0040];
 /// The three bunkers' `Type`s, whose pods open command mode (`iron3d.dll:0x10062779`).
 pub const BUILDING_BUNKERS: [u32; 3] = [0x8001_0000, 0x8002_0000, 0x8004_0000];
 /// The medium and large towers' `Type`s, whose pods open their manual control, mode 6
@@ -3631,7 +3634,14 @@ impl Play {
         }
         let flyer = self.robots.iter().any(|(rt, r)| *rt == t && r.flyer);
         self.modes.push(Mode::Driving(t));
-        self.say_sound(VOICE_SELECTED_B, true);
+        // The bot is selected alone, which lets a building go, and its voice says so unless it
+        // was selected already (`0x1007d0a0`).
+        let was = self.commander.units.contains(&t);
+        self.commander.units = vec![t];
+        self.selected.clear();
+        if !was {
+            self.say_sound(VOICE_SELECTED_B, true);
+        }
         if flyer && let Some(p) = self.progression.as_mut() {
             let notices = p.progress.call(parkan_sim::progression::MESSAGE_INFO, MESSAGE_FLYER_TAKEN);
             for n in &notices {
@@ -3882,7 +3892,7 @@ impl Play {
 
     /// A pod's firing (`iron3d.dll:0x10061050`): a building of another clan changes owner,
     /// with string 5039 and its voice (`0x100a48a0`); then, for the player's own unit, the
-    /// building opens (`0x10062630`): a plant's screen, or any other building selected.
+    /// building opens (`0x10062630`): selected, and its screen or its view.
     fn pod_fired(&mut self, fired: Fired) {
         let t = fired.target;
         let taker = match fired.child {
@@ -3933,24 +3943,31 @@ impl Play {
                 self.says.extend(said.voice.and_then(|v| p.sound(v)).map(Say::Voice));
             }
         }
-        // The opening acts only for the player's own unit (`0x10062630`). Its switch on the Type
-        // less `0x80000002` stops at `0x3e`: a main teleport opens nothing and selects nothing
+        // The opening acts for the player's own unit, a hero or the bot it drives
+        // (`0x10062687`-`0x100626ab`). Whatever the building's Type, it is **selected alone**
+        // first, with its voice unless it was already (`0x1007db80` at `0x100626ba`), so a main
+        // teleport is too, though the switch on the Type that follows opens nothing for it
         // (`0x100626f2`, docs/27, "Taking it").
-        //
-        // STAND-IN: docs/27-ownership.md#capture--read -- the game opens it for a unit the player
-        // drives as for the hero (`+0xa2`, `0x1006268b`), from telepresence among others; here
-        // it opens for the hero alone.
-        if fired.child != Child::Hero
-            || taker != self.player_clan
-            || self.units[t].type_word == parkan_sim::behaviour::MAIN_TELEPORT
-        {
+        let driver = match fired.child {
+            Child::Hero => None,
+            Child::Robot(r) if self.driven_target() == Some(r) => Some(r),
+            Child::Robot(_) => return,
+        };
+        if taker != self.player_clan {
             return;
         }
-        if !self.selected.contains(&t) {
-            self.selected.push(t);
-            if let Some(v) = self.progression.as_ref().and_then(|p| p.sound(VOICE_SELECTED)) {
-                self.says.push(Say::Voice(v));
+        self.select_building(t);
+        if let Some(r) = driver {
+            // A generator, mine, storage or Outpost then selects the unit that took it
+            // (`0x10062732`), which a hero refuses (`0x1007d0d4`). From mode 1 the mode table has
+            // no way into a building's screen.
+            //
+            // STAND-IN: docs/27-ownership.md#what-the-modes-show--read -- from telepresence, mode
+            // 2, it has (`0x10064520`, `0x10063f30`, `0x10064310`): here nothing opens over it.
+            if SELECTS_ITS_TAKER.contains(&self.units[t].type_word) {
+                self.select_unit_alone(r);
             }
+            return;
         }
         // A plant's pod opens its screen, and a research centre's the research page
         // (`0x10062756`).

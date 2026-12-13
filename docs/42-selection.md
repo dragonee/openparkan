@@ -151,6 +151,13 @@ both).
 page's type. Otherwise it selects the first unit of that type (`0x10084f66`,
 `0x10072be0`, replacing). The page itself is [41-commander.md](41-commander.md).
 
+**Taking a building selects it** (*read*, and *seen*, 2026-12-13). The opening a pod's
+firing ends in, for a building just captured as for one of the player's own, selects the
+building alone before it looks at its Type (`0x100626ba`,
+[27-ownership.md](27-ownership.md#capture--read)), so the last building the hero stood on
+the pod of stays selected, white on the satellite map, until another is, a unit is, or a
+command view or a right click clears it.
+
 A selected unit gets its marker in the world, and on the map a white outline
 ([25-sensors.md](25-sensors.md#how-the-game-colours-what-it-marks--read-and-measured)).
 *Seen* at 186.5 s: the builder just ordered shows its blue brackets, the name

@@ -349,6 +349,12 @@ of `IBuilding` (`0x1005b250`) is where `iron3d.dll` stores its callback
       either its `+0xa2` must be set (the player drives it,
       [below](#a-neutral-unit-is-taken-by-the-hero--read-and-measured)) or it
       must be a hero. An AI unit in its own pod does nothing.
+    - **It selects the building, whatever its Type** (*read*, and *seen*, 2026-12-13):
+      the first thing past those tests, before the Type is looked at, is the building
+      list's own selection with the building and 1 (`0x100626b1`–`0x100626ba` →
+      `0x1007db80`), which lets every unit and any other building go, says
+      `VOICE_SELECTED` unless it was selected already, and leaves the kind 2
+      ([42-selection.md](42-selection.md#the-selection--read)).
     - It then switches the view by the building's Type through `0x10062bc0`:
       - the plant (`0x80000010`) to state 5 with page 5, and the institute
         (`0x80000400`) to state 5 with page 4 (`0x10084d80`);
@@ -367,11 +373,14 @@ of `IBuilding` (`0x1005b250`) is where `iron3d.dll` stores its callback
       `0x80000002`, `0x80000004`, `0x80000008` and `0x80000040` — generator,
       mine, storage and Outpost — go to `0x10062732`; `0x80000020`, which no
       shipped building carries, does nothing (*measured*).
-    - **A generator, mine, storage or Outpost opens no screen** (*read*).
-      `0x1007d0a0` puts the building into the player's selection, saying
-      `VOICE_SELECTED` if it was not selected, and `0x100a5660` makes it the
-      interface's current building (game `+0xaec`) and recomputes the view
-      state (`0x100a1c30`).
+    - **A generator, mine, storage or Outpost opens no screen** (*read*;
+      *corrected* 2026-12-13). What the two calls are handed is the call's second
+      argument, **the unit that took it**, not the building (`0x10062732`): `0x1007d0a0`
+      on the unit list, which would select that unit in the building's place and does
+      nothing for a hero (`0x1007d0d4`), and `0x100a5660`, which makes it the
+      interface's current unit (game `+0xaec`; the building's word is `+0xaf0`) and
+      recomputes the view state (`0x100a1c30`). So a hero on foot leaves the building
+      selected, and a bot driven into the pod is selected instead.
   - **Any other clan, single player** (`0x10061192`): the building's record
     changes owner and calls `MBehaviour::Capture` with the newcomer's clan
     (`0x10032fd0`), then the voice below plays. **There is no check of
@@ -572,7 +581,11 @@ rate, 0.4, fires the capture 2.25 s after the hero stops in the zone.
 ([Capture](#capture--read)). "Building is captured" shows. The opening that
 follows switches on the Type less `0x80000002` against `0x3e`
 (`iron3d.dll:0x100626f2`). A main teleport's `0x80000200` falls past the switch,
-so it opens no screen and selects nothing.
+so it opens no screen. **It is selected all the same** (*corrected* 2026-12-13): the
+selection comes before the switch ([Capture](#capture--read)). *Seen* at 410.43 s of
+"training mission 4", as the pod takes it: its icon on the satellite map turns from grey to
+white, and the factory's, selected since the hero entered it, from white to light blue, on
+one video frame.
 
 A unit's capture order refuses a main teleport (`0x10030252`,
 [31-packages.md](31-packages.md#what-each-package-does--read)). ~~So only a hero
@@ -1260,15 +1273,15 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
   [What the modes show](#what-the-modes-show--read)). Still open: the record's
   `+0x54` object, whose slot 9 both handlers call with a mask and 3.
   ~~What `0x1007d0a0` and `0x100a5660` open for a
-  generator, mine, storage or Outpost~~ — **read**: no screen; they select the
-  building and make it the interface's current one
-  ([Capture](#capture--read)).
+  generator, mine, storage or Outpost~~ — **read**: no screen; they are handed the unit
+  that took it, and the building is selected before them, as every building is
+  (*corrected* 2026-12-13, [Capture](#capture--read)).
 - **What a pod opens for a unit the player drives.** The opening acts for any record of
   the player's with `+0xa2` set, not the hero's alone (`iron3d.dll:0x1006268b`), and the mode
   table has handlers from telepresence, mode 2, to a bunker's view, a building's screen and a
   tower's guns (`0x10063f30`, `0x10064520`, `0x10064310`). So a small unit driven into the
-  player's own plant's pod opens the plant's screen (*derived*); openparkan opens a pod for
-  the hero alone.
+  player's own plant's pod opens the plant's screen (*derived*); openparkan selects the
+  building, as the game does first ([Capture](#capture--read)), and opens nothing over the unit.
 - The hero's target field (record `+0x38`, `+4`) and what sets it.
 - ~~A captured **building's** emblem has not been seen in a recording. That it
   becomes the taker's is *read*
