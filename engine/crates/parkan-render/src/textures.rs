@@ -81,6 +81,15 @@ impl GpuTextures {
         }
     }
 
+    /// Upload what `textures` holds past those already here.
+    pub fn extend(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, textures: &[Texture]) {
+        for t in textures.iter().skip(self.stored.len()) {
+            let (stored, view) = upload(device, queue, t);
+            self.stored.push(stored);
+            self.views.push(view);
+        }
+    }
+
     /// A texture as stored, or white where there is none.
     pub fn view(&self, index: Option<usize>) -> &wgpu::TextureView {
         index.and_then(|i| self.stored.get(i)).unwrap_or(&self.white)

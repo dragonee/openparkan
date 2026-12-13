@@ -314,6 +314,92 @@ fn wingmen_follow_seek_and_destroy_stand_by_and_fail_a_refit_with_no_dock() {
     assert!(play.killed.contains(&play.battle.objects[e1]) && play.deleted[e1]);
 }
 
+/// The AI's camouflage (docs/25, "When the AI wears it"), as training mission 1's recording has
+/// it: two captured flyers standing by beside the hero, 201 m from `tut1_e1`, wear the ground
+/// under them, and sent to seek it out each is in its own skin again, whole and at a check of its
+/// own, as it comes near (the medium one at 244.8 s, the helicopter at 245.3): by the read,
+/// within 150 m. Their shields are MK1s, whose camouflage cuts nothing: they wear it and pay for
+/// it all the same.
+#[test]
+#[ignore = "needs the game install"]
+fn wingmen_standing_by_200_metres_from_an_enemy_wear_the_ground_and_drop_it_within_150() {
+    use glam::Vec3;
+    use parkan_world::play::{Play, View};
+
+    let tick = 1000.0 / 60.0;
+    let order = |play: &mut Play, row: usize| {
+        let eye = play.hero.eye();
+        let view =
+            View { eye: eye.position, look: eye.forward, view_proj: glam::Mat4::IDENTITY, shift: false };
+        play.command("CMD_JAMES_WINGMAN_MENU", &view);
+        assert!(play.wingman_digit(row));
+    };
+    let robot = |play: &Play, t: usize| play.robots.iter().position(|(rt, _)| *rt == t).unwrap();
+    let off = |play: &Play, t: usize, e: usize| {
+        let at = |t: usize| play.robots[robot(play, t)].1.walker.body.position.truncate();
+        at(t).distance(at(e))
+    };
+    let (mut play, [mf1, helic, e1]) = mission_01_wingmen();
+    order(&mut play, 1);
+    stand_facing(&mut play, e1, 201.0, 0.0);
+    let hero = play.hero.walker.body.position;
+    let back = (hero - play.battle.combat.targets[e1].position).with_z(0.0).normalize();
+    for (bot, side) in [(mf1, 12.0), (helic, -12.0)] {
+        let r = robot(&play, bot);
+        let across = Vec3::new(-back.y, back.x, 0.0) * side;
+        put(&mut play.robots[r].1.walker, &play.ground, hero + back * 10.0 + across + Vec3::Z * 15.0);
+    }
+    let shield = |play: &Play, t: usize| {
+        let power = play.robots[robot(play, t)].1.power.as_ref().unwrap();
+        (power.asks[5], power.cuts[3])
+    };
+    for _ in 0..30 {
+        play.tick(tick, [0.0; 2]);
+    }
+    let idle = [shield(&play, mf1), shield(&play, helic)];
+    assert!([mf1, helic].iter().all(|&b| play.camouflage_of(Some(b)).is_none()));
+    // The check comes at most 1.9 s on, at a unit takt's 0.9.
+    for _ in 0..(14 * 60) {
+        play.tick(tick, [0.0; 2]);
+    }
+    for (k, bot) in [mf1, helic].into_iter().enumerate() {
+        let d = off(&play, bot, e1);
+        assert!((150.0..250.0).contains(&d), "standing by {d} m off");
+        assert!(play.camouflaged(Some(bot)) && play.camouflage_of(Some(bot)).is_some(), "in the ground's");
+        let (asks, cut) = shield(&play, bot);
+        assert!((asks - idle[k].0 - 0.1).abs() < 0.02, "and paying for it: {asks} after {}", idle[k].0);
+        assert_eq!(cut, 0.0, "a MK1");
+    }
+    // The order's start shows them, and their next checks hide them again till they are near.
+    order(&mut play, 4);
+    assert!([mf1, helic].iter().all(|&b| play.camouflaged(Some(b))), "until their next tick");
+    play.tick(tick, [0.0; 2]);
+    assert!([mf1, helic].iter().all(|&b| !play.camouflaged(Some(b))), "the task's start");
+    let (mut again, mut near, mut shown) = ([false; 2], [None; 2], [None; 2]);
+    for i in 0..(40 * 60) {
+        play.tick(tick, [0.0; 2]);
+        for (k, bot) in [mf1, helic].into_iter().enumerate() {
+            let hidden = play.camouflaged(Some(bot));
+            if off(&play, bot, e1) < 150.0 {
+                near[k].get_or_insert(i);
+                if !hidden {
+                    shown[k].get_or_insert(i);
+                }
+            } else if near[k].is_none() {
+                again[k] |= hidden;
+            }
+        }
+        if shown.iter().all(Option::is_some) {
+            break;
+        }
+    }
+    assert_eq!(again, [true; 2], "hidden again on the way");
+    for (near, shown) in near.iter().zip(shown) {
+        let (near, shown) = (near.expect("came within 150 m"), shown.expect("in its own skin"));
+        assert!(f64::from(shown - near) / 60.0 < 2.9, "{near} {shown}");
+    }
+}
+
 /// A flying wingman told to follow flies to a spot at its leader's height and 5, and holds it
 /// there: follow's `SetTarget` (`Behavior.dll:0x1002b059`) builds its place with the word `+0x14`
 /// at 1 (`0x1002affc`), so the walker leaves the points on the straight line to it, where every

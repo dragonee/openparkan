@@ -298,20 +298,25 @@ or `_OFF` when it changes. And the machine shows it: while the state reads
 under it
 ([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
 
-**When the AI wears it** — *read*. A behaviour's device manager switches every
-detection shield's camouflage on (`0x1000`) or off (`0x2000`)
-(`Behavior.dll:0x10019a10`), sending only when the answer changes (`+0xae`).
-Two things ask it:
+**When the AI wears it** — *read*, and read again against the binary 2026-12-13. A
+behaviour's device manager switches every detection shield's camouflage on (`0x1000`) or
+off (`0x2000`) (`Behavior.dll:0x10019a10`), sending only when the answer changes
+(`+0xae`). So what turned a shield off since, its own want of power or the player's key,
+stands until the answer next turns. Two things ask it:
 
 - **The engagement check** of a unit's takt (`0x10017e70`), which runs when its
-  timer comes round and the unit does not send itself to a dock. It asks for
-  camouflage **on** when all three hold (`0x10017fdd`), and **off** otherwise:
+  timer comes round (`+0x958`, 0.96 to 1.9 s, looked at only as the unit takt's own,
+  `+0x938`, 0.45 to 0.9 s, runs out: `0x1000514d`, `0x10005161`) and the unit does not
+  send itself to a dock. It asks for camouflage **on** when all three hold
+  (`0x10017fdd`), and **off** otherwise:
   1. the radar module's hostile list is not empty;
   2. no hostile contact is within **150 m** of the unit across the ground
      (`0x10017f49`);
-  3. at least **10 s** have passed since the unit's fire control last handed
-     its turret a target (`0x10017fb8`; the time is stamped at `0x10025009`,
-     right after interface `0x204` slot 16, `SetTarget`).
+  3. at least **10 s** have passed since the unit's fire control last let a gun
+     fire (`0x10017fb8`). ~~since it last handed its turret a target~~: the time is
+     stamped at `0x10025009`, past the gun's own timer (`0x10024f5c`), the line
+     (`0x10024f6f`) and the fire state `0x200` sent to the gun (`0x10024fa2`). It starts
+     at 0 (`0x100036e9`), so nothing hides in a mission's first 10 s.
 
   So an AI machine hides while it has seen enemies that are not yet close and
   it has not been shooting, and drops the cloak when one comes within 150 m or
@@ -319,7 +324,46 @@ Two things ask it:
   and while `Behavior.ini`'s `DeterminMode` is set, and a building has no such
   takt.
 - **Starting any task** switches it off (`0x10034930`), as it does the repair
-  system ([26-damage.md](26-damage.md)).
+  system ([26-damage.md](26-damage.md)): an order that starts, one the unit gives itself,
+  and the task beneath one that ended (`0x10034b0f`), but not an order put behind others
+  (`0x10017948`). The check works out the camouflage first and the engagement after, so one
+  that pulls the unit into an attack turns off what it has just turned on; and the attack
+  running, the next check may hide it again, since an attack lets another in only for a
+  contact scoring 1.2 times the one it has (`0x10026bcf`).
+
+**Every mark does it, and few are the harder to find for it** — *measured* over the 29
+missions' 259 placed machines that are not heroes. 225 carry a detection shield and so hide
+by the rule above: 178 a MK1, whose value 3 is 0, and 47 one that cuts. (Of the 382
+assemblies 270 carry a MK1, 102 one that cuts, the 19 heroes among them, and 10 none, which
+are the animals, the crab and the two dummies.) A MK1 spends the 0.1 a second and wears the
+ground as any other does, and gives away as much as before. The 47 stand in 13 missions, 39
+of them an enemy's: C01 M03 (2), C03 M01 (3), M03 (7) and M04 (5), C04 M01 (2) and M02 (6),
+C05 M01 (1), Multi.05 (6), Single.01 (1) and Single.02 (4), and the demo's two. Going, the
+least of them still shows to 0.985 of a radar part's range, and standing 31 of the 47 to
+0.99: only the medium ones fall, `34mtrk2e` of C03 M03 to 0.78, `b_m_trk1` of the Single
+and Multi missions to 0.77, `t_m_wel1` and `23mwhl1` to 0.86 and 0.87, and the demo's
+walker `w_m_wlk1` to 0.66. So in play the AI's camouflage is its look and a little charge.
+In the campaign an enemy is the later on a radar for it in one mission, *Interception*
+(C03 M03).
+
+***Seen***, on the player's own wingmen, in "training mission 1 line of fire" (9wNogdbFvec).
+The hero stands 201 m from the spider `tut1_e1` the whole time, as its target panel reads,
+and the two flyers it has taken, `tut1_mf1` and `helic`, both with a MK1, pass it on their
+way out to seek the spider. Both come by dark, brown to black like the bank they cross, with
+a few light glints and nothing of their own colours, and each turns to its own skin whole,
+from one frame to the next and half a second apart: the medium one to its green and white at
+244.8 s, the helicopter to its lilac at 245.3. So an AI's machine wears the ground, on a MK1
+too, and drops it at a check of its own as an enemy comes near; nobody had driven either, and
+how far each was from the spider then was not measured. *Not seen*: an enemy's machine in the
+ground's texture, or one going off a radar by it. At 15:07 to 15:10 of "Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ) an enemy
+spider 173 m off is in its own white skin, in the middle of a fight that does not show
+whether it has fired in the last 10 s; and Part 7's *Interception*, where the radar would
+show it, was looked at in a dozen frames alone, all of them fights at close quarters.
+
+openparkan does all of this: the check on its two timers, the sender's memory, the task's
+start, the extra draw, the cut and the dress; a unit taken over or let go keeps its shield
+as it stands; and the shield that drops its camouflage for want of power, which the hero's
+did not before, so that a flat battery left it dressed.
 
 *Measured*, the twelve parts in `intsys.rlb`:
 
@@ -926,7 +970,10 @@ offsets above.
   colours.
 - ~~What asks an AI machine's device manager to switch camouflage *on*.~~
   Answered: the unit takt's engagement check
-  ([When the AI wears it](#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
+  ([When the AI wears it](#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)),
+  and **seen** on two wingmen in training mission 1. An *enemy's* machine in the ground's
+  texture is still to be seen: a frame of one between 150 m and its own radar's range of an
+  uncamouflaged hero, its guns still for 10 s, would show it.
 - ~~The three signatures, and who the rule hides at a radar's range.~~ **Measured**: 0 of
   382 go unseen; a rim of at most 4% with the shield on, and down to 0.33 of the range under
   camouflage ([Who the rule hides](#who-the-rule-hides--measured)).

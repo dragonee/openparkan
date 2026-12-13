@@ -931,8 +931,20 @@ pub struct OwnView {
     /// A boarded bot's own view: an instance for each node's fifth slot, with the target, its
     /// part and the node (docs/39, "The view and the HUD").
     cockpits: Vec<(usize, usize, usize, usize)>,
-    /// The ground material the hero's nodes are drawn in, while its camouflage is on.
-    camouflage: Option<String>,
+    /// The ground material each machine's nodes are drawn in while its camouflage is on: a
+    /// target's, or the hero's for `None`.
+    camouflage: std::collections::HashMap<Option<usize>, String>,
+    /// The models whose looks that changed since the renderer was last told
+    /// ([`OwnView::take_redressed`]).
+    redressed: Vec<usize>,
+}
+
+impl OwnView {
+    /// The models a camouflage has dressed or undressed since the last call, for the renderer
+    /// to take their looks again.
+    pub fn take_redressed(&mut self) -> Vec<usize> {
+        std::mem::take(&mut self.redressed)
+    }
 }
 
 /// Draw the hero from now on as its own view does (docs/07-objects.md, "The fifth slot is
@@ -1052,43 +1064,54 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
         placed: objects.placed.clone(),
         targets,
         cockpits: Vec::new(),
-        camouflage: None,
+        camouflage: std::collections::HashMap::new(),
+        redressed: Vec::new(),
     })
 }
 
-/// The hero's nodes in the material of the ground under it while its camouflage is on, and in
-/// their own again when it goes off or the hero leaves the ground: every batch, of the view's
-/// own geometry and of the hull the outer camera sees, on track 0 (docs/07, "What a
-/// camouflaged machine wears"). Whether any batch's look changed.
-///
-/// STAND-IN: docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen -- the hero's
-/// alone. The game dresses every machine whose detection shield's state reads `0x1000`, a
-/// boarded bot and the AI's among them; here a unit the player does not drive keeps its
-/// camouflage off (docs/25), and a boarded bot draws in its own skin.
+/// Every machine's nodes in the material of the ground under it while its camouflage is on, and
+/// in their own again when it goes off or the machine leaves the ground: every batch, of a
+/// view's own geometry and of the hull another eye sees, on track 0 (docs/07, "What a
+/// camouflaged machine wears"). The ground contact asks for the detection shield's state and
+/// nothing else (`Control.dll:0x1001a923`), so the AI's machines wear it as the player's do
+/// (docs/25, "When the AI wears it"). The models changed go to [`OwnView::take_redressed`].
 fn wear_camouflage(
     objects: &mut Objects,
     store: &mut TextureStore,
     view: &mut OwnView,
     play: &Play,
-) -> Result<bool> {
-    let wears = play.camouflage().map(str::to_owned);
-    if wears == view.camouflage {
-        return Ok(false);
+) -> Result<()> {
+    for machine in std::iter::once(None).chain(play.robots.iter().map(|(t, _)| Some(*t))) {
+        let wears = play.camouflage_of(machine);
+        if wears == view.camouflage.get(&machine).map(String::as_str) {
+            continue;
+        }
+        let look = wears.map(|name| store.look(name)).transpose()?;
+        let instances: Vec<usize> = match machine {
+            None => view.nodes.iter().map(|n| n.0).chain(view.outside.iter().map(|o| o.0)).collect(),
+            Some(t) => {
+                let hull = view.targets.iter().filter(|e| e.1 == t).map(|e| e.0);
+                hull.chain(view.cockpits.iter().filter(|c| c.1 == t).map(|c| c.0)).collect()
+            }
+        };
+        for instance in instances {
+            let model = objects.instances[instance].model;
+            if objects.models[model].wear_ground(look.as_ref()) {
+                view.redressed.push(model);
+            }
+        }
+        match wears {
+            Some(name) => view.camouflage.insert(machine, name.to_owned()),
+            None => view.camouflage.remove(&machine),
+        };
     }
-    let look = wears.as_deref().map(|name| store.look(name)).transpose()?;
-    let mut changed = false;
-    let hero = view.nodes.iter().map(|n| n.0).chain(view.outside.iter().map(|o| o.0));
-    for instance in hero {
-        let model = objects.instances[instance].model;
-        changed |= objects.models[model].wear_ground(look.as_ref());
-    }
-    view.camouflage = wears;
-    Ok(changed)
+    Ok(())
 }
 
 /// Units the play has made since the last call, drawn node by node as `own_view` draws a
 /// target, and the insignia of what changed owner: whether any was added or wears another
-/// emblem, and the world must be uploaded again.
+/// emblem, and the world must be uploaded again. And every camouflaged machine's dress, whose
+/// models alone the renderer takes again ([`OwnView::take_redressed`]).
 pub fn add_targets(
     objects: &mut Objects,
     store: &mut TextureStore,
@@ -1121,6 +1144,8 @@ pub fn add_targets(
         }
         if view.cockpits.iter().any(|c| c.1 == t) {
             added.push(usize::MAX);
+            // It dresses with the rest of a camouflaged machine.
+            view.camouflage.remove(&Some(t));
         }
     }
     let added: Vec<usize> = added;
@@ -1136,7 +1161,6 @@ pub fn add_targets(
             reskinned |= objects.models[model].wear_track(&mut *store, track)?;
         }
     }
-    reskinned |= wear_camouflage(objects, store, view, play)?;
     for &t in added.iter().filter(|&&t| t != usize::MAX) {
         let target = &play.battle.combat.targets[t];
         for (p, part) in target.parts.iter().enumerate() {
@@ -1164,6 +1188,7 @@ pub fn add_targets(
             }
         }
     }
+    wear_camouflage(objects, store, view, play)?;
     Ok(!added.is_empty() || reskinned)
 }
 

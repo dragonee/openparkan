@@ -1732,11 +1732,24 @@ impl App {
                         );
                         r.renderer.set_sprite_looks(d, &scene::sprite_looks(play));
                     }
+                    view.take_redressed();
                     if let Some(hud) = self.hud.as_mut() {
                         hud.cockpit.panels.names.extend(names);
                     }
                 }
-                Ok(false) => {}
+                // A machine camouflaged, or over another ground, takes its looks again.
+                Ok(false) => {
+                    let models = view.take_redressed();
+                    if let Some(r) = self.running.as_mut().filter(|_| !models.is_empty()) {
+                        r.renderer.redress(
+                            &r.gpu.device,
+                            &r.gpu.queue,
+                            &self.world.store.textures,
+                            &self.world.objects,
+                            &models,
+                        );
+                    }
+                }
                 Err(e) => eprintln!("cannot draw a new unit: {e:#}"),
             }
         }

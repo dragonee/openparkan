@@ -6,6 +6,7 @@
 
 use glam::Vec3;
 
+use crate::economy::ModuleRand;
 use crate::orders::{self, Order, Target};
 
 /// Follow me's radius: 20, unless the order's parameter lies strictly between 20 and 30
@@ -197,6 +198,18 @@ pub const REPAIR_ON: f32 = 0.5;
 pub const REPAIR_OFF: f32 = 1.0;
 pub const REPAIR_CHARGE_ON: f32 = 0.3;
 pub const REPAIR_CHARGE_OFF: f32 = 0.1;
+/// When the AI camouflages its unit (`0x10017e70`, docs/25, "When the AI wears it"): a hostile
+/// on its radar's list, none of them within [`CAMOUFLAGE_CLEAR`] across the ground (`0x10017f49`,
+/// the float at `0x10059784`), and [`CAMOUFLAGE_QUIET_MS`] gone since its fire control last let
+/// a gun fire (`0x10017fb8`).
+pub const CAMOUFLAGE_CLEAR: f32 = 150.0;
+pub const CAMOUFLAGE_QUIET_MS: f64 = 10_000.0;
+/// The unit takt's timer and, asked as it runs out, the refit's and the engagement check's
+/// (`+0x938` and `+0x958`, their words 7 and 7, 15 and 15, `0x100039ae`, `0x10003a05`), each in
+/// units of 64 ms: the fixed part, and the random share over it.
+pub const UNIT_TAKT: u32 = 7;
+pub const UNIT_CHECK: u32 = 15;
+const TIMER_UNIT_MS: f64 = 64.0;
 
 /// Where an upgrade (`M_Task_Upgrade`, docs/32, "Upgrading a building") walks to, about the
 /// building's construction sphere and across the ground (`0x100338a0`): a builder already
@@ -915,6 +928,19 @@ pub struct Behaviour {
     /// What the AI's repair decision last sent the device manager (`+0xaf`, `0x10017c70`):
     /// its own repair system switched on. Starting any task turns it off (`0x10034930`).
     pub repair: bool,
+    /// What it last had the device manager send the detection shields (`+0xae`, `0x10019a10`):
+    /// their camouflage on (`0x1000`) or off (`0x2000`). Asked again it sends nothing, so what
+    /// turned a shield's camouflage off since -- its own want of power, or the player -- stands.
+    pub camouflage: bool,
+    /// What was sent since the unit last took it ([`Behaviour::take_camouflage`]).
+    camouflage_sent: Option<bool>,
+    /// When its fire control last let a gun fire (`+0xb4`, `0x10025009`), 0 before the first.
+    pub fired_ms: f64,
+    /// When the unit takt and its check are next due (`+0x938`, `+0x958`), and the stream their
+    /// shares are drawn from.
+    takt_ms: f64,
+    check_ms: f64,
+    timers: ModuleRand,
     seed: u32,
 }
 
@@ -927,6 +953,12 @@ impl Behaviour {
             hurt_by: None,
             interrupt_ms: 0.0,
             repair: false,
+            camouflage: false,
+            camouflage_sent: None,
+            fired_ms: 0.0,
+            takt_ms: 0.0,
+            check_ms: 0.0,
+            timers: ModuleRand(seed | 1),
             seed: seed | 1,
         }
     }
@@ -965,7 +997,38 @@ impl Behaviour {
     /// An order replaces every task.
     pub fn order(&mut self, order: &Order) {
         self.tasks = vec![Task::from_order(order)];
+        self.task_started();
+    }
+
+    /// Starting any task switches the unit's camouflage and its repair system off
+    /// (`0x10034930`-`0x10034976`): one it is given, one it takes up itself, and the one beneath
+    /// a task that ended (`0x10034b0f`). The next check and the next decision turn them back on
+    /// if they are wanted.
+    fn task_started(&mut self) {
+        self.send_camouflage(false);
         self.repair = false;
+    }
+
+    /// The task on top ended, and the one beneath it starts; an empty stack's own stop does not
+    /// (`0x10034b06`).
+    fn beneath_started(&mut self) {
+        if self.orders_held() > 0 {
+            self.task_started();
+        }
+    }
+
+    /// The device manager's camouflage sender (`0x10019a10`): it sends only what it has not just
+    /// sent.
+    fn send_camouflage(&mut self, on: bool) {
+        if self.camouflage != on {
+            self.camouflage = on;
+            self.camouflage_sent = Some(on);
+        }
+    }
+
+    /// The state the detection shields were last sent since this was last asked, if any was.
+    pub fn take_camouflage(&mut self) -> Option<bool> {
+        self.camouflage_sent.take()
     }
 
     /// An order put in the list as `insert` says (`INSERT_ORDER_*`): replacing every task,
@@ -974,6 +1037,9 @@ impl Behaviour {
     /// refuses its target, leaving the tasks as they were.
     pub fn insert_order(&mut self, order: &Order, insert: u32) -> bool {
         let Some(task) = Task::try_from_order(order) else { return false };
+        // One put behind others waits its turn; put on an empty stack it starts
+        // (`0x10017948`).
+        let starts = insert != orders::INSERT_TO_END || self.orders_held() == 0;
         match insert {
             orders::INSERT_TO_START => self.tasks.push(task),
             orders::INSERT_TO_END => match self.tasks.first() {
@@ -988,9 +1054,9 @@ impl Behaviour {
             },
             _ => self.tasks = vec![task],
         }
-        // Starting any task turns the repair system off (`0x10034930`); the next decision
-        // turns it back on if it is needed.
-        self.repair = false;
+        if starts {
+            self.task_started();
+        }
         true
     }
 
@@ -1026,6 +1092,9 @@ impl Behaviour {
             self.retaliate(firer, senses);
         }
         let refitting = self.self_refit(senses);
+        if !refitting {
+            self.check_camouflage(senses);
+        }
         let engaging = !refitting && self.engage(senses);
         if !refitting && !engaging {
             self.repair_decision(senses);
@@ -1039,6 +1108,7 @@ impl Behaviour {
                         && limit.passed(senses.position, senses)
                     {
                         self.tasks.pop();
+                        self.beneath_started();
                         self.restart_beneath();
                     }
                     // The fire control does nothing for an animal whose walker is idle
@@ -1051,6 +1121,7 @@ impl Behaviour {
                     if self.tasks.is_empty() {
                         self.tasks.push(if senses.animal { Task::migrate() } else { Task::Stop });
                     }
+                    self.beneath_started();
                 }
             }
         }
@@ -1088,7 +1159,7 @@ impl Behaviour {
                 limit,
                 ordered: false,
             });
-            self.repair = false;
+            self.task_started();
             return true;
         }
         false
@@ -1114,7 +1185,7 @@ impl Behaviour {
             return false;
         }
         self.tasks.push(Task::reload());
-        self.repair = false;
+        self.task_started();
         true
     }
 
@@ -1133,6 +1204,45 @@ impl Behaviour {
                     && now_ms >= self.interrupt_ms
             }
         }
+    }
+
+    /// The engagement check's camouflage (`0x10017ea5`-`0x10017fdd`, docs/25, "When the AI wears
+    /// it"), made as the check's timer is found out by the unit takt's, whose own comes first
+    /// (`0x1000514d`, `0x10005161`): on while its radar's list holds a hostile, none of them is
+    /// within [`CAMOUFLAGE_CLEAR`] across the ground, and its guns have been silent
+    /// [`CAMOUFLAGE_QUIET_MS`]; off otherwise. A building has no such takt, and a neutral clan's
+    /// unit leaves the check before it (`0x10017e9c`).
+    fn check_camouflage(&mut self, senses: &Senses) {
+        let now = senses.now_ms;
+        if senses.building || !self.timer_out(now, UNIT_TAKT) || !self.timer_out(now, UNIT_CHECK) {
+            return;
+        }
+        if senses.neutral {
+            return;
+        }
+        let across = |s: &Seen| s.position.truncate().distance(senses.position.truncate());
+        let hostiles = || senses.seen.iter().filter(|s| engageable(s));
+        let hide = hostiles().next().is_some()
+            && !hostiles().any(|s| across(s) < CAMOUFLAGE_CLEAR)
+            && now - self.fired_ms >= CAMOUFLAGE_QUIET_MS;
+        self.send_camouflage(hide);
+    }
+
+    /// Whether the unit takt's timer ([`UNIT_TAKT`]) or its check's ([`UNIT_CHECK`]) has run out
+    /// at `now`, setting it again where it has (`0x1004c550`): the module's randomised timer,
+    /// out once the clock is past it, and at once the first time.
+    fn timer_out(&mut self, now: f64, words: u32) -> bool {
+        let due = if words == UNIT_TAKT { self.takt_ms } else { self.check_ms };
+        if due != 0.0 && now <= due {
+            return false;
+        }
+        let next = now + f64::from(words) * TIMER_UNIT_MS + self.timers.timer_share_ms(words);
+        if words == UNIT_TAKT {
+            self.takt_ms = next
+        } else {
+            self.check_ms = next
+        }
+        true
     }
 
     /// The AI's repair decision (`0x10017c70`, docs/26), as [`repair_switch`] makes it.
@@ -1185,6 +1295,7 @@ impl Behaviour {
             limit,
             ordered: false,
         });
+        self.task_started();
     }
 
     /// What `task` answers a hit from `firer` with (its slot 12 for reason 1, and slot 13's
@@ -2151,6 +2262,79 @@ mod tests {
 
     fn place_patrol(x: f32, y: f32) -> Order {
         Order { code: orders::PATROL, parameter: 0, target: Target::Place([x, y, 0.0]) }
+    }
+
+    /// The camouflage a run of takts leaves sent, `seen` standing still, from `from` s to `to`.
+    fn cloak(b: &mut Behaviour, seen: &[Seen], from: f64, to: f64) -> bool {
+        let mut ms = from * 1000.0;
+        while ms <= to * 1000.0 {
+            b.takt(&senses(seen, ms, Vec3::ZERO, true));
+            ms += 50.0;
+        }
+        b.camouflage
+    }
+
+    #[test]
+    fn a_unit_hides_while_every_hostile_it_sees_is_past_150_and_its_guns_have_been_still_10_seconds() {
+        let far = Seen { hostile: true, sensed: true, ..unit(9, 200.0, 0.0) };
+        let near = Seen { position: Vec3::new(149.0, 0.0, 40.0), ..far };
+        // Standing by, so that no contact becomes an attack, whose start would turn it off.
+        let stands_by = || {
+            let mut b = Behaviour::new(3);
+            b.insert_order(
+                &Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined },
+                orders::INSERT_REPLACE,
+            );
+            b
+        };
+        // Its fire control's time starts at 0, so nothing hides in a mission's first 10 s; after
+        // them the check comes every 0.96 to 1.9 s, on the unit takt's timer's 0.45 to 0.9.
+        let mut b = stands_by();
+        assert!(!cloak(&mut b, &[far], 0.0, 9.9));
+        assert!(cloak(&mut b, &[far], 9.95, 13.0));
+        assert_eq!(b.take_camouflage(), Some(true));
+        // Asked the same again it sends nothing, so what turned the shield off since stands.
+        assert!(cloak(&mut b, &[far], 13.0, 20.0));
+        assert_eq!(b.take_camouflage(), None);
+        // One within 150 across the ground shows it, whatever its height, and so does losing
+        // the last of them from the radar; a hostile building is on no list.
+        assert!(!cloak(&mut b, &[far, near], 20.0, 23.0));
+        assert_eq!(b.take_camouflage(), Some(false));
+        assert!(cloak(&mut b, &[far], 23.0, 26.0));
+        assert!(!cloak(&mut b, &[Seen { sensed: false, ..far }], 26.0, 29.0));
+        assert!(!cloak(&mut b, &[Seen { building: true, ..far }], 29.0, 32.0));
+        // A shot shows it for ten seconds.
+        assert!(cloak(&mut b, &[far], 32.0, 35.0));
+        b.fired_ms = 35_000.0;
+        assert!(!cloak(&mut b, &[far], 35.0, 44.9));
+        assert!(cloak(&mut b, &[far], 45.0, 48.0));
+        // A new task's start shows it at once, and one behind it does not.
+        let stop = Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined };
+        assert!(b.insert_order(&stop, orders::INSERT_TO_END) && b.camouflage);
+        assert!(b.insert_order(&stop, orders::INSERT_TO_START) && !b.camouflage);
+        // A neutral clan's unit leaves the check before it, and a building has none.
+        for which in [|s: &mut Senses| s.neutral = true, |s: &mut Senses| s.building = true] {
+            let mut b = stands_by();
+            for k in 0..400 {
+                let seen = [far];
+                let mut s = senses(&seen, f64::from(k) * 50.0, Vec3::ZERO, true);
+                which(&mut s);
+                b.takt(&s);
+            }
+            assert!(!b.camouflage);
+        }
+    }
+
+    #[test]
+    fn a_unit_fights_shown_until_its_attack_has_run_ten_silent_seconds_out_of_150() {
+        // Idle, it takes the contact up at its check, and the attack's start turns off what the
+        // check had just turned on (`0x10017fdd`, `0x10017bcf`); the attack running, the next
+        // check hides it again.
+        let far = Seen { hostile: true, sensed: true, ..unit(9, 200.0, 0.0) };
+        let mut b = Behaviour::new(3);
+        b.takt(&senses(&[far], 20_000.0, Vec3::ZERO, true));
+        assert!(matches!(b.task(), Task::Attack { .. }) && !b.camouflage);
+        assert!(cloak(&mut b, &[far], 20.05, 23.0));
     }
 
     #[test]

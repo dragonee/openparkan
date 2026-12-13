@@ -288,6 +288,23 @@ impl Renderer {
         self.bank = Some(bank);
     }
 
+    /// The looks of the world's `models` taken again from `objects`, its vertices and instances
+    /// as they stand, over `textures`, the world's own with any a new look added behind them: a
+    /// machine's batches as its camouflage swaps their material (docs/07, "What a camouflaged
+    /// machine wears").
+    pub fn redress(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        textures: &[parkan_world::textures::Texture],
+        objects: &parkan_world::models::Objects,
+        models: &[usize],
+    ) {
+        let (Some(bank), Some(drawn)) = (self.bank.as_mut(), self.objects.as_mut()) else { return };
+        bank.extend(device, queue, textures);
+        drawn.redress(device, bank, objects, models);
+    }
+
     /// The sun's and the moon's sprites, from the textures `set_world` uploaded.
     pub fn set_body_sprites(&mut self, device: &wgpu::Device, sprites: Vec<body::Sprite>) {
         if self.bodies.is_none()

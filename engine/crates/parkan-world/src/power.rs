@@ -46,7 +46,9 @@ pub struct Power {
     /// The detection shield's four cuts: of the mass, the electronics and the drive, and all
     /// three again while camouflage is on (values 0 to 3, `Control.dll:0x1002bd94`).
     pub cuts: [f32; 4],
-    /// Whether the last tick had camouflage on.
+    /// Whether the detection shield's camouflage is on (its state `0x1000`, off `0x2000`): as
+    /// the last tick left it, or as the AI's device manager has sent it since
+    /// (`Behavior.dll:0x10019a10`).
     pub camouflaged: bool,
     /// What each channel's consumers asked a second in the last tick (`0x1002d47a`,
     /// `0x1002d496` total them), and each channel's level, which a channel that asked nothing
@@ -160,7 +162,8 @@ impl Power {
     /// recharge, the repair's points go to `lives` (by part), each gun's capacitor fills, and the
     /// batteries drain by what was used, each by its share of what they gave over its capacity ×
     /// its condition (`0x10022a60`). One no capacity holds gives its output × its condition and
-    /// is not drained ([`Battery`]). A device on a destroyed node draws nothing.
+    /// is not drained ([`Battery`]). A device on a destroyed node draws nothing. The camouflage
+    /// stays on only while the detection shield's own draw is met ([`Power::camouflaged`]).
     pub fn tick(
         &mut self,
         dt: f32,
@@ -199,6 +202,7 @@ impl Power {
         for &(channel, figure, n) in &self.devices {
             draws.push(Draw { channel, want: if whole(lives, n) { figure * dt } else { 0.0 } });
         }
+        let detection = self.detection.map(|(figure, camouflage, n)| (figure, camouflage, n, draws.len()));
         if let Some((figure, camouflage, n)) = self.detection {
             let a_second = figure + if switches.camouflage { camouflage } else { 0.0 };
             let want = if whole(lives, n) { a_second * dt } else { 0.0 };
@@ -214,7 +218,12 @@ impl Power {
         }
 
         let (levels, used) = power::serve(supply, &draws);
-        self.camouflaged = switches.camouflage;
+        // The shield's camouflage switches itself off once its level no longer covers its plain
+        // draw (`Control.dll:0x10026510`), which a destroyed node does not ask.
+        self.camouflaged = switches.camouflage
+            && !detection.is_some_and(|(figure, camouflage, n, at)| {
+                whole(lives, n) && levels[at].is_some_and(|level| level * (figure + camouflage) < figure)
+            });
         self.asks = [0.0; 6];
         for (draw, level) in draws.iter().zip(&levels) {
             let channel = usize::from(draw.channel).min(5);
@@ -312,6 +321,24 @@ mod tests {
         let switches = Switches { repair: false, ..switches };
         power.tick(1.0, &mut [Some(&mut life)], Some(&mut shield), &mut [], 0.0, switches);
         assert!((life.nodes[1].life - 115.0).abs() < 1e-2);
+    }
+
+    /// `Control.dll:0x10026510`: the detection shield's camouflage goes off by itself when its
+    /// channel's level times what it draws, 0.11 and 0.3 a second on the hero's, is under the
+    /// 0.11 it draws without: at a level under 0.268.
+    #[test]
+    fn a_shield_short_of_its_own_draw_drops_its_camouflage_and_one_still_served_keeps_it() {
+        let on = Switches { camouflage: true, ..Switches::default() };
+        let run = |fill: f32| {
+            let (mut power, mut shield, mut life) = hero();
+            power.set_fill(fill);
+            power.tick(1.0, &mut [Some(&mut life)], Some(&mut shield), &mut [], 0.0, on);
+            (power.camouflaged, power.levels[5])
+        };
+        let (kept, level) = run(0.2);
+        assert!(kept && (0.268..0.9).contains(&level), "{level}");
+        let (kept, level) = run(0.05);
+        assert!(!kept && level < 0.268, "{level}");
     }
 
     #[test]

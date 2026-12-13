@@ -142,6 +142,81 @@ struct DrawGroup {
     animation: Option<Animation>,
 }
 
+/// A model's batches as they draw: each one's look in a uniform of its own, and a bind group
+/// for each texture its material's phases take.
+fn draw_groups(
+    device: &wgpu::Device,
+    look_layout: &wgpu::BindGroupLayout,
+    textures: &GpuTextures,
+    m: &parkan_world::models::Model,
+) -> Vec<DrawGroup> {
+    m.groups
+        .iter()
+        .map(|g| {
+            // A lit batch draws opaque, with no alpha test (docs/07, "How a
+            // lightmapped batch is drawn").
+            let lit = g.lightmap.is_some();
+            let mode = if lit { 0 } else { g.look.blend_mode };
+            // Display space: the shader forms the lit colour from them, then decodes it.
+            let uniform = LookUniform::new(&g.look.still, mode, lit, g.portal);
+            let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some(&g.look.material),
+                contents: bytemuck::bytes_of(&uniform),
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            });
+            let mut bind_groups: Vec<(Option<usize>, wgpu::BindGroup)> = Vec::new();
+            let phases = std::iter::once(&g.look.still)
+                .chain(g.look.animation.iter().flat_map(|a| a.keys.iter().map(|k| &k.0)));
+            for phase in phases {
+                if bind_groups.iter().any(|(t, _)| *t == phase.texture) {
+                    continue;
+                }
+                let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some(&g.look.material),
+                    layout: look_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::TextureView(textures.view(phase.texture)),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::Sampler(&textures.sampler),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(textures.view(g.lightmap)),
+                        },
+                    ],
+                });
+                bind_groups.push((phase.texture, bind_group));
+            }
+            let anchor = m
+                .indices
+                .get(g.start as usize)
+                .and_then(|&v| m.vertices.get(v as usize))
+                .map_or(Vec3::ZERO, |v| Vec3::from_array(v.position));
+            DrawGroup {
+                start: g.start,
+                count: g.count,
+                mode,
+                lit,
+                // A batch is filed translucent by its phase's ambient alpha below
+                // 1, or its word's 8 or `0x100` (`Terrain.dll:0x1004555e`-
+                // `0x10045598`).
+                translucent: g.look.translucent() || g.portal.is_some() || g.see_through,
+                anchor,
+                portal: g.portal,
+                look: buffer,
+                bind_groups,
+                current: Cell::new(0),
+                animation: g.look.animation.clone(),
+            }
+        })
+        .collect()
+}
+
 struct GpuModel {
     vertices: wgpu::Buffer,
     indices: wgpu::Buffer,
@@ -182,6 +257,7 @@ pub struct ModelRenderer {
     /// Blend mode, translucent, pipeline, in draw order.
     pipelines: Vec<(u8, bool, wgpu::RenderPipeline)>,
     frame_layout: wgpu::BindGroupLayout,
+    look_layout: wgpu::BindGroupLayout,
     frame: wgpu::Buffer,
     frame_bind_group: wgpu::BindGroup,
     /// The scene's eye, which its see-through batches are sorted from.
@@ -357,76 +433,7 @@ impl ModelRenderer {
                         lightmap: v.lightmap,
                     })
                     .collect();
-                let groups = m
-                    .groups
-                    .iter()
-                    .map(|g| {
-                        // A lit batch draws opaque, with no alpha test (docs/07, "How a
-                        // lightmapped batch is drawn").
-                        let lit = g.lightmap.is_some();
-                        let mode = if lit { 0 } else { g.look.blend_mode };
-                        // Display space: the shader forms the lit colour from them, then decodes it.
-                        let uniform = LookUniform::new(&g.look.still, mode, lit, g.portal);
-                        let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                            label: Some(&g.look.material),
-                            contents: bytemuck::bytes_of(&uniform),
-                            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-                        });
-                        let mut bind_groups: Vec<(Option<usize>, wgpu::BindGroup)> = Vec::new();
-                        let phases = std::iter::once(&g.look.still)
-                            .chain(g.look.animation.iter().flat_map(|a| a.keys.iter().map(|k| &k.0)));
-                        for phase in phases {
-                            if bind_groups.iter().any(|(t, _)| *t == phase.texture) {
-                                continue;
-                            }
-                            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                                label: Some(&g.look.material),
-                                layout: &look_layout,
-                                entries: &[
-                                    wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() },
-                                    wgpu::BindGroupEntry {
-                                        binding: 1,
-                                        resource: wgpu::BindingResource::TextureView(
-                                            textures.view(phase.texture),
-                                        ),
-                                    },
-                                    wgpu::BindGroupEntry {
-                                        binding: 2,
-                                        resource: wgpu::BindingResource::Sampler(&textures.sampler),
-                                    },
-                                    wgpu::BindGroupEntry {
-                                        binding: 3,
-                                        resource: wgpu::BindingResource::TextureView(
-                                            textures.view(g.lightmap),
-                                        ),
-                                    },
-                                ],
-                            });
-                            bind_groups.push((phase.texture, bind_group));
-                        }
-                        let anchor = m
-                            .indices
-                            .get(g.start as usize)
-                            .and_then(|&v| m.vertices.get(v as usize))
-                            .map_or(Vec3::ZERO, |v| Vec3::from_array(v.position));
-                        DrawGroup {
-                            start: g.start,
-                            count: g.count,
-                            mode,
-                            lit,
-                            // A batch is filed translucent by its phase's ambient alpha below
-                            // 1, or its word's 8 or `0x100` (`Terrain.dll:0x1004555e`-
-                            // `0x10045598`).
-                            translucent: g.look.translucent() || g.portal.is_some() || g.see_through,
-                            anchor,
-                            portal: g.portal,
-                            look: buffer,
-                            bind_groups,
-                            current: Cell::new(0),
-                            animation: g.look.animation.clone(),
-                        }
-                    })
-                    .collect();
+                let groups = draw_groups(device, &look_layout, textures, m);
                 GpuModel {
                     vertices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                         label: Some(&m.name),
@@ -477,11 +484,28 @@ impl ModelRenderer {
         Self {
             pipelines,
             frame_layout,
+            look_layout,
             frame,
             frame_bind_group,
             eye: Cell::new(Vec3::ZERO),
             models,
             instances,
+        }
+    }
+
+    /// The batches of `models` taken again from `objects`, whose vertices and instances stand
+    /// (`Renderer::redress`).
+    pub fn redress(
+        &mut self,
+        device: &wgpu::Device,
+        textures: &GpuTextures,
+        objects: &Objects,
+        models: &[usize],
+    ) {
+        for &i in models {
+            if let (Some(model), Some(of)) = (self.models.get_mut(i), objects.models.get(i)) {
+                model.groups = draw_groups(device, &self.look_layout, textures, of);
+            }
         }
     }
 

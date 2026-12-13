@@ -1657,7 +1657,10 @@ reads `Decision_RepairOn`/`Off` was wrong.
   (`0x10019a80`). Its sibling sends the detection shield's camouflage on and
   off the same way (`0x10019a10`).
 - **Starting any task turns repair off**, and camouflage too
-  (`0x10034930`). The next decision turns repair back on if it is needed. The
+  (`0x10034930`): an order that starts, an attack or a refit the unit gives itself, the
+  attack a hit asks for, and the task beneath one that ended, but not an order put behind
+  others ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
+  The next decision turns repair back on if it is needed. The
   manager remembers the last state it sent (`+0xaf`) and sends nothing when
   asked for the same again, so a switch the player flipped by key in between
   is not seen by it.

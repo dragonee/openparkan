@@ -1879,6 +1879,9 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   through the fights at 1:33–2:15 and 6:51–7:15.
 - **On a MK1 shield too** (*inferred*). Part 2's flyer is the only one clan 0
   has on C01 M04, `13fly1`, whose shield is `i_dsh_l_df`.
+- **On an AI's machine**: two of the player's wingmen in training mission 1, at
+  242 to 245 s, both on a MK1
+  ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
 - *Not seen*: a camouflaged machine from outside on a floor or a bridge, and
   any enemy in the ground's texture. *Not established*: what the dark patch
   with a white highlight is, where the hero's backpack lights sit, in every
@@ -1893,10 +1896,10 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
 The earlier line here, that no recording shows camouflage on, had not looked:
 the indicator is lit on 279 of 299 cockpit samples of that one recording.
 
-**The engine** dresses the hero: `parkan_world::Play::camouflage` names the
-material, and every batch of the hero's nodes, its own view's and the hull the
-outer camera sees, takes that material's look on track 0
-(`Model::wear_ground`). A boarded bot and the AI's machines are a stand-in.
+**The engine** dresses every machine: `parkan_world::Play::camouflage_of` names
+the material, and every batch of its nodes, its own view's and the hull another
+eye sees, takes that material's look on track 0 (`Model::wear_ground`), the
+hero's, a boarded bot's and the AI's alike.
 
 The landscape draws through the same call with its own manager and track 0
 (`Terrain.dll:0x1001b95e`).

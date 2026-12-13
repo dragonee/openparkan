@@ -15874,6 +15874,7 @@ def check_ai_aim(check, game: Path) -> None:
 
     _check_fire_line_remainders(game, check, ctl)
     _check_radar_signatures(game, check, dats)
+    _check_ai_camouflage(game, check)
     _check_round_flight(game, check, ctl)
     _check_radar_classes(game, check)
 
@@ -16055,6 +16056,62 @@ def _check_radar_signatures(game, check, dats) -> None:
           f"{weighed[0][0]:,.0f} kg, seen by mass alone to 1 - {1.0 - least:.1e} of a radar "
           f"part's range, the heaviest {weighed[-1][1]} at {weighed[-1][0]:.3g}; their FORT "
           f"record missing: {unloadable}")
+
+
+def _check_ai_camouflage(game, check) -> None:
+    """Who the AI's camouflage hides and what asks for it (docs/25-sensors.md)."""
+    beh = _image_at((game / "Behavior.dll").read_bytes())
+    check("Behavior.dll: the engagement check camouflages for hostiles past 150, guns 10 s still",
+          beh(0x10019A10, 15) == bytes.fromhex("8a4424045356578bf93887ae000000")
+          and struct.unpack("<f", beh(0x10059784, 4))[0] == 150.0
+          and beh(0x10017FB8, 6) == bytes.fromhex("81fa10270000")
+          and beh(0x10025009, 6) == bytes.fromhex("8988b4000000")
+          and beh(0x10017FDD, 1) == beh(0x10034960, 1) == b"\xe8",
+          "0x10019a10 sends only what differs from +0xae; 0x10017f49 weighs a contact's distance "
+          "against 150.0 and 0x10017fb8 the time since +0xb4, the last shot (0x10025009), "
+          "against 10,000 ms; the check (0x10017fdd) and a task's start (0x10034960) ask it")
+
+    shop = units.Workshop(game)
+    files = {f.relative_to(game).as_posix().lower(): f for f in game.glob("UNITS/**/*.dat")}
+    designs: Counter[str] = Counter()
+    kinds: dict[str, tuple[str, float, float]] = {}
+    for name, path in files.items():
+        built = shop.assemble(objects.load_unit(path))
+        if built is None:
+            continue
+        shields = built.of_type(control.DETECT_SHIELD_TYPE)
+        kind = ("none" if not shields else
+                "cuts" if shields[0].values[control.CAMOUFLAGE] > 0 else "MK1")
+        designs[kind] += 1
+        kinds[name] = (kind, units.radar_reach(built.signature(True, False)),
+                       units.radar_reach(built.signature(True, True)))
+    placed: Counter[str] = Counter()
+    by_mission: Counter[str] = Counter()
+    least: dict[str, float] = {}
+    going = 1.0
+    for path in sorted(game.glob("MISSIONS/**/data.tma")):
+        for o in mission.load(path).objects:
+            if o.kind != mission.KIND_UNIT or o.type_id == 0x1020000:
+                continue
+            name = o.path.replace(chr(92), "/").lower()
+            kind, rest, moving = kinds[name]
+            placed[kind] += 1
+            if kind == "cuts":
+                by_mission[path.parent.relative_to(game / "MISSIONS").as_posix()] += 1
+                least[name.rsplit("/", 1)[-1]] = round(rest, 2)
+                going = min(going, moving)
+    check("UNITS: 225 of the 259 placed machines that are no hero carry a detection shield, 178 a "
+          "MK1 that cuts nothing and 47 one that does",
+          designs == {"MK1": 270, "cuts": 102, "none": 10}
+          and placed == {"MK1": 178, "cuts": 47, "none": 34} and len(by_mission) == 13,
+          f"of the designs {dict(designs)}; the 47 stand in {dict(by_mission)}")
+    low = {n: r for n, r in least.items() if r < 0.99}
+    check("UNITS: camouflaged, a placed machine is the harder to find standing still alone, and "
+          "only a medium one",
+          going > 0.98 and len(low) == 6 and min(low.values()) == 0.66
+          and low["34mtrk2e.dat"] == 0.78,
+          f"going, the least of the 47 shows to {going:.3f} of a radar part's range; at rest "
+          f"under 0.99: {low}")
 
 
 #: The patrol block's constants, by offset: name and compiled default

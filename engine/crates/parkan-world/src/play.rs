@@ -720,6 +720,8 @@ fn aim_and_fire(
             continue;
         }
         robot.guns[g].state = SINGLE_FIGHT;
+        // What the engagement check's camouflage waits out (`0x10025009`).
+        robot.behaviour.fired_ms = now;
     }
 }
 
@@ -1402,9 +1404,27 @@ impl Play {
         clan.and_then(|c| usize::try_from(c).ok()).unwrap_or(0)
     }
 
-    /// The material the hero's machine draws every batch in while its camouflage is on: that
-    /// of the face its ground search holds under it, or `None` with the camouflage off or no
-    /// face held, when it draws in its own (docs/07, "What a camouflaged machine wears").
+    /// The material the hero's machine draws every batch in ([`Play::camouflage_of`]).
+    pub fn camouflage(&self) -> Option<&str> {
+        self.camouflage_of(None)
+    }
+
+    /// Whether the detection shield of machine `t`, or of the hero for `None`, has its camouflage
+    /// on: the state the AI or the player last turned it to, unless it ran out of power since.
+    pub fn camouflaged(&self, t: Option<usize>) -> bool {
+        match t {
+            None => self.hero.pilot.switches.camouflage,
+            Some(t) => match self.driving.as_ref().filter(|d| d.target == t) {
+                Some(d) => d.pilot.switches.camouflage,
+                None => self.machine(t).and_then(|r| r.power.as_ref()).is_some_and(|p| p.camouflaged),
+            },
+        }
+    }
+
+    /// The material machine `t`, or the hero for `None`, draws every batch in while its
+    /// camouflage is on: that of the face its ground search holds under it, or `None` with the
+    /// camouflage off or no face held, when it draws in its own (docs/07, "What a camouflaged
+    /// machine wears"). A flyer's is the face under it in flight.
     ///
     /// The ground contact hands the mesh the face it holds while the detection shield's state
     /// reads `0x1000` (`Control.dll:0x1001a923`-`0x1001a95d`), and the mesh takes the
@@ -1413,11 +1433,15 @@ impl Play {
     /// byte (`0x1002025c`, `0x1001add0`), and never the second laid over it; on a building's
     /// floor or a bridge the struck batch's own, in that object's wear
     /// (`AniMesh.dll:0x100135c8`).
-    pub fn camouflage(&self) -> Option<&str> {
-        if !self.hero.pilot.switches.camouflage {
+    pub fn camouflage_of(&self, t: Option<usize>) -> Option<&str> {
+        if !self.camouflaged(t) {
             return None;
         }
-        let hit = self.hero.walker.ground?;
+        let walker = match t {
+            None => &self.hero.walker,
+            Some(t) => &self.machine(t)?.walker,
+        };
+        let hit = walker.ground?;
         match (hit.solid, hit.face) {
             (Some((s, f)), _) => {
                 let (part, material) = self.ground.solids.get(s)?.faces.get(f)?.skin?;
@@ -3014,6 +3038,10 @@ impl Play {
             crate::hero::drive_input(robot, &mut d.pilot, true, reach);
             robot.walker.body.command = [0.0; 3];
             robot.sensors_taken = false;
+            // Its detection shield keeps the state the player left it in.
+            if let Some(power) = robot.power.as_mut() {
+                power.camouflaged = d.pilot.switches.camouflage;
+            }
             let_go(robot);
             // Back to its fire control, which picks its own target; the hero's guns take the
             // player's again.
@@ -3029,12 +3057,14 @@ impl Play {
     /// holds ([`Robot::auto_driver`], `0x10075027`): driven by its own input table's pilot, as
     /// far as the level reaches ([`Reach`]), with every held key let go and its walk cleared;
     /// its turret lock set at level 0 alone. Its repair system keeps the state it had, which
-    /// for a unit its AI ran is what its repair decision last sent. Pushes no mode.
+    /// for a unit its AI ran is what its repair decision last sent, and its detection shield
+    /// its camouflage. Pushes no mode.
     fn take(&mut self, t: usize, telepresence: bool) -> bool {
         let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t) else { return false };
         let chassis = self.robots[r].1.parts[self.robots[r].1.chassis_part].record.clone();
         let Ok(mut pilot) = crate::hero::Hero::pilot_for(&mut self.assembly, &chassis) else { return false };
         pilot.switches.repair = self.robots[r].1.behaviour.repair;
+        pilot.switches.camouflage = self.robots[r].1.power.as_ref().is_some_and(|p| p.camouflaged);
         self.hero.release_keys();
         self.robots[r].1.wizard.clear();
         self.take_as_level(r);
@@ -4199,11 +4229,9 @@ impl Play {
 
     /// Every unit's power tick that is due (`Control.dll:0x1002d340`, docs/23, "Bots spend power
     /// through the same code, priced by part"): the hero's, with its own switches, and each
-    /// robot's, with the switches of the player driving it.
-    ///
-    /// STAND-IN: docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured
-    /// -- the AI's camouflage switch (the device manager's sibling, `Behavior.dll:0x10019a10`) is
-    /// not modelled: a unit the player does not drive keeps its camouflage off.
+    /// robot's, with the switches of the player driving it. A tick whose power no longer covers
+    /// the detection shield's plain draw turns its camouflage off, on the player's switch too
+    /// ([`crate::power::Power::tick`]).
     fn tick_power(&mut self) {
         let jitter = |p: &mut Play| p.economy.power_jitter();
         // A paused world, a dead hero and a hero out of the world keep their tick's clock moving
@@ -4220,6 +4248,7 @@ impl Play {
                 let shield = self.battle.combat.hero.as_mut().and_then(|h| h.shield.as_mut());
                 let switches = self.hero.pilot.switches;
                 power.tick(dt, &mut lives, shield, &mut self.hero.robot.guns, share, switches);
+                self.hero.pilot.switches.camouflage = power.camouflaged;
                 let life =
                     self.hero.robot.radar_node.map_or(1.0, |(p, n)| {
                         node_share(self.hero.lives.get(p).and_then(Option::as_ref), n).0
@@ -4240,19 +4269,27 @@ impl Play {
                 let share = robot.engine_share();
                 // A bot the player drives spends on the player's switches; one left to itself
                 // spends on what its own repair decision last sent (docs/26, "What the AI does
-                // with the switch").
+                // with the switch") and on its detection shield as it stands.
                 // While it burns, its every life update switches its repair system off
                 // (`Control.dll:0x10012c4e`), and its power tick, which follows at once, finds it
                 // off (`0x1000c7fd`): the latch the AI keeps sends nothing again ([`Play::repair_switched_off`]).
                 let burning = target.life_update.burning();
-                let mut switches = driving.as_ref().filter(|d| d.target == *t).map_or(
-                    parkan_sim::input::Switches { repair: robot.behaviour.repair, ..Default::default() },
-                    |d| d.pilot.switches,
+                let pilot = driving.as_mut().filter(|d| d.target == *t).map(|d| &mut d.pilot);
+                let mut switches = pilot.as_ref().map_or(
+                    parkan_sim::input::Switches {
+                        repair: robot.behaviour.repair,
+                        camouflage: power.camouflaged,
+                        infrared: false,
+                    },
+                    |p| p.switches,
                 );
                 switches.repair &= !burning;
                 let Target { parts, shield, .. } = target;
                 let mut lives: Vec<Option<&mut Life>> = parts.iter_mut().map(|p| p.life.as_mut()).collect();
                 power.tick(dt, &mut lives, shield.as_mut(), &mut robot.guns, share, switches);
+                if let Some(pilot) = pilot {
+                    pilot.switches.camouflage = power.camouflaged;
+                }
                 let life = robot
                     .radar_node
                     .map_or(1.0, |(p, n)| node_share(parts.get(p).and_then(|part| part.life.as_ref()), n).0);
@@ -4624,7 +4661,18 @@ impl Play {
                     d.pilot.switches.repair = decided;
                 }
             }
+            // What its device manager sent the detection shields, by the check or by a task's
+            // start (`0x10019a10`), turns their own state, the player's switch on a unit driven
+            // (docs/25, "When the AI wears it").
             let (t, robot) = &mut self.robots[r];
+            if let Some(on) = robot.behaviour.take_camouflage() {
+                if let Some(power) = robot.power.as_mut() {
+                    power.camouflaged = on;
+                }
+                if let Some(d) = self.driving.as_mut().filter(|d| d.target == *t) {
+                    d.pilot.switches.camouflage = on;
+                }
+            }
             let target = &mut self.battle.combat.targets[*t];
             let from = (robot.collision_centre(), robot.pair_centre());
             robot

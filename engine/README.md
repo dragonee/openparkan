@@ -941,6 +941,14 @@ More feedback on the first chapter: armour, docks, turrets, batteries and repair
   points, handed to the nodes in index order, each filled before the next and a destroyed one
   passed over. The cockpit says `VOICE_REPAIR_SYS_ON` and `_OFF` as the player switches it. On
   Mission 01 the hero at half life heals 92 points in ten seconds, faster as its own node mends.
+- **A unit hides, the AI's by itself** (docs/25, "When the AI wears it"). H turns the
+  detection shield's camouflage, and the AI turns its own on every 0.96 to 1.9 s its check
+  comes round: on while its radar lists a hostile, none within 150 m, and none of its guns
+  has fired for 10 s; off otherwise, and as any task starts. On, the shield draws its extra
+  power, the three signatures take its cut -- nothing on a MK1, which 178 of the 225 placed
+  machines that have one carry -- and the machine is drawn in the material of the ground under
+  it, hull, guns and cockpit. A shield its power no longer covers drops it. A unit taken or let
+  go keeps its shield as it stands.
 - **A driven unit's guns take the player's target** (docs/29, "Guided rounds differ in how
   hard they steer"). The target list is the driven unit's, and its target goes to that unit's
   guided guns, and their gate measures to it; before, the hero's own guns took it, so a bot the
@@ -1574,7 +1582,7 @@ a row here. A row leaves this table when research closes it.
 | M9 | The charge level of a gun with no capacity, which only a shot sets | its bar shows full | [29](../docs/29-weapons.md#a-gun-is-a-capacitor-a-magazine-and-a-clock--read) |
 | M9 | A wingman's order queue, which its status line names | the running task names the order: none *no order*, standby *standing*, follow *following*, search *searching* (*capturing* for a capture), refit *refitting*, attack *attacking* | [31](../docs/31-packages.md#the-orders--measured) |
 | M9 | The driven unit record's `+0x10 ÷ +0x14` in the scale of the square about the target | the camera's focal length: the square's half-side is two thirds of the target's projected radius, then held as read | [35](../docs/35-hud.md#the-frame-around-the-target-in-the-world--read) |
-| M9 | The interface's `CState` and the landing warning the indicators show; the repair system, and camouflage's dress on any machine but the hero's | the figure is lit and the warning grey; G and H turn switches that only the indicators read, but that H's also dresses the hero in the material of the ground under it ([07](../docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)) | [35](../docs/35-hud.md#the-indicators--read-and-seen) |
+| M9 | The interface's `CState` and the landing warning the indicators show | the figure is lit and the warning grey | [35](../docs/35-hud.md#the-indicators--read-and-seen) |
 | M9 | The stage sets a sprite may pick, and how the 2D layer samples | every sprite the default; pages sampled nearest | [35](../docs/35-hud.md#how-the-radar-draws--read) |
 | M10 | When a generic device's or a radar's channels are played between its steps: only while one of two countdowns `IControl` slot 8 sets runs, and no caller is found | every tick, so a rotor and a dish turn smoothly | [28](../docs/28-chassis.md#what-a-devices-value-turns--read-and-measured) |
 | M10 | Which keys act while a briefing plays, besides Esc | none reaches the hero or the game's commands | [21](../docs/21-briefing.md#not-established) |
@@ -1620,7 +1628,6 @@ a row here. A row leaves this table when research closes it.
 | M14 | What becomes of a part already knocked off and flying when its dock puts its node back | it is taken out of the air, rather than drawn beside the node it is again | [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
 | M14 | A building's draws beyond its efficiency and repair: its shield and deflector on its batteries | a building's shield takes the level its batteries serve its efficiency at, and its shield's and deflector's draws come out of no battery | [23](../docs/23-economy.md#bots-spend-power-through-the-same-code-priced-by-part--read-and-measured) |
 | M14 | When a unit's shield recharges against its power tick: the recharge is read on the power tick | the battery pays for the shield on the unit's power tick and the shield recharges every frame at the level that tick served | [26](../docs/26-damage.md#power--read) |
-| M14 | The AI's camouflage switch, which the device manager's sibling sends as it sends the repair system's (`Behavior.dll:0x10019a10`) | a unit the player does not drive keeps its camouflage off | [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
 | M14 | A unit's parts share one life system in the game, the engine keeps a life per part: how a part hanging on a knocked-off socket flies with it | a part whose socket is destroyed, or steps up a stage, has its node 0 destroyed where it stands, so its nodes explode and go there rather than in the air | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
 | M14 | That a shield flash rides on node 0 | it keeps its direction and follows the bubble's centre | [26](../docs/26-damage.md#what-a-shield-hit-draws--read-and-measured) |
 | M14 | How a turret component on a chassis's own controller poses its nodes against the chassis's frames, and how an animal's gun aims, its pitch channel having no point | the turret's channels pose the mesh as a turret part's would; an AI gun with no sight fires straight at the point its fire control traces | [34](../docs/34-progression.md#the-medusas--read-and-measured) |
