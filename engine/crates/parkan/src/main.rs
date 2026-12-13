@@ -178,7 +178,8 @@ struct Args {
     /// `--same-row`: the menus come back on the row of the mission just won, as the game's do,
     /// and not on the next one's.
     same_row: bool,
-    /// `--game-keys`: the install's own keys alone, with none of the engine's second ones.
+    /// `--game-keys`: the install's own keys alone, with neither the engine's second ones nor the
+    /// player's.
     game_keys: bool,
     /// `--all-missions`: the menus have every campaign and mission open, as `[COMMON]
     /// ALL_AVAILABLE` in `MISSIONS/dispatcher.ini` has the game's.
@@ -1243,8 +1244,6 @@ struct App {
     cursor_in: bool,
     /// Cmd is down: the keys pressed now are a system shortcut's.
     shortcut: bool,
-    /// Alt is down: a letter with it comes as `WM_SYSKEYDOWN` (docs/40, "Input").
-    alt: bool,
     /// In command mode: when the left button went down and where, for a band, and whether the
     /// system's cursor is hidden for the software one.
     left_down: Option<(Instant, [f32; 2])>,
@@ -1378,6 +1377,7 @@ impl App {
         // The theme waits for the briefing's end (`0x10030f10`).
         let briefing = open_briefing(game, &loaded, args, play.as_mut());
         let ambience = ambience(game, &loaded);
+        let keys = play.as_ref().map(|p| p.assembly.keys.clone()).unwrap_or_default();
         if briefing.is_none() {
             theme(&mut audio, game, &loaded);
         } else {
@@ -1398,7 +1398,6 @@ impl App {
             cursor: [0.0; 2],
             cursor_in: false,
             shortcut: false,
-            alt: false,
             left_down: None,
             cursor_hidden: false,
             last_mode: None,
@@ -1412,7 +1411,7 @@ impl App {
             ambience,
             started,
             game: game.to_path_buf(),
-            keys: scene::keys(game, args),
+            keys,
             quick: None,
             scans: HashSet::new(),
             hud: None,
@@ -1651,6 +1650,7 @@ impl App {
         let command = command.to_owned();
         {
             use parkan_formats::controls::*;
+            use parkan_world::cockpit::commander::page_of;
             if let Some(hud) = self.hud.as_mut() {
                 let now = play.hero.time_ms;
                 let screens = &mut hud.cockpit;
@@ -1667,6 +1667,13 @@ impl App {
                     CMD_JAMES_SATELLITE_MAP => screens.map.toggle(),
                     CMD_INC_MAP_ALPHA => screens.map.step_alpha(true, now),
                     CMD_DEC_MAP_ALPHA => screens.map.step_alpha(false, now),
+                    // Alt and a letter in a command view turn the commander's page and open the
+                    // column at once (`WM_SYSKEYDOWN`, `0x10071710`).
+                    page if page_of(page).is_some() => {
+                        if let Some(page) = page_of(page).filter(|_| play.mode().commands()) {
+                            screens.commander.open_page(play, page, now);
+                        }
+                    }
                     // `0x1007255b`: no wingman menu while the objectives are up.
                     CMD_JAMES_WINGMAN_MENU if screens.objectives.up => {}
                     _ if !on_foot => {}
@@ -2242,17 +2249,19 @@ impl App {
                 if self.trace {
                     eprintln!("window: modifiers {state:?}");
                 }
-                if !state.shift_key() {
-                    for scan in ["SCAN_LSHIFT", "SCAN_RSHIFT"] {
-                        if self.scans.contains(scan) {
-                            self.scan(scan, false);
-                        }
+                let up = [
+                    (!state.shift_key(), &["SCAN_LSHIFT", "SCAN_RSHIFT"][..]),
+                    (!state.control_key(), &["SCAN_LCTRL", "SCAN_RCTRL"][..]),
+                    (!state.alt_key(), &[parkan_world::keys::ALT][..]),
+                ];
+                for scan in up.iter().filter(|(up, _)| *up).flat_map(|(_, scans)| *scans) {
+                    if self.scans.contains(scan) {
+                        self.scan(scan, false);
                     }
                 }
                 if !state.super_key() {
                     self.shortcut = false;
                 }
-                self.alt = state.alt_key();
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(code) = event.physical_key else { return };
@@ -2283,26 +2292,6 @@ impl App {
                 }
                 let outcome =
                     self.play.as_ref().and_then(|p| p.progression.as_ref()).and_then(|p| p.progress.outcome);
-                // Alt and a letter in a command view turn the commander's page and open the
-                // column at once (`WM_SYSKEYDOWN`, `0x10071710`); the key goes on to the bindings.
-                if self.alt
-                    && event.state == ElementState::Pressed
-                    && let (Some(play), Some(hud)) = (self.play.as_mut(), self.hud.as_mut())
-                    && play.mode().commands()
-                {
-                    let letter = match code {
-                        KeyCode::KeyW => Some('W'),
-                        KeyCode::KeyC => Some('C'),
-                        KeyCode::KeyB => Some('B'),
-                        KeyCode::KeyR => Some('R'),
-                        KeyCode::KeyP => Some('P'),
-                        _ => None,
-                    };
-                    if let Some(page) = letter.and_then(parkan_world::cockpit::commander::alt_page) {
-                        let now = play.hero.time_ms;
-                        hud.cockpit.commander.open_page(play, page, now);
-                    }
-                }
                 // `0x10070e75`: Esc in a briefing skips the rest of it.
                 if code == KeyCode::Escape && event.state == ElementState::Pressed && self.briefing.is_some()
                 {

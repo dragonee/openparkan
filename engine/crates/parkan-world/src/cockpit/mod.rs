@@ -102,6 +102,8 @@ pub struct Drawn {
 pub struct Cockpit {
     pub skin: Skin,
     pub strings: BTreeMap<u32, String>,
+    /// The first key of each command that has one, as the game calls it.
+    keys: BTreeMap<&'static str, String>,
     pub messages: messages::MessageBox,
     pub weapons: weapons::Latches,
     pub panels: panels::Panels,
@@ -153,9 +155,12 @@ impl Cockpit {
     pub fn open(game: &Path, pages: &Pages, play: &Play) -> Result<Cockpit> {
         let strings = crate::resources::game_strings(game).unwrap_or_default();
         let panels = panels::Panels::new(play, &strings);
+        let words = crate::keys::words::Words::open(game);
+        let key = |c: &crate::keys::Command| Some((c.name, words.key_of(&play.assembly.keys, c.name)?));
         Ok(Cockpit {
             skin: Skin::open(game, pages)?,
             strings,
+            keys: crate::keys::COMMANDS.iter().filter_map(key).collect(),
             messages: messages::MessageBox::default(),
             weapons: weapons::Latches::default(),
             panels,
@@ -177,6 +182,11 @@ impl Cockpit {
 
     pub fn string(&self, id: u32) -> &str {
         self.strings.get(&id).map_or("", String::as_str)
+    }
+
+    /// The key `command` has, as the game calls it.
+    pub fn key_of(&self, command: &str) -> Option<&str> {
+        self.keys.get(command).map(String::as_str)
     }
 
     /// The cursor on the layout pinned by `pin`, while it is over the window.

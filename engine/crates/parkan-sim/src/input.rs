@@ -18,10 +18,10 @@ use crate::motion::Body;
 pub const MOUSE_X: &str = "SCAN_MOUSE_X";
 pub const MOUSE_Y: &str = "SCAN_MOUSE_Y";
 pub const SHIFT: &str = "SCAN_LSHIFT";
-/// The walk-straight key, the engine's own: no shipped table holds a row for it (docs/14,
-/// "The table"), so the pilot answers it itself. It toggles the walk forward on and off, and
-/// any strafe or a walk back turns it off again.
-pub const WALK_STRAIGHT: &str = "SCAN_Q";
+/// The walk-straight row's command, the engine's own: no shipped table holds one (docs/14, "The
+/// table"), and `parkan_world::keys` adds it. It toggles the walk forward on and off, and any
+/// strafe or a walk back turns it off again.
+pub const WALK_STRAIGHT: &str = "OWN_WALK_STRAIGHT";
 /// The mouse filter (`World3D.dll:0x1000f24b`): this much of the new counts, the
 /// rest of the last value, and Y a further 1.2.
 pub const FILTER_NEW: f32 = 0.95;
@@ -220,15 +220,16 @@ impl Pilot {
     /// *Measured*: `SCAN_LSHIFT` is the only modifier the three shipped tables use, on four
     /// rows each, and the only plain rows it blocks are mouse X's and mouse Y's -- two per
     /// table. Shift with any of the keyboard's keys reaches the plain row.
+    ///
+    /// No shipped table blocks a row that a key coming up runs. A chord of the player's own could,
+    /// held after the key alone went down, and would leave the unit walking: so none is blocked.
     fn matching(&self, key: &str, pressed: bool) -> Vec<Action> {
         let held = |modifier: &str| match modifier {
             SHIFT => self.shift,
             other => self.held.iter().any(|k| k == other),
         };
-        let blocked = self
-            .rows
-            .iter()
-            .any(|r| r.key == key && r.modifier != controls::NO_MODIFIER && held(&r.modifier));
+        let chord = |r: &Action| r.key == key && r.modifier != controls::NO_MODIFIER && held(&r.modifier);
+        let blocked = pressed && self.rows.iter().any(chord);
         self.rows
             .iter()
             .filter(|r| r.key == key && r.pressed == pressed)
@@ -255,7 +256,7 @@ impl Pilot {
         }
         // The walk-straight key going down turns the toggle over; turned off, the unit stops
         // where no walk key of its own is holding it up.
-        if key == WALK_STRAIGHT && pressed {
+        if rows.iter().any(|r| r.command == WALK_STRAIGHT) {
             self.walk_straight = !self.walk_straight;
             if !self.walk_straight && self.walks == [false; 2] {
                 hands.body.command[1] = 0.0;
@@ -511,6 +512,7 @@ KEY   SCAN_NULL SCAN_LSHIFT 0 CICLS_CAMERA MCMD_ANGLE_X 0.5 1 MAN_NOTWRAP 0.0 0
 MOUSE SCAN_NULL SCAN_LMOUSE 1 CICLS_MULTIGUN MCMD_STATE 0.0 -1 CIS_CONTINUEFIGHT 0.0 0
 MOUSE SCAN_NULL SCAN_LMOUSE 0 CICLS_MULTIGUN MCMD_STATE 0.0 -1 CIS_SWITCHOFF 0.0 0
 KEY   SCAN_NULL SCAN_W_3 1 CICLS_MULTIGUN MCMD_SELECT 0.0 3 0 0.0 0
+KEY   SCAN_NULL SCAN_Q 1 CICLS_UNKNOWN OWN_WALK_STRAIGHT 0.0 0 0 0.0 0
 ";
         controls::parse(text, "hero.tbl").unwrap()
     }
@@ -618,7 +620,7 @@ KEY   SCAN_NULL SCAN_W_3 1 CICLS_MULTIGUN MCMD_SELECT 0.0 3 0 0.0 0
         let mut r = rig();
 
         // Q walks forward with no key held, and holds it through the input updates.
-        pilot.key(WALK_STRAIGHT, true, &mut r.hands());
+        pilot.key("SCAN_Q", true, &mut r.hands());
         assert!(pilot.walk_straight);
         assert_eq!(r.body.command[1], 1.0, "the table's own full walk forward");
         pilot.update(16.0, &mut r.hands());
@@ -631,20 +633,20 @@ KEY   SCAN_NULL SCAN_W_3 1 CICLS_MULTIGUN MCMD_SELECT 0.0 3 0 0.0 0
         assert_eq!((pilot.walk_straight, r.body.command[1]), (true, 1.0), "W's release does not stop it");
 
         // Q again stops it.
-        pilot.key(WALK_STRAIGHT, true, &mut r.hands());
+        pilot.key("SCAN_Q", true, &mut r.hands());
         assert_eq!((pilot.walk_straight, r.body.command[1]), (false, 0.0));
         pilot.update(32.0, &mut r.hands());
         assert_eq!(r.body.command[1], 0.0);
 
         // A strafe turns it off, and the unit stands once the strafe key comes up.
-        pilot.key(WALK_STRAIGHT, true, &mut r.hands());
+        pilot.key("SCAN_Q", true, &mut r.hands());
         pilot.key("SCAN_A", true, &mut r.hands());
         assert!(!pilot.walk_straight, "a strafe turns it off");
         pilot.key("SCAN_A", false, &mut r.hands());
         pilot.update(48.0, &mut r.hands());
         assert_eq!((r.body.command[1], r.body.strafe), (0.0, 0.0));
         for key in ["SCAN_D", "SCAN_S"] {
-            pilot.key(WALK_STRAIGHT, true, &mut r.hands());
+            pilot.key("SCAN_Q", true, &mut r.hands());
             assert!(pilot.walk_straight);
             pilot.key(key, true, &mut r.hands());
             assert!(!pilot.walk_straight, "{key} turns it off");
@@ -654,7 +656,7 @@ KEY   SCAN_NULL SCAN_W_3 1 CICLS_MULTIGUN MCMD_SELECT 0.0 3 0 0.0 0
         }
 
         // Leaving the window, which lets every key up, turns it off too.
-        pilot.key(WALK_STRAIGHT, true, &mut r.hands());
+        pilot.key("SCAN_Q", true, &mut r.hands());
         pilot.release_all(&mut r.hands());
         assert!(!pilot.walk_straight);
         pilot.update(80.0, &mut r.hands());

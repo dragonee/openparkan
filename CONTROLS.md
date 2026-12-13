@@ -1,6 +1,6 @@
 # The keys
 
-What every key does. Keys go by their place and are named as a US
+What every key does, unless you have [changed it](#your-own-keys). Keys go by their place and are named as a US
 keyboard has them: on another layout `Z` is the key left of `X`, and `~` the one above Tab.
 *Keypad* is the block of digits at the right of a full keyboard.
 
@@ -120,6 +120,36 @@ These work everywhere in a mission.
 
 A factory's, a research centre's and the warbot designer's screens are used with the mouse, and Esc
 closes them. While you type a design's name, Backspace deletes and Enter saves.
+
+## Your own keys
+
+openparkan keeps the keys you have changed in `keys.man`, in its own folder: `openparkan` in
+`~/Library/Application Support` on a Mac, in `%APPDATA%` on Windows, and in `~/.local/share` on
+Linux. The game's own files are never changed. **Delete `keys.man` to have every key as it was.**
+
+It is a text file. A line is a command, a key to hold with it or `SCAN_NULL`, and the key:
+
+```
+CMD_OBJ_MOVE_FORWARD    SCAN_NULL SCAN_G_UP     // the arrow up walks, and W no longer does
+CMD_JAMES_SATELLITE_MAP SCAN_NULL SCAN_J
+CMD_JAMES_SATELLITE_MAP SCAN_ALT  SCAN_M        // two lines for two keys
+CMD_PAGER               SCAN_NULL SCAN_NULL     // no key
+```
+
+- `Command.dsc` in the game's folder has the names of the commands, and `ScanCode.dsc` those of the
+  keys. openparkan has more: `SCAN_ALT`, to hold; and the commands `OWN_WALK_STRAIGHT`,
+  `OWN_LOOK_AROUND`, `OWN_PAGE_UNITS`, `OWN_PAGE_TRANSPORTS`, `OWN_PAGE_BUILDERS`,
+  `OWN_PAGE_RESEARCH` and `OWN_PAGE_FACTORY`.
+- A command in the file has the keys it has there, and no other. One that is not keeps its own,
+  but for a key that the file gives to something else.
+- The same key can do one thing in a warbot and another in a command view, as `,` does. Otherwise
+  it does one thing: of two lines with the same key the first holds.
+- A line openparkan cannot use is passed over, and said in the terminal. The others hold.
+- `Esc` and `F11` stay as they are, and so do the mouse's movement, the keys of the menus and those
+  of a mission that is over. What a unit does while you hold a key, such as walking, takes no
+  second key to hold with it.
+
+`openparkan --game-keys` plays with the game's own keys alone, whatever is in the file.
 
 ## Menus
 

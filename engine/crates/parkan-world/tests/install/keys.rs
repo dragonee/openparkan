@@ -69,3 +69,39 @@ fn the_second_cruise_keys_walk_the_hero_as_the_keypads_do() {
     assert!(keypad.0 > 0.1 && keypad.1 == 0.0, "{keypad:?}");
     assert_eq!(cruise("SCAN_W_PLUS", "SCAN_SLASH"), keypad);
 }
+
+/// The player's keys over the install's own tables: the hero walks with them, and with none of
+/// what they took. A file nobody could mean leaves the hero walking with W.
+#[test]
+#[ignore = "reads the original game: set PARKAN_DIR"]
+fn the_hero_walks_with_the_players_keys_and_a_broken_file_leaves_the_games() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let walks = |own: &str, key: &str| {
+        let (mut play, _) = super::common::mission_01_play();
+        play.set_keys(keys::Keys::open(&game).with_own(own).0).unwrap();
+        play.key(key, true);
+        let down = play.hero.walker.body.command[1];
+        play.key(key, false);
+        (down, play.hero.walker.body.command[1])
+    };
+    let arrow = "CMD_OBJ_MOVE_FORWARD SCAN_NULL SCAN_G_UP";
+    assert_eq!(walks(arrow, "SCAN_G_UP"), (1.0, 0.0));
+    assert_eq!(walks(arrow, "SCAN_W"), (0.0, 0.0));
+    assert_eq!(walks("CMD_OBJ_MOVE_FORWARD\n[Keys]\nforward=up\n\u{fffd}", "SCAN_W"), (1.0, 0.0));
+    assert_eq!(walks("", "SCAN_Q"), (1.0, 1.0), "the engine's own key goes on");
+    assert_eq!(walks("OWN_WALK_STRAIGHT SCAN_NULL SCAN_CAPS", "SCAN_Q"), (0.0, 0.0));
+}
+
+#[test]
+#[ignore = "reads the original game: set PARKAN_DIR"]
+fn the_install_has_words_for_every_command_of_the_games_and_their_keys() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let words = keys::words::Words::open(&game);
+    let ours = keys::COMMANDS.iter().filter(|c| c.name.starts_with("CMD_") && words.command(c) == c.what);
+    let ours: Vec<&str> = ours.map(|c| c.name).collect();
+    assert_eq!(ours, ["CMD_OBJ_STOP", "CMD_QUICK_SAVE", "CMD_QUICK_LOAD"], "which are the game's words too");
+    let key = |command: &str| words.key_of(&keys::Keys::open(&game), command);
+    assert_eq!(key("CMD_JAMES_MISSION_OBJ").as_deref(), Some("F12"));
+    assert_eq!(key("CMD_OBJ_SPEED_MORE").as_deref(), Some("Gray+"));
+    assert_eq!(key(keys::OWN_PAGE_UNITS).as_deref(), Some("Alt+W"));
+}

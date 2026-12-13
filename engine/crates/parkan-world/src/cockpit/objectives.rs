@@ -14,8 +14,6 @@ pub const STRING_CLOSE: u32 = 1017;
 pub const STRING_COMPLETE: u32 = 1014;
 pub const STRING_IN_PROGRESS: u32 = 1015;
 pub const STRING_FAILED: u32 = 1027;
-/// The key `addition.man` binds to `CMD_JAMES_MISSION_OBJ` (731).
-pub const CLOSE_KEY: &str = "F12";
 /// The dim over the whole screen, black at 60% (`0x1006a9d0`).
 pub const DIM: u32 = 0x9900_0000;
 pub const GREEN: u32 = 0xff00_ff00;
@@ -129,7 +127,9 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: f64) -> b
         let left = CENTRE_X - (ink.menu.advance(&header).round() / 2.0).floor();
         ink.menu_text(&header, [left, BONUS_HEADER_Y], GREEN);
     }
-    let footer = cockpit.string(STRING_CLOSE).replace("%s", CLOSE_KEY);
+    // The key bound to 731, F12 in `addition.man`; without one, Esc closes it.
+    let key = cockpit.key_of(parkan_formats::controls::CMD_JAMES_MISSION_OBJ).unwrap_or("Esc");
+    let footer = cockpit.string(STRING_CLOSE).replace("%s", key);
     centred(ink, &footer, FOOTER_Y, WHITE);
     true
 }

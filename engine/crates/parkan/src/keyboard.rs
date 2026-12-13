@@ -1,6 +1,10 @@
-//! The window's keys and buttons, as the install's tables name them (`ScanCode.dsc`).
+//! The window's keys and buttons, as the install's tables name them (`ScanCode.dsc`), and the
+//! player's own keys in their folder.
 
-use parkan_world::keys::ALT;
+use std::path::Path;
+
+use parkan_formats::userdir;
+use parkan_world::keys::{ALT, Keys, own};
 use winit::event::MouseButton;
 use winit::keyboard::KeyCode;
 
@@ -124,6 +128,32 @@ pub fn button_name(button: MouseButton) -> Option<&'static str> {
         MouseButton::Middle => Some("SCAN_MMOUSE"),
         _ => None,
     }
+}
+
+/// The keys a mission is played with: the install's, the second ones and the player's own over
+/// both, or with `--game-keys` the install's alone. What is wrong with the player's file is said.
+pub fn keys(game: &Path, game_keys: bool) -> Keys {
+    if game_keys {
+        return Keys::of_the_game(game);
+    }
+    let keys = Keys::open(game);
+    let Some(path) = userdir::resolve(own::FILE).filter(|p| p.exists()) else { return keys };
+    let text = match std::fs::read(&path) {
+        Ok(data) => String::from_utf8_lossy(&data).into_owned(),
+        Err(e) => {
+            eprintln!("cannot read {}: {e}", path.display());
+            return keys;
+        }
+    };
+    let (keys, wrong) = keys.with_own(&text);
+    const SAID: usize = 10;
+    for why in wrong.iter().take(SAID) {
+        eprintln!("{}, {why}", path.display());
+    }
+    if wrong.len() > SAID {
+        eprintln!("{}: and {} more", path.display(), wrong.len() - SAID);
+    }
+    keys
 }
 
 #[cfg(test)]

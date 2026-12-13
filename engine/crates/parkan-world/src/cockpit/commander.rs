@@ -71,15 +71,19 @@ pub const COLUMN: [Item; 16] = [
     Item::Button { y: 428.0, icon: "objpanel_icon_system", tooltip: 1302, control: Control::GameMenu },
 ];
 
-/// The page Alt and a letter turn to in a command view (`0x10071710`, table `0x10071a08`):
-/// W battle units, C transports, B builders, R the research centre, P the factory.
-pub fn alt_page(letter: char) -> Option<u8> {
-    match letter.to_ascii_uppercase() {
-        'W' => Some(1),
-        'C' => Some(2),
-        'B' => Some(3),
-        'R' => Some(4),
-        'P' => Some(5),
+/// The page a command of the engine's own turns to in a command view. The game reads Alt and a
+/// letter itself and names no command for them (`0x10071710`, table `0x10071a08`): W battle
+/// units, C transports, B builders, R the research centre, P the factory.
+pub fn page_of(command: &str) -> Option<u8> {
+    use crate::keys::{
+        OWN_PAGE_BUILDERS, OWN_PAGE_FACTORY, OWN_PAGE_RESEARCH, OWN_PAGE_TRANSPORTS, OWN_PAGE_UNITS,
+    };
+    match command {
+        OWN_PAGE_UNITS => Some(1),
+        OWN_PAGE_TRANSPORTS => Some(2),
+        OWN_PAGE_BUILDERS => Some(3),
+        OWN_PAGE_RESEARCH => Some(4),
+        OWN_PAGE_FACTORY => Some(5),
         _ => None,
     }
 }
@@ -1110,13 +1114,6 @@ fn building_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, t
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn alt_and_a_letter_name_the_five_pages_and_no_other() {
-        assert_eq!(['W', 'C', 'B', 'R', 'p'].map(alt_page), [Some(1), Some(2), Some(3), Some(4), Some(5)]);
-        assert_eq!(alt_page('D'), None, "Alt+D is the debug camera's");
-        assert_eq!(alt_page('Q'), None);
-    }
 
     #[test]
     fn a_units_icons_are_picked_by_its_type_and_its_chassis_type_and_tinted_by_its_size() {

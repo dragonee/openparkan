@@ -8,7 +8,6 @@ use glam::Vec3;
 use parkan_formats::{gamedir, mission, sky};
 use parkan_world::assembly::Assembly;
 use parkan_world::hero;
-use parkan_world::keys::Keys;
 use parkan_world::models::{self, Objects};
 use parkan_world::shell::loading::Step;
 use parkan_world::terrain::{self, Terrain};
@@ -280,7 +279,7 @@ pub fn play(
     let mut play = Play::load_telling(game, &loaded.mission, args.level, tell)?;
     if let Some(p) = play.as_mut() {
         p.hero.steady = !args.sway;
-        p.set_keys(keys(game, args))?;
+        p.set_keys(crate::keyboard::keys(game, args.game_keys))?;
         p.capture_standby = !args.capture_idle;
         p.building_fire_floor = !args.fire_below;
         if args.god_mode {
@@ -298,12 +297,6 @@ pub fn play(
         tell(Step::Ai);
     }
     Ok(play)
-}
-
-/// The keys a mission is played with: the install's and the second ones, or with `--game-keys`
-/// the install's alone.
-pub fn keys(game: &Path, args: &crate::Args) -> Keys {
-    if args.game_keys { Keys::of_the_game(game) } else { Keys::open(game) }
 }
 
 /// The outcome panel's font slots: its title's `MENU_FONT` and its lines' `GAME_FONT`.

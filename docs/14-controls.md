@@ -775,8 +775,30 @@ music's until Fn is held:
 - A second key's rows in a unit's table are the first key's over again, the
   cruise's ramp with them.
 
-**Esc and F11 cannot be bound.** Esc leads out of everything, and F11 is the
-window's, as Alt with Enter is.
+**The player's own keys** are `keys.man` in their own folder, which is laid out
+as the game's `.man` files are and goes over both ([CONTROLS.md](../CONTROLS.md#your-own-keys)).
+The install's files are not written.
+
+- **One file, and by command.** The game's own page has four sets, for the hero,
+  the warbots, the command view and the rest (`ui_hero`, `ui_bots`, `ui_hq` and
+  `ui_other`, [above](#the-bindings)), so there a walk can have one key on foot
+  and another aboard. Here a command has its keys everywhere.
+- **A key in it is taken from whatever had it**, where both act in the same
+  place. The places are two, the cockpit and the command view.
+- **A unit's table is made anew for it**: each row of a command, and the row that
+  its key coming up runs, on each of the command's keys. The trailing text is
+  what says whose a row is ([above](#the-table)). The camera's rows follow the
+  look key, the Shift they are paired with.
+- **The game's keys without a command have the engine's own**, `OWN_…`: walking
+  straight on, which is not in the game, that Shift, and Alt with a letter in a
+  command view ([40-command-mode.md](40-command-mode.md#input--read-and-measured)).
+- **A line that cannot be is passed over**, and said; of two that have the same
+  key the first holds.
+
+**What cannot be bound:** Esc, which leads out of everything, so that a player
+always can get to the menus; F11 and Alt with Enter, which are the window's; R
+after a loss, which the panel names; the digits of the open wingman menu; and
+the mouse's movement.
 
 ## `BuildDat.lst`
 

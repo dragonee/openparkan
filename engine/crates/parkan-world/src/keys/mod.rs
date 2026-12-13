@@ -1,11 +1,15 @@
 //! The commands the engine answers and the keys that run them, from the install's own files: the
 //! tables a unit is driven by and `addition.man` (docs/14-controls.md, "The bindings" and "The
-//! table"). `CONTROLS.md` is the same list for a player.
+//! table"), the engine's second keys beside them and the player's own over both ([`own`]).
+//! `CONTROLS.md` is the same list for a player.
 
 use std::path::Path;
 
 use parkan_formats::controls::{self, Action, Binding, NO_MODIFIER};
 use parkan_formats::gamedir;
+
+pub mod own;
+pub mod words;
 
 /// Where a command acts. A key may have one command in each, as the comma does: it turns a
 /// warbot in the cockpit, and a building being placed in a command view.
@@ -39,7 +43,7 @@ pub struct Command {
 }
 
 /// The engine's own: the game has the key and no command for it, or neither.
-pub const OWN_WALK_STRAIGHT: &str = "OWN_WALK_STRAIGHT";
+pub const OWN_WALK_STRAIGHT: &str = parkan_sim::input::WALK_STRAIGHT;
 pub const OWN_LOOK_AROUND: &str = "OWN_LOOK_AROUND";
 pub const OWN_PAGE_UNITS: &str = "OWN_PAGE_UNITS";
 pub const OWN_PAGE_TRANSPORTS: &str = "OWN_PAGE_TRANSPORTS";
@@ -187,6 +191,9 @@ pub struct Keys {
     game: Vec<Binding>,
     /// The second keys, but any that the install's files have for something else.
     second: Vec<Binding>,
+    /// The player's: a command in them has these keys and none of the others, and a key in them is
+    /// no other command's.
+    own: Vec<Binding>,
 }
 
 impl Keys {
@@ -216,7 +223,7 @@ impl Keys {
         for (command, modifier, key) in IN_NO_FILE {
             add(binding(command, modifier, key));
         }
-        Keys { game: out, second: Vec::new() }
+        Keys { game: out, ..Keys::default() }
     }
 
     /// The install's keys and the second ones.
@@ -230,9 +237,20 @@ impl Keys {
         self
     }
 
+    /// Whether the player's own keys leave one of the others as it is.
+    fn stands(&self, b: &Binding) -> bool {
+        !self.own.iter().any(|o| o.command == b.command || collide(o, b))
+    }
+
     /// Every key in force.
     pub fn bound(&self) -> impl Iterator<Item = &Binding> {
-        self.game.iter().chain(&self.second)
+        let others = self.game.iter().chain(&self.second).filter(|b| self.stands(b));
+        others.chain(self.own.iter().filter(|b| b.key != NO_MODIFIER))
+    }
+
+    /// The keys in force for a command.
+    pub fn of<'a>(&'a self, command: &'a str) -> impl Iterator<Item = &'a Binding> {
+        self.bound().filter(move |b| b.command == command)
     }
 
     /// The command a key going down runs with the keys in `held` down, in a command `view` or in
@@ -255,31 +273,80 @@ impl Keys {
             .map(|(b, _)| b.command.as_str())
     }
 
-    /// A unit's own table as it is played: its rows, and for each second key the rows of the
-    /// command's first key over again on it.
-    pub fn table(&self, mut rows: Vec<Action>) -> Vec<Action> {
-        let mut more = Vec::new();
-        for second in &self.second {
-            let Some(press) = rows.iter().find(|r| command_of(r).is_some_and(|c| c.name == second.command))
-            else {
+    /// A unit's own `rows` as they are played: those of each command on each of its keys, and the
+    /// engine's own walk straight on.
+    pub fn table(&self, rows: Vec<Action>) -> Vec<Action> {
+        let presses: Vec<(&Action, &Command)> =
+            rows.iter().filter_map(|r| Some((r, command_of(r)?))).collect();
+        // The mouse's rows belong to no command; with the look key held they are the camera's, and
+        // its coming up centres it.
+        let looks: Vec<&str> = self.of(OWN_LOOK_AROUND).map(|b| b.key.as_str()).collect();
+        let mut out: Vec<Action> = Vec::new();
+        for row in rows.iter().filter(|r| !presses.iter().any(|(p, _)| is_of(p, r))) {
+            let with = |scan: &str, look: &str| if scan == LOOK { look.to_owned() } else { scan.to_owned() };
+            if row.modifier != LOOK && row.key != LOOK {
+                out.push(row.clone());
                 continue;
-            };
-            more.extend(of_key(&rows, press).map(|r| Action {
-                modifier: second.modifier.clone(),
-                key: second.key.clone(),
-                ..r.clone()
+            }
+            out.extend(looks.iter().map(|look| Action {
+                modifier: with(&row.modifier, look),
+                key: with(&row.key, look),
+                ..row.clone()
             }));
         }
-        rows.extend(more);
-        rows
+        for (n, (first, c)) in presses.iter().enumerate() {
+            if presses[..n].iter().any(|(_, before)| before.name == c.name) {
+                continue;
+            }
+            // Its keys in this table, which need not be those it has in another.
+            let here = presses.iter().filter(|(_, p)| p.name == c.name).map(|(r, _)| *r);
+            let here: Vec<(&Action, Binding)> =
+                here.map(|r| (r, binding(c.name, &r.modifier, &r.key))).collect();
+            let own = self.second.iter().chain(&self.own).filter(|b| b.command == c.name);
+            let others = own.filter(|b| b.key != NO_MODIFIER && !here.iter().any(|(_, h)| h == *b));
+            let chords = here.iter().map(|(r, b)| (*r, b)).chain(others.map(|b| (*first, b)));
+            for (press, b) in chords.filter(|(_, b)| self.own.contains(b) || self.stands(b)) {
+                out.extend(rows.iter().filter(|r| is_of(press, r)).map(|r| Action {
+                    modifier: b.modifier.clone(),
+                    key: b.key.clone(),
+                    ..r.clone()
+                }));
+            }
+        }
+        let row = |b: &Binding, command: &str| Action {
+            device: "KEY".to_owned(),
+            modifier: b.modifier.clone(),
+            key: b.key.clone(),
+            pressed: true,
+            target: "CICLS_UNKNOWN".to_owned(),
+            command: command.to_owned(),
+            value: 0.0,
+            index: 0,
+            state: "0".to_owned(),
+            ramp: 0.0,
+            ramp_time: 0,
+            note: b.command.clone(),
+        };
+        out.extend(self.of(OWN_WALK_STRAIGHT).map(|b| row(b, OWN_WALK_STRAIGHT)));
+        // A chord of the game's keeps its key from the unit: a plain row is silent while a key
+        // that another row pairs with its own is held (docs/14, "A chord with no row of its own").
+        let chords = self.bound().filter(|b| b.modifier != NO_MODIFIER);
+        let driving = |b: &&Binding| {
+            command(&b.command).is_some_and(|c| matches!(c.place, Place::Cockpit | Place::Both))
+        };
+        out.extend(chords.filter(driving).map(|b| row(b, "MCMD_DUMMY")));
+        out
     }
 }
 
-/// `press` and the rows that its key coming up runs.
-fn of_key<'a>(rows: &'a [Action], press: &'a Action) -> impl Iterator<Item = &'a Action> {
-    let same = |a: &Action| (a.code(), a.class_id()) == (press.code(), press.class_id());
-    let chord = |a: &Action| (&a.modifier, &a.key) == (&press.modifier, &press.key);
-    rows.iter().filter(move |r| *r == press || !r.pressed && chord(r) && same(r))
+/// The key the tables' camera rows name.
+const LOOK: &str = "SCAN_LSHIFT";
+
+/// Whether `row` is `press` or what its key coming up runs.
+fn is_of(press: &Action, row: &Action) -> bool {
+    let what = |a: &Action| (a.code(), a.class_id());
+    let chord = |a: &Action, b: &Action| (&a.modifier, &a.key) == (&b.modifier, &b.key);
+    row == press || !row.pressed && chord(row, press) && what(row) == what(press)
 }
 
 /// The keys a command can have, as `ScanCode.dsc` names them, and what `CONTROLS.md` calls them.
@@ -336,7 +403,7 @@ pub fn row_of<'a>(page: &'a str, command: &Command) -> Option<&'a str> {
 mod tests {
     use super::*;
 
-    const PAGE: &str = include_str!("../../../../CONTROLS.md");
+    const PAGE: &str = include_str!("../../../../../CONTROLS.md");
 
     #[test]
     fn every_command_the_engine_answers_is_in_the_keyboard_map() {
@@ -377,15 +444,16 @@ MOUSE SCAN_LSHIFT SCAN_MOUSE_X 1 CICLS_CAMERA MCMD_ANGLE_X 0.1 1 MAN_WRAP 0.0 0 
 KEY SCAN_NULL SCAN_LSHIFT 0 CICLS_CAMERA MCMD_ANGLE_X 0.5 1 MAN_NOTWRAP 0.0 0 // CAMERA_CENTER(y)
 ";
 
-    fn m2() -> Vec<Action> {
+    pub fn m2() -> Vec<Action> {
         controls::parse(M2.as_bytes(), "m2.tbl").unwrap()
     }
 
     /// The keys of `M2` and of `more`, as an install of those files would have them.
-    fn keys(more: &[(&str, &str, &str)]) -> Keys {
+    pub fn keys(more: &[(&str, &str, &str)]) -> Keys {
         let table = m2().into_iter().filter_map(|r| Some(binding(command_of(&r)?.name, &r.modifier, &r.key)));
         let more = more.iter().map(|(c, m, k)| binding(c, m, k));
-        Keys { game: table.chain(more).collect(), second: Vec::new() }.with_second()
+        let look = [binding(OWN_LOOK_AROUND, NO_MODIFIER, LOOK)];
+        Keys { game: table.chain(more).chain(look).collect(), ..Keys::default() }.with_second()
     }
 
     #[test]
@@ -397,7 +465,7 @@ KEY SCAN_NULL SCAN_LSHIFT 0 CICLS_CAMERA MCMD_ANGLE_X 0.5 1 MAN_NOTWRAP 0.0 0 //
             assert_eq!((first.len(), second.len()), (1, 1));
             assert_eq!(Action { key: first[0].key.clone(), ..second[0].clone() }, *first[0]);
         }
-        assert_eq!(rows[..m2().len()], m2(), "the table's own rows are as they were");
+        assert!(m2().iter().all(|r| rows.contains(r)), "the table's own rows are as they were");
         assert_eq!(rows.len(), m2().len() + 2, "a command the table has not is not added to it");
     }
 

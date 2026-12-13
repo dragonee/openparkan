@@ -1473,7 +1473,9 @@ so a design is `units/<name>.dat` in both. Code that writes a file asks
 game's own at.
 
 [CONTROLS.md](../CONTROLS.md) has every key for a player; the tests hold it to the install's
-files and to `parkan_world::keys`, the commands the engine answers. In the cockpit the hero's own
+files and to `parkan_world::keys`, the commands the engine answers. The player's own keys
+are `keys.man` in their own folder, over the install's; `--game-keys` leaves both it and the
+engine's second keys out. In the cockpit the hero's own
 `hero.tbl` drives it. W and S walk, A and D
 strafe, Q walks straight on and off without a key held (the engine's own key;
 any strafe or a walk back ends it), the mouse turns the hull and tilts the
