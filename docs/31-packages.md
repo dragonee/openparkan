@@ -1300,8 +1300,9 @@ search of every binary finds the two `0x19` sends and nothing else.
 
 `AniMesh.dll:0x10001370` routes class `0x10` to the agent's behaviour
 (`MBehaviour::SendMsg`), and slot 67 (`Behavior.dll:0x100064b0`) takes it. It does
-nothing for a building, for property `0x208` set (`+0xa64`), or in a network game
-(`+0xa04 & 4`, from the game mode's bit 2). Otherwise:
+nothing for a building, for a network mirror (property `0x208`, `+0xa64`), or ~~in a
+network game~~ in the editor (`+0xa04 & 4`, from the game mode's bit 2, `bEditorMode` as
+`Capture` names it, [27-ownership.md](27-ownership.md#teleport-in-0x8000--read)). Otherwise:
 
 1. It asks for a **reason-1 attack on the firer's logic id** (`0x10018060` →
    `0x100179c0`).

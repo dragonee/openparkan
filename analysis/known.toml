@@ -28114,7 +28114,7 @@ doc = "docs/27-ownership.md"
 module = "Behavior.dll"
 at = "0x10018df7"
 kind = "site"
-name = "teleport in: the occupant's property 0x208 must be 0"
+name = "teleport in: the occupant's property 0x208, bMirror, must be 0"
 read = true
 doc = "docs/27-ownership.md"
 
@@ -28210,7 +28210,7 @@ doc = "docs/27-ownership.md"
 module = "Behavior.dll"
 at = "0x10006266"
 kind = "site"
-name = "MBehaviour mode message 2 sets +0xa64, property 0x208"
+name = "MBehaviour mode message 2 sets +0xa64, property 0x208, bMirror"
 read = true
 doc = "docs/27-ownership.md"
 
@@ -29539,3 +29539,59 @@ kind = "datum"
 name = "render phase table record 2's triples: phase 2, one stage, colour and alpha both texture x diffuse"
 read = true
 doc = "docs/10-sky.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000c730"
+kind = "function"
+name = "MBehaviour slot 37: files a callback by number 1 to 5 at +0xa50 to +0xa60; 1 is pTeleFunc"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100333ad"
+kind = "site"
+name = "a building's record's first step files 0 as its behaviour's callback 1, pTeleFunc"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10075c05"
+kind = "site"
+name = "a unit's record's first step files 0 as its behaviour's callback 1, pTeleFunc"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100090dc"
+kind = "site"
+name = "Capture logs 'bEditorMode || bMirror' where +0xa04 bit 4 or +0xa64 is set"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100094d0"
+kind = "function"
+name = "interface 0x26 slot 3, GetSynchroData: what an object's behaviour sends the network; a mirror answers a change with nothing"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10009b60"
+kind = "function"
+name = "interface 0x26 slot 4, SetState: logic data of kind 1 sets bMirror (0x10009e70)"
+read = true
+doc = "docs/27-ownership.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025009"
+kind = "site"
+name = "the fire control stamps +0xb4, the last shot's time, which camouflage waits 10 s past"
+read = true
+doc = "docs/25-sensors.md"

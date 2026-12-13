@@ -102,7 +102,7 @@ impl Relations {
 
     /// A hit on a unit of clan `us` fired by a unit of clan `them` (`ai.dll:0x10001fe0`, the
     /// SuperAI's slot 13): 0.004 onto the decrease the next takt will apply. The caller checks
-    /// that the victim is not a hero, not a building and not in a network game
+    /// that the victim is not a hero, not a building and no network mirror
     /// (`Behavior.dll:0x100064b0`).
     pub fn hurt(&mut self, us: usize, them: usize) {
         if us == them || them >= 0x40 {

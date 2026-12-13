@@ -747,8 +747,8 @@ nobody drives.
     30%, off when its charge falls under 10%. The player's G, where it
     reaches the system, toggles the same state in between.
 - **A hit turns the unit on its firer.**
-  - The behaviour's hit handler (slot 67, `0x100064b0`) tests only the network
-    bit (`+0xa04 & 4`), property `0x208` (`+0xa64`) and the building bit
+  - The behaviour's hit handler (slot 67, `0x100064b0`) tests only the editor's
+    bit (`+0xa04 & 4`), the mirror's property `0x208` (`+0xa64`) and the building bit
     (`0x100064f2`–`0x1000651f`).
   - The gate (`0x100179c0`) and its speed test (`0x10034510`, bit `0x800` of
     `+0xa04`) test none of the flags a take sets.

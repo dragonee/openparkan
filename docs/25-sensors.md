@@ -524,7 +524,7 @@ field in the whole install:
   numbered below 64. `ai.dll` never calls it directly — it is reached through
   the vtable — and the one call traced to it is `Behavior.dll:0x1000658c`, the
   hit handler ([31-packages.md](31-packages.md#a-hit-pulls-a-unit-in--read)),
-  once per hit a non-hero, non-building unit takes outside a network game. The
+  once per hit a non-hero, non-building unit takes outside the editor. The
   caller pushes an amount of its own, `1.0` (`0x1000657f`), and **the slot
   ignores it** (`ret 0xc` with the third argument never read), which is why
   there is no variable rate to find.

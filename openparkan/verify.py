@@ -11274,6 +11274,29 @@ def check_ownership(check, game: Path) -> None:
           f"{dict(put)}; a set's tick and, on it, a place's refresh each wait 64 to 127 ms, so "
           f"2 x 127; the stream's state is read and written at 0x1004ce3c and 0x1004ce4c only")
 
+    # What the mirror word is called, and the callback no record is given.
+    iron = _image_at((game / "iron3d.dll").read_bytes())
+    check("Behavior.dll: property 0x208 is bMirror, and pTeleFunc is handed 0 on every record",
+          beh(0x1005E1A4, 34) == b"Capture(): bEditorMode || bMirror\0"
+          and beh(0x100090DC, 5) == bytes.fromhex("68a4e10510")
+          and beh(0x100090C6, 6) == bytes.fromhex("8b86640a0000")
+          and beh(0x1005EF50, 10) == b"%X Mirror\0"
+          and beh(0x10009E70, 10) == bytes.fromhex("c7855c0a000001000000")
+          # bEditorMode, bit 4 of +0xa04, from bit 2 of the game mode word, whose setter no
+          # module of the install imports; the control is the getter
+          and beh(0x10003C73, 3) == bytes.fromhex("83e002")
+          and not any(b"stdSetGameMode" in f.read_bytes() for f in game.glob("*.dll")
+                      if f.name.lower() != "world3d.dll")
+          and sum(b"stdGetGameMode" in f.read_bytes() for f in game.glob("*.dll")) == 3
+          # slot 37 with number 1 and 0, on a building's record and on a unit's; the control:
+          # number 2's function on the building's
+          and iron(0x100333A8, 4) == iron(0x10075C00, 4) == bytes.fromhex("6a006a01")
+          and iron(0x10033398, 7) == bytes.fromhex("68903403106a02"),
+          "Capture logs 'bEditorMode || bMirror' over +0xa64 and the behaviour names itself "
+          "'%X Mirror'; the synchroniser's SetState sets it (0x10009e70, +0xa5c of the "
+          "interface at +8); iron3d.dll files 0 as number 1 (0x100333ad, 0x10075c05) and "
+          "0x10033490 as number 2")
+
     # A refit's pick (Behavior.dll:0x10023b60) lists Outposts, plants and generators alone and
     # takes each one's first dock with the ground-level bit in hall-way order
     # (ArealMap.dll:0x1000a7e0 asked for any of 0x620 and all of 0x10000000).

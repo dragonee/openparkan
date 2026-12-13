@@ -713,11 +713,35 @@ For each occupant, every tick (`0x10018c84`–`0x10019132`), these must all hold
     invulnerability spares it ([26-damage.md](26-damage.md#hit-points--read-and-measured)).
     A generator shot that far burns out and shuts the teleport for good, whoever holds the
     others (*derived*; no recording of it was looked for).
-- **Property `0x208` is 0.** `0x208` is the behaviour's `+0xa64` (the getter's
-  table, `0x1000aa2c`), which `MBehaviour`'s mode message sets for mode 2
-  (`0x10006266`) and clears for 0 and 1. It sits beside the "Switch from Mirror
-  to Behaviour" reload, so it reads as a network mirror's flag (*guess* on the
-  name). In single play it is 0.
+- **Property `0x208` is 0: the hero is no network mirror** (*read*). `0x208` is the
+  behaviour's `+0xa64` (the getter's table, `0x1000aa2c`, answered at `0x1000a7f0`), and
+  **the binary names it: `bMirror`**. `Capture` logs *"Capture(): bEditorMode || bMirror"*
+  (`0x100090dc`) where it finds the word set, or bit 4 of `+0xa04`, the other name; and the
+  behaviour's own name for itself is *"%X Mirror"* while it is set (`0x1000d0f7`, slot 43,
+  before *"%X Dead"*). Bit 4 is then no network game's, as other pages had it: the constructor
+  takes it from bit 2 of `World3D.dll`'s game mode word (`0x10003c6e`), which a host, a client
+  and a lone player do not get (`0x10014006`, `0x1001400f`, `0x10014019` set 8, `0x10` and 4)
+  and `stdSetGameMode` alone could, which no shipped module imports.
+  - **What sets it.** The mode message, 7, with argument 2 (`0x10006266`), and, from the
+    network's data, `SetState` of the synchronising interface `0x26`, at `+8` of the object,
+    whose logic data opens a new mirror (`0x10009e70`; it stores at `+0xa5c`, which is
+    `+0xa64` counted from that interface). The constructor and the mode message with 0 or 1
+    clear it. Argument 2 is `World3D.dll`'s alone: `CreateMirror` (`0x100091fe`),
+    `AddNewMirror` (`0x10009619`), the queued `ChangeOwner` (`0x10005031`), and
+    `SetStateForGameObjects` (`0x10005d50`), which hands its state to every object of one
+    network player: 2 after the player's objects have been sent out (`0x10008e5a`), 0 as a
+    player is removed or paused (`0x10005bc9`, `0x10005d31`) and from `iron3d.dll`
+    (`0x100a3cd2`). So in single play it is 0.
+  - **What reads it.** Seventeen functions of `Behavior.dll` read the word, two of them
+    through interface `0x26`, and the six places that ask for it as a property are there
+    too: the place tick's five (the in, out, dock, loading and unloading places) and the
+    fire control (`0x10024024`). A mirror runs no takt (`0x10004c68`), takes no order
+    (`0x10004320`), and neither answers a hit (`0x100064ff`) nor hears a call for help
+    (`0x100065a0`): its owner's machine does all of it. Nor does it feed the network:
+    `GetSynchroData` collects nothing from one when a change is asked for (`0x1000954f`),
+    and the figure the interface's slot 2 answers is 0 on one (`0x10009eaa`). No other
+    module asks for the property: their seven uses of the number are face flags, a
+    screen's x and a joystick's scan code.
 - **The hall way has a vertex with bit `0x10000`** (slot 13 with −1,
   `0x10000`, 0, `0x10018e0f`). With none, the tick logs "Cannot find
   TeleportOut vertex".
@@ -761,6 +785,17 @@ vtable `0x10059250`):
 1. It logs its name.
 2. It logs "Main Teleported!!!", or "But pTeleFunc == NULL". The pointer at
    `+0xa50` only picks the line: nothing in `Behavior.dll` calls through it.
+   **And it is always null** (*read* 2026-12-13). `MBehaviour`'s slot 37 (`0x1000c730`)
+   takes a number, 1 to 5, and a function, and files it at `+0xa50` to `+0xa60`. Of the 35
+   calls in the install at that slot's offset, ten are on a behaviour and 25 on other
+   objects, `Ngi32.dll`'s twelve on the Direct3D device among them. The ten are
+   `iron3d.dll`'s, five as a building's record is first stepped (`0x100333a0`–`0x100333da`)
+   and five on a unit's (`0x10075bf8`–`0x10075c2f`), and both hand number 1 a **0**. The
+   control is the same two runs: number 2 ("new warbot … built", `0x10033490`) and number 4
+   ("new building … built", `0x10033650`) get functions on a building's record, and number 5
+   (`0x1007e730`) on both, and `Behavior.dll` calls those three (`0x1000c8c7`, `0x1000c953`,
+   `0x1000d5c7`). So the log of every teleport reads "But pTeleFunc == NULL", and the event
+   goes by the SuperAI alone.
 3. It finds the hero's clan's SuperAI (`AI.dll`'s ordinal 2, `GetSuperAI`) only
    to test that one exists ("But piHeroSuperAI == NULL").
 4. It hands the event to **the teleport's own SuperAI**, `+0x4c`, which
@@ -1228,10 +1263,14 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
     and refuses the hero, and only the wreck's burn kills one
     ([Teleport in](#teleport-in-0x8000--read)). Whether a building's agent is registered
     beside it was not read, and changes nothing the walk counts.
-  - What property `0x208`, the behaviour's `+0xa64`, is named. The network
-    mirror is a *guess*.
-  - Whether anything sets or calls `MBehaviour`'s `pTeleFunc` (`+0xa50`).
-    `Behavior.dll` only tests it; `iron3d.dll` was not searched.
+  - ~~What property `0x208`, the behaviour's `+0xa64`, is named. The network
+    mirror is a *guess*.~~ **Read**: `bMirror`, as `Capture`'s log has it; the mode message
+    with 2 and the synchroniser's `SetState` set it, and it is 0 in single play
+    ([Teleport in](#teleport-in-0x8000--read)).
+  - ~~Whether anything sets or calls `MBehaviour`'s `pTeleFunc` (`+0xa50`).
+    `Behavior.dll` only tests it; `iron3d.dll` was not searched.~~ **Read**: `iron3d.dll`
+    sets it to 0 on every record, through `MBehaviour`'s slot 37, and nothing sets it to
+    anything else or calls it ([Teleport out](#teleport-out-0x4000--read)).
   - Whether a unit the player drives, and not the hero, can stand in the pod
     room and take the teleport.
   - Why the recording's hero panel dims in the pod room (408–411 s).

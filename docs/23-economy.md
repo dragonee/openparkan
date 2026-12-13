@@ -1229,7 +1229,9 @@ occupant counts when it is a transport (`0x1002000`) or a builder
   `0x1000aa2c`). The constructor clears it (`0x10003c60`); the behaviour's
   message 7 (`0x10005a83` → slot 64, `0x10006250`) sets it for argument 2 and
   clears it for 0 and 1, reloading the SuperAI as it does ("Switch from Mirror
-  to Behaviour", `0x10008c70`). Nothing else writes it. Message 7 is the one
+  to Behaviour", `0x10008c70`). ~~Nothing else writes it.~~ One other site does, the
+  network synchroniser's `SetState` (`0x10009e70`), and the binary names it `bMirror`
+  ([27-ownership.md](27-ownership.md#teleport-in-0x8000--read)). Message 7 is the one
   [13-control.md](13-control.md#control-message-7-says-who-simulates-the-object--read)
   reads on the control side: argument 2 means **the object is not simulated
   here**, a network mirror or one part way through changing hands. It is not a

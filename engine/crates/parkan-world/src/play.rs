@@ -4305,7 +4305,7 @@ impl Play {
     /// SuperAI takes 0.004 off its attitude toward the firer's clan (`0x1000658c`, docs/25,
     /// "Clan relations"). A building does nothing (`0x100064b0`). A unit the player drives is
     /// hurt as any other: the handler asks nothing of the Wizard's words or of the flags a take
-    /// sets, only the network bit, property `0x208` and the building bit
+    /// sets, only the editor's bit, the mirror's property `0x208` and the building bit
     /// (`0x100064f2`-`0x1000651f`), so at levels 1 and 2, where its takt runs, it turns on the
     /// firer (docs/40, "Telepresence").
     ///
