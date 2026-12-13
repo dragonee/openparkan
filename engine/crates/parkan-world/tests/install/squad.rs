@@ -1560,8 +1560,8 @@ fn a_bot_is_boarded_at_the_level_its_record_holds_and_the_key_keeps_the_players_
 /// nothing of the take), and its repair decision runs in its takt: at level 1, where flag
 /// `0x10` lets the takt run, it turns on the unit that fired and switches its repair system on
 /// under the player's hand. At level 0 the takt does not run, but the hit handler gates the
-/// hit as it arrives (`0x100179c0`): the attack goes on the stack at once and waits there,
-/// and no repair decision is taken while the player has it.
+/// hit as it arrives (`0x100179c0`): the attack goes on the stack at once and waits there
+/// until the letting-go empties it, and no repair decision is taken while the player has it.
 #[test]
 #[ignore = "needs the game install"]
 fn a_warbot_taken_at_level_1_turns_on_its_firer_and_its_ai_switches_its_repair_on() {
@@ -1616,7 +1616,8 @@ fn a_warbot_taken_at_level_1_turns_on_its_firer_and_its_ai_switches_its_repair_o
                 .any(|t| matches!(t, Task::Attack { target: Some(t), .. } if *t == id));
             repair |= p.driving.as_ref().is_some_and(|d| d.pilot.switches.repair);
         });
-        // Let go, the unit's takt runs, and the hit it took is answered then.
+        // Let go from level 0, its movement flag turns over and empties the stack, the hit's
+        // attack with it (`0x100068b4`); from 1 the flag stays as it was and the attack goes on.
         assert!(play.roll_back());
         play_for(&mut play, 0.1, |_| {});
         let robot = &play.robots.iter().find(|(t, _)| *t == bot).unwrap().1;
@@ -1634,8 +1635,8 @@ fn a_warbot_taken_at_level_1_turns_on_its_firer_and_its_ai_switches_its_repair_o
     );
     assert_eq!(
         run(0),
-        (true, true, false, true),
-        "level 0: the gate puts the attack on the stack at once; the takt waits for the letting-go"
+        (true, true, false, false),
+        "level 0: the gate puts the attack on the stack at once, and the letting-go empties it"
     );
 }
 
@@ -1931,6 +1932,62 @@ fn a_turret_shot_off_ends_a_warbots_telepresence_and_a_bunkers_view_and_guns() {
     play.units[bunker].clan = Some(enemy);
     command_frames(&mut play, 1, |_| {});
     assert_eq!(play.modes, vec![Mode::OnFoot], "a bunker of another clan holds no view");
+}
+
+/// A take at auto-driver level 0 empties the unit's order list and task stack, as the
+/// behaviour's mode setter does whenever its movement flag `0x10` turns over
+/// (`Behavior.dll:0x1000689f`-`0x100068b4`), and the letting-go does it again. *Seen*: the
+/// recording of *Teleport* has the HQ *patrolling* on the Battle units page to 158 s and
+/// *no order* in its cockpit at 159.8 s, and on the hero's target panel at 162 s.
+#[test]
+#[ignore = "needs the game install"]
+fn taking_mission_04s_hq_from_its_command_view_empties_the_patrol_it_was_ordered_to() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{GO, Order, PATROL, Target};
+    use parkan_world::cockpit::panels::status_order;
+    use parkan_world::play::Mode;
+
+    let (mut play, m) = mission_04_play();
+    let hq = object_target(&play, &m, "tut4_hq.dat");
+    // The engine's own Standby on a capture, which the boarding's take empties like any order.
+    play.capture_standby = true;
+    stand_facing(&mut play, hq, 12.0, 0.0);
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    while play.targets.current != Some(hq) {
+        play.targets.select_next();
+    }
+    press_enter(&mut play);
+    assert_eq!((play.mode(), status_order(&play, hq)), (Mode::Driving(hq), 0), "78 s: no order");
+    press_enter(&mut play);
+    assert_eq!(status_order(&play, hq), 0);
+    let generator = object_target(&play, &m, "gener01.dat");
+    let id = play.units[generator].logical_id;
+    play.dispatch(Order { code: PATROL, parameter: 0, target: Target::LogicId(id) });
+    command_frames(&mut play, 600, |_| {});
+    assert_eq!(status_order(&play, hq), PATROL, "94 to 158 s: patrolling");
+
+    assert!(play.roll_back());
+    assert_eq!((play.mode(), play.auto_driver()), (Mode::Driving(hq), 0));
+    assert_eq!(status_order(&play, hq), 0, "159.8 s: no order");
+    play_for(&mut play, 1.0, |_| {});
+    assert!(play.roll_back());
+    assert_eq!((play.mode(), status_order(&play, hq)), (Mode::OnFoot, 0), "162 s, on foot beside it");
+
+    // At levels 1 and 2 the movement stays the AI's, the flag does not turn over, and the order
+    // goes on through the take and the letting-go.
+    let (mut play, _, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let goal = play.battle.combat.targets[hq].position + glam::Vec3::new(40.0, 0.0, 0.0);
+    play.select_unit_alone(hq);
+    play.dispatch(Order { code: GO, parameter: 0, target: Target::Place(goal.to_array()) });
+    for level in [1, 2] {
+        assert!(play.telepresence(hq, level));
+        assert!(play.roll_back());
+        let robot = &play.robots.iter().find(|(t, _)| *t == hq).unwrap().1;
+        assert!(matches!(robot.behaviour.task(), Task::Go { .. }), "level {level} keeps the order");
+    }
+    assert!(play.telepresence(hq, 0));
+    let robot = &play.robots.iter().find(|(t, _)| *t == hq).unwrap().1;
+    assert!(matches!(robot.behaviour.task(), Task::Stop) && robot.order.is_none(), "level 0 empties it");
 }
 
 /// The door the helicopter takes into Mission 04's factory is the search's, over the areals and the

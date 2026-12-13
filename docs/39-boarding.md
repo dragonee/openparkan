@@ -388,8 +388,11 @@ hero comes out looking at the bot (*seen*, 331.8 s), from the first place, due
    (`0x10063a17`).
 
 **The bot afterwards.** Let go, it goes back to the AI with every override on
-([31-packages.md](31-packages.md#the-escape--read)): it carries on with its
-order, and one left standing on a building's grounds is given an escape. The
+([31-packages.md](31-packages.md#the-escape--read)), ~~it carries on with its
+order~~ **with no order** — **corrected** 2026-12-13: taking it at level 0 had
+emptied its order list, and letting it go empties it again
+([40-command-mode.md](40-command-mode.md#a-take-empties-the-order-list--read-and-seen)) —
+and one left standing on a building's grounds is given an escape. The
 recording's bot hovers where it was left, "LFW-2 Warrior (no order)" (*seen*).
 
 **On the other machines** (*read*). `0x3f1` and `0x3f2` go out through the

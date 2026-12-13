@@ -27432,14 +27432,16 @@ def check_mode_rollbacks(check, game: Path) -> None:
             and target(0x1007D54C) == 0x100A5660)
     # Per place naming it: mode 1 takes the stack to 0 and clears +0x28, the front goes one back,
     # any other is flagged at +0xc with its unit cleared; the count goes on from where it was.
-    own = (at(0x100628CB, 5) == hexes("83fb01 7517") and at(0x100628DE, 7) == hexes("c7462800000000")
+    own = (at(0x100628CB, 5) == hexes("83fb01 7517")
+           and at(0x100628DE, 7) == hexes("c7462800000000")
            and at(0x100628E7, 8) == hexes("8b442410 85c0 7509")
            and at(0x100628F8, 11) == hexes("c6470c01 c7450000000000")
            and at(0x10062909, 4) == hexes("8b442410") and at(0x1006291C, 1) == b"\x40")
     # The frame's end: the driven unit with +0xa2, or the front 2 or 3; then the view's building
     # in view states 6 and 2.
     end = (at(0x1005EC58, 10) == hexes("8a88a2000000 84c9 7564")
-           and at(0x1005EC8F, 5) == hexes("833802 7432") and at(0x1005ECC1, 5) == hexes("833803 751a")
+           and at(0x1005EC8F, 5) == hexes("833802 7432")
+           and at(0x1005ECC1, 5) == hexes("833803 751a")
            and target(0x1005ECCF) == 0x10076D30
            and at(0x1005ECF3, 10) == hexes("83f806 7405 83f802 753f")
            and target(0x1005ECFD) == 0x100344C0 and target(0x1005ED0F) == 0x10033E40
@@ -27454,6 +27456,24 @@ def check_mode_rollbacks(check, game: Path) -> None:
           f"back: {own}; the frame's end tests the driven unit in modes 2 and 3 and the view's "
           f"building in view states 2 and 6: {end}")
 
+    # A take's orders: the behaviour's mode setter empties the order list and the task stack
+    # when flag 0x10, movement, turns over, and the capture runs the same pair.
+    behavior = game / "Behavior.dll"
+    if not behavior.exists():
+        return
+    at = _image_at(behavior.read_bytes())
+    turned = (at(0x10006878, 10) == hexes("c1e21b c1fa1f 3bd6 0f84")
+              and at(0x1000689F, 15) == hexes("8b85100a0000 8d8d100a0000 ff5004")
+              and at(0x100068AE, 6) == hexes("8d8db8050000") and target(0x100068B4) == 0x10017C20)
+    clear = at(0x10020230, 8) == hexes("c7410400000000 c3")
+    captured = (at(0x10008F11, 12) == hexes("8b96100a0000 8d8e100a0000")
+                and target(0x10008F26) == 0x10017C20)
+    check("Behavior.dll: a unit's orders go as its movement flag turns over",
+          turned and clear and captured,
+          f"0x100067b0, with flag 0x10 changed, empties the list at +0xa10 and the task stack: "
+          f"{turned}; the list's slot 1 zeroes its count: {clear}; the pair a capture runs on a "
+          f"building: {captured}")
+
     # One single-play mission gives an HQ unit and a bunker both.
     parts = assembly.Assembly(game)
     both, hqs, bunkers = [], 0, 0
@@ -27463,7 +27483,8 @@ def check_mode_rollbacks(check, game: Path) -> None:
         m = mission.load(data)
         kinds = set()
         for o in m.objects:
-            f = parts.unit_file(o.path) if o.kind in (mission.KIND_UNIT, mission.KIND_BUILDING) else None
+            placed = o.kind in (mission.KIND_UNIT, mission.KIND_BUILDING)
+            f = parts.unit_file(o.path) if placed else None
             if f is not None:
                 kinds.add(objects.load_unit(f).kind)
         hq, bunker = objects.TYPE_HQ in kinds, bool(kinds & {0x80010000, 0x80020000, 0x80040000})

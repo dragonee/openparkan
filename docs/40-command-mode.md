@@ -639,6 +639,52 @@ a 1 → 4: its table entry is 0, and `0x10062bc0` calls the entry without a test
 so the game does not expect a driven bot in a bunker's pod (*derived*; large
 bots are not routed to pods, [27-ownership.md](27-ownership.md#capture--read)).
 
+### A take empties the order list — *read*, and *seen*
+
+**The behaviour drops every order when its movement changes hands.** Each write of
+the Wizard's words, and each message 7, ends in the routine that hands the
+behaviour its mode word (`Wizard.dll:0x100020d3`, `0x10001d10` → `0x10003890` →
+`IBehaviour` slot 10, `Behavior.dll:0x100067b0`). That setter works flag `0x10`,
+movement, out of bit 2 and compares it with what it was (`0x1000687b`–`0x10006880`).
+**Where it has turned over, either way, on a unit with a machine** (`+0x70`), it
+stops the walker, then empties the order list (`0x1000689f`–`0x100068ab`: the array
+at `+0xa10`, its slot 1, `0x10020230`, which zeroes the count) and the task stack
+(`0x100068b4` → `0x10017c20`). It is the pair a capture runs on a building
+([16-research.md](16-research.md#a-centre-captured-upgraded-or-destroyed--read)).
+What the stack was doing of its own accord, an attack on whoever fired among it,
+goes with the orders. The escape of a unit let go on a building is put in after
+(`0x10006f48`).
+
+| | flag `0x10` | the unit's orders |
+|---|---|---|
+| taken at level 0 from its AI | on → off | **emptied** |
+| taken at level 1 or 2 from its AI, and let go from there | stays on | go on |
+| Y from 0 to 1 | off → on | emptied, with whatever came in at 0 |
+| Y from 2 to 0 | on → off | **emptied** |
+| let go from level 0 | off → on | emptied, with whatever came in at 0 |
+
+So **a unit the player has driven reads *no order***, from the moment it is taken
+until it is ordered again: its status line is the head of that list, and the empty
+list's is 6180 ([31-packages.md](31-packages.md#the-orders--measured)). An HQ's
+3 → 1 writes level 0 before its take, so leaving an HQ's command view always empties
+the HQ's list; boarding it does too, unless its record holds 1 or 2.
+
+*Seen*, `training mission 4   teleport`, the HQ's line on the Battle units page read
+every 2 s and its orders frame by frame:
+
+| time (s) | the HQ | what the player does |
+|---|---|---|
+| 78.0 | *[no order]* in its cockpit | boarded |
+| 83.5–88.0 | *[no order]* on its page | |
+| 88.5 | *[standing]* | a click on *Standby* |
+| 92.5 | ***[patrolling]*** | a click on the *Small Generator* on the satellite map, under the guard cursor |
+| 92.5–158 | *[patrolling]*, in every one of the 33 samples | selects the TFW-2 Warrior at 108 s, gives no order |
+| 159.8 | ***[no order]*** in its cockpit, the first frame of it | Esc, at 159.0 the page and then the view |
+| 162.0 | *[no order]* on the hero's target panel | on foot beside it |
+
+The line changes across the take and nowhere else, with no order given in between.
+That the letting-go at 78.4 empties it as well cannot be told there: it was empty.
+
 ### Which units the bind lets go — *read*, and *measured*
 
 **An object id carries the player number it was filed under.** `World3D.dll`'s
@@ -761,8 +807,10 @@ nobody drives.
     ([31-packages.md](31-packages.md#a-hit-pulls-a-unit-in--read)).
   - At 1 and 2 the attack runs at once. At 1 the AI walks the unit at the
     firer while the player keeps the guns.
-  - At 0 the unit's takt does not run, and the attack waits on its stack until
-    the unit is let go (*derived*).
+  - At 0 the unit's takt does not run, so the attack waits on its stack, ~~until
+    the unit is let go~~ and is never run: letting the unit go empties the stack
+    ([above](#a-take-empties-the-order-list--read-and-seen)) (*derived*;
+    **corrected** 2026-12-13).
 
 ## An HQ's command mode: mode 3 — *read*, and *seen*
 
@@ -840,7 +888,8 @@ recording `training mission 4   teleport [xoPlGMdKVSY].mkv` (960 × 720);
 5. keeps the HQ as the driven unit (`+0xaec`), clears the view's building, and
    **sets view state 2**;
 6. **lets the HQ go** (`0x10074ff0` with 0). It goes back to its AI with every
-   override on ([31-packages.md](31-packages.md#the-escape--read));
+   override on ([31-packages.md](31-packages.md#the-escape--read)), and with no
+   order ([above](#a-take-empties-the-order-list--read-and-seen));
 7. turns an open page to 0 (`0x10084d80`).
 
 **What 1 → 3 leaves alone** (*derived*):
@@ -1066,8 +1115,9 @@ unit's too.**
   Battle units page lists *LWC-1 Comm. Center* and *TFB-2 Warrior*.
 - **The HQ carries out its own order.** It was let go on entry, so its AI
   drives it, and the player orders it from its page like any unit. *Seen* at
-  90–94 s: *LWC-1 Comm. Center [no order]* becomes *[standing]* after a click
-  on Standby. A Route would carry the camera along with it (*derived*).
+  88.5 s: *LWC-1 Comm. Center [no order]* becomes *[standing]* after a click
+  on Standby, and at 92.5 s *[patrolling]* after a click on the generator. A Route
+  would carry the camera along with it (*derived*).
 - **Telepresence works from mode 3.**
   - A unit page's A, B and C buttons push mode 2 (3 → 2, `0x10063b40`). The
     handler clears the selection and selects the unit, lets the HQ go (with 0)
@@ -1179,7 +1229,8 @@ HQ's view standing on its own telepresence.
 | 82.5–83.0 | the view swings off the HQ toward the rock: an edge turn |
 | 83.5– | the Battle units page |
 | 84–90 | the TFB-2 Warrior is ordered to *Search and capture* |
-| 90–94 | the HQ is ordered to *Standby* |
+| 88.5 | the HQ is ordered to *Standby* |
+| 92.5 | and, by a click on the generator on the map, to guard it: *patrolling* |
 | 157–162 | leaving, above |
 
 **The pull-back takes about 0.8 s** from the cut, 78.4 to 79.2 s; frame by
@@ -1199,7 +1250,7 @@ frame does.
    nothing. Mode 3:
    - the camera at the HQ's position, yaw π/2, tilt and zoom kept, following
      the HQ from distance 0, with no building box;
-   - the HQ handed back to its AI, keeping its order;
+   - the HQ handed back to its AI, with no order: the take had emptied its list;
    - view state 2 with the commander panel on page 0;
    - the HQ still selected.
 3. **Each frame in mode 3**, before the ordinary camera update:
@@ -1301,6 +1352,8 @@ mode.
    player rides along. Esc returns to the command view, the camera where it was.
    - Keep the level on the unit: it starts at 0, letting go leaves it, and
      boarding takes the bot at it. Y steps it only while a bot is driven.
+   - Empty the unit's orders and tasks as it is taken at 0, as Y steps it to or from 0,
+     and as it is let go from 0; at 1 and 2 they go on.
    - Keep with it whether the camera's and group 0's words are the player's:
      a take at 0 or 1 makes them so, a letting-go gives them to the AI, a take
      at 2 leaves them. At 2 they decide whether the mouse's look, N and G still
@@ -1308,7 +1361,7 @@ mode.
    - At 1 and 2 run the unit's takt as for a unit nobody drives: its repair
      decision switches the repair system when it changes its mind, and a hit
      turns it on the firer. At 0 a hit is gated as it arrives, and the attack it
-     lets through waits on the stack for the letting-go.
+     lets through waits on the stack, which the letting-go empties.
 9. **After the hero's loss** draw the world from a still camera 16 over the
    highest surface where the hero fell, level, along the hero's x axis, with the
    command camera's field.
@@ -1418,8 +1471,13 @@ mode.
   to the stack's own removal (`0x1007d506` → `0x10062830`), which rolls the front
   back one mode whatever it is, so the bunker's view comes back
   ([When the HQ is lost in mode 3](#leaving)).
-- Why *LWC-1 Comm. Center* reads *[no order]* in its cockpit at 160 s, after
+- ~~Why *LWC-1 Comm. Center* reads *[no order]* in its cockpit at 160 s, after
   *[standing]* in its command view at 94 s: whether taking a unit at level 0
-  clears its order, or the player ordered it again unseen.
+  clears its order, or the player ordered it again unseen.~~ **Read**, and *seen*,
+  2026-12-13: the take clears it. Esc's 3 → 1 takes the HQ at level 0, its
+  behaviour's movement flag turns over, and the mode setter empties the order list
+  and the task stack (`Behavior.dll:0x1000689f`–`0x100068b4`). The HQ had been
+  *patrolling* since 92.5 s, not standing, and still was at 158 s
+  ([A take empties the order list](#a-take-empties-the-order-list--read-and-seen)).
 - The recording's camera height and turn rates, beyond the tilt's timing:
   nothing in view gives a scale.

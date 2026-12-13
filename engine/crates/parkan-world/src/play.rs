@@ -2097,6 +2097,7 @@ impl Play {
                     }
                     self.take_as_level(r);
                     if raised {
+                        clear_orders(&mut self.robots[r].1);
                         self.escape_on_release(t);
                     }
                 }
@@ -3087,7 +3088,14 @@ impl Play {
             robot.target_point = None;
             let current = self.targets.current;
             self.hero.relink(current);
-            self.escape_on_release(d.target);
+            // Its movement goes back to the AI where the player had it: the orders go, and on a
+            // building the escape comes.
+            if !reach.ai_moves() {
+                if let Some((_, unit)) = self.robots.iter_mut().find(|(rt, _)| *rt == d.target) {
+                    clear_orders(unit);
+                }
+                self.escape_on_release(d.target);
+            }
         }
     }
 
@@ -3126,6 +3134,7 @@ impl Play {
         let reach = Reach::of(level, robot.sensors_taken);
         if !reach.ai_moves() {
             robot.walker.drive = None;
+            clear_orders(robot);
         }
         take_over(robot, reach == Reach::Whole, !reach.ai_fights());
         robot.fire_target = None;
@@ -5897,6 +5906,16 @@ fn take_over(robot: &mut Robot, lock: bool, turret: bool) {
         robot.walker.body.lead = robot.rig.hand_over(robot.walker.body.lead);
     }
     robot.walker.body.turret_lock = lock;
+}
+
+/// A unit's order list and task stack emptied, as its behaviour's mode setter empties them each
+/// time its movement flag `0x10` turns over (`Behavior.dll:0x1000689f`-`0x100068b4`): as the
+/// player takes it at level 0, and as that player lets go of it or raises the level to 1. So it
+/// reads *no order* from the moment it is boarded until it is ordered again (docs/40, "A take
+/// empties the order list").
+fn clear_orders(robot: &mut Robot) {
+    robot.behaviour.tasks = vec![Task::Stop];
+    robot.order = None;
 }
 
 /// A unit let go (control message 7 with 0, `Control.dll:0x10031a38`): the turret lock is off,
