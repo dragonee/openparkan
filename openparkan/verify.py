@@ -27324,7 +27324,7 @@ def check_hq_command_mode(check, game: Path) -> None:
     cases = list(at(0x1007563C, 7))
     lost = (cases == [0, 0, 1, 1, 0, 1, 0] and u32(0x10075634) == 0x100755A9
             and u32(0x10075638) == 0x1007561E and called(0x100755AD) == 0x10062FF0)
-    check("iron3d.dll: 8 r is the unit's bound radius; a lost HQ does not end mode 3",
+    check("iron3d.dll: 8 r is the unit's bound radius; the removal's own cases pass mode 3 over",
           radius and lost,
           f"+0x98 from interface 0x18 slot 12 mode 2, AniMesh.dll:0x100146a0 returning the 7 "
           f"floats at +0x134, filled from the header's cylinder (header +0x70): {radius}; the "
@@ -27388,6 +27388,91 @@ def check_hq_command_mode(check, game: Path) -> None:
           f"joined box's cylinder's (check_record_bound); message 15 "
           f"{h01.text_id if h01 else None} (info system), "
           f"10 {by_index[10].text_id}: the camera 'only moves in sync with the warbot'")
+
+
+#: Who calls the mode stack's rollbacks: one mode back (``0x10062ff0``) and back to a mode
+#: (``0x10062ce0``), docs/39-boarding.md "What the frame rolls back".
+ROLL_BACK_CALLS = frozenset({
+    0x1005ECDB, 0x1005ED37,  # the game frame's end: the driven unit, the view's building
+    0x100628F1, 0x100755AD, 0x100A4E19,  # a unit's removals, a tower lost to another clan
+    0x10062DBB, 0x10062E82,  # the rollback to a mode
+    0x10065A6F, 0x1007223A, 0x100723A5, 0x100846F0, 0x1008FCA8,  # the player's
+})
+ROLL_BACK_TO_CALLS = frozenset({
+    0x1005EACF, 0x100628D9,  # the boarded bot's test, the stack's own removal of a unit
+    0x10062B5B, 0x10062B9F, 0x100843C6,  # a push of a mode already there, the hero button
+})
+
+
+def check_mode_rollbacks(check, game: Path) -> None:
+    """What rolls the mode stack back as a unit or a building is lost, and a take's orders."""
+    path = game / "iron3d.dll"
+    if not path.exists():
+        return
+    at = _image_at(path.read_bytes())
+
+    def target(site: int) -> int | None:
+        if at(site, 1) != b"\xe8":
+            return None
+        return (site + 5 + struct.unpack("<i", at(site + 1, 4))[0]) & 0xFFFFFFFF
+
+    def hexes(text: str) -> bytes:
+        return bytes.fromhex(text)
+
+    calls = _calls(at, 0x10001000, 0xCC000)
+    one = {site for site, to in calls if to == 0x10062FF0}
+    back_to = {site for site, to in calls if to == 0x10062CE0}
+
+    # The unit records' walk: the camera let go of a dead unit, its record removed, the stack
+    # handed the unit, the record destroyed and the driven unit cleared.
+    walk = (target(0x1005EAAE) == 0x1007D6E0 and at(0x1007D724, 5) == hexes("3dfeff0000")
+            and at(0x1007D78C, 6) == hexes("39b744010000") and target(0x1007D79A) == 0x10037DD0
+            and target(0x1007D7B8) == 0x1007D4E0 and target(0x1007D4FE) == 0x100751A0
+            and target(0x1007D506) == 0x10062830 and at(0x1007D540, 6) == hexes("39b3ec0a0000")
+            and target(0x1007D54C) == 0x100A5660)
+    # Per place naming it: mode 1 takes the stack to 0 and clears +0x28, the front goes one back,
+    # any other is flagged at +0xc with its unit cleared; the count goes on from where it was.
+    own = (at(0x100628CB, 5) == hexes("83fb01 7517") and at(0x100628DE, 7) == hexes("c7462800000000")
+           and at(0x100628E7, 8) == hexes("8b442410 85c0 7509")
+           and at(0x100628F8, 11) == hexes("c6470c01 c7450000000000")
+           and at(0x10062909, 4) == hexes("8b442410") and at(0x1006291C, 1) == b"\x40")
+    # The frame's end: the driven unit with +0xa2, or the front 2 or 3; then the view's building
+    # in view states 6 and 2.
+    end = (at(0x1005EC58, 10) == hexes("8a88a2000000 84c9 7564")
+           and at(0x1005EC8F, 5) == hexes("833802 7432") and at(0x1005ECC1, 5) == hexes("833803 751a")
+           and target(0x1005ECCF) == 0x10076D30
+           and at(0x1005ECF3, 10) == hexes("83f806 7405 83f802 753f")
+           and target(0x1005ECFD) == 0x100344C0 and target(0x1005ED0F) == 0x10033E40
+           and at(0x100344C5, 5) == hexes("680c020000") and at(0x1005ED2D, 3) == hexes("ff502c")
+           and at(0x1005ED30, 2) == hexes("3bc6"))
+    check("iron3d.dll: the frame rolls the mode stack back for a lost unit, turret or building",
+          one == ROLL_BACK_CALLS and back_to == ROLL_BACK_TO_CALLS and walk and own and end,
+          f"one mode back called at {len(one)} sites, back to a mode at {len(back_to)}: "
+          f"{one == ROLL_BACK_CALLS and back_to == ROLL_BACK_TO_CALLS}; the records' walk lets the "
+          f"camera go, removes the record and hands its unit to 0x10062830: {walk}; that one takes "
+          f"mode 1 to 0, the front one back and flags the rest, by a count it does not turn "
+          f"back: {own}; the frame's end tests the driven unit in modes 2 and 3 and the view's "
+          f"building in view states 2 and 6: {end}")
+
+    # One single-play mission gives an HQ unit and a bunker both.
+    parts = assembly.Assembly(game)
+    both, hqs, bunkers = [], 0, 0
+    for data in sorted((game / "MISSIONS").rglob("data.tma")):
+        if "MULTI" in str(data).upper():
+            continue
+        m = mission.load(data)
+        kinds = set()
+        for o in m.objects:
+            f = parts.unit_file(o.path) if o.kind in (mission.KIND_UNIT, mission.KIND_BUILDING) else None
+            if f is not None:
+                kinds.add(objects.load_unit(f).kind)
+        hq, bunker = objects.TYPE_HQ in kinds, bool(kinds & {0x80010000, 0x80020000, 0x80040000})
+        hqs, bunkers = hqs + hq, bunkers + bunker
+        if hq and bunker:
+            both.append("/".join(data.parts[-3:-1]))
+    check("missions: one single-play mission places an HQ unit and a bunker both",
+          both == ["CAMPAIGN.04/Mission.02"] and hqs == 4 and bunkers == 11,
+          f"{hqs} place an HQ, {bunkers} a bunker, both: {both}")
 
 
 #: The commander panel's words (``iron3d.dll``'s string table), docs/41-commander.md.
@@ -30256,7 +30341,7 @@ def run(game: Path) -> int:
         check_designer_screen,
         check_command_mode,
         check_command_views,
-        check_hq_command_mode,
+        check_hq_command_mode, check_mode_rollbacks,
         check_commander_panel,
         check_mission_04_research,
         check_settings,

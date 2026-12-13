@@ -511,8 +511,10 @@ camera keeps its tilt and zoom for next time; the next entry puts it back over
 the bunker facing north.
 
 **Between command views.** 4 → 4 (another bunker, `0x10063df0`) selects the new
-bunker, re-places the camera over it and holds it there. 3 → 4 (`0x10064880`)
-and 4 → 3 (`0x100647e0`) do the same between a bunker and an HQ unit. 4 → 4 and
+bunker, re-places the camera over it and holds it there. 4 → 3 (`0x100647e0`)
+does the same for an HQ unit, which it also lets go, and 3 → 4 (`0x10064880`) places
+and holds the camera without selecting anything: after an Esc from an HQ's view the
+HQ is still the selected one. 4 → 4 and
 4 → 2 also send the bunker being left interface `0x201` slot 9 with (`0x20`, 1)
 and its object message (6, 7, 0).
 
@@ -629,8 +631,10 @@ view state 2** and redraws the panel's page. So the camera is where the player
 left it.
 
 **There is no mode 2 → 0 or 2 → 1** in the table: telepresence always returns
-to its command view, and so does the unit's death: the unit record's removal
-rolls the stack back in modes 1, 2, 5 and 7 (`0x100755a9`). Nor is there
+to its command view, and so does the unit's death, the unit record's removal
+rolling the stack back in modes 1, 2, 5 and 7 (`0x100755a9`), and the loss of its
+turret, which the end of the next frame sees
+([39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)). Nor is there
 a 1 → 4: its table entry is 0, and `0x10062bc0` calls the entry without a test,
 so the game does not expect a driven bot in a bunker's pod (*derived*; large
 bots are not routed to pods, [27-ownership.md](27-ownership.md#capture--read)).
@@ -1084,6 +1088,33 @@ unit's too.**
   with *Risk area!* ([39-boarding.md](39-boarding.md#leaving--read))
   (*derived*).
 
+### Enter in telepresence aboard an HQ — *read*
+
+Enter with mode 2 at the front and an HQ driven asks for mode 3 with the driven unit
+(`0x10071f43`–`0x10072104` → `0x10062bc0(3, 0, unit)`). What the stack then reads is
+the push's own rule: it looks for a place of the same mode and unit first
+(`0x10062a40`, [Entering](#entering--read)).
+
+| the telepresence was begun from | the stack | Enter | the stack after |
+|---|---|---|---|
+| a bunker's view | 0, 4, 2 | pushes: 2 → 3 (`0x10063bf0`) lets the HQ go and places the camera on it | 0, 4, 2, **3** |
+| the HQ's own view, boarded | 0, 1, 3, 2 | rolls back to the 3 that is there, by the same handler | 0, 1, **3** |
+| another HQ's view | 0, 1, 3, 2 | pushes, this unit's being another | 0, 1, 3, 2, **3** |
+
+So **it goes on top**, and the telepresence stays under it. From 0, 4, 2, 3:
+- **Esc goes back to the telepresence** (3 → 2, `0x10063b40`): the HQ selected, let
+  go and taken again at the level its record holds — where 3 → 1 writes 0 — the
+  camera let go and view state 1. The next Esc is 2 → 4, the bunker's view with the
+  camera where the player left it;
+- **a unit page's A, B or C on that HQ** finds its mode 2 on the stack and rolls back
+  to it, at the level the button wrote;
+- if the HQ is lost there, the stack's own removal slips
+  ([39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)).
+
+**Where it can be met** (*measured*): of the 22 single-play missions 4 place an HQ
+unit and 11 a bunker, and **one both**, `CAMPAIGN.04/Mission.02`, the player's
+`sbunk02.dat` and `42_l_trk.dat`. Elsewhere one of the two has to be built first.
+
 ### Leaving
 
 **Esc** (735) rolls the stack back. From mode 3 the record below is the HQ's
@@ -1110,22 +1141,30 @@ key-down handler closes an open satellite map and turns a page to 0, first
 
 So **the map and the page do peel back one Esc at a time before 735 leaves.**
 
-**When the HQ is lost in mode 3.**
-- The unit record's removal (`0x100751a0`) rolls the stack back only when the
-  lost unit is the driven one and the front is mode 1, 2, 5 or 7. Its case
-  table at `0x1007563c` gives modes 3, 4 and 6 nothing (*measured*).
-- The takt's lost-building flag (`0x10062950`) reads only a record's building.
-- **The game frame does, for an HQ the hero boarded** (*read*). Every frame it
-  tests the `CState`'s `+0x28`, the bot boarded from foot, with the component
-  test, and once that refuses — the HQ gone, or its turret's body shot to
-  nothing — rolls the stack back to mode 0 (`iron3d.dll:0x1005eab3`–`0x1005eacf`,
-  [39-boarding.md](39-boarding.md#when-the-driven-bot-is-lost--read)): 3 → 1,
-  then 1 → 0, which puts the hero at (x − 1, y − 1) beside a broken HQ,
-  untested (*derived*). That is Mission 04's way in, Enter aboard the HQ.
-- An HQ whose view was reached otherwise — from a bunker's view (4 → 3), or by
-  Enter in telepresence begun there — is not the `CState`'s `+0x28`, and
-  nothing read pops mode 3 when it dies: the camera's `+0x44` and the driven
-  unit still name it. What the game does then was not followed.
+**When the HQ is lost in mode 3** (*read*). The unit record's removal
+(`0x100751a0`) rolls the stack back only when the lost unit is the driven one and
+the front is mode 1, 2, 5 or 7; its case table at `0x1007563c` gives modes 3, 4 and 6
+nothing (*measured*). ~~Nothing else read does~~ — **corrected** 2026-12-13. The game
+frame does, four ways, in
+[39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)'s order:
+- **The walk that finds the dead HQ lets the camera go of it** (`0x1007d78c`–
+  `0x1007d79a`: the level's `+0x144` is the camera's `+0x44`), before anything else
+  is done with the record, so the follow never reads a record that is gone.
+- **The stack's own removal of the unit** (`0x1007d506` → `0x10062830`) rolls the
+  front back, whatever its mode: for an HQ reached from a bunker's view 3 → 4, **the
+  bunker's view again**, placed over it facing north; for one reached from another
+  HQ's, that HQ's. Then the driven unit is cleared if it was the HQ (`0x1007d540`).
+- **An HQ the hero boarded** goes to mode 0 by that walk and the frame's next test
+  (`0x1005eab3`–`0x1005eacf`,
+  [39-boarding.md](39-boarding.md#when-the-driven-bot-is-lost--read)): 3 → 1, then
+  1 → 0, which puts the hero at (x − 1, y − 1) beside the broken HQ, untested
+  (*derived*). That is Mission 04's way in, Enter aboard the HQ.
+- **An HQ that lives but has lost its turret's body** is tested at the frame's end
+  with mode 3 at the front (`0x1005ecbd`–`0x1005ecdb`), and the view goes back one
+  mode.
+
+So nothing of mode 3 is left pointing at a removed HQ but in one arrangement, the
+HQ's view standing on its own telepresence.
 
 ### Against the recording — *seen*
 
@@ -1182,16 +1221,17 @@ frame does.
 4. **Panel and orders** work as in mode 4. The HQ may be ordered like any unit,
    and the camera rides with it.
 5. **Telepresence** works from mode 3 as from mode 4. Esc returns to mode 3
-   with the camera placed back on the HQ and pulled out again.
+   with the camera placed back on the HQ and pulled out again. Enter in telepresence
+   aboard an HQ puts mode 3 on top of it, or rolls back to the HQ's mode 3 if that is
+   on the stack already.
 6. **Esc** peels back the map, then the page, then leaves 3 → 1: the HQ is
    selected and taken at auto-driver level 0, the view is its cockpit, and held
    keys are dropped. A further Esc leaves the HQ as it would any bot.
 7. **The hero button** goes to mode 0 through mode 1.
 8. **An HQ the hero boarded, lost in mode 3** or its turret's body shot off,
    rolls the stack back to mode 0 through mode 1, and the hero is put down at
-   (x − 1, y − 1) beside it. An HQ reached from a bunker's view is not handled
-   by anything read; rolling back to the view below is the nearest thing
-   (*guess*).
+   (x − 1, y − 1) beside it. An HQ reached from a bunker's view, lost or with its
+   turret's body shot off, goes back to the view below.
 
 ## Selecting and ordering in the world
 
@@ -1372,8 +1412,12 @@ mode.
   stack back.~~ **Read** for an HQ the hero boarded: the game frame's test of
   the boarded bot rolls the stack back to mode 0 once the HQ is gone or its
   turret's body is shot off (`iron3d.dll:0x1005eacf`,
-  [When the HQ is lost in mode 3](#leaving)). Still open for an HQ whose
-  view was reached from a bunker's: nothing read rolls the stack back.
+  [When the HQ is lost in mode 3](#leaving)). ~~Still open for an HQ whose
+  view was reached from a bunker's: nothing read rolls the stack back.~~ **Read**
+  2026-12-13: the walk that finds the HQ dead lets the camera go and hands the unit
+  to the stack's own removal (`0x1007d506` → `0x10062830`), which rolls the front
+  back one mode whatever it is, so the bunker's view comes back
+  ([When the HQ is lost in mode 3](#leaving)).
 - Why *LWC-1 Comm. Center* reads *[no order]* in its cockpit at 160 s, after
   *[standing]* in its command view at 94 s: whether taking a unit at level 0
   clears its order, or the player ordered it again unseen.

@@ -2239,12 +2239,7 @@ impl Play {
 
     /// `CMD_ENTER_STATE` (`iron3d.dll:0x10071f08`, docs/27): the hero's target, a unit
     /// within 20 across the ground, is captured into the player's clan when its clan is
-    /// neutral.
-    ///
-    /// STAND-IN: docs/27-ownership.md#a-neutral-unit-is-taken-by-the-hero--read-and-measured
-    /// -- the hero boarding what it captured is read, but the engine drives only the hero:
-    /// the captured unit stays where it stands, and Enter on a unit of the player's own
-    /// clan does nothing.
+    /// neutral. Boarding it, and a unit of the player's own, is [`Play::board`]'s.
     pub fn enter(&mut self) -> bool {
         let Some(t) = self.targets.current else { return false };
         let u = self.units[t];
@@ -2386,38 +2381,7 @@ impl Play {
         self.update_targets();
         self.refresh_present();
         self.tick_robots(dt_ms, mouse);
-        // The game frame tests the bot the hero boarded every frame, and once the component
-        // test refuses it -- gone, or its turret's body shot to nothing though the bot flies on
-        // -- rolls the stack back to mode 0 (`0x1005eab3`–`0x1005eacf`, docs/39, "When the
-        // driven bot is lost"), through any command view or telepresence standing on it: the
-        // hero is put out beside the bot, untested.
-        if let Some(t) = self.aboard()
-            && !self.component_sound(t)
-        {
-            self.roll_back_to_foot();
-        }
-        // STAND-IN: docs/40-command-mode.md#not-established -- nothing read pops mode 3 when an
-        // HQ the hero did not board, one reached from a bunker's view, is lost: the view rolls
-        // back to the view below it.
-        if let Mode::HqCommand(h) = self.mode()
-            && !self.battle.combat.targets.get(h).is_some_and(|x| x.alive)
-        {
-            self.roll_back();
-        }
-        // A driven bot that is lost rolls the stack back at once, in mode 1 or 2 (the unit
-        // record's removal, `0x100751a0`, table `0x1007563c`): the hero is put out of a
-        // boarded bot, and telepresence goes back to its command view.
-        if let Some(d) = self.driving.as_ref()
-            && !self.battle.combat.targets.get(d.target).is_some_and(|x| x.alive)
-        {
-            // STAND-IN: docs/27-ownership.md#what-the-modes-show--read -- nothing read pops mode
-            // 6 when its tower is destroyed; the view goes back to the hero.
-            if d.telepresence || matches!(self.mode(), Mode::Manual(_)) {
-                self.roll_back();
-            } else {
-                self.leave();
-            }
-        }
+        self.tend_modes();
         let shots = if self.hero.dead() || self.hero_away() {
             self.hero.time_ms += dt_ms;
             Vec::new()
@@ -2772,9 +2736,85 @@ impl Play {
         true
     }
 
-    /// Roll the stack back one mode (`0x10062ff0`): a building's screen gives the hero back
-    /// to the player. The bottom mode stays.
+    /// What the game frame does to the stack when a mode's unit or building will not bear it
+    /// (docs/39, "What the frame rolls back"), in its order:
+    ///
+    /// 1. A unit's record gone (`0x1007d6e0` → `0x10062830`): its mode at the front is rolled
+    ///    back, through any below that names it too.
+    /// 2. The bot the hero boarded, gone or its turret's body shot to nothing though the bot goes
+    ///    on (`0x1005eab3`-`0x1005eacf`): back to mode 0, through any command view or
+    ///    telepresence standing on it, the hero put out beside it untested.
+    /// 3. At the frame's end the driven unit, in telepresence and in an HQ's view, once its
+    ///    turret's body has no life (`0x1005ecc6`-`0x1005ecdb`): one mode back.
+    /// 4. The view's building, in a bunker's view and at a tower's guns
+    ///    (`0x1005ece0`-`0x1005ed37`): one mode back once it is building itself, its turret has no
+    ///    life, it is destroyed, or it is another clan's.
+    ///
+    /// DEPARTURE: docs/39-boarding.md#what-the-frame-rolls-back--read -- the game's first step
+    /// tests each place of the stack once as it counts, so telepresence beneath its own unit's
+    /// command view is passed over as the view above it goes: the front is left naming a record
+    /// already freed, no unit driven and the dead HQ's own camera drawn, until Esc. Here both go.
+    /// And a right click that drops the selection in a command view clears what steps 3 and 4
+    /// ask (`0x1008fbfc`, `0x1008fc45`), which are asked here whether it did or not.
+    fn tend_modes(&mut self) {
+        if matches!(self.mode(), Mode::Driving(_) | Mode::HqCommand(_)) && self.gone(self.mode()) {
+            self.roll_back();
+        }
+        if let Some(t) = self.aboard()
+            && !self.component_sound(t)
+        {
+            self.roll_back_to_foot();
+        }
+        let holds = match self.mode() {
+            Mode::Driving(t) | Mode::HqCommand(t) => self.component_sound(t),
+            Mode::Command(b) | Mode::Manual(b) => {
+                self.manual_open(b)
+                    && !self.building_itself(b)
+                    && self.units.get(b).is_some_and(|u| u.clan == Some(self.player_clan))
+            }
+            _ => true,
+        };
+        if !holds {
+            self.roll_back();
+        }
+    }
+
+    /// Whether a mode's unit or building is lost: its owner word `0xfffe`.
+    fn gone(&self, mode: Mode) -> bool {
+        match mode {
+            Mode::Driving(t) | Mode::HqCommand(t) | Mode::Command(t) | Mode::Factory(t) | Mode::Manual(t) => {
+                !self.battle.combat.targets.get(t).is_some_and(|x| x.alive)
+            }
+            Mode::OnFoot | Mode::GameMenu => false,
+        }
+    }
+
+    /// Roll the stack back one mode (`0x10062ff0`), and on past every mode whose unit or
+    /// building is gone, the record's byte `+0xc` (`0x10063115`). The bottom mode stays; false
+    /// when nothing was rolled back, as when leaving a bot is refused.
     pub fn roll_back(&mut self) -> bool {
+        let mut depth = self.modes.len();
+        let rolled = self.roll_back_one();
+        while self.modes.len() < depth && self.gone(self.mode()) {
+            depth = self.modes.len();
+            self.roll_back_one();
+        }
+        rolled
+    }
+
+    /// The stack rolled back until mode `at` is its front (`0x10062ce0`), as a push of a mode
+    /// already on it does in place of pushing (`0x10062a40`).
+    fn roll_back_to(&mut self, at: usize) {
+        while self.modes.len() > at + 1 {
+            let depth = self.modes.len();
+            if !self.roll_back() || self.modes.len() >= depth {
+                break;
+            }
+        }
+    }
+
+    /// One mode's own way back: a building's screen gives the hero back to the player.
+    fn roll_back_one(&mut self) -> bool {
         if self.modes.len() <= 1 {
             return false;
         }
@@ -2803,21 +2843,23 @@ impl Play {
                 return true;
             }
             // Mode 3 → 1 (`0x10063ad0`): the HQ selected and taken back at auto-driver level 0
-            // with the camera let go; or 3 → 4 and 3 → 3, back to the command view below.
-            Mode::HqCommand(t) => {
+            // with the camera let go; 3 → 2 (`0x10063b40`), the same back into the telepresence
+            // the view was opened from, at the level its record holds; or 3 → 4 (`0x10064880`,
+            // which leaves the selection) and 3 → 3 (`0x10064900`), the command view below.
+            Mode::HqCommand(_) => {
                 self.modes.pop();
                 self.command.leave();
                 self.command.release();
+                let boarded = self.modes.len() == 2;
                 match self.mode() {
-                    Mode::Driving(below) if below == t => {
+                    Mode::Driving(t) => {
                         self.select_unit_alone(t);
-                        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+                        if boarded && let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
                             robot.auto_driver = 0;
                         }
-                        self.take(t, false);
+                        self.take(t, !boarded);
                     }
                     Mode::Command(b) => {
-                        self.select_building(b);
                         let at = self.battle.combat.targets.get(b).map_or(Vec3::ZERO, |x| x.position);
                         self.command.enter(at);
                     }
@@ -2962,28 +3004,24 @@ impl Play {
 
     /// Mode 3 with HQ unit `t` pushed: from its cockpit (1 → 3, `0x10063a20`), from
     /// telepresence aboard it (2 → 3), from a bunker's view (4 → 3, `0x100647e0`) or from
-    /// another HQ's (3 → 3, `0x10064900`). The HQ is let go to its AI with its order and
+    /// another HQ's (3 → 3, `0x10064900`). The HQ is let go to its AI and
     /// selected, and the camera is placed on it facing north and rides with it. A unit that is
-    /// not an HQ is refused (`0x10062c2e`); an HQ already on the stack is rolled back to.
+    /// not an HQ is refused (`0x10062c2e`).
     ///
-    /// STAND-IN: docs/40-command-mode.md#an-hqs-command-mode-mode-3--read-and-seen -- how the
-    /// stack reads after Enter in telepresence aboard an HQ is not followed: the telepresence
-    /// is ended and mode 3 takes its place, over the command view it came from.
+    /// An HQ whose view is on the stack already is rolled back to (`0x10062a40`), so Enter in
+    /// telepresence begun from the HQ's own view ends the telepresence. Begun from a bunker's,
+    /// the view goes on top of it, and Esc comes back to the telepresence (docs/40, "Enter in
+    /// telepresence aboard an HQ").
     pub fn enter_hq_command(&mut self, t: usize) -> bool {
         if !self.is_hq(t) || !self.battle.combat.targets.get(t).is_some_and(|x| x.alive) {
             return false;
         }
         if let Some(at) = self.modes.iter().position(|m| *m == Mode::HqCommand(t)) {
-            self.modes.truncate(at + 1);
+            self.roll_back_to(at);
             return true;
         }
         match self.mode() {
-            Mode::Driving(d) if d == t => {
-                if self.driving.as_ref().is_some_and(|x| x.telepresence) {
-                    self.modes.pop();
-                }
-                self.let_go();
-            }
+            Mode::Driving(d) if d == t => self.let_go(),
             Mode::Command(_) | Mode::HqCommand(_) => {}
             _ => return false,
         }
@@ -3116,7 +3154,7 @@ impl Play {
     /// rather than pushed again (`0x10062a40`).
     pub fn enter_command(&mut self, t: usize) {
         if let Some(at) = self.modes.iter().position(|m| *m == Mode::Command(t)) {
-            self.modes.truncate(at + 1);
+            self.roll_back_to(at);
             return;
         }
         self.hero.release_keys();
@@ -3159,7 +3197,7 @@ impl Play {
             return false;
         }
         if let Some(at) = self.modes.iter().position(|m| *m == Mode::Manual(t)) {
-            self.modes.truncate(at + 1);
+            self.roll_back_to(at);
             return true;
         }
         if !self.manual_open(t) {
@@ -3485,6 +3523,12 @@ impl Play {
         if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
             robot.auto_driver = level.min(2);
         }
+        // Telepresence in it on the stack already, under its own HQ view, is rolled back to
+        // (`0x10062a40`), the unit taken at the level just written.
+        if let Some(at) = self.modes.iter().skip(2).position(|m| *m == Mode::Driving(t)) {
+            self.roll_back_to(at + 2);
+            return true;
+        }
         if !self.take(t, true) {
             return false;
         }
@@ -3545,16 +3589,16 @@ impl Play {
     }
 
     /// Mode 2 → 4 (`0x10063f30`): the unit let go, the selection cleared, and the camera held
-    /// around its bunker again where the player left it; or 2 → 3 (`0x10063bf0`), the camera
-    /// placed on the HQ again and pulled back out from it.
+    /// around its bunker again where the player left it; or 2 → 3 (`0x10063bf0`), the selection
+    /// left as it is and the camera placed on the HQ again and pulled back out from it.
     fn end_telepresence(&mut self) -> bool {
         self.let_go();
         if matches!(self.mode(), Mode::Driving(_)) {
             self.modes.pop();
         }
-        self.clear_selection();
         match self.mode() {
             Mode::Command(b) => {
+                self.clear_selection();
                 let at = self.battle.combat.targets.get(b).map_or(Vec3::ZERO, |x| x.position);
                 self.command.hold(at);
             }

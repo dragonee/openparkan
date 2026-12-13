@@ -1311,11 +1311,13 @@ fn the_manual_button_on_a_bunkers_row_takes_its_turret_and_esc_returns_to_comman
     let turret = play.emplacements.iter().find(|(e, _)| *e == bunker).unwrap().1.turret_part;
     play.battle.combat.targets[bunker].parts[turret].life.as_mut().unwrap().hit(1, f32::MAX / 4.0);
     play.economy.site_mut(bunker).unwrap().repair = None;
-    tick(&mut play, [0.0; 2]);
     assert!(!play.manual_open(bunker));
     let now = play.hero.time_ms;
     cockpit.commander.click(&mut play, &mut cockpit.map, manual, manual, now);
     assert_eq!(play.mode(), Mode::Command(bunker), "inert with its turret dead");
+    // And the frame's end closes the command view over it (`0x1005ed0f`-`0x1005ed37`).
+    tick(&mut play, [0.0; 2]);
+    assert_eq!(play.mode(), Mode::OnFoot, "a bunker without its turret holds no view");
 }
 
 /// The commander's map closes on its title bar's exit button, the map's `+0x230` rectangle
@@ -1776,6 +1778,159 @@ fn the_hero_button_rolls_mission_04s_hq_view_back_to_foot_and_a_lost_hq_puts_the
     command_frames(&mut play, 2, |_| {});
     assert_eq!(play.mode(), Mode::OnFoot, "rolled back and put out");
     assert!(!play.hero_away());
+}
+
+/// C04 Mission 02 with the player's Small Bunker's command view open, and its HQ, `42_l_trk.dat`:
+/// the one single-play mission of the 22 that places both, so the one where an HQ's view is
+/// reached from a bunker's with nothing built first.
+fn campaign_04_mission_02_from_the_bunkers_view() -> (parkan_world::play::Play, usize, usize) {
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.02");
+    let own = |play: &parkan_world::play::Play, what: &dyn Fn(usize) -> bool| {
+        (0..play.units.len()).find(|&t| play.units[t].clan == Some(play.player_clan) && what(t)).unwrap()
+    };
+    let bunker = own(&play, &|t| play.units[t].type_word == 0x8001_0000);
+    let hq = own(&play, &|t| play.is_hq(t));
+    play.enter_command(bunker);
+    command_frames(&mut play, 30, |_| {});
+    (play, bunker, hq)
+}
+
+/// The turret's body of robot or armed building `t` shot to nothing, the rest of it whole: the
+/// component test (`iron3d.dll:0x10076d30`, `0x10033e40`) refuses it from then on.
+fn shoot_off_the_turret(play: &mut parkan_world::play::Play, t: usize) {
+    let (p, n) = play.machine(t).and_then(|r| r.turret_life()).expect("a turret");
+    let node = &mut play.battle.combat.targets[t].parts[p].life.as_mut().expect("with life").nodes[n];
+    node.life = 0.0;
+    node.destroyed = true;
+}
+
+/// Enter in telepresence aboard an HQ (`iron3d.dll:0x10071f43` → `0x10062bc0`): begun from a
+/// bunker's view the HQ's view goes on top of the telepresence (2 → 3, `0x10063bf0`), and Esc
+/// comes back to it (3 → 2, `0x10063b40`), then to the bunker; begun from the HQ's own view, that
+/// view is on the stack already and is rolled back to (`0x10062a40`).
+#[test]
+#[ignore = "needs the game install"]
+fn enter_in_telepresence_aboard_an_hq_opens_its_view_on_top_and_esc_comes_back_to_the_telepresence() {
+    use parkan_world::play::Mode;
+
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    assert!(play.telepresence(hq, 1));
+    let telepresence = vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(hq)];
+    assert_eq!(play.modes, telepresence);
+    press_enter(&mut play);
+    assert_eq!(play.modes, [&telepresence[..], &[Mode::HqCommand(hq)]].concat());
+    assert!(play.driving.is_none(), "the HQ is its AI's");
+    command_frames(&mut play, 30, |_| {});
+    assert_eq!(play.command.follows.map(|f| f.at), Some(play.battle.combat.targets[hq].position));
+
+    assert!(play.roll_back());
+    assert_eq!(play.modes, telepresence, "Esc: 3 → 2");
+    assert!(play.driving.as_ref().is_some_and(|d| d.target == hq && d.telepresence));
+    assert_eq!(play.auto_driver(), 1, "at the level its record holds, where 3 → 1 writes 0");
+    assert!(play.command.follows.is_none(), "the camera let go");
+    command_frames(&mut play, 5, |_| {});
+
+    // Its own page's A button from there: telepresence is on the stack, and is rolled back to.
+    press_enter(&mut play);
+    assert!(play.telepresence(hq, 0));
+    assert_eq!((play.modes.clone(), play.auto_driver()), (telepresence, 0));
+    assert!(play.roll_back());
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)], "Esc again: 2 → 4");
+    assert!(play.driving.is_none());
+
+    // From the HQ's own view, boarded: Enter in its telepresence is Esc's way back to that view.
+    let (mut play, _, hq) = mission_04_aboard_the_hq();
+    press_enter(&mut play);
+    let view = play.modes.clone();
+    assert_eq!(view, vec![Mode::OnFoot, Mode::Driving(hq), Mode::HqCommand(hq)]);
+    command_frames(&mut play, 5, |_| {});
+    assert!(play.telepresence(hq, 0));
+    press_enter(&mut play);
+    assert_eq!(play.modes, view);
+    assert!(play.driving.is_none(), "the telepresence is over");
+    assert_eq!(play.command.distance, 0.0, "2 → 3 places the camera afresh");
+}
+
+/// What the game frame rolls back (docs/39, "What the frame rolls back"): an HQ whose view was
+/// reached from a bunker's, lost (its record's removal, `iron3d.dll:0x10062830`) or with its
+/// turret's body shot off (the frame's end, `0x1005ecc6`), goes back to the bunker's view; a
+/// place of the stack under the front whose HQ is lost is passed over on the way back.
+#[test]
+#[ignore = "needs the game install"]
+fn an_hq_lost_in_the_view_reached_from_a_bunkers_gives_the_bunkers_view_back() {
+    use parkan_world::play::Mode;
+
+    for dead in [true, false] {
+        let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+        assert!(play.enter_hq_command(hq));
+        command_frames(&mut play, 30, |_| {});
+        assert_eq!(play.mode(), Mode::HqCommand(hq));
+        if dead {
+            play.battle.combat.targets[hq].alive = false;
+        } else {
+            shoot_off_the_turret(&mut play, hq);
+        }
+        command_frames(&mut play, 1, |_| {});
+        assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)], "dead {dead}");
+        assert!(play.command.follows.is_none(), "the camera is the bunker's again");
+        let over = play.command.position - play.battle.combat.targets[bunker].position;
+        assert!(over.truncate().length() < 1.0, "placed over it: {over}");
+    }
+
+    // Telepresence in another unit on top of the HQ's view, the HQ lost meanwhile: nothing moves
+    // until Esc, which passes over the HQ's view to the bunker's.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let bot = play.robots.iter().map(|(t, _)| *t).find(|&t| t != hq && play.can_take(t)).expect("another");
+    assert!(play.enter_hq_command(hq) && play.telepresence(bot, 0));
+    play.battle.combat.targets[hq].alive = false;
+    command_frames(&mut play, 5, |_| {});
+    assert_eq!(play.mode(), Mode::Driving(bot), "the unit driven is whole");
+    assert!(play.roll_back());
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)]);
+
+    // Telepresence beneath the lost HQ's own view goes with it, where the game leaves the front
+    // naming a record already freed.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    assert!(play.telepresence(hq, 0));
+    press_enter(&mut play);
+    assert_eq!(play.modes.len(), 4);
+    play.battle.combat.targets[hq].alive = false;
+    command_frames(&mut play, 1, |_| {});
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)]);
+}
+
+/// The frame's end (`iron3d.dll:0x1005ec47`-`0x1005ed37`) asks the driven unit and the view's
+/// building too: a warbot whose turret's body is shot off ends its telepresence, and a bunker
+/// its command view once its own turret is, once it is another clan's or while it builds itself.
+/// The tower's guns go the same way.
+#[test]
+#[ignore = "needs the game install"]
+fn a_turret_shot_off_ends_a_warbots_telepresence_and_a_bunkers_view_and_guns() {
+    use parkan_world::play::Mode;
+
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    assert!(play.telepresence(hq, 0));
+    command_frames(&mut play, 2, |_| {});
+    assert_eq!(play.mode(), Mode::Driving(hq));
+    shoot_off_the_turret(&mut play, hq);
+    command_frames(&mut play, 1, |_| {});
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)]);
+    assert!(play.battle.combat.targets[hq].alive, "though the warbot goes on");
+
+    assert!(play.enter_manual(bunker));
+    command_frames(&mut play, 2, |_| {});
+    assert_eq!(play.mode(), Mode::Manual(bunker));
+    shoot_off_the_turret(&mut play, bunker);
+    command_frames(&mut play, 1, |_| {});
+    assert_eq!(play.mode(), Mode::Command(bunker), "one mode a frame");
+    command_frames(&mut play, 1, |_| {});
+    assert_eq!(play.modes, vec![Mode::OnFoot], "the command view goes with the turret too");
+
+    let (mut play, bunker, _) = campaign_04_mission_02_from_the_bunkers_view();
+    let enemy = (0..play.clans.len() as i64).find(|&c| c != play.player_clan).unwrap();
+    play.units[bunker].clan = Some(enemy);
+    command_frames(&mut play, 1, |_| {});
+    assert_eq!(play.modes, vec![Mode::OnFoot], "a bunker of another clan holds no view");
 }
 
 /// The door the helicopter takes into Mission 04's factory is the search's, over the areals and the

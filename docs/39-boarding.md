@@ -22,7 +22,7 @@ records, its front the mode the player is in.
 | `+0x0` | the mode |
 | `+0x4` | a unit record: set for modes 1–3 |
 | `+0x8` | a building: set for modes 4–6 |
-| `+0xc` | a byte the takt (`0x10062950`) sets when that building's owner word reads `0xfffe` |
+| `+0xc` | a byte the takt (`0x10062950`) sets when that building's owner word reads `0xfffe`, and a lost unit's removal when the record names it ([below](#what-the-frame-rolls-back--read)) |
 
 - **Entering a mode** (`0x10062bc0`, mode, building, unit) looks up the handler
   for *front mode × 8 + new mode* in the table at `0x10104b18` and calls it.
@@ -425,7 +425,8 @@ When a unit record goes (`0x100751a0`) and it is the driven unit:
 - the player's hero fails the mission
   ([34-progression.md](34-progression.md#after-the-outcome--read-and-measured));
 - **any other unit rolls the stack back** when its front is mode 1, 2, 5 or 7
-  (`0x100755a9`, table `0x1007563c`), and not in 3, 4 or 6. From mode 1 that
+  (`0x100755a9`, table `0x1007563c`), and not in 3, 4 or 6, which the same frame
+  rolls back by its other steps ([below](#what-the-frame-rolls-back--read)). From mode 1 that
   is leaving, and a gone bot puts the hero at (bot x − 1, bot y − 1), 8 m above
   the highest surface there (*derived*).
 
@@ -441,6 +442,82 @@ HQ view, mode 3, or telepresence from there — is rolled back first, and from
 mode 1 the bot the test refuses puts the hero at (bot x − 1, bot y − 1),
 untested (*derived*). So **a turret shot off throws the hero out** of a bot it
 could not board again.
+
+### What the frame rolls back — *read*
+
+A lost unit, a bot shot helpless and a building gone each take the player out of
+the mode that stands on them, and the game frame is where (`0x1005e680`, in every
+pass that is not paused). It asks four times, in this order:
+
+1. **The unit records' walk** (`0x1005eaae` → `0x1007d6e0`). A record whose
+   object's owner word reads `0xfffe` is struck off the target lists that name
+   it, the command camera following it is let go (`0x1007d78c`–`0x1007d79a`, the
+   second camera's after it), and it is removed (`0x1007d4e0`):
+   - if it is the driven unit and the front is mode 1, 2, 5 or 7, one mode back
+     (`0x100755ad`, above);
+   - then **the stack's own removal** (`0x10062830`) goes over every place that
+     names the unit, from the front. **The front is rolled back one mode, whatever
+     mode it is** (`0x100628f1`); mode 1's, wherever it stands, takes the whole
+     stack to mode 0 (`0x100628cb`–`0x100628de`); any other place has its `+0xc`
+     set and its unit cleared (`0x100628f8`–`0x100628fc`), and the rollback that
+     comes to it passes over it. An open warbot designer is closed
+     (`0x100628b4`–`0x100628c6`);
+   - then the record is destroyed (`0x1007d533`) and `+0xaec` cleared if it named
+     it (`0x1007d540`).
+2. **The bot boarded from foot**, `+0x28` (`0x1005eab3`–`0x1005eacf`, above).
+3. **At the frame's end, the driven unit** (`0x1005ec47`–`0x1005ecdb`): with its
+   `+0xa2` set, or with mode 2 or 3 at the front, it is given the component test,
+   and a refusal rolls the stack back one mode.
+4. **Then the view's building**, `+0xaf0` (`0x1005ece0`–`0x1005ed37`), in view
+   states 2 and 6, a bunker's command view and a tower's guns: one mode back when
+   it is building itself (its property `0x20c`, `0x100344c0`), when `0x10033e40`
+   refuses it — destroyed, or its turret at no life
+   ([27-ownership.md](27-ownership.md#what-0x10033e40-refuses-on-a-tower--read-and-measured)) —
+   or when its owner is not the player's clan.
+
+A tower taken by another clan at mode 6 is rolled back by the capture itself too
+(`0x100a4da6`–`0x100a4e19`). *Measured*, as a scan of the calls: the one-mode
+rollback `0x10062ff0` has twelve callers and the rollback to a mode, `0x10062ce0`,
+five. These are seven of the seventeen (`0x100755ad`, `0x100628f1`, `0x100628d9`,
+`0x1005eacf`, `0x1005ecdb`, `0x1005ed37`, `0x100a4e19`), and the other ten are the
+player's or the stack's own: Esc, F3, *Resume game*, the column's buttons, the right
+button over a building's screen, a push of a mode already there, and the one
+routine's two calls of the other.
+
+**A right click can take what steps 3 and 4 ask** (*read*). In a command view the
+right button, dropping the selected units, clears the driven unit with them
+(`0x1008fbfc`), and dropping a selected building, the view's building
+(`0x1008fc45`, [42-selection.md](42-selection.md#a-right-click--read)). Neither is
+set again before the mode changes, and an empty one is not asked. So after it an HQ
+that lost its turret and lives, or a bunker that lost its turret or its owner, keeps
+its view until Esc (*derived*); a unit lost whole is step 1's, which asks neither.
+
+**What follows** (*derived*):
+- **An HQ lost in a command view reached from a bunker's gives the bunker's view
+  back**: 3 → 4 (`0x10064880`) with the camera placed over the bunker again. An HQ
+  whose turret's body is shot off does the same, by step 3, though it lives.
+- **Telepresence ends with its unit's turret**, not only with its unit.
+- **A bunker's command view ends with the bunker's turret**, and with the bunker,
+  and while the bunker is upgraded. So does a tower's *Manual*.
+- **A building's own screen, mode 5, does not**: it is drawn in view state 1, which
+  step 4 passes over, and stays over a destroyed building until Esc.
+
+**The removal's walk miscounts by one** (*derived*). It takes its next place by
+number after it has rolled the front back, so the place that has just come to the
+front is not asked. That matters where one unit holds the front two:
+- **mode 3 over the same HQ's mode 1**, the hero aboard: 3 → 1 runs, and mode 1 is
+  left naming a record destroyed a few instructions later. The frame's next lines
+  test that same record, `+0x28`; its `+0x48` still leads to the dead object, whose
+  word refuses, and the stack goes to mode 0. The hero is put out, as the rule
+  above means;
+- **mode 3 over the same HQ's telepresence**, both over a bunker's view
+  ([40-command-mode.md](40-command-mode.md#enter-in-telepresence-aboard-an-hq--read)):
+  3 → 2 runs, and mode 2 is left naming the destroyed record, with no driven unit
+  and no view's building. Steps 3 and 4 have nothing to ask, the HUD has no unit and
+  is not drawn (`0x1008d3a7`), and the view stays the dead HQ's own camera until Esc,
+  whose 2 → 4 hands the destroyed record to the letting-go (`0x10063f83`). What is
+  drawn once the object itself is deleted was not followed. openparkan goes back to
+  the bunker's view at once, a marked departure.
 
 ## The other writers of `+0xa2` — *read*
 
@@ -684,7 +761,11 @@ would read 9.
    drop held keys, cut back.
 6. **If the driven bot dies, or the boarded bot's turret body is shot to
    nothing,** leave at once, through any command view standing on it, the hero
-   at (bot x − 1, bot y − 1), 8 m above the surface, untested.
+   at (bot x − 1, bot y − 1), 8 m above the surface, untested. Telepresence and an
+   HQ's command view go back one mode on the same two tests of their unit, and a
+   bunker's command view and a tower's guns once the building is destroyed, has
+   lost its turret, is building itself or is another clan's. A rollback passes over
+   every place whose unit or building is gone.
 7. **The game menu, mode 7**: F3 while the mission is played (not while a
    building is placed), Esc on foot, or the commander column's button push it,
    and F3, Esc or *Resume game* roll it back. While it is up the world is
@@ -699,12 +780,16 @@ would read 9.
 - ~~Mode 2 of the stack~~ — telepresence
   ([40-command-mode.md](40-command-mode.md#telepresence-mode-2--read)). When
   their unit is lost, mode 2 rolls back like mode 1 (the removal's table
-  `0x1007563c`); what modes 3, 4 and 6 then do is not read — nothing in that
-  path pops them. ~~Mode 3 over an HQ the hero boarded~~ — **read**: the game
-  frame's test of the boarded bot rolls the stack back to mode 0 once the HQ
-  is gone or its turret's body is shot off (`0x1005eacf`,
-  [When the driven bot is lost](#when-the-driven-bot-is-lost--read)). Mode 3
-  reached from a bunker's view, and modes 4 and 6, are still not read.
+  `0x1007563c`); ~~what modes 3, 4 and 6 then do is not read — nothing in that
+  path pops them~~. Mode 3 over an HQ the hero boarded goes with the game
+  frame's test of the boarded bot (`0x1005eacf`,
+  [When the driven bot is lost](#when-the-driven-bot-is-lost--read)). ~~Mode 3
+  reached from a bunker's view, and modes 4 and 6, are still not read.~~ **Read**
+  2026-12-13: the stack has its own removal of a lost unit, called right after that
+  path (`0x1007d506` → `0x10062830`), which rolls the front back whatever its mode;
+  and the frame's end asks the driven unit in modes 2 and 3 (`0x1005eccf`) and the
+  view's building in 4 and 6 (`0x1005ecfd`–`0x1005ed37`)
+  ([What the frame rolls back](#what-the-frame-rolls-back--read)).
 - Whether the interface's own key-down handlers ever take Esc before the
   bindings do. This recording is consistent with leaving by Esc but does not
   show the key; Mission 04's shows Esc closing the satellite map and the
