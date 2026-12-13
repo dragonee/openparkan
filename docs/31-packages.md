@@ -903,6 +903,23 @@ is 0:
 | main teleport `mtp_m_n1`, neutral | 998.6 | never: the plan skips it |
 | generator `gener01` | 122.0 | never: the player's |
 
+**So nobody is sent to take the Teleport, and nobody on the ground could go**
+(*read*, and *measured* 2026-12-13). Its last objective is the player's own:
+- Search and capture skips it, and Capture building refuses it
+  ([above](#what-each-package-does--read)).
+- **The mission's three levels are three pieces of the navigation map.** The
+  areal map has no way between the HQ's valley, the middle plateau with the
+  factory and the research centre, and the Teleport's plateau, in either
+  direction. From (890, 1000) a walker has a way to 94 of the 180 walkable points of
+  a 40 m grid, none of them higher than 59; the Teleport's plateau is at 100.
+- With both buildings taken, a unit on Search and capture therefore roams the
+  middle plateau: it draws a new random point every 3 to 6 s, as its rescan
+  timer fires, and turns back and forth between them.
+- **The keys ask the map nothing**, so a machine driven by hand climbs whatever
+  its chassis does ([24-motion.md](24-motion.md#ground-and-slope--read)),
+  as the recording's hero walks up from the research centre. And a flyer sent to
+  the plateau with Route flies there: it only may not land on the pod by itself.
+
 **The factory.**
 - Its outer ring, placed at rotation −0.616, has 14 vertices, all on areals
   whose word is 1.

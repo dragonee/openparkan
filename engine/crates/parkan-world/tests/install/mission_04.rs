@@ -497,6 +497,70 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
 /// in the first computer's zone (`Terrain.dll:0x10059d80`), and the callback compares the two
 /// clans alone (`iron3d.dll:0x100610c2`), so the helicopter, driven from the HQ's command view
 /// and flown by the keys in by the stair's door, takes it for the player: a tiny machine whose
+/// The Teleport is the player's to take: no order sends a unit for it (reported from play,
+/// 2026-12-13, as a small warbot on Search and capture going back and forth on the middle plateau).
+/// Two reads, each enough alone. Search and capture skips a main teleport (`Behavior.dll:0x10030859`,
+/// docs/31, "What each package does"), so with the factory and the research centre taken it roams,
+/// drawing a new point every 3 to 6 s. And the three levels are three pieces of the navigation map,
+/// which no way joins, so a walker is refused the climb whoever orders it; only the keys, which ask
+/// the map nothing, take one up, as the recording's hero goes up on foot. A flyer sent up there goes.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_teleport_is_never_search_and_captures_and_no_way_on_the_ground_climbs_to_it() {
+    use parkan_sim::behaviour::Task;
+
+    let (mut play, m, _) = mission_04_aboard_the_hq();
+    let player = play.player_clan;
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    let teleport = object_target(&play, &m, "mtp_m_n1.dat");
+    let centre = object_target(&play, &m, "einst01.dat");
+    let spot = |play: &parkan_world::play::Play, x: f32, y: f32| {
+        glam::Vec3::new(x, y, play.ground.below(x, y, 1.0e5).map_or(0.0, |h| h.point.z))
+    };
+    let (middle, upper) = (spot(&play, 890.0, 1000.0), spot(&play, 1200.0, 1210.0));
+    {
+        let graph = play.graph.as_ref().unwrap();
+        assert!(graph.usable(middle.x, middle.y) && graph.usable(upper.x, upper.y), "both walkable");
+        let way = |a, b| graph.route(a, b, &[], None, 1.5, 2, &mut || 0.0).is_ok();
+        assert!(!way(middle, upper) && !way(upper, middle), "and no way between them");
+        // The control: over the middle plateau itself there is one.
+        assert!(way(middle, spot(&play, 780.0, 900.0)), "the middle plateau joins up");
+    }
+
+    command_frames(&mut play, 60, |_| {});
+    press_enter(&mut play);
+    play.commander.units = vec![heli];
+    play.select_unit_alone(heli);
+    play.hq_command(2).expect("Search and capture");
+    let taken = (0..240).any(|_| {
+        command_frames(&mut play, 60, |_| {});
+        play.units[centre].clan == Some(player)
+    });
+    assert!(taken, "the research centre is taken");
+    for _ in 0..60 {
+        command_frames(&mut play, 60, |_| {});
+        let robot = &play.robots.iter().find(|(t, _)| *t == heli).unwrap().1;
+        match robot.behaviour.tasks.last() {
+            Some(Task::Search { building, .. }) => assert_eq!(*building, None, "nothing left to pick"),
+            other => panic!("still searching: {other:?}"),
+        }
+    }
+    assert_ne!(play.units[teleport].clan, Some(player));
+
+    // Sent there, it flies up.
+    play.select_unit_alone(heli);
+    play.dispatch(parkan_sim::orders::Order {
+        code: parkan_sim::orders::GO,
+        parameter: 0,
+        target: parkan_sim::orders::Target::Place(upper.to_array()),
+    });
+    let up = (0..90).any(|_| {
+        command_frames(&mut play, 60, |_| {});
+        play.battle.combat.targets[heli].position.truncate().distance(upper.truncate()) < 20.0
+    });
+    assert!(up, "the helicopter at {}", play.battle.combat.targets[heli].position);
+}
+
 /// node sphere, 1.81 across its radius, goes through a door a sphere of 3.17 does.
 #[test]
 #[ignore = "needs the game install"]
