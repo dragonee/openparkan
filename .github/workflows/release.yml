@@ -1,6 +1,7 @@
 # A release, from a tag and from nothing else: `git tag v0.1.0 && git push origin v0.1.0`.
 # A tag with a dash, such as v0.1.0-alpha.1, makes a pre-release. What is built waits as a
-# draft on the releases page until somebody publishes it.
+# draft on the releases page until somebody publishes it. A tag whose tests fail
+# is not built.
 name: release
 
 on:
@@ -14,7 +15,11 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   build:
+    needs: tests
     strategy:
       fail-fast: false
       matrix:

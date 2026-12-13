@@ -137,7 +137,8 @@ uv run openparkan verify   # is what the docs claim still true?  needs a game
 `pytest` builds the bytes it reads — an NRes archive, a `.ctl` controller, a
 `.tbl` table — so a contributor without a copy of the game can still find out
 whether a refactor broke a reader. Nothing under `tests/` is game data, and
-the repository ships none.
+the repository ships none. Every push to `main` and every pull request runs it,
+and the engine's own tests ([engine/README.md](engine/README.md#checks)).
 
 `verify` is the other half: it re-derives every factual claim in `docs/` from a
 real installation. A reader can pass the tests and still be wrong about the

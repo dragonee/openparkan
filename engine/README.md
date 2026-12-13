@@ -1587,6 +1587,13 @@ cargo test --workspace -- --ignored    # against the install
 cargo build --release -p parkan-world && uv run openparkan golden
 ```
 
+`.github/workflows/tests.yml` runs the first three on every push to `main` and every pull request,
+and the Python toolkit's `uv run pytest` and `uv run ruff check openparkan/` with them; a newer push
+stops the runs of the one before. It has no game, so the last two are for whoever has one. The
+tests run on Windows, macOS and Linux, with the Rust the packages are built with. The lints read
+the code as each of the three compiles it, with the oldest Rust that will do, the `rust-version` of
+`Cargo.toml`: a newer clippy may find what this one does not.
+
 `openparkan golden` dumps every file the engine reads through both the Python
 readers and `parkan-dump`, and compares the two within 1e-5. At M0 that is
 every archive in the install, Mission 01's `data.tma`, `Material.lib`, Tut_1's
@@ -1601,13 +1608,14 @@ and `varset.var`: 448 dumps. From M14 it adds every map's `Land.map`.
 
 ## Releases
 
-A release is made by a tag and by nothing else; a push builds nothing.
+A release is made by a tag and by nothing else; a push is only tested.
 
 ```
 git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
 ```
 
-`.github/workflows/release.yml` then builds the three packages and leaves them as a draft on the
+`.github/workflows/release.yml` then runs the same checks as a push does ([Checks](#checks)) and
+stops if one fails. If none does it builds the three packages and leaves them as a draft on the
 releases page, under `packaging/release-notes.md`, for somebody to read over and publish. A tag
 with a dash in it makes a pre-release. Each package has its script, which runs outside the
 workflow too and writes to `dist/`:

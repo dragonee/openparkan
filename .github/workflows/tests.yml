@@ -1,0 +1,83 @@
+# Every check that needs no game: on a push to main, on a pull request, and before a release is
+# built, which release.yml asks for. What needs the game is run by hand (engine/README.md, Checks).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # With the oldest Rust the workspace says it builds with: that keeps the claim true, and a lint
+  # that comes with a newer one turns nothing red that nobody has touched.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y libasound2-dev pkg-config
+      - run: |
+          rust=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' engine/Cargo.toml)
+          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy \
+            --target x86_64-pc-windows-msvc,aarch64-apple-darwin
+          rustup default "$rust"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: engine
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo fmt --all --check
+        working-directory: engine
+      # All three systems from this one: clippy reads the code for another and links nothing.
+      - run: >
+          cargo clippy --workspace --all-targets --locked
+          --target host-tuple --target x86_64-pc-windows-msvc --target aarch64-apple-darwin
+          -- -D warnings
+        working-directory: engine
+
+  # With the Rust the packages are built with, on the systems they are for.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, runs-on: windows-latest }
+          - { name: macos, runs-on: macos-latest }
+          - { name: linux, runs-on: ubuntu-latest }
+    name: test (${{ matrix.name }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.name == 'linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libasound2-dev pkg-config
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: engine
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --workspace --locked
+        working-directory: engine
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --locked pytest -q
+      - run: uv run --locked ruff check openparkan/
