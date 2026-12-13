@@ -19,6 +19,7 @@ pub mod factory;
 pub mod fx;
 pub mod hero;
 pub mod hud;
+pub mod keys;
 pub mod models;
 pub mod music;
 pub mod pick;

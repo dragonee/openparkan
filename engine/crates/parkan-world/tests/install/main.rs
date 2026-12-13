@@ -7,6 +7,7 @@ mod audio;
 mod base;
 mod campaign;
 mod common;
+mod keys;
 mod maps;
 mod menus;
 mod mission_01;

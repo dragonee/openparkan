@@ -25,6 +25,8 @@ copy of the game ([Steam](https://store.steampowered.com/app/953820),
 folders; if it is not there, it asks for the game's folder — the one with `iron_3d.exe` in it —
 and remembers it.
 
+**[CONTROLS.md](CONTROLS.md)** has every key.
+
 ## The engine
 
 **[`engine/`](engine/README.md) is the project.** It is a Rust workspace —

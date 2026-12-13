@@ -1472,7 +1472,9 @@ so a design is `units/<name>.dat` in both. Code that writes a file asks
 `parkan_formats::userdir::resolve` for its place with the install path it would read the
 game's own at.
 
-In the cockpit the hero's own `hero.tbl` drives it. W and S walk, A and D
+[CONTROLS.md](../CONTROLS.md) has every key for a player; the tests hold it to the install's
+files and to `parkan_world::keys`, the commands the engine answers. In the cockpit the hero's own
+`hero.tbl` drives it. W and S walk, A and D
 strafe, Q walks straight on and off without a key held (the engine's own key;
 any strafe or a walk back ends it), the mouse turns the hull and tilts the
 turret, and Shift with the mouse looks around while the guns hold their aim. Letting Shift go, or leaving
@@ -1487,8 +1489,8 @@ own chords from `ui_other.man` pick targets: Tab the next listed, E the next
 or nearest enemy, T a friend, the right button what the view points at; Enter
 captures a neutral unit within 20 m, and the tilde opens the wingman menu over the lines the
 wingmen show at the top left (`--wingmen --ticks 90 --tilde` takes both of Mission 01's warbots
-and draws the menu). A click grabs the mouse; Escape lets it
-go, and quits once it is free. `--ticks N`, `--hold` (scan names) and `--mouse DX,DY` (counts a
+and draws the menu). A click grabs the mouse; on foot Escape opens the game
+menu, which lets it go. `--ticks N`, `--hold` (scan names) and `--mouse DX,DY` (counts a
 tick) play the hero at 60 ticks a second before a screenshot, or with
 `--headless` print where it got to. In the window `--hold` keeps its keys down,
 `--mouse` adds its counts every tick and `--trace` prints where the hero is

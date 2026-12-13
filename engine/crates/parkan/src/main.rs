@@ -17,7 +17,7 @@
 //!
 //! In the cockpit the hero's own input table drives it: W/S walk, A/D strafe,
 //! the mouse turns the hull and tilts the turret, Shift and the mouse look
-//! around. A click grabs the mouse; Escape lets it go, and quits when it is free.
+//! around. A click grabs the mouse; on foot Escape opens the game menu, which lets it go.
 //! With `--fly`: W/A/S/D and Q/E fly, the right mouse button held turns, Shift is
 //! faster.
 //!
