@@ -682,6 +682,12 @@ fn unit_instances(
             }
             for &&(instance, _, p, node, variant) in &noded {
                 let Some(part) = target.parts.get(p) else { continue };
+                // The panels draw at level 1 (`AniMesh.dll:0x100071fe`), and a node with no slot
+                // there draws nothing (`0x100124d0`): a building's rooms, the Teleport's chamber
+                // under the ground among them. The shapes drawn are level 0's all the same.
+                if part.mesh.nodes.get(node).is_some_and(|n| n.slot_for_lod(1, variant).is_none()) {
+                    continue;
+                }
                 let life = part.life.as_ref().and_then(|l| l.nodes.get(node));
                 if life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant) {
                     instances.push(instance);

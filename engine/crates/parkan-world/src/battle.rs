@@ -369,7 +369,7 @@ impl Battle {
         let centre = (lo + hi) / 2.0;
         // The node sphere's centre, placed; a unit's follows it as it moves ([`crate::play`]).
         let assembly_parts = assembly.parts(object.kind, &object.path);
-        let (local, _) = crate::robot::node_sphere(assembly, &assembly_parts);
+        let (local, aim_radius) = crate::robot::node_sphere(assembly, &assembly_parts);
         let aim = place.apply((local * scale).to_array().map(f64::from));
         let aim = Vec3::new(aim[0] as f32, aim[1] as f32, aim[2] as f32);
         // The agent's own sphere, its centre times the scale and its radius times the largest
@@ -423,6 +423,7 @@ impl Battle {
             alive: true,
             position: Vec3::from_array(object.position),
             aim,
+            aim_radius: aim_radius * scale,
             shield,
             agent_sphere,
             construction,

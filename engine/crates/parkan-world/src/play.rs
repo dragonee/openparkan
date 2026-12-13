@@ -756,6 +756,7 @@ fn pose_target(robot: &Robot, target: &mut Target) {
     target.position = robot.walker.body.position;
     let aim = place.apply(robot.bound.0.to_array().map(f64::from));
     target.aim = Vec3::new(aim[0] as f32, aim[1] as f32, aim[2] as f32);
+    target.aim_radius = robot.bound.1;
     target.agent_sphere = (robot.collision_centre(), robot.collision.1);
 }
 
@@ -788,6 +789,7 @@ fn hero_target(
         alive: true,
         position: hero.walker.body.position,
         aim: hero.walker.body.position,
+        aim_radius: 0.0,
         shield,
         agent_sphere: (hero.walker.body.position, 0.0),
         construction: None,

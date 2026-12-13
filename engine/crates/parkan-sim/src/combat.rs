@@ -255,6 +255,9 @@ pub struct Target {
     /// is always handed a node and asks that node's own sphere ([`Target::slot_sphere`],
     /// docs/29, "The part the AI aims at"); this is what one handed none falls back on.
     pub aim: Vec3,
+    /// That sphere's radius, which the target panel's camera stands off by (docs/35, "The unit
+    /// in the middle").
+    pub aim_radius: f32,
     /// Its fight shield and deflector, where it has both; the bubble is
     /// [`Target::bubble_sphere`].
     pub shield: Option<Shield>,
@@ -1630,6 +1633,7 @@ mod tests {
             alive: true,
             position: at,
             aim: at,
+            aim_radius: 1.5,
             shield: None,
             agent_sphere: (at + Vec3::Z, 1.5),
             construction: None,

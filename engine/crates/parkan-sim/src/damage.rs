@@ -722,6 +722,7 @@ mod tests {
             alive: true,
             position: at,
             aim: at,
+            aim_radius: 1.0,
             shield: None,
             agent_sphere: (at + Vec3::Z, 1.5),
             construction: None,

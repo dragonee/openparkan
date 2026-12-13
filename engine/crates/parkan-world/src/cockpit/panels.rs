@@ -53,12 +53,14 @@ pub const TYPE_HQ: u32 = 0x0101_0000;
 pub const TYPE_ANIMAL: u32 = 0x2000_0000;
 /// The arc's art on `ui_menu3`: 40 × 94 at (151, 82), cut again from the top.
 pub const ARC: [f32; 4] = [151.0, 82.0, 40.0, 94.0];
-/// The panel camera: 1 ÷ sin 30°, the field 1.25 × 60°, and the figures it is given, taken
-/// as its near and far planes (`0x10040f00`, `0x100367b0`).
+/// The panel camera: 1 ÷ sin 30°, the field 1.25 × 60° (`0x10040f00`), and the near and far
+/// planes it is held between, the first pass's as `GetShade()` slot 12 answers them
+/// (`0x100418d2`-`0x100418e5`, `Terrain.dll:0x100428d0`), which the pass draws with too. The
+/// 300 and 0.5 the camera was made with (`0x100367b0`) the pass overwrites.
 pub const CAMERA_K: f32 = 2.0;
 pub const CAMERA_FOV: f32 = 1.25 * std::f32::consts::FRAC_PI_3;
 pub const CAMERA_NEAR: f32 = 0.5;
-pub const CAMERA_FAR: f32 = 300.0;
+pub const CAMERA_FAR: f32 = 700.0;
 /// The frame in the world: its half-side at a scale of 1, the scale's floor, what a scale
 /// under it becomes, its cap, and the ease.
 pub const FRAME_HALF_SIDE: f32 = 200.0;
@@ -354,6 +356,13 @@ fn hero_sphere(play: &Play) -> (Vec3, f32) {
     (position + unit.walker.drawn_turn(unit.time_ms) * centre, radius)
 }
 
+/// A unit's node sphere as it is drawn, which interface `0x20` slot 3 answers.
+fn node_sphere(unit: &crate::robot::Robot) -> (Vec3, f32) {
+    let (position, _) = unit.walker.drawn(unit.time_ms);
+    let (centre, radius) = unit.bound;
+    (position + unit.walker.drawn_turn(unit.time_ms) * centre, radius)
+}
+
 /// A panel for `side` (`0x10040f30`).
 fn panel(
     cockpit: &mut Cockpit,
@@ -442,9 +451,16 @@ fn panel(
     }
 
     // 5: the frame about the target in the world.
-    let distance = if own { 0.0 } else { hero_centre.distance(centre) };
+    // It and the distance are to a building's node sphere and to any other object's own
+    // (`0x100413f4`-`0x10041441`).
+    let (at, reach) = match shown.filter(|_| !own).and_then(|t| play.battle.combat.targets.get(t)) {
+        Some(target) if building => (target.aim, target.aim_radius),
+        Some(target) => target.agent_sphere,
+        None => (centre, radius),
+    };
+    let distance = if own { 0.0 } else { hero_centre.distance(at) };
     if let Some(t) = shown.filter(|_| !own) {
-        frame(cockpit, ink, play, t, centre, radius, distance, view_proj, now_ms);
+        frame(cockpit, ink, play, t, at, reach, distance, view_proj, now_ms);
     }
 
     // 6: the view. A unit too big for it ends the panel there (`0x10041902`).
@@ -458,12 +474,24 @@ fn panel(
         Some(t) => play.battle.combat.targets.get(t).map_or(Quat::IDENTITY, |target| target.rotation()),
         None => play.hero.walker.drawn_turn(play.hero.time_ms),
     };
+    // The view is of the shown object's node sphere (`0x10041714`-`0x100417d1`), not the one its
+    // distance is measured from.
+    let (centre, radius) = match shown {
+        None => node_sphere(&play.hero),
+        Some(t) => {
+            let target = play.battle.combat.targets.get(t)?;
+            match play.machine(t).filter(|_| own) {
+                Some(robot) => node_sphere(robot),
+                None => (target.aim, target.aim_radius),
+            }
+        }
+    };
     let direction = if own {
         // The object's y column, as it is drawn.
         let unit = play.driven();
         unit.walker.drawn_turn(unit.time_ms) * Vec3::Y
     } else {
-        let mut d = (centre - hero_centre).normalize_or(Vec3::Y);
+        let mut d = (centre - node_sphere(play.driven()).0).normalize_or(Vec3::Y);
         if building && d.z > 0.0 {
             d = d.with_z(0.0).normalize_or(Vec3::Y);
         }
@@ -578,13 +606,19 @@ pub fn status_order(play: &Play, t: usize) -> i32 {
     }
 }
 
+/// The scale of the frame about a target whose node sphere is `radius` wide, `distance` off
+/// (`0x100414be`-`0x10041521`): the driven unit's widest field over the one its zoom has reached
+/// (its record's `+0x10` ÷ `+0x14`), over the distance, times the radius, twice that for a unit
+/// and two thirds of it for anything else; a scale under the floor becomes 0.1 and the cap holds.
+pub fn frame_scale(zoom: f32, distance: f32, radius: f32, unit: bool) -> f32 {
+    let share = if unit { 2.0 } else { 2.0 / 3.0 };
+    let s = if distance > 0.0 { zoom / distance * radius * share } else { FRAME_SCALE_CAP };
+    if s < FRAME_SCALE_FLOOR { FRAME_SCALE_LOW } else { s.min(FRAME_SCALE_CAP) }
+}
+
 /// The frame about the target in the world (`0x10041497`–`0x100416f9`): a square outline in its
 /// mark colour, easing in from the screen's middle over the first second after its clock
 /// restarts, which it does whenever the target does not project.
-///
-/// STAND-IN: docs/35-hud.md#the-frame-around-the-target-in-the-world--read -- the driven unit
-/// record's `+0x10 ÷ +0x14` in the scale is not read: it is taken as the camera's focal
-/// length, so the square's half-side is two thirds of the target's projected radius.
 #[allow(clippy::too_many_arguments)]
 fn frame(
     cockpit: &mut Cockpit,
@@ -604,21 +638,11 @@ fn frame(
         cockpit.panels.frame_clock_ms = now_ms;
         return;
     }
-    let to_layout = |ndc: [f32; 2]| {
-        let pixel = [(ndc[0] + 1.0) * 0.5 * space.width, (1.0 - ndc[1]) * 0.5 * space.height];
-        space.layout(pixel, Pin::CENTRE)
-    };
-    let [x, y] = to_layout([clip.x / clip.w, clip.y / clip.w]);
-    // The target's projected radius on the layout, along the camera's up.
-    let camera_up = view_proj.inverse().transform_vector3(Vec3::Y).normalize_or(Vec3::Z);
-    let edge = view_proj * (centre + camera_up * radius).extend(1.0);
-    let [ex, ey] = to_layout([edge.x / edge.w.max(1e-6), edge.y / edge.w.max(1e-6)]);
-    let projected = (ey - y).hypot(ex - x);
-    let mut s = if distance > 0.0 { 2.0 / 3.0 * projected / FRAME_HALF_SIDE } else { FRAME_SCALE_CAP };
-    if s < FRAME_SCALE_FLOOR {
-        s = FRAME_SCALE_LOW;
-    }
-    s = s.min(FRAME_SCALE_CAP);
+    let pixel = [(clip.x / clip.w + 1.0) * 0.5 * space.width, (1.0 - clip.y / clip.w) * 0.5 * space.height];
+    let [x, y] = space.layout(pixel, Pin::CENTRE);
+    let zoom = play.driven().zoom.field.map_or(1.0, |(now, widest)| widest / now.max(1e-3));
+    let unit = play.units.get(t).is_some_and(|u| u.kind == parkan_formats::mission::KIND_UNIT);
+    let s = frame_scale(zoom, distance, radius, unit);
     let elapsed = now_ms - cockpit.panels.frame_clock_ms;
     let (mut cx, mut cy, mut half) = (x, y, FRAME_HALF_SIDE * s);
     if elapsed < FRAME_EASE_MS {
@@ -717,6 +741,20 @@ mod tests {
         let lit: f32 = [a, b].iter().map(|l| l.colour * (-face.dot(l.travel)).max(0.0)).sum();
         assert_eq!((255.0 * (0.5 + 198.0 / 255.0 * lit)).round(), 162.0);
         assert_eq!((255.0 * (0.5 + 198.0 / 255.0 * lit / VIEW_LIGHT_PAIRS)).round(), 145.0);
+    }
+
+    #[test]
+    fn the_frame_about_a_target_is_its_sphere_over_its_distance() {
+        // "training mission 4" at 400 s: the Teleport, node sphere 46.2, at 127 m. Its frame is
+        // 146 pixels of 960 across, a half-side of 48.7 on the layout.
+        let half = |zoom, d, r, unit| FRAME_HALF_SIDE * frame_scale(zoom, d, r, unit);
+        assert!((half(1.0, 127.0, 46.235, false) - 48.7).abs() < 0.3);
+        // A unit's is three times the share of its sphere, and the zoom's narrower field grows it.
+        assert!((half(1.0, 60.0, 2.2, true) - 200.0 * 2.2 / 30.0).abs() < 1e-3);
+        assert!((half(2.0, 127.0, 46.235, false) - 2.0 * half(1.0, 127.0, 46.235, false)).abs() < 1e-3);
+        // Under the floor it is a tenth, and it is held to the cap.
+        assert_eq!(half(1.0, 4_000.0, 2.2, true), 20.0);
+        assert_eq!(half(1.0, 5.0, 46.0, false), 220.0);
     }
 
     #[test]

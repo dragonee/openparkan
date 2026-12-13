@@ -943,11 +943,22 @@ enemy's top and bottom rings turn red while the four others stay green.
 **The camera** is a World3D object of kind 5, made once by
 `AddNewObjectToGame` (`0x100367b0`). It is given 300, 0.5 and 1.2, kept at
 `+0x88`, `+0x84` and `+0x8c` of the block its slot 6 takes: far, near and
-field of view (*guess*). Each frame (`0x100418a3`–`0x10041cc0`):
+field of view. **The far and the near are not what it is drawn with** (*read*
+2026-12-13): every pass overwrites both from its own descriptor
+([10-sky.md](10-sky.md#the-dome)), 0.5 and 700 for the first. Each frame
+(`0x100418a3`–`0x10041cc0`):
 
 1. **What it looks at.**
    - *c*, *r* are the centre and radius of the sphere the shown object's
-     interface `0x20` answers (slot 3).
+     interface `0x20` answers (slot 3): its **node sphere** (*read* 2026-12-13).
+     Both asks hand the request at `0x1010a174` (`0x1004175b`, `0x100417b4`), which a
+     static initialiser makes `AniMesh.dll`'s default, `{0xfff, 0, 1, 2}`
+     (`0x10044a10`–`0x10044a3e`), so the answer joins the exterior nodes' own spheres
+     ([24-motion.md](24-motion.md#finding-the-ground--read)), and is not interface
+     `0x18`'s, which joins the parts' headers'. The hero's is 1.59 against 2.18.
+     *Seen*: at 400 s of "training mission 4" the hero's figure is 108 pixels tall in
+     the own panel and the Teleport's 85 wide in the other; openparkan's are 112 and 86
+     about the node sphere, and were 85 tall about the other.
    - **The view direction *d*:**
      - On the target panel, the normalised line from the driven unit's sphere
        centre to the target's. A building never looks up: a rising *d* has its
@@ -960,6 +971,10 @@ field of view (*guess*). Each frame (`0x100418a3`–`0x10041cc0`):
      **1.25 × 60° = 75°**, so the sphere fills four fifths of the view.
    - If (K − 1)·r falls short of the shade's `+4`, the distance is `+4` + r.
    - If (K + 1)·r passes its `+8`, the distance is `+8` − r.
+   - **Those two are 0.5 and 700** (*read* 2026-12-13): `GetShade()` slot 12 with (0, 0)
+     (`Terrain.dll:0x100428d0`) asks the first prim buffer for its first pass and that
+     pass for its descriptor (`0x10031bd0`), whose second and third words are the near
+     and far planes.
    - Either way the field is then 1.25 × 2·asin(r ÷ distance).
 3. **The eye** is *c* − *d* × distance. The frame's axes are *d*, *s* =
    **Z** × *d* and *d* × *s*, so z is up. A vertical *d* takes fixed axes.
@@ -1006,7 +1021,14 @@ the shade lights it and holds it up to the scene colour.
   On C03 M02 the same figures are tan and cream by day and mint by night:
   red and blue are the scene colour's wherever the light does not pass it.
 - **Shading.** Bots and the hero show light facets, the dummy one colour.
-- **Level.** The models are coarse.
+- **Level.** The models are coarse. **A node with no level-1 slot is not drawn**, the draw
+  taking its slot by the level with no fallback (`AniMesh.dll:0x100124d0`), and on a
+  building those are its rooms: 7 of the Main Teleport's 16 drawn nodes, the chamber under
+  the ground among them, 20 of the Large Factory's 38, 14 of the Enhanced Research
+  Center's 26 (*measured*), against 1 of the hero's 29 and none of Mission 04's two units'.
+  *Seen* (2026-12-13): the Teleport's figure at 400 s has its arch and its tower and nothing
+  under them, where openparkan drew the chamber too. It leaves such a node out now, and
+  still draws the others' level-0 shapes.
 
 ### What mode 2 does with the colour — *read*, *measured*, and *seen*
 
@@ -1407,8 +1429,9 @@ for a building (its object's slot 11 answering 3). Otherwise:
 ### Distance — *read*
 
 **The value** is the straight-line distance in 3D, from the driven unit's sphere
-centre (interface `0x18` slot 9) to the target's (a building's through
-interface `0x20`) (`0x10041475`).
+centre (interface `0x18` slot 9) to the target's: the same sphere's for anything but
+a building, whose node sphere is asked, interface `0x20` slot 3
+(`0x100413f4`–`0x10041441`, `0x10041475`).
 - The own panel passes 0.
 - **Only a distance above 0 is shown.**
 
@@ -1433,9 +1456,21 @@ It is drawn on the target panel only (`0x10041497`–`0x100416f9`).
 
 **How big it is.** The scale is s = (record `+0x10` ÷ `+0x14`) ÷ distance ×
 radius:
-- × 2 for an object of kind 4, × ⅔ otherwise;
+- × 2 for an object of class 4, a unit, × ⅔ otherwise;
 - **s below 0.025 is made 0.1**, and s above 1.1 is held to 1.1;
-- the radius is the target's interface `0x20` sphere's, or 0 without one.
+- the radius is of the sphere the distance goes to: a building's node sphere, any
+  other object's own (`0x100413f4`–`0x1004144b`; *corrected* 2026-12-13, this page had
+  interface `0x20`'s for both), or 0 for an object without interface `0x20`.
+- **The record's two words are the driven unit's field of view** (*read* 2026-12-13):
+  the record's first update asks its camera for its field (interface `0x12` slot 17)
+  and stores it in both (`0x1007599b`, `0x1007599e`), and the zoom steps `+0x14` between
+  0.2 and `+0x10` ([30-turrets.md](30-turrets.md#the-zoom--read-and-measured)). So the ratio is 1 unzoomed, and the frame
+  grows with the zoom as its target does.
+- *Seen*: at 400 s of "training mission 4" the Teleport's frame is 146 pixels of 960
+  wide, with *"127 m"* under the panel: a half-side of 48.7, where 200 × ⅔ × 46.24 ÷ 127
+  is 48.5, 46.24 being the teleport's node sphere. At 404 s it is 264 wide at *"70 m"*:
+  88.0 against 88.1. On Mission 01's `l_targ` at 146 s it is 44 pixels wide at
+  *"149 m"*, 14.7 against 14.0 for its own sphere of 5.22 and 16.5 for its node sphere.
 
 **How it is drawn** in the rule's colour, through `getGUIServer` slot 3:
 - **Steady:** a square of half-side 200·s about the projection.
@@ -1493,10 +1528,16 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   [The sky is the one object of kind 7](#the-sky-is-the-one-object-of-kind-7--read).
 - What the shade's phase `+0x1928` sets on the device (2 where the device
   answers for it, `Terrain.dll:0x1004115b`).
-- The panel camera's three figures (300, 0.5, 1.2) as far, near and field; and
-  what `GetShade()` slot 12's `+4` and `+8` are.
-- The driven unit record's `+0x10` and `+0x14` in the frame's scale.
-- What interface `0x20`'s sphere is, beside interface `0x18`'s bounding sphere.
+- ~~The panel camera's three figures (300, 0.5, 1.2) as far, near and field; and
+  what `GetShade()` slot 12's `+4` and `+8` are.~~ — **read** 2026-12-13: the first
+  pass's near and far planes, 0.5 and 700, which the pass draws with in place of the
+  camera's own ([The unit in the middle](#the-unit-in-the-middle--read-and-seen)).
+- ~~The driven unit record's `+0x10` and `+0x14` in the frame's scale.~~ — **read**, and
+  **seen**, 2026-12-13: its widest field of view over the one its zoom has reached, 1
+  unzoomed ([The frame around the target](#the-frame-around-the-target-in-the-world--read)).
+- ~~What interface `0x20`'s sphere is, beside interface `0x18`'s bounding sphere.~~ —
+  **read** 2026-12-13: the node sphere, the exterior nodes' own spheres joined
+  ([The unit in the middle](#the-unit-in-the-middle--read-and-seen)).
 - ~~Which caller hands the name its class word~~ — **read**: the unit record's
   bind, which calls the name, the record's slot 1, with the word `0x10076490`
   gives by Type (`0x10074e88`, `0x10074f2b`). ~~Which robots are *Tiny
@@ -1522,6 +1563,17 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   `0x100` is tested by nothing in the mesh's draw
   ([What mode 2 does with the colour](#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 - Whether the view's begin (interface `0x12` slot 3) clears depth.
+- **What turns a unit's own two lights down by the floor it stands on.** Raised
+  2026-12-13 from "training mission 4" (*measured*, not read). The hero's own figure loses its lights in
+  the Teleport's pod room: from 409 to 411 s it is one flat colour, (103, 128, 71) with
+  a spread of 3 to 5 a channel, its node green held up to the scene colour and nothing added, where
+  at 400–407 s it is (134, 219, 123) with a spread of 29 to 34, and the clock's scene colour is
+  the same across the room's 3 s. From 412 s, outside, it is lit again but dimmer, (108, 188,
+  88). Each step fits the diffuse colour of the material of the floor underfoot times the
+  open ground's light: the pod room's `B_COMP_4G` is black, the arch's `B_MTP_02L` 0.71,
+  the landscape's white. The target's figure beside it does not change. No route from the
+  floor's material to the mesh's two lights is known: `IAnimation` slot 28, which colours
+  them, has one caller, the set-up.
 
 ## The objectives screen
 
