@@ -1038,7 +1038,8 @@ impl Robot {
             for (i, c) in ctl.components.iter().enumerate().filter(|(_, c)| c.type_id == GUN_TYPE) {
                 let mut gun = Gun::new(i, c, &ctl.channels);
                 let kind = self.fit(&mut gun, c, battle, assembly);
-                // A gun fitted as a part is not given a mount here, so it keeps the 1 its
+                // STAND-IN: docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured
+                // -- a gun fitted as a part is not given a mount here, so it keeps the 1 its
                 // constructor sets (`Control.dll:0x100295b3`), which is what a gun with no
                 // follower keeps for good; its barrels' recoil is not played. In the game a
                 // fitted part's own follower joins the turret's list (`0x10009120`), so all

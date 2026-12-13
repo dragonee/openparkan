@@ -50,8 +50,9 @@ pub fn lamp(selected: bool, report: i32) -> usize {
 /// A gun's charge as the bar shows it, a whole percentage: its capacitor ÷ capacity, 0
 /// outside 0..1.
 ///
-/// STAND-IN: docs/29-weapons.md#a-gun-is-a-capacitor-a-magazine-and-a-clock--read -- the
-/// level of a gun with no capacity, which only a shot sets, is not read; it shows full.
+/// STAND-IN: docs/29-weapons.md#a-gun-is-a-capacitor-a-magazine-and-a-clock--read -- a
+/// gun with no capacity has no level, ever, and keeps its 0 (`Control.dll:0x1002a03d`); here it
+/// shows full. Only the five animals' guns have none.
 pub fn charge_percent(gun: &Gun) -> i32 {
     let level = if gun.capacitor > 0.0 { gun.charge / gun.capacitor } else { 1.0 };
     if (0.0..=1.0).contains(&level) { (level * 100.0).round() as i32 } else { 0 }
@@ -128,8 +129,8 @@ pub fn draws_lock(gun: &Gun, report: i32) -> bool {
 /// drawn while the satellite map is open too.
 ///
 /// STAND-IN: docs/35-hud.md#the-guided-lock--read -- the target's point the lock projects
-/// (the list's `+4`) is taken as its sphere's centre, as the target panel's frame takes it;
-/// and whether `getTimer`, which times the beeps, runs on a clock is not read: game time.
+/// (the list's `+4`) is not read: its sphere's centre, as the target panel's frame takes it.
+/// The beeps are timed by `getTimer`, which runs on the game's clock.
 pub fn locks(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4) -> Vec<&'static str> {
     let now_ms = play.hero.time_ms;
     let mut sounds = Vec::new();

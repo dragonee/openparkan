@@ -1114,9 +1114,9 @@ fn ambience(game: &Path, loaded: &scene::Loaded) -> Option<parkan_world::resourc
     // from `timeGetTime()` (`iron3d.dll:0x1000798f`).
     let clock =
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
-    // STAND-IN: docs/34-progression.md#ambient-sound--read-and-measured -- where the
-    // picker's own two words start is not read: 0xace1 and 0x1234, as the acknowledgement
-    // voices' generator starts.
+    // STAND-IN: docs/34-progression.md#ambient-sound--read-and-measured -- the picker's own two
+    // words start from the processor's clock (`iron3d.dll:0x10061ea0`), so no two runs of the
+    // game draw alike: 0xace1 and 0x1234.
     Some(parkan_world::resources::Ambience::new(ambient, clock as u32, (0xace1, 0x1234)))
 }
 

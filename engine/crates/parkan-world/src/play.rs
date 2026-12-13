@@ -3763,9 +3763,7 @@ impl Play {
     /// (`0x100756bf`–`0x100756f6`): the mark cleared and the unit killed through its life
     /// system's slot 7 ([`parkan_sim::combat::Combat::life_kill`]), which refuses an invulnerable
     /// one ([`Play::invulnerable`]).
-    ///
-    /// STAND-IN: docs/41-commander.md#explode--read -- whether `getTimer`, which times the
-    /// 0.6 s, runs on a clock or on `timeGetTime` is not read: game time.
+    /// `getTimer`, which times the 0.6 s, runs on the game's clock (`0x1005cc1d`; docs/35).
     fn tick_explosions(&mut self, now: f64) -> Vec<Event> {
         let (due, waiting): (Vec<_>, Vec<_>) =
             self.exploding.iter().partition(|&&(_, at)| now - at > EXPLODE_DELAY_MS);
@@ -4829,6 +4827,10 @@ impl Play {
     /// radar list holds it, `sensed` naming the ids that list carries. The radar module drops
     /// a contact of a nature or neutral clan from both its lists (`0x10023240`), so neither is
     /// hostile.
+    ///
+    /// STAND-IN: docs/25-sensors.md#what-the-ai-does-with-it--read -- the radar module reads its
+    /// machine's list on a timer of its own, every 0.45 to 1.9 s, into lists it keeps between;
+    /// here the list is read afresh each takt.
     fn seen_by(&self, t: usize, seen: &[Sighting], sensed: &[i32]) -> Vec<Seen> {
         let (id, clan) = (self.units[t].logical_id, self.units[t].clan);
         seen.iter()
@@ -5609,10 +5611,9 @@ impl Play {
 
     /// Node 0 of the unit that fired a round, in the world: the hero's for `None`, else the
     /// robot's whose target `owner` is.
-    ///
-    /// STAND-IN: docs/29-weapons.md#not-established -- which matrix `AniMesh` slot `0x10` hands
-    /// the effect manager for its argument 2 is not read: node 0's world pose, the unit's
-    /// placement and its chassis's node 0 as drawn.
+    /// It is the matrix `AniMesh` slot `0x10` hands the effect manager for its argument 2: the
+    /// node record's `+0x20`, the unit's placement and the node as posed (docs/29, "Not
+    /// established").
     fn node_zero(&self, owner: Option<usize>) -> Option<Pose> {
         let robot = match owner {
             None => &self.hero.robot,

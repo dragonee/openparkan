@@ -321,8 +321,11 @@ three sets (registered `0x1005d3ca`–`0x1005d999`):
 - anything else takes the plain ones.
 
 Each set has five voices, `VOICE_ACKNOWLEDGE`, `VOICE_AFFIRMATIVE`,
-`VOICE_YES_SIR`, `VOICE_OK` and `VOICE_EXECUTE`. The pick is a 16-bit xorshift
-that never repeats the last index (`0x1008e690`). All 15 are bound in
+`VOICE_YES_SIR`, `VOICE_OK` and `VOICE_EXECUTE`. The pick never repeats the last
+index (`0x1008e690`). ~~It is a 16-bit xorshift.~~ It is the ambient variations'
+own picker, a pair of 16-bit words started from the processor's clock
+([34-progression.md](34-progression.md#ambient-sound--read-and-measured)): the
+voices call it after naming the set (`0x1008e859`, `0x1008e869`, `0x1008e879`). All 15 are bound in
 `ui/game_resources.cfg` to `voices.lib` (*measured*).
 
 **Build and upgrade rows also need an intact beam** (*read*): the row test
@@ -1234,6 +1237,27 @@ So a task's priority for reasons 0–2 and 5 is its willingness to be pulled int
 a fight, for 3 into a refit. The only callers of `0x100179c0` are the four
 named, so reasons 2 and 4 are tested by the priorities but never asked.
 
+**Every task's answer** (*read* 2026-12-13, slot 12 of each of the twenty
+vtables above). *Base* is `0x100018a0`: 1 for a fight, within 1,000 of where the
+unit stands, and for a refit 1 while a dock is reachable and 0 otherwise.
+
+| task | 0, an engagement | 3, a refit |
+|---|---|---|
+| stop (`0x10031d90`), mine (`0x1002cd00`), construct (`0x10029990`) | base | base |
+| go (`0x1002b390`), transport (`0x10031f40`), build (`0x100285c0`) | 0 | base |
+| follow (`0x1002acd0`) | **1 if armed**, within 2 × radius + 20 of the leader | base |
+| patrol (`0x1002d250`) | 1 | base |
+| search (`0x10030000`) | 1 looking for enemies, else 0 | base looking for enemies, else base only at 0.2 of life or 0.3 of charge |
+| attack (`0x10026b10`) | 0 if an order gave it, else the contact weighed against its target | base |
+| migrate (`0x1002c640`) | by where the animal and the contact stand | base |
+| refit (`0x1002e710`) | 0 | 0 |
+| upgrade (`0x10033200`) | 0 | base in its first two states, then 0 |
+| random go (`0x1002e470`) | 0 | base |
+| standby (`0x10031c80`), shutdown (`0x10031b10`), the escape (`0x1002b9f0`), boarding (`0x1002b0e0`), research (`0x1002f460`), the construction sphere (`0x10031140`) | 0 | 0 |
+
+So **a wingman on Follow me takes up fights of its own**, held to its leader's
+circle. The engine answers 0 for it, and has it fight only once it is hit.
+
 - **Retaliation and a call for help.** `MBehaviour::SendMsg` passes messages
   `0x19` and `0x1a` to slot 67 (`0x10005b01` → `0x100064b0`), which logs
   "Explode at [..] received from". Unless the unit is a building, it finds the
@@ -1704,7 +1728,10 @@ set to 0):
 - **A building patrol** fails when the building is gone (*"Building has been
   destroyed... PatrolBuilding failed"*) or has no contour.
 - The 16-bit random is the pair of words at `0x10066bfc`: x ← (2x) xor y, then
-  y ← (y ≫ 1) xor x, and y is the result.
+  y ← (y ≫ 1) xor x, and y is the result. Both start from the processor's clock
+  (`0x10014524`, `NGI32.dll`'s `ngiGetClocks`), so no two runs draw alike. The
+  module's other source is its C runtime's `rand()` (`0x1004ce3c`), called from 66
+  places: its state, `0x10063c1c`, starts at 1 and only `rand` itself touches it.
 
 ### Each tick (slot 7, `0x1002d900`)
 

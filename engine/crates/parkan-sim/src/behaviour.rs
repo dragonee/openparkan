@@ -752,8 +752,9 @@ impl Task {
 
     /// The interrupt priority for an engagement, reason 0 (docs/31, "Between orders").
     ///
-    /// STAND-IN: docs/31-packages.md#between-orders--read -- follow's and refit's
-    /// priorities for an engagement are not read: 0, like the other tasks that move.
+    /// STAND-IN: docs/31-packages.md#between-orders--read -- follow answers 1 when the unit is
+    /// armed, within 2 × radius + 20 of its leader (`0x1002acd0`); here 0, like the other tasks
+    /// that move.
     fn engage_priority(&self) -> f32 {
         match self {
             Task::Stop => 1.0,
@@ -773,10 +774,9 @@ impl Task {
     /// answers 0 unless the unit's life is at most 0.2 or its charge at most 0.3
     /// (`0x10030000`), and that a task that neither moves nor fights answers 0.
     ///
-    /// STAND-IN: docs/31-packages.md#between-orders--read -- only the route's answer (reasons 3
-    /// and 4 alone interrupt it, `0x1002b390`), the patrol's and the capture's are read: every
-    /// other task that moves takes the base's, and standby, shutdown, the escape and a refit
-    /// already running answer 0.
+    /// STAND-IN: docs/31-packages.md#between-orders--read -- every task's answer is read, and an
+    /// upgrade's alone is not followed: it takes the base's in its first two states and answers 0
+    /// after (`0x10033200`); here the base's throughout.
     fn refit_priority(&self, condition: Condition) -> f32 {
         match self {
             Task::StayGround | Task::Shutdown | Task::Leave { .. } | Task::Reload { .. } => 0.0,
@@ -980,8 +980,9 @@ impl Behaviour {
         self.retaliate(firer, senses);
     }
 
-    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the behaviour's random
-    /// source is not read: a 32-bit xorshift. 0..1.
+    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the behaviour draws on
+    /// its module's `rand()`, never seeded and stepped from 66 places (`Behavior.dll:0x1004ce3c`);
+    /// here a 32-bit xorshift. 0..1.
     pub fn random(&mut self) -> f32 {
         let mut x = self.seed;
         x ^= x << 13;
@@ -1095,11 +1096,11 @@ impl Behaviour {
         // Engaging (`0x10017e70`): the best hostile contact within 500 becomes an attack on
         // top, unless the clan is neutral or the task holds the unit below the bar.
         //
-        // STAND-IN: docs/31-packages.md#between-orders--read -- how the radar module's
-        // contacts are scored through the task is not read (the contact record's three
-        // unnamed fields): the nearest hostile unit within 500 is the best, and for a patrol
-        // the one nearest its centre inside its radius. An attack already running is not
-        // given another.
+        // STAND-IN: docs/31-packages.md#between-orders--read -- a contact scores by its wounds
+        // and its guns over its distance (`0x10001010`), and an attack an interrupt made weighs a
+        // new one against its target (`0x10026b10`). Here the nearest hostile unit within 500 is
+        // the best, and for a patrol the one nearest its centre inside its radius; an attack
+        // already running is not given another.
         // An animal's empty stack holds its default order, migrate (docs/31, "Between orders").
         if senses.animal && self.tasks.first() == Some(&Task::Stop) {
             self.tasks[0] = Task::migrate();
@@ -1497,8 +1498,8 @@ impl Behaviour {
 
     /// A 16-bit random, as the patrol's point counts take one (`0x10066bfc`).
     ///
-    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the behaviour's random
-    /// source is not read: the same xorshift, its high bits.
+    /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the pair of words starts
+    /// from the processor's clock (`0x10014524`); here the same xorshift, its high bits.
     fn random16(&mut self) -> u32 {
         (self.random() * 65_536.0) as u32
     }
@@ -1933,9 +1934,9 @@ impl Behaviour {
     /// lies in the square off the centre's +x, +y side, at the centre's own height. The first
     /// of [`MIGRATE_TRIES`] the walker takes; none with no pasture.
     ///
-    /// STAND-IN: docs/31-packages.md#migrate-an-animals-pasture--read-and-measured -- what makes
-    /// the walker take a point (`0x10001960`) is not read: the areal under it, as a flyer's by
-    /// none.
+    /// STAND-IN: docs/31-packages.md#migrate-an-animals-pasture--read-and-measured -- the walker
+    /// takes a point once the path search finds the way to it (`0x1003bfdf`); here the areal under
+    /// it, as a flyer's by none.
     fn graze(&mut self, pasture: Option<Pasture>, senses: &Senses) -> Option<Vec3> {
         let p = pasture?;
         for _ in 0..MIGRATE_TRIES {

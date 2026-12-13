@@ -195,10 +195,9 @@ fn rim(land: &LandMesh, edge: &[[f32; 3]]) -> Vec<[f32; 3]> {
 /// A footing's face over three corners, lit by its own normal.
 ///
 /// STAND-IN: docs/03-terrain.md#for-an-engine -- the engine writes a **zero** normal on every
-/// footing corner (`0x1000d106`). That is not carried over: the ground here takes its light
-/// from its corners' normals, and a zero normal would leave the band black, where the game's
-/// own footings are lit like the ground around them. Each corner takes the face's normal
-/// instead.
+/// footing corner (`0x1000d106`), so no light reaches one and it shows its texture at the scene
+/// colour. That is not carried over: each corner takes the face's normal, and is lit like the
+/// ground around it.
 fn facet(corners: [Vertex; 3]) -> Facet {
     let mut facet = Facet { corners, tex1: FOUNDATION_LAYER, tex2: NO_TEXTURE };
     let normal = facet.normal().to_array();

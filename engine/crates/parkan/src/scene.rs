@@ -684,7 +684,10 @@ fn unit_instances(
                 let Some(part) = target.parts.get(p) else { continue };
                 // The panels draw at level 1 (`AniMesh.dll:0x100071fe`), and a node with no slot
                 // there draws nothing (`0x100124d0`): a building's rooms, the Teleport's chamber
-                // under the ground among them. The shapes drawn are level 0's all the same.
+                // under the ground among them.
+                //
+                // STAND-IN: docs/35-hud.md#the-unit-in-the-middle--read-and-seen -- the shapes
+                // drawn are level 0's all the same.
                 if part.mesh.nodes.get(node).is_some_and(|n| n.slot_for_lod(1, variant).is_none()) {
                     continue;
                 }

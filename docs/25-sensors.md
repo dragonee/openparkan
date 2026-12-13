@@ -1007,4 +1007,6 @@ offsets above.
   The earlier search missed it because the compiler folds the array's base into
   the index (`add eax, 0x44; shl eax, 4`), so neither offset is an operand
   anywhere ([What moves an attitude](#what-moves-an-attitude-being-shot-and-nothing-else--read)).
-  *Not established*: the random source of the takt's 0–999 ms jitter.
+  ~~*Not established*: the random source of the takt's 0–999 ms jitter.~~ **Read**:
+  `ai.dll`'s own `rand()`, never seeded
+  ([34-progression.md](34-progression.md#when-the-mission-handler-runs--read)).

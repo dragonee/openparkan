@@ -166,7 +166,9 @@ and starts it (`0x10031130`):
    with `fgets` into 128 bytes (`0x1005dfb1`–`0x1005e08a`); Mission 01's is
    *Line of Fire*.
 3. It reads `Iron_3D.ini`'s `[CS] SUBTITLES` as an integer: subtitles show
-   when it is not 0.
+   when it is not 0. **Without the key they do not show** (*read* 2026-12-13): the
+   reader hands `GetPrivateProfileStringA` the default `error`
+   (`0x10005470`, `0x10005513`, the string at `0x10102a70`), and that reads as 0.
 4. It stops the CD music (`0x1008e620`) and plays `mission.cfg`'s `cd_track`
    if there is one.
 5. It creates the camera (`0x100364a0`) and aims it at waypoint 0: at its
@@ -650,8 +652,10 @@ both in the training campaign — 22 in `CAMPAIGN.00/Mission.03`, 100 in
 - **What the driven unit's record does with its `+0x50` object's slots 9 and
   10**, called as the briefing starts and ends, and what its `+0xa2` and
   `+0x9c` hold.
-- **Which keys do anything in state 5** besides Esc, and whether the timer the
-  player reads (`ITimer` slot 2) stops when the game is paused.
+- **Which keys do anything in state 5** besides Esc. ~~And whether the timer the
+  player reads (`ITimer` slot 2) stops when the game is paused~~ — **read**
+  2026-12-13: it does, running on the game queue's clock
+  ([35-hud.md](35-hud.md#not-established)).
 - **The first twelve bytes of the briefing view's parameter block**, which
   `0x100364a0` does not write before handing it over, and the names of the
   near and far planes (a *guess*, as for the unit camera).

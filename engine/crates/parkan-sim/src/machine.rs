@@ -515,9 +515,9 @@ impl Walker {
         }
         let step = (step_ms / 1000.0) as f32;
 
-        // STAND-IN: docs/24-motion.md#not-established -- whether the spin the Wizard writes is a
-        // rate or a fraction is not read: a driven machine turns toward the heading at up to its
-        // live yaw rate.
+        // The spin the Wizard writes is a fraction of the live yaw rate, the angle to the heading
+        // over what that rate turns in the time, held to ±1 (`0x100034c0`): a driven machine turns
+        // toward the heading at up to its live yaw rate (docs/24, "How the AI drives a machine").
         let turned = match self.drive.and_then(|d| d.heading) {
             Some(heading) => {
                 let most = self.limits.turn[2].abs() * step;

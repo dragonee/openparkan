@@ -558,8 +558,9 @@ impl Play {
     /// is one it serves, which sets the place's byte (`0x10019348`) whether or not it lacks
     /// anything.
     ///
-    /// STAND-IN: docs/27-ownership.md#what-a-dock-gives--read -- a part still in the air when its
-    /// node is put back is taken out of the air rather than drawn beside it.
+    /// STAND-IN: docs/27-ownership.md#what-a-dock-gives--read -- every part the unit has in the
+    /// air is taken out of it here, where the game drops each one's flight as its own node is
+    /// restored (`Control.dll:0x10011220`).
     fn dock(&mut self, t: usize, occupant: Child, dt: f32) -> bool {
         let Some(Some(clan)) = self.occupant_clan(occupant) else { return false };
         if !self.battle.combat.targets.get(t).is_some_and(|x| x.alive) {

@@ -4871,8 +4871,10 @@ patrol runs past it.
   **read** for the spin integrator: the spin triple is a fraction, and a step
   turns the hull by spin × the live turn rate × dt (`0x10014b56`,
   [30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
-  That the Wizard writes the same triple is not traced. ~~The slope brake, at
-  least, is read to pass a written velocity over, body `+0x1a8`; what does the
+  ~~That the Wizard writes the same triple is not traced.~~ It does, `+0x1d4`, with
+  the angle over dt × the live turn rate
+  ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)).
+  ~~The slope brake, at least, is read to pass a written velocity over, body `+0x1a8`; what does the
   holding when it does is not established~~ — **measured** 2026-10-31: the areals
   do, 85 of 21700 walkable land faces lying past the cone against 75804 of 150291
   others, and the engine no longer brakes a driven machine

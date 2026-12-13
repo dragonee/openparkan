@@ -351,7 +351,8 @@ message and plays it (`0x100952d0`).
   - With a speaker, it appends `_S` or `_B` to the name by the speaker's kind.
 - **Any later time**, nothing is voiced. The history gets `iron3d.dll`'s
   strings 6170 and 6223 instead: *"Recieved message is already in history"*
-  and *"Press %s to see it."* (spelling the binary's).
+  and *"Press %s to see it."* (spelling the binary's), the key being the one
+  bound to `CMD_HELP`, 749, F1 (`0x10095374`, *read* 2026-12-13).
 
 **Voices queue** (`services.dll`, `ISoundServer`, vtable `0x1003a4a4`):
 
@@ -1761,7 +1762,11 @@ briefing as well.
   With more, two 16-bit words at the object's `+0x10` and `+0x12` step as
   `s0 ← (s0 << 1) ⊕ s1`, `s1 ← (s1 >> 1) ⊕ s0`, and the index is `s1 mod n`,
   drawn again while it equals the last index (`+0x1c`). **A variation never
-  repeats immediately**, as a CD track does not.
+  repeats immediately**, as a CD track does not. The two words are the halves of
+  one `ngiGetClocks`, the processor's clock as the game object is made
+  (`0x10061ea0`, called at `0x1005c3b8` and `0x1005c3fb`, *read* 2026-12-13), so
+  the order differs from one run to the next. The wingmen's acknowledgements draw
+  through the same routine ([31-packages.md](31-packages.md#the-wingman-menu-from-first-person--read-and-measured)).
 - Both the theme and a variation go to the **same** call, `ISoundServer` slot 2
   (`0x1005e2e1` and `0x1005ec03`, `services.dll:0x10011bb0`), with the resource
   name alone and no loop flag.
@@ -1968,8 +1973,9 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   ([Ambient sound](#ambient-sound--read-and-measured)). ~~And whether a type-5
   descriptor loops its sound~~: it does, through the flag its binding case hands
   the sound (2, `DSBPLAY_LOOPING`) where type 4 hands 0. Still open there: which
-  flag of the level's `+0xae4` object the day/night branch reads, where the
-  picker's two words start, and what type 7's `0x200` is for.
+  flag of the level's `+0xae4` object the day/night branch reads (its interface 3,
+  slot 6, `0x1008e7f7`–`0x1008e81a`), and what type 7's `0x200` is for. ~~Where the
+  picker's two words start~~ — **read**: the processor's clock.
 - ~~A failure on the hero's death.~~ The game fails the mission itself when the
   player's clan's hero is lost (`iron3d.dll:0x10075619`,
   [After the outcome](#after-the-outcome--read-and-measured)), though

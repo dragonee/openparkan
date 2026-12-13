@@ -1743,9 +1743,8 @@ impl Instance {
     /// its load nor its update writes the sphere the emitter's constructor zeroed
     /// (`0x1000f4b0`, `0x1000f6e0`), and a radius of 0 is passed over (`0x10008676`).
     ///
-    /// STAND-IN: docs/11-effects.md#an-instances-level--read-and-measured -- the shade's six
-    /// planes, which an instance's sphere is tested against too (`0x10007e2f`), are left to
-    /// the renderer.
+    /// The shade's six planes, which the game tests an instance's sphere against too
+    /// (`0x10007e2f`), are left to the renderer, which clips what is past them.
     pub fn sphere(&self, now_ms: f64) -> Option<(Vec3, f32)> {
         if !self.on || self.hidden {
             return None;
@@ -1821,9 +1820,8 @@ impl Instance {
         let t = self.t(now_ms);
         let seconds = self.seconds(now_ms);
         for (i, e) in self.effect.emitters.iter().enumerate() {
-            // STAND-IN: docs/11-effects.md#not-resolved -- type 1 is a light in the owner's
-            // light manager; how the shade lights with its range and attenuation is not
-            // read, and lights are not drawn.
+            // Type 1 is a light in its owner's light manager and type 2 a sound: neither is a
+            // sprite.
             if e.kind == EMITTER_LIGHT
                 || e.kind == EMITTER_SOUND
                 || (e.resource.member.is_empty() && e.kind != 10)

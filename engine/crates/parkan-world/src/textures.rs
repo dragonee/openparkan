@@ -190,9 +190,9 @@ impl Look {
     /// not the look's (`crate::models::Group::see_through`): that, and not its material, is
     /// what files a palm's leaf (docs/07, "What a blended batch writes").
     ///
-    /// The game tests the phase it draws each time; here a look is translucent when any of
-    /// its phases is, decided once (engine/README.md, "closed, and the code still carries the
-    /// stand-in").
+    /// STAND-IN: docs/07-objects.md#what-a-blended-batch-writes-and-the-alpha-tests-reference--read
+    /// -- the game tests the phase it draws each time (`0x1004555e`); here a look is translucent
+    /// when any of its phases is, decided once.
     pub fn translucent(&self) -> bool {
         self.still.alpha < 1.0
             || self.animation.as_ref().is_some_and(|a| a.keys.iter().any(|(p, _)| p.alpha < 1.0))

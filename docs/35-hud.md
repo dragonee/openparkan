@@ -411,9 +411,17 @@ recording shows the lock.
   **Read**: the short code the player clan's research tree gives the part the
   gun's device belongs to, found by the part's name, or *NONAME*
   ([The weapons list](#the-weapons-list--read-and-measured)).
-- Whether `getTimer` runs on real time or on a clock. Its slots read the clock
-  object at `+4` when one is set (slot 0 sets it), else `timeGetTime`. So it is
-  not known whether the guided lock's beeps pause with the game.
+- ~~Whether `getTimer` runs on real time or on a clock. Its slots read the clock
+  object at `+4` when one is set (slot 0 sets it), else `timeGetTime`.~~ **Read**
+  2026-12-13: on a clock, the game's. `iron3d.dll` is the one module that imports
+  it. As the game object is made it clears the clock and hands the timer
+  `World3D.dll`'s `GetQueue` (`0x1005cc00`–`0x1005cc1d`), whose slot 14 is the
+  game's time less what was spent paused
+  ([11-effects.md](11-effects.md#who-hands-a-manager-its-time--read-and-seen)).
+  Of its 218 calls there 214 go on to ask the time, slot 2 or 3; two clear the
+  clock, this one and the start-up's (`0x100079d2`); and one, `0x1004ec98`, keeps
+  the timer in a local and was not followed. So the guided lock's beeps,
+  *Explode!*'s 0.6 s and the briefing all pause with the game.
 - ~~The widget at the HUD's `+0x10` (`0x1003ed60`, id 5).~~ Answered: the
   indicators ([below](#the-indicators--read-and-seen)).
 

@@ -1567,7 +1567,10 @@ anybody else" below).
   - The stage walk from node 0 follows at once (`0x10010d78`):
     - A node no longer destroyed that was flying, carried or brought down
       with its parent (`0x1c0`) has those bits cleared. It is handed back to
-      its mesh (slot 8 with `0x101`, `0x100112e8`).
+      its mesh (slot 8 with `0x101`, `0x100112e8`). A flying one's flight is
+      dropped from the list first (`0x10011265`–`0x100112dc`, *read*
+      2026-12-13), so it is drawn where it hangs and nowhere else. A dock's
+      gain runs the same update with the same flag (`0x1000e9c2`).
     - Its stage is recomputed from its life. A stage falling from the last,
       the one that hid it, shows it again (`0x100118d8`, `0x10011920` with 1).
   - So **a building rebuilds what it lost one node at a time, in index

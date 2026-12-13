@@ -1395,8 +1395,9 @@ impl Progression {
     ///
     /// The outcome's title is the panel's, not a message ([`Progression::panel`]).
     ///
-    /// STAND-IN: docs/34-progression.md#not-established -- a repeated message says string
-    /// 6170 alone: string 6223's key is not filled in.
+    /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- a repeated message says
+    /// string 6170 alone, where string 6223 follows it with the key bound to `CMD_HELP`
+    /// (`iron3d.dll:0x10095374`).
     pub fn say(&self, notice: &Notice) -> Vec<Say> {
         let mut out = Vec::new();
         match *notice {

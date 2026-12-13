@@ -250,7 +250,9 @@ impl Default for VoicePick {
 
 impl VoicePick {
     /// STAND-IN: docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured
-    /// -- the xorshift's shifts and seed are not transcribed: 7, 9, 8 from 0xACE1.
+    /// -- the game picks through the ambient variations' routine, a pair of 16-bit words started
+    /// from the processor's clock (`iron3d.dll:0x1008e690`); here a 16-bit xorshift, 7, 9, 8 from
+    /// 0xACE1.
     pub fn pick(&mut self) -> usize {
         loop {
             let mut x = self.state;

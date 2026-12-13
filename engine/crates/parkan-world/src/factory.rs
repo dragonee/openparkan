@@ -489,7 +489,7 @@ impl Store {
     /// is left that scores strictly more than any before it, exchanged with what stood there.
     /// It is not stable, and the exchange is what orders equal scores.
     ///
-    /// STAND-IN: docs/15-behaviour.md#function-69-sets-how-sloppy-the-ais-design-pick-is--read-and-measured
+    /// STAND-IN: docs/15-behaviour.md#what-each-select_-scores--read
     /// -- `SELECT_BEST_RANGE`'s float is one nothing fills, so it scores every design 0 and the
     /// ranking keeps the store's order; no shipped raise passes it.
     pub fn ranked(&self, type_word: u32, mode: u32) -> Vec<&Design> {

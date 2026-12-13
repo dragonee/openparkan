@@ -231,8 +231,9 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, water_level: f32)
 
 /// The eight indicators (`0x1003f270`): a lamp dark, lit or red, and an icon grey, white or red.
 ///
-/// STAND-IN: docs/35-hud.md#the-indicators--read-and-seen -- the interface's `CState` and the
-/// landing warning are not built: the figure is lit and the warning grey.
+/// STAND-IN: docs/35-hud.md#the-indicators--read-and-seen -- the figure is lit while the
+/// interface's mode is 0 or 1 and the warning is red for 3 s after *Risk area!*
+/// (`0x10062950`); here the figure is always lit and the warning always grey.
 fn indicators(ink: &mut Ink, play: &Play, page6: u16, ui_menu: u16, ui_menu3: u16) {
     let switches = play.driving.as_ref().map_or(play.hero.pilot.switches, |d| d.pilot.switches);
     let level = play.auto_driver();

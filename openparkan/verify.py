@@ -30513,6 +30513,101 @@ def check_building_parts_and_spheres(check, game: Path) -> None:
           f"object's first (0x1001d6c4); the sphere's margins and its word are {constants}")
 
 
+#: The twenty tasks of ``MTaskStack::CreateTaskFromOrder`` by vtable (docs/31, "The orders"),
+#: and what slot 12 answers: "base" jumps to ``0x100018a0``, "never" is 0 for every reason, and
+#: "refits" is 0 for a fight and the base for the rest.
+TASK_PRIORITIES = {
+    "stop": (0x100596AC, "base"), "mine": (0x10059B60, "base"), "construct": (0x10059B24, "base"),
+    "go": (0x10059E74, "refits"), "transport": (0x10059CA8, "refits"),
+    "build": (0x10059C60, "refits"), "standby": (0x10059EB0, "never"),
+    "shutdown": (0x10059EEC, "never"), "escape": (0x10059E38, "never"),
+    "boarding": (0x10059DC0, "never"), "research": (0x10059F58, "never"),
+    "sphere": (0x10059AE8, "never"), "follow": (0x10059DFC, None), "refit": (0x10059BE0, None),
+    "upgrade": (0x10059C20, None), "random go": (0x10059BA0, None), "patrol": (0x10059D38, None),
+    "search": (0x10059CF8, None), "attack": (0x10059D78, None), "migrate": (0x10059AAC, None)}
+
+
+def check_task_priorities_and_clocks(check, game: Path) -> None:
+    """What each task answers an interrupt, and where four clocks, seeds and defaults come
+    from (docs/31, "Between orders"; docs/34, "Ambient sound"; docs/35; docs/21)."""
+    paths = [game / n for n in ("Behavior.dll", "iron3d.dll", "World3D.dll")]
+    if not all(p.exists() for p in paths):
+        return
+    behaviour, iron, world = (p.read_bytes() for p in paths)
+    at = _image_at(behaviour)
+
+    def word(read, va: int) -> int:
+        return struct.unpack("<I", read(va, 4))[0]
+
+    def answer(va: int) -> str | None:
+        body = at(va, 0x40)
+        if body[0] == 0xE9:
+            return "base" if va + 5 + struct.unpack_from("<i", body, 1)[0] == 0x100018A0 else None
+        zero = b"\xd9\x05\x40\x91\x05\x10\xc2\x08\x00"  # fld 0.0; ret 8
+        if zero not in body:
+            return None
+        if body.startswith(b"\x8b\x54\x24\x04\x8b\x02\x85\xc0\x7c\x13\x83\xf8\x02\x7e\x05"
+                           b"\x83\xf8\x05\x75\x09" + zero):
+            return "refits"
+        return "never" if b"\xe9" not in body[:body.index(zero)] and (
+            body.startswith(zero) or body.startswith(b"\x8b\x41\x58")) else None
+
+    slots = {name: word(at, vtable + 48) for name, (vtable, _) in TASK_PRIORITIES.items()}
+    plain = {name: answer(slots[name]) for name, (_, kind) in TASK_PRIORITIES.items() if kind}
+    zero, one, twenty = (struct.unpack("<f", at(va, 4))[0]
+                         for va in (0x10059140, 0x1005914C, 0x1005960C))
+    follow = at(slots["follow"], 0xAD)
+    armed = (b"\xba\x04\x02\x00\x00" in follow and b"\xba\x05\x00\x00\x00" in follow
+             and b"\xd9\x05\x4c\x91\x05\x10" in follow)
+    refit = [word(at, 0x1002E734 + 4 * i) for i in range(6)]
+    check("Behavior.dll: follow takes up an engagement when armed, and a refit nothing",
+          plain == {n: k for n, (_, k) in TASK_PRIORITIES.items() if k}
+          and len(set(slots.values())) == 20
+          and (zero, one, twenty) == (0.0, 1.0, 20.0) and armed
+          and [a == 0x1002E722 for a in refit] == [True, True, True, True, False, True],
+          f"slot 12 of twenty vtables: {plain}; follow's at {slots['follow']:#x} asks 0x204 for "
+          f"property 5 and answers {one:g} within 2 x radius + {twenty:g}; a refit's table "
+          f"answers {zero:g} to reasons 0 to 3 and 5")
+
+    fixed = _relocations(behaviour)
+    state, pair = fixed[0x10063C1C], fixed[0x10066BFC]
+    seeded = at(0x10014524, 11)
+    check("Behavior.dll: rand() is never seeded, and the 16-bit pair starts from a clock",
+          len(state) == 2 and all(0x1004CE3C <= r < 0x1004CE60 for r in state)
+          and word(at, 0x10063C1C) == 1 and seeded[0] == 0xE8 and seeded[5] == 0xA3
+          and word(at, 0x1001452A) == 0x10066BFC and len(pair) > 2,
+          f"0x10063c1c holds {word(at, 0x10063C1C)} and is named at "
+          f"{', '.join(f'{r:#x}' for r in state)} alone, both in rand; 0x10014524 stores a "
+          f"call's answer over the pair at 0x10066bfc, named {len(pair)} times")
+
+    at = _image_at(iron)
+    picker = at(0x1008E6F0, 0x2D)
+    shifts = (b"\x66\xd1\xe1" in picker and b"\x66\xd1\xe8" in picker
+              and b"\x3b\x56\x1c\x74\xd3" in picker)  # cmp edx, [esi+0x1c]; je back
+    voices = [t for _, t in _calls(at, 0x1008E840, 0x42)]
+    starts = at(0x10061EA0, 0x1B)
+    check("iron3d.dll: the voices and the variations share a picker, started from a clock",
+          shifts and voices.count(0x1008E690) == 3 and b"\x89\x06" in starts
+          and [t for _, t in _calls(at, 0x10061EA0, 0x1B)] == [0x100CD0A2],
+          f"0x1008e840 calls 0x1008e690 {voices.count(0x1008E690)} times; its words shift left "
+          f"and right by one and draw again on a repeat {shifts}; 0x10061ea0 stores the "
+          f"answer of 0x100cd0a2 over both")
+
+    clock = at(0x1005CC00, 0x20)
+    queue = _image_at(world)
+    key = at(0x10095374, 0x5D)
+    default = at(word(at, 0x10005514), 6)
+    check("iron3d.dll: getTimer runs on the game's clock, and an ini key left out reads error",
+          [t for _, t in _calls(at, 0x1005CC00, 0x1F)] == [0x100CD03C, 0x100CD03C, 0x100CD0D8]
+          and clock.endswith(b"\xff\x55\x00")  # slot 0, the clock's setter
+          and queue(word(queue, 0x10020A18 + 4 * 14), 5) == b"\xa1\x38\x2a\x03\x10"
+          and default == b"error\0"
+          and key.startswith(b"\x68\xed\x02\x00\x00") and key.endswith(b"\x68\x4f\x18\x00\x00"),
+          f"0x1005cc00 clears the timer's clock and hands it GetQueue's, whose slot 14 answers "
+          f"0x10032a38; 0x10005470's default is {default[:5].decode()!r}; string 6223 takes the "
+          f"key bound to command {struct.unpack_from('<I', key, 1)[0]}")
+
+
 def run(game: Path) -> int:
     """Run every check against ``game``.  Returns a process exit code."""
     results: list[tuple[str, bool, str]] = []
@@ -30595,6 +30690,7 @@ def run(game: Path) -> int:
         check_planner,
         check_record_bound, check_view_light_pairs, check_light_spaces,
         check_building_parts_and_spheres,
+        check_task_priorities_and_clocks,
     )
     for fn in checks:
         fn(check, game)

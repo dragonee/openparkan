@@ -159,7 +159,8 @@ impl Relations {
     }
 
     /// STAND-IN: docs/25-sensors.md#clan-relations-the-files-words-straight-through--read-and-measured
-    /// -- the takt jitter's random source is not read: a 32-bit xorshift. 0..1.
+    /// -- the takt's jitter comes off `ai.dll`'s one `rand`, never seeded and stepped by every
+    /// clan's takt (docs/34); here a 32-bit xorshift. 0..1.
     fn random(&mut self) -> f32 {
         let mut x = self.seed;
         x ^= x << 13;

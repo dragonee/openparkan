@@ -82,9 +82,9 @@ impl Briefing {
         if stops.is_empty() {
             return Ok(None);
         }
-        // STAND-IN: docs/21-briefing.md#when-it-runs--read -- the default the game reads
-        // `SUBTITLES` with is not established; the install's ini sets 1, and an absent key
-        // shows them.
+        // STAND-IN: docs/21-briefing.md#when-it-runs--read -- an absent `SUBTITLES` hides
+        // them in the game, whose reader's default is `error`, 0 as an integer
+        // (`iron3d.dll:0x10005513`); here it shows them. The install's ini sets 1.
         let subtitles =
             crate::settings::value(game, "CS", "SUBTITLES").is_none_or(|v| v.parse::<i64>().ok() != Some(0));
         Ok(Some(Briefing {

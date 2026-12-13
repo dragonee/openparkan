@@ -440,8 +440,8 @@ impl Progress {
     /// report reports again (`Behavior.dll:0x1000af70`).
     ///
     /// STAND-IN: docs/34-progression.md#who-stands-in-a-route--read -- a report also goes
-    /// when the unit's navigation areal changes; the engine keeps no navigation areals, so
-    /// only the move sends one.
+    /// when the unit's navigation areal changes; the progression is not handed the areals the
+    /// play keeps, so only the move sends one.
     pub fn takt(&mut self, now_ms: f64, position: impl Fn(i32) -> Option<Vec3>) {
         for i in 0..self.units.len() {
             if !self.units[i].alive || self.units[i].next_takt_ms > now_ms {
