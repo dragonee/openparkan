@@ -1657,6 +1657,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                 # synthetic bytes only
 cargo test --workspace -- --ignored    # against the install
 cargo test --release -p parkan-world --test install saves:: -- --ignored   # the saves, played on for whole minutes
+cargo test --release -p parkan-world --test install smoke:: -- --ignored   # every mission played by a hand that never rests, in a minute or two
 cargo build --release -p parkan-world && uv run openparkan golden
 ```
 

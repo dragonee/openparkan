@@ -18,6 +18,7 @@ mod motion;
 mod saves;
 mod scene;
 mod selection;
+mod smoke;
 mod squad;
 mod view;
 mod weapons;
