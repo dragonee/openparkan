@@ -142,17 +142,39 @@ each thing it has done:
 *Seen*: the recording's is up for 0.43 s, from 124.3 s, and has fourteen lines
 and a full bar when the briefing takes the screen.
 
+## Which missions are open — *read*
+
+A campaign opens once every mission of the one before it is won, a mission once
+the one before it is, and the single missions always are; what is shut is
+greyed out
+([34-progression.md](34-progression.md#missionsdispatcherini-and-how-the-lists-are-built--read-and-measured)).
+The wins are kept in `MISSIONS/dispatcher.ini`.
+
+**openparkan keeps them in the player's own folder**, under the same name and
+the same keys, and does not read the install's (a departure). This install's
+has all 20 campaign missions won already, and an install need not be writable.
+`--save-to-game` uses the install's. `[COMMON] ALL_AVAILABLE=1` in whichever
+file it is opens everything, and so does `--all-missions` without it.
+
 ## What the engine does
 
 `parkan` with no mission on its command line opens the menus, and a mission
-started there comes back to them on its row. One named on the command line
-closes the window when it is left.
+started there comes back to them. One named on the command line closes the
+window when it is left; won, it is kept as won all the same.
+
+- **A mission won leads to the next** (a departure, asked for from play). The
+  menus come back on the next mission's row, so Enter starts it. After the last
+  of a campaign they come back on the campaigns, on the one it has opened. One
+  that was lost or left, and a single mission, come back on their own row.
+  `--same-row` comes back there always, as the game does.
+- **A campaign opened with Enter** has its first mission not yet won under the
+  focus, so a second Enter starts it. Opened with the mouse it has none. What
+  the game focuses there is not read.
 
 - **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Load
   game*, *Credits*, *Multiplayer*, *Customize controls*, *Tune up controls*, and
   all eight rows of the *Video options*, which show the adapter and the window's
   size.
-- **Every mission is open**, as `[COMMON] ALL_AVAILABLE` would have them.
 - **What the player sets** — the game level, the two volumes, the CD on or off —
   is kept in `Iron_3D.ini` in the player's own folder, never in the install. The
   install's own volumes are not taken: both start whole.

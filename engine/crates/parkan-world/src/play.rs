@@ -2568,6 +2568,11 @@ impl Play {
         if self.mode() == Mode::GameMenu {
             return Vec::new();
         }
+        let over = self.over();
+        if over {
+            self.release_keys();
+        }
+        let mouse = if over { [0.0; 2] } else { mouse };
         self.sync_sensitivity();
         self.update_targets();
         self.hear();
@@ -3632,6 +3637,9 @@ impl Play {
 
     /// A key or button to the unit the player drives.
     pub fn key(&mut self, scan: &str, pressed: bool) {
+        if pressed && self.over() {
+            return;
+        }
         let reach = self.reach();
         match self.driving.as_mut() {
             Some(d) => {
@@ -4433,11 +4441,22 @@ impl Play {
     /// hero stood (`0x10075612` → `0x100a4e50`, view state 4): [`Play::fallen_eye`].
     fn hero_lost(&mut self) {
         self.fallen = Some(self.fallen_eye());
-        if let Some(p) = self.progression.as_mut() {
-            p.progress.outcome = Some(false);
+        if let Some(p) = self.progression.as_mut()
+            && p.progress.fail()
+        {
             let says = p.say(&Notice::MissionFailed);
             self.says.extend(says);
         }
+    }
+
+    /// Whether the mission is won and out of the player's hands: until Esc the world plays on
+    /// under the panel, and takes no key and no mouse of theirs.
+    ///
+    /// DEPARTURE: docs/34-progression.md#after-the-outcome--read-and-measured -- in the game the
+    /// player goes on driving under the panel, and can walk back out of the teleport they have
+    /// just won by.
+    pub fn over(&self) -> bool {
+        self.progression.as_ref().is_some_and(|p| p.progress.over())
     }
 
     /// The level's second camera (`+0x68`) as the hero's loss places it (`0x100a4e50`): the

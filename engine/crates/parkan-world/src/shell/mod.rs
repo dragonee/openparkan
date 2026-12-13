@@ -270,6 +270,14 @@ pub enum Key {
     Escape,
 }
 
+/// The mission the menus come back from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Played<'a> {
+    pub path: &'a str,
+    /// It was won, and what comes after it is what the player is taken to want next.
+    pub onward: bool,
+}
+
 /// What the screen going black leads to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum After {
@@ -301,21 +309,35 @@ pub struct Shell {
 }
 
 impl Shell {
-    /// The menus as they open at `now`, in ms: the main menu, or after the mission at `played`
-    /// the list it is in, on its row, as the shell made afresh after a game goes to it
+    /// The menus as they open at `now`, in ms: the main menu, or after the mission `played` the
+    /// list it is in, on its row, as the shell made afresh after a game goes to it
     /// (`0x10009980`). It opens out of black, by the `pick`th wipe, to its sound (`0x10007056`–
     /// `0x100070f2`).
+    ///
+    /// DEPARTURE: docs/34-progression.md#the-two-branches-and-what-leads-to-the-next-mission--read
+    /// -- the game comes back to the row just played whatever came of it, neither branch adding
+    /// one. Here a mission of a campaign that was won comes back to the next one's row, and the
+    /// last of a campaign to the campaigns, on the next one's, so that Enter goes on.
     pub fn new(
         strings: BTreeMap<u32, String>,
         missions: Missions,
         settings: Settings,
         video: Video,
-        played: Option<&str>,
+        played: Option<Played>,
         pick: usize,
         now: f64,
     ) -> Shell {
-        let place = played.and_then(|p| missions.place(p));
+        let place = played.and_then(|p| missions.place(p.path));
+        let onward = played.is_some_and(|p| p.onward);
+        let count = |c: usize| missions.campaigns.get(c).map_or(0, |c| c.missions.len());
         let (screen, row) = match place {
+            Some(Place::Campaign(c, m)) if onward && m + 1 < count(c) && missions.mission_open(c, m + 1) => {
+                (Screen::Missions(c), Some(m + 1))
+            }
+            Some(Place::Campaign(c, m)) if onward && m + 1 == count(c) && missions.campaign_open(c + 1) => {
+                // After the last campaign the list is come back to on its own row.
+                (Screen::Campaigns, Some((c + 1).min(missions.campaigns.len() - 1)))
+            }
             Some(Place::Campaign(c, m)) => (Screen::Missions(c), Some(m)),
             Some(Place::Single(m)) => (Screen::Singles, Some(m)),
             None => (Screen::Main, None),
@@ -446,7 +468,8 @@ impl Shell {
             }
             Screen::Campaigns => {
                 let list = &self.missions.campaigns;
-                let acts = (0..list.len()).map(|c| Act::Go(Screen::Missions(c)));
+                let acts = (0..list.len())
+                    .map(|c| self.missions.campaign_open(c).then_some(Act::Go(Screen::Missions(c))));
                 let names = list.iter().map(|c| c.name.clone());
                 let title = self.word(6113, "Campaigns");
                 self.list("Main", title, names.zip(acts).collect(), Act::Go(Screen::Start))
@@ -456,7 +479,11 @@ impl Shell {
                 let name = campaign.map_or("", |c| c.name.as_str());
                 let title = self.word(6144, "Campaign : %s").replace("%s", name);
                 let missions = campaign.map_or(&[][..], |c| &c.missions);
-                self.list("Pl00", title, starts(missions), Act::Go(Screen::Campaigns))
+                let rows = starts(missions).into_iter().enumerate();
+                let rows = rows
+                    .map(|(m, (name, act))| (name, act.filter(|_| self.missions.mission_open(c, m))))
+                    .collect();
+                self.list("Pl00", title, rows, Act::Go(Screen::Campaigns))
             }
             Screen::Singles => {
                 let title = self.word(6114, "Single missions");
@@ -542,12 +569,19 @@ impl Shell {
         }
     }
 
-    /// A list of names, as many as its frame has room for, and the arrows that scroll it.
-    fn list(&self, background: &'static str, title: String, all: Vec<(String, Act)>, back: Act) -> Page {
+    /// A list of names, as many as its frame has room for, those with no act greyed out, and the
+    /// arrows that scroll it.
+    fn list(
+        &self,
+        background: &'static str,
+        title: String,
+        all: Vec<(String, Option<Act>)>,
+        back: Act,
+    ) -> Page {
         let count = all.len();
         let first = self.first.min(count.saturating_sub(LIST_ROWS));
         let shown = all.into_iter().skip(first).take(LIST_ROWS);
-        let (rows, bar) = self.rows(42.0, shown.map(|(t, act)| (Kind::Button, t, Some(act))).collect());
+        let (rows, bar) = self.rows(42.0, shown.map(|(t, act)| (Kind::Button, t, act)).collect());
         let bar = Bar {
             y: bar,
             left: vec![Icon { name: "back_button", act: Some(back) }],
@@ -655,6 +689,15 @@ impl Shell {
                 if let Some(focus) = self.focus {
                     self.press(focus);
                     self.pressed = None;
+                    // A campaign opened by the key has its next mission under it, for another
+                    // Enter to start: the mouse has its own place and is left to it.
+                    if let (Screen::Missions(c), None) = (self.screen, self.focus)
+                        && let Some(m) = self.missions.next_in(c)
+                    {
+                        self.first = m.saturating_sub(LIST_ROWS - 1);
+                        self.focus = Some(Focus::Row(m - self.first, Part::Middle));
+                        self.since = self.now;
+                    }
                 }
             }
             Key::Escape => {
@@ -766,8 +809,8 @@ impl Shell {
 }
 
 /// Rows that each start their mission.
-fn starts(missions: &[missions::Mission]) -> Vec<(String, Act)> {
-    missions.iter().map(|m| (m.name.clone(), Act::Start(m.path.clone()))).collect()
+fn starts(missions: &[missions::Mission]) -> Vec<(String, Option<Act>)> {
+    missions.iter().map(|m| (m.name.clone(), Some(Act::Start(m.path.clone())))).collect()
 }
 
 #[cfg(test)]

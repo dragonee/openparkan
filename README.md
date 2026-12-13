@@ -30,7 +30,7 @@ where the game's behaviour is not yet established, and how to run it.
 
 ```bash
 cd engine
-cargo run --release -p parkan          # the main menu, and every mission from there
+cargo run --release -p parkan          # the main menu, and the missions from there
 ```
 
 Everything else here is what the engine stands on: a Python toolkit of

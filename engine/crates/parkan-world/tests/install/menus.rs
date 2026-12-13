@@ -7,7 +7,7 @@ use parkan_world::hud::Vertex;
 use parkan_world::resources::{Sounds, game_strings};
 use parkan_world::shell::draw::{Art, Fit, shell};
 use parkan_world::shell::loading::Step;
-use parkan_world::shell::missions::{Missions, Place};
+use parkan_world::shell::missions::{DISPATCHER, Missions, Place, Wins};
 use parkan_world::shell::{
     Page, RESOURCES, SOUND_CHECK, SOUND_CLICK, SOUND_HILIGHT, SOUND_START, Screen, Settings, Shell, Video,
 };
@@ -33,7 +33,7 @@ fn screens(missions: &Missions) -> Vec<Screen> {
 #[ignore = "needs the game install"]
 fn the_menus_list_every_campaign_and_its_missions_by_the_names_the_recording_shows() {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-    let missions = Missions::open(&game);
+    let missions = Missions::open(&game, Wins::default());
     let campaigns: Vec<(&str, usize)> =
         missions.campaigns.iter().map(|c| (c.name.as_str(), c.missions.len())).collect();
     assert_eq!(
@@ -60,13 +60,40 @@ fn the_menus_list_every_campaign_and_its_missions_by_the_names_the_recording_sho
     }
 }
 
+/// The install's own `dispatcher.ini` (docs/34, "`MISSIONS/dispatcher.ini`, and how the lists are
+/// built") names its missions as the engine does: its 21 keys, one for each of the 20 campaign
+/// missions and one for a single mission, open every campaign, and an empty file the first alone.
+#[test]
+#[ignore = "needs the game install"]
+fn the_installs_dispatcher_opens_every_campaign_by_the_engines_keys() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let text = std::fs::read(gamedir::resolve(&game, DISPATCHER).unwrap()).unwrap();
+    let wins = Wins::of(&String::from_utf8_lossy(&text));
+    assert!(!wins.all, "no ALL_AVAILABLE in it");
+    let open = |wins: Wins| -> Vec<Vec<bool>> {
+        let missions = Missions::open(&game, wins);
+        let mission_open = |c: usize, m: usize| missions.campaign_open(c) && missions.mission_open(c, m);
+        (0..missions.campaigns.len())
+            .map(|c| (0..missions.campaigns[c].missions.len()).map(|m| mission_open(c, m)).collect())
+            .collect()
+    };
+    assert!(open(wins.clone()).iter().flatten().all(|&o| o));
+    assert_eq!(open(Wins::default()).iter().flatten().filter(|&&o| o).count(), 1);
+    // Each key is needed: an ini of the missions' own keys is the file's, but for its single.
+    let mut own = Wins::default();
+    let missions = Missions::open(&game, Wins::default());
+    missions.campaigns.iter().flat_map(|c| &c.missions).for_each(|m| own.add(&m.path));
+    own.add("MISSIONS/Single.02");
+    assert_eq!(own, wins);
+}
+
 /// `only_briefing` is true on two missions (docs/34, "After the outcome"), and the menus come
 /// back as their briefings end.
 #[test]
 #[ignore = "needs the game install"]
 fn two_missions_are_their_briefings_alone() {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-    let missions = Missions::open(&game);
+    let missions = Missions::open(&game, Wins::default());
     let alone: Vec<&str> = missions
         .campaigns
         .iter()
@@ -88,7 +115,7 @@ fn two_missions_are_their_briefings_alone() {
 fn the_menus_words_are_the_dlls_strings_of_the_ids_they_ask_for() {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let strings = game_strings(&game).unwrap();
-    let missions = Missions::open(&game);
+    let missions = Missions::open(&game, Wins::default());
     let page = |strings: &BTreeMap<u32, String>, screen| -> Page {
         let mut shell = opened(strings.clone(), missions.clone());
         shell.go(screen);
@@ -123,7 +150,7 @@ fn every_screen_draws_all_its_parts_on_the_page() {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let (art, _) = Art::open(&game).unwrap();
     let font = GameFont::ui(&game, "MENU_FONT").unwrap();
-    let missions = Missions::open(&game);
+    let missions = Missions::open(&game, Wins::default());
     let mut menus = opened(game_strings(&game).unwrap(), missions.clone());
     let fit = Fit::new(640.0, 480.0, false);
     for screen in screens(&missions) {

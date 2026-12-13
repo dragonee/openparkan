@@ -1418,6 +1418,12 @@ player presses Esc. The menus then come back, and a win is written to
 handler ([When the Mission handler runs](#when-the-mission-handler-runs--read))
 and the voices carry on under the panel. No timer ends a mission.
 
+**In openparkan a win takes the player's hands off** (a departure, asked for
+from play): what is held comes up, no key and no mouse is taken but Esc and the
+quick load, and no failure after the win replaces it. Otherwise a player goes on
+walking under *"Press 'Esc' to continue"*, out of the teleport they have just
+won by. `--play-on` has it as above.
+
 **The panel** (`0x1009f8b0`). The interface pass (`0x100608f0`) draws the HUD
 while the state word is 4, and the panel otherwise (`0x10060bae`). It does so on
 every second call; a byte at `0x1010b618` flips each call, and the calls between
@@ -1563,6 +1569,10 @@ campaign number and the mission index, the single branch one. **So what leads
 to the next mission is the player**: the shell puts them back in the menus on
 the row they just finished, and the win written to `[COMPLETE]` is what opens
 the row below it.
+
+**openparkan adds the one** (a departure): after a campaign's mission is won the
+menus come back on the next one's row, and after its last on the next campaign's
+([43-shell.md](43-shell.md#what-the-engine-does)). `--same-row` has it as above.
 
 ### `MISSIONS/dispatcher.ini`, and how the lists are built — *read*, and *measured*
 

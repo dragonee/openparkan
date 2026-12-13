@@ -319,6 +319,13 @@ pub struct Progress {
     pub played: BTreeMap<i64, bool>,
     /// The outcome once one is recorded: true won.
     pub outcome: Option<bool>,
+    /// A win ends the mission for good: no failure after it replaces it.
+    ///
+    /// DEPARTURE: docs/34-progression.md#after-the-outcome--read-and-measured -- the game's
+    /// failure tests the state word against lost alone, so it replaces a win, and its player
+    /// plays on until Esc. Here a won mission takes the player's hands off, so it cannot be
+    /// theirs to lose.
+    pub win_is_final: bool,
     /// How many of each building type each clan has ever had filed on its list, the seven the
     /// SuperAI's event 2 counts among them (`ai.dll:0x1000194f`-`0x100019a9`): nothing lowers
     /// them.
@@ -342,6 +349,7 @@ impl Progress {
             objectives: exempt.iter().map(|&exempt| Objective { exempt, state: 0 }).collect(),
             played: messages.into_iter().map(|id| (id, false)).collect(),
             outcome: None,
+            win_is_final: true,
             filed: BTreeMap::new(),
             lists: BTreeMap::new(),
             next_mission_ms: 0.0,
@@ -745,12 +753,24 @@ impl Progress {
                 self.outcome = Some(true);
                 out.push(Notice::MissionComplete);
             }
-            MISSION_FAILED if self.outcome != Some(false) => {
-                self.outcome = Some(false);
-                out.push(Notice::MissionFailed);
-            }
+            MISSION_FAILED if self.fail() => out.push(Notice::MissionFailed),
             _ => {}
         }
+    }
+
+    /// The mission is lost, if it was not already, and a win did not end it
+    /// ([`Progress::win_is_final`]): whether it is so from now on.
+    pub fn fail(&mut self) -> bool {
+        let lost = self.outcome != Some(false) && !self.over();
+        if lost {
+            self.outcome = Some(false);
+        }
+        lost
+    }
+
+    /// Whether the mission is won for good: nothing more of it is the player's.
+    pub fn over(&self) -> bool {
+        self.outcome == Some(true) && self.win_is_final
     }
 }
 
@@ -1113,7 +1133,13 @@ mod tests {
         // The test follows every call, but a repeated outcome does nothing.
         assert_eq!(p.call(OBJECTIVE_COMPLETE, 0), vec![]);
         assert_eq!(p.call(SYSTEM_MESSAGE, MISSION_COMPLETE), vec![]);
-        // A failure after a win replaces it, and a win after that replaces the failure.
+        // A win is final here, and by the game's own rule a failure after it replaces it, and a
+        // win after that replaces the failure.
+        assert!(p.over());
+        assert_eq!(p.call(SYSTEM_MESSAGE, MISSION_FAILED), vec![]);
+        assert_eq!(p.outcome, Some(true));
+        p.win_is_final = false;
+        assert!(!p.over());
         assert_eq!(p.call(SYSTEM_MESSAGE, MISSION_FAILED), vec![Notice::MissionFailed]);
         assert_eq!(p.call(SYSTEM_MESSAGE, MISSION_FAILED), vec![]);
         assert_eq!(p.outcome, Some(false));

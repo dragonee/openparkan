@@ -485,18 +485,18 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
         p.progression.as_ref().unwrap().progress.outcome.is_some()
     });
     assert!(won.is_some(), "up the chamber, at {}", play.hero.walker.body.position);
-    play.hero.key("SCAN_W", false);
+    // W is still held, and the hero stops where it has won.
+    play_for(&mut play, 1.0, |_| {});
+    let stopped = play.hero.walker.body.position;
+    play_for(&mut play, 2.0, |_| {});
+    let drift = play.hero.walker.body.position.truncate().distance(stopped.truncate());
+    assert!(drift < 0.1, "the hero walks on {drift:.1} m after the win");
     let p = play.progression.as_ref().unwrap();
     assert_eq!(p.progress.outcome, Some(true));
     assert_eq!(objectives(&play), [1, 1, 1, 1, 1, 0]);
     eprintln!("won {:.1} s in", seconds(&play));
 }
 
-/// Whether a unit the player drives can take the teleport (docs/27, "Taking it"): nothing the pod
-/// asks is the hero's. The building looks for any object standing on it whose sphere's centre is
-/// in the first computer's zone (`Terrain.dll:0x10059d80`), and the callback compares the two
-/// clans alone (`iron3d.dll:0x100610c2`), so the helicopter, driven from the HQ's command view
-/// and flown by the keys in by the stair's door, takes it for the player: a tiny machine whose
 /// The Teleport is the player's to take: no order sends a unit for it (reported from play,
 /// 2026-12-13, as a small warbot on Search and capture going back and forth on the middle plateau).
 /// Two reads, each enough alone. Search and capture skips a main teleport (`Behavior.dll:0x10030859`,
@@ -561,6 +561,11 @@ fn mission_04s_teleport_is_never_search_and_captures_and_no_way_on_the_ground_cl
     assert!(up, "the helicopter at {}", play.battle.combat.targets[heli].position);
 }
 
+/// Whether a unit the player drives can take the teleport (docs/27, "Taking it"): nothing the pod
+/// asks is the hero's. The building looks for any object standing on it whose sphere's centre is
+/// in the first computer's zone (`Terrain.dll:0x10059d80`), and the callback compares the two
+/// clans alone (`iron3d.dll:0x100610c2`), so the helicopter, driven from the HQ's command view
+/// and flown by the keys in by the stair's door, takes it for the player: a tiny machine whose
 /// node sphere, 1.81 across its radius, goes through a door a sphere of 3.17 does.
 #[test]
 #[ignore = "needs the game install"]
@@ -857,4 +862,54 @@ fn mission_04s_hq_burns_its_lamps_and_raises_its_dust_on_sand_and_grass_and_none
         let want = if sandy { TIME_MOTION } else { TIME_MANUAL };
         assert_eq!(modes, [want; 4], "{} at {to}", if sandy { "sand or grass" } else { "stone" });
     }
+}
+
+/// A won mission is out of the player's hands (a departure, docs/34, "After the outcome"): what is
+/// held comes up, the mouse turns nothing and no key is taken, so nobody walks on out of the
+/// teleport under *"Press 'Esc' to continue"*; and the hero, who cannot get away any more, does not
+/// lose it by falling. With `--play-on` all of it is as the game has it, and a loss leaves the
+/// player's hands alone either way.
+#[test]
+#[ignore = "needs the game install"]
+fn a_won_mission_takes_no_key_and_no_mouse_and_stays_won() {
+    let run = |outcome: Option<bool>, last: bool| {
+        let mut play = campaign_play(gamedir::MISSION_01);
+        play.progression.as_mut().unwrap().progress.win_is_final = last;
+        play_for(&mut play, 1.0, |_| {});
+        play.key("SCAN_W", true);
+        play_for(&mut play, 1.0, |_| {});
+        play.progression.as_mut().unwrap().progress.outcome = outcome;
+        play_for(&mut play, 1.0, |_| {});
+        let body =
+            |play: &parkan_world::play::Play| (play.hero.walker.body.position.truncate(), play.eye().forward);
+        let (at, look) = body(&play);
+        // Pressed again, and the mouse moved.
+        play.key("SCAN_W", false);
+        play.key("SCAN_W", true);
+        for _ in 0..60 {
+            play.update_input();
+            play.tick(1000.0 / 60.0, [8.0, 0.0]);
+        }
+        let (there, looks) = body(&play);
+        (there.distance(at), look.angle_between(looks))
+    };
+    for (outcome, last) in [(None, true), (Some(false), true), (Some(true), false)] {
+        let (walked, turned) = run(outcome, last);
+        assert!(walked > 2.0 && turned > 0.2, "{outcome:?}, final {last}: {walked:.2} m, {turned:.2} rad");
+    }
+    let (walked, turned) = run(Some(true), true);
+    assert!(walked < 0.05 && turned < 0.01, "won: {walked:.2} m, {turned:.2} rad");
+
+    // Into the lake east of the start, whose bed kills (docs/24, "Water and lava beds kill").
+    let fallen = |last: bool| {
+        let mut play = campaign_play(gamedir::MISSION_01);
+        let progress = &mut play.progression.as_mut().unwrap().progress;
+        (progress.win_is_final, progress.outcome) = (last, Some(true));
+        put(&mut play.hero.robot.walker, &play.ground, glam::Vec3::new(682.0, 667.0, 20.0));
+        play_for(&mut play, 2.0, |_| {});
+        assert!(play.hero.dead() && play.fallen.is_some(), "the hero falls");
+        play.progression.as_ref().unwrap().progress.outcome
+    };
+    assert_eq!(fallen(true), Some(true), "the win stands");
+    assert_eq!(fallen(false), Some(false), "as the game has it, it does not");
 }

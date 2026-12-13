@@ -1372,7 +1372,7 @@ C02 M03 and M04.
 
 - **The menus open when no mission is named.** `parkan-world/src/shell/` lays each page out on
   the game's own figures and gives events back: *Start* leads to the campaigns, their missions
-  and the single ones, every one open, and to the level; *Options* to the two volumes and the
+  and the single ones, and to the level; *Options* to the two volumes and the
   CD's switch, kept in the player's folder. What the engine has nothing behind is greyed out.
   The rows stand within a pixel and a half of the recording's and are built from its parts, and
   a page drawn at the recording's size is off it by 4 in 255 a channel.
@@ -1381,9 +1381,13 @@ C02 M03 and M04.
   the same way as a mission is left.
 - **The loading screen is the engine's own load**, a line and a share of the bar for each of
   fourteen steps as it is done (`shell/loading.rs`), under the game's words where it has them.
-- **A mission comes back to where it was started from** (`parkan/src/program.rs`): to its row in
-  its list when that was the menus, out of the program when that was the command line. *The
-  Prologue* and the last mission, which are their briefings alone, come back as those end.
+- **A mission comes back to where it was started from** (`parkan/src/program.rs`): to its list
+  when that was the menus, out of the program when that was the command line. *The Prologue* and
+  the last mission, which are their briefings alone, come back as those end, won.
+- **The campaigns open one by one** (`shell/missions.rs`), by the game's own rules: a win is kept
+  in the player's `MISSIONS/dispatcher.ini`, and what is not open yet is greyed out. A mission won
+  comes back to the next one's row, and the last of a campaign to the next campaign's, so Enter
+  goes on; under its panel the player's hands are off.
 
 This directory also holds what the rest will follow:
 
@@ -1405,7 +1409,8 @@ and `parkan`, in milestones M0 to M5.
 
 ```
 cd engine
-cargo run --release -p parkan                                  # the main menu, and every mission from there
+cargo run --release -p parkan                                  # the main menu, and the missions from there
+cargo run --release -p parkan -- --all-missions                # the same with every campaign and mission open
 cargo run --release -p parkan -- --mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01   # one mission, in the hero's cockpit
 cargo run --release -p parkan -- --fly                         # a debug camera instead
 cargo run --release -p parkan -- --headless --ticks 180 --hold SCAN_W   # play 3 s holding W, no window
@@ -1425,7 +1430,9 @@ With no mission named, and no flag that places its hero, the menus open
 ([43-shell.md](../docs/43-shell.md)); a mission started from them comes back to them, and one
 named on the command line closes the window when it is left. The level, the volumes and the
 CD's switch set there are kept in the player's own `Iron_3D.ini` (below), and the volumes hold
-for a mission from the command line too. `--menu SCREEN` opens them on one page, and
+for a mission from the command line too. The missions won are kept beside it, in
+`MISSIONS/dispatcher.ini`, and open the next ones; `--all-missions` opens them all, and
+`--outcome won` has a mission won from its start, to try what comes after. `--menu SCREEN` opens them on one page, and
 `--keys MS:KEY,…` works them without hands: `--trace --menu missions=0 --keys
 2000:down,2100:enter,6000:escape,7000:escape` starts *Line of Fire*, skips its briefing and
 comes back.
@@ -1669,7 +1676,7 @@ engine pass replaces each with what was read and removes its row.
 | M6 | a repeated message says string 6170 alone | string 6223, *"Press %s to see it."*, follows it with the key bound to `CMD_HELP`, 749, F1 (`iron3d.dll:0x10095374`, `0x100953cc`) | [34](../docs/34-progression.md#messages--read-and-measured) |
 | M7 | a laid foot takes its current turn whole | the pose walk blends the turn before with the current one by the state's weight, and a contact whose node is dead goes back to level; on the twelve belts it makes no difference | [28](../docs/28-chassis.md#the-belt-lies-along-the-ground--read-and-measured) |
 | M8 | a 16-bit xorshift by 7, 9 and 8 from 0xACE1, never repeating the last voice | the picker is the ambient variations' own (`iron3d.dll:0x1008e690`, called at `0x1008e859`, `0x1008e869` and `0x1008e879`): two 16-bit words, s0 ← (s0 << 1) ⊕ s1, s1 ← (s1 >> 1) ⊕ s0, the index s1 mod *n* drawn again while it equals the last. Both words start from the processor's clock (`0x10061ea0`), so only the shifts are to be had | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M8 | L after a loss does nothing, a win is not kept, and the menus have every campaign and mission open | the load-game screen, and `MISSIONS/dispatcher.ini`'s `[COMPLETE]`, which opens a row once the one before it is won | [34](../docs/34-progression.md#after-the-outcome--read-and-measured), [34](../docs/34-progression.md#missionsdispatcherini-and-how-the-lists-are-built--read-and-measured) |
+| M8 | L after a loss does nothing | the load-game screen | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
 | M8 | ready from the start, its barrels' recoil not played; a lobbed round's lift is applied at the shot | the gun's own follower joins the turret's list (`Control.dll:0x10009120`), so all but 19 of the 1034 shipped guns are mounted, lifted and ready only once their arm is out; a stroke sends the barrel's channel to 0.5, to 1.0 and back to 0 (`0x1002a190`) | [29](../docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured) |
 | M8 | a life per part: a dead unit destroys its other parts' roots, and a part's root, having no parent, is never knocked off | a unit's life system holds all its models' nodes under one root | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
 | M8 | not modelled; no Mission 01 node carries them | a node of status 4 copies its parent's life fraction, and one of status 8 its stage | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
@@ -1736,4 +1743,7 @@ has a row here, and a switch that restores the game's behaviour.
 | A capture changes only the unit's clan, SuperAI and areal map, and gives it no order, so a captured bot engages a hostile within 500 on its own | a captured bot is given Standby, and holds until the player orders it or drives it, the take emptying that order as it empties any | `--capture-idle` | [27](../docs/27-ownership.md#a-neutral-unit-is-taken-by-the-hero--read-and-measured) |
 | Losing an HQ whose command view stands on the player's own telepresence in it leaves the stack's front naming a record already freed, no unit driven and the dead HQ's camera drawn until Esc; and a right click that drops the selection in a command view drops the unit or building the frame's tests ask, so a view whose HQ or bunker has only lost its turret stays | both places of a lost HQ are rolled back, to the view below, and a view is asked whether anything is selected or not | none: there is nothing left to drive or to see | [39](../docs/39-boarding.md#what-the-frame-rolls-back--read) |
 | The HUD's 640 × 480 layout and the outcome panel scale by the screen's width over 640 across and its height over 480 down, so on a wide screen they stretch | the layout scales by the height alone and each element keeps its pin to the screen's edges: the panels in the bottom corners, the weapons at the top right, the radar at the bottom middle, the reticle and the wingman menu's rows in the middle; the warbot designer keeps its shape centred, over a black ground across the window | `--stretch-hud` | [35](../docs/35-hud.md#how-the-radar-draws--read) |
+| A won mission stays in the player's hands under its panel until Esc, and a failure after the win replaces it | what the player holds comes up, no key or mouse is taken but Esc and the quick load, and the win stands | `--play-on` | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
+| The menus come back on the row of the mission just played, whatever came of it | after a campaign's mission is won they come back on the next one's row, and after its last on the next campaign's | `--same-row` | [34](../docs/34-progression.md#the-two-branches-and-what-leads-to-the-next-mission--read) |
+| A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

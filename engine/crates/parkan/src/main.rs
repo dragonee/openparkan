@@ -12,6 +12,7 @@
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
+//!        [--all-missions] [--same-row] [--play-on]
 //! ```
 //!
 //! In the cockpit the hero's own input table drives it: W/S walk, A/D strafe,
@@ -49,7 +50,8 @@
 //! writes it into the game's `units/`, as the game does.
 //!
 //! `--text` draws a string in the game font near the top of a `--screenshot`,
-//! `--outcome won|lost` draws a screenshot's mission as won or lost, and `--face NAME,DISTANCE`
+//! `--outcome won|lost` has the mission won or lost from its start, or a screenshot's as it is
+//! drawn, and `--face NAME,DISTANCE`
 //! stands the hero that far from the mission object whose path ends in NAME, facing it, before
 //! `--ticks` play.
 //!
@@ -75,6 +77,12 @@
 //! `right`, `enter` and `escape` is pressed that long after the window opens, and the mouse is
 //! not heard. In a mission `escape` skips its briefing, or leaves it as *Quit game* does. With
 //! `--trace` each change of what the window shows is printed.
+//!
+//! The menus open the campaigns one by one, by the wins kept in the player's own folder
+//! (`openparkan/MISSIONS/dispatcher.ini`, or with `--save-to-game` the install's own);
+//! `--all-missions` opens everything. A mission won comes back to the next one's row, or with
+//! `--same-row` to its own as the game's does, and takes no more of the player's keys under its
+//! panel, or with `--play-on` does.
 
 mod audio;
 mod camera;
@@ -151,9 +159,19 @@ struct Args {
     fire_below: bool,
     /// `--stretch-hud`: the HUD's layout stretches to the window, as the game's does.
     stretch_hud: bool,
-    /// `--save-to-game`: the warbot designer saves into the game's `units/`, as the game does.
+    /// `--save-to-game`: the warbot designer saves into the game's `units/`, and wins are kept in
+    /// its `MISSIONS/dispatcher.ini`, as the game does.
     save_to_game: bool,
-    /// `--outcome won|lost`: a screenshot's mission is taken to have that outcome.
+    /// `--play-on`: a won mission stays in the player's hands under its panel, and can still be
+    /// lost, as the game's does.
+    play_on: bool,
+    /// `--same-row`: the menus come back on the row of the mission just won, as the game's do,
+    /// and not on the next one's.
+    same_row: bool,
+    /// `--all-missions`: the menus have every campaign and mission open, as `[COMMON]
+    /// ALL_AVAILABLE` in `MISSIONS/dispatcher.ini` has the game's.
+    all_missions: bool,
+    /// `--outcome won|lost`: the mission is taken to have that outcome from its start.
     outcome: Option<bool>,
     /// `--text`: a string a screenshot draws in the game font.
     text: Option<String>,
@@ -240,6 +258,9 @@ fn args() -> Result<Args> {
         level: None,
         stretch_hud: false,
         save_to_game: false,
+        play_on: false,
+        same_row: false,
+        all_missions: false,
         outcome: None,
         text: None,
         face: None,
@@ -315,6 +336,9 @@ fn args() -> Result<Args> {
             }
             "--stretch-hud" => out.stretch_hud = true,
             "--save-to-game" => out.save_to_game = true,
+            "--play-on" => out.play_on = true,
+            "--same-row" => out.same_row = true,
+            "--all-missions" => out.all_missions = true,
             "--outcome" => out.outcome = Some(value()? == "won"),
             "--text" => out.text = Some(value()?),
             "--skip-briefing" => out.skip_briefing = true,
@@ -1064,7 +1088,10 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
     // The wipe that closes from the bottom left, as the recording's does.
     const FROM_TOP_RIGHT: usize = 5;
     let settings = prefs::load(game);
-    let mut menu = menu::Menu::open(game, settings, video, None, args.stretch_hud, FROM_TOP_RIGHT, false)?;
+    let mut wins = prefs::wins(game, args.save_to_game);
+    wins.all |= args.all_missions;
+    let mut menu =
+        menu::Menu::open(game, settings, video, wins, None, args.stretch_hud, FROM_TOP_RIGHT, false)?;
     let mut renderer = menu.renderer(&gpu, parkan_render::CAPTURE_FORMAT);
     if loading {
         // As it is half way.
@@ -1543,6 +1570,10 @@ impl App {
             }
         }
         let Some(play) = self.play.as_mut() else { return };
+        // A won mission takes nothing more but Esc, the quick load and the keys' ups.
+        if pressed && play.over() {
+            return;
+        }
         // A building's screen has the hero handed away: its table takes no key
         // (`0x10074ff0` with 0, docs/36), and only the screens' commands act.
         // The player drives the hero on foot, the bot it boarded, or a tower's guns (mode 6).
@@ -1633,6 +1664,12 @@ impl App {
             }
         }
         play.command(&command, &view);
+    }
+
+    /// Whether the mission is won as it is left: one that is its briefing alone is, as that ends.
+    fn won(&self) -> bool {
+        let outcome = |p: &parkan_world::play::Play| p.progression.as_ref().and_then(|p| p.progress.outcome);
+        self.briefing_alone || self.play.as_ref().and_then(outcome) == Some(true)
     }
 
     /// The briefing is over, run out or skipped (`iron3d.dll:0x1005e7a4`): the objects go on,
@@ -2345,10 +2382,6 @@ impl App {
                         return;
                     }
                     // `iron3d.dll:0x10070e2c`: once the outcome is recorded Esc leaves the mission.
-                    //
-                    // STAND-IN: docs/34-progression.md#after-the-outcome--read-and-measured -- a
-                    // win is not kept, as the game keeps it in `MISSIONS/dispatcher.ini`: the
-                    // menus have every mission open.
                     if self.grabbed && outcome.is_none() {
                         self.grab(false)
                     } else {

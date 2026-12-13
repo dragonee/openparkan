@@ -269,7 +269,7 @@ pub fn flare(
 /// The mission's play, with the hero's view held steady against its gait unless `--sway`,
 /// a captured bot standing by unless `--capture-idle`, a building holding its fire below its
 /// turret's reach unless `--fire-below`, at `--level`'s game level where one is given, and its
-/// progression when its script and messages load.
+/// progression when its script and messages load, a win final unless `--play-on`.
 pub fn play(
     game: &Path,
     loaded: &Loaded,
@@ -286,6 +286,11 @@ pub fn play(
         }
         if let Err(e) = p.load_progression(game, &loaded.dir, &loaded.mission) {
             eprintln!("no mission progression: {e:#}");
+        }
+        if let Some(p) = p.progression.as_mut() {
+            p.progress.win_is_final = !args.play_on;
+            // A screenshot's is given once it has played.
+            p.progress.outcome = args.outcome.filter(|_| args.screenshot.is_none());
         }
         p.load_weather(&loaded.dir);
         tell(Step::Ai);

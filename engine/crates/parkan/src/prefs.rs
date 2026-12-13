@@ -1,12 +1,14 @@
-//! What the player sets in the menus, kept in their own folder: an `Iron_3D.ini` of the few keys
-//! the engine's menus set, named and laid out as the game's, whose own file is only read.
+//! What the player sets in the menus and the missions they have won, kept in their own folder:
+//! an `Iron_3D.ini` of the few keys the engine's menus set and a `MISSIONS/dispatcher.ini`, named
+//! and laid out as the game's.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use parkan_formats::userdir;
+use parkan_formats::{gamedir, userdir};
 use parkan_world::settings;
 use parkan_world::shell::Settings;
+use parkan_world::shell::missions::{COMPLETE, DISPATCHER, Wins, key};
 
 const SECTION: &str = "CS";
 
@@ -48,17 +50,65 @@ fn with(text: &str, s: &Settings) -> String {
 
 /// Keep `settings` in the player's folder, its other lines as they were.
 pub fn keep(settings: &Settings) -> Result<()> {
-    let path = userdir::resolve(settings::FILE).context("the system names no folder to keep them in")?;
+    change(userdir::resolve(settings::FILE), |text| with(text, settings))
+}
+
+/// Write `path` again as `changed` has its text, or make it.
+fn change(path: Option<PathBuf>, changed: impl Fn(&str) -> String) -> Result<()> {
+    let path = path.context("the system names no folder to keep it in")?;
     let text = std::fs::read(&path).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    std::fs::write(&path, with(&text, settings)).with_context(|| format!("cannot write {}", path.display()))
+    std::fs::write(&path, changed(&text)).with_context(|| format!("cannot write {}", path.display()))
+}
+
+/// Where wins are kept.
+///
+/// DEPARTURE: docs/43-shell.md#which-missions-are-open--read -- the game keeps them in the
+/// install's own file, which the engine neither writes nor reads: an install need not be writable,
+/// and what is in it is how far somebody has come in the game. With `in_game` it is that file.
+fn dispatcher(game: &Path, in_game: bool) -> Option<PathBuf> {
+    if in_game {
+        gamedir::resolve(game, DISPATCHER).or_else(|| Some(game.join(DISPATCHER)))
+    } else {
+        userdir::resolve(DISPATCHER)
+    }
+}
+
+/// The missions won so far.
+pub fn wins(game: &Path, in_game: bool) -> Wins {
+    let text = dispatcher(game, in_game).and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+    Wins::of(&String::from_utf8_lossy(&text))
+}
+
+/// The mission at `mission` is won: keep that.
+pub fn keep_win(game: &Path, in_game: bool, mission: &str) -> Result<()> {
+    change(dispatcher(game, in_game), |text| settings::with_value(text, COMPLETE, &key(mission), "1"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_win_is_kept_beside_the_others_in_the_folder_it_is_told_to() {
+        let game = std::env::temp_dir().join(format!("openparkan-wins-{}", std::process::id()));
+        let missions = ["MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01", "MISSIONS/Single.02"];
+        assert_eq!(wins(&game, true), Wins::default(), "none, with no file");
+        let mut all = Wins::default();
+        for mission in missions {
+            keep_win(&game, true, mission).unwrap();
+            all.add(mission);
+            assert_eq!(wins(&game, true), all);
+        }
+        // Once more changes nothing.
+        let text = || std::fs::read_to_string(game.join(DISPATCHER)).unwrap();
+        let before = text();
+        keep_win(&game, true, missions[0]).unwrap();
+        assert_eq!(text(), before);
+        std::fs::remove_dir_all(&game).unwrap();
+    }
 
     #[test]
     fn what_is_kept_is_what_is_loaded_and_the_rest_comes_from_the_install() {

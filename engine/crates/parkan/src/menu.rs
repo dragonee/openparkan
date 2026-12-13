@@ -11,8 +11,8 @@ use parkan_world::music::{Cd, CdPlayer};
 use parkan_world::resources::Sounds;
 use parkan_world::shell::draw::{Art, Drawn, Fit, loading, shell};
 use parkan_world::shell::loading::Loading;
-use parkan_world::shell::missions::Missions;
-use parkan_world::shell::{Event, Key, RESOURCES, Screen, Settings, Shell, Video};
+use parkan_world::shell::missions::{Missions, Wins};
+use parkan_world::shell::{Event, Key, Played, RESOURCES, Screen, Settings, Shell, Video};
 use parkan_world::text::GameFont;
 
 use crate::audio::Audio;
@@ -38,20 +38,23 @@ pub struct Menu {
 }
 
 impl Menu {
-    /// The menus of the install at `game`, on the row of the mission at `played` if one has just
-    /// been left, opening by the `pick`th wipe; with `sound`, heard.
+    /// The menus of the install at `game`, open as far as `wins` go, on the row the mission
+    /// `played` leads to if one has just been left, opening by the `pick`th wipe; with `sound`,
+    /// heard.
+    #[allow(clippy::too_many_arguments)]
     pub fn open(
         game: &Path,
         settings: Settings,
         video: Video,
-        played: Option<&str>,
+        wins: Wins,
+        played: Option<Played>,
         stretch: bool,
         pick: usize,
         sound: bool,
     ) -> Result<Menu> {
         let (art, pages) = Art::open(game)?;
         let strings = parkan_world::resources::game_strings(game)?;
-        let missions = Missions::open(game);
+        let missions = Missions::open(game, wins);
         let shell = Shell::new(strings, missions, settings, video, played, pick, 0.0);
         let mut menu = Menu {
             shell,

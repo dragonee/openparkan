@@ -1,7 +1,7 @@
 //! The menus worked by cursor, button and key, with no install: their words are the engine's
 //! own fallbacks.
 
-use super::missions::{Campaign, Mission};
+use super::missions::{Campaign, Mission, Wins, key};
 use super::*;
 
 const SETTINGS: Settings = Settings { level: 1, sounds: 50, music: 1, play_music: true };
@@ -20,11 +20,27 @@ fn missions() -> Missions {
     Missions {
         campaigns: vec![campaign(0, 4), campaign(1, 8)],
         singles: vec![mission("MISSIONS/Single.01"), mission("MISSIONS/Single.02")],
+        wins: Wins::of("[COMMON]\nALL_AVAILABLE=1"),
     }
 }
 
+/// [`missions`] with these of the campaigns' won: the campaign, and how many of its missions.
+fn won(counts: &[(usize, usize)]) -> Missions {
+    let mut missions = Missions { wins: Wins::default(), ..missions() };
+    for &(c, count) in counts {
+        let paths: Vec<String> =
+            missions.campaigns[c].missions[..count].iter().map(|m| m.path.clone()).collect();
+        paths.iter().for_each(|p| missions.wins.add(p));
+    }
+    missions
+}
+
 fn opened(played: Option<&str>) -> Shell {
-    let mut shell = Shell::new(BTreeMap::new(), missions(), SETTINGS, Video::default(), played, 0, 0.0);
+    opened_with(missions(), played.map(|path| Played { path, onward: false }))
+}
+
+fn opened_with(missions: Missions, played: Option<Played>) -> Shell {
+    let mut shell = Shell::new(BTreeMap::new(), missions, SETTINGS, Video::default(), played, 0, 0.0);
     assert_eq!(shell.frame(0.0), [Event::Sound(SOUND_START)], "a shell opens to the start sound");
     shell
 }
@@ -138,6 +154,92 @@ fn a_mission_played_is_come_back_to_on_its_row() {
     assert_eq!(shell.page().rows[row].text, "Mission.08");
     // One the menus do not list, such as a multiplayer map, leads to the main menu.
     assert_eq!(opened(Some("MISSIONS/Multi.01")).screen(), Screen::Main);
+}
+
+/// Asked for from play, 2026-12-13: Enter goes on with the campaign.
+#[test]
+fn a_mission_won_leads_to_the_next_one_and_the_last_of_a_campaign_to_the_next_campaign() {
+    let after = |missions: Missions, path: &str| {
+        let shell = opened_with(missions, Some(Played { path, onward: true }));
+        (shell.screen(), shell.focus(), shell)
+    };
+    let row = |n: usize| Some(Focus::Row(n, Part::Middle));
+    let (screen, focus, mut shell) = after(won(&[(0, 3)]), "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.03");
+    assert_eq!((screen, focus), (Screen::Missions(0), row(3)));
+    shell.frame(5000.0);
+    shell.key(Key::Enter);
+    shell.frame(5000.0);
+    let start = Event::Start("MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.04".to_owned());
+    assert_eq!(shell.frame(7000.0), [start], "Enter starts it");
+
+    // The last of a campaign leads to the campaigns, on the one it has opened, which Enter opens
+    // on its first mission and a second starts.
+    let (screen, focus, mut shell) = after(won(&[(0, 4)]), "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.04");
+    assert_eq!((screen, focus), (Screen::Campaigns, row(1)));
+    shell.key(Key::Enter);
+    assert_eq!((shell.screen(), shell.focus()), (Screen::Missions(1), row(0)));
+    // The last of them all has nothing after it.
+    let last = "MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.08";
+    let (screen, focus, _) = after(won(&[(0, 4), (1, 8)]), last);
+    assert_eq!((screen, focus), (Screen::Campaigns, row(1)));
+    // One played again goes on to the one after it.
+    let (screen, focus, _) = after(won(&[(0, 4)]), "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01");
+    assert_eq!((screen, focus), (Screen::Missions(0), row(1)));
+    // One whose next is still shut, as a win out of its turn leaves it, and a single mission, are
+    // come back to on their own rows.
+    let mut odd = won(&[]);
+    odd.wins.add("MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.03");
+    let (screen, focus, _) = after(odd, "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.03");
+    assert_eq!((screen, focus), (Screen::Missions(0), row(2)));
+    let (screen, focus, _) = after(won(&[]), "MISSIONS/Single.01");
+    assert_eq!((screen, focus), (Screen::Singles, row(0)));
+    // And one past the rows the list has room for is scrolled to.
+    let (_, focus, shell) = after(won(&[(0, 4), (1, 7)]), "MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.07");
+    let Some(Focus::Row(n, _)) = focus else { panic!("{focus:?}") };
+    assert_eq!(shell.page().rows[n].text, "Mission.08");
+}
+
+/// docs/34, "`MISSIONS/dispatcher.ini`, and how the lists are built": an entry is open once every
+/// one before it is won, and the single missions always.
+#[test]
+fn campaigns_and_missions_open_one_by_one_and_what_is_shut_is_grey() {
+    let open = |missions: Missions, screen: Screen| -> Vec<bool> {
+        let mut shell = opened_with(missions, None);
+        shell.go(screen);
+        shell.page().rows.iter().map(|r| r.enabled).collect()
+    };
+    let (campaigns, first, second) = (Screen::Campaigns, Screen::Missions(0), Screen::Missions(1));
+    assert_eq!(open(won(&[]), campaigns), [true, false]);
+    assert_eq!(open(won(&[]), first), [true, false, false, false]);
+    assert_eq!(open(won(&[(0, 2)]), first), [true, true, true, false]);
+    assert_eq!(open(won(&[(0, 3)]), campaigns), [true, false], "one short of the campaign");
+    assert_eq!(open(won(&[(0, 4)]), campaigns), [true, true]);
+    assert_eq!(open(won(&[(0, 4)]), second), [true, false, false, false, false, false]);
+    assert_eq!(open(won(&[]), Screen::Singles), [true, true]);
+    assert_eq!(open(missions(), campaigns), [true, true], "all of them with ALL_AVAILABLE");
+
+    // A row that is shut takes neither the cursor nor the keys.
+    let mut shell = opened_with(won(&[]), None);
+    shell.go(Screen::Campaigns);
+    click(&mut shell, "Campaign 1");
+    assert_eq!((shell.screen(), shell.focus()), (Screen::Campaigns, None));
+    shell.key(Key::Down);
+    shell.key(Key::Down);
+    assert_eq!(shell.focus(), Some(Focus::Icon(false, 0)), "from the first campaign to the way back");
+}
+
+#[test]
+fn a_dispatcher_ini_is_read_as_the_game_writes_it() {
+    let path = "MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01";
+    assert_eq!(key(path), "missions_campaign_campaign_00_mission_01_");
+    assert_eq!(key("missions\\campaign\\campaign.00\\mission.01\\"), key(path));
+    let wins = |text: &str| Wins::of(text);
+    let mut added = Wins::default();
+    added.add(path);
+    assert_eq!(wins("[COMPLETE]\r\nmissions_campaign_campaign_00_mission_01_=1\r\n"), added);
+    assert_eq!(wins("[COMPLETE]\nmissions_single_01_=0\n[OTHER]\nmissions_single_02_=1"), Wins::default());
+    assert!(wins("[COMMON]\nALL_AVAILABLE=1").all);
+    assert!(!wins("[COMMON]\nALL_AVAILABLE=0").all && !wins("").all);
 }
 
 #[test]

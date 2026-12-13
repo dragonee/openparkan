@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use parkan_world::shell::loading::{Loading, Step};
-use parkan_world::shell::{Event, Key, Video};
+use parkan_world::shell::missions::Wins;
+use parkan_world::shell::{Event, Key, Played, Video};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
@@ -35,6 +36,8 @@ pub struct Program {
     stage: Stage,
     /// Missions are started from the menus, and come back to them.
     menus: bool,
+    /// The missions won, kept or not.
+    wins: Wins,
     /// When the window opened, which `--keys` count from, and what `--trace` last said it shows.
     opened: Option<Instant>,
     shown: String,
@@ -84,7 +87,9 @@ impl Program {
             Stage::Mission(Box::new(App::load(&game, &args, &mission, None, &mut |_| {})?), mission)
         };
         let hands_off = !args.keys.is_empty();
-        Ok(Program { game, args, stage, menus, opened: None, shown: String::new(), hands_off })
+        let mut wins = prefs::wins(&game, args.save_to_game);
+        wins.all |= args.all_missions;
+        Ok(Program { game, args, stage, menus, wins, opened: None, shown: String::new(), hands_off })
     }
 
     /// The window opens on what is to be shown.
@@ -93,7 +98,7 @@ impl Program {
         self.opened = Some(Instant::now());
         match &mut self.stage {
             Stage::Menus(shown @ None) => {
-                *shown = Some(menus(&self.game, &self.args, running, None)?);
+                *shown = Some(menus(&self.game, &self.args, running, &self.wins, None)?);
             }
             Stage::Mission(app, _) if app.running.is_none() => enter(app, running),
             _ => {}
@@ -127,15 +132,24 @@ impl Program {
             }
             Err(e) => {
                 eprintln!("cannot start {mission}: {e:#}");
-                self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, Some(&mission))?));
+                let played = Some(Played { path: &mission, onward: false });
+                self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
             }
         }
         Ok(())
     }
 
-    /// The mission has been left: back to the menus it was started from, on its row, or out.
+    /// The mission has been left: a win is kept, and it is back to the menus it was started from,
+    /// on its row or the next one's, or out.
     fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
+        let won = app.won();
+        if won {
+            self.wins.add(mission);
+            if let Err(e) = prefs::keep_win(&self.game, self.args.save_to_game, mission) {
+                eprintln!("cannot keep the win: {e:#}");
+            }
+        }
         let (Some(running), true) = (app.running.take(), self.menus) else {
             self.stage = Stage::Over;
             event_loop.exit();
@@ -145,7 +159,8 @@ impl Program {
         // Everything of the mission's goes first, its sounds with it.
         self.stage = Stage::Menus(None);
         let _ = running.window.set_cursor_grab(CursorGrabMode::None);
-        self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, Some(&mission))?));
+        let played = Some(Played { path: &mission, onward: won && !self.args.same_row });
+        self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
         Ok(())
     }
 
@@ -236,20 +251,21 @@ impl Program {
     }
 }
 
-/// The menus in that window: from the start on the screen `--menu` names, after the mission at
-/// `played` on its row.
+/// The menus in that window, open as far as `wins` go: from the start on the screen `--menu`
+/// names, after the mission `played` on the row it leads to.
 fn menus(
     game: &std::path::Path,
     args: &Args,
     mut running: Running,
-    played: Option<&str>,
+    wins: &Wins,
+    played: Option<Played>,
 ) -> Result<Box<(Menu, Running)>> {
     let mut settings = prefs::load(game);
     settings.level = args.level.map_or(settings.level, |l| l.min(2));
     let video = Video { adapter: running.gpu.adapter.get_info().name, size: running.size() };
     // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
     let pick = crate::clock_seed() as usize % 8;
-    let mut menu = Menu::open(game, settings, video, played, args.stretch_hud, pick, true)?;
+    let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)?;
     if let (Some((screen, _)), None) = (args.menu.as_deref().and_then(menu::screen), played) {
         menu.shell.go(screen);
     }
