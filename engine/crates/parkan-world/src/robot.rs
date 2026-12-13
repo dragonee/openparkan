@@ -586,10 +586,12 @@ fn cylinder_of_box(lo: Vec3, hi: Vec3) -> (Vec3, Vec3, f32) {
 
 /// The agent's node sphere, which interface `0x20` slot 3 hands out by default
 /// (`AniMesh.dll:0x1000f5c8`, worked out at `0x10009e0a`; docs/24, "Finding the ground"): over
-/// the merged model's exterior nodes, each node's level-0 slot box through the node's matrix
-/// as a sphere about the box's diagonal, joined as the parts' spheres are. The chassis's node
-/// 0 answers as the whole object and adds nothing; a node with no level-0 slot is a point at
-/// its origin.
+/// the merged model's exterior nodes, each node's **own sphere** -- the one its level-0 slot
+/// keeps, `+0x20` and `+0x2c`, through the node's matrix -- joined as the parts' spheres are. A
+/// node with no level-0 slot is a point at its origin. Each node is asked with the request at
+/// `0x10026688`, whose fourth word its static initialiser sets to 1 (`0x1000c7c5`), so slot 3
+/// answers the node alone (`0x1000f3c5`), node 0 as well as any other; a hung part's own node 0
+/// is not in the merged model (`0x1000a79d`).
 ///
 /// Worked out once, at the rest pose, as the game works it out for every unit in play:
 /// `0x10009510` runs at the attach and at each part's load, both at frame 0, and again only
@@ -601,7 +603,7 @@ pub fn node_sphere(assembly: &mut Assembly, parts: &[Part]) -> (Vec3, f32) {
     let mut spheres = Vec::new();
     for part in parts {
         let Some(mesh) = assembly.mesh(&part.reference) else { continue };
-        for (n, node) in mesh.mesh.nodes.iter().enumerate().skip(1) {
+        for (n, node) in mesh.mesh.nodes.iter().enumerate().skip(usize::from(part.host >= 0)) {
             if node.is_interior() {
                 continue;
             }
@@ -610,8 +612,8 @@ pub fn node_sphere(assembly: &mut Assembly, parts: &[Part]) -> (Vec3, f32) {
             let sphere = match mesh.mesh.slots.get(usize::from(slot)).filter(|_| slot != NO_SLOT) {
                 None => (f(at.translation), 0.0),
                 Some(s) => {
-                    let (lo, hi) = (Vec3::from_array(s.aabb_min), Vec3::from_array(s.aabb_max));
-                    (f(at.apply(((lo + hi) * 0.5).to_array().map(f64::from))), (hi - lo).length() * 0.5)
+                    let [x, y, z, r] = s.sphere;
+                    (f(at.apply([x, y, z].map(f64::from))), r)
                 }
             };
             spheres.push(sphere);

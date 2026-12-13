@@ -26495,8 +26495,8 @@ def check_live_limits(check, game: Path) -> None:
 
 #: docs/24's body spheres: path -> (the parts' sphere's radius, the node sphere's centre z, the
 #: node sphere's radius, the origin over flat ground at rest).
-BODY_SPHERES = {"UNITS\\UNITS\\BATTLE\\tut4_f1.dat": (2.4456, -0.5953, 1.859, 3.04),
-                "UNITS\\bld_unit_-2147483647.dat": (12.2565, -2.1682, 11.8352, 9.67)}
+BODY_SPHERES = {"UNITS\\UNITS\\BATTLE\\tut4_f1.dat": (2.4456, -0.5240, 1.8078, 2.97),
+                "UNITS\\bld_unit_-2147483647.dat": (12.2565, -1.8012, 11.647, 9.3)}
 #: The ground contact holds a radius under 20 to 7.5 (Control.dll:0x1001a48e).
 CONTACT_RADIUS_HOLD = (20.0, 7.5)
 #: Tut_2's island by the Outpost, and its water (docs/39, "The altitude it was left at").
@@ -26523,25 +26523,24 @@ def _parts_sphere(asm, parts) -> tuple[tuple[float, ...], float]:
 
 
 def _node_sphere(asm, parts) -> tuple[tuple[float, ...], float]:
-    """The node sphere (AniMesh.dll:0x10009e0a): every exterior node but the model's node 0,
-    its level-0 slot's box through the node's pose as a sphere about the box's diagonal, joined;
-    a node with no level-0 slot a point at its origin."""
+    """The node sphere (AniMesh.dll:0x10009e0a): every exterior node of the merged model, which
+    leaves out a hung part's node 0 (0x1000a79d), its level-0 slot's own sphere through the
+    node's pose, joined; a node with no level-0 slot a point at its origin."""
     spheres = []
     for part in parts:
         mesh = asm.mesh(part.ref)
         if mesh is None:
             continue
         for n, node in enumerate(mesh.nodes):
-            if n == 0 or node.flags & 1:
+            if (n == 0 and part.host >= 0) or node.flags & 1:
                 continue
             pose = objmesh.compose(part.pose, mesh.world_pose(n))
             index = node.slot_index[0]
             if index == objmesh.NO_SLOT or index >= len(mesh.slots):
                 spheres.append((objmesh.apply(pose, (0.0, 0.0, 0.0)), 0.0))
                 continue
-            lo, hi = mesh.slots[index].aabb_min, mesh.slots[index].aabb_max
-            mid = tuple((a + b) / 2 for a, b in zip(lo, hi, strict=True))
-            spheres.append((objmesh.apply(pose, mid), math.dist(lo, hi) / 2))
+            *centre, radius = mesh.slots[index].sphere
+            spheres.append((objmesh.apply(pose, tuple(centre)), radius))
     return _join_spheres(spheres)
 
 
@@ -26561,7 +26560,7 @@ def check_body_sphere(check, game: Path) -> None:
     l2f = seen["UNITS\\bld_unit_-2147483647.dat"]
     altitude = round(ISLAND_GROUND + l2f[3] - TUT2_WATER)
     check("UNITS: a flyer rests on the agent's sphere's radius about the node sphere's centre, "
-          "the L-2f's origin 9.67 over flat ground",
+          "the L-2f's origin 9.30 over flat ground",
           all(all(abs(a - b) < 2e-3 for a, b in zip(seen[p], want, strict=True))
               for p, want in BODY_SPHERES.items())
           and l2f[3] < 10.0 and altitude == 11,
@@ -26601,6 +26600,11 @@ def check_body_sphere(check, game: Path) -> None:
         (ani, 0x10009E0A, b"\x8d\x9d\x24\x01\x00\x00"), (ani, 0x10009F03, b"\xff\x50\x0c"),
         (ani, 0x1000C7F5, b"\xc7\x05\x2c\x65\x02\x10\x00\x00\x00\x00"),
         (ani, 0x1000C804, b"\xc7\x05\x30\x65\x02\x10\x01\x00\x00\x00"),
+        # each node asked with the request at 0x10026688, whose fourth word its initialiser makes
+        # 1: the node's own level-0 slot's sphere (0x1000f3c5), node 0's with the rest
+        (ani, 0x10009EEF, b"\x68\x88\x66\x02\x10"),
+        (ani, 0x1000C7C5, b"\xc7\x05\x94\x66\x02\x10\x01\x00\x00\x00"),
+        (ani, 0x1000F3C5, b"\x83\xf8\x01"),
         # iron3d: the record's +0x88..+0x94 from interface 0x20 slot 3 with 1; leaving sums +0x94
         (iron, 0x1007E5DF, b"\xba\x20\x00\x00\x00"), (iron, 0x1007E5F2, b"\x68\x3c\xc0\x10\x10"),
         (iron, 0x1007E5F7, b"\x81\xc6\x88\x00\x00\x00"), (iron, 0x1007E608, b"\x6a\x01"),
@@ -26631,7 +26635,7 @@ PAIR_RADIUS_HOLD = 7.5
 FACTORY_FRONT_DOORS = {"fr_l_plant": (15.4, 7.6), "fr_m_plant": (19.2, 12.9),
                        "fr_b_plant": (22.1, 15.4)}
 #: The LSW-3 Warrior the AI builds on C03 M02: (agent radius, its centre, node radius, its centre).
-LSW_3 = ("UNITS\\UNITS\\AI\\AI_LS_10.dat", 13.72, (0.0, 0.94, 2.39), 9.59, (0.01, 0.13, 0.29))
+LSW_3 = ("UNITS\\UNITS\\AI\\AI_LS_10.dat", 13.72, (0.0, 0.94, 2.39), 9.58, (0.01, 0.14, 0.28))
 
 
 def _door_leaves(game: Path) -> dict[tuple[str, int], tuple[float, float]]:

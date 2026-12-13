@@ -330,9 +330,9 @@ fn mission_02s_l_2fs_record_keeps_the_radius_of_the_cylinder_about_its_joined_bo
 
 /// Aboard, the hero's behaviour still reports it to the routes, from where the game frame puts
 /// its object every frame: the boarded bot's place, its y lowered by the bot's node sphere's
-/// radius, 11.84 on the L-2f (`iron3d.dll:0x1005ead6`–`0x1005eb39`, docs/39, "What becomes of
-/// the hero"). So route 4 takes the hero only once the bot is 11.84 past its south edge, and
-/// already while the bot is 11.84 short of its north-east one: T02_H05, message 14, plays over
+/// radius, 11.65 on the L-2f (`iron3d.dll:0x1005ead6`–`0x1005eb39`, docs/39, "What becomes of
+/// the hero"). So route 4 takes the hero only once the bot is 11.65 past its south edge, and
+/// already while the bot is 11.65 short of its north-east one: T02_H05, message 14, plays over
 /// the second and not the first.
 #[test]
 #[ignore = "needs the game install"]
@@ -342,7 +342,7 @@ fn mission_02s_boarded_hero_is_reported_to_the_routes_from_its_bots_place_less_i
 
     let (mut play, m, t) = boarded_warbot();
     let r = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.bound.1;
-    assert!((r - 11.84).abs() < 0.01, "the L-2f's node sphere: {r}");
+    assert!((r - 11.65).abs() < 0.01, "the L-2f's node sphere: {r}");
     let route = |id: u32| &m.routes.iter().find(|x| x.id == id).unwrap().points;
     let in_any = |p: Vec3| m.routes.iter().any(|x| contains(&x.points, p.x, p.y));
     let south = Vec3::new(1170.0, 695.0, 170.0);

@@ -688,7 +688,7 @@ fn mission_02s_hero_boards_its_warbot_flies_it_and_gets_out_where_it_may_land() 
     assert!(play.roll_back(), "low over land it may land: bot at {bot}");
     assert_eq!(play.mode(), Mode::OnFoot);
     // The first of the eight places, both node spheres' radii out, whose landscape lies less than
-    // 10 below the bot (docs/39, "Leaving"). The L-2f rests with its origin 9.67 over flat ground
+    // 10 below the bot (docs/39, "Leaving"). The L-2f rests with its origin 9.30 over flat ground
     // (docs/24, "Finding the ground"); here the places due +x and the next, over lower ground,
     // are refused, and the hero comes out at the third, north.
     let out = play.hero.walker.body.position;
@@ -829,10 +829,10 @@ fn mission_02s_warbot_lets_the_hero_out_on_the_outpost_islands_flat_ground() {
         tick(&mut play, 5.0);
         play.key("SCAN_F", false);
         let landed = play.driven().walker.body.position;
-        // Resting on the sphere about the node sphere's centre, the origin 9.67 over flat ground:
+        // Resting on the sphere about the node sphere's centre, the origin 9.30 over flat ground:
         // under 10 over the ground at every place about it.
         let ground = play.ground.below(landed.x, landed.y, 1_000.0).unwrap().point.z;
-        assert!((9.3..9.9).contains(&(landed.z - ground)), "rests at {landed} over {ground}");
+        assert!((8.9..9.5).contains(&(landed.z - ground)), "rests at {landed} over {ground}");
         if !play.roll_back() {
             refused.push(landed);
             continue;

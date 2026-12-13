@@ -918,10 +918,10 @@ fn mission_04s_helicopter_rides_up_a_slope_on_its_body_sphere_with_its_eye_above
     {
         let heli = &play.robots[r].1;
         // The body sphere: the agent's sphere's radius, the chassis's, the hung turret's and its
-        // two guns' header spheres joined, 2.45, about the node sphere's centre, 0.60 below the
+        // two guns' header spheres joined, 2.45, about the node sphere's centre, 0.52 below the
         // origin (docs/24, "Finding the ground").
         assert!((heli.walker.radius - 2.4456).abs() < 1e-3, "{}", heli.walker.radius);
-        assert!((heli.walker.centre.z + 0.595).abs() < 1e-3, "{:?}", heli.walker.centre);
+        assert!((heli.walker.centre.z + 0.524).abs() < 1e-3, "{:?}", heli.walker.centre);
     }
     // Taken over as from command mode: the player's, boarded where it stands.
     play.units[t].clan = Some(play.player_clan);

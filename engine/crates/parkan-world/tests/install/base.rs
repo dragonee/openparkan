@@ -333,7 +333,7 @@ fn c03_m02s_large_walker_walks_out_of_the_large_factory_it_is_made_in() {
     let robot = &play.robots[bot].1;
     let made = robot.walker.body.position;
     assert!((robot.collision.1 - 13.72).abs() < 0.01, "its agent sphere: {:?}", robot.collision);
-    assert!((robot.bound.1 - 9.59).abs() < 0.01, "its node sphere: {:?}", robot.bound);
+    assert!((robot.bound.1 - 9.578).abs() < 0.01, "its node sphere: {:?}", robot.bound);
     assert_eq!(robot.pair, (robot.bound.0, 7.5), "what the pair pushes out");
 
     let door = |play: &parkan_world::play::Play| {
