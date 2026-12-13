@@ -123,6 +123,16 @@ remainder a closed line names stays here as a line of its own.
 - [ ] [M9] The stage sets 1 and 7 a 2D sprite may pick (slot 30), and how the 2D layer samples its
   pages. Queued 2026-12-13 from the README's table. The engine samples nearest, every sprite the default
   ([35-hud](docs/35-hud.md#how-the-radar-draws--read)).
+- [ ] [M14] What lights a building's footing. Raised 2026-12-13, when the read was set against a
+  recording and lost: every corner the insertion makes carries a zero normal
+  (`Terrain.dll:0x1000d106`), by which the band would stand at the scene colour, and on nine moments
+  of Tut_3's briefing it is lit facet by facet, as the engine draws it. What fills the normal in, or
+  has the draw take the face's, is not read; the bit `0x100`, which these faces alone carry, is the
+  place to look ([03-terrain](docs/03-terrain.md#what-a-basement-face-wears--read-and-measured)).
+- [ ] The prologue's ground. *Seen 2026-12-13, not investigated*: in C01 M01's briefing at 72 to 75 s
+  ("tricky tellus prologue and mission 1", GOg6Dy_K-F8, 76 to 79 s) the near ground is (20, 5, 0) to
+  (47, 11, 0) in the recording and (63, 16, 0) to (156, 34, 0) in the engine, two to three times as
+  bright, while the far hills agree to within 10 and the sky is bluer in the recording.
 
 ## Effects and sound
 

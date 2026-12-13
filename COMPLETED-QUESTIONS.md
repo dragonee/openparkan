@@ -1140,15 +1140,30 @@ the queue stands at 90 lines where it stood at 72.
 **Of the 36, about thirty had been read in an earlier round and the row never moved.** Eight rows
 were settled here by a short look at the binary: every task's answer to an engagement and to a refit,
 the voice picker, what starts the behaviour's generators, `getTimer`'s clock, `SUBTITLES`' default,
-string 6223's key and what a dock does with a part in the air. **Three of the 36 change what the player
-sees, and none is fixed yet.** A wingman on Follow me takes up fights of its own in the game, and here
-only answers fire. A contact is scored by its wounds and its guns over its distance, where the engine
-takes the nearest. And a building's footing takes no light, where the engine lights it by its faces'
-normals. **Three premises are corrected**: [31-packages](docs/31-packages.md) had the acknowledgements
-drawn by a 16-bit xorshift, which is the ambient variations' pair of words; a comment in the engine had
-the footings lit like the ground around them, where [03-terrain](docs/03-terrain.md) reads no light
-reaching them; and two lines of this queue still gave the engine's camouflage and a flyer's floor as
-they stood before the eighteenth round.
+string 6223's key and what a dock does with a part in the air. **Two of the 36 change what the player
+sees**, and are in the engine from the same day (below): a wingman on Follow me takes up fights of its
+own in the game, and a contact is scored by its wounds and its guns over its distance, where the engine
+took the nearest. ~~A third, that a building's footing takes no light~~, was the read's mistake and not
+the engine's. **Two premises are corrected**: [31-packages](docs/31-packages.md) had the acknowledgements
+drawn by a 16-bit xorshift, which is the ambient variations' pair of words; and two lines of this queue
+still gave the engine's camouflage and a flyer's floor as they stood before the eighteenth round.
+
+**The engagement went into the engine on 2026-12-13, and the footing's light came back out of the
+docs.** A unit's check now comes round on the game's timer, 1 to 2 s, where it had been asked every
+tick, and takes the contact that scores best; an attack it made itself turns to one that scores a fifth
+more; Seek and destroy's is held to 1,000 of where it stood; and an armed follower fights within 2 ×
+radius + 20 of its leader. *Measured* over 20 missions, five minutes each with the hero idle: 88
+engagements, 26 of them with more than one contact to choose from, 4 of those not the nearest, and 19 an
+attack turning to another. The task beneath an attack starts again however the attack ended, which the
+engine did only for a limit, and only for a patrol and an animal: without it a wingman back on Follow me
+flew on to 147 m off before it turned. No recording looked at shows a follower leave its leader for an
+enemy, so that is *read* and not *seen*. **This work corrects three premises.** The morning's third
+finding above had the engine wrong for lighting a footing by its faces, on a docs/03 read of a zero
+normal. The fix was written and set against Tut_3's briefing before it landed, and the recording has the
+footing lit on nine moments of nine: the engine keeps its facets, docs/03 is corrected, and what lights
+them is queued. [14-controls](docs/14-controls.md) had a gun that has not fired answer 0 for its damage,
+where the link that fills the figure runs as the object loads. And [31-packages](docs/31-packages.md) had
+an attack answer a firer with its score, where it answers 1 or 0.
 
 ## Sky and rendering
 
