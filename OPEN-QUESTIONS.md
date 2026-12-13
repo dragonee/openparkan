@@ -402,6 +402,15 @@ remainder a closed line names stays here as a line of its own.
   construction sphere's, while the mine's draw is *seen* from the moment it appears; the engine draws
   from its making and digs from the sphere's end
   ([23-economy](docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).
+- [ ] **[M6] The single missions' enemies build no towers and do not defend their base.** Raised
+  2026-12-13. Their script, `scream`, asks function 58 for the clan's buildings to upgrade until it
+  answers `ERROR`; what 58 computes is read, the engine answers 0 for ever, and the loop runs to a
+  takt's million nodes, about 20 ms, with the 23 nodes after it never reached. Answering it is not
+  enough: the tower wanted next is put where function 18 says, which is not answered either. No
+  campaign mission calls it
+  ([15-behaviour](docs/15-behaviour.md#function-58-walks-the-buildings-to-upgrade--read-and-measured)).
+- [ ] A flyer on C04 M02 that stays *landing* 66 m from the generator for about ten minutes. *Seen
+  2026-12-13 on the engine*, as a test brought the mission to its win, and not looked into.
 
 ## Mission progression
 
@@ -531,9 +540,13 @@ remainder a closed line names stays here as a line of its own.
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)): a quick save's file, since
   no `slot7.sav` is installed to walk; what a save keeps of the interface — *seen*, one made in a
   bunker's command view loads on foot in the bunker, and what a load does with a hero saved aboard
-  a bot is not; and what `Run` does when a slot's file is gone. The engine's quick save is the play
-  kept in memory, in no slot, and the game menu's save page is not built
+  a bot is not; and what `Run` does when a slot's file is gone. The engine's saves are files of a
+  format of its own, so none of this is in its way
   ([17-saves](docs/17-saves.md#not-established), [14-controls](docs/14-controls.md)).
+- [ ] [M12] How the save page shows which slot is selected, and its caret's timer
+  (`iron3d.dll:0x10066166`). Queued 2026-12-13, when the page was built. In the engine the selected
+  slot stays white and the caret shows every other half second
+  ([39-boarding](docs/39-boarding.md#the-game-menu--read)).
 - [ ] Whether a production order reaches a factory whose own task is still its construction sphere's.
   Left 2026-11-10 when what a building going up is still reached by closed
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)): the factory's creation vertex
@@ -612,15 +625,6 @@ already queued in their own areas: Enemy 1's builds, narrowed 2026-10-10 to the 
 the recorded game seems to lack, and function 41 (*AI, scripts, packages and economy*); a save's own bytes (*Mission 03*); C03 M01's lava, the lit colour's remainders with the
 Outpost's lavender face, and a captured building's emblem (*Sky and rendering*); the Large
 Factory's masts (*Effects and sound*).
-
-**Where the engine is weaker than the game**
-
-- [ ] **The quick save and load in the window.** F7 keeps the play in memory and F8 puts it back,
-  over the *MISSION FAILED* panel too. The play's side is pinned by three install tests and a
-  headless run; what the window puts back beside it — the placed objects, the own view, the
-  cockpit — has only been compiled, never run. To check by hand: save, let a factory make a unit,
-  load, and look for a stale model or a stale name on a panel
-  ([14-controls](docs/14-controls.md#quick-save-and-quick-load--read-and-seen)).
 
 **Seen in the recordings and not yet set against the engine**
 

@@ -15,12 +15,13 @@ On a Mac or Linux, where the stores do not install it as it is for Windows: copy
 
 This is an early version. The first two campaigns, *Tara. The Home Base* (the training) and *Tricky Tellus*, are playable. Everything else is still in testing: it starts, but you may not be able to win it.
 
-**[All the keys are here.](https://github.com/dragonee/openparkan/blob/main/CONTROLS.md)**
+**[All the keys are here.](https://github.com/dragonee/openparkan/blob/main/CONTROLS.md)** It starts in a window the first time: Alt+Enter makes it fullscreen, and openparkan remembers that.
 
 ## What is missing
 
 - **A saved game is for the version that saved it.** A later openparkan may not load it, and none loads the original game's. The training campaign has no saves, as in the original game. The missions you have won are remembered.
 - **There is no multiplayer.**
+- **In the two single missions** the enemies do not build towers or gather to defend their base, as they do in the original.
 - **Units have no shadows**, and some things do not look as they do in the original: the light and the colour of some buildings, plants, birds and lava, the size of some flames, and the jagged edge of the ground around buildings.
 - **Only the English Steam version of the game has been tested.** The GOG version has not been tried.
 

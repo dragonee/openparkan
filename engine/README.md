@@ -12,9 +12,11 @@ The game ships twenty campaign missions over six campaigns. The first two, the
 training campaign and *Tricky Tellus*, are *Playable*, and they are what the
 first alpha is for. A mission *In testing* loads, briefs and runs in the engine
 as those do, but is not promised: it may not be possible to win. The figure
-beside both is how much of what that mission asks for is in. *Untested* means it
-has not been played through here — the engine loads every mission, but nothing
-about these has been checked.
+beside both is how much of what that mission asks for is in. *Untested by a
+person* means nobody has played it through here. A test brings each of those six
+to its win with the hero kept alive, so nothing on the way there is missing from
+the engine, and how hard they are is not known
+([34-progression](../docs/34-progression.md)).
 
 | campaign | mission | done | status |
 |---|---|---|---|
@@ -1826,7 +1828,6 @@ engine pass replaces each with what was read and removes its row.
 | M6 | a script's other calls do nothing and answer 0; Missions 01 to 03's scripts call none. Left: 16 and 17, a clan's resource totals; 18 and 40, a building site and a mineral place, which want the place list function 43 loads; 58, the clan's buildings to upgrade, without whose `ERROR` the single missions' enemies go round a loop to the million nodes below and reach nothing after it, their towers and their base's defence ([15](../docs/15-behaviour.md#function-58-walks-the-buildings-to-upgrade--read-and-measured)); 65; and the others no shipped script calls | what each of them computes. Answering 0 is what the corpus sees of two: none of 69's 7 call sites names a destination, and none of the 16 designs `scream.trf` can reach has the guns 65 asks for ([16](../docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured)) | [15](../docs/15-behaviour.md#what-the-functions-do) |
 | M7 | a laid foot takes its current turn whole | the pose walk blends the turn before with the current one by the state's weight, and a contact whose node is dead goes back to level; on the twelve belts it makes no difference | [28](../docs/28-chassis.md#the-belt-lies-along-the-ground--read-and-measured) |
 | M8 | a 16-bit xorshift by 7, 9 and 8 from 0xACE1, never repeating the last voice | the picker is the ambient variations' own (`iron3d.dll:0x1008e690`, called at `0x1008e859`, `0x1008e869` and `0x1008e879`): two 16-bit words, s0 ← (s0 << 1) ⊕ s1, s1 ← (s1 >> 1) ⊕ s0, the index s1 mod *n* drawn again while it equals the last. Both words start from the processor's clock (`0x10061ea0`), so only the shifts are to be had | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M8 | L after a loss does nothing | the load-game screen | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
 | M8 | ready from the start, its barrels' recoil not played; a lobbed round's lift is applied at the shot | the gun's own follower joins the turret's list (`Control.dll:0x10009120`), so all but 19 of the 1034 shipped guns are mounted, lifted and ready only once their arm is out; a stroke sends the barrel's channel to 0.5, to 1.0 and back to 0 (`0x1002a190`) | [29](../docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured) |
 | M8 | a life per part: a dead unit destroys its other parts' roots, and a part's root, having no parent, is never knocked off | a unit's life system holds all its models' nodes under one root | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |
 | M8 | not modelled; no Mission 01 node carries them | a node of status 4 copies its parent's life fraction, and one of status 8 its stage | [26](../docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured) |

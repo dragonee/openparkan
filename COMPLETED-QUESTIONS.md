@@ -4365,6 +4365,14 @@ briefing's route. [40-command-mode](docs/40-command-mode.md#not-established),
   dock was never the game's: the new test has the unit make for its own generator's ground-level
   dock, refitted at 348 s
   ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
+- [x] ~~**The quick save and load in the window.** What the window puts back beside the play, the
+  placed objects, the own view and the cockpit, had only been compiled, never run~~ — closed
+  2026-12-13: run through the window's own path, with units made between the save and the load, and
+  **three things were wrong.** The *MISSION FAILED* box stayed up after the load, the looping sounds
+  stayed silent, and after a restart the load drew other textures. All three are fixed, and what is
+  drawn and named after a load is pixel for pixel what was as it was saved. The save is a file now,
+  in the player's own folder and a format of the engine's own
+  ([17-saves](docs/17-saves.md)).
 
 ## Not looked at at all
 
