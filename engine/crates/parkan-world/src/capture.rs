@@ -303,7 +303,7 @@ impl Play {
     /// `None` where no search runs: `t` is no robot, the map has no areal map, or it flies and
     /// counts itself at no building's vertex (`Behavior.dll:0x1003bfc4`), and so goes straight.
     ///
-    /// STAND-IN: docs/24-motion.md#the-global-path--read -- the game's `rand()` is not followed:
+    /// STAND-IN: docs/24-motion.md#the-global-path--read-and-measured -- the game's `rand()` is not followed:
     /// a 32-bit xorshift of the play's own.
     pub fn walker_search(&mut self, t: usize, from: Vec3, goal: Vec3) -> Option<Result<Vec<Place>, Refusal>> {
         let (_, robot) = self.robots.iter().find(|(rt, _)| *rt == t)?;

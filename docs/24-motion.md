@@ -1644,7 +1644,7 @@ take it: `21swlk1` in 61 s, `22swlk1` in 14 and the SSW-X in 15.
 ### A contact point sits on one node and dies with another — *measured*
 
 The contact names a control point, and the point's first triple carries **two**
-node numbers ([07-objects.md](07-objects.md#the-control-points)): the second
+node numbers ([07-objects.md](07-objects.md#ctpt--control-points)): the second
 slot is the node the point **sits on**, the third the node it **dies with**,
 which is what the state's `0x100` and `0x200` conditions test and what
 [13-control.md](13-control.md#section-1s-conditions-are-contacts--read-and-measured)
@@ -1904,7 +1904,7 @@ segment query passes too. The fourth, `fr_e_brige` — C02 Mission 04's *Enh
 Bridge BS-52/30* — flags them **`0x20`**, which is the bit its additive
 `B_A_BRIGE` material carries throughout the mesh: its deck is flagged `34`,
 floor and energy at once. A round passes both, the round query's triangle mask
-being `0x24` ([07-objects.md](07-objects.md#the-flags-word)).
+being `0x24` ([07-objects.md](07-objects.md#stream-7-is-the-per-face-record)).
 
 **Nothing drops the face, and nothing has to.** A mover's pair with a building
 takes a triangle mask of 4 (`0x1001dbad` for the segment, `0x1001dbce` for the
@@ -2473,7 +2473,7 @@ missions' units, the AI's designs and `fortif.rlb`'s doors).
   held to 7.5.
 - **The doors.** A door is its class-12 component's node, and its opening the
   box of that node's level-0 triangles at rest — the ones flagged `0x10` where
-  the node carries any ([07-objects.md](07-objects.md#the-flags-word)). There
+  the node carries any ([07-objects.md](07-objects.md#stream-7-is-the-per-face-record)). There
   are **56** on 20 controllers:
 
   | door | wide | high |
@@ -2944,7 +2944,7 @@ opens a door either way,
 that node as proximity would, with no hold. Gate neither opener by clan. The
 round has to reach the door first: the black doorway quad stands a step in front
 of every door that has one, and a round passes it as a mover does
-([The doorways are portal quads](#the-doorways-are-portal-quads--measured-read-and-seen)).
+([The doorways are portal quads](#the-ground-inside-a-building--read-in-part-and-measured)).
 
 ### The ground inside a building — *read* in part, and *measured*
 
@@ -4668,7 +4668,7 @@ search the same way, and walks out once idle.
 answers 0 (`0x1003c0a7`). The walker's next takt stops the Wizard: the machine's own position +
 half its velocity, at rest, a second on (`0x1003d31e`, `0x1003d7f0`). What follows is the task's:
 a go fails its order (*"Target is unreachable... Fail GoOrder"*, `0x1002b631`), the capture lands
-first ([31-packages.md](31-packages.md#the-capture-tick-by-tick--read)), and so on. The
+first ([31-packages.md](31-packages.md#the-capture-tick-by-tick--read-measured-and-seen)), and so on. The
 walker does not retry. **The engine** stops the machine the same way once a walk it held is
 refused, and its tasks go on as they did: no task but those that test a place first hears of it.
 

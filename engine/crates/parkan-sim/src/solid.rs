@@ -32,7 +32,7 @@ pub const FLOOR_FACE: u16 = 0x2;
 pub const COLLISION_SKIPS_BATCH: u32 = 0x8;
 /// A triangle flagged `0x20` is see-through to a round and to the outer camera's line -- a
 /// building's console glass and the energy bridge's additive `B_A_BRIGE`
-/// ([07](../../../docs/07-objects.md#the-flags-word)) -- and **a wall to a mover**: neither of
+/// ([07](../../../docs/07-objects.md#stream-7-is-the-per-face-record)) -- and **a wall to a mover**: neither of
 /// the pair's two filters names the bit. See [`passes`].
 pub const SEE_THROUGH_FACE: u16 = 0x20;
 /// The batches the ground contact's face query shuts out: 8 and `0x200`, the sixth word of the

@@ -80,9 +80,15 @@ refused a goal on one that does not; the engine's strings call the others
 the building standing** (*read*). The pass that links an areal
 (`ArealMap.dll:0x10023240`) also links it to every building exit over it, and it
 runs over every areal once, as the map loads, before any building is in the
-game; after that only for the areals a tree or a stone cuts and their walkable
-neighbours, as it is added or taken away. The exits' own links back to the
-ground are made at each of those adds and removes, for every building. See
+game; after that only for the areals a static cuts, their walkable neighbours and
+the areals under its own hall-way vertices, as it is added or taken away. The
+exits' own links back to the ground are made at each of those adds and removes,
+for every building. ~~The statics are the trees and the stones.~~ **So is every
+building** (*read* 2026-12-13): its behaviour hands its own id to `OnAddStatic`,
+slot 44, as it attaches (`Behavior.dll:0x10006078`), so a building cuts its `.bas`
+outer ring out of the areals and links its own exits in. Of 1075 exits the
+missions place, 1036 are linked. See
+[24-motion.md](24-motion.md#a-building-is-a-static-too--read-and-measured) and
 [24-motion.md](24-motion.md#who-relinks-a-hall-way--read).
 
 **A walkable areal is flat ground** (*measured*). Of the level-0 land faces off water

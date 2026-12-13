@@ -1558,15 +1558,20 @@ and the launcher's gate has opened long before, at its value 8 of 500 m. What ho
 
 So the read puts the launch where those waits fall, and the stream decides it. Over 24 draws of
 the behaviour's stream in openparkan, each launch of the first pair measured at C03 M02, **the
-first leaves 396 to 432 m off**, which has the recording's 405 in it. Where the pair goes is
-another matter:
+first leaves 407 to 441 m off**, the recording's about 405 at the near end of it. Where the pair
+goes is another matter:
 
 | of 24 | first leaves | the first pair | strikes |
 |---:|---|---|---|
-| 9 | 396 to 414 m | lands | 9.9 to 10.5 s after it leaves, the raider 255 to 268 m off |
-| 15 | 409 to 432 m | meets the rise | off the second pair, the raider 259 to 310 m off |
+| 7 | 407 to 435 m | lands | 10.1 to 11.0 s after it leaves, the raider 269 to 299 m off |
+| 17 | 414 to 441 m | one of it meets the rise | off the second pair, 19.8 to 20.5 s after the first leaves, the raider 171 to 276 m off |
 
-**The first pair and the raider's swing** (*measured*). A missile leaves at its shooter's
+*Measured again* 2026-12-13, with a walk's points timed as read and the ground contact run once a
+frame ([24-motion.md](24-motion.md#not-established)). Before them 9 landed, the raider 255 to 268 m
+off, which left the recording's 290 outside; it is inside now.
+
+**The first pair and the raider's swing** (*measured* 2026-12-05, on the install test's draw of that
+day). A missile leaves at its shooter's
 velocity, and openparkan's raider swings as it tops the rise. On the install test's draw it
 is going 14.3 m/s, 43° off its aim, as the first leaves: 9.7 m/s across the missile's axis,
 which no thrust takes off and the bleed only at 3 m/s a second. 2.5 s and 58 m on, the missile
@@ -1830,13 +1835,13 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     the recording's, 365 to 390 m (*derived*)~~ — **there were none**. *Seen*, the pair
     leaves about 405 m off and strikes 9.7 s later, the raider about 290 m off; the
     derivation had the missile's speed and the raider's wrong. The read's launch is
-    spread by its waits, 396 to 432 m over 24 draws. ~~A strike lands 272 to 293 m off on 29 of
+    spread by its waits, 407 to 441 m over 24 draws. ~~A strike lands 272 to 293 m off on 29 of
     32, once a round is held to its top speed.~~ **No round is held to it**: a missile leaves at
-    its shooter's velocity and thrusts to its top, and the first pair lands on 9 of 24 draws,
-    the raider 255 to 268 m off, and meets the rise on 15
+    its shooter's velocity and thrusts to its top, and the first pair lands on 7 of 24 draws,
+    the raider 269 to 299 m off, and meets the rise on 17
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
     Still open: **whether the game's raider tops the rise swinging off its aim**, as
-    openparkan's does on those 15 — the recording's one raid lost none, and its missile flew
+    openparkan's does on those 17 — the recording's one raid lost none, and its missile flew
     405 m in 9.7 s where the read takes 10.2.
 - ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
   it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,

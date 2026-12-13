@@ -687,21 +687,22 @@ fn c03_m02s_raider_lands_its_winged_ssm_on_the_bunker_from_afar_and_spends_none_
     // raider about 405 m off, nothing meets the rise, and it strikes at 834.2 s with the raider
     // about 290 m off (docs/29, "What the recording has of the raid"). The read lets the launch
     // fall anywhere in the waits after the 7 s lock and the line, so the draw of the behaviour's
-    // stream decides it: over 24 draws the first leaves 396 to 432 m off.
-    assert!(from > 390.0, "the first leaves {from:.0} m off the bunker");
-    assert!(from < 430.0, "and not before the line clears: {from:.0} m");
+    // stream decides it: over 24 draws the first leaves 407 to 441 m off.
+    assert!(from > 400.0, "the first leaves {from:.0} m off the bunker");
+    assert!(from < 445.0, "and not before the line clears: {from:.0} m");
     assert!(point.distance(aimed_at) < 5.0, "it lands on the part aimed at: {point} against {aimed_at}");
     // A winged SSM leaves at its shooter's velocity alone and thrusts to its 45 m/s along its
     // axis; across, only the bleed takes the shooter's swing off (`Control.dll:0x1002a467`,
     // `0x100153fa`; docs/29, "The round's start"). So a pair that leaves as the raider tops the
     // rise swinging may meet the rise, and the next pair lands. Which it is, is the draw's: over
-    // 24 draws of the raider's stream the first pair lands on 11, with the raider 265 to 310 m
-    // off, and is lost on 13, when the next lands with it 227 to 280 m off. The recording's one
+    // 24 draws of the raider's stream the first pair lands on 7, with the raider 269 to 299 m
+    // off, and loses one on 17, when the next lands with it 171 to 276 m off. The spans are those
+    // 24 draws', so a change that only moves the stream does not fail here. The recording's one
     // raid lost none and struck with the raider 290 m off, inside the first span. It stood outside
     // it, at 255 to 268 m, until the walker's points were timed as read (docs/24, "A leg's points
     // and their times"). A round held to its top speed, which this test once pinned, was a misread
     // of `0x100158c4`, which every round's state passes over.
-    let span = if short == 0 { 260.0..315.0 } else { 220.0..285.0 };
+    let span = if short == 0 { 262.0..306.0 } else { 164.0..283.0 };
     assert!(span.contains(&at), "with the raider {at:.0} m off, {short} lost, not {span:?}");
     assert!(short <= 2, "{short} met the rise");
 }

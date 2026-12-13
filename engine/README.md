@@ -623,7 +623,7 @@ it, one Enter takes the HQ and another opens its command view; the helicopter, s
 and capture, takes the Large Factory and the Research Center; the Large Battle Turret is
 researched free in 5 s; the Large Factory builds an L-2f with it in 60 s; routed to the HQ, the
 flyer is boarded and flown up onto the Teleport's plateau; and the hero takes the Teleport and
-goes through, 318 s in. Not yet: which of Mission 04's units holds no mind.
+goes through, 318 s in.
 
 **M14.** Feedback on Mission 01.
 
@@ -1604,6 +1604,7 @@ a row here. A row leaves this table when research closes it.
 | M9 | The charge level of a gun with no capacity, which only a shot sets | its bar shows full | [29](../docs/29-weapons.md#a-gun-is-a-capacitor-a-magazine-and-a-clock--read) |
 | M9 | A wingman's order queue, which its status line names | the running task names the order: none *no order*, standby *standing*, follow *following*, search *searching* (*capturing* for a capture), refit *refitting*, attack *attacking* | [31](../docs/31-packages.md#the-orders--measured) |
 | M9 | The interface's `CState` and the landing warning the indicators show | the figure is lit and the warning grey | [35](../docs/35-hud.md#the-indicators--read-and-seen) |
+| M9 | The unit panels' figures from each node's level-1 shape, which the game draws with no fallback (`AniMesh.dll:0x100124d0`) | a node with no level-1 slot is left out, as read; the others are drawn from their level-0 shapes | [35](../docs/35-hud.md#the-unit-in-the-middle--read-and-seen) |
 | M9 | The stage sets a sprite may pick, and how the 2D layer samples | every sprite the default; pages sampled nearest | [35](../docs/35-hud.md#how-the-radar-draws--read) |
 | M10 | When a generic device's or a radar's channels are played between its steps: only while one of two countdowns `IControl` slot 8 sets runs, and no caller is found | every tick, so a rotor and a dish turn smoothly | [28](../docs/28-chassis.md#what-a-devices-value-turns--read-and-measured) |
 | M10 | Which keys act while a briefing plays, besides Esc | none reaches the hero or the game's commands | [21](../docs/21-briefing.md#not-established) |

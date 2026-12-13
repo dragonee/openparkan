@@ -229,7 +229,7 @@ say "no texture sets either bit", which is false of the install as a whole —
 one of them is palettised (format 0). On them the first case above *is*
 reached, index 0 is cleared to alpha 0, and that colour key is exactly how a
 glyph's background is cut out
-([12-rsli.md](12-rsli.md#how-the-text-is-coloured)). The measurement was
+([12-rsli.md](12-rsli.md#how-the-text-is-coloured--read)). The measurement was
 right for the archive it was taken over and was stated of all textures.
 No module ever sets `D3DRENDERSTATE_COLORKEYENABLE` either: a sweep of
 `Terrain.dll`, `World3D.dll`, `AniMesh.dll`, `Effect.dll`, `Ngi32.dll` and

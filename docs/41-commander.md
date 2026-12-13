@@ -486,7 +486,7 @@ Warehouse's next entry, the Medium Warehouse, has `fr_m_store` unresearched in
 `tut3_pl.trf`, and no Upgrade Warehouse is offered (below). **Upgrade Outpost,
 row 20, is never offered**: the hangar is refused at step 2 whatever its ladder,
 and its scheme holds one building anyway
-([32-builder.md](32-builder.md#what-gets-built)). The generator is refused too,
+([32-builder.md](32-builder.md#building-a-building--read)). The generator is refused too,
 though its scheme has two entries, but no row names it.
 
 **The click** (`0x1007bb14` → `0x10078b60` with command 32 and the Type,
