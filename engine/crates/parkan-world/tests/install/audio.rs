@@ -122,3 +122,83 @@ fn mission_03s_building_ambiences_start_once_and_are_never_stopped() {
     );
     assert!(stopped.is_empty(), "and none stopped: {stopped:?}");
 }
+
+/// What Mission 01 starts over `seconds` with the hero driven and `held` down, the mouse moved by
+/// `mouse` a tick: the play's own sounds, the cockpit's and its voices, by name, each with how many
+/// times. Each is one the window would start; a sound that plays on is not told again.
+fn started(
+    play: &mut parkan_world::play::Play,
+    seconds: f32,
+    held: &[&str],
+    mouse: [f32; 2],
+) -> std::collections::BTreeMap<String, usize> {
+    use parkan_sim::effects::CueKind;
+    use parkan_world::cockpit::Cockpit;
+    use parkan_world::hud::{Pages, Space};
+    use parkan_world::text::GameFont;
+
+    let game = play.assembly.game.clone();
+    let mut cockpit = Cockpit::open(&game, &Pages::open(&game).unwrap(), play).unwrap();
+    let fonts = (GameFont::ui(&game, "GAME_FONT").unwrap(), GameFont::ui(&game, "MENU_FONT").unwrap());
+    cockpit.ring_since_ms = play.hero.time_ms;
+    let mut out: std::collections::BTreeMap<String, usize> = Default::default();
+    for scan in held {
+        play.key(scan, true);
+    }
+    for _ in 0..(seconds * 60.0) as usize {
+        play.update_input();
+        play.tick(1000.0 / 60.0, mouse);
+        let now = play.hero.time_ms;
+        cockpit.update(play, now);
+        let drawn = cockpit.draw(play, Space::new(640.0, 480.0), &fonts.0, &fonts.1, glam::Mat4::IDENTITY);
+        let effects = play.cues.drain(..).filter(|c| c.kind != CueKind::Move);
+        let effects: Vec<String> =
+            effects.map(|c| format!("{:?} {}", c.kind, c.sound.to_ascii_lowercase())).collect();
+        let cockpits = drawn.sounds.iter().chain(&drawn.voices).map(|name| format!("cockpit {name}"));
+        for name in effects.into_iter().chain(cockpits) {
+            *out.entry(name).or_default() += 1;
+        }
+    }
+    for scan in held {
+        play.key(scan, false);
+    }
+    out
+}
+
+/// *There is additional unnecessary sound being played on repeat when hero is selected*, the player
+/// noted on Mission 01. Two sounds repeat with the hero in hand and nothing else going on. The
+/// radar's ping, every 1.5 s, is the game's, found in the recording at multiples of 1.51 s (docs/35,
+/// "The sweep ring and its ping"), and is there aboard a bot too. The other was the hero's alone:
+/// its breath, `H_breath.wav` looped 0.6 m from the eye, which the recording has not (docs/11, "How
+/// a sound is heard"), and which has been silent since 2026-09-15. Standing, turning and looking
+/// about the hero starts the ping and nothing more, and walking its steps.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_01s_hero_repeats_no_sound_but_the_radars_ping_and_its_steps() {
+    let hero = || {
+        let (mut play, _) = mission_01_play();
+        // Its first two guns' arms come out, and it lands.
+        play_for(&mut play, 3.0, |_| {});
+        play.cues.clear();
+        play
+    };
+    let ping = |n: usize| std::collections::BTreeMap::from([("cockpit RADAR".to_owned(), n)]);
+    for (what, mouse) in [("standing", [0.0, 0.0]), ("turning", [4.0, 0.0]), ("looking down", [0.0, 1.0])] {
+        let heard = started(&mut hero(), 60.0, &[], mouse);
+        // 60 s of a ring that starts again on the first tick past its 1.5 s.
+        assert!((38..=40).contains(&heard["cockpit RADAR"]), "{what}: {heard:?}");
+        assert_eq!(heard, ping(heard["cockpit RADAR"]), "{what}");
+    }
+    let walked = started(&mut hero(), 5.0, &["SCAN_W"], [0.0; 2]);
+    let others = walked.keys().filter(|k| !k.starts_with("Once step_h") && *k != "cockpit RADAR");
+    assert_eq!(others.count(), 0, "walking: {walked:?}");
+
+    // The same ear hears the breath where it is let sound.
+    let mut play = hero();
+    let breaths =
+        play.fx.instances.iter_mut().filter(|(_, i)| i.effect.name.eq_ignore_ascii_case("hero_breath"));
+    breaths.for_each(|(_, i)| i.silent = false);
+    let heard = started(&mut play, 60.0, &[], [0.0; 2]);
+    assert_eq!(heard.get("Loop h_breath.wav"), Some(&1), "one loop, never stopped: {heard:?}");
+    assert_eq!(heard.len(), 2, "{heard:?}");
+}
