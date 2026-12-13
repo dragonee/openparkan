@@ -745,6 +745,15 @@ presses a hero standing at it down), and which of Mission 04's units holds no mi
   building models carry stand where the models put them — one indoors in each bunker, tower and
   the large ruin, one indoors and one outside on each factory, one outside on the Outpost and
   three on a generator — and a building put up in play gets its own.
+- **A building's deflector turns and sparks** (docs/28, "Every component is stepped", docs/13,
+  "A building's load group"). The parts bolted to a building run their own controllers: each of
+  the 63 external deflectors goes round once in two seconds on its class-21 component, with the
+  blue streaks, the hum and the blue light its load group hangs on it, so the Main Teleport's
+  mast turns its vanes and stands blue-violet, as C02 M04's briefing shows it.
+- **The buildings go on under a briefing** (docs/21, "The world meanwhile"): the game pauses the
+  units alone, so a building's places, doors, guns and takts run while the camera flies, and an
+  enemy's powered teleport has its arch's field on. No clan takt runs, and with it no
+  distribution of power and ore, and no transport.
 - **A place at work glows, and sounds** (docs/13, "A building's load group"): the `f_recharge_*`
   its load group placed over the field stands at time 0 and shows nothing, until the class-25
   item on the place's own node runs its record's action 10, in mode 2, on the word the place's

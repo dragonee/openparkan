@@ -378,8 +378,8 @@ enum Coming {
 pub struct Unplaced {
     /// The cut its footing makes in the landscape.
     pub cut: Option<parkan_sim::ground::Cut>,
-    /// Its load group's effects.
-    pub effects: Option<BuildingEffects>,
+    /// Its load groups' effects, its own part's and those of the parts bolted to it.
+    pub effects: Vec<BuildingEffects>,
 }
 
 impl Construction {
@@ -1159,7 +1159,7 @@ impl Play {
         if let Some(s) = self.ground.solids.get_mut(t) {
             s.present = self.battle.combat.targets.get(t).is_some_and(|x| x.alive);
         }
-        if let Some(effects) = effects {
+        for effects in effects {
             if let Some(part) = self.battle.combat.targets.get(t).and_then(|x| x.parts.get(effects.part)) {
                 for e in &effects.effects {
                     if let Some(frame) = effects.frame(part, e.on) {

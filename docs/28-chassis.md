@@ -259,6 +259,23 @@ reader who files components the way their owners do steps neither. Class 29 does
 have a keeper, in a third place: the behaviour's place set switches it once
 ([below](#what-stops-a-towers-mast-at-the-top--read-and-seen)).
 
+**A building's deflector is a third that turns** (*read* and *measured* 2026-12-13, and
+*seen*). Its class, 21, is the base item as well, one more case of the factory
+(`Control.dll:0x1002d599`, its pointer kept at `0x1002d5a0` as the shield's deflector is),
+and it was passed over here because it comes in a part of its own. All eleven external
+deflectors, `u_*_def_*`, whose controllers are seven of `parts.rlb`'s (the Outpost's, the
+institutes', the mines', the factories' and the storages' share `u_all_def_a_01.ctl`),
+have the same two records: a class-21 component on node 1, and a channel that plays node 1
+through frames 0 to 4 at 0.5 a second over 2π, wrapping. An external part's components join its
+building's timed list ([below](#a-fitted-part-takes-over-its-slot--read-and-measured)),
+so on **63** buildings' roofs a hub and its vanes go round **once in two seconds**, hung
+with the sparks of the part's own load group
+([13-control.md](13-control.md#a-buildings-load-group--read-and-measured)). The Main
+Teleport's is the mast's head, which is why its mast looks closed at one moment and
+spreads red vanes at the next. *Seen*: "Let's Play - Parkan: Iron Strategy, Part 4"
+(Qqs8_i9IeUU), 16:18.0 to 16:19.55, at 20 frames a second: the vanes stand broadside at
+16:18.05, 16:19.05 and edge on at 16:18.55 and 16:19.55, half a turn a second.
+
 **When the picture moves between steps** — *read*, and not established.
 Channels are played at the start of each step (`0x1002d29e`), where the phase
 is 1 and the value is the finished step's end. They are also played every
@@ -273,6 +290,10 @@ could be shown to be on an `IControl`. Slot 8's place in `Terrain.dll`'s stub
 table would make it `SetControlCalculationMode` (a *guess*, counting from
 slot 5 = `SetTangSpeed`, `0x100044a0`). Without a countdown a T-2's rotor would
 be drawn only at each step's end, 162° apart; with one, it turns smoothly.
+**It turns smoothly** (*seen* 2026-12-13): the same deflector, whose step would be 162°
+too, moves on by about 9° in every one of 32 frames a twentieth of a second apart. So one
+of the two is kept set in play, for a building at the least; who sets it is still not
+found.
 
 **The faces follow the nodes, whatever turns them** — *read*, with a door for
 the control, and *measured*. The game keeps no collision solid to bring up to
@@ -896,8 +917,10 @@ is not a category but three state bits, which the loaded tree reads and writes
   Open:
   - **who sets the two countdowns** (`+0xd0`, `+0xd4`, through `IControl`
     slot 8) under which a device's channels are played every tick rather than
-    only as each step starts — so whether a rotor seen in play turns smoothly
-    or in 162° jumps is not read;
+    only as each step starts. ~~So whether a rotor seen in play turns smoothly
+    or in 162° jumps is not read~~ — **seen** 2026-12-13: a building's deflector
+    turns smoothly
+    ([Every component is stepped](#every-component-is-stepped-not-only-a-device--read-and-measured));
   - **what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
     list at `+0xc4` (count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), over
     the channel's span, which the held wheels and rollers play;

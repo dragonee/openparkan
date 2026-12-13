@@ -172,7 +172,7 @@ and starts it (`0x10031130`):
 5. It creates the camera (`0x100364a0`) and aims it at waypoint 0: at its
    `CameraXYZ`, looking at its `TargetXYZ` (`0x10030220`).
 
-Then every object but the hero is paused (below), a shown cursor is hidden
+Then every unit but the hero is paused (below), a shown cursor is hidden
 (`0x100a2aaa`), and the level's state word `+0x710` becomes **5**.
 
 **The first frame.** The per-frame update does nothing while no waypoint is
@@ -214,14 +214,21 @@ after the model's end (*measured*).
 
 ### The world meanwhile — *read*, and *derived*
 
-- **Every object but the hero is paused.** `0x100a1ca0` walks the world's
-  objects and sets property `0x20a` to 1 on each whose `Type` is not
-  `0x1020000`, and to 0 at the end. `MBehaviour` keeps it at `+0xa08`
-  (`Behavior.dll:0x1000ab0d`). Setting it stops the unit (`0x1003c540` on its
+- **Every unit but the hero is paused, and no building.** `0x100a1ca0` walks
+  **one** of the queue's lists, class 4's (`push 4` at `0x100a1cb8` into slot 13,
+  `0x100a1cbb`: the units), and sets property `0x20a` to 1 on each whose `Type`
+  is not `0x1020000`, and to 0 at the end. This page had it walk every object
+  (corrected 2026-12-13); the buildings are list 3, which the main teleport's
+  power walk asks for by the same slot
+  ([27-ownership.md](27-ownership.md#teleport-in-0x8000--read)). So a building's
+  behaviour goes on under the briefing — its places, its radar and its guns, its
+  own takt — and C02 M04's shows it: the enemy's teleport has its field on at
+  49.5 s ([13-control.md](13-control.md#a-buildings-load-group--read-and-measured)).
+  `MBehaviour` keeps the property at `+0xa08` (`Behavior.dll:0x1000ab0d`). Setting it stops the unit (`0x1003c540` on its
   walker). Clearing it sends the unit's task planner to where it stands
   (`0x10034930`). While it is set, the behaviour takt returns early
   (`0x10004f20`): no default or restored orders, no places, **no radar, no
-  unit or building takt and no fire control**.
+  unit takt and no fire control**.
 - **The clan scripts wait.** The game frame calls no SuperAI `Mission` handler
   and no clan takt in state 5
   ([34-progression.md](34-progression.md#when-the-mission-handler-runs--read)),
@@ -503,7 +510,7 @@ frame; 14 ms is half a frame at about 35 frames a second.
 ### For an engine
 
 1. Load the waypoints, the title from `descr` and the subtitle switch. Set
-   property `0x20a` on every object but the hero: stop it, and give it no
+   property `0x20a` on every unit but the hero: stop it, and give it no
    orders, radar, fire or scripts. Skip the clan scripts' `Mission` and takts.
    Keep the sky's clock running. Draw no HUD.
 2. On the first drawn frame, arrive at waypoint 0 at the time now.

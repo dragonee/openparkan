@@ -792,15 +792,39 @@ holds.
 
 ### A building's load group — *read*, and *measured*
 
-**A building runs its load group like any controller.** The controller
-loader runs block entry 0's group once, when the file loads
-(`0x10009408`). It does not ask what the owner is. A building's agent loads
+**A building runs its load group like any controller.** Block entry 0's group runs
+once, as the control system starts (`0x10007bae`). It does not ask what the owner is. A building's agent loads
 its record's `.ctl` like any agent's; `CBuilding` walks that same control
 system's items for its doors and pods
 ([27-ownership.md](27-ownership.md#capture--read)). So the section-5 effects in
 a `fortif.rlb` controller's load group are created as the building is placed.
 They hang on the building's own control points and nodes, as the hero's
 turret's hang on its (*derived*, [29-weapons.md](29-weapons.md)).
+
+**And every part bolted to it runs its own** (*read* 2026-12-13, *measured*, and
+*seen*). `0x10009408`, which this page had for the building's, is the part's: the
+loader that merges a part into the control system runs **that part's** entry 0 as it
+finishes, unless the part's id is 0, the root's (`0x100093f9`–`0x10009408`, the id from
+the message's `+0xc0`, `0x10008b21`). Three things follow.
+
+- **A merged block fills only what is missing.** The 21 group indices of the part are
+  copied into the control system's `+0x4dc` one by one, each only where the system
+  holds −1 (`0x100093f4` → `0x1000b110`). So a chassis's surface groups outlive its
+  turret and guns, and for any entry but 0 the first part that has one keeps it.
+- **An effect is keyed by its part.** The key handed to the manager is the part's id ×
+  0x10000 plus the record's v7 (`0x10002acc`–`0x10002acf`; the starts of actions 10 and
+  11 the same, `0x10002fa6`, `0x10002fc5`), so id 0 of a part is not id 0 of its
+  building.
+- **What the parts bring** (*measured* over the 458 assemblies): of the external parts
+  on buildings, **63 deflectors** have a load group, one on each building that carries
+  one, with 139 `deflector` sparks and 63 hums `fort_defl_s`; so have 51 guns, whose
+  flashes are [29-weapons.md](29-weapons.md#what-a-shot-plays--read-and-measured)'s; and
+  no turret or radar of a building.
+
+A deflector's `deflector` is mode 1 over 1 s and no flag, so it runs to 1 and stays
+there: `defl_b`, a jagged blue streak from the hub to a vane, a spark at each end, and a
+blue light (0, 0, 0.9) reaching 7 with its window at 0.75–1. **That light is the
+blue-violet on the Main Teleport's mast** and on a factory's roof.
 
 **And it steps its components like any controller too.** `CBuilding` picks classes
 12 and 13 out of the list, but the component factory has already filed every one of
@@ -907,6 +931,17 @@ the red wall above the window holds at R 53 for the half second after that, and 
 28:26.1 to 28:29.7 flashes six times to R 87–126, each for a few samples, where it had
 stood steady; the hero walks off at 28:30.9. That fits a light the stop has started.
 One visit does not time the 3 s, and the flashes are not told from the sprites here.
+
+*Seen*, of the teleport's: "Let's Play - Parkan: Iron Strategy, Part 4" (Qqs8_i9IeUU),
+C02 M04's briefing at 16:16.5–16:22.5, the enemy holding the teleport and both
+generators. The arch's opening is filled by a pale blue-white face that thins and
+thickens, and the floor and the arch's feet under it pulse violet: the two type-9 domes
+of `f_teleport_on`, in `B_TELEPORT2`, whose ambient is (107, 228, 255), over *t* 0.001–1,
+and its violet light, (0.3, 0, 0.9), which comes and goes with the sweep. In Mission 04's own recording the
+same arch is empty while the teleport is neutral (briefing, 0:48 and 1:04) and full at
+414.5 s, when the hero next faces it, the player's since 410.4 s. **So the byte is worked during a briefing**:
+a briefing pauses the units and not the buildings
+([21-briefing.md](21-briefing.md#the-world-meanwhile--read-and-derived)).
 
 **Where an action-3 effect stands** (*read*, and *measured*). The instance is
 made on the owner and an attach point of (object, node)

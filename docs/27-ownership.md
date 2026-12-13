@@ -520,6 +520,7 @@ on node 12 (`Base_DF`). Its nodes at rest, in model space:
 | 6 `o10` | a flat sheet across the arc's middle, x = 0 | `B_TELEPORT2` | y ±5.4, z −5.9 … 3.84 |
 | 7 `o09` | the tower's base, with the pod room | `B_COMP_4G`, `B_GEN_*`… | y −44.3 … −28.7, z 3.84 … 15.7 |
 | 8–11 `o02`–`o05` | the mast; `o05` turns (a class-3 device, rate 0.4) | `B_PG*` | up to z 34.2 |
+| 12 `Base_DF` | the socket of the mast's head: the deflector part, whose hub and vanes its own class-21 component turns at 0.5 turns a second under two sparks ([28-chassis.md](28-chassis.md#every-component-is-stepped-not-only-a-device--read-and-measured), [13-control.md](13-control.md#a-buildings-load-group--read-and-measured)) | | about z 22.5 |
 | 13, 14 `o06`, `o07` | the pod's two computers, rate 0.4 | `B_COMP_3G` | about (0, −36.5) |
 | 2–4 `i01`–`i03` | the **chamber** | `B_MTP_02L`, `06`, `07BT`… | x −40.9 … 20.1, y −45.6 … 17.4, z −32.0 … −7.5 |
 | 5 `i04` | the **field**: a hexagon at the chamber's end | `B_TELEPORT` | x −6.9 … 6.3, y −41.1 … −31.7, z −23.1 … −11.8 |
@@ -879,6 +880,9 @@ A repeated `MISSION_COMPLETE` does nothing
   **read**: it runs its record's two groups, which start the part's effect looping and
   let it fall back. On `fr_m_mtp` that is the three `f_teleport_on` fields
   ([13-control.md](13-control.md#a-buildings-load-group--read-and-measured)).
+- **During a briefing it is worked all the same**: a briefing pauses the units and no
+  building ([21-briefing.md](21-briefing.md#the-world-meanwhile--read-and-derived)), and
+  C02 M04's shows the enemy's arch filled.
 - **At the start.** The first tick sets state 1 on every class-29 part
   (`0x1001982f`).
 

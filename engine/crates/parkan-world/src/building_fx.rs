@@ -6,7 +6,7 @@
 use glam::Vec3;
 use parkan_formats::control::{
     ACT_EFFECT_NODE, ACT_EFFECT_OFF, ACT_EFFECT_ON, ACT_EFFECT_POINTS, ACT_START_EFFECT, CONDITIONS,
-    Controller, ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED, Reference, run_group,
+    Controller, ENTRY_CRITICAL, ENTRY_LOAD, ENTRY_RECOVERED, GUN_TYPE, Reference, run_group,
 };
 use parkan_formats::cpt::{self, ControlPoint};
 use parkan_formats::mission::{self, Mission};
@@ -35,7 +35,8 @@ pub enum On {
     Node(usize),
 }
 
-/// One effect the load group creates, under its record's id.
+/// One effect the load group creates, under its part's number × 0x10000 plus its record's id:
+/// the record's id alone on the building's own part, which is part 0.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Placed {
     pub name: String,
@@ -89,20 +90,47 @@ pub fn monotone(mode: u32, last: f32, value: f32) -> f32 {
 }
 
 impl BuildingEffects {
-    /// Mission object `object`, target `target`: a building whose own record's controller,
-    /// reached through its FORT record, has a load group with effects (`Control.dll:0x10009408`).
+    /// Mission object `object`, target `target`: the load group of its own record's controller,
+    /// reached through a building's FORT record, then of each external part's bolted to it.
+    ///
+    /// The root's group runs as its control system starts (`Control.dll:0x10007bae`), and every
+    /// part merged into it runs its own as it is loaded (`0x10009408`, skipped for the root's id
+    /// of 0 at `0x100093fd`). A part's effects are the manager's under the part's id × 0x10000
+    /// plus the record's (`0x10002acc`), so the ids of two parts never meet. *Measured*: of the
+    /// 458 assemblies' external parts on buildings, 63 deflectors have a load group, 2 to 4
+    /// `deflector` sparks and their hum, and 51 guns, whose groups a gun runs
+    /// ([`crate::robot::GunPart`]).
     pub fn load(
         assembly: &mut Assembly,
         mission: &Mission,
         object: usize,
         target: usize,
-    ) -> Option<BuildingEffects> {
-        let placed = mission.objects.get(object).filter(|o| LOADED_KINDS.contains(&o.kind))?;
+    ) -> Vec<BuildingEffects> {
+        let Some(placed) = mission.objects.get(object).filter(|o| LOADED_KINDS.contains(&o.kind)) else {
+            return Vec::new();
+        };
         let parts = assembly.parts(placed.kind, &placed.path);
-        let (p, part) = parts.iter().enumerate().find(|(_, p)| p.host == -1)?;
+        parts
+            .iter()
+            .enumerate()
+            .filter_map(|(p, part)| BuildingEffects::of_part(assembly, p, part, target))
+            .collect()
+    }
+
+    /// Part `p`'s load group, where it has effects and the part is no gun.
+    fn of_part(
+        assembly: &mut Assembly,
+        p: usize,
+        part: &crate::assembly::Part,
+        target: usize,
+    ) -> Option<BuildingEffects> {
         let ctl = assembly.library.record_slot(assembly.library.get(&part.record), "ctl", 0)?;
         let data = read(assembly, &ctl.library, &ctl.member)?;
         let controller: Controller = parkan_formats::control::parse(&data, &ctl.member).ok()?;
+        if controller.components.iter().any(|c| matches!(c.type_id, GUN_TYPE)) {
+            return None;
+        }
+        let id = |record: i32| ((p as i32) << 16) | record;
         let points = assembly
             .library
             .record_slot(assembly.library.get(&part.record), "cpt", 0)
@@ -118,14 +146,18 @@ impl BuildingEffects {
                 ACT_EFFECT_POINTS if !r.resource.member.is_empty() => effects.push(Placed {
                     name: r.resource.member.clone(),
                     on: On::Points([v4, v5, v6].map(|v| usize::try_from(v).unwrap_or(0))),
-                    id: v7,
+                    id: id(v7),
                 }),
                 ACT_EFFECT_NODE if !r.resource.member.is_empty() => {
                     if let Ok(node) = usize::try_from(v4) {
-                        effects.push(Placed { name: r.resource.member.clone(), on: On::Node(node), id: v7 });
+                        effects.push(Placed {
+                            name: r.resource.member.clone(),
+                            on: On::Node(node),
+                            id: id(v7),
+                        });
                     }
                 }
-                ACT_START_EFFECT => starts.push((v4, u32::try_from(v5).unwrap_or(0))),
+                ACT_START_EFFECT => starts.push((id(v4), u32::try_from(v5).unwrap_or(0))),
                 _ => {}
             }
         }

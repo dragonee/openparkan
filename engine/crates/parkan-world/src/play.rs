@@ -370,8 +370,9 @@ pub struct Play {
     pub deleted: Vec<bool>,
     /// What the game says, not yet shown or played.
     pub says: Vec<Say>,
-    /// While a briefing plays, every object but the hero is paused (property `0x20a`) and
-    /// the clan scripts wait (docs/21-briefing.md, "The world meanwhile").
+    /// While a briefing plays, every unit but the hero is paused (property `0x20a`, set on the
+    /// queue's list of class 4, `iron3d.dll:0x100a1cb8`) and the clan scripts wait; the
+    /// buildings' behaviours run on (docs/21-briefing.md, "The world meanwhile").
     pub paused: bool,
     /// Once the hero is lost, the level's second camera the world is drawn from (view
     /// state 4, [`Play::fallen_eye`]).
@@ -1258,7 +1259,7 @@ impl Play {
             .filter_map(|t| Factory::load(&mut assembly, mission, battle.objects[t], t))
             .collect();
         let building_effects: Vec<(BuildingEffects, Vec<f32>)> = (0..target_count)
-            .filter_map(|t| BuildingEffects::load(&mut assembly, mission, battle.objects[t], t))
+            .flat_map(|t| BuildingEffects::load(&mut assembly, mission, battle.objects[t], t))
             .map(|b| {
                 let n = b.effects.len();
                 (b, vec![0.0; n])
@@ -1609,8 +1610,8 @@ impl Play {
         }
     }
 
-    /// A building's load-group effects follow the nodes they hang on, and an effect on a door's
-    /// node reads the door's channel value, as time modes 4, 16 and 17 read a node's animation
+    /// A building's load-group effects follow the nodes they hang on, and an effect on a node an
+    /// item plays, a door's or a deflector's, reads the item's channel value, as time modes 4, 16 and 17 read a node's animation
     /// value (docs/11, "Effect time t").
     fn follow_building_effects(&mut self) {
         for (b, last) in &mut self.building_effects {
@@ -1618,17 +1619,13 @@ impl Play {
             else {
                 continue;
             };
-            let doors = self.buildings.iter().find(|d| d.target == b.target);
+            let items = self.buildings.iter().find(|d| d.target == b.target);
             for (k, e) in b.effects.iter().enumerate() {
                 let Some(frame) = b.frame(part, e.on) else { continue };
                 let value = match e.on {
-                    crate::building_fx::On::Node(node) => doors.and_then(|d| {
-                        d.doors
-                            .iter()
-                            .flat_map(|door| door.item.channels.iter().zip(&door.item.now))
-                            .find(|(c, _)| c.node == node as i32)
-                            .map(|(_, &v)| v.clamp(0.0, 1.0))
-                    }),
+                    crate::building_fx::On::Node(node) => {
+                        items.and_then(|d| d.node_value(b.part, node)).map(|v| v.clamp(0.0, 1.0))
+                    }
                     crate::building_fx::On::Points(_) => None,
                 };
                 for instance in self.fx.owned(Owner::Building(b.target, e.id)) {
@@ -2403,9 +2400,13 @@ impl Play {
         let now = self.hero.time_ms;
         if !self.paused {
             self.takt_relations(now);
-            self.tick_buildings(now);
-            self.tick_places(now);
-            self.tick_economy(now, (dt_ms / 1000.0) as f32);
+        }
+        // A briefing pauses the units alone, so the buildings' own behaviours go on under it:
+        // their doors, their places, their takts (docs/21, "The world meanwhile").
+        self.tick_buildings(now);
+        self.tick_places(now);
+        self.tick_economy(now, (dt_ms / 1000.0) as f32);
+        if !self.paused {
             self.tick_factories(dt_ms);
             self.tick_research(now);
             self.check_research();
@@ -3727,6 +3728,9 @@ impl Play {
             let Some(part) = target.parts.get(b.part) else { continue };
             let phases: Vec<_> = b.doors.iter().map(|d| d.phase).collect();
             let (changed, turned, fire) = b.tick(now, part, &standing);
+            let parts = &target.parts;
+            let turned =
+                turned | b.turn_fitted(now, |p, n| node_alive(parts.get(p).and_then(|x| x.life.as_ref()), n));
             if changed || turned {
                 // An emplacement's turret poses itself and everything hanging on it each
                 // tick, aimed, and runs before this ([`tick_emplacements`]), so a building
@@ -4813,7 +4817,7 @@ impl Play {
             self.emplacements[e].1.time_ms += dt_ms;
             if let Some(d) = self.driving.as_mut().filter(|d| d.target == t) {
                 crate::hero::drive_guns(&mut self.emplacements[e].1, &mut d.pilot, &mut d.fire_held, mouse);
-            } else if !self.paused && self.thinks(self.units[t].clan) {
+            } else if self.thinks(self.units[t].clan) {
                 let sensed = self.radar_ids(e, true, world);
                 let others = self.seen_by(t, seen, &sensed);
                 let type_word = self.units[t].type_word;
@@ -5804,7 +5808,7 @@ impl Play {
             self.hero.time_ms,
             eye,
             self.lens,
-            |point| self.battle.combat.clear_line(&self.ground, eye, point),
+            |point| self.point_in_view(eye, point),
             |_, _| true,
         )
     }
@@ -5817,9 +5821,23 @@ impl Play {
             self.hero.time_ms,
             eye,
             self.lens,
-            |point| self.battle.combat.clear_line(&self.ground, eye, point),
+            |point| self.point_in_view(eye, point),
             |owner, instance| self.owner_seen(owner, instance, &planes),
         )
+    }
+
+    /// Whether an effect's tested point is in view from `eye`: the segment the sight ray's query
+    /// is given starts **one unit out from the eye towards the point** (`Effect.dll:0x10007ee1`–
+    /// `0x10007f4f`, the direction made unit by `g_FastProc`'s `+0x34`) and ends on the point
+    /// itself, with no margin at either end.
+    ///
+    /// A lamp whose header leaves its point at its own place, as 21 of the 114 effects with
+    /// `0x400` do, may have it on the very face it stands on, and the last bits of a float then
+    /// say which side: the Main Teleport's two `f_balllight_r` sit on the vertices at its arch's
+    /// tips (docs/11, "How often the point is tested, and what the ray meets").
+    fn point_in_view(&self, eye: Vec3, point: Vec3) -> bool {
+        let from = eye + (point - eye).normalize_or_zero();
+        self.battle.combat.clear_line(&self.ground, from, point)
     }
 
     /// Whether `owner` hands its manager a pass of 1 through `planes`.

@@ -480,6 +480,12 @@ impl Play {
             }
         }
         self.tick_mines();
+        // While a briefing plays the units are paused and no clan takt runs, and a clan's
+        // distribution is the head of its takt (`ai.dll:0x1000178f`, docs/21, "The world
+        // meanwhile").
+        if self.paused {
+            return;
+        }
         self.tick_transports(dt);
         let clans: BTreeSet<i64> =
             self.economy.sites.iter().filter_map(|s| self.units.get(s.target).and_then(|u| u.clan)).collect();

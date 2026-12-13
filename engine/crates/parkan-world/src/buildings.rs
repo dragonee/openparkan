@@ -11,7 +11,7 @@
 //! tower's mast.
 
 use glam::Vec3;
-use parkan_formats::control::Controller;
+use parkan_formats::control::{Controller, GUN_TYPE, TURRET_TYPE};
 use parkan_formats::mission::{self, Mission};
 use parkan_formats::pose::Pose;
 use parkan_sim::combat::{Part, Target};
@@ -97,10 +97,59 @@ pub struct Building {
     /// carries: the nine class-26 and two class-29 records the install ships
     /// ([`running_items`]).
     pub running: Vec<Item>,
+    /// The parts bolted to it whose own controllers play their nodes: its deflector.
+    pub fitted: Vec<Fitted>,
     /// The pod's zone: its node's sphere at rest, as placed.
     pub zone: Option<(Vec3, f32)>,
     /// The controller's channels, which the items name.
     controller: Controller,
+}
+
+/// A part bolted to a building's own, and the items of its own controller that play its nodes.
+///
+/// An external part's components are appended to the building's one control system and stepped
+/// with the rest (docs/28, "A fitted part takes over its slot"), so a building's deflector
+/// turns: the component of each of the eleven `u_*_def_*` parts, class 21 and the plain base item
+/// (`Control.dll:0x1002d599`), plays node 1 round its four frames at 0.5 turns a second. Its
+/// turret, and what hangs from that, are an emplacement's ([`crate::robot::devices`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fitted {
+    pub part: usize,
+    /// Each item, and the node its component is on.
+    pub items: Vec<(Item, Option<usize>)>,
+}
+
+impl Fitted {
+    /// What `controller` plays on part `part`, if it plays anything and carries no turret or gun.
+    fn of(part: usize, controller: &Controller) -> Option<Fitted> {
+        if controller.components.iter().any(|c| matches!(c.type_id, TURRET_TYPE | GUN_TYPE)) {
+            return None;
+        }
+        let items: Vec<(Item, Option<usize>)> = running_items(controller)
+            .into_iter()
+            .map(|item| {
+                let node = usize::try_from(controller.components[item.component].node).ok();
+                (item, node)
+            })
+            .collect();
+        (!items.is_empty()).then_some(Fitted { part, items })
+    }
+
+    /// The value the items' channels give node `node`, if one plays it.
+    fn value(&self, node: usize) -> Option<f32> {
+        played(self.items.iter().map(|(item, _)| item), node).map(|(_, v)| v)
+    }
+}
+
+/// The first channel of `items` that plays node `node`, and its value.
+fn played<'a>(
+    items: impl Iterator<Item = &'a Item>,
+    node: usize,
+) -> Option<(&'a parkan_formats::control::Channel, f32)> {
+    items
+        .flat_map(|item| item.channels.iter().zip(&item.now))
+        .find(|(c, _)| c.node == node as i32)
+        .map(|(c, &v)| (c, v))
 }
 
 /// What a building tick asks of the play: the pod fired for a child.
@@ -222,6 +271,13 @@ pub fn to_segment(p: Vec3, a: Vec3, b: Vec3) -> f32 {
     p.distance(a + ab * t)
 }
 
+/// The controller of one part of a placed object, if its record names one.
+fn part_controller(assembly: &mut Assembly, part: &crate::assembly::Part) -> Option<Controller> {
+    let slot = assembly.library.record_slot(assembly.library.get(&part.record), "ctl", 0)?;
+    let data = assembly.archive(&slot.library)?.read_name(&slot.member).ok()?;
+    parkan_formats::control::parse(data, &slot.member).ok()
+}
+
 impl Building {
     /// Mission object `object`, target `target`, if one of its parts' controllers has a door
     /// or a computer. Doors are every class-12 item; the pod is the file's first class-13
@@ -235,17 +291,7 @@ impl Building {
         let placed = mission.objects.get(object).filter(|o| o.kind == mission::KIND_BUILDING)?;
         let parts = assembly.parts(placed.kind, &placed.path);
         for (p, part) in parts.iter().enumerate() {
-            let Some(slot) = assembly.library.record_slot(assembly.library.get(&part.record), "ctl", 0)
-            else {
-                continue;
-            };
-            let Some(controller) = assembly
-                .archive(&slot.library)
-                .and_then(|a| a.read_name(&slot.member).ok())
-                .and_then(|data| parkan_formats::control::parse(data, &slot.member).ok())
-            else {
-                continue;
-            };
+            let Some(controller) = part_controller(assembly, part) else { continue };
             let doors: Vec<Door> = items(&controller, DOOR_TYPE)
                 .into_iter()
                 .map(|item| Door {
@@ -272,6 +318,12 @@ impl Building {
             if doors.is_empty() && pod.is_none() && running.is_empty() {
                 continue;
             }
+            let fitted = parts
+                .iter()
+                .enumerate()
+                .filter(|(_, x)| x.host == p as i32)
+                .filter_map(|(f, x)| Fitted::of(f, &part_controller(assembly, x)?))
+                .collect();
             let half = f64::from(placed.rotation) / 2.0;
             return Some(Building {
                 target,
@@ -285,6 +337,7 @@ impl Building {
                 doors,
                 pod,
                 running,
+                fitted,
                 zone: None,
                 controller,
             });
@@ -294,12 +347,38 @@ impl Building {
 
     /// The frame node `node` plays from the items' channels, if one drives it.
     fn frame(&self, node: usize) -> Option<f64> {
+        played(self.own_items(), node).map(|(c, v)| f64::from(c.frame(v)))
+    }
+
+    /// The items of the building's own controller: its doors', its pod's and the rest.
+    fn own_items(&self) -> impl Iterator<Item = &Item> {
         let door = self.doors.iter().map(|d| &d.item);
-        door.chain(self.pod.iter().map(|p| &p.item))
-            .chain(&self.running)
-            .flat_map(|item| item.channels.iter().zip(&item.now))
-            .find(|(c, _)| c.node == node as i32)
-            .map(|(c, &v)| f64::from(c.frame(v)))
+        door.chain(self.pod.iter().map(|p| &p.item)).chain(&self.running)
+    }
+
+    /// The animation value of node `node` of part `part`, `IAnimation` slot 9's
+    /// (`AniMesh.dll:0x10005600`): what the channel that plays it last gave it, which an effect
+    /// in time modes 4, 16 and 17 reads (docs/11, "Time mode 4 is a node's animation value").
+    pub fn node_value(&self, part: usize, node: usize) -> Option<f32> {
+        if part == self.part {
+            return played(self.own_items(), node).map(|(_, v)| v);
+        }
+        self.fitted.iter().find(|f| f.part == part)?.value(node)
+    }
+
+    /// Step the items of the parts bolted to it at `now_ms`, `alive` saying whether a part's
+    /// node has life left, without which its item does nothing (`Control.dll:0x10021820`).
+    /// Returns whether any of their channels moved.
+    pub fn turn_fitted(&mut self, now_ms: f64, alive: impl Fn(usize, usize) -> bool) -> bool {
+        let mut moved = false;
+        for f in &mut self.fitted {
+            for (item, node) in &mut f.items {
+                let before = item.now.clone();
+                item.tick(now_ms, &Motion::default(), node.is_none_or(|n| alive(f.part, n)));
+                moved |= item.now != before;
+            }
+        }
+        moved
     }
 
     /// Pose the building's own part where its items have their channels now, as the placement
@@ -351,8 +430,17 @@ impl Building {
             let mesh = parts[p].mesh.clone();
             let root = mesh.root_pose().invert();
             let scale = f64::from(parts[p].scale);
+            let turned = self.fitted.iter().find(|f| f.part == p);
+            let frame = |node: usize| {
+                let (c, v) = played(turned?.items.iter().map(|(item, _)| item), node)?;
+                Some(f64::from(c.frame(v)))
+            };
             for n in 0..mesh_nodes(&parts[p]) {
-                let mut own = root.compose(&mesh.world_pose(n));
+                let world = mesh.world_pose_by(n, |k| match frame(k) {
+                    Some(frame) => mesh.pose_at(k, frame),
+                    None => mesh.local_pose(k),
+                });
+                let mut own = root.compose(&world);
                 own.translation = own.translation.map(|v| v * scale);
                 parts[p].nodes[n] = mount.compose(&own);
             }
@@ -378,10 +466,7 @@ impl Building {
     /// by node rather than as one model at rest: without this the energy bridge's three turning
     /// arms stand still while the rays hung on them sweep.
     pub fn plays_nodes(&self) -> bool {
-        let door = self.doors.iter().map(|d| &d.item);
-        door.chain(self.pod.iter().map(|p| &p.item))
-            .chain(&self.running)
-            .any(|item| !item.channels.is_empty())
+        self.own_items().any(|item| !item.channels.is_empty()) || !self.fitted.is_empty()
     }
 
     /// Whether node `node` is a door's that is open, whose faces let units through

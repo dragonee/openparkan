@@ -2767,6 +2767,26 @@ manager clock tests again. The control is the same sweep over the same computati
 written three instructions apart. The manager's clock is the millisecond count
 message 28 hands it (`0x10003d6e`), so the test runs **once per manager tick**.
 
+**Where the ray starts and ends** (*read* 2026-12-13). It starts **one unit out from
+the eye** towards the point, the direction made unit by `g_FastProc`'s `+0x34`
+(`0x10007ee1`–`0x10007f4f`), and ends on the point itself, with no margin. *Measured*:
+the point is the header's (0, 0, 0) on 21 of the 114 effects with flag `0x400` —
+`f_balllight_*`, `f_blbllight_*`, the eight radar lights, `tree_RedLight_50a` and `_50b`
+and `bld_repair_out` — and half a unit out along the frame's first axis, clear of what the
+lamp stands on, on the other 93. A lamp of the 21 may have its point **on the face it
+stands on**, and the triangle test has no margin either
+([26-damage.md](26-damage.md#the-triangle-test-exactly--read-and-measured)), so the last
+bits of a float say whether the surface hides its own lamp. The Main Teleport's two
+`f_balllight_r` are that case: points 14 and 15 of `fr_m_mtp.cpt` are the very vertices at
+the arch's two tips, four faces at a distance of 0. *Seen*: both ways. Mission 04's
+recording has the red ball on the arch's near tip from 398 to 403 s and on the far one at
+412.8–413.2 s; C02 M04's briefing has none in the whole of 16:16.5–16:22.5 (Part 4,
+Qqs8_i9IeUU), from above, where this engine draws the near one. *Derived*: worked out in
+single precision eight ways, the two points come out 10⁻⁵ to 10⁻⁴ off their vertices, and
+from that briefing's camera one is hidden and the other not. It is the placement that
+decides, not the mission, the hour or the owner, and the engine cannot be held to the
+game's last bit.
+
 **What the ray meets**: the draw carries header +0x24 into the world through the
 instance's frame, builds a query record on its stack, and calls **`IWorld` slot 7**
 — `[manager + 0x34]`'s vtable `+0x1c` (`0x10007f7f`) — which is the entry the

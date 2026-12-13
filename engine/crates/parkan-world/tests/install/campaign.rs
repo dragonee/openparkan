@@ -2844,3 +2844,60 @@ fn c03_m02s_hurt_enemy_2_warbot_refits_at_a_ground_level_dock_of_its_own_clan() 
     }
     assert!(refitted.is_some(), "and is refitted there within ten minutes: life {}", life(&play));
 }
+
+/// C02 Mission 04's briefing shows the enemy's Main Teleport at 49.5 s with its arch's field on
+/// and its mast's head turning under its sparks, as the recording does ("Let's Play - Parkan:
+/// Iron Strategy, Part 4", 16:18.5).
+///
+/// A briefing pauses the units alone (`iron3d.dll:0x100a1cb8` walks the queue's list of class 4),
+/// so the teleport's places tick: its clan holds both generators, the byte goes up and the three
+/// `f_teleport_on` loop (docs/13, "A building's load group"). The head is a part bolted to the
+/// mast, `u_mtp_def_a_01`, whose own controller is merged into the building's: its class-21
+/// component turns node 1 at half a turn a second, its load group makes two `deflector` sparks
+/// and their hum, and the hum takes its time from the turn.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_briefing_shows_the_enemys_teleport_at_work_and_its_deflector_turning_under_its_sparks() {
+    use parkan_formats::mission;
+    use parkan_world::fx::Owner;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let t = object_target(&play, &m, "mtp_m_n1.dat");
+    play.paused = true;
+    let units: Vec<glam::Vec3> = play.robots.iter().map(|(_, r)| r.walker.body.position).collect();
+    play_for(&mut play, 2.0, |_| {});
+
+    for id in 2000..=2002 {
+        let field = play.fx.owned(Owner::Building(t, id)).next().expect("a field");
+        assert_eq!((field.effect.name.as_str(), field.mode), ("f_teleport_on", 2), "the fields loop");
+    }
+    for ((_, r), before) in play.robots.iter().zip(&units) {
+        assert!(r.walker.body.position.truncate().distance(before.truncate()) < 0.5, "the units stand");
+    }
+
+    // Part 1 is the deflector, its effects under its number × 0x10000.
+    let part = 1;
+    let key = |id: i32| Owner::Building(t, (part as i32) << 16 | id);
+    for id in [0, 1] {
+        let spark = play.fx.owned(key(id)).next().expect("a spark");
+        assert_eq!(spark.effect.name, "deflector");
+    }
+    let spoke = |play: &mut parkan_world::play::Play| {
+        let origin = play.battle.combat.targets[t].parts[part].nodes[1].translation;
+        let spark = play.fx.owned(key(0)).next().unwrap().frame.origin;
+        let hum = play.fx.owned(key(3)).next().expect("its hum");
+        assert_eq!(hum.effect.name, "fort_defl_s");
+        let out = spark.truncate() - glam::Vec2::new(origin[0] as f32, origin[1] as f32);
+        (out, hum.value)
+    };
+    let (before, value) = spoke(&mut play);
+    assert!(before.length() > 5.0, "on a vane, off the axis: {before}");
+    play_for(&mut play, 1.0, |_| {});
+    let (after, later) = spoke(&mut play);
+    // Half a turn in a second: the spark stands across the axis from where it stood.
+    assert!((before + after).length() < 0.3, "half a turn: {before} then {after}");
+    assert!(((later - value).rem_euclid(1.0) - 0.5).abs() < 0.02, "and its hum with it: {value}, {later}");
+}
