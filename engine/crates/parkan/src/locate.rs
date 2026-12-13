@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Error, Result};
-use parkan_formats::gamedir;
+use parkan_formats::{fault, gamedir};
 use rfd::{FileDialog, MessageDialog, MessageLevel};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, WindowEvent};
@@ -51,7 +51,7 @@ impl ApplicationHandler for Locating {
                 // The player's own choice, or a Linux with neither a desktop portal nor zenity
                 // to ask through, which the dialogs do not tell apart.
                 None => {
-                    eprintln!("no folder was chosen for the game: --game DIR or PARKAN_DIR names one too")
+                    fault!("no folder was chosen for the game: --game DIR or PARKAN_DIR names one too")
                 }
             }
         }
@@ -96,7 +96,7 @@ fn ask() -> Option<PathBuf> {
         let picked = FileDialog::new().set_title(&title).pick_folder()?;
         if let Some(game) = gamedir::install_at(&picked) {
             if let Err(e) = gamedir::choose(&game) {
-                eprintln!("cannot keep the game's folder: {e}");
+                fault!("cannot keep the game's folder: {e}");
             }
             return Some(game);
         }

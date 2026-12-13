@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use anyhow::Result;
+use parkan_formats::fault;
 use parkan_render::{Gpu, Renderer};
 use parkan_world::hud::Page;
 use parkan_world::keys::ALT;
@@ -75,7 +76,7 @@ impl Menu {
             cursor: None,
             alt: false,
             wheel: Wheel::default(),
-            sounds: Sounds::of(game, RESOURCES).map_err(|e| eprintln!("no menu sounds: {e:#}")).ok(),
+            sounds: Sounds::of(game, RESOURCES).map_err(|e| fault!("no menu sounds: {e:#}")).ok(),
             audio: if sound { Audio::open(game) } else { None },
             cd: crate::cd_player(game),
         };
@@ -125,12 +126,12 @@ impl Menu {
                 Event::Keep(settings) => {
                     self.hear(&settings);
                     if let Err(e) = crate::prefs::keep(&settings) {
-                        eprintln!("cannot keep the settings: {e:#}");
+                        fault!("cannot keep the settings: {e:#}");
                     }
                 }
                 Event::KeepKeys(keys) => {
                     if let Err(e) = crate::keyboard::keep(&keys) {
-                        eprintln!("cannot keep the keys: {e:#}");
+                        fault!("cannot keep the keys: {e:#}");
                     }
                 }
                 other => left.push(other),
@@ -226,7 +227,7 @@ impl Menu {
         for (slot, name) in [(MENU, "MENU_FONT"), (GAME, "GAME_FONT")] {
             match GameFont::ui_at(&self.game, name, size) {
                 Ok(font) => renderer.set_font_slot(&gpu.device, &gpu.queue, slot, font),
-                Err(e) => eprintln!("no {name}: {e:#}"),
+                Err(e) => fault!("no {name}: {e:#}"),
             }
         }
         self.fonts = Some(size);

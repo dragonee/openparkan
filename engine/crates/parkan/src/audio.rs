@@ -12,8 +12,8 @@ use kira::sound::streaming::{StreamingSoundData, StreamingSoundHandle};
 use kira::sound::{FromFileError, PlaybackState};
 use kira::track::{TrackBuilder, TrackHandle};
 use kira::{AudioManager, AudioManagerSettings, Decibels, DefaultBackend, Panning, Tween};
-use parkan_formats::gamedir;
 use parkan_formats::nres::Archive;
+use parkan_formats::{fault, gamedir};
 use parkan_sim::effects::{Cue, CueKind};
 use parkan_world::music::Cd;
 use parkan_world::resources::Sound;
@@ -130,7 +130,7 @@ impl Audio {
                 Some(audio)
             }
             Err(e) => {
-                eprintln!("no sound: {e}");
+                fault!("no sound: {e}");
                 None
             }
         }
@@ -212,10 +212,8 @@ impl Audio {
         }
         let Cd::Play { path, .. } = command else { return None };
         // A looping track is played again by the player, 2 s after it ends.
-        let started = StreamingSoundData::from_file(path)
-            .map_err(|e| eprintln!("no music: {e}"))
-            .ok()
-            .and_then(|data| {
+        let started =
+            StreamingSoundData::from_file(path).map_err(|e| fault!("no music: {e}")).ok().and_then(|data| {
                 let length = data.duration().as_secs_f64() * 1000.0;
                 self.music_track.play(data).ok().map(|handle| (handle, length))
             });

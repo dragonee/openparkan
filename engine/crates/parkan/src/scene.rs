@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use glam::Vec3;
-use parkan_formats::{gamedir, mission, sky};
+use parkan_formats::{fault, gamedir, mission, sky};
 use parkan_world::assembly::Assembly;
 use parkan_world::hero;
 use parkan_world::models::{self, Objects};
@@ -286,7 +286,7 @@ pub fn play(
             p.god_mode();
         }
         if let Err(e) = p.load_progression(game, &loaded.dir, &loaded.mission) {
-            eprintln!("no mission progression: {e:#}");
+            fault!("no mission progression: {e:#}");
         }
         if let Some(p) = p.progression.as_mut() {
             p.progress.win_is_final = !args.play_on;
@@ -357,7 +357,7 @@ pub fn panel_fonts(
     for (slot, name) in [(PANEL_TITLE_SLOT, "MENU_FONT"), (PANEL_LINES_SLOT, "GAME_FONT")] {
         match GameFont::ui(game, name) {
             Ok(font) => renderer.set_font_slot(device, queue, slot, font),
-            Err(e) => eprintln!("no {name}: {e:#}"),
+            Err(e) => fault!("no {name}: {e:#}"),
         }
     }
 }
@@ -453,7 +453,7 @@ pub fn hud(
     use parkan_world::text::GameFont;
     let mut pages = parkan_world::hud::Pages::open(game)?;
     if let Err(e) = pages.add_minimap(game, mission_dir) {
-        eprintln!("no minimap: {e:#}");
+        fault!("no minimap: {e:#}");
     }
     renderer.set_ui_pages(device, queue, &pages.pages);
     renderer.set_font_slot(device, queue, HUD_TEXT_SLOT, GameFont::ui(game, "GAME_FONT")?);
@@ -572,13 +572,13 @@ fn previews(
         hud.preview_keys = keys.clone();
         if hud.preview_store.is_none() {
             hud.preview_store =
-                TextureStore::open(&play.assembly.game).map_err(|e| eprintln!("no previews: {e:#}")).ok();
+                TextureStore::open(&play.assembly.game).map_err(|e| fault!("no previews: {e:#}")).ok();
         }
         let Some(store) = hud.preview_store.as_mut() else { return Vec::new() };
         let mut objects = Objects { models: Vec::new(), instances: Vec::new(), placed: Vec::new() };
         for key in &keys {
             let model = models::build_model(&mut play.assembly, store, key.kind, &key.path)
-                .map_err(|e| eprintln!("no preview of {}: {e:#}", key.path))
+                .map_err(|e| fault!("no preview of {}: {e:#}", key.path))
                 .ok()
                 .flatten()
                 .unwrap_or_default();

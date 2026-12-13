@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use parkan_formats::userdir;
+use parkan_formats::{fault, userdir};
 use parkan_world::keys::{ALT, Keys, own};
 use winit::event::{MouseButton, MouseScrollDelta};
 use winit::keyboard::KeyCode;
@@ -161,17 +161,17 @@ pub fn keys(game: &Path, game_keys: bool) -> Keys {
     let text = match std::fs::read(&path) {
         Ok(data) => String::from_utf8_lossy(&data).into_owned(),
         Err(e) => {
-            eprintln!("cannot read {}: {e}", path.display());
+            fault!("cannot read {}: {e}", path.display());
             return keys;
         }
     };
     let (keys, wrong) = keys.with_own(&text);
     const SAID: usize = 10;
     for why in wrong.iter().take(SAID) {
-        eprintln!("{}, {why}", path.display());
+        fault!("{}, {why}", path.display());
     }
     if wrong.len() > SAID {
-        eprintln!("{}: and {} more", path.display(), wrong.len() - SAID);
+        fault!("{}: and {} more", path.display(), wrong.len() - SAID);
     }
     keys
 }

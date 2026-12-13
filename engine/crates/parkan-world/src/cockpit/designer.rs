@@ -1832,7 +1832,7 @@ impl Screen {
         if let Some(dir) = self.saves.as_ref().filter(|_| !name.contains(['/', '\\'])) {
             let path = dir.join(format!("{name}.dat"));
             if let Err(e) = std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&path, &bytes)) {
-                eprintln!("cannot save {}: {e}", path.display());
+                parkan_formats::fault!("cannot save {}: {e}", path.display());
             }
         }
         self.saved.retain(|(n, _)| !n.eq_ignore_ascii_case(&name));

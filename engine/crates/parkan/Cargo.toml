@@ -10,6 +10,7 @@ rust-version.workspace = true
 anyhow.workspace = true
 glam.workspace = true
 kira.workspace = true
+log.workspace = true
 parkan-formats.workspace = true
 parkan-render.workspace = true
 parkan-sim.workspace = true
@@ -19,6 +20,9 @@ pollster.workspace = true
 rfd.workspace = true
 wgpu.workspace = true
 winit.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-registry.workspace = true
 
 [lints]
 workspace = true

@@ -17,6 +17,7 @@ pub mod fxid;
 pub mod gamedir;
 pub mod hallway;
 pub mod landmesh;
+pub mod log;
 pub mod materials;
 pub mod mesh;
 pub mod mission;

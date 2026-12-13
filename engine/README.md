@@ -1586,6 +1586,22 @@ C steps the outer camera round the unit and back into the cockpit; `--outer N` p
 half a second apart after `--ticks` play (`--skip-briefing --ticks 60 --outer 2` draws Mission
 01's hero from the right far place).
 
+### When something goes wrong
+
+A run with a window leaves `openparkan.log` in the player's own folder (above), and the run
+before's beside it as `openparkan.previous.log`. At its head are the build, the system, the
+command line, where the game was found, the graphics card with its driver and what it is reached
+through, and the window's size; then each mission as it starts and how it stood when it was left,
+and every fault, with the seconds since the start. The player's home folder is written as `~`,
+for the log is there to be shown to others. A fault that comes again and again is one line and a
+count, and a log of a mebibyte takes no more. One that cannot be written is gone without. A run
+with `--headless` or `--screenshot` has its terminal, and leaves the log alone.
+
+Code that reports a fault uses `parkan_formats::fault!` in `eprintln!`'s place, which prints the
+line and logs it; `parkan_formats::note!` logs alone. What the libraries under the program warn
+of through the `log` crate is logged too, wgpu's reasons for passing over a graphics driver
+among it.
+
 ## Checks
 
 ```

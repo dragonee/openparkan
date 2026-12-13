@@ -91,6 +91,7 @@
 // build keeps the console, for what is printed there.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about;
 mod audio;
 mod camera;
 mod chronicle;
@@ -110,7 +111,7 @@ use std::time::Instant;
 use anyhow::{Context, Result, bail};
 use camera::FlyCamera;
 use glam::Vec3;
-use parkan_formats::gamedir;
+use parkan_formats::{fault, gamedir, note};
 use parkan_render::{Gpu, Renderer};
 use parkan_world::keys::Keys;
 use parkan_world::shell::loading::Step;
@@ -1087,7 +1088,7 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
                     );
                 }
             }
-            Err(e) => eprintln!("no cockpit HUD: {e:#}"),
+            Err(e) => fault!("no cockpit HUD: {e:#}"),
         }
     }
     if let Some(text) = &args.text {
@@ -1185,6 +1186,8 @@ impl Running {
         // Everything draws into the frame read without sRGB decoding.
         config.view_formats = vec![config.format.remove_srgb_suffix()];
         surface.configure(&gpu.device, &config);
+        note!("{}", about::graphics(&gpu.adapter.get_info()));
+        note!("window: {} x {}, at {} times the size", config.width, config.height, window.scale_factor());
         let renderer = Renderer::new(&gpu.device, config.format);
         Ok(Running { window, surface, config, gpu, renderer })
     }
@@ -1301,7 +1304,7 @@ fn open_briefing(
         return None;
     }
     let briefing = parkan_world::briefing::Briefing::open(game, &loaded.dir)
-        .map_err(|e| eprintln!("no briefing: {e:#}"))
+        .map_err(|e| fault!("no briefing: {e:#}"))
         .ok()
         .flatten()?;
     play.paused = true;
@@ -1373,6 +1376,8 @@ impl App {
         audio: Option<audio::Audio>,
         tell: &mut dyn FnMut(Step),
     ) -> Result<App> {
+        let level = args.level.map_or("of Iron_3D.ini", |l| ["easy", "medium", "hard"][l.min(2)]);
+        note!("mission {mission}, level {level}");
         let loaded = scene::load(game, mission)?;
         describe(mission, &loaded);
         tell(Step::Mission);
@@ -1464,7 +1469,7 @@ impl App {
     fn open_hud(&mut self, renderer: &mut Renderer, gpu: &Gpu) {
         match parkan_world::text::GameFont::open(&self.game) {
             Ok(font) => renderer.set_font(&gpu.device, &gpu.queue, font),
-            Err(e) => eprintln!("no game font: {e:#}"),
+            Err(e) => fault!("no game font: {e:#}"),
         }
         scene::panel_fonts(renderer, &gpu.device, &gpu.queue, &self.game);
         if let Some(p) = self.play.as_ref() {
@@ -1474,7 +1479,7 @@ impl App {
                     hud.cockpit.objectives.open_at_start();
                     self.hud = Some(hud);
                 }
-                Err(e) => eprintln!("no cockpit HUD: {e:#}"),
+                Err(e) => fault!("no cockpit HUD: {e:#}"),
             }
         }
     }
@@ -1490,6 +1495,7 @@ impl App {
     /// The mission again from its start, as the executable runs the game again with the same
     /// parameters on exit code 2 (docs/34, "After the outcome").
     fn restart(&mut self) -> Result<()> {
+        note!("mission again from its start, {}", self.standing());
         let mut world = scene::world(&self.game, &self.loaded, &mut |_| {})?;
         let mut play = scene::play(&self.game, &self.loaded, &self.args, &mut |_| {})?
             .context("the mission has no hero")?;
@@ -1500,7 +1506,7 @@ impl App {
             r.renderer.set_world(d, q, &world.store.textures, Some(&world.terrain), Some(&world.objects));
             r.renderer.set_sprite_looks(d, &scene::sprite_looks(&play));
             self.hud = scene::hud(&mut r.renderer, d, q, &self.game, &self.loaded.dir, &play, &self.args)
-                .map_err(|e| eprintln!("no cockpit HUD: {e:#}"))
+                .map_err(|e| fault!("no cockpit HUD: {e:#}"))
                 .ok();
             if let Some(hud) = self.hud.as_mut() {
                 hud.cockpit.objectives.open_at_start();
@@ -1732,6 +1738,18 @@ impl App {
         self.briefing_alone || self.play.as_ref().and_then(outcome) == Some(true)
     }
 
+    /// How the mission stands and how long it has been played, for the log.
+    fn standing(&self) -> String {
+        let lost = |p: &scene::Play| p.progression.as_ref().and_then(|p| p.progress.outcome) == Some(false);
+        let outcome = match &self.play {
+            _ if self.won() => "won",
+            Some(play) if lost(play) => "lost",
+            _ => "neither won nor lost",
+        };
+        let seconds = self.play.as_ref().map_or(0.0, |p| p.hero.time_ms / 1000.0);
+        format!("{outcome}, {seconds:.0} s into it")
+    }
+
     /// The briefing is over, run out or skipped (`iron3d.dll:0x1005e7a4`): the objects go on,
     /// the theme starts, and the cockpit takes the view.
     fn end_briefing(&mut self) {
@@ -1813,7 +1831,7 @@ impl App {
                         // exit would select across the screen and turn the factory's page to 0.
                         self.left_down = None;
                         if let Err(e) = cockpit.designer.open(play, t, &cockpit.strings) {
-                            eprintln!("cannot open the designer: {e:#}");
+                            fault!("cannot open the designer: {e:#}");
                         }
                     }
                     Click::Factory(t, click) => play.factory_click(t, click),
@@ -2098,7 +2116,7 @@ impl App {
                         );
                     }
                 }
-                Err(e) => eprintln!("cannot draw a new unit: {e:#}"),
+                Err(e) => fault!("cannot draw a new unit: {e:#}"),
             }
         }
         // The sounds the ticks started play now, whether or not a frame can be drawn.
@@ -2411,7 +2429,7 @@ impl App {
                 // load-game screen, which the engine does not have.
                 if code == KeyCode::KeyR && event.state == ElementState::Pressed && outcome == Some(false) {
                     if let Err(e) = self.restart() {
-                        eprintln!("cannot restart the mission: {e:#}");
+                        fault!("cannot restart the mission: {e:#}");
                     }
                     return;
                 }
@@ -2508,7 +2526,7 @@ impl App {
                                     match (click, cockpit) {
                                         (factory::Click::Constructor, Some(cockpit)) => {
                                             if let Err(e) = cockpit.designer.open(play, t, &cockpit.strings) {
-                                                eprintln!("cannot open the designer: {e:#}");
+                                                fault!("cannot open the designer: {e:#}");
                                             }
                                         }
                                         _ => play.factory_click(t, click),
@@ -2639,6 +2657,10 @@ fn describe(mission: &str, loaded: &scene::Loaded) {
 
 fn main() -> Result<()> {
     let done = run();
+    match &done {
+        Ok(()) => note!("closed"),
+        Err(e) => note!("stopped by a fault: {e:#}"),
+    }
     // Opened from its icon there is nowhere to read the error but a dialog.
     if let Err(e) = &done
         && std::env::args_os().len() == 1
@@ -2655,6 +2677,11 @@ fn run() -> Result<()> {
         return Ok(());
     }
     let args = args()?;
+    // A run with no window is a script's, and what it says is on its terminal: the log may be that
+    // of a game being played beside it.
+    if !args.headless && args.screenshot.is_none() {
+        about::open_log();
+    }
     let found = if args.choose_game { None } else { gamedir::find(args.game.as_deref()) };
     let Some(game) = found else {
         if let Some(dir) = &args.game {

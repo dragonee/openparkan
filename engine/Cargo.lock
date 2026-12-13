@@ -1542,6 +1542,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "kira",
+ "log",
  "parkan-formats",
  "parkan-render",
  "parkan-sim",
@@ -1550,6 +1551,7 @@ dependencies = [
  "pollster 0.4.0",
  "rfd",
  "wgpu",
+ "windows-registry",
  "winit",
 ]
 

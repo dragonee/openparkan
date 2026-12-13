@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Error, Result};
+use parkan_formats::{fault, note};
 use parkan_world::shell::loading::{Loading, Step};
 use parkan_world::shell::missions::Wins;
 use parkan_world::shell::{Event, Key, Played, Video};
@@ -78,6 +79,7 @@ impl Loader<'_> {
 impl Program {
     /// The menus, or the mission the command line names, loaded before the window opens.
     pub fn new(game: PathBuf, args: Args) -> Result<Program> {
+        note!("game: {}", game.display());
         let menus = args.opens_menus();
         if let Some(name) = &args.menu {
             menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;
@@ -97,6 +99,9 @@ impl Program {
 
     /// How it went, once the event loop is over.
     pub fn outcome(self) -> Result<()> {
+        if let Stage::Mission(app, _) = &self.stage {
+            note!("mission closed with the window, {}", app.standing());
+        }
         self.failed.map_or(Ok(()), Err)
     }
 
@@ -139,7 +144,7 @@ impl Program {
                 self.stage = Stage::Mission(Box::new(app), mission);
             }
             Err(e) => {
-                eprintln!("cannot start {mission}: {e:#}");
+                fault!("cannot start {mission}: {e:#}");
                 let played = Some(Played { path: &mission, onward: false });
                 self.stage = Stage::Menus(Some(menus(&self.game, &self.args, running, &self.wins, played)?));
             }
@@ -152,10 +157,11 @@ impl Program {
     fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
         let won = app.won();
+        note!("mission left, {}", app.standing());
         if won {
             self.wins.add(mission);
             if let Err(e) = prefs::keep_win(&self.game, self.args.save_to_game, mission) {
-                eprintln!("cannot keep the win: {e:#}");
+                fault!("cannot keep the win: {e:#}");
             }
         }
         let (Some(running), true) = (app.running.take(), self.menus) else {

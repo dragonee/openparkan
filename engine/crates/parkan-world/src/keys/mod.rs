@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use parkan_formats::controls::{self, Action, Binding, NO_MODIFIER};
-use parkan_formats::gamedir;
+use parkan_formats::{fault, gamedir};
 
 pub mod own;
 pub mod words;
@@ -199,7 +199,7 @@ const SETS: [[&str; 2]; 4] = [
 /// A `.man` of the install's, if it has one that can be read.
 fn man(game: &Path, name: &str) -> Option<Vec<Binding>> {
     let data = std::fs::read(gamedir::resolve(game, name)?).ok()?;
-    controls::bindings(&data, name).map_err(|e| eprintln!("{e}")).ok()
+    controls::bindings(&data, name).map_err(|e| fault!("{e}")).ok()
 }
 
 /// Whether somebody has changed the install's keys in the game: a set is not its defaults.
@@ -218,7 +218,7 @@ impl Keys {
         };
         for table in controls::TABLES {
             let path = gamedir::resolve(game, table);
-            let rows = path.and_then(|p| controls::load(&p).map_err(|e| eprintln!("{e}")).ok());
+            let rows = path.and_then(|p| controls::load(&p).map_err(|e| fault!("{e}")).ok());
             for row in rows.into_iter().flatten() {
                 if let Some(c) = command_of(&row) {
                     add(binding(c.name, &row.modifier, &row.key));
