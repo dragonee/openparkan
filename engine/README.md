@@ -1451,8 +1451,7 @@ game's `WINDOW_MODE`; `--fullscreen` and `--windowed` open it so for one run, an
 first time it is as large as leaves its monitor some room. In fullscreen the mouse is taken
 without a click and its cursor cannot leave the screen; Cmd or the Windows key lets it go. The
 *Video options* set the same, the window's size, the water's reflections and the briefings'
-subtitles
-([43-shell.md](../docs/43-shell.md#fullscreen-and-the-window)).
+subtitles ([43-shell.md](../docs/43-shell.md#the-video-options)).
 
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s
 `[CS] GAME_LEVEL`: the clans' scripts take their `fDifficulty` from it and the other clans'
@@ -1607,7 +1606,7 @@ through, and the window's size and whether it is fullscreen; then each mission a
 and every fault, with the seconds since the start. The player's home folder is written as `~`,
 for the log is there to be shown to others. A fault that comes again and again is one line and a
 count, and a log of a mebibyte takes no more. One that cannot be written is gone without. A run
-with `--headless` or `--screenshot` has its terminal, and leaves the log alone.
+with `--headless`, `--screenshot` or `--frames` has its terminal, and leaves the log alone.
 
 A panic writes its message, its place and a backtrace there, and then a dialog tells the player
 what happened and where the log is, and offers to show it. One on the main thread ends the program
@@ -1672,6 +1671,21 @@ mission's atmosphere, both RsLi archives and the game font; from M6 every
 `.cfg`, the text and interface string tables, each mission's objectives,
 messages and ambient sound resolved, and every behaviour script, its formulas
 and `varset.var`: 448 dumps. From M14 it adds every map's `Land.map`.
+
+## How fast it runs
+
+```
+cargo run --release -p parkan -- --frames 5 --skip-briefing --mouse 6,0 --size 1920x1080 \
+    --mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.03
+```
+
+`--frames SECONDS` plays a mission for so long with no window and no sound, draws each frame as
+the window would into a picture of `--size`, and prints the median, what 99 frames in 100 are
+within, and the worst: of a whole frame, of the processor's part of it, and of the graphics
+card's after that. The first second is left out, as it makes the pipelines. `--mouse 6,0` turns
+the hero round, so every side of the place is drawn. In the window `--trace` prints the same
+every second: how far apart its frames were, and how long each was at work, less its wait for
+the screen.
 
 ## Releases
 

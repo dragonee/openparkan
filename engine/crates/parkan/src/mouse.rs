@@ -32,39 +32,47 @@ pub trait System {
     fn size(&self) -> ([f64; 2], f64);
 }
 
-/// The window, and a cursor with nothing in it.
+/// The window, if there is one, and a cursor with nothing in it.
 pub struct OfWindow {
-    window: Arc<Window>,
+    window: Option<Arc<Window>>,
     blank: Option<CustomCursor>,
 }
 
 impl OfWindow {
     pub fn new(window: Arc<Window>, event_loop: &ActiveEventLoop) -> OfWindow {
         let blank = CustomCursor::from_rgba(vec![0; 32 * 32 * 4], 32, 32, 0, 0).ok();
-        OfWindow { window, blank: blank.map(|b| event_loop.create_custom_cursor(b)) }
+        OfWindow { window: Some(window), blank: blank.map(|b| event_loop.create_custom_cursor(b)) }
+    }
+
+    pub fn none() -> OfWindow {
+        OfWindow { window: None, blank: None }
     }
 }
 
 impl System for OfWindow {
     fn grab(&self, mode: CursorGrabMode) -> bool {
-        self.window.set_cursor_grab(mode).is_ok()
+        self.window.as_ref().is_some_and(|w| w.set_cursor_grab(mode).is_ok())
     }
 
     fn put(&self, [x, y]: [f64; 2]) {
-        let _ = self.window.set_cursor_position(PhysicalPosition::new(x, y));
+        if let Some(window) = &self.window {
+            let _ = window.set_cursor_position(PhysicalPosition::new(x, y));
+        }
     }
 
     fn draw(&self, drawn: bool, blank: bool) {
-        self.window.set_cursor(match &self.blank {
+        let Some(window) = &self.window else { return };
+        window.set_cursor(match &self.blank {
             Some(nothing) if blank => Cursor::Custom(nothing.clone()),
             _ => Cursor::Icon(CursorIcon::Default),
         });
-        self.window.set_cursor_visible(drawn);
+        window.set_cursor_visible(drawn);
     }
 
     fn size(&self) -> ([f64; 2], f64) {
-        let size = self.window.inner_size();
-        ([f64::from(size.width), f64::from(size.height)], self.window.scale_factor())
+        let Some(window) = &self.window else { return ([0.0; 2], 1.0) };
+        let size = window.inner_size();
+        ([f64::from(size.width), f64::from(size.height)], window.scale_factor())
     }
 }
 

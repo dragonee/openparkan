@@ -12,7 +12,7 @@
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
-//!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed]
+//!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed] [--frames SECONDS]
 //! parkan --version
 //! ```
 //!
@@ -27,7 +27,11 @@
 //! `--screenshot` or, with `--headless`, printing where it got to. In the window
 //! `--hold` keeps those keys down and `--mouse` adds its counts every tick, and
 //! `--trace` prints where the hero is every second, and the window's key, modifier and
-//! focus events. `--silent` opens no sound device.
+//! focus events, and how long its frames take. `--silent` opens no sound device.
+//!
+//! `--frames SECONDS` plays the mission for so long with no window, drawing each frame as the
+//! window would into a picture of `--size`, and prints how long they take: `--frames 10
+//! --skip-briefing --mouse 6,0` turns the hero round meanwhile.
 //!
 //! The flags that say where the hero starts and what it is driving — `--at`, `--face`,
 //! `--pod`, `--drive`, `--take`, `--hq`, `--build`, `--wingmen`, `--capture` — apply in all
@@ -107,6 +111,7 @@ mod camera;
 mod chronicle;
 mod crash;
 mod dialog;
+mod frames;
 mod health;
 mod keyboard;
 mod locate;
@@ -172,8 +177,10 @@ struct Args {
     headless: bool,
     /// `--silent`: the sound device is not opened, for trying things without hands.
     silent: bool,
-    /// `--trace`: the window prints where the hero is every second of game time, and its key,
-    /// modifier and focus events.
+    /// `--frames SECONDS`: how long the mission's frames take, with no window.
+    frames: Option<f64>,
+    /// `--trace`: the window prints where the hero is every second of game time, its key, modifier
+    /// and focus events, and how long its frames take.
     trace: bool,
     /// `--sway`: the view swings with the hero's gait, as the game's does.
     sway: bool,
@@ -298,6 +305,7 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
         look: None,
         headless: false,
         silent: false,
+        frames: None,
         trace: false,
         sway: false,
         capture_idle: false,
@@ -370,6 +378,10 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
             "--top-down" => out.top_down = true,
             "--headless" => out.headless = true,
             "--silent" => out.silent = true,
+            "--frames" => {
+                out.frames = Some(value()?.parse()?);
+                out.silent = true;
+            }
             "--trace" => out.trace = true,
             "--sway" => out.sway = true,
             "--capture-idle" => out.capture_idle = true,
@@ -480,7 +492,11 @@ impl Args {
     fn opens_menus(&self) -> bool {
         self.menu.is_some()
             || self.mission.is_none()
-                && !(self.fly || self.headless || self.screenshot.is_some() || self.places_hero())
+                && !(self.fly
+                    || self.headless
+                    || self.screenshot.is_some()
+                    || self.frames.is_some()
+                    || self.places_hero())
     }
 
     /// Whether a flag says where the hero starts, what it is driving or what it does, which is
@@ -504,6 +520,7 @@ impl Args {
     fn hands_off(&self) -> bool {
         self.headless
             || self.screenshot.is_some()
+            || self.frames.is_some()
             || self.trace
             || !self.keys.is_empty()
             || self.mouse != [0.0; 2]
@@ -1223,20 +1240,23 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
 }
 
 struct Running {
-    window: Arc<Window>,
-    surface: wgpu::Surface<'static>,
+    /// The window and its surface, or the picture drawn in their place.
+    window: Option<Arc<Window>>,
+    surface: Option<wgpu::Surface<'static>>,
+    picture: Option<wgpu::TextureView>,
     config: wgpu::SurfaceConfiguration,
     gpu: Gpu,
     renderer: Renderer,
     health: health::Health,
     desk: window::Desk,
+    /// How long the last frame waited for the screen to take it.
+    waited: std::time::Duration,
 }
 
 impl Running {
     /// The window, and a renderer with nothing to draw yet.
     fn open(event_loop: &ActiveEventLoop, title: &str, opening: &window::Opening) -> Result<Running> {
-        let desk = opening.open(event_loop, title)?;
-        let window = desk.window.clone();
+        let (window, desk) = opening.open(event_loop, title)?;
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window.clone())?;
         let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;
@@ -1258,7 +1278,18 @@ impl Running {
         let mode = if desk.fullscreen() { "fullscreen" } else { "a window" };
         note!("{mode}: {} x {}, at {} times the size", config.width, config.height, window.scale_factor());
         let renderer = Renderer::new(&gpu.device, config.format);
-        Ok(Running { window, surface, config, gpu, renderer, health, desk })
+        let (window, surface) = (Some(window), Some(surface));
+        Ok(Running {
+            window,
+            surface,
+            picture: None,
+            config,
+            gpu,
+            renderer,
+            health,
+            desk,
+            waited: Default::default(),
+        })
     }
 
     fn size(&self) -> (u32, u32) {
@@ -1268,16 +1299,25 @@ impl Running {
     fn resize(&mut self, size: winit::dpi::PhysicalSize<u32>) {
         self.config.width = size.width.max(1);
         self.config.height = size.height.max(1);
-        self.surface.configure(&self.gpu.device, &self.config);
+        if let Some(surface) = &self.surface {
+            surface.configure(&self.gpu.device, &self.config);
+        }
     }
 
     /// Draw what the renderer has been given and show it.
     fn show(&mut self, view_proj: glam::Mat4) {
         use wgpu::CurrentSurfaceTexture::{Suboptimal, Success};
-        if !self.desk.seen() {
-            return self.health.unasked();
+        let size = self.size();
+        if let Some(picture) = &self.picture {
+            return self.renderer.draw(&self.gpu.device, &self.gpu.queue, picture, size, view_proj);
         }
-        let frame = match self.surface.get_current_texture() {
+        let Some(surface) = self.surface.as_ref().filter(|_| self.desk.seen()) else {
+            return self.health.unasked();
+        };
+        let asked = Instant::now();
+        let frame = surface.get_current_texture();
+        self.waited = asked.elapsed();
+        let frame = match frame {
             Success(frame) | Suboptimal(frame) => {
                 self.health.frame();
                 frame
@@ -1285,7 +1325,7 @@ impl Running {
             none => {
                 // One that has been left owes nobody a frame, whatever covers it.
                 if self.health.no_frame(&none, !self.desk.left()) == health::Cure::Configure {
-                    self.surface.configure(&self.gpu.device, &self.config);
+                    surface.configure(&self.gpu.device, &self.config);
                 }
                 return;
             }
@@ -1297,7 +1337,6 @@ impl Running {
             format: Some(self.renderer.display_format()),
             ..Default::default()
         });
-        let size = self.size();
         self.renderer.draw(&self.gpu.device, &self.gpu.queue, &display, size, view_proj);
         self.gpu.queue.present(frame);
     }
@@ -1587,9 +1626,9 @@ impl App {
     }
 
     fn title(&self) {
-        let Some(r) = self.running.as_ref() else { return };
+        let Some(window) = self.running.as_ref().and_then(|r| r.window.as_ref()) else { return };
         let paused = if self.away.is_some() { " (paused)" } else { "" };
-        r.window.set_title(&format!("parkan — {}{paused}", self.loaded.mission.map_name()));
+        window.set_title(&format!("parkan — {}{paused}", self.loaded.mission.map_name()));
     }
 
     /// Another window has the keyboard, or this one has it back: the mission stands still
@@ -2848,7 +2887,7 @@ fn run() -> Result<()> {
     let mut args = args(std::env::args().skip(1))?;
     // A run with no window is a script's, and what it says is on its terminal: the log may be that
     // of a game being played beside it.
-    if !args.headless && args.screenshot.is_none() {
+    if !args.headless && args.screenshot.is_none() && args.frames.is_none() {
         about::open_log();
         crash::watch(args.hands_off());
     }
@@ -2868,6 +2907,9 @@ fn run() -> Result<()> {
     };
     if let (Some(out), true) = (&args.screenshot, args.menu.is_some()) {
         return menu_screenshot(&game, &args, out);
+    }
+    if let Some(seconds) = args.frames {
+        return frames::measure(&game, &args, seconds);
     }
     if args.headless || args.screenshot.is_some() {
         let loaded = scene::load(&game, args.mission())?;

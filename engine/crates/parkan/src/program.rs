@@ -16,6 +16,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::WindowId;
 
+use crate::frames::Meter;
 use crate::menu::{self, Menu, Pressed};
 use crate::mouse::Hold;
 use crate::window::{Heard, Opening};
@@ -44,6 +45,7 @@ pub struct Program {
     /// When the window opened, which `--keys` count from, and what `--trace` last said it shows.
     opened: Option<Instant>,
     shown: String,
+    meter: Meter,
     /// `--keys` work the menus, and the mouse does not.
     hands_off: bool,
     /// What closed the program, if it was not the player.
@@ -97,8 +99,8 @@ impl Program {
         let hands_off = !args.keys.is_empty();
         let mut wins = prefs::wins(&game, args.save_to_game);
         wins.all |= args.all_missions;
-        let (opened, shown, failed) = (None, String::new(), None);
-        Ok(Program { game, args, stage, menus, wins, opened, shown, hands_off, failed })
+        let (opened, shown, meter, failed) = (None, String::new(), Meter::default(), None);
+        Ok(Program { game, args, stage, menus, wins, opened, shown, meter, hands_off, failed })
     }
 
     /// The window and what draws in it, once it is open.
@@ -410,7 +412,9 @@ fn menus(
         menu.shell.go(screen);
     }
     running.renderer = menu.renderer(&running.gpu, running.config.format);
-    running.window.set_title(TITLE);
+    if let Some(window) = &running.window {
+        window.set_title(TITLE);
+    }
     // The menus draw their own cursor.
     running.desk.mouse.show(false);
     Ok(Box::new((menu, running)))
@@ -455,8 +459,17 @@ impl ApplicationHandler for Program {
             None => {}
         }
         if matches!(event, WindowEvent::RedrawRequested) {
+            let began = Instant::now();
             self.rehearse();
             self.point(event_loop);
+            self.tell(event_loop, event);
+            if self.args.trace
+                && let Some(waited) = self.running_mut().map(|r| std::mem::take(&mut r.waited))
+                && let Some(second) = self.meter.frame(began, waited)
+            {
+                eprintln!("{second}");
+            }
+            return;
         }
         self.tell(event_loop, event);
     }
@@ -495,7 +508,9 @@ impl ApplicationHandler for Program {
         match running.desk.due() {
             Some(due) if due > Instant::now() => event_loop.set_control_flow(ControlFlow::WaitUntil(due)),
             _ => {
-                running.window.request_redraw();
+                if let Some(window) = &running.window {
+                    window.request_redraw();
+                }
                 event_loop.set_control_flow(ControlFlow::Poll);
             }
         }

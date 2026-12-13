@@ -65,7 +65,7 @@ pub struct Opening {
 
 impl Opening {
     /// The window, in the middle of the system's first monitor.
-    pub fn open(&self, event_loop: &ActiveEventLoop, title: &str) -> Result<Desk> {
+    pub fn open(&self, event_loop: &ActiveEventLoop, title: &str) -> Result<(Arc<Window>, Desk)> {
         let monitor = event_loop.primary_monitor().or_else(|| event_loop.available_monitors().next());
         let monitor = monitor.as_ref().map(Place::of);
         let size = opens_at(monitor.map(|m| m.size), self.size);
@@ -78,19 +78,15 @@ impl Opening {
             attributes = attributes.with_position(monitor.middle(size));
         }
         let window = Arc::new(event_loop.create_window(attributes)?);
-        Ok(Desk {
+        let desk = Desk {
             mouse: Mouse::new(OfWindow::new(window.clone(), event_loop)),
-            window,
-            keys: SwitchKeys { mac: cfg!(target_os = "macos"), ..Default::default() },
-            size,
+            window: Some(window.clone()),
             kept: (self.fullscreen, size),
             settling: self.fullscreen,
             attended: self.attended,
-            focused: false,
-            let_go: false,
-            covered: false,
-            frame: Instant::now(),
-        })
+            ..Desk::none(size)
+        };
+        Ok((window, desk))
     }
 }
 
@@ -196,9 +192,9 @@ pub enum Heard {
     Taken,
 }
 
-/// An open window.
+/// An open window, or where one would be for what is drawn without.
 pub struct Desk {
-    pub window: Arc<Window>,
+    window: Option<Arc<Window>>,
     pub mouse: Mouse,
     keys: SwitchKeys,
     /// Its size when last it was a window.
@@ -221,6 +217,23 @@ pub struct Desk {
 }
 
 impl Desk {
+    /// No window, and a picture of `size`.
+    pub fn none(size: Size) -> Desk {
+        Desk {
+            window: None,
+            mouse: Mouse::new(OfWindow::none()),
+            keys: SwitchKeys { mac: cfg!(target_os = "macos"), ..Default::default() },
+            size,
+            kept: (false, size),
+            settling: false,
+            attended: false,
+            focused: false,
+            let_go: false,
+            covered: false,
+            frame: Instant::now(),
+        }
+    }
+
     /// An event of the window; `None` for what is left to the menus or the mission.
     pub fn hear(&mut self, event: &WindowEvent) -> Option<Heard> {
         match event {
@@ -228,8 +241,10 @@ impl Desk {
                 self.mouse.resized();
                 // Stretched over the screen, fullscreen or not, it keeps the size it has in
                 // between.
-                if !self.settling && !self.fullscreen() && !self.window.is_maximized() {
-                    let size: LogicalSize<u32> = size.to_logical(self.window.scale_factor());
+                if let Some(window) = self.window.as_ref()
+                    && !(self.settling || self.fullscreen() || window.is_maximized())
+                {
+                    let size: LogicalSize<u32> = size.to_logical(window.scale_factor());
                     self.size = (size.width, size.height);
                 }
                 None
@@ -284,8 +299,10 @@ impl Desk {
 
     /// Whether there is anything of it to draw: not put away, nor behind another.
     pub fn seen(&self) -> bool {
-        let size = self.window.inner_size();
-        !self.covered && size.width > 0 && size.height > 0 && self.window.is_minimized() != Some(true)
+        self.window.as_ref().is_some_and(|window| {
+            let size = window.inner_size();
+            !self.covered && size.width > 0 && size.height > 0 && window.is_minimized() != Some(true)
+        })
     }
 
     /// When the next frame is due, or at once: the screen holds back the frames it shows.
@@ -305,14 +322,16 @@ impl Desk {
     }
 
     pub fn fullscreen(&self) -> bool {
-        self.window.fullscreen().is_some()
+        self.window.as_ref().is_some_and(|w| w.fullscreen().is_some())
     }
 
     /// Into fullscreen, or back out of it, whichever way the window came to be as it is: a Mac's
     /// has a button of its own. Returns whether it is fullscreen from now on.
     pub fn switch(&mut self) -> bool {
         let on = !self.fullscreen();
-        self.window.set_fullscreen(on.then_some(BORDERLESS));
+        if let Some(window) = &self.window {
+            window.set_fullscreen(on.then_some(BORDERLESS));
+        }
         (self.kept.0, self.let_go) = (on, false);
         on
     }
@@ -321,13 +340,13 @@ impl Desk {
     /// window could lie over it, and a mouse that is held could not answer it.
     pub fn aside(&mut self, show: impl FnOnce()) {
         self.mouse.hold(Hold::Free);
-        let fullscreen = self.fullscreen();
-        if fullscreen {
-            self.window.set_fullscreen(None);
+        let window = self.window.as_ref().filter(|w| w.fullscreen().is_some());
+        if let Some(window) = window {
+            window.set_fullscreen(None);
         }
         show();
-        if fullscreen {
-            self.window.set_fullscreen(Some(BORDERLESS));
+        if let Some(window) = window {
+            window.set_fullscreen(Some(BORDERLESS));
         }
     }
 
@@ -345,7 +364,7 @@ impl Desk {
 
     /// The sizes its monitor has room for.
     pub fn sizes(&self) -> Vec<Size> {
-        let (width, height) = match self.window.current_monitor() {
+        let (width, height) = match self.window.as_ref().and_then(|w| w.current_monitor()) {
             Some(monitor) => Place::of(&monitor).size,
             None => return SIZES.to_vec(),
         };
@@ -364,9 +383,10 @@ impl Desk {
 
     /// A window of `size`, in the middle of the monitor it is on.
     fn resize(&mut self, size: Size) {
-        let _ = self.window.request_inner_size(logical(size));
-        if let Some(monitor) = self.window.current_monitor() {
-            self.window.set_outer_position(Place::of(&monitor).middle(size));
+        let Some(window) = &self.window else { return };
+        let _ = window.request_inner_size(logical(size));
+        if let Some(monitor) = window.current_monitor() {
+            window.set_outer_position(Place::of(&monitor).middle(size));
         }
     }
 
