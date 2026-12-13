@@ -2068,6 +2068,12 @@ fn mission_04s_helicopter_searches_out_the_factory_and_the_research_centre_landi
         assert!(landed.truncate().distance(corner) < 25.0, "lands at its corner {corner}: {landed}");
         play_for(&mut play, 2.5, |p| says.append(&mut p.says));
         assert_eq!(objectives(&play)[objective], 1, "objective {objective}");
+        // T04_H02 plays on its way to the Research Center, which route 2 holds, and not before.
+        let p = play.progression.as_ref().unwrap();
+        assert_eq!(p.progress.played[&16], building == centre, "message 16");
+        let line = p.messages.get(16).and_then(|m| m.text.clone()).expect("T04_H02");
+        let played = says.iter().filter(|s| matches!(s, Say::Text(_, t) if *t == line)).count();
+        assert_eq!(played, usize::from(building == centre), "played once");
     }
     let p = play.progression.as_ref().unwrap();
     let captured =

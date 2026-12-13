@@ -598,3 +598,104 @@ fn the_teleports_door_lets_in_every_tiny_and_small_machine_and_no_medium_or_larg
     // Kept out, let in, by size class: none, tiny, small, medium, large.
     assert_eq!(counts, [[3, 0], [0, 21], [0, 136], [75, 0], [86, 0]]);
 }
+
+/// Function 32 of the helicopter's id, 3, or the hero's, 2, in route 2 says message 16,
+/// `T04_H02`, the Field Research Center (docs/34, "Mission 04"): each has its own latch, so each
+/// asks for it as it comes in, and only the first asking plays it -- the other's is told it is
+/// already in the history. Nothing else in the route asks. *Seen*: 236 to 237 s, as the
+/// helicopter comes to the Research Center.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_research_center_message_plays_once_for_the_helicopter_or_the_hero_in_route_2_and_no_other() {
+    use glam::Vec3;
+    use parkan_sim::progression::contains;
+    use parkan_world::play::Play;
+    use parkan_world::progress::{STRING_IN_HISTORY, Say};
+
+    let (mut play, m) = mission_04_play();
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    let hq = object_target(&play, &m, "tut4_hq.dat");
+    let p = play.progression.as_ref().unwrap();
+    let line = p.messages.get(16).and_then(|m| m.text.clone()).expect("T04_H02");
+    let again = p.strings[&STRING_IN_HISTORY].clone();
+    assert!(line.contains("Research Center"), "{line}");
+    let route = m.routes.iter().find(|r| r.id == 2).unwrap().points.clone();
+    // West of the centre, on the plateau in route 2, and 55 m further out, in no route.
+    let on = |play: &Play, x: f32, y: f32| {
+        Vec3::new(x, y, play.ground.below(x, y, 10_000.0).map_or(0.0, |h| h.point.z))
+    };
+    let inside = on(&play, 885.0, 840.0);
+    let outside = on(&play, 830.0, 840.0);
+    assert!(contains(&route, inside.x, inside.y));
+    assert!(!m.routes.iter().any(|r| contains(&r.points, outside.x, outside.y)));
+    let hold = |play: &mut Play, t: usize, at: Vec3, seconds: usize| {
+        for _ in 0..(seconds * 60) {
+            let unit = &mut play.robots.iter_mut().find(|(rt, _)| *rt == t).unwrap().1;
+            unit.walker.body.position = at;
+            unit.walker.body.velocity = [0.0; 3];
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+        }
+    };
+    let walk_in = |play: &mut Play| {
+        put(&mut play.hero.walker, &play.ground, outside);
+        play_for(play, 8.0, |_| {});
+        play.hero.walker.body.yaw = -std::f32::consts::FRAC_PI_2;
+        play.hero.key("SCAN_W", true);
+        for _ in 0..(60 * 60) {
+            play_for(play, 1.0 / 60.0, |_| {});
+            if play.hero.walker.body.position.x > inside.x {
+                break;
+            }
+        }
+        play.hero.key("SCAN_W", false);
+        let at = play.hero.walker.body.position;
+        assert!(contains(&route, at.x, at.y), "the hero walked in: {at}");
+        play_for(play, 8.0, |_| {});
+    };
+    // How often the line played, and how often it was said to be in the history already.
+    let said = |play: &mut Play| {
+        let count = |t: &str| play.says.iter().filter(|s| matches!(s, Say::Text(_, x) if x == t)).count();
+        let out = (count(&line), count(&again), play.progression.as_ref().unwrap().progress.played[&16]);
+        play.says.clear();
+        out
+    };
+
+    // The HQ, the player's, and a unit made in play stand in the route: nothing.
+    play.units[hq].clan = Some(play.player_clan);
+    let project = parkan_world::factory::Project {
+        path: m.objects[play.battle.objects[heli]].path.clone(),
+        name: "TFW-2 Warrior".into(),
+        type_word: play.units[heli].type_word,
+        chassis_size: 1,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let built = play.spawn(&project, play.player_clan, inside + Vec3::Z * 12.0, 0.0).expect("a second one");
+    hold(&mut play, heli, outside + Vec3::Z * 10.0, 2);
+    for _ in 0..8 {
+        hold(&mut play, hq, inside + Vec3::Z * 3.0, 1);
+    }
+    let at = play.battle.combat.targets[built].position;
+    assert!(contains(&route, at.x, at.y), "the one made in play is in the route: {at}");
+    assert_eq!(said(&mut play), (0, 0, false), "the HQ and a built unit play nothing");
+
+    // The helicopter comes in: it plays, and does not again while it stays or comes back.
+    let over = Vec3::Z * 10.0;
+    hold(&mut play, heli, inside + over, 8);
+    assert_eq!(said(&mut play), (1, 0, true), "the helicopter's");
+    hold(&mut play, heli, inside + over, 8);
+    assert_eq!(said(&mut play), (0, 0, true), "its latch holds while it stays");
+    // The hero walks in after it: told it is in the history, and not played again.
+    walk_in(&mut play);
+    assert_eq!(said(&mut play), (0, 1, true), "the hero's, after the helicopter's");
+
+    // The hero first: it plays for the hero, and the helicopter after is told the same.
+    let (mut play, _) = mission_04_play();
+    hold(&mut play, heli, outside + over, 2);
+    walk_in(&mut play);
+    assert_eq!(said(&mut play), (1, 0, true), "the hero's");
+    hold(&mut play, heli, inside + over, 8);
+    assert_eq!(said(&mut play), (0, 1, true), "the helicopter's, after the hero's");
+}
