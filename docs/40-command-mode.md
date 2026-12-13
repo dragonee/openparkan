@@ -476,7 +476,8 @@ answers Esc in this order, taking the key at the first that applies (from
 2. an open objectives screen closes;
 3. cursor 8 is put away (`0x1008fb00`);
 4. a shown message box is hidden (729);
-5. the wingman menu closes (740);
+5. the wingman menu has the tilde's 740, which closes it or, with wingmen picked,
+   goes on to their orders ([31-packages.md](31-packages.md#the-wingman-menu-from-first-person--read-and-measured));
 6. in mode 0, the game menu opens (748);
 7. **in view state 2, an open satellite map closes** (`0x10071027`);
 8. **in view state 2, a panel on a page other than 0 turns to page 0**

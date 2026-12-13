@@ -110,6 +110,52 @@ fn captured_warbots_answer_the_wingman_menu_with_the_order_its_row_gives() {
     assert_eq!(orders.iter().filter(|&&c| c == FOLLOW).count(), 1);
 }
 
+/// Esc with the menu open is the tilde's 740 (`iron3d.dll:0x10070f3f`-`0x10070f86`), after a
+/// message box and before the game menu. As the window has it: what no layer takes on foot opens
+/// the game menu.
+#[test]
+#[ignore = "needs the game install"]
+fn esc_closes_the_wingman_menu_before_it_opens_the_game_menu() {
+    use parkan_sim::orders::State;
+    use parkan_world::cockpit::Cockpit;
+    use parkan_world::hud::Pages;
+    use parkan_world::play::{Mode, Play, View};
+    use parkan_world::progress::Sender;
+
+    let (mut play, _) = mission_01_wingmen();
+    let game = gamedir::find(None).unwrap();
+    let mut cockpit = Cockpit::open(&game, &Pages::open(&game).unwrap(), &play).unwrap();
+    let tilde = |play: &mut Play, shift| {
+        let eye = play.hero.eye();
+        let view = View { eye: eye.position, look: eye.forward, view_proj: glam::Mat4::IDENTITY, shift };
+        play.command("CMD_JAMES_WINGMAN_MENU", &view);
+    };
+    let esc = |cockpit: &mut Cockpit, play: &mut Play| {
+        if !cockpit.escape(play) {
+            play.game_menu();
+        }
+        (play.selector.state, play.mode())
+    };
+
+    tilde(&mut play, false);
+    let now = play.hero.time_ms;
+    cockpit.say(Sender::System, "Game saved...".to_owned(), now);
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Ordering, Mode::OnFoot), "the message first");
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Off, Mode::OnFoot), "then the orders");
+
+    // Picking, it closes with nobody picked, and with somebody goes on to their orders, as the
+    // tilde does.
+    tilde(&mut play, true);
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Off, Mode::OnFoot));
+    tilde(&mut play, true);
+    play.wingman_digit(1);
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Ordering, Mode::OnFoot));
+    assert_eq!(play.chosen_wingmen().len(), 1);
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Off, Mode::OnFoot));
+    assert_eq!(esc(&mut cockpit, &mut play), (State::Off, Mode::GameMenu), "and only then the game's");
+    assert!(!cockpit.escape(&mut play), "which Esc leaves to its own binding");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn the_wingman_menu_is_the_driven_bots_and_follow_me_names_it_not_the_hero_left_behind() {

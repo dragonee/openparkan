@@ -169,9 +169,17 @@ selector:
 - Either way the key is taken. In state 0 a digit falls through to the rest of
   the handler.
 
-Escape (`0x1b`) closes the menu too: its case sends 740 while the menu is up
-and the top mode is not 7 (`0x10070f3f`–`0x10070f86`), as the tilde or an
-order does. An earlier reading here had only the tilde and an order close it.
+Escape (`0x1b`) is the tilde while the menu is up: its case sends 740 unless the
+top mode is 7 (`0x10070f3f`–`0x10070f86`), after a message box and before the
+game menu ([40-command-mode.md](40-command-mode.md#input--read-and-measured)). So
+it closes the orders, and a picking with nobody picked; with somebody picked it
+goes on to their orders, and a second Escape closes those. An earlier reading
+here had only the tilde and an order close it.
+
+Its case asks the selector's state alone and answers that the key is taken, where
+740 tests the view and the driven unit's `+0xa2`. So with the menu left open into
+a command view or a building's screen, Escape would do nothing there (*derived*).
+openparkan passes the menu over in those, so that Escape leads out (a departure).
 
 **The list the panel draws** (`0x100431a0`, `0x100432f0`, *read*). The panel is
 one of the cockpit's widgets and draws every frame unless the top `CState` mode

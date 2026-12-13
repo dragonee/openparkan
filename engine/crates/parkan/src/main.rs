@@ -2364,42 +2364,18 @@ impl App {
                     return;
                 }
                 // Esc's key-down meets the game's listener before its binding (`0x100a0eb8`,
-                // `0x10070db0`): an objectives screen, a placement, a message box, and in the
-                // commander's view an open map and a page other than 0 are put away first, one
-                // a press, and only then does 735 roll the mode back.
+                // `0x10070db0`): an objectives screen, a placement, a message box, the wingman
+                // menu, and in the commander's view an open map and a page other than 0 are put
+                // away first, one a press, and only then does 735 roll the mode back.
                 // With the game menu at the front the key-down handler passes over them all
                 // (the `0x10044190` tests), and 735 closes the menu.
                 if code == KeyCode::Escape
                     && event.state == ElementState::Pressed
                     && outcome.is_none()
                     && let (Some(play), Some(hud)) = (self.play.as_mut(), self.hud.as_mut())
-                    && play.mode() != parkan_world::play::Mode::GameMenu
+                    && hud.cockpit.escape(play)
                 {
-                    use parkan_world::cockpit::escape::{Layer, Up, peel};
-                    let cockpit = &mut hud.cockpit;
-                    let now = play.hero.time_ms;
-                    let up =
-                        Up {
-                            objectives: cockpit.objectives.up,
-                            placing: play.commander.ghost.is_some()
-                                || play.commander.pending.as_ref().is_some_and(|p| {
-                                    matches!(p.kind, parkan_world::pick::PendingKind::Build(_))
-                                }),
-                            message_box: cockpit.messages.on_screen(now),
-                            commander_view: play.mode().commands(),
-                            map: cockpit.map.open,
-                            page: cockpit.commander.page != 0,
-                        };
-                    if let Some(layer) = peel(up) {
-                        match layer {
-                            Layer::Objectives => cockpit.objectives.close(),
-                            Layer::Placement => play.cancel_placement(),
-                            Layer::MessageBox => cockpit.messages.pager(),
-                            Layer::Map => cockpit.map.toggle(),
-                            Layer::Page => cockpit.commander.page = 0,
-                        }
-                        return;
-                    }
+                    return;
                 }
                 // `CMD_ROLLBACK_STATE` (735, Esc): a building's screen gives the hero back (docs/36).
                 if code == KeyCode::Escape
