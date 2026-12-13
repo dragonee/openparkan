@@ -1607,6 +1607,11 @@ try this: `start` before there is a window, `frame` as one is drawn, `thread` on
 `frame-callback` or `thread-callback` where Rust stops the program on the spot, as in the calls the
 system makes on macOS.
 
+The graphics have their own way of failing. What wgpu would panic over is logged and the frame is
+the poorer; a card that is lost or out of memory, or a window that gives no frame for ten seconds
+while it is up, ends the program with words, and `--panic device` takes the card away to try it.
+With no card that will do, or no screen, the dialog says what the program needs.
+
 The packages keep the names of the program's functions for that backtrace, which is worthless
 without them: in the program on macOS and Linux, 0.7 MB of the download, and in `parkan.pdb`
 beside it on Windows, with line numbers, since some names are missing there without them.

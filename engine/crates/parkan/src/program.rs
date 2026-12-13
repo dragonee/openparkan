@@ -17,7 +17,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{CursorGrabMode, WindowId};
 
 use crate::menu::{self, Menu};
-use crate::{App, Args, Running, crash, prefs};
+use crate::{App, Args, Running, crash, health, prefs};
 
 const TITLE: &str = "parkan";
 
@@ -97,6 +97,15 @@ impl Program {
         Ok(Program { game, args, stage, menus, wins, opened, shown, hands_off, failed })
     }
 
+    /// The window and what draws in it, once it is open.
+    fn running(&self) -> Option<&Running> {
+        match &self.stage {
+            Stage::Menus(shown) => shown.as_ref().map(|shown| &shown.1),
+            Stage::Mission(app, _) => app.running.as_ref(),
+            Stage::Over => None,
+        }
+    }
+
     /// How it went, once the event loop is over.
     pub fn outcome(self) -> Result<()> {
         self.failed.map_or(Ok(()), Err)
@@ -104,7 +113,7 @@ impl Program {
 
     /// The window opens on what is to be shown.
     fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        let running = Running::open(event_loop, TITLE)?;
+        let running = Running::open(event_loop, TITLE).context(health::NEEDS)?;
         self.opened = Some(Instant::now());
         match &mut self.stage {
             Stage::Menus(shown @ None) => {
@@ -177,6 +186,11 @@ impl Program {
 
     /// `--keys` that are due, and `--trace` of what the window shows.
     fn rehearse(&mut self) {
+        if self.args.panic.take_if(|here| here == "device").is_some()
+            && let Some(running) = self.running()
+        {
+            running.gpu.device.destroy();
+        }
         crash::on_purpose(&mut self.args.panic, false);
         let Some(opened) = self.opened else { return };
         let now = opened.elapsed().as_secs_f64() * 1000.0;
@@ -310,7 +324,7 @@ impl ApplicationHandler for Program {
             Stage::Over => true,
         };
         if !opened && let Err(e) = self.open(event_loop) {
-            self.failed = Some(e.context("cannot open the window"));
+            self.failed = Some(e);
             event_loop.exit();
         }
     }
@@ -342,7 +356,7 @@ impl ApplicationHandler for Program {
         }
     }
 
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if crash::due() {
             // A dialog wants the mouse, and takes the keys.
             if let Stage::Mission(app, _) = &mut self.stage {
@@ -351,14 +365,12 @@ impl ApplicationHandler for Program {
             }
             crash::tell();
         }
-        let window = match &self.stage {
-            Stage::Menus(Some(shown)) => Some(&shown.1.window),
-            Stage::Mission(app, _) => app.running.as_ref().map(|r| &r.window),
-            _ => None,
-        };
-        if let Some(window) = window {
-            window.request_redraw();
+        let Some(running) = self.running() else { return };
+        if let Some(e) = running.health.over() {
+            self.failed = Some(e);
+            return event_loop.exit();
         }
+        running.window.request_redraw();
     }
 
     /// The window goes while the loop is there to see it off. On X11 it would stay up, holding the

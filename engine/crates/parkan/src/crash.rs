@@ -147,10 +147,7 @@ pub fn tell() {
     if player() {
         let (title, text) = words(&what, over());
         match log::path().filter(|path| path.is_file()) {
-            Some(path) => {
-                let text = format!("{text}\n\nThe log is {}", path.display());
-                dialog::say_with_log(MessageLevel::Error, title, &text, &path);
-            }
+            Some(path) => dialog::say_with_log(MessageLevel::Error, title, &text, &path),
             None => dialog::say(MessageLevel::Error, title, &text),
         }
     }

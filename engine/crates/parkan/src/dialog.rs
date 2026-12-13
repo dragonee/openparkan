@@ -8,18 +8,29 @@ use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 
 const TITLE: &str = "openparkan";
 
-/// Tell the player what closed the program, which without a terminal nothing else does.
+/// Tell the player what closed the program, which without a terminal nothing else does, and where
+/// the log of it is.
 pub fn report(e: &Error) {
-    say(MessageLevel::Error, "openparkan cannot go on", &format!("{e:#}"));
+    // What there is to do comes first, and then what came of what.
+    let causes = e.chain().skip(1).map(|e| e.to_string()).collect::<Vec<_>>();
+    let mut text = e.to_string();
+    if !causes.is_empty() {
+        text = format!("{text}\n\n{}", causes.join(": ").trim_end());
+    }
+    let title = "openparkan cannot go on";
+    match parkan_formats::log::path().filter(|path| path.is_file()) {
+        Some(log) => say_with_log(MessageLevel::Error, title, &text, &log),
+        None => say(MessageLevel::Error, title, &text),
+    }
 }
 
 pub fn say(level: MessageLevel, title: &str, text: &str) {
     show(level, MessageButtons::Ok, title, text);
 }
 
-/// Say it, and ask whether to open the folder the file at `log` is in, with the file picked out.
+/// Say it and where the log is, and ask whether to open its folder with the file picked out.
 pub fn say_with_log(level: MessageLevel, title: &str, text: &str, log: &Path) {
-    let text = format!("{text}\n\nShow the log file now?");
+    let text = format!("{text}\n\nThe log is {}\n\nShow the log file now?", log.display());
     if show(level, MessageButtons::YesNo, title, &text) {
         let _ = show_file(log).spawn();
     }

@@ -97,6 +97,7 @@ mod camera;
 mod chronicle;
 mod crash;
 mod dialog;
+mod health;
 mod keyboard;
 mod locate;
 mod menu;
@@ -1182,6 +1183,7 @@ struct Running {
     config: wgpu::SurfaceConfiguration,
     gpu: Gpu,
     renderer: Renderer,
+    health: health::Health,
 }
 
 impl Running {
@@ -1191,6 +1193,7 @@ impl Running {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window.clone())?;
         let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;
+        let health = health::Health::of(&gpu.device);
         let size = window.inner_size();
         let mut config = surface
             .get_default_config(&gpu.adapter, size.width.max(1), size.height.max(1))
@@ -1205,7 +1208,7 @@ impl Running {
         note!("{}", about::graphics(&gpu.adapter.get_info()));
         note!("window: {} x {}, at {} times the size", config.width, config.height, window.scale_factor());
         let renderer = Renderer::new(&gpu.device, config.format);
-        Ok(Running { window, surface, config, gpu, renderer })
+        Ok(Running { window, surface, config, gpu, renderer, health })
     }
 
     fn size(&self) -> (u32, u32) {
@@ -1222,9 +1225,16 @@ impl Running {
     fn show(&mut self, view_proj: glam::Mat4) {
         let frame = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame) | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
+                self.health.frame();
                 frame
             }
-            _ => return self.surface.configure(&self.gpu.device, &self.config),
+            none => {
+                let shown = self.window.is_minimized() != Some(true);
+                if self.health.no_frame(&none, shown) == health::Cure::Configure {
+                    self.surface.configure(&self.gpu.device, &self.config);
+                }
+                return;
+            }
         };
         // The whole frame is written through the view that reads the target without sRGB
         // encoding: the stored values the game's device writes (docs/10, "The frame holds what
@@ -2739,7 +2749,7 @@ fn run() -> Result<()> {
 }
 
 fn event_loop() -> Result<EventLoop<()>> {
-    let event_loop = EventLoop::new()?;
+    let event_loop = EventLoop::new().context("openparkan found no screen to open its window on.")?;
     event_loop.set_control_flow(ControlFlow::Poll);
     Ok(event_loop)
 }
