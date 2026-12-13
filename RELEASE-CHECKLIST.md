@@ -6,11 +6,11 @@ What is not known about the game itself is in [OPEN-QUESTIONS.md](OPEN-QUESTIONS
 
 ## Left before the tag
 
-- [ ] **Push `main` and watch the `tests` workflow**, its Windows job above all. It has been linted
-  and its steps run by hand, and has never run on GitHub.
 - [ ] **Each package on a clean machine.** `packaging/windows.sh` has never run, and neither it nor
   the x86-64 AppImage has been opened by anyone. A tag builds all three and leaves them as a draft,
   so they can be tried before anybody sees them.
+- [ ] **Publish soon after the README goes up.** Its download links name `v0.1.0-alpha.1` and lead
+  nowhere until that draft is published.
 - [ ] **By hand, in a window:** the list [below](#to-try-by-hand).
 - [ ] **A playthrough from a package.** The training campaign and *Tricky Tellus*, start to finish.
 - [ ] **A GOG copy.** The release notes say it has not been tried. Better to try it.
@@ -31,7 +31,8 @@ What is not known about the game itself is in [OPEN-QUESTIONS.md](OPEN-QUESTIONS
 - [x] **Crash reports.** `openparkan.log`, a dialog that says where it is, and words for what else
   can fail.
 - [x] **The version**, in the main menu, the log and `--version`.
-- [x] **Tests in CI**, on every push and before a release is built.
+- [x] **Tests in CI**, on every push and before a release is built. The first run, on 2026-12-13,
+  passed on Windows, macOS and Linux.
 - [x] **The six missions never played** are each brought to their win by a test, with the hero kept
   alive: nothing on the way is missing, and how hard they are is not known. Every mission is also
   played by a hand that never rests, which found a crash in the first two campaigns, now fixed.

@@ -1733,7 +1733,9 @@ git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
 
 `.github/workflows/release.yml` then runs the same checks as a push does ([Checks](#checks)) and
 stops if one fails. If none does it builds the three packages and leaves them as a draft on the
-releases page, under `packaging/release-notes.md`, for somebody to read over and publish. A tag
+releases page, under `packaging/release-notes.md`, for somebody to read over and publish. The
+download links in the project's [README.md](../README.md) name the version: change it there before
+the tag, and they work from the moment the draft is published. A tag
 with a dash in it makes a pre-release. Each package has its script, which runs outside the
 workflow too and writes to `dist/`. The version it is given, the tag's, is what the program says it
 is with `--version` and in the corner of its main menu; built without one it says that it is *from
