@@ -35,6 +35,64 @@ pub fn looks_like_install(path: &Path) -> bool {
     MARKERS.iter().all(|m| resolve(path, m).is_some())
 }
 
+/// What every mission is made from: archives that each say in their head how long they are, and the
+/// tables the keys are read from.
+const ARCHIVES: [&str; 21] = [
+    "Material.lib",
+    "Palettes.lib",
+    "Textures.lib",
+    "bases.rlb",
+    "behpsp.res",
+    "effects.rlb",
+    "fortif.rlb",
+    "guns.rlb",
+    "intsys.rlb",
+    "objects.rlb",
+    "parts.rlb",
+    "sounds.lib",
+    "static.rlb",
+    "system.rlb",
+    "turrets.rlb",
+    "voices.lib",
+    "weapon.rlb",
+    "ui/font.lib",
+    "ui/minimap.lib",
+    "ui/ui.lib",
+    "ui/ui_back.lib",
+];
+const TABLES: [&str; 3] = ["hero.tbl", "ui_other.man", "addition.man"];
+
+/// What is wrong with the files of the install at `game`, as far as a look at each can tell: those
+/// a copy that was broken off, or a download, has left out or cut short.
+pub fn damage(game: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    for name in ARCHIVES.iter().chain(&TABLES) {
+        let whole = match resolve(game, name) {
+            None => Err("missing"),
+            Some(path) if ARCHIVES.contains(name) => whole_archive(&path),
+            Some(_) => Ok(()),
+        };
+        if let Err(wrong) = whole {
+            found.push(format!("{name} is {wrong}"));
+        }
+    }
+    found
+}
+
+/// Whether an archive has the bytes its head says it has (docs/01).
+fn whole_archive(path: &Path) -> Result<(), &'static str> {
+    use std::io::Read;
+    let mut head = [0; 16];
+    let mut file = std::fs::File::open(path).map_err(|_| "not to be read")?;
+    let length = file.metadata().map_err(|_| "not to be read")?.len();
+    file.read_exact(&mut head).map_err(|_| "cut short")?;
+    let says = u32::from_le_bytes([head[12], head[13], head[14], head[15]]);
+    if head[..4] != *b"NRes" {
+        return Err("damaged");
+    }
+    if length < u64::from(says) { Err("cut short") } else { Ok(()) }
+}
+
 /// The install's own folder name in the stores that sell it.
 const NAME: &str = "Parkan Iron Strategy";
 
@@ -118,6 +176,39 @@ pub fn resolve(game: &Path, relative: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_that_was_broken_off_is_told_by_the_files_it_lacks() {
+        let game = std::env::temp_dir().join(format!("openparkan-damage-{}", std::process::id()));
+        std::fs::create_dir_all(game.join("UI")).unwrap();
+        let archive = |says: u32, has: usize| {
+            let mut bytes = b"NRes\0\x01\0\0\0\0\0\0".to_vec();
+            bytes.extend(says.to_le_bytes());
+            bytes.resize(has, 0);
+            bytes
+        };
+        for name in ARCHIVES {
+            std::fs::write(game.join(name.replace("ui/", "UI/")), archive(64, 64)).unwrap();
+        }
+        for name in TABLES {
+            std::fs::write(game.join(name), "").unwrap();
+        }
+        assert_eq!(damage(&game), Vec::<String>::new());
+        std::fs::write(game.join("effects.rlb"), archive(64, 40)).unwrap();
+        std::fs::write(game.join("guns.rlb"), archive(64, 10)).unwrap();
+        std::fs::write(game.join("parts.rlb"), [0; 64]).unwrap();
+        std::fs::remove_file(game.join("voices.lib")).unwrap();
+        std::fs::remove_file(game.join("addition.man")).unwrap();
+        let wrong = [
+            "effects.rlb is cut short",
+            "guns.rlb is cut short",
+            "parts.rlb is damaged",
+            "voices.lib is missing",
+            "addition.man is missing",
+        ];
+        assert_eq!(damage(&game), wrong);
+        std::fs::remove_dir_all(&game).unwrap();
+    }
 
     #[test]
     fn a_folder_picked_above_or_inside_the_install_leads_to_it() {

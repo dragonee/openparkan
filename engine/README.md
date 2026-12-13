@@ -1609,8 +1609,9 @@ system makes on macOS.
 
 What goes wrong and leaves the game to be played is said in the menus, in a box under the rows of
 whatever page is open, until the next mission is started: a mission that will not load, no sound,
-a player's folder that takes no files, no graphics card but the processor
-(`engine/crates/parkan/src/notice.rs`). A mission with no script, no messages or no HUD does not
+a player's folder that takes no files, no graphics card but the processor, and an archive or a
+key table that the game's folder lacks or has cut short (`gamedir::damage`), many of which a
+mission starts without and says nothing (`engine/crates/parkan/src/notice.rs`). A mission with no script, no messages or no HUD does not
 start, since it could not be played to an end, and a panic while one loads comes back to the menus
 as an error does. Menus with no art or no font end the program, with a dialog that names the file
 and says that Steam and GOG Galaxy can check and repair the game's.

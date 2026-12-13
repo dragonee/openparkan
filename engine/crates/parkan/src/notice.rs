@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use anyhow::Error;
-use parkan_formats::{fault, log, userdir};
+use parkan_formats::{fault, gamedir, log, userdir};
 
 /// What is to be said, until a mission is started.
 static NOTICES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -69,6 +69,16 @@ pub fn no_sound_device(why: &str) {
 pub fn no_sounds(why: &str) {
     fault!("no sound: {why}");
     post(format!("There is no sound: {} {REPAIR}", sentence(why)));
+}
+
+/// Look whether the game at `game` is whole, and say so if it is not.
+pub fn look_over(game: &Path) {
+    let wrong = gamedir::damage(game);
+    if !wrong.is_empty() {
+        let wrong = wrong.join(", ");
+        fault!("the game is not whole: {wrong}");
+        post(format!("The game is not whole: {wrong}. {REPAIR}"));
+    }
 }
 
 /// The game at `game` could not be opened for what is in it.

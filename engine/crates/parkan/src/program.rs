@@ -80,6 +80,7 @@ impl Program {
     /// The menus, or the mission the command line names, loaded before the window opens.
     pub fn new(game: PathBuf, args: Args) -> Result<Program> {
         note!("game: {}", game.display());
+        notice::look_over(&game);
         let menus = args.opens_menus();
         if let Some(name) = &args.menu {
             menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;

@@ -123,3 +123,11 @@ fn a_medium_chassis_s_left_middle_wheel_wraps_its_turn_as_its_five_siblings_do()
         assert!(turned < 0.5, "{} is turned {turned} degrees at its wrap", m.nodes[i].name);
     }
 }
+
+/// A look over an install finds nothing wrong with a whole one, each of whose archives is as long
+/// as its head says.
+#[test]
+#[ignore = "needs the game install"]
+fn a_whole_install_is_not_called_damaged() {
+    assert_eq!(gamedir::damage(&game()), Vec::<String>::new());
+}
