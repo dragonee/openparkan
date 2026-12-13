@@ -1607,6 +1607,12 @@ try this: `start` before there is a window, `frame` as one is drawn, `thread` on
 `frame-callback` or `thread-callback` where Rust stops the program on the spot, as in the calls the
 system makes on macOS.
 
+The packages keep the names of the program's functions for that backtrace, which is worthless
+without them: in the program on macOS and Linux, 0.7 MB of the download, and in `parkan.pdb`
+beside it on Windows, with line numbers, since some names are missing there without them.
+The lines are left out elsewhere, where they would double the download: the panic's own place has
+one, and the log has the build.
+
 Code that reports a fault uses `parkan_formats::fault!` in `eprintln!`'s place, which prints the
 line and logs it; `parkan_formats::note!` logs alone. What the libraries under the program warn
 of through the `log` crate is logged too, wgpu's reasons for passing over a graphics driver
@@ -1659,7 +1665,7 @@ source*, and at which commit where git can tell:
 
 | | |
 |---|---|
-| `packaging/windows.sh` | a zip of the program, its C runtime built in |
+| `packaging/windows.sh` | a zip of the program, its C runtime built in, and of `parkan.pdb`, which names its functions in a crash's backtrace |
 | `packaging/macos.sh` | a zip of `openparkan.app` for Apple silicon and Intel both. It is not signed with an Apple developer account, so a player has to let it through once |
 | `packaging/linux.sh` | an AppImage: one file, with nothing to install, which unlike a Flatpak can read a Steam library wherever it is. Run in Ubuntu 22.04, the oldest system it then opens on |
 

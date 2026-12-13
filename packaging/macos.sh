@@ -21,8 +21,9 @@ done
 
 app=$work/openparkan.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources"
+# Not stripped: the names of its functions are what a crash's backtrace in the player's log is
+# made of, and without them it names wrong ones. They are 0.7 MB of the zip.
 lipo -create "${built[@]}" -output "$app/MacOS/openparkan"
-strip -x "$app/MacOS/openparkan"
 cp "$root/LICENSE" "$app/Resources/"
 python3 "$root/packaging/licenses.py" "$app/Resources/THIRD-PARTY.txt"
 

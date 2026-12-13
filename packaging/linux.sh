@@ -35,7 +35,9 @@ export OPENPARKAN_VERSION=$version
 cargo build --release --locked -p parkan --manifest-path "$root/engine/Cargo.toml"
 
 app=$work/openparkan.AppDir
-install -D -s "$work/target/release/parkan" "$app/usr/bin/openparkan"
+# Not stripped: without the names of its functions a crash's backtrace in the player's log is a
+# list of unknowns. They are 0.7 MB of the file.
+install -D "$work/target/release/parkan" "$app/usr/bin/openparkan"
 install -D -m644 "$root/packaging/openparkan.desktop" "$app/openparkan.desktop"
 install -D -m644 "$root/packaging/icon.png" "$app/openparkan.png"
 install -D -m644 "$root/LICENSE" "$app/usr/share/doc/openparkan/LICENSE"
