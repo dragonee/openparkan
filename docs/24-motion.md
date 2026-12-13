@@ -1139,17 +1139,19 @@ and that group picks the step by surface
      HQ and hero alike — and an animal (`0x20000000`) and a building do not. The
      pair's push-out asks the same word of its mover
      ([Collision between objects](#collision-between-objects--read)).
-   - **r₂ is the node sphere's radius, and it is not r** (*measured*). r comes
-     from the parts' header spheres and r₂ from the nodes' boxes, and over the
+   - **r₂ is the node sphere's radius, and it is not r** (*measured*,
+     *corrected* 2026-12-13 with the node sphere below). r comes
+     from the parts' header spheres and r₂ from the nodes' own, and over the
      **148** unit models the missions place the two radii differ on all 148:
-     the node sphere's is the smaller on 145. As the contact holds them they
-     still differ on **123**: r₂ is the smaller on 122, r₂ ÷ r running down to
-     0.42, and the larger on `42_mons` alone, 34.19 against 27.90, both kept
-     for clearing 20. On the other **25**, the big robots whose two spheres are
-     both over 7.5 and under 20 — the L-2f at 11.84 and 12.26, the Transformer
-     at 14.68 and 16.27, `M_targ` at 17.57 and 15.45 — both are held to 7.5. So
-     reading r₂ as r changes the up pass on every small and medium unit in the
-     game.
+     the node sphere's is the smaller on 136. As the contact holds them they
+     still differ on **122**: r₂ is the smaller on 113, r₂ ÷ r running down to
+     0.56, and the larger on nine, by 0.2 on the seven bodies `R_B_06` and the
+     medusa, by 0.9 on the dummy `l_targ`, and 29.92 against 27.90 on
+     `42_mons`, both kept for clearing 20. On the other **26**, the big robots
+     whose two spheres are both over 7.5 and under 20 — the L-2f at 11.65 and
+     12.26, the Transformer at 13.66 and 16.27, `M_targ` at 16.74 and 15.45 —
+     both are held to 7.5. So reading r₂ as r changes the up pass on nearly every
+     small and medium unit in the game.
    - **What slot 3 answers.** A request equal to the default one with no node
      gets the object's **node sphere**, `+0x124` and `+0x130`, through the
      object's matrix (`0x1000f5c8`); any other gets the agent's sphere
@@ -1168,11 +1170,17 @@ and that group picks the step by surface
    - **The node sphere** (`0x10009e0a`–`0x1000a147`) joins, as the parts'
      spheres are joined, a sphere for every node of the merged model whose
      flags pass two masks set once to 0 and 1 (`0x1000c7f0`): every exterior
-     node. A node's sphere is its level-0 slot's box (the current variant,
-     `0x100124d0`) put through the node's matrix, its centre the middle of the
-     box's diagonal and its radius half the diagonal (`0x1000f694`); a node
-     with no level-0 slot is a point at its origin. Node 0 is asked as the whole
-     object while the sums are still empty, so it adds nothing.
+     node. **A node's sphere is its level-0 slot's own** (*corrected*
+     2026-12-13; the current variant, `0x100124d0`): the centre at slot `+0x20`
+     through the node's matrix and the radius at `+0x2c`. The join asks slot 3
+     for each with the record at `0x10026688` (`0x10009eef`), whose bytes are zero
+     in the file and whose initialiser writes `{0xfff, 0, 0, 1}` (`0x1000c7c0`),
+     and a fourth word of 1 is the one-node path (`0x1000f3c5`), taken before the
+     slot looks at which node it is. A node with no level-0 slot is a point at its
+     origin, and node 0 counts like any other; a hung part's own node 0 is left
+     out as the parts are merged (`0x1000a79d`). An earlier reading took the
+     record's zeros for its value and so the box branch (`0x1000f694`), half the
+     diagonal of the slot's box, with node 0 adding nothing.
    - **When the two are worked out** (*read*). Both sums are the one routine
      `0x10009510`, which has three call sites and no pointer to it in
      `AniMesh.dll`, all in the agent mesh's message handler (`0x10006fc0`,
@@ -1250,15 +1258,15 @@ and that group picks the step by surface
    agent's sphere, from the slot 9 ask alone; it put the L-2f's centre 2.75
    below its origin and left the flat ground of Mission 02's island a
    "Risk area!".
-   - **Mission 04's helicopter:** r 2.45, about a node centre 0.60 below the
-     origin; resting, its origin stands 3.04 over flat ground (*measured*).
+   - **Mission 04's helicopter:** r 2.45, about a node centre 0.52 below the
+     origin; resting, its origin stands 2.97 over flat ground (*measured*).
    - **The L-2f:** the agent's sphere 12.26, held to 7.5, about a node centre
-     2.17 below; resting, its origin stands **9.67** over flat ground. Its node
-     sphere's radius is 11.84 (*measured*, the parts' and nodes' boxes and
+     1.80 below; resting, its origin stands **9.30** over flat ground. Its node
+     sphere's radius is 11.65 (*measured*, the parts' and nodes'
      spheres as the two routines join them).
    - **The recording agrees** (*seen*). Mission 02's warbot, resting on the
      island's flat ground by the Outpost at 151.67, reads altitude 11 over
-     Tut_2's water at z 150 (161.34), and the hero it lets out reads 3
+     Tut_2's water at z 150 (160.97), and the hero it lets out reads 3
      ([39-boarding.md](39-boarding.md#against-the-recording--seen)). The
      agent's sphere alone would read 12 there (161.92) and refuse every place;
      the chassis's own sphere would read 9.
@@ -1717,9 +1725,9 @@ does not ride the pitch.
 - **No other path.** The only mouse-Y row in `m2.tbl` is the turret's
   `ANGLE_Y` (*measured*).
 - **The ground does move a low flyer.** Mission 04's helicopter, boarded
-  where it stands, holds 3.2 m over the valley floor. Held on W for 12 s
+  where it stands, holds 3 m over the valley floor. Held on W for 12 s
   toward the west slope, it rides 57 m up at its sphere's bottom, its eye
-  1.2 m or more over the ground (0.4 m under it on the chassis's own sphere).
+  0.9 m or more over the ground (0.4 m under it on the chassis's own sphere).
   It keeps that height where the ground falls away. The run is the same with
   the sight pitched down or up.
 - **So** a player skimming the ground sees the altitude figure climb as the
@@ -2306,8 +2314,8 @@ unit's alone, is its node sphere as the pair hands it on:
 | object | the pass's sphere | the pair's | level-0 triangles | flagged |
 |---|---:|---:|---:|---|
 | the hero, `tut1_p` | 2.18 | 1.59 | 688 | none |
-| `l_targ` / `M_targ` dummies | 5.22 / 15.45 | 3.24 / 7.5, of 17.57 | 104 / 174 | none |
-| `tut1_e1`, `helic`, `tut1_mf1` | 2.72, 2.45, 5.98 | 1.89, 1.86, 4.94 | 756, 812, 1054 | none |
+| `l_targ` / `M_targ` dummies | 5.22 / 15.45 | 6.13 / 7.5, of 16.74 | 104 / 174 | none |
+| `tut1_e1`, `helic`, `tut1_mf1` | 2.72, 2.45, 5.98 | 1.86, 1.81, 4.84 | 756, 812, 1054 | none |
 | `s_tree_29` | 3.43 | | 178 | none |
 | `s_tree_04`, scaled | 43.5–65.2 | | 404 | 192 flagged 4, its leaves |
 | `s_stone_05`–`_10`, scaled | 41.2–78.9 | | 52–86 | none |
@@ -2322,13 +2330,13 @@ missions' units, the AI's designs and `fortif.rlb`'s doors).
 
 - **The units.** The missions place 296 units of **148** models, **143** of
   them robots by their Type and 5 animals. The node sphere is the smaller of
-  the two on 145. It is over 7.5 on **27** robots, all 27 held to 7.5 in the
-  pair; the ground contact keeps two of those whole, `51_alien` at 41.47 and
-  `42_mons` at 34.19, the only robots at 20 or more. The animals' go unheld:
-  2.21 (`tushka`) to 29.57 (`l_arah`).
+  the two on 136. It is over 7.5 on **28** robots, all 28 held to 7.5 in the
+  pair; the ground contact keeps two of those whole, `51_alien` at 40.97 and
+  `42_mons` at 29.92, the only robots at 20 or more. The animals' go unheld:
+  2.19 (`tushka`) to 29.04 (`l_arah`).
 - **The AI's designs.** `UNITS\UNITS\AI\` holds 77 assemblies, **70** robots and
   7 buildings. The **15** on a large chassis have agent spheres of 10.79 to
-  14.20 (`AI_LS_31`, the largest) and node spheres of 8.10 to 10.11, every one
+  14.20 (`AI_LS_31`, the largest) and node spheres of 8.17 to 9.65, every one
   held to 7.5.
 - **The doors.** A door is its class-12 component's node, and its opening the
   box of that node's level-0 triangles at rest — the ones flagged `0x10` where
@@ -2362,18 +2370,18 @@ missions' units, the AI's designs and `fortif.rlb`'s doors).
   and on the other five its diameter is 21.6 to 22.06; the pair's 15 m leaves
   3.5 m on either side.
 - **The LSW-3 Warrior** the AI builds on C03 M02, `AI_LS_10.dat` on `R_B_01`:
-  an agent sphere of 13.72 about (0, 0.94, 2.39) and a node sphere of 9.59
-  about (0.01, 0.13, 0.29), its origin 2.95 over its feet. The agent sphere
+  an agent sphere of 13.72 about (0, 0.94, 2.39) and a node sphere of 9.58
+  about (0.01, 0.14, 0.28), its origin 2.95 over its feet. The agent sphere
   would top out 19.1 over the floor under a 15.4 m lintel; the pair's, at 7.5,
-  tops out at 10.75. *Measured on openparkan's engine*: pushed out by its agent
+  tops out at 10.73. *Measured on openparkan's engine*: pushed out by its agent
   sphere the walker stood at the hall's door for the whole mission, pressed 2 m
   into the floor, its Leave given again every 10 to 20 s; by the pair's it is
   out on the landscape 3.5 s after it is made and at its Leave's goal, 74 m
   off, in 12.
 - **Under a bunker's lintel.** A small walker on `R_L_01` (`21swlk1`) stands
   with its origin 1.63 up: its agent sphere, 3.45, tops out at 5.55 and its
-  node sphere, 2.22, at 3.76, under doors 5.7 to 5.9 high. A medium walker's
-  node sphere (`22mwlk1`, 4.26) tops out at 6.61 and a large one's at 10.75, so
+  node sphere, 2.20, at 3.75, under doors 5.7 to 5.9 high. A medium walker's
+  node sphere (`22mwlk1`, 3.92) tops out at 6.34 and a large one's at 10.73, so
   neither passes a bunker's, a mine's, a warehouse's or a factory's side door.
 
 ### Walking into a building — *read*, and *measured*
@@ -2436,16 +2444,17 @@ origin, which stands 3.04 over its feet: under that ceiling the agent sphere
 would be pressed 2.85 m down, and the walker left with its hull at the floor
 and its legs through it in every frame the push lands in. **That is not the
 sphere the pair pushes out** (*corrected* 2026-10-01): it is the node sphere,
-4.26 about a centre 0.67 *below* the origin
+3.92 about a centre 0.62 *below* the origin
 ([Collision between objects](#collision-between-objects--read)), which tops
-out 6.63 over the floor, and the ceiling's lowest faces press it **0.28 m**
-(*measured* on openparkan's engine: the body's lowest is 2.76 over the floor
-across ten seconds, against 0.16 with the agent sphere). The recording shows it
+out 6.34 over the floor, 0.08 into the ceiling's lowest face and clear of the rest.
+Where it stands nothing presses it (*measured* on openparkan's engine: its body
+stays 3.04 over the floor across ten seconds). ~~It is pressed 0.28 m~~, as this
+page had it, by a node sphere of 4.26 worked out from the nodes' boxes
+(*corrected* 2026-12-13). The recording shows it
 upright on its legs in the briefing and in play, and in **every** frame at
 60 fps as the hero walks up to it, with no frame sunk ("Let's Play - Parkan:
-Iron Strategy, Part 4", 1:43, 15:13–15:15); a quarter of a metre on a walker
-6 m tall is under what those frames resolve, and the game does not draw even
-that: the frame is drawn after the contact has lifted the push back
+Iron Strategy, Part 4", 1:43, 15:13–15:15); and a press would not show in any
+case: the frame is drawn after the contact has lifted the push back
 ([Where the frame is drawn](#collision-between-objects--read)).
 
 **Doors** (*read*). `CBuilding` files each class-12 item as a door, with the
@@ -2880,10 +2889,13 @@ robot ([Collision between objects](#collision-between-objects--read)), and the
 ground contact holds a flyer's centre — the same node sphere's centre — the
 agent sphere's radius, held to 7.5 under 20, over the face under it
 ([Holding the body](#holding-the-body-on-the-ground--read-and-measured)). On
-**all 148** unit models the missions place the first radius is no larger than
-the second, so the floor a flyer rests on or is made on lies at or under the
-foot of its pair sphere. Mission 02's L-2f, made 5 m over the Large Factory's
-hall floor, is lifted by its own contact to 9.67 over it and takes no push from
+**140** of the 148 unit models the missions place the first radius is no larger
+than the second (*corrected* 2026-12-13, with the node sphere), so the floor a flyer
+rests on or is made on lies at or under the
+foot of its pair sphere. The eight others are six towers on `R_B_06` and the dummy
+`l_targ`, which do not fly, and the medusa, 6.50 on a contact of 6.25. Mission 02's
+L-2f, made 5 m over the Large Factory's
+hall floor, is lifted by its own contact to 9.30 over it and takes no push from
 it; pushed out as its 12.26 m agent sphere it left the hall through the roof,
 38 m up, in its first frame (*measured* on openparkan's engine, the floors
 kept in both runs).
@@ -4700,8 +4712,8 @@ patrol runs past it.
   pair from pushing, and what it pushes out is not the agent's sphere but the
   unit's **node sphere**, held to 7.5 on a robot, which the collision object
   keeps in a second record and message 1 refreshes
-  ([Collision between objects](#collision-between-objects--read)). The
-  warehouse's ceiling presses that sphere 0.28 m, not 2.85
+  ([Collision between objects](#collision-between-objects--read)). Where the walker
+  stands the warehouse's ceiling does not reach that sphere
   ([Walking into a building](#walking-into-a-building--read-and-measured)).
   ~~Still open: where the frame is drawn among the move, the collision pass, the
   ground contact and the push. A stand-in draws the body where the contact last

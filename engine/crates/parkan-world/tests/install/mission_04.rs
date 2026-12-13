@@ -557,8 +557,9 @@ fn mission_04s_helicopter_driven_from_the_hq_flies_in_at_the_teleports_door_and_
 /// Which machines get in at the teleport's door (docs/27, "Taking it"). At the narrowest of the
 /// way in, model y -42, the widest sphere that stands clear of every face a mover does not pass
 /// is 3.17 m across its radius, and a machine is paired with a building as its node sphere: every
-/// tiny and small machine under `UNITS/UNITS` that is no animal goes through, and no medium or
-/// large one does.
+/// tiny and small machine under `UNITS/UNITS` that is no animal goes through but the monster
+/// `41_mons`, whose one body on a small chassis is 15.4 and held to 7.5, and no medium or large
+/// one does.
 #[test]
 #[ignore = "needs the game install"]
 fn the_teleports_door_lets_in_every_tiny_and_small_machine_and_no_medium_or_large_one() {
@@ -616,7 +617,7 @@ fn the_teleports_door_lets_in_every_tiny_and_small_machine_and_no_medium_or_larg
         }
     }
     // Kept out, let in, by size class: none, tiny, small, medium, large.
-    assert_eq!(counts, [[3, 0], [0, 21], [0, 136], [75, 0], [86, 0]]);
+    assert_eq!(counts, [[3, 0], [0, 21], [1, 135], [75, 0], [86, 0]]);
 }
 
 /// Function 32 of the helicopter's id, 3, or the hero's, 2, in route 2 says message 16,

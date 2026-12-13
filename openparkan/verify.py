@@ -26726,10 +26726,10 @@ def check_pair_sphere(check, game: Path) -> None:
     bunker = tuple(round(v, 1) for v in doors["fr_l_bunker", 0])
     check("UNITS, fortif.rlb: the agent's sphere is wider than the Large Factory's door on most "
           "large robots, and the pair's sphere on none",
-          count == 296 and len(models) == 148 and len(robots) == 143 and len(over) == 27
-          and len(kept) == 2 and clear == 148 and len(large) == 37 and large_wide == (20, 10, 0)
+          count == 296 and len(models) == 148 and len(robots) == 143 and len(over) == 28
+          and len(kept) == 2 and clear == 140 and len(large) == 37 and large_wide == (20, 10, 0)
           and len(designs) == 77 and len(ai_robots) == 70 and len(ai_large) == 15
-          and ai_wide == (10, 0, 0) and ai_agent == (10.79, 14.2) and ai_node == (8.1, 10.11)
+          and ai_wide == (10, 0, 0) and ai_agent == (10.79, 14.2) and ai_node == (8.17, 9.65)
           and lsw and len(doors) == 56 and len({stem for stem, _ in doors}) == 20
           and fronts == FACTORY_FRONT_DOORS and bunker == (9.8, 5.8),
           f"the missions place {count} units of {len(models)} models, {len(robots)} of them robots "

@@ -728,9 +728,9 @@ door still presses a hero standing at it down), and which of Mission 04's units 
   data track, `rand()` seeded from the clock. `PLAY_CD_MUSIC=0` keeps it silent.
 - A machine's ground contact holds its body by the agent's sphere's radius, the parts' header
   spheres joined and held to 7.5 under 20, about the **node sphere's** centre (docs/24,
-  "Finding the ground"): every exterior node's level-0 slot box as a sphere about its diagonal,
+  "Finding the ground"): every exterior node's level-0 slot's own sphere,
   joined the same way. Getting out of a bot tries its places both node spheres' radii out
-  (docs/39, "Leaving"). A landed L-2f's origin stands 9.67 over flat ground, not 10.25, so on
+  (docs/39, "Leaving"). A landed L-2f's origin stands 9.30 over flat ground, not 10.25, so on
   Mission 02's island it reads altitude 11 by the Outpost, as the recording's does, and lets
   the hero out anywhere on the island's flat ground, where M13's model said "Risk area!"; the
   places stand 13.43 m out, and Mission 04's helicopter rests 3.04 over the ground.

@@ -899,14 +899,14 @@ pub(crate) mod tests {
 
     /// `Control.dll:0x1001a51b`-`0x1001a58a`: the node sphere's radius is held as the body
     /// sphere's is, but only for a unit whose Type carries `0x1000000`, a robot. The L-2f's
-    /// 11.84 bounds its up pass at 7.5 and `42_mons`' 34.19 is kept; the large spider `l_arah`
-    /// at 29.57 is an animal, and an animal's is kept whatever it measures.
+    /// 11.65 bounds its up pass at 7.5 and `42_mons`' 29.92 is kept; the large spider `l_arah`
+    /// at 29.04 is an animal, and an animal's is kept whatever it measures.
     #[test]
     fn a_robots_node_radius_is_held_like_its_body_and_an_animals_is_not() {
-        assert_eq!(up_bound(2.59, true), 2.59);
-        assert_eq!(up_bound(11.84, true), 7.5);
-        assert_eq!(up_bound(34.19, true), 34.19);
-        assert_eq!(up_bound(11.84, false), 11.84);
-        assert_eq!(up_bound(29.57, false), 29.57);
+        assert_eq!(up_bound(1.59, true), 1.59);
+        assert_eq!(up_bound(11.65, true), 7.5);
+        assert_eq!(up_bound(29.92, true), 29.92);
+        assert_eq!(up_bound(11.65, false), 11.65);
+        assert_eq!(up_bound(29.04, false), 29.04);
     }
 }

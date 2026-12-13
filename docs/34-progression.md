@@ -730,7 +730,7 @@ Three things follow from it.
 2. **Count what the missions count.** A bot the factory builds joins `Plr`,
    and a dead medusa leaves `Anml` at `Anml`'s next takt.
 3. **Report the hero's route from the bot** while it rides one: from the bot's
-   place with its y lowered by the bot's node-sphere radius, 11.84 on the L-2f,
+   place with its y lowered by the bot's node-sphere radius, 11.65 on the L-2f,
    where the game frame puts the hero's object every frame
    ([39-boarding.md](39-boarding.md#boarding--read)).
 4. **Let the medusas graze and defend** as above, from `Anml`'s two zones.
