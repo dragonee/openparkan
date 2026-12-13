@@ -8,6 +8,7 @@ use glam::Vec3;
 use parkan_formats::{gamedir, mission, sky};
 use parkan_world::assembly::Assembly;
 use parkan_world::hero;
+use parkan_world::keys::Keys;
 use parkan_world::models::{self, Objects};
 use parkan_world::shell::loading::Step;
 use parkan_world::terrain::{self, Terrain};
@@ -279,6 +280,7 @@ pub fn play(
     let mut play = Play::load_telling(game, &loaded.mission, args.level, tell)?;
     if let Some(p) = play.as_mut() {
         p.hero.steady = !args.sway;
+        p.set_keys(keys(game, args))?;
         p.capture_standby = !args.capture_idle;
         p.building_fire_floor = !args.fire_below;
         if args.god_mode {
@@ -298,13 +300,10 @@ pub fn play(
     Ok(play)
 }
 
-/// The game's own key chords (`addition.man`), or none when the file does not load.
-pub fn bindings(game: &Path) -> Vec<parkan_formats::controls::Binding> {
-    use parkan_formats::controls;
-    gamedir::resolve(game, controls::GAME_BINDINGS)
-        .and_then(|p| std::fs::read(&p).ok().map(|b| (b, p)))
-        .and_then(|(b, p)| controls::bindings(&b, &p.display().to_string()).ok())
-        .unwrap_or_default()
+/// The keys a mission is played with: the install's and the second ones, or with `--game-keys`
+/// the install's alone.
+pub fn keys(game: &Path, args: &crate::Args) -> Keys {
+    if args.game_keys { Keys::of_the_game(game) } else { Keys::open(game) }
 }
 
 /// The outcome panel's font slots: its title's `MENU_FONT` and its lines' `GAME_FONT`.
@@ -1303,106 +1302,5 @@ pub fn place_own_view(
         renderer.set_instance(queue, instance, matrix, visible);
         renderer.set_instance_owner(queue, instance, target_owner(t));
         renderer.set_instance_sunless(queue, instance, play.sunless(Some(t)));
-    }
-}
-
-/// A key as the input tables name it.
-pub fn scan_name(code: winit::keyboard::KeyCode) -> Option<&'static str> {
-    use winit::keyboard::KeyCode as K;
-    const LETTERS: [&str; 26] = [
-        "SCAN_A", "SCAN_B", "SCAN_C", "SCAN_D", "SCAN_E", "SCAN_F", "SCAN_G", "SCAN_H", "SCAN_I", "SCAN_J",
-        "SCAN_K", "SCAN_L", "SCAN_M", "SCAN_N", "SCAN_O", "SCAN_P", "SCAN_Q", "SCAN_R", "SCAN_S", "SCAN_T",
-        "SCAN_U", "SCAN_V", "SCAN_W", "SCAN_X", "SCAN_Y", "SCAN_Z",
-    ];
-    const LETTER_KEYS: [K; 26] = [
-        K::KeyA,
-        K::KeyB,
-        K::KeyC,
-        K::KeyD,
-        K::KeyE,
-        K::KeyF,
-        K::KeyG,
-        K::KeyH,
-        K::KeyI,
-        K::KeyJ,
-        K::KeyK,
-        K::KeyL,
-        K::KeyM,
-        K::KeyN,
-        K::KeyO,
-        K::KeyP,
-        K::KeyQ,
-        K::KeyR,
-        K::KeyS,
-        K::KeyT,
-        K::KeyU,
-        K::KeyV,
-        K::KeyW,
-        K::KeyX,
-        K::KeyY,
-        K::KeyZ,
-    ];
-    const DIGITS: [&str; 10] = [
-        "SCAN_W_0", "SCAN_W_1", "SCAN_W_2", "SCAN_W_3", "SCAN_W_4", "SCAN_W_5", "SCAN_W_6", "SCAN_W_7",
-        "SCAN_W_8", "SCAN_W_9",
-    ];
-    const DIGIT_KEYS: [K; 10] = [
-        K::Digit0,
-        K::Digit1,
-        K::Digit2,
-        K::Digit3,
-        K::Digit4,
-        K::Digit5,
-        K::Digit6,
-        K::Digit7,
-        K::Digit8,
-        K::Digit9,
-    ];
-    if let Some(i) = LETTER_KEYS.iter().position(|&k| k == code) {
-        return Some(LETTERS[i]);
-    }
-    if let Some(i) = DIGIT_KEYS.iter().position(|&k| k == code) {
-        return Some(DIGITS[i]);
-    }
-    Some(match code {
-        K::ShiftLeft => "SCAN_LSHIFT",
-        K::Tab => "SCAN_TAB",
-        K::Backquote => "SCAN_TILDA",
-        K::Enter => "SCAN_W_ENTER",
-        K::ShiftRight => "SCAN_RSHIFT",
-        K::NumpadMultiply => "SCAN_G_ASTERISK",
-        K::NumpadAdd => "SCAN_G_PLUS",
-        K::NumpadSubtract => "SCAN_G_SUB",
-        K::NumpadDivide => "SCAN_G_SLASH",
-        K::Numpad5 => "SCAN_G_5",
-        K::F1 => "SCAN_F1",
-        K::F2 => "SCAN_F2",
-        K::F3 => "SCAN_F3",
-        K::F7 => "SCAN_F7",
-        K::F8 => "SCAN_F8",
-        K::F12 => "SCAN_F12",
-        K::BracketLeft => "SCAN_LBRACKET",
-        K::BracketRight => "SCAN_RBRACKET",
-        K::Comma => "SCAN_COMMA",
-        K::Period => "SCAN_DOT",
-        // The arrows and PageUp and PageDown by the keypad are the `SCAN_G_` keys.
-        K::ArrowUp => "SCAN_G_UP",
-        K::ArrowDown => "SCAN_G_DOWN",
-        K::ArrowLeft => "SCAN_G_LEFT",
-        K::ArrowRight => "SCAN_G_RIGHT",
-        K::PageUp => "SCAN_G_PGUP",
-        K::PageDown => "SCAN_G_PGDN",
-        _ => return None,
-    })
-}
-
-/// A mouse button as the input tables name it.
-pub fn button_name(button: winit::event::MouseButton) -> Option<&'static str> {
-    use winit::event::MouseButton as B;
-    match button {
-        B::Left => Some("SCAN_LMOUSE"),
-        B::Right => Some("SCAN_RMOUSE"),
-        B::Middle => Some("SCAN_MMOUSE"),
-        _ => None,
     }
 }

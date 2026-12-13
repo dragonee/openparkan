@@ -747,6 +747,37 @@ away from, it lets go of everything held.
     view centres on the sight again
     ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)).
 
+## The keys the engine has
+
+`parkan_world::keys` lists the commands the engine answers. Each has the keys
+the install's tables and `addition.man` give it, and [CONTROLS.md](../CONTROLS.md)
+is that list for a player.
+
+**A second key for what a small keyboard lacks** (a departure, `--game-keys`
+plays without them). A laptop has no keypad, and on a Mac F7 and F8 are the
+music's until Fn is held:
+
+| command | the game's key | and |
+|---|---|---|
+| `CMD_OBJ_SPEED_MORE`, `_LESS` | keypad `+`, `-` | `=`, `-` |
+| `CMD_OBJ_SPEED_MAX` | keypad `*` | Backspace |
+| `CMD_OBJ_STOP` | keypad `/` | `/` |
+| `CMD_TURRET_CENTER`, the turret lock | keypad 5 | X |
+| `CMD_QUICK_SAVE`, `_LOAD` | F7, F8 | K, O |
+
+- **The game has none of the seven for anything**: not in its twelve `.man`
+  files or three tables (*measured*, by a test of the engine), and not among the
+  keys its listener takes itself, which are Pause, Esc, the digits and Scroll
+  Lock as a key goes down (the index at `0x10071168`) and L and R as
+  characters once the mission is over (`0x10071217`, *read*, `iron3d.dll`).
+- **An install whose own files give one of them to something else keeps it**
+  there, and the command is left with its first key.
+- A second key's rows in a unit's table are the first key's over again, the
+  cruise's ramp with them.
+
+**Esc and F11 cannot be bound.** Esc leads out of everything, and F11 is the
+window's, as Alt with Enter is.
+
 ## `BuildDat.lst`
 
 Not input, but the same kind of file and read here for it: the schemes the

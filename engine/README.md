@@ -1452,7 +1452,7 @@ the hero hurt or lost, the mission's end: `--mission MISSIONS/CAMPAIGN/CAMPAIGN.
 --skip-briefing --headless --log --level easy --pod sbunk02.dat --ticks 48000` plays the
 Convoy's first raid out with the hero in its bunker.
 
-F7 saves the game where it stands and the message box says *"Game saved..."*; F8 loads that
+F7, or K, saves the game where it stands and the message box says *"Game saved..."*; F8, or O, loads that
 save, over the *MISSION FAILED* panel too, and comes back on foot. The training campaign takes
 neither, as the game's does not. The save is kept in memory: it is gone when the window closes.
 
@@ -1562,7 +1562,7 @@ of the player's clan the hero has targeted within 20 m, and Esc gets out;
 `--drive PATH` makes a unit of that design beside the hero and boards it
 (`--drive 'UNITS\bld_unit_-2147483647.dat'`). Aboard a bot, or taking one over
 from command mode, the mouse turns its turret and the hull comes round under it at
-up to 0.7 of its yaw rate; keypad 5 switches the turret lock off and on, and with it
+up to 0.7 of its yaw rate; keypad 5 or X switches the turret lock off and on, and with it
 off `,` and `.` spin the hull. R and F climb and sink a flyer, and nothing else does.
 Every machine's top speed and turn rate come from its fitted engine, its load and the life
 left in its body, recomputed each tick: Mission 03's transport runs at 24 m/s, and a unit shot
@@ -1780,5 +1780,6 @@ has a row here, and a switch that restores the game's behaviour.
 | The HUD's 640 × 480 layout and the outcome panel scale by the screen's width over 640 across and its height over 480 down, so on a wide screen they stretch | the layout scales by the height alone and each element keeps its pin to the screen's edges: the panels in the bottom corners, the weapons at the top right, the radar at the bottom middle, the reticle and the wingman menu's rows in the middle; the warbot designer keeps its shape centred, over a black ground across the window | `--stretch-hud` | [35](../docs/35-hud.md#how-the-radar-draws--read) |
 | A won mission stays in the player's hands under its panel until Esc, and a failure after the win replaces it | what the player holds comes up, no key or mouse is taken but Esc and the quick load, and the win stands | `--play-on` | [34](../docs/34-progression.md#after-the-outcome--read-and-measured) |
 | The menus come back on the row of the mission just played, whatever came of it | after a campaign's mission is won they come back on the next one's row, and after its last on the next campaign's | `--same-row` | [34](../docs/34-progression.md#the-two-branches-and-what-leads-to-the-next-mission--read) |
+| The cruise speed and the turret lock are on the keypad alone, and the quick save and load on F7 and F8, which are the music's on a Mac | each has a second key that the game binds to nothing: `=`, `-`, Backspace and `/`, X, and K and O | `--game-keys` | [14](../docs/14-controls.md#the-keys-the-engine-has) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

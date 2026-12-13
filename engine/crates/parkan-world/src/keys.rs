@@ -11,11 +11,21 @@ use parkan_formats::gamedir;
 /// warbot in the cockpit, and a building being placed in a command view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
-    /// On foot, aboard a warbot or at a building's guns.
+    /// On foot, aboard a warbot or at a building's guns, by the table the unit is driven by.
+    Table,
+    /// There too, by the game.
     Cockpit,
     /// A bunker's or an HQ's command view.
     View,
     Both,
+}
+
+impl Place {
+    /// Whether a key of the one is a key of the other as well.
+    fn meets(self, other: Place) -> bool {
+        let view = |p: Place| p == Place::View;
+        self == Place::Both || other == Place::Both || view(self) == view(other)
+    }
 }
 
 /// A command the engine answers.
@@ -44,34 +54,34 @@ const WEAPON: &str = "Weapon 1 to 8, on or off";
 
 #[rustfmt::skip]
 pub const COMMANDS: &[Command] = {
-    use Place::{Both, Cockpit, View};
+    use Place::{Both, Cockpit, Table, View};
     const fn c(name: &'static str, place: Place, what: &'static str) -> Command {
         Command { name, place, what }
     }
     &[
-        c("CMD_OBJ_MOVE_FORWARD", Cockpit, "Walk or drive forward"),
-        c("CMD_OBJ_MOVE_BACKWARD", Cockpit, "Walk or drive back"),
-        c("CMD_OBJ_MOVE_LEFT", Cockpit, "Sidestep left"),
-        c("CMD_OBJ_MOVE_RIGHT", Cockpit, "Sidestep right"),
-        c(OWN_WALK_STRAIGHT, Cockpit, "Walk straight on by yourself, and stop"),
-        c("CMD_OBJ_SPEED_MORE", Cockpit, "Faster, and keep that speed"),
-        c("CMD_OBJ_SPEED_LESS", Cockpit, "Slower, and then backwards"),
-        c("CMD_OBJ_SPEED_MAX", Cockpit, "Full speed ahead"),
-        c("CMD_OBJ_STOP", Cockpit, "Stop"),
-        c(OWN_LOOK_AROUND, Cockpit, "Look around with the mouse while held"),
-        c("CMD_FIRE_SELECTED_CONT", Cockpit, "Fire the weapons that are on"),
-        c("CMD_SELECT_ALL_WEAPON", Cockpit, "Every weapon on"),
-        c("CMD_SELECT_WEAPON_1", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_2", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_3", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_4", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_5", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_6", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_7", Cockpit, WEAPON),
-        c("CMD_SELECT_WEAPON_8", Cockpit, WEAPON),
-        c("CMD_REPAIRSYS_ON", Cockpit, "Repair system, on or off"),
-        c("CMD_CAMOUFLAGE_WEAR", Cockpit, "Camouflage, on or off"),
-        c("CMD_CAMERA_INFRARED", Cockpit, "Infrared, on or off"),
+        c("CMD_OBJ_MOVE_FORWARD", Table, "Walk or drive forward"),
+        c("CMD_OBJ_MOVE_BACKWARD", Table, "Walk or drive back"),
+        c("CMD_OBJ_MOVE_LEFT", Table, "Sidestep left"),
+        c("CMD_OBJ_MOVE_RIGHT", Table, "Sidestep right"),
+        c(OWN_WALK_STRAIGHT, Table, "Walk straight on by yourself, and stop"),
+        c("CMD_OBJ_SPEED_MORE", Table, "Faster, and keep that speed"),
+        c("CMD_OBJ_SPEED_LESS", Table, "Slower, and then backwards"),
+        c("CMD_OBJ_SPEED_MAX", Table, "Full speed ahead"),
+        c("CMD_OBJ_STOP", Table, "Stop"),
+        c(OWN_LOOK_AROUND, Table, "Look around with the mouse while held"),
+        c("CMD_FIRE_SELECTED_CONT", Table, "Fire the weapons that are on"),
+        c("CMD_SELECT_ALL_WEAPON", Table, "Every weapon on"),
+        c("CMD_SELECT_WEAPON_1", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_2", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_3", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_4", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_5", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_6", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_7", Table, WEAPON),
+        c("CMD_SELECT_WEAPON_8", Table, WEAPON),
+        c("CMD_REPAIRSYS_ON", Table, "Repair system, on or off"),
+        c("CMD_CAMOUFLAGE_WEAR", Table, "Camouflage, on or off"),
+        c("CMD_CAMERA_INFRARED", Table, "Infrared, on or off"),
         c("CMD_JAMES_OUTER_CAMERA", Cockpit, "See yourself from outside; again for the next place"),
         c("CMD_ENTER_STATE", Cockpit, "Take a neutral warbot, or get into one of yours"),
         c("CMD_JAMES_AIM_TARGET", Cockpit, "Target what you are looking at"),
@@ -79,11 +89,11 @@ pub const COMMANDS: &[Command] = {
         c("CMD_JAMES_SELECT_ENEMY", Cockpit, "Target the next or nearest enemy"),
         c("CMD_JAMES_SELECT_FRIEND", Cockpit, "Target the next or nearest friend"),
         c("CMD_JAMES_WINGMAN_MENU", Cockpit, "Give your wingmen an order"),
-        c("CMD_OBJ_TURN_LEFT", Cockpit, "Turn the hull left, the turret lock off"),
-        c("CMD_OBJ_TURN_RIGHT", Cockpit, "Turn the hull right, the turret lock off"),
-        c("CMD_TURRET_CENTER", Cockpit, "Turret lock, on or off"),
-        c("CMD_OBJ_MOVE_UP", Cockpit, "Climb"),
-        c("CMD_OBJ_MOVE_DOWN", Cockpit, "Sink"),
+        c("CMD_OBJ_TURN_LEFT", Table, "Turn the hull left, the turret lock off"),
+        c("CMD_OBJ_TURN_RIGHT", Table, "Turn the hull right, the turret lock off"),
+        c("CMD_TURRET_CENTER", Table, "Turret lock, on or off"),
+        c("CMD_OBJ_MOVE_UP", Table, "Climb"),
+        c("CMD_OBJ_MOVE_DOWN", Table, "Sink"),
         c("CMD_JAMES_AUTO_DRIVER", Cockpit, "Who drives"),
         c("CMD_JAMES_ZOOM_MODE", Both, "Zoom in and out"),
         c("CMD_JAMES_HQ_MOVE_FORWARD", View, "Camera forward"),
@@ -146,98 +156,167 @@ fn binding(command: &str, modifier: &str, key: &str) -> Binding {
     Binding { command: command.to_owned(), modifier: modifier.to_owned(), key: key.to_owned() }
 }
 
-/// Every key that runs a command the engine answers, by the install's files and the engine's own.
-pub fn bound(game: &Path) -> Vec<Binding> {
-    let mut out = Vec::new();
-    let mut add = |b: Binding| {
-        if command(&b.command).is_some() && !out.contains(&b) {
-            out.push(b);
-        }
-    };
-    let read = |name: &str| gamedir::resolve(game, name);
-    for table in controls::TABLES {
-        let rows = read(table).and_then(|p| controls::load(&p).map_err(|e| eprintln!("{e}")).ok());
-        for row in rows.into_iter().flatten() {
-            if let Some(c) = command_of(&row) {
-                add(binding(c.name, &row.modifier, &row.key));
-            }
-        }
-    }
-    let game_keys = read(controls::GAME_BINDINGS)
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|b| controls::bindings(&b, controls::GAME_BINDINGS).map_err(|e| eprintln!("{e}")).ok());
-    for b in game_keys.into_iter().flatten() {
-        add(b);
-    }
-    for (command, modifier, key) in IN_NO_FILE {
-        add(binding(command, modifier, key));
-    }
-    out
+/// Second keys, for a keyboard without a keypad and for a Mac, whose F7 and F8 are the music's
+/// until Fn is held. The game binds none of them in any of its files, nor reads them itself.
+///
+/// DEPARTURE: docs/14-controls.md#the-keys-the-engine-has -- the game has the keypad and the F keys
+/// alone. `--game-keys` plays with those.
+const SECOND: [(&str, &str); 7] = [
+    ("CMD_OBJ_SPEED_MORE", "SCAN_W_PLUS"),
+    ("CMD_OBJ_SPEED_LESS", "SCAN_W_SUB"),
+    ("CMD_OBJ_SPEED_MAX", "SCAN_BS"),
+    ("CMD_OBJ_STOP", "SCAN_SLASH"),
+    ("CMD_TURRET_CENTER", "SCAN_X"),
+    ("CMD_QUICK_SAVE", "SCAN_K"),
+    ("CMD_QUICK_LOAD", "SCAN_O"),
+];
+
+/// Whether two commands' places and chords are the same, so that one key would run both.
+fn collide(a: &Binding, b: &Binding) -> bool {
+    let meet = |a: &Command, b: &Command| a.place.meets(b.place);
+    a.command != b.command
+        && (&a.modifier, &a.key) == (&b.modifier, &b.key)
+        && command(&a.command).zip(command(&b.command)).is_some_and(|(a, b)| meet(a, b))
 }
 
-/// The keys a command can have, as `CONTROLS.md` names them; letters and digits are themselves.
-const NAMES: &[(&str, &str)] = &[
-    ("SCAN_W_SUB", "-"),
-    ("SCAN_W_PLUS", "="),
-    ("SCAN_BS", "Backspace"),
-    ("SCAN_TAB", "Tab"),
-    ("SCAN_LBRACKET", "["),
-    ("SCAN_RBRACKET", "]"),
-    ("SCAN_W_ENTER", "Enter"),
-    ("SCAN_LCTRL", "Left Ctrl"),
-    ("SCAN_SEMIDOT", ";"),
-    ("SCAN_QUOTE", "'"),
-    ("SCAN_TILDA", "~"),
-    ("SCAN_LSHIFT", "Left Shift"),
-    ("SCAN_BSLASH", "\\"),
-    ("SCAN_COMMA", ","),
-    ("SCAN_DOT", "."),
-    ("SCAN_SLASH", "/"),
-    ("SCAN_RSHIFT", "Right Shift"),
-    ("SCAN_G_ASTERISK", "Keypad *"),
-    ("SCAN_BLANK", "Space"),
-    ("SCAN_CAPS", "Caps Lock"),
-    ("SCAN_PAUSE", "Pause"),
-    ("SCAN_SLOCK", "Scroll Lock"),
-    ("SCAN_G_7", "Keypad 7"),
-    ("SCAN_G_8", "Keypad 8"),
-    ("SCAN_G_9", "Keypad 9"),
-    ("SCAN_G_SUB", "Keypad -"),
-    ("SCAN_G_4", "Keypad 4"),
-    ("SCAN_G_5", "Keypad 5"),
-    ("SCAN_G_6", "Keypad 6"),
-    ("SCAN_G_PLUS", "Keypad +"),
-    ("SCAN_G_1", "Keypad 1"),
-    ("SCAN_G_2", "Keypad 2"),
-    ("SCAN_G_3", "Keypad 3"),
-    ("SCAN_G_0", "Keypad 0"),
-    ("SCAN_W_DEL", "Keypad ."),
-    ("SCAN_G_ENTER", "Keypad Enter"),
-    ("SCAN_RCTRL", "Right Ctrl"),
-    ("SCAN_G_INS", "Insert"),
-    ("SCAN_G_HOME", "Home"),
-    ("SCAN_G_PGUP", "Page Up"),
-    ("SCAN_G_DEL", "Delete"),
-    ("SCAN_G_END", "End"),
-    ("SCAN_G_PGDN", "Page Down"),
-    ("SCAN_G_UP", "Up"),
-    ("SCAN_G_LEFT", "Left"),
-    ("SCAN_G_DOWN", "Down"),
-    ("SCAN_G_RIGHT", "Right"),
-    ("SCAN_NUMLOCK", "Num Lock"),
-    ("SCAN_G_SLASH", "Keypad /"),
-    ("SCAN_LMOUSE", "Left mouse button"),
-    ("SCAN_RMOUSE", "Right mouse button"),
-    ("SCAN_MMOUSE", "Middle mouse button"),
-    (ALT, "Alt"),
+/// The keys a mission is played with.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Keys {
+    /// Every key that runs a command the engine answers, by the install's files and the engine's
+    /// own.
+    game: Vec<Binding>,
+    /// The second keys, but any that the install's files have for something else.
+    second: Vec<Binding>,
+}
+
+impl Keys {
+    /// The install's keys and no other.
+    pub fn of_the_game(game: &Path) -> Keys {
+        let mut out = Vec::new();
+        let mut add = |b: Binding| {
+            if command(&b.command).is_some() && !out.contains(&b) {
+                out.push(b);
+            }
+        };
+        let read = |name: &str| gamedir::resolve(game, name);
+        for table in controls::TABLES {
+            let rows = read(table).and_then(|p| controls::load(&p).map_err(|e| eprintln!("{e}")).ok());
+            for row in rows.into_iter().flatten() {
+                if let Some(c) = command_of(&row) {
+                    add(binding(c.name, &row.modifier, &row.key));
+                }
+            }
+        }
+        let game_keys = read(controls::GAME_BINDINGS)
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| controls::bindings(&b, controls::GAME_BINDINGS).map_err(|e| eprintln!("{e}")).ok());
+        for b in game_keys.into_iter().flatten() {
+            add(b);
+        }
+        for (command, modifier, key) in IN_NO_FILE {
+            add(binding(command, modifier, key));
+        }
+        Keys { game: out, second: Vec::new() }
+    }
+
+    /// The install's keys and the second ones.
+    pub fn open(game: &Path) -> Keys {
+        Keys::of_the_game(game).with_second()
+    }
+
+    fn with_second(mut self) -> Keys {
+        let second = SECOND.iter().map(|(command, key)| binding(command, NO_MODIFIER, key));
+        self.second = second.filter(|s| !self.game.iter().any(|b| collide(b, s))).collect();
+        self
+    }
+
+    /// Every key in force.
+    pub fn bound(&self) -> impl Iterator<Item = &Binding> {
+        self.game.iter().chain(&self.second)
+    }
+
+    /// The command a key going down runs with the keys in `held` down, in a command `view` or in
+    /// the cockpit, if it is not one of the unit's table: a chord whose modifier is held before
+    /// one with none.
+    pub fn command(&self, key: &str, held: impl Fn(&str) -> bool, view: bool) -> Option<&str> {
+        let place = if view { Place::View } else { Place::Cockpit };
+        let on_key: Vec<(&Binding, Place)> = self
+            .bound()
+            .filter(|b| b.key == key)
+            .filter_map(|b| Some((b, command(&b.command)?.place)))
+            .filter(|(_, p)| p.meets(place))
+            .collect();
+        let chord = |(b, _): &&(&Binding, Place)| b.modifier != NO_MODIFIER && held(&b.modifier);
+        let chorded = on_key.iter().any(|b| chord(&b));
+        on_key
+            .iter()
+            .filter(|b| if chorded { chord(b) } else { b.0.modifier == NO_MODIFIER })
+            .find(|(_, p)| *p != Place::Table)
+            .map(|(b, _)| b.command.as_str())
+    }
+
+    /// A unit's own table as it is played: its rows, and for each second key the rows of the
+    /// command's first key over again on it.
+    pub fn table(&self, mut rows: Vec<Action>) -> Vec<Action> {
+        let mut more = Vec::new();
+        for second in &self.second {
+            let Some(press) = rows.iter().find(|r| command_of(r).is_some_and(|c| c.name == second.command))
+            else {
+                continue;
+            };
+            more.extend(of_key(&rows, press).map(|r| Action {
+                modifier: second.modifier.clone(),
+                key: second.key.clone(),
+                ..r.clone()
+            }));
+        }
+        rows.extend(more);
+        rows
+    }
+}
+
+/// `press` and the rows that its key coming up runs.
+fn of_key<'a>(rows: &'a [Action], press: &'a Action) -> impl Iterator<Item = &'a Action> {
+    let same = |a: &Action| (a.code(), a.class_id()) == (press.code(), press.class_id());
+    let chord = |a: &Action| (&a.modifier, &a.key) == (&press.modifier, &press.key);
+    rows.iter().filter(move |r| *r == press || !r.pressed && chord(r) && same(r))
+}
+
+/// The keys a command can have, as `ScanCode.dsc` names them, and what `CONTROLS.md` calls them.
+/// Esc is not among them, which always leads out, nor F11, which is the window's.
+#[rustfmt::skip]
+pub const KEYS: &[(&str, &str)] = &[
+    ("SCAN_W_1", "1"), ("SCAN_W_2", "2"), ("SCAN_W_3", "3"), ("SCAN_W_4", "4"), ("SCAN_W_5", "5"),
+    ("SCAN_W_6", "6"), ("SCAN_W_7", "7"), ("SCAN_W_8", "8"), ("SCAN_W_9", "9"), ("SCAN_W_0", "0"),
+    ("SCAN_W_SUB", "-"), ("SCAN_W_PLUS", "="), ("SCAN_BS", "Backspace"), ("SCAN_TAB", "Tab"),
+    ("SCAN_Q", "Q"), ("SCAN_W", "W"), ("SCAN_E", "E"), ("SCAN_R", "R"), ("SCAN_T", "T"),
+    ("SCAN_Y", "Y"), ("SCAN_U", "U"), ("SCAN_I", "I"), ("SCAN_O", "O"), ("SCAN_P", "P"),
+    ("SCAN_LBRACKET", "["), ("SCAN_RBRACKET", "]"), ("SCAN_W_ENTER", "Enter"),
+    ("SCAN_LCTRL", "Left Ctrl"), ("SCAN_A", "A"), ("SCAN_S", "S"), ("SCAN_D", "D"), ("SCAN_F", "F"),
+    ("SCAN_G", "G"), ("SCAN_H", "H"), ("SCAN_J", "J"), ("SCAN_K", "K"), ("SCAN_L", "L"),
+    ("SCAN_SEMIDOT", ";"), ("SCAN_QUOTE", "'"), ("SCAN_TILDA", "~"), ("SCAN_LSHIFT", "Left Shift"),
+    ("SCAN_BSLASH", "\\"), ("SCAN_Z", "Z"), ("SCAN_X", "X"), ("SCAN_C", "C"), ("SCAN_V", "V"),
+    ("SCAN_B", "B"), ("SCAN_N", "N"), ("SCAN_M", "M"), ("SCAN_COMMA", ","), ("SCAN_DOT", "."),
+    ("SCAN_SLASH", "/"), ("SCAN_RSHIFT", "Right Shift"), ("SCAN_G_ASTERISK", "Keypad *"),
+    ("SCAN_BLANK", "Space"), ("SCAN_CAPS", "Caps Lock"), ("SCAN_F1", "F1"), ("SCAN_F2", "F2"),
+    ("SCAN_F3", "F3"), ("SCAN_F4", "F4"), ("SCAN_F5", "F5"), ("SCAN_F6", "F6"), ("SCAN_F7", "F7"),
+    ("SCAN_F8", "F8"), ("SCAN_F9", "F9"), ("SCAN_F10", "F10"), ("SCAN_PAUSE", "Pause"),
+    ("SCAN_SLOCK", "Scroll Lock"), ("SCAN_G_7", "Keypad 7"), ("SCAN_G_8", "Keypad 8"),
+    ("SCAN_G_9", "Keypad 9"), ("SCAN_G_SUB", "Keypad -"), ("SCAN_G_4", "Keypad 4"),
+    ("SCAN_G_5", "Keypad 5"), ("SCAN_G_6", "Keypad 6"), ("SCAN_G_PLUS", "Keypad +"),
+    ("SCAN_G_1", "Keypad 1"), ("SCAN_G_2", "Keypad 2"), ("SCAN_G_3", "Keypad 3"),
+    ("SCAN_G_0", "Keypad 0"), ("SCAN_W_DEL", "Keypad ."), ("SCAN_F12", "F12"),
+    ("SCAN_G_ENTER", "Keypad Enter"), ("SCAN_RCTRL", "Right Ctrl"), ("SCAN_G_INS", "Insert"),
+    ("SCAN_G_HOME", "Home"), ("SCAN_G_PGUP", "Page Up"), ("SCAN_G_DEL", "Delete"),
+    ("SCAN_G_END", "End"), ("SCAN_G_PGDN", "Page Down"), ("SCAN_G_UP", "Up"), ("SCAN_G_LEFT", "Left"),
+    ("SCAN_G_DOWN", "Down"), ("SCAN_G_RIGHT", "Right"), ("SCAN_NUMLOCK", "Num Lock"),
+    ("SCAN_G_SLASH", "Keypad /"), ("SCAN_LMOUSE", "Left mouse button"),
+    ("SCAN_RMOUSE", "Right mouse button"), ("SCAN_MMOUSE", "Middle mouse button"), (ALT, "Alt"),
 ];
 
 /// What a key is called, in words that are not the install's.
 pub fn key_name(scan: &str) -> &str {
-    if let Some((_, name)) = NAMES.iter().find(|(s, _)| *s == scan) {
-        return name;
-    }
-    scan.strip_prefix("SCAN_W_").or_else(|| scan.strip_prefix("SCAN_")).unwrap_or(scan)
+    KEYS.iter().find(|(s, _)| *s == scan).map_or(scan, |&(_, name)| name)
 }
 
 /// What a key or a chord is called: `W`, `Alt+W`.
@@ -264,7 +343,8 @@ mod tests {
         for c in COMMANDS {
             assert!(row_of(PAGE, c).is_some(), "CONTROLS.md has no row | {} |", c.what);
         }
-        for (name, modifier, key) in IN_NO_FILE {
+        let second = SECOND.map(|(name, key)| (name, NO_MODIFIER, key));
+        for (name, modifier, key) in IN_NO_FILE.into_iter().chain(second) {
             let row = row_of(PAGE, command(name).unwrap()).unwrap();
             let chord = format!("`{}`", chord_name(&binding(name, modifier, key)));
             assert!(row.contains(&chord), "CONTROLS.md has not {chord} for {name}");
@@ -283,6 +363,68 @@ mod tests {
         assert_eq!(name(stop), None);
         let turn = "MOUSE SCAN_NULL SCAN_MOUSE_X 1 CICLS_UNKNOWN MCMD_ANGLE_Z 0.15 0 MAN_WRAP 0.0 0 // OBJ_TURN_LEFT";
         assert_eq!(name(turn), None, "the mouse is no key");
+    }
+
+    const M2: &str = "\
+KEY SCAN_NULL SCAN_W 1 CICLS_UNKNOWN MCMD_WALK_F 1.0 0 0 0.0 0 // OBJ_MOVE_FORWARD
+KEY SCAN_NULL SCAN_W 0 CICLS_UNKNOWN MCMD_WALK_F 0.0 0 0 0.0 0 // stop robot forward
+KEY SCAN_NULL SCAN_G_PLUS 1 CICLS_UNKNOWN MCMD_FORWARD 1.0 0 0 0.05 1000 // OBJ_SPEED_MORE
+KEY SCAN_NULL SCAN_G_5 1 CICLS_TURRET MCMD_LOCK 0.5 1 MAN_NOTWRAP 0.0 0 // TURRET_LOCK
+KEY SCAN_NULL SCAN_COMMA 1 CICLS_UNKNOWN MCMD_ROTATE_Z 0.7 0 0 0.0 0 // OBJ_TURN_LEFT
+KEY SCAN_NULL SCAN_COMMA 0 CICLS_UNKNOWN MCMD_ROTATE_Z 0.0 0 0 0.0 0 // stop turn left
+MOUSE SCAN_NULL SCAN_MOUSE_X 1 CICLS_TURRET MCMD_ANGLE_X 0.15 1 MAN_WRAP 0.0 0 // TURRET_LEFT
+MOUSE SCAN_LSHIFT SCAN_MOUSE_X 1 CICLS_CAMERA MCMD_ANGLE_X 0.1 1 MAN_WRAP 0.0 0 // CAMERA_LEFT
+KEY SCAN_NULL SCAN_LSHIFT 0 CICLS_CAMERA MCMD_ANGLE_X 0.5 1 MAN_NOTWRAP 0.0 0 // CAMERA_CENTER(y)
+";
+
+    fn m2() -> Vec<Action> {
+        controls::parse(M2.as_bytes(), "m2.tbl").unwrap()
+    }
+
+    /// The keys of `M2` and of `more`, as an install of those files would have them.
+    fn keys(more: &[(&str, &str, &str)]) -> Keys {
+        let table = m2().into_iter().filter_map(|r| Some(binding(command_of(&r)?.name, &r.modifier, &r.key)));
+        let more = more.iter().map(|(c, m, k)| binding(c, m, k));
+        Keys { game: table.chain(more).collect(), second: Vec::new() }.with_second()
+    }
+
+    #[test]
+    fn a_second_key_runs_what_the_first_does_and_the_first_still_does() {
+        let rows = keys(&[]).table(m2());
+        let on = |key: &str| -> Vec<&Action> { rows.iter().filter(|r| r.key == key).collect() };
+        for (first, second) in [("SCAN_G_PLUS", "SCAN_W_PLUS"), ("SCAN_G_5", "SCAN_X")] {
+            let (first, second) = (on(first), on(second));
+            assert_eq!((first.len(), second.len()), (1, 1));
+            assert_eq!(Action { key: first[0].key.clone(), ..second[0].clone() }, *first[0]);
+        }
+        assert_eq!(rows[..m2().len()], m2(), "the table's own rows are as they were");
+        assert_eq!(rows.len(), m2().len() + 2, "a command the table has not is not added to it");
+    }
+
+    #[test]
+    fn a_key_the_install_has_for_something_else_is_no_second_key() {
+        let quick = ["CMD_QUICK_SAVE", "CMD_QUICK_LOAD"].map(|c| (c, NO_MODIFIER, "SCAN_F7"));
+        let map = [("CMD_JAMES_SATELLITE_MAP", NO_MODIFIER, "SCAN_K")];
+        let keys = keys(&[&quick[..], &map[..]].concat());
+        let runs = |key: &str| keys.command(key, |_| false, false);
+        assert_eq!(runs("SCAN_K"), Some("CMD_JAMES_SATELLITE_MAP"));
+        assert_eq!(runs("SCAN_O"), Some("CMD_QUICK_LOAD"), "the other still is");
+    }
+
+    #[test]
+    fn a_key_runs_the_command_of_where_it_is_pressed_and_a_held_modifiers_first() {
+        let keys = keys(&[
+            ("CMD_JAMES_BASE_ROTLEFT", NO_MODIFIER, "SCAN_COMMA"),
+            ("CMD_JAMES_OUTER_CAMERA", NO_MODIFIER, "SCAN_C"),
+            (OWN_PAGE_TRANSPORTS, ALT, "SCAN_C"),
+        ]);
+        let none = |_: &str| false;
+        assert_eq!(keys.command("SCAN_COMMA", none, true), Some("CMD_JAMES_BASE_ROTLEFT"));
+        assert_eq!(keys.command("SCAN_COMMA", none, false), None, "the warbot's own table has it");
+        let alt = |m: &str| m == ALT;
+        assert_eq!(keys.command("SCAN_C", alt, true), Some(OWN_PAGE_TRANSPORTS));
+        assert_eq!(keys.command("SCAN_C", none, true), None);
+        assert_eq!(keys.command("SCAN_C", alt, false), Some("CMD_JAMES_OUTER_CAMERA"));
     }
 
     #[test]

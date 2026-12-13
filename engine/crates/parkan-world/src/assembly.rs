@@ -15,6 +15,8 @@ use parkan_formats::objects::{self, ResourceRef};
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{gamedir, mission, wea};
 
+use crate::keys::Keys;
+
 /// One visible mesh of a placed object.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
@@ -43,6 +45,8 @@ pub struct Assembly {
     meshes: HashMap<(String, String), Option<std::rc::Rc<LoadedMesh>>>,
     /// `.dat` assemblies held in memory under a virtual path, read before the disk.
     units: HashMap<String, Vec<u8>>,
+    /// The keys the units' tables are given.
+    pub keys: Keys,
 }
 
 /// A unit path as the in-memory table keys it: separators one way, case folded.
@@ -60,6 +64,7 @@ impl Assembly {
             archives: HashMap::new(),
             meshes: HashMap::new(),
             units: HashMap::new(),
+            keys: Keys::open(game),
         })
     }
 

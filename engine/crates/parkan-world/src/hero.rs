@@ -66,8 +66,7 @@ impl Hero {
         robot.camera.as_ref().context("the hero's turret has no camera")?;
         let placed = &mission.objects[object];
         let parts = assembly.parts(placed.kind, &placed.path);
-        let chassis = parts.iter().find(|p| p.host == -1).context("the hero has no chassis")?;
-        let pilot = Hero::pilot_for(assembly, &chassis.record.clone())?;
+        let pilot = Hero::pilot_for(assembly, &robot.parts[robot.chassis_part].record)?;
         // The robot's parts, those whose meshes load, in its order.
         let (mut lives, mut blasts) = (Vec::new(), Vec::new());
         let armour = crate::shields::armour(assembly, placed.kind, &placed.path);
@@ -101,7 +100,7 @@ impl Hero {
             .and_then(|r| r.slots.iter().find(|s| s.suffix() == "tbl"))
             .map_or_else(|| DEFAULT_TABLE.to_owned(), |s| s.member.clone());
         let rows = controls::load(&gamedir::resolve(&assembly.game, &table).context("no input table")?)?;
-        Ok(Pilot::new(rows, mouse_sensitivity(&assembly.game)))
+        Ok(Pilot::new(assembly.keys.table(rows), mouse_sensitivity(&assembly.game)))
     }
 
     /// A key or button, by its scan name.

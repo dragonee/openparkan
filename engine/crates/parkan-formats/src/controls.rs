@@ -338,16 +338,6 @@ pub fn bindings(data: &[u8], source: &str) -> Result<Vec<Binding>, FormatError> 
     Ok(out)
 }
 
-/// The command `key` runs with `held` down: a chord whose modifier is held first, else
-/// one with none.
-pub fn command_for<'a>(bindings: &'a [Binding], key: &str, held: impl Fn(&str) -> bool) -> Option<&'a str> {
-    let on_key = || bindings.iter().filter(move |b| b.key == key);
-    on_key()
-        .find(|b| b.modifier != NO_MODIFIER && held(&b.modifier))
-        .or_else(|| on_key().find(|b| b.modifier == NO_MODIFIER))
-        .map(|b| b.command.as_str())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,13 +353,11 @@ mod tests {
     }
 
     #[test]
-    fn a_binding_line_is_three_fields_and_a_held_modifier_wins() {
+    fn a_binding_line_is_three_fields() {
         let text = b"CMD_CAMERA_CENTER SCAN_LSHIFT SCAN_RMOUSE\r\n\r\nCMD_JAMES_AIM_TARGET SCAN_NULL SCAN_RMOUSE\r\n";
         let b = bindings(text, "m").unwrap();
         assert_eq!(b.len(), 2);
-        assert_eq!(command_for(&b, "SCAN_RMOUSE", |_| false), Some(CMD_JAMES_AIM_TARGET));
-        assert_eq!(command_for(&b, "SCAN_RMOUSE", |m| m == "SCAN_LSHIFT"), Some("CMD_CAMERA_CENTER"));
-        assert_eq!(command_for(&b, "SCAN_TAB", |_| false), None);
+        assert_eq!((b[0].modifier.as_str(), b[1].command.as_str()), ("SCAN_LSHIFT", CMD_JAMES_AIM_TARGET));
         assert!(bindings(b"CMD_X SCAN_NULL\n", "m").is_err());
     }
 

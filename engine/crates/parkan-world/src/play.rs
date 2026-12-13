@@ -1084,6 +1084,14 @@ impl Play {
         Play::load_at(game, mission, None)
     }
 
+    /// Play with `keys` from now on.
+    pub fn set_keys(&mut self, keys: crate::keys::Keys) -> Result<()> {
+        self.assembly.keys = keys;
+        let chassis = self.hero.robot.parts[self.hero.robot.chassis_part].record.clone();
+        self.hero.pilot = Hero::pilot_for(&mut self.assembly, &chassis)?;
+        Ok(())
+    }
+
     /// [`Play::load`] at game level `level` rather than `Iron_3D.ini`'s `GAME_LEVEL`.
     pub fn load_at(game: &Path, mission: &Mission, level: Option<usize>) -> Result<Option<Play>> {
         Play::load_telling(game, mission, level, &mut |_| {})

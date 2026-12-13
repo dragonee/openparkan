@@ -28,10 +28,10 @@ Moving the mouse turns you, or the turret of the warbot you are in, and tilts yo
 | Sidestep left | `A` |
 | Sidestep right | `D` |
 | Walk straight on by yourself, and stop | `Q`; a sidestep or a step back stops you too |
-| Faster, and keep that speed | `Keypad +`, held |
-| Slower, and then backwards | `Keypad -`, held |
-| Full speed ahead | `Keypad *` |
-| Stop | `Keypad /` |
+| Faster, and keep that speed | `Keypad +` or `=`, held |
+| Slower, and then backwards | `Keypad -` or `-`, held |
+| Full speed ahead | `Keypad *` or `Backspace` |
+| Stop | `Keypad /` or `/` |
 | Look around with the mouse while held | `Left Shift`; your guns stay where they aim |
 | Zoom in and out | `Z` |
 | See yourself from outside; again for the next place | `C`; the fifth press is back inside |
@@ -66,7 +66,7 @@ A building is taken by standing on its control pod.
 |---|---|
 | Climb | `R`, in one that flies |
 | Sink | `F`, in one that flies |
-| Turret lock, on or off | `Keypad 5`; locked, the hull turns after the turret |
+| Turret lock, on or off | `Keypad 5` or `X`; locked, the hull turns after the turret |
 | Turn the hull left, the turret lock off | `,` |
 | Turn the hull right, the turret lock off | `.` |
 | Who drives | `Y`: you; the warbot, while you aim and fire; the warbot alone |
@@ -111,8 +111,8 @@ These work everywhere in a mission.
 | The map more see-through | `[` |
 | Hide the message at the top, or show it again | `F2` |
 | Game menu | `F3`, and on foot `Esc` |
-| Quick save | `F7`; not in the training campaign |
-| Quick load | `F8`; not in the training campaign |
+| Quick save | `F7` or `K`, for keep; not in the training campaign |
+| Quick load | `F8` or `O`, for open; not in the training campaign |
 | Skip the briefing | `Esc` |
 | Close whatever is open, then the view you are in | `Esc` |
 | Leave a mission that is won or lost | `Esc` |

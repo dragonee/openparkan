@@ -12,7 +12,7 @@
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu]
 //!        [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
-//!        [--all-missions] [--same-row] [--play-on]
+//!        [--all-missions] [--same-row] [--play-on] [--game-keys]
 //! ```
 //!
 //! In the cockpit the hero's own input table drives it: W/S walk, A/D strafe,
@@ -91,6 +91,7 @@
 mod audio;
 mod camera;
 mod chronicle;
+mod keyboard;
 mod locate;
 mod menu;
 mod prefs;
@@ -108,6 +109,7 @@ use camera::FlyCamera;
 use glam::Vec3;
 use parkan_formats::gamedir;
 use parkan_render::{Gpu, Renderer};
+use parkan_world::keys::Keys;
 use parkan_world::shell::loading::Step;
 use parkan_world::terrain::Terrain;
 use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
@@ -176,6 +178,8 @@ struct Args {
     /// `--same-row`: the menus come back on the row of the mission just won, as the game's do,
     /// and not on the next one's.
     same_row: bool,
+    /// `--game-keys`: the install's own keys alone, with none of the engine's second ones.
+    game_keys: bool,
     /// `--all-missions`: the menus have every campaign and mission open, as `[COMMON]
     /// ALL_AVAILABLE` in `MISSIONS/dispatcher.ini` has the game's.
     all_missions: bool,
@@ -269,6 +273,7 @@ fn args() -> Result<Args> {
         save_to_game: false,
         play_on: false,
         same_row: false,
+        game_keys: false,
         all_missions: false,
         outcome: None,
         text: None,
@@ -348,6 +353,7 @@ fn args() -> Result<Args> {
             "--save-to-game" => out.save_to_game = true,
             "--play-on" => out.play_on = true,
             "--same-row" => out.same_row = true,
+            "--game-keys" => out.game_keys = true,
             "--all-missions" => out.all_missions = true,
             "--outcome" => out.outcome = Some(value()? == "won"),
             "--text" => out.text = Some(value()?),
@@ -478,17 +484,18 @@ fn top_down(terrain: &Terrain, aspect: f32) -> glam::Mat4 {
 /// the command its chord binds (`ui_other.man`), Enter's take and board among them.
 fn feed(
     play: &mut scene::Play,
-    bindings: &[parkan_formats::controls::Binding],
+    keys: &Keys,
     held: &mut HashSet<String>,
     quick: &mut Option<scene::Play>,
     scan: &str,
     pressed: bool,
     aspect: f32,
 ) {
-    use parkan_formats::controls::{self, command_for};
+    use parkan_formats::controls;
     use parkan_world::play::Mode;
 
-    let bound = |held: &HashSet<String>| command_for(bindings, scan, |m| held.contains(m)).map(str::to_owned);
+    let view = play.view_mode().commands();
+    let bound = |held: &HashSet<String>| keys.command(scan, |m| held.contains(m), view).map(str::to_owned);
     // The quick save and load ask neither the mode nor the game menu.
     if pressed {
         match bound(held).as_deref() {
@@ -508,7 +515,7 @@ fn feed(
             _ => {}
         }
     }
-    if play.view_mode().commands()
+    if view
         && let Some(command) = bound(held)
         && play.command_key(&command, pressed)
     {
@@ -661,26 +668,26 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
     }
     let mut kills = Vec::new();
     let mut chronicle = (args.headless && args.log).then(|| chronicle::Chronicle::open(play));
-    let bindings = scene::bindings(&play.assembly.game);
+    let keys = play.assembly.keys.clone();
     let aspect = args.size.0 as f32 / args.size.1.max(1) as f32;
     let mut held: HashSet<String> = HashSet::new();
     let mut quick = None;
     for tick in 0..args.ticks {
         if tick == args.press {
             for key in &args.hold {
-                feed(play, &bindings, &mut held, &mut quick, key, true, aspect);
+                feed(play, &keys, &mut held, &mut quick, key, true, aspect);
             }
         }
         if args.release == Some(tick) {
             for key in &args.hold {
-                feed(play, &bindings, &mut held, &mut quick, key, false, aspect);
+                feed(play, &keys, &mut held, &mut quick, key, false, aspect);
             }
         }
         for (at, key) in &args.tap {
             if tick == *at {
-                feed(play, &bindings, &mut held, &mut quick, key, true, aspect);
+                feed(play, &keys, &mut held, &mut quick, key, true, aspect);
             } else if tick == at + 2 {
-                feed(play, &bindings, &mut held, &mut quick, key, false, aspect);
+                feed(play, &keys, &mut held, &mut quick, key, false, aspect);
             }
         }
         // Nothing is rendered here, so this run's fixed tick stands in for the frame the
@@ -1221,8 +1228,8 @@ struct App {
     ambience: Option<parkan_world::resources::Ambience>,
     started: Instant,
     game: PathBuf,
-    /// The game's own key chords, and the scan names held down.
-    bindings: Vec<parkan_formats::controls::Binding>,
+    /// The keys the mission is played with, and the scan names held down.
+    keys: Keys,
     scans: HashSet<&'static str>,
     /// The cockpit's HUD, once the window has a renderer to load it into.
     hud: Option<scene::Hud>,
@@ -1405,7 +1412,7 @@ impl App {
             ambience,
             started,
             game: game.to_path_buf(),
-            bindings: scene::bindings(game),
+            keys: scene::keys(game, args),
             quick: None,
             scans: HashSet::new(),
             hud: None,
@@ -1549,12 +1556,12 @@ impl App {
     /// held `,` or `.` goes on turning the building being placed (docs/32, "Turning it"). The
     /// handler would take any command's repeat; here the two turns alone take one.
     fn repeat(&mut self, scan: &'static str) {
-        use parkan_formats::controls::{CMD_JAMES_BASE_ROTLEFT, CMD_JAMES_BASE_ROTRIGHT, command_for};
+        use parkan_formats::controls::{CMD_JAMES_BASE_ROTLEFT, CMD_JAMES_BASE_ROTRIGHT};
         if self.briefing.is_some() {
             return;
         }
         let Some(play) = self.play.as_mut() else { return };
-        if let Some(command) = command_for(&self.bindings, scan, |m| self.scans.contains(m))
+        if let Some(command) = self.keys.command(scan, |m| self.scans.contains(m), true)
             && matches!(command, CMD_JAMES_BASE_ROTLEFT | CMD_JAMES_BASE_ROTRIGHT)
         {
             play.command_key(command, true);
@@ -1572,8 +1579,9 @@ impl App {
         // The quick save and load ask neither the mode nor the game menu (`0x1007267f`,
         // `0x100726a6`).
         if pressed {
-            use parkan_formats::controls::{CMD_QUICK_LOAD, CMD_QUICK_SAVE, command_for};
-            match command_for(&self.bindings, scan, |m| self.scans.contains(m)) {
+            use parkan_formats::controls::{CMD_QUICK_LOAD, CMD_QUICK_SAVE};
+            let view = self.play.as_ref().is_some_and(|p| p.view_mode().commands());
+            match self.keys.command(scan, |m| self.scans.contains(m), view) {
                 Some(CMD_QUICK_SAVE) => return self.quick_save(),
                 Some(CMD_QUICK_LOAD) => return self.quick_load(),
                 _ => {}
@@ -1600,9 +1608,9 @@ impl App {
             .filter(|d| (1..=9).contains(d));
         // Command mode's keys act on the way down and up (`0x10071cd0`, `0x10072740`), under
         // the game menu too, whose world stands still.
-        if play.view_mode().commands()
-            && let Some(command) =
-                parkan_formats::controls::command_for(&self.bindings, scan, |m| self.scans.contains(m))
+        let view = play.view_mode().commands();
+        if view
+            && let Some(command) = self.keys.command(scan, |m| self.scans.contains(m), true)
             && play.command_key(command, pressed)
         {
             if pressed {
@@ -1627,11 +1635,7 @@ impl App {
             return;
         }
         self.scans.insert(scan);
-        let Some(command) =
-            parkan_formats::controls::command_for(&self.bindings, scan, |m| self.scans.contains(m))
-        else {
-            return;
-        };
+        let Some(command) = self.keys.command(scan, |m| self.scans.contains(m), view) else { return };
         let aspect = self
             .running
             .as_ref()
@@ -2409,7 +2413,7 @@ impl App {
                 }
                 let pressed = event.state == ElementState::Pressed;
                 if self.play.is_some() {
-                    match scene::scan_name(code) {
+                    match keyboard::scan_name(code) {
                         Some(scan) if !event.repeat => self.scan(scan, pressed),
                         Some(scan) if pressed => self.repeat(scan),
                         _ => {}
@@ -2555,7 +2559,7 @@ impl App {
                     return;
                 }
                 if self.play.is_some() {
-                    if let Some(scan) = scene::button_name(button) {
+                    if let Some(scan) = keyboard::button_name(button) {
                         self.scan(scan, pressed);
                     }
                 } else if button == MouseButton::Right {
