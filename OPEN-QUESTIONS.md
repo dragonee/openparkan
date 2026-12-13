@@ -122,11 +122,12 @@ remainder a closed line names stays here as a line of its own.
   game adds as the group is drawn; that a part merged into a unit wears its chassis's list 0, which
   is *inferred*; and no recording shows a 1 → 0 block, so that it holds whole to the end of its
   window rests on the read ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
-- [ ] [M4] The spin of an effect's owner, read and waiting on the engine: `+0x1d4` over the
-  frame's turn rate, which none of the 923 effects in modes 9–13 reads and the 31 in mode 15 read
-  only on robots' and animals' chassis load groups, which the engine does not run. Left 2026-11-10
-  with the life update's pace, which closed 2026-12-05
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound), [11-effects](docs/11-effects.md#how-an-effect-runs--read)).
+- [ ] **Lasers, Tesla guns and flamers fired by any unit but the hero, and by towers, make no shot
+  sound.** Raised 2026-12-13, from the code and the data and not by listening: 345 fitted guns hang
+  theirs (`gun_las_01_sfx` and the like) with an action 3 in their load group, and the engine's
+  `gun_part_effects` takes actions 4 and 10. The laser's and the Tesla's are in time mode 1, so
+  making them at load as any other would also play each once as the mission opens, and whether the
+  game does that is not established ([13-control](docs/13-control.md#a-units-load-groups--read-measured-and-seen)).
 - [ ] The scale a stream particle's own matrix carries. By the read the matrix is built from
   the way the effect moved and the frame's third axis, and carries that axis's length on two
   of its axes (`Effect.dll:0x10011daf`–`0x10011e73`), which would make a chimney's plume 2.6
@@ -156,29 +157,31 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md)
 
-- [ ] [M14] What the walker's line left, 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)),
-  less the scenery's slot 3, which closed 2026-12-05: **how a walk gets
-  past a building's own walls**, which cut no areal and which no read step takes it round, so that
-  whether a walker held at a wall and planning again is all the game does is not established (the
-  engine: the way round the ground contour, [24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in));
-  the walker's `RESET PATH` (`Behavior.dll:0x1003ca34`), its limit only partly read and not modelled;
-  and the local path itself in the engine, which walks an areal's triangles where the game runs the
-  contour ([24-motion](docs/24-motion.md#not-established)).
-- [ ] **Three AI units that stand with a speed commanded and go nowhere.** *Counted 2026-10-31*
-  over 14 campaign missions, 150 s each with the hero idle, live units told more than 5 m/s for
-  20 s together and staying under 1 m: 2 before the round's walker commit, 6 after it, 3 now. C02
-  M04's walker 10 is wedged in a notch of building 5's steep faces, 4 m up its skirt, and **the way
-  round the wall does not free it: it stands 90 s where it stood 30 s without it**, what pushes it
-  back not established and its install test allowing it by name. C01 M03's flyer 7 holds 11 m from a
-  patrol point near the map's edge, the edge's push *inferred*, and should move on when the loop's
-  timer runs out, which 150 s does not reach. C02 M01's 4 stood so before the round
-  ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
-- [ ] **A warbot that stops on C02 M03's west bridge.** *Seen 2026-12-05 on the engine*, by the
-  refit branch, at the install's own level: SWW-10 (id 53), moving at 300 s on its patrol about
-  (265, 1079), stands for good from about 570–600 s on bridge B48 at (232, 1006), 0.1 m in 30 s,
-  its walker busy and its place jittering about ±1 m, and its refit from 683 s walks from the same
-  spot for ever. It does so on the tree before that branch too. Not looked into
-  ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
+- [ ] [M14] What the walker's line left, *narrowed 2026-12-13*: the way past a building's walls and
+  `RESET PATH` closed with Mission 04's hall ways ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)),
+  since a building cuts its ring out of the areals and a walk goes round it. **Left**: the local path
+  itself in the engine, which walks an areal's triangles where the game runs the contour
+  ([24-motion](docs/24-motion.md#not-established)).
+- [ ] [M3] What the ground contact's line left, 2026-12-13 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)):
+  the landscape kept whole under a building's footing, where the game cuts it and links its faces to
+  the footing's; and a machine drawn a straight share of its step's way along, where every state but
+  one with bit `0x10000` is read to stand where node 0's own animated travel has got to
+  (`Control.dll:0x10015b65`–`0x10015ca7`)
+  ([24-motion](docs/24-motion.md#collision-between-objects--read)).
+- [ ] **Three AI units that stand with a speed commanded and go nowhere.** *Counted again
+  2026-12-13*, by the same measure over the same 14 missions, 150 s each with the hero idle, live
+  units told more than 5 m/s for 20 s together and staying under 1 m: 3 before the round and 3 after
+  it, and not the same three. **Free now**: C02 M04's walker 10, which stood 85 s in a notch of
+  building 5's faces, and C01 M03's flyer 7, 46 s off its patrol point. **Still standing**: C02 M01's
+  flying animal 4, at (541, 228), 30 s where it was 55. **New**: C02 M02's walking animals 19 and 20,
+  at (651, 1568) and (648, 1563), 6 m apart, 22 and 33 s. All three are on the migrate task. Not
+  looked into ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
+- [ ] **A warbot that stopped on C02 M03's west bridge**, SWW-10 (id 53), for good from about 570–600
+  s on bridge B48 at (232, 1006), *seen 2026-12-05 on the engine*. **Not seen again** on 2026-12-13
+  with the walk's points timed as read: over 20 minutes of play three patrollers cross the bridge,
+  one standing there at two looks a minute apart, and all go on. What stopped it was never found, so
+  the line stays until the mission is played through
+  ([24-motion](docs/24-motion.md#a-legs-points-and-their-times--read)).
 - [ ] **[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under
   it.** Left 2026-10-10, when the `0x20` line closed for the bridge
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)). The 234 `B_COMP_3G` faces, in two-sided batches
@@ -244,8 +247,9 @@ remainder a closed line names stays here as a line of its own.
   at 824.5–834.2 s, shows none, but no second raid was found and the search was weak. Since
   2026-12-05 a missile leaves at its shooter's velocity alone and thrusts along its own axis, no
   round held to its top speed, so it carries the raider's swing across it: the engine's raider
-  tops the rise up to 43° off its aim, and its first pair meets the rise on 15 of 24 draws, a blast
-  ending the second, and lands on 9 with the raider 255–268 m off. Whether the game's raider tops
+  tops the rise up to 43° off its aim, and its first pair loses one to the rise on 17 of 24 draws
+  and lands on 7, the raider 269–299 m off, the recording's 290 inside that (*measured again*
+  2026-12-13). Whether the game's raider tops
   the rise swinging so is not established
   ([29-weapons](docs/29-weapons.md#not-established)). (~~How a lobbed round gets past the
   top-speed hold~~ — there is none: every round's state passes the clamp over,
@@ -454,81 +458,52 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [35-hud](docs/35-hud.md), [41-commander](docs/41-commander.md#not-established)
 
-**Where the engine is weaker than the game**
+The section's 22 lines were worked whole on 2026-12-13: 18 closed and 4 narrowed
+([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), and what is below is what they left.
 
-- [ ] [M3] The ground contact runs once a frame (message `0x1c`, read), but the engine runs it at state steps, and moving it waits on walking from the held ground face. Until then a hero pressed against Mission 03's Small Bunker door as it sinks is pushed down between steps; the bunker walk passes, but only just.
-- [ ] The helicopter's capture pace: the recording takes 90 s to the factory and 81 s on to the research centre, the engine 54 s and 42 s at its live 14 m/s. And what held it still near (715, 847) from 362 to 402 s. Its panel reads "Max. speed: 51 kph", 14.2 m/s, in the recording from 118 to 150 s.
-- [ ] The briefing's route is checked only by the engine's own test: the recording's player walked to the Teleport, so the large flyer's build, its flight to the HQ, boarding it, flying up to the plateau and setting down there were never compared with the game.
-- [ ] Turret pitch and altitude as the user saw it. Measured: pitch moves neither a flyer nor its eye. Explained as rising ground lifting a low flyer, which never sinks back without F (read, `0x1001b3c3`); not confirmed in a window.
-- [ ] Tooltips (the research rows' 6251/6252, the batch button's 6243), the maps' route lines and the selected unit's white outline: not drawn.
-- [ ] [M13] The research box's name colour and its clip 5; the part preview draws larger than the game's.
+**Against a recording**
 
-**The HQ's command view**
+- [ ] The briefing's route, *narrowed 2026-12-13*: the build (60.0 s against the recording's 62) and
+  the player's own flying (48 level, 54 climbing, 24 sinking, at 6.61 m/s against Mission 02's 6.62)
+  are set beside recordings. **No recording on hand shows** a large flyer its AI takes to a place or
+  to the HQ (the engine: 56 s over 690 m), the Teleport's plateau from the air, a bot set down there,
+  or the L-2f with the Large Battle Turret, whose weight would change its speeds. A recording of the
+  mission played as the briefing has it would settle all four
+  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+- [ ] A selected unit's route on the maps, *narrowed 2026-12-13*: drawn as read, lines in
+  `0xff64c864` with 3 × 3 squares at the points (`iron3d.dll:0x10077690`), and not seen. The
+  outline and the heading are *seen*; Mission 04's one selected unit is on a search, which names no
+  place. A frame of a selected unit on GO or Route would settle it
+  ([35-hud](docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen)).
+- [ ] What holds the recording's helicopter about 7 s at the Large Factory's corner, *narrowed
+  2026-12-13* from its whole capture pace:
+  with a walk's points timed as read the engine takes the factory 81.3 to 83.3 s after the order over
+  12 draws, the recording's 89.5, and the difference is there
+  ([31-packages](docs/31-packages.md#against-the-recording--seen)).
+- [ ] One stretch of Part 6's Large Factory research, 16:38 to 17:46, at 0.40 ore a second where the
+  whole runs at 0.467 and the engine at about that. Left 2026-12-13. Part 9 (C04 M02) has the research page in 52
+  keyframes and is not timed; it is the place to look for a warehouse a research draws down
+  ([16-research](docs/16-research.md#against-the-recordings--seen)).
 
-- [ ] [M13] What the game does when an HQ reached from a bunker's command view is lost in its mode 3 (nothing read pops it), and how the stack reads after Enter in telepresence aboard an HQ. ~~An HQ the hero boarded~~ — **read** 2026-09-22: the game frame tests the boarded bot every frame and rolls the stack back to mode 0 once the component test refuses it (`iron3d.dll:0x1005eacf`), through any view standing on it ([40-command-mode](docs/40-command-mode.md#not-established)).
-- [ ] Why the HQ reads "[no order]" in its cockpit at 160 s after "[standing]" at 94 s. The engine's capture-standby departure gives it Standby.
+**Not read**
 
-**Capture and the maps**
-
-- [ ] [M13] What the hall-way join left, 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)): the
-  trajectory `Behavior.dll:0x1003fde0`, which times a point with the machine's turn and pull-away and
-  waits at a door, where the engine hands on plain legs; what a walker does with an exit on an upper
-  storey (the engine: more than 20 over the ground is no exit to a walker); and the booking of
-  hall-way places, not modelled
-  ([24-motion](docs/24-motion.md#how-a-walk-joins-a-hall-way--read-and-measured)).
-- [ ] [M13] What the escape's read left, 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)): what the
-  behaviour's `+0x34` answers at slot 12; the vertex a place holds, for which the engine takes the
-  nearest; and a from-building escape's `LeaveOut`, for which it keeps the rings
-  ([31-packages](docs/31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured)).
-- [ ] [M13] The maps' contact list against a frame. The rule is in the engine from 2026-10-31
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), asked of each radar at the frame where the game keeps a 750
-  ms list, and a building is weighed through the agent its `FORT` record names, 75.8 million kg and
-  more, so seen to the rim (since 2026-12-05). No map
-  frame was set against it: the rim it hides is estimated at about a pixel at the map's scale
-  ([35-hud](docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen), [25-sensors](docs/25-sensors.md#who-the-rule-hides--measured)).
-- [ ] [M14] What links Mission 04's Large Factory exit 67 to the ground. Raised 2026-12-05, when
-  the world search's hall ways narrowed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
-  by the read a building's exits are linked out to the ground at every tree's add, and the ground
-  in to an exit only by the areal link pass (`ArealMap.dll:0x10023240`), which runs at the map's
-  load, before any building stands, and on the areals a static breaks and their walkable
-  neighbours. Tut_4's one tree, `s_tree_58`, relinks exit 70's areal alone; given that, the
-  engine's search finds no way from the helicopter's landing corner to the pod in 200 of 200 plans,
-  and given every exit it goes in by 67 in 194, as the recording's helicopter does. **Something
-  unread links exit 67 in**; the engine joins only a live bridge's hall way to the search
-  ([24-motion](docs/24-motion.md#who-relinks-a-hall-way--read)).
-- [ ] Why the Teleport's map icon looks white at about 412 s, as if selected, when a main teleport's capture selects nothing.
-
-**Research**
-
-- [ ] What a small centre's 0.44 ore a second looks like in play. It is *derived* 2026-10-31 from a
-  read ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)) — each takt writes 0 over what it did not take, so a
-  small centre pays about 4.5 ore for each it collects — and no recording of a research that costs
-  ore has been set against it; Mission 04's is free. The engine now takes Single.01's 15-ore research
-  more than 25 s and the 35 ore of a Large Battle Turret 79 s
-  ([16-research](docs/16-research.md#the-ore-a-centre-takes--read)).
-
-**The Main Teleport**
-
-- [ ] What the teleport's class-25 parts do with the power byte's state `0x20`, and its class-29 parts with 1. *Seen*
-  2026-09-30 in C02 M04's briefing ("Let's Play - Parkan: Iron Strategy, Part 4", Qqs8_i9IeUU,
-  16:18.5, briefing time 49.5 s), the enemy holding the teleport and both generators: the tower's
-  mast is closed, a blue-violet shaft under a blue cylinder, and the arch's opening a pale
-  blue-white face, where the engine spreads three red vanes on a grey shaft and puts an orange glow
-  at the arch's foot. Which of those the power byte drives is not read.
-- [ ] What building interface `0xb` slot 16 asks about a place's node; what property `0x208` is (a network mirror flag is a guess); whether anything sets `pTeleFunc`.
-- [ ] Whether a player-driven small unit can take the Teleport's pod.
-- [ ] [M14] The place timer's stream. Its form is read 2026-10-31, the low byte of `Behavior.dll`'s
-  `rand()` × 64 ÷ 256 and so 64–127 whole ms, and the engine uses it; the game's one stream, which
-  111 other sites also step, cannot be reproduced ([27-ownership](docs/27-ownership.md#who-stands-in-a-place--read)).
-- [ ] What an action 11 on the 26 `bases.rlb` dust records and 2 `animals.rlb` records does in the
-  engine, whose `Fx::back_to_own` is wired for class-25 parts alone; not looked at when the dock's
-  glow closed 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)). And a stop within 3 s of a start leaves
-  the action's request standing, so a parked transport whose speed flickers about a place's bound
-  sends the effect's mode back to 0: read, and no recording confirms it
-  ([13-control](docs/13-control.md#a-buildings-load-group--read-and-measured)).
-- [ ] [M14] The AI's camouflage in play. Its repair decision and its trip to a dock are in (the engine: ~~`diff_strong`'s 0.8 and 0.9 for `Decision_RepairOn` and `_Off`, since the profile a unit holds is not read~~ — **read** 2026-09-22: no unit holds a profile, and every behaviour keeps the block's compiled 0.5 and 1 ([26-damage](docs/26-damage.md#the-difficulty-block-every-behaviour-holds--read-and-measured)); ~~the nearest dock its size class fits, since the pick `0x10023b60` is not read~~ — **read** 2026-12-05: the Outpost, factory or generator of its clan or an ally whose ground-level dock the walker's search reaches cheapest ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)); and never a building's own repair system).
-- [ ] Why the chamber's glow reads greyer than the recording's. ~~Why the hero's panel dims in the pod room~~ — **narrowed** 2026-10-01: a panel's figure is its node colour held up to the scene colour ([35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)), so it changes with the clock, not the room; Mission 03's sky takes the scene colour from (104, 57, 65) at 02:40 to (40, 40, 40) at 03:40, about 80 s into play, and whether Mission 04's is the same was not checked. The glow's half waits on the world's lit colour taking the scene colour as a floor, where the engine adds it.
-- [ ] Message 16, the helicopter in route 2, has no test.
+- [ ] **What turns a unit's own two lights down by the floor it stands on.** *Narrowed 2026-12-13*
+  from the hero's panel dimming in the pod room, which is not the clock: Mission 04's scene colour is
+  Mission 03's and the same across the room's 3 s. From 409 to 411 s the figure is one flat colour,
+  (103, 128, 71), its lights giving nothing, where at 400 to 407 s it is (134, 219, 123). Each step
+  *fits* the diffuse of the material underfoot, black on the pod room's `B_COMP_4G`, and no route
+  from the floor's material to the mesh's two lights is known: `IAnimation` slot 28, which colours
+  them, has one caller, the set-up. The engine lights the figure the same everywhere
+  ([35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
+- [ ] [M13] What a building's pod opens for a unit the player drives, read and waiting on the engine:
+  from telepresence, mode 2, the mode table has a building's screen, a bunker's view and a tower's
+  guns, as for the hero (`iron3d.dll:0x1006268b`; `0x10064520`, `0x10063f30`, `0x10064310`). The
+  engine selects the building and opens nothing over the telepresence
+  ([27-ownership](docs/27-ownership.md#capture--read)).
+- [ ] [M14] What cuts a destroyed building's hole out of the areals again. Left 2026-12-13, when a
+  building was read to be a static of the areal map: nothing found takes its ring off, so by the read
+  it stands until a static next breaks one of the same areals, and the engine keeps it for good
+  ([24-motion](docs/24-motion.md#a-building-is-a-static-too--read-and-measured)).
 
 ## C03 Mission 02, *The Convoy*
 
