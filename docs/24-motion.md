@@ -3844,7 +3844,10 @@ machine's own position, velocity and forward axis. Below, v₀ is the speed it s
 with, v the walk's, d the leg's length in three dimensions, A the angle across the
 ground it has to turn through, and the rate the live yaw rate (`+0x624`).
 
-- **How many.** A flyer's leg is cut into ⌊d⌋ ÷ 20 points. **A walker's is one.**
+- **How many.** A leg is cut into ⌊d⌋ ÷ 20 points with `CanFly` and ⌊d⌋ ÷ 7777 without
+  (`0x1003a5f1`–`0x1003a625`, d across the ground), and into one where that comes to less than
+  two. So **a walker's leg is one point** on any shipped map, and a single cubic: out of a
+  corner it swings wide of the straight line, the more the longer the leg.
 - **Where it ends.** The speed at its last point is v, or 0 at a place marked to rest
   (place word `+0x18`, `0x1003a4e9`), and 0 at the end of the walk: the global queue
   empty and one place left locally, unless the unit is an animal
@@ -4630,7 +4633,7 @@ the construction sphere while its phase writes 2, or none
 building is a hole of the areals**: a walk goes round it, one to a point inside it is refused, and a
 unit idle inside it walks out.
 
-**Its exits are outside it.** *Measured* on the 42 buildings the missions place: an exit lies 2.7
+**Its exits are outside it.** *Measured* on the 42 building designs the missions place: an exit lies 2.7
 to 31.6 m outside its own ring, but for `mplant01`'s 67, 9.2 inside, the main teleport's 4 and 10,
 on the ring, and `e_ruin`'s 8, 7.1 inside.
 
