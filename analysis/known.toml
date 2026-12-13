@@ -29595,3 +29595,27 @@ kind = "site"
 name = "the fire control stamps +0xb4, the last shot's time, which camouflage waits 10 s past"
 read = true
 doc = "docs/25-sensors.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10062830"
+kind = "function"
+name = "CState: a removed unit's places: the front rolled back one, mode 1's the whole stack, any other flagged at +0xc with its unit cleared"
+read = true
+doc = "docs/39-boarding.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ec47"
+kind = "site"
+name = "the game frame's end: the component test on the driven unit (+0xa2 set, or modes 2 and 3), then on the view's building in view states 2 and 6; a refusal rolls the stack back one"
+read = true
+doc = "docs/39-boarding.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000689f"
+kind = "site"
+name = "the mode setter with flag 0x10 turned over: the order list at +0xa10 and the task stack emptied"
+read = true
+doc = "docs/40-command-mode.md"

@@ -528,8 +528,11 @@ yet: the game menu's save page, and the shell behind *Load game* and *Quit game*
   taken at auto-driver level 0; Esc again puts the hero down beside it. Telepresence from
   mode 3 comes back to it with the camera placed on the HQ and pulled out again. A unit box of
   the HQ type shows Strategic control, which opens that HQ's view from a bunker's or another
-  HQ's. The hero button rolls the stack back a mode at a time to the hero on foot. A lost
-  driven bot rolls the stack back in modes 1 and 2.
+  HQ's. The hero button rolls the stack back a mode at a time to the hero on foot. Enter in
+  telepresence aboard an HQ puts its view on top, and Esc comes back to the telepresence. A
+  unit lost, or its turret's body shot off, rolls back the mode that stands on it, 1, 2 or 3,
+  and so does a bunker or a tower destroyed, without its turret, taken or building itself, 4
+  or 6.
 - Research as docs/16 reads it. Every clan's tree is its `.trf` as state: an item's three
   bits and its stored progress. A research centre runs its queue of order 14s one at a
   time; a task takes a free technology while the centre has one (costing nothing), else
