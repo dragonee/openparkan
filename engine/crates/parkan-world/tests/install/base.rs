@@ -2858,3 +2858,55 @@ fn a_research_takes_the_recordings_time_at_a_small_centre_and_at_a_medium_one() 
     assert!((medium[0] - 80.5).abs() < 0.04 * 80.5, "the recording's 80.5 s: {}", medium[0]);
     assert!((medium[1] - 32.0).abs() < 0.06 * 32.0, "the recording's 32.0 s: {}", medium[1]);
 }
+
+/// A building's wall blown to its next stage has other faces than it had, and what stands on the
+/// building by one of them goes on standing on the same floor: the hero at a generator's outer
+/// nodes as the others are damaged one by one (C05 Mission 01's, under fire from the enemy's
+/// tanks). Its held face was an index into the faces as they were, past the end of what was left.
+#[test]
+#[ignore = "needs the game install"]
+fn a_hero_on_a_building_whose_walls_are_blown_away_goes_on_standing_on_its_floor() {
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01");
+    let g = play.units.iter().position(|u| u.type_word == 0x8000_0002).expect("the generator");
+    // The last of its nodes with a floor to stand on, which every other's faces come before.
+    let solid = &play.ground.solids[g];
+    let floor = |n: &parkan_sim::solid::SolidNode| {
+        n.faces.clone().rev().find(|&f| solid.faces[f].normal.z > 0.9 && solid.faces[f].a.z > 160.0)
+    };
+    let (node, at) = solid
+        .nodes
+        .iter()
+        .rev()
+        .find_map(|n| {
+            floor(n).map(|f| (n.node, (solid.faces[f].a + solid.faces[f].b + solid.faces[f].c) / 3.0))
+        })
+        .expect("a floor");
+    let whole = solid.faces.len();
+    put(&mut play.hero.robot.walker, &play.ground, at + glam::Vec3::Z * 2.0);
+    play_for(&mut play, 1.0, |_| {});
+    let stands = |play: &parkan_world::play::Play| {
+        let (b, f) = play.hero.walker.ground.and_then(|h| h.solid)?;
+        let n = play.ground.solids[b].nodes.iter().find(|n| n.faces.contains(&f))?;
+        Some((b, n.node))
+    };
+    assert_eq!(stands(&play), Some((g, node)), "on its floor, at {}", play.hero.walker.body.position);
+    let nodes = play.battle.combat.targets[g].parts[0].life.as_ref().unwrap().nodes.len();
+    let mut fewest = whole;
+    for n in (0..nodes).filter(|&n| n != node) {
+        let life = play.battle.combat.targets[g].parts[0].life.as_mut().unwrap();
+        if life.nodes[n].stages < 2 {
+            continue;
+        }
+        life.nodes[n].life = life.nodes[n].max * 0.4;
+        play_for(&mut play, 0.5, |play| {
+            assert_eq!(
+                stands(play),
+                Some((g, node)),
+                "node {n} blown, {} faces",
+                play.ground.solids[g].faces.len()
+            );
+        });
+        fewest = fewest.min(play.ground.solids[g].faces.len());
+    }
+    assert!(fewest < whole, "{fewest} faces of {whole} left");
+}

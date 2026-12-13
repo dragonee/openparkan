@@ -196,6 +196,18 @@ fn vec(v: [f64; 3]) -> Vec3 {
 }
 
 impl Solid {
+    /// Where face `f` of `old`, the same object's as it was, is in this one: as far into its node's
+    /// faces as it was, so that what stands on the node still names it. A stage has faces of its
+    /// own, so a wall blown to its next moves the index of every face after it. Where it is the
+    /// node's own that changed this is another of them, which a walk from where it stood tells
+    /// ([`crate::ground::Ground::walk`]). `None` with the node's faces gone.
+    pub fn face_from(&self, old: &Solid, f: usize) -> Option<usize> {
+        let was = old.nodes.iter().find(|n| n.faces.contains(&f))?;
+        let is = self.nodes.iter().find(|n| (n.part, n.node) == (was.part, was.node))?;
+        let last = is.faces.len().checked_sub(1)?;
+        Some(is.faces.start + (f - was.faces.start).min(last))
+    }
+
     /// The faces of a target's posed parts, with `surface(part, material)` naming a batch's
     /// material's surface id and damage rate: each node's level-0 slot of the variant its
     /// stage draws, and nothing of a hidden node, which the walk-face and push visitors pass
@@ -637,6 +649,37 @@ pub fn push(start: Vec3, end: Vec3, radius: f32, obstacle: &Solid, keeps_floors:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A solid of nothing but its nodes, each (part, node, faces).
+    fn of_nodes(nodes: &[(usize, usize, usize)]) -> Solid {
+        let mut next = 0;
+        let nodes = nodes.iter().map(|&(part, node, faces)| {
+            next += faces;
+            let faces = next - faces..next;
+            SolidNode { centre: Vec3::ZERO, radius: 0.0, faces, part, node, open: false, pose: None }
+        });
+        Solid {
+            centre: Vec3::ZERO,
+            radius: 0.0,
+            ground: true,
+            present: true,
+            mass: 0.0,
+            faces: Vec::new(),
+            nodes: nodes.collect(),
+        }
+    }
+
+    #[test]
+    fn a_held_face_is_the_same_one_once_another_nodes_stage_has_moved_it() {
+        // The second node's next stage has 4 faces of its 10, and the third is knocked off.
+        let old = of_nodes(&[(0, 1, 8), (0, 2, 10), (0, 3, 6), (1, 3, 6)]);
+        let new = of_nodes(&[(0, 1, 8), (0, 2, 4), (1, 3, 6)]);
+        assert_eq!(new.face_from(&old, 5), Some(5), "before it, nothing moves");
+        assert_eq!(new.face_from(&old, 16), Some(11), "its own faces are others now, and still its own");
+        assert_eq!(new.face_from(&old, 20), None, "a node gone takes its own with it");
+        assert_eq!(new.face_from(&old, 26), Some(14), "after it, each is where its node is");
+        assert_eq!(new.face_from(&old, 30), None, "and one past the end was none");
+    }
 
     /// A building of two nodes: an exterior, and a room whose floor at 0 and ceiling at 4 are
     /// an L -- the square from 0 to 10 less its corner past (5, 5) -- so its box holds a

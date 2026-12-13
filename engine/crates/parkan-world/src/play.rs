@@ -2913,8 +2913,19 @@ impl Play {
                 node.open = b.open_door_node(node.node);
             }
         }
-        if let Some(s) = self.ground.solids.get_mut(t) {
-            *s = Solid { present: s.present, mass: s.mass, ..solid };
+        let Some(s) = self.ground.solids.get_mut(t) else { return };
+        let solid = Solid { present: s.present, mass: s.mass, ..solid };
+        let old = std::mem::replace(s, solid);
+        let new = &self.ground.solids[t];
+        // What stands on it holds its floor by the face's index, which another node's stage moves.
+        if old.nodes.iter().map(|n| &n.faces).ne(new.nodes.iter().map(|n| &n.faces)) {
+            let walkers = self.robots.iter_mut().map(|(_, r)| &mut r.walker);
+            for w in walkers.chain([&mut self.hero.robot.walker]) {
+                let held = w.ground.iter_mut().chain(w.footholds.iter_mut().flatten());
+                for (_, f) in held.filter_map(|h| h.solid.as_mut()).filter(|(b, _)| *b == t) {
+                    *f = new.face_from(&old, *f).unwrap_or(*f);
+                }
+            }
         }
     }
 
@@ -4828,7 +4839,7 @@ impl Play {
         if let Some(hit) = ground {
             let surface = match (hit.face, hit.solid) {
                 (Some(f), _) => self.surface(f),
-                (None, Some((s, f))) => self.ground.solids[s].faces[f].surface,
+                (None, Some((s, f))) => self.ground.solids.get(s).and_then(|s| s.faces.get(f)?.surface),
                 _ => None,
             };
             if let Some(s) = surface.map(usize::from).filter(|&s| s <= 10) {
