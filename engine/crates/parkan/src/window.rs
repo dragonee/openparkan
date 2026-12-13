@@ -196,7 +196,8 @@ pub struct Desk {
     size: Size,
     /// Whether it was fullscreen, and its size as a window, as they opened or were last kept.
     kept: (bool, Size),
-    /// Opened fullscreen, it has not been a window yet.
+    /// The next time it is a window it is given that size: it opened fullscreen, or has been
+    /// asked to have it.
     settling: bool,
     attended: bool,
     /// The window has the keyboard.
@@ -250,7 +251,8 @@ impl Desk {
 
     /// Once a frame.
     pub fn frame(&mut self) {
-        // A Mac gives a window that opened fullscreen the whole screen to come back to.
+        // A Mac gives a window that opened fullscreen the whole screen to come back to, and one
+        // asked for a size while it is fullscreen has none.
         if self.settling && !self.fullscreen() {
             self.settling = false;
             self.resize(self.size);
@@ -291,8 +293,32 @@ impl Desk {
         self.attended && self.focused && !self.let_go && self.fullscreen()
     }
 
+    /// Its size when it is not fullscreen.
+    pub fn size(&self) -> Size {
+        self.size
+    }
+
+    /// The sizes its monitor has room for.
+    pub fn sizes(&self) -> Vec<Size> {
+        let (width, height) = match self.window.current_monitor() {
+            Some(monitor) => Place::of(&monitor).size,
+            None => return SIZES.to_vec(),
+        };
+        SIZES.into_iter().filter(|&(w, h)| w <= width && h <= height).collect()
+    }
+
+    /// Fullscreen or a window of `size`, or fullscreen and that once it is a window.
+    pub fn be(&mut self, fullscreen: bool, size: Size) {
+        if size != self.size {
+            (self.size, self.settling) = (size, true);
+        }
+        if fullscreen != self.fullscreen() {
+            self.switch();
+        }
+    }
+
     /// A window of `size`, in the middle of the monitor it is on.
-    pub fn resize(&mut self, size: Size) {
+    fn resize(&mut self, size: Size) {
         let _ = self.window.request_inner_size(logical(size));
         if let Some(monitor) = self.window.current_monitor() {
             self.window.set_outer_position(Place::of(&monitor).middle(size));

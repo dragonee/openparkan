@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use parkan_formats::{gamedir, userdir};
 use parkan_world::settings;
-use parkan_world::shell::Settings;
 use parkan_world::shell::missions::{COMPLETE, DISPATCHER, Wins, key};
+use parkan_world::shell::{Picture, Settings};
 
 use crate::window::Size;
 
@@ -63,6 +63,37 @@ fn with(text: &str, s: &Settings) -> String {
 /// Keep `settings` in the player's folder, its other lines as they were.
 pub fn keep(settings: &Settings) -> Result<()> {
     change(userdir::resolve(settings::FILE), |text| with(text, settings))
+}
+
+/// What the *Video options* keep; for the window, what the player has said of it ([`window`]).
+pub fn picture(game: &Path) -> Picture {
+    picture_from(&own(), |key| settings::value(game, SECTION, key))
+}
+
+fn picture_from(own: &str, install: impl Fn(&str) -> Option<String>) -> Picture {
+    let on = |key: &str, default: bool| {
+        let value = settings::value_in(own, SECTION, key).or_else(|| install(key));
+        value.and_then(|v| v.trim().parse::<i64>().ok()).map_or(default, |v| v != 0)
+    };
+    let (default, (fullscreen, size)) = (Picture::default(), window_in(own));
+    Picture {
+        fullscreen: fullscreen.unwrap_or(default.fullscreen),
+        window: size.unwrap_or(default.window),
+        reflections: on("REFLECTIONS", default.reflections),
+        subtitles: on("SUBTITLES", default.subtitles),
+    }
+}
+
+/// Keep all of `picture`.
+pub fn keep_picture(picture: &Picture) -> Result<()> {
+    change(userdir::resolve(settings::FILE), |text| with_picture(text, picture))
+}
+
+fn with_picture(text: &str, p: &Picture) -> String {
+    let text = with_window(text, Some(p.fullscreen), Some(p.window));
+    [("REFLECTIONS", p.reflections), ("SUBTITLES", p.subtitles)]
+        .iter()
+        .fold(text, |text, &(key, on)| settings::with_value(&text, SECTION, key, if on { "1" } else { "0" }))
 }
 
 /// Whether the player has the window fullscreen, and its size when it is not; each `None` until
@@ -162,6 +193,21 @@ mod tests {
         let set = Settings { level: 2, sounds: 40, music: 0, play_music: false };
         assert_eq!(from(&with("", &set), install), set);
         assert_eq!(from(&with(&with("[TEMP]\nA=1\n", &fresh), &set), install), set);
+    }
+
+    #[test]
+    fn the_picture_is_the_players_then_the_installs_then_the_games_own_default() {
+        let install = |key: &str| match key {
+            "REFLECTIONS" => Some("0".to_owned()),
+            // The original's screen is not this window's.
+            "WINDOW_MODE" => Some("0".to_owned()),
+            "DISPLAY_WIDTH" | "DISPLAY_HEIGHT" => Some("1024".to_owned()),
+            _ => None,
+        };
+        assert_eq!(picture_from("", |_| None), Picture::default());
+        assert_eq!(picture_from("", install), Picture { reflections: false, ..Picture::default() });
+        let set = Picture { fullscreen: true, window: (1366, 768), reflections: true, subtitles: false };
+        assert_eq!(picture_from(&with_picture("[CS]\nGAME_LEVEL=1\n", &set), install), set);
     }
 
     #[test]

@@ -912,6 +912,7 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
             // The briefing played to `at` a frame a tick, the world paused under it.
             let mut b = parkan_world::briefing::Briefing::open(game, &loaded.dir)?
                 .context("--briefing-at: the mission has no briefing")?;
+            b.subtitles = prefs::picture(game).subtitles;
             p.paused = true;
             let mut t = 0.0;
             while t <= at && !b.finished() {
@@ -937,6 +938,7 @@ fn screenshot(loaded: &scene::Loaded, game: &Path, args: &Args, out: &Path) -> R
         p.draw_rounds(&mut world.store, &mut world.objects)?;
     }
     let mut renderer = Renderer::new(&gpu.device, parkan_render::CAPTURE_FORMAT);
+    renderer.set_reflections(prefs::picture(game).reflections);
     renderer.set_world(
         &gpu.device,
         &gpu.queue,
@@ -1160,7 +1162,12 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
     let name = args.menu.as_deref().unwrap_or("main");
     let (screen, loading) = menu::screen(name).with_context(|| format!("--menu: no screen {name}"))?;
     let gpu = pollster::block_on(Gpu::headless())?;
-    let video = parkan_world::shell::Video { adapter: gpu.adapter.get_info().name, size: args.size };
+    let video = parkan_world::shell::Video {
+        adapter: gpu.adapter.get_info().name,
+        size: args.size,
+        sizes: window::SIZES.to_vec(),
+        picture: parkan_world::shell::Picture { window: args.size, ..prefs::picture(game) },
+    };
     // The wipe that closes from the bottom left, as the recording's does.
     const FROM_TOP_RIGHT: usize = 5;
     let settings = prefs::load(game);
@@ -1357,10 +1364,11 @@ fn open_briefing(
     if args.skip_briefing {
         return None;
     }
-    let briefing = parkan_world::briefing::Briefing::open(game, &loaded.dir)
+    let mut briefing = parkan_world::briefing::Briefing::open(game, &loaded.dir)
         .map_err(|e| fault!("no briefing: {e:#}"))
         .ok()
         .flatten()?;
+    briefing.subtitles = prefs::picture(game).subtitles;
     play.paused = true;
     Some(briefing)
 }
@@ -1508,6 +1516,7 @@ impl App {
     /// A renderer with the mission's world, for a target of `format`.
     fn renderer(&self, gpu: &Gpu, format: wgpu::TextureFormat) -> Renderer {
         let mut renderer = Renderer::new(&gpu.device, format);
+        renderer.set_reflections(prefs::picture(&self.game).reflections);
         let w = &self.world;
         renderer.set_world(&gpu.device, &gpu.queue, &w.store.textures, Some(&w.terrain), Some(&w.objects));
         if let Some(p) = self.play.as_ref() {

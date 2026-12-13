@@ -35,7 +35,7 @@ fn won(counts: &[(usize, usize)]) -> Missions {
     missions
 }
 
-fn opened(played: Option<&str>) -> Shell {
+pub(super) fn opened(played: Option<&str>) -> Shell {
     opened_with(missions(), played.map(|path| Played { path, onward: false }))
 }
 
@@ -46,7 +46,7 @@ fn opened_with(missions: Missions, played: Option<Played>) -> Shell {
 }
 
 /// The middle of the row or icon that reads `name`.
-fn find(shell: &Shell, name: &str) -> [f32; 2] {
+pub(super) fn find(shell: &Shell, name: &str) -> [f32; 2] {
     let page = shell.page();
     if let Some(row) = page.rows.iter().find(|r| r.text == name) {
         return [(page.x[0] + page.x[1]) / 2.0, row.y + 12.0];
@@ -60,7 +60,7 @@ fn find(shell: &Shell, name: &str) -> [f32; 2] {
     panic!("no {name} on {:?}", shell.screen())
 }
 
-fn click(shell: &mut Shell, name: &str) {
+pub(super) fn click(shell: &mut Shell, name: &str) {
     let at = find(shell, name);
     shell.cursor(at);
     shell.button(at, true);
@@ -136,8 +136,6 @@ fn what_the_engine_has_not_got_is_greyed_out_and_takes_nothing() {
     assert_eq!(grey(&shell), ["Multiplayer"]);
     shell.go(Screen::Options);
     assert_eq!(grey(&shell), ["Customize controls", "Tune up controls"]);
-    shell.go(Screen::Video);
-    assert_eq!(grey(&shell).len(), 8);
     shell.go(Screen::Audio);
     assert_eq!(grey(&shell), [""; 0]);
 }
@@ -363,12 +361,11 @@ fn the_rows_stand_where_the_recording_has_them() {
         let ys = std::iter::once(page.title_y).chain(page.rows.iter().map(|r| r.y)).chain(bar);
         ys.map(|y| (y + ROW_HEIGHT / 2.0) * 2.25).collect::<Vec<_>>()
     };
-    let seen: [(Screen, &[f32]); 6] = [
+    let seen: [(Screen, &[f32]); 5] = [
         (Screen::Main, &[201.0, 271.0, 334.0, 397.0, 460.0, 523.0, 593.0]),
         (Screen::Start, &[123.0, 192.0, 255.0, 318.0, 388.0, 458.0]),
         (Screen::Missions(0), &[123.0, 192.0, 255.0, 318.0, 381.0, 451.0]),
         (Screen::Options, &[201.0, 271.0, 334.0, 397.0, 460.0, 530.0]),
-        (Screen::Video, &[123.0, 192.0, 255.0, 318.0, 381.0, 444.0, 507.0, 570.0, 633.0, 703.0]),
         (Screen::Audio, &[123.0, 192.0, 255.0, 325.0, 395.0]),
     ];
     for (screen, seen) in seen {
@@ -378,5 +375,12 @@ fn the_rows_stand_where_the_recording_has_them() {
         for (row, seen) in rows.iter().zip(seen) {
             assert!((row - seen).abs() < 1.5, "{screen:?}: {rows:?} against {seen:?}");
         }
+    }
+    // The video options have a row of the engine's own where the recording's has its icons, so
+    // only the title and the game's eight are held to it.
+    shell.go(Screen::Video);
+    let seen = [123.0, 192.0, 255.0, 318.0, 381.0, 444.0, 507.0, 570.0, 633.0];
+    for (row, seen) in middles(&shell).iter().zip(seen) {
+        assert!((row - seen).abs() < 1.5, "{row} against {seen}");
     }
 }

@@ -245,7 +245,8 @@ fn a_notice_covers_no_row_of_any_screen() {
             for text in ["There is no sound.", long.as_str()] {
                 let said = notice(text, &page, &font, fit);
                 let lines = said.game[0].text.lines().count();
-                assert!(lines >= 1 && (lines > 3) == (text == long), "{screen:?}: {lines} lines");
+                // The video options, the longest page, have room for three.
+                assert!(lines >= 1 && (lines >= 3) == (text == long), "{screen:?}: {lines} lines");
                 for v in said.batches.iter().flat_map(|b| &b.vertices) {
                     let [_, y] = fit.layout(v.position);
                     assert!((last..450.0).contains(&y), "{screen:?} at {width}: {y}, its rows to {last}");

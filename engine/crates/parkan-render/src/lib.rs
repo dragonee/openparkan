@@ -148,6 +148,8 @@ pub struct Renderer {
     reflection_frame: Option<models::ViewFrame>,
     /// The interface's art and fonts are smoothed as they are stretched.
     smooth: bool,
+    /// `UseReflections` (docs/03, "The settings").
+    reflections: bool,
 }
 
 impl Renderer {
@@ -246,6 +248,7 @@ impl Renderer {
             views: Vec::new(),
             reflection_frame: None,
             smooth: false,
+            reflections: true,
         }
     }
 
@@ -253,6 +256,12 @@ impl Renderer {
     /// stretched, as the menus' are (docs/43, "How a row is built"), or keep their texels' edges.
     pub fn set_smooth(&mut self, smooth: bool) {
         self.smooth = smooth;
+    }
+
+    /// Whether water shows the world above it, or is drawn with its own material as the ground is
+    /// (docs/03, "How a water face draws").
+    pub fn set_reflections(&mut self, reflections: bool) {
+        self.reflections = reflections;
     }
 
     /// The format the frame is drawn in: the target's, read without sRGB decoding.
@@ -602,6 +611,7 @@ impl Renderer {
         let reflection = self
             .terrain
             .as_mut()
+            .filter(|_| self.reflections)
             .and_then(|t| t.prepare_reflection(device, queue, &self.lighting, (width, height)));
         if let Some((reflected, uniform)) = &reflection {
             if let Some((dome, _)) = &self.dome {

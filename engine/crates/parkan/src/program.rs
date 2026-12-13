@@ -9,7 +9,7 @@ use anyhow::{Context, Error, Result};
 use parkan_formats::note;
 use parkan_world::shell::loading::{Loading, Step};
 use parkan_world::shell::missions::Wins;
-use parkan_world::shell::{Event, Key, Played, Video};
+use parkan_world::shell::{Event, Key, Picture, Played, Video};
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, ElementState, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
@@ -156,9 +156,11 @@ impl Program {
         if let Err(e) = prefs::keep_window(Some(on), None) {
             notice::not_kept("whether the window is fullscreen", &e);
         }
-        // The ups of what is held can be lost while the system has the window.
-        if let Stage::Mission(app, _) = &mut self.stage {
-            app.release_keys();
+        match &mut self.stage {
+            // The ups of what is held can be lost while the system has the window.
+            Stage::Mission(app, _) => app.release_keys(),
+            Stage::Menus(Some(shown)) => shown.0.shell.fullscreen(on),
+            _ => {}
         }
     }
 
@@ -314,7 +316,12 @@ impl Program {
             return Ok(());
         }
         match event {
-            WindowEvent::Resized(size) => running.resize(size),
+            WindowEvent::Resized(size) => {
+                running.resize(size);
+                menu.shell.window(running.desk.size());
+            }
+            // It may be another monitor it is on now.
+            WindowEvent::Moved(_) => menu.shell.video.sizes = running.desk.sizes(),
             WindowEvent::CursorMoved { .. } | WindowEvent::MouseInput { .. } if self.hands_off => {}
             WindowEvent::CursorMoved { position, .. } => {
                 menu.moved([position.x as f32, position.y as f32], running.size());
@@ -347,6 +354,13 @@ impl Program {
                 for event in menu.frame() {
                     match event {
                         Event::Start(mission) => return self.start(mission),
+                        Event::See(picture) => running.desk.be(picture.fullscreen, picture.window),
+                        Event::KeepPicture(picture) => {
+                            running.desk.be(picture.fullscreen, picture.window);
+                            if let Err(e) = prefs::keep_picture(&picture) {
+                                notice::not_kept("the picture's settings", &e);
+                            }
+                        }
                         Event::Quit => {
                             self.keep_window();
                             self.stage = Stage::Over;
@@ -374,7 +388,16 @@ fn menus(
 ) -> Result<Box<(Menu, Running)>> {
     let mut settings = prefs::load(game);
     settings.level = args.level.map_or(settings.level, |l| l.min(2));
-    let video = Video { adapter: running.gpu.adapter.get_info().name, size: running.size() };
+    let video = Video {
+        adapter: running.gpu.adapter.get_info().name,
+        size: running.size(),
+        sizes: running.desk.sizes(),
+        picture: Picture {
+            fullscreen: running.desk.fullscreen(),
+            window: running.desk.size(),
+            ..prefs::picture(game)
+        },
+    };
     // `rand()`'s low three bits (`iron3d.dll:0x1005c1b1`).
     let pick = crate::clock_seed() as usize % 8;
     let mut menu = Menu::open(game, settings, video, wins.clone(), played, args.stretch_hud, pick, true)

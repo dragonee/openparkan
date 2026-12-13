@@ -204,9 +204,8 @@ window when it is left; won, it is kept as won all the same.
   the game focuses there is not read.
 
 - **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Load
-  game*, *Credits*, *Multiplayer*, *Tune up controls*, and
-  all eight rows of the *Video options*, which show the adapter and the window's
-  size.
+  game*, *Credits*, *Multiplayer*, *Tune up controls*, and five rows of the
+  *Video options* ([below](#the-video-options)).
 - ***Customize controls*** is the page above, with what the player changes kept
   in `keys.man` in their own folder
   ([14-controls.md](14-controls.md#the-keys-the-engine-has)). It is another page
@@ -223,8 +222,9 @@ window when it is left; won, it is kept as won all the same.
   - **a line under the icons** says what is waited for, whose a key was, the
     name of the icon under the cursor and otherwise the set's;
   - a left or right arrow turns the sets, and the wheel scrolls.
-- **What the player sets** — the game level, the two volumes, the CD on or off —
-  is kept in `Iron_3D.ini` in the player's own folder, never in the install. The
+- **What the player sets** — the game level, the two volumes, the CD on or off,
+  the window and its picture — is kept in `Iron_3D.ini` in the player's own
+  folder, never in the install. The
   install's own volumes are not taken: both start whole.
 - **The loading screen's lines say what this engine does**, in the game's words
   where it does the same thing, one redrawn screen for each, with at least 29 ms
@@ -233,6 +233,32 @@ window when it is left; won, it is kept as won all the same.
   black; `--stretch-hud` stretches it as the game does. Above 1440 pixels high
   the words grow with the page, so they are never smaller beside it than the
   recording's.
+
+## The video options
+
+The game's page has eight rows, and its OK writes all of them to the ini
+([22-settings.md](22-settings.md#iron_3dini-and-dispatcherini--the-players-not-the-games)).
+Here:
+
+| row | key | in the engine |
+|---|---|---|
+| the adapter | `CURRENT_D3DCARD` | grey: the one drawn with |
+| the size | `DISPLAY_WIDTH`, `DISPLAY_HEIGHT` | the window's, by its arrows, through the common sizes its monitor has room for; it says the pixels drawn. Grey in fullscreen, whose size is the monitor's |
+| *Render quality* | `RENDER_QUALITY` | grey |
+| *Water reflections* | `REFLECTIONS` | on: water shows the world above it. Off: it is drawn with its own material, as the ground is, which is what the game does with the setting off ([03-terrain.md](03-terrain.md#how-a-water-face-draws--read)) |
+| *EMBM* | `EMBM` | grey: the reflection always goes through the bump map |
+| *Emboss bump mapping* | `EMBOSS_BUMP` | grey |
+| *Hardware cursor* | `FORCE_SOFTWARE_CURSOR` | grey: the game's cursor is always drawn by the engine |
+| *Briefing text subtitles* | `SUBTITLES` | the briefing's text under its picture |
+| ***Fullscreen (Alt+Enter)*** | `WINDOW_MODE` | the engine's own row, under the game's eight, whose places it leaves as they are; the icons go down by one |
+
+- **A change is seen at once**, the window's at least: the reflections and the
+  subtitles are a mission's, and no mission is up under the menus.
+- **OK keeps** them in the player's own `Iron_3D.ini`; **Cancel and Esc put
+  back** the window there was. Alt+Enter is kept as it is pressed, and Cancel
+  leaves it.
+- **The two switches the player has not set** are as the install's ini has them,
+  and on without one.
 
 ## Fullscreen and the window
 

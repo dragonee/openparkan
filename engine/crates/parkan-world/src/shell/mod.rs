@@ -10,9 +10,11 @@ pub mod controls;
 pub mod draw;
 pub mod loading;
 pub mod missions;
+pub mod video;
 pub mod wipe;
 
 use missions::{Missions, Place};
+pub use video::{Picture, Video};
 use wipe::Wipe;
 
 /// The menus' resources and the parts their controls are built from.
@@ -71,13 +73,6 @@ pub struct Settings {
     pub play_music: bool,
 }
 
-/// What the *Video options* show and do not set.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Video {
-    pub adapter: String,
-    pub size: (u32, u32),
-}
-
 /// What a menu asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Event {
@@ -89,6 +84,10 @@ pub enum Event {
     Keep(Settings),
     /// The same of these keys.
     KeepKeys(Box<crate::keys::Keys>),
+    /// This window and this picture from now on, kept or not.
+    See(Picture),
+    /// The player has chosen these: keep them.
+    KeepPicture(Picture),
     /// The screen is black: start the mission at that path, relative to the install.
     Start(String),
     /// The screen is black: leave the program.
@@ -109,6 +108,8 @@ pub enum Act {
     DropAudio,
     /// One of the *Customize controls*.
     Keys(controls::Do),
+    /// One of the *Video options*.
+    Video(video::Set),
     Quit,
 }
 
@@ -319,6 +320,8 @@ pub struct Shell {
     settings: Settings,
     heard: Settings,
     controls: controls::Controls,
+    /// What the *Video options* have [`Video::picture`] at while they are open.
+    seen: Picture,
     screen: Screen,
     /// The first row of a list that is shown.
     first: usize,
@@ -373,6 +376,7 @@ impl Shell {
         Shell {
             strings,
             missions,
+            seen: video.picture,
             video,
             settings,
             heard: settings,
@@ -402,6 +406,7 @@ impl Shell {
         self.focus = None;
         self.pressed = None;
         self.heard = self.settings;
+        self.seen = self.video.picture;
     }
 
     pub fn settings(&self) -> Settings {
@@ -444,9 +449,6 @@ impl Shell {
         let button = |text: String, act: Option<Act>| (Kind::Button, text, act);
         let go = |s: Screen| Some(Act::Go(s));
         let back = |act: Act| vec![Icon { name: "back_button", act: Some(act) }];
-        let confirm = |ok: Act, cancel: Act| {
-            vec![Icon { name: "ok_button", act: Some(ok) }, Icon { name: "cancel_button", act: Some(cancel) }]
-        };
         match self.screen {
             Screen::Controls => self.controls_page(),
             Screen::Main => {
@@ -535,29 +537,7 @@ impl Shell {
                 let title = self.word(6118, "Options");
                 Page { background: "Opts", x: [62.0, 398.0], title, title_y: 77.0, rows, bar: Some(bar) }
             }
-            Screen::Video => {
-                let (w, h) = self.video.size;
-                let pick = |text: String| (Kind::Pick { left: None, right: None }, text, None);
-                let check = |text: String| (Kind::Check { on: false }, text, None);
-                // Shown, and greyed out: the engine has none of these to set.
-                let (rows, bar) = self.rows(
-                    42.0,
-                    vec![
-                        pick(self.video.adapter.clone()),
-                        pick(format!("{w}x{h}x32")),
-                        pick(self.word(6105, "Render quality : High")),
-                        check(self.word(6107, "Water reflections")),
-                        check(self.word(6108, "Environment bump mapping (EMBM)")),
-                        check(self.word(6109, "Emboss bump mapping")),
-                        check(self.word(6111, "Hardware cursor")),
-                        check(self.word(6160, "Briefing text subtitles")),
-                    ],
-                );
-                let options = Act::Go(Screen::Options);
-                let bar = Bar { y: bar, left: confirm(options.clone(), options), right: Vec::new() };
-                let title = self.word(6106, "Video options");
-                Page { background: "Opts", x: [42.0, 590.0], title, title_y: 42.0, rows, bar: Some(bar) }
-            }
+            Screen::Video => video::page(self),
             Screen::Audio => {
                 let volume = |text: String, value: u8, act: fn(i32) -> Act, y: f32| Row {
                     kind: Kind::Level {
@@ -678,7 +658,10 @@ impl Shell {
         self.pressed = Some(focus);
         self.next = self.now + SCROLL_MS;
         match &act {
-            Act::PlayMusic => self.events.push(Event::Sound(SOUND_CHECK)),
+            Act::PlayMusic
+            | Act::Video(video::Set::Fullscreen | video::Set::Reflections | video::Set::Subtitles) => {
+                self.events.push(Event::Sound(SOUND_CHECK));
+            }
             // An arrow clicks as what it moves has moved.
             Act::Sounds(_) | Act::Music(_) | Act::Level(_) => {}
             _ => self.events.push(Event::Sound(SOUND_CLICK)),
@@ -738,7 +721,7 @@ impl Shell {
                     Screen::Quit => Act::Go(Screen::Main),
                     Screen::Audio => Act::DropAudio,
                     Screen::Controls => Act::Keys(controls::Do::Drop),
-                    Screen::Video => Act::Go(Screen::Options),
+                    Screen::Video => Act::Video(video::Set::Drop),
                     Screen::Start | Screen::Options => Act::Go(Screen::Main),
                     Screen::Campaigns | Screen::Singles => Act::Go(Screen::Start),
                     Screen::Missions(_) => Act::Go(Screen::Campaigns),
@@ -780,6 +763,7 @@ impl Shell {
                 self.events.push(Event::Hear(self.settings));
                 self.go(Screen::Options);
             }
+            Act::Video(set) => self.set_video(set),
             Act::Scroll(by) => {
                 self.first = self.first.saturating_add_signed(by as isize);
             }
@@ -845,6 +829,11 @@ impl Shell {
     fn flash(&self, interval: f64) -> bool {
         (self.now / interval).floor() as i64 % 2 == 0
     }
+}
+
+/// The two icons of a page that sets something.
+fn confirm(ok: Act, cancel: Act) -> Vec<Icon> {
+    vec![Icon { name: "ok_button", act: Some(ok) }, Icon { name: "cancel_button", act: Some(cancel) }]
 }
 
 /// Rows that each start their mission.

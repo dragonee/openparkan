@@ -1449,7 +1449,9 @@ and Ctrl+Cmd+F on a Mac. Which it was is kept in the player's own `Iron_3D.ini`,
 game's `WINDOW_MODE`; `--fullscreen` and `--windowed` open it so for one run, and
 `--keys MS:fullscreen` switches it without hands. The window's size is kept beside it, and the
 first time it is as large as leaves its monitor some room. In fullscreen the mouse is taken
-without a click and its cursor cannot leave the screen; Cmd or the Windows key lets it go
+without a click and its cursor cannot leave the screen; Cmd or the Windows key lets it go. The
+*Video options* set the same, the window's size, the water's reflections and the briefings'
+subtitles
 ([43-shell.md](../docs/43-shell.md#fullscreen-and-the-window)).
 
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s
@@ -1846,5 +1848,6 @@ has a row here, and a switch that restores the game's behaviour.
 | *Customize controls* writes the install's `.man` files and tables, with one key for a walk on foot and another aboard, and lets two commands have the same key, in red | the player's keys are `keys.man` in their own data folder; a command has the same key on foot and aboard, and a key is one command's, what had it before being red if it has no other | `--game-keys` leaves the file out | [43](../docs/43-shell.md#customize-controls--read) |
 | F1 opens the help screen on the page it was last on, the mission's at first, with a message in the box saying to press it to see more | with a message in the box it opens the message history, at its end | none | [35](../docs/35-hud.md#the-help-screen--read) |
 | Esc is taken for a wingman menu left open into a command view or a building's screen, where it does nothing, and so does not lead out | the menu is passed over there | none | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
+| The *Video options* have eight rows and none for a window, which the ini alone asks for | a ninth under them switches fullscreen, and the page's icons stand a row lower | none: the eight stand where they did | [43](../docs/43-shell.md#the-video-options) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |
