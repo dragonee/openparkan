@@ -250,6 +250,18 @@ openparkan's own: the game's window is what its ini says for as long as it runs
   `Iron_3D.ini`. `--fullscreen` and `--windowed` open it so for one run and keep
   nothing. Until the player has said, it is a window: the mouse is not taken from
   whatever else is on the screen, and one that hangs can be put aside.
+- **The window's size** is kept too, as it was last when neither fullscreen nor
+  stretched over the screen, in the game's `DISPLAY_WIDTH` and `DISPLAY_HEIGHT`.
+  It is in the system's own units: on a display with two pixels to one, 1280 ×
+  720 is drawn in 2560 × 1440.
+- **A window of no kept size**, or of one its monitor has no room for, takes the
+  largest of a list of common sizes that fits in four fifths of the monitor each
+  way: 1920 × 1080 on 2560 × 1440, 1366 × 768 on 1920 × 1080. It opens in the
+  middle of the system's first monitor.
+- **It goes no smaller than 640 × 480**, the game's layout at a unit to a unit.
+- **Its icon** is the package's, in the window's corner and the taskbar on
+  Windows and on X11; Wayland finds the one of `openparkan.desktop` by the
+  program's name, and a Mac shows its bundle's.
 
 ## Not established
 

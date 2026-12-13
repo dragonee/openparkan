@@ -88,7 +88,8 @@
 //! panel, or with `--play-on` does.
 //!
 //! Alt+Enter goes between a window and fullscreen, and so do F11 on Windows and Linux and
-//! Ctrl+Cmd+F on a Mac; which of the two it was is kept in the player's own `Iron_3D.ini`.
+//! Ctrl+Cmd+F on a Mac; which of the two it was is kept in the player's own `Iron_3D.ini`, and so
+//! is the window's size.
 //! `--fullscreen` and `--windowed` open it so this once, and `fullscreen` among `--keys` is the
 //! same switch without hands.
 
@@ -1206,8 +1207,8 @@ struct Running {
 impl Running {
     /// The window, and a renderer with nothing to draw yet.
     fn open(event_loop: &ActiveEventLoop, title: &str, opening: &window::Opening) -> Result<Running> {
-        let window = Arc::new(event_loop.create_window(opening.attributes().with_title(title))?);
-        let desk = window::Desk::new(window.clone());
+        let desk = opening.open(event_loop, title)?;
+        let window = desk.window.clone();
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window.clone())?;
         let gpu = pollster::block_on(Gpu::new(instance, Some(&surface)))?;

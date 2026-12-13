@@ -1447,7 +1447,8 @@ comes back.
 Alt+Enter goes between a window and fullscreen anywhere, and so do F11 on Windows and Linux
 and Ctrl+Cmd+F on a Mac. Which it was is kept in the player's own `Iron_3D.ini`, under the
 game's `WINDOW_MODE`; `--fullscreen` and `--windowed` open it so for one run, and
-`--keys MS:fullscreen` switches it without hands
+`--keys MS:fullscreen` switches it without hands. The window's size is kept beside it, and the
+first time it is as large as leaves its monitor some room
 ([43-shell.md](../docs/43-shell.md#fullscreen-and-the-window)).
 
 `--level easy|medium|hard` (or 0 to 2) plays at that game level in place of `Iron_3D.ini`'s

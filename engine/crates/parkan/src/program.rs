@@ -117,8 +117,10 @@ impl Program {
     /// The window opens on what is to be shown.
     fn open(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         // The first time, before the player has said, it is a window.
-        let fullscreen = self.args.fullscreen.or_else(prefs::fullscreen).unwrap_or(false);
-        let running = Running::open(event_loop, TITLE, &Opening { fullscreen }).context(health::NEEDS)?;
+        let (fullscreen, size) = prefs::window();
+        let fullscreen = self.args.fullscreen.or(fullscreen).unwrap_or(false);
+        let opening = Opening { fullscreen, size };
+        let running = Running::open(event_loop, TITLE, &opening).context(health::NEEDS)?;
         if running.gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu {
             notice::post(health::NO_CARD.to_owned());
         }
@@ -150,12 +152,21 @@ impl Program {
         if self.args.trace {
             eprintln!("window: fullscreen {on}");
         }
-        if let Err(e) = prefs::keep_fullscreen(on) {
+        if let Err(e) = prefs::keep_window(Some(on), None) {
             notice::not_kept("whether the window is fullscreen", &e);
         }
         // The ups of what is held can be lost while the system has the window.
         if let Stage::Mission(app, _) = &mut self.stage {
             app.release_keys();
+        }
+    }
+
+    /// The window is about to go: what the player made of it is kept.
+    fn keep_window(&mut self) {
+        let Some(running) = self.running() else { return };
+        let (fullscreen, size) = running.desk.changed();
+        if let Err(e) = prefs::keep_window(fullscreen, size) {
+            notice::not_kept("the window's size", &e);
         }
     }
 
@@ -200,6 +211,9 @@ impl Program {
     /// The mission has been left: a win is kept, and it is back to the menus it was started from,
     /// on its row or the next one's, or out.
     fn leave(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        if !self.menus {
+            self.keep_window();
+        }
         let Stage::Mission(app, mission) = &mut self.stage else { return Ok(()) };
         let won = app.won();
         note!("mission left, {}", app.standing());
@@ -309,6 +323,7 @@ impl Program {
                     match event {
                         Event::Start(mission) => return self.start(mission),
                         Event::Quit => {
+                            self.keep_window();
                             self.stage = Stage::Over;
                             event_loop.exit();
                             return Ok(());
@@ -422,7 +437,8 @@ impl ApplicationHandler for Program {
             }
             crash::tell();
         }
-        let Some(running) = self.running() else { return };
+        let Some(running) = self.running_mut() else { return };
+        running.desk.frame();
         if let Some(e) = running.health.over() {
             self.failed = Some(e);
             return event_loop.exit();
@@ -433,6 +449,7 @@ impl ApplicationHandler for Program {
     /// The window goes while the loop is there to see it off. On X11 it would stay up, holding the
     /// mouse, under a dialog that says why the program ended.
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        self.keep_window();
         if let Stage::Mission(app, _) = &self.stage {
             note!("mission closed with the window, {}", app.standing());
         }

@@ -10,10 +10,14 @@ use parkan_world::settings;
 use parkan_world::shell::Settings;
 use parkan_world::shell::missions::{COMPLETE, DISPATCHER, Wins, key};
 
+use crate::window::Size;
+
 const SECTION: &str = "CS";
 /// The game's own key for what its window is: 0 fullscreen, anything else a window
 /// (`iron3d.dll:0x100a0939`).
 const WINDOW_MODE: &str = "WINDOW_MODE";
+/// And for its picture's size, which here is the window's when it is not fullscreen.
+const WINDOW_SIZE: [&str; 2] = ["DISPLAY_WIDTH", "DISPLAY_HEIGHT"];
 
 /// The player's own settings; for those never set, the install's game level and its music on or
 /// off, and whole volumes.
@@ -61,23 +65,32 @@ pub fn keep(settings: &Settings) -> Result<()> {
     change(userdir::resolve(settings::FILE), |text| with(text, settings))
 }
 
-/// Whether the player has the window fullscreen; `None` until they have said.
-pub fn fullscreen() -> Option<bool> {
-    fullscreen_in(&own())
+/// Whether the player has the window fullscreen, and its size when it is not; each `None` until
+/// they have said. The install's are the original's, for the screen that was on.
+pub fn window() -> (Option<bool>, Option<Size>) {
+    window_in(&own())
 }
 
-fn fullscreen_in(own: &str) -> Option<bool> {
-    let mode = settings::value_in(own, SECTION, WINDOW_MODE)?;
-    Some(mode.trim().parse::<i64>().ok()? == 0)
+fn window_in(own: &str) -> (Option<bool>, Option<Size>) {
+    let number = |key: &str| settings::value_in(own, SECTION, key)?.trim().parse::<u32>().ok();
+    let [width, height] = WINDOW_SIZE.map(number);
+    (number(WINDOW_MODE).map(|mode| mode == 0), width.zip(height))
 }
 
-/// Keep whether the window is fullscreen.
-pub fn keep_fullscreen(on: bool) -> Result<()> {
-    change(userdir::resolve(settings::FILE), |text| with_fullscreen(text, on))
+/// Keep whether the window is fullscreen, its size, or both.
+pub fn keep_window(fullscreen: Option<bool>, size: Option<Size>) -> Result<()> {
+    if fullscreen.is_none() && size.is_none() {
+        return Ok(());
+    }
+    change(userdir::resolve(settings::FILE), |text| with_window(text, fullscreen, size))
 }
 
-fn with_fullscreen(text: &str, on: bool) -> String {
-    settings::with_value(text, SECTION, WINDOW_MODE, if on { "0" } else { "1" })
+fn with_window(text: &str, fullscreen: Option<bool>, size: Option<Size>) -> String {
+    let mode = fullscreen.map(|on| (WINDOW_MODE, u32::from(!on)));
+    let size = size.map(|(w, h)| [(WINDOW_SIZE[0], w), (WINDOW_SIZE[1], h)]);
+    mode.into_iter().chain(size.into_iter().flatten()).fold(text.to_owned(), |text, (key, value)| {
+        settings::with_value(&text, SECTION, key, &value.to_string())
+    })
 }
 
 /// Write `path` again as `changed` has its text, or make it.
@@ -152,12 +165,18 @@ mod tests {
     }
 
     #[test]
-    fn fullscreen_is_kept_under_the_games_own_key_and_asked_for_until_it_is_set() {
-        assert_eq!(fullscreen_in(""), None);
-        assert_eq!(fullscreen_in("[CS]\nWINDOW_MODE=\n"), None);
+    fn the_window_is_kept_under_the_games_own_keys_and_nothing_is_said_of_it_until_it_is() {
+        assert_eq!(window_in(""), (None, None));
+        assert_eq!(window_in("[CS]\nWINDOW_MODE=\nDISPLAY_WIDTH=800\n"), (None, None));
+        let size = Some((1366, 768));
         for on in [false, true] {
-            assert_eq!(fullscreen_in(&with_fullscreen("[CS]\nGAME_LEVEL=1\n", on)), Some(on));
+            let text = with_window("[CS]\nGAME_LEVEL=1\n", Some(on), size);
+            assert_eq!(window_in(&text), (Some(on), size));
+            assert_eq!(window_in(&with_window(&text, Some(!on), None)), (Some(!on), size));
+            assert_eq!(window_in(&with_window(&text, None, Some((800, 600)))), (Some(on), Some((800, 600))));
         }
-        assert_eq!(with_fullscreen("[CS]\nWINDOW_MODE=1\n", true), "[CS]\nWINDOW_MODE=0\n");
+        let text = "[CS]\nDISPLAY_WIDTH=1920\nDISPLAY_HEIGHT=1080\nWINDOW_MODE=1\n";
+        let kept = "[CS]\nDISPLAY_WIDTH=640\nDISPLAY_HEIGHT=480\nWINDOW_MODE=0\n";
+        assert_eq!(with_window(text, Some(true), Some((640, 480))), kept);
     }
 }
