@@ -1692,10 +1692,13 @@ the tracked chassis's belts
 **Flag `0x20` asks for the same flag to be worked out from the state's own
 pose**, and 2410 of the install's 2634 contacts carry it.
 
-**When it is worked out** (*read*). Taking a state copies that state's
-section-1 record into the current-state slot `+0x100` and then runs one pass
-over the machine's contacts (`0x10019df0`, from `0x10007b99` and
-`0x10031982`) — the pass that also measures the state's stride. It poses the
+**When it is worked out** (*read*; *corrected* 2026-12-13). **Once, as the machine
+is attached**, for every state at a time, and not as each state is taken. The
+attach, message 4, copies the first state's section-1 record into the current-state
+slot `+0x100` and then runs one pass (`0x10019df0`, from `0x10007b99` and
+`0x10031982`), whose outer loop goes over the machine's states (the count `+0x388`,
+the records at `+0x39c`, `0x1001a0b7`–`0x1001a0ed`) — the pass that also measures
+each state's stride. For each it poses the
 object at the state's end, `IAnimation` slot 25 with 1.0 and 1.0
 (`0x1001a1fd`), and for each contact asks slot 4 for the point's position and
 its **own vector**, both through the node the point sits on

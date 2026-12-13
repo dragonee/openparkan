@@ -731,10 +731,11 @@ walkers limp** when a leg is shot off.
 
 ### A footstep, end to end — *read*, and *measured*
 
-**Which states plant a foot** is worked out as the machine **takes** the state
-(`0x10019df0`, from `0x10007b99` and `0x10031982`, each right after the state's
-record is copied into the current-state slot `+0x100`), in the same pass that
-measures the state's stride (`0x1001a2d5`–`0x1001a328`). For each contact the
+**Which states plant a foot** is worked out once for every state, as the machine is
+**attached** (`0x10019df0`, from `0x10007b99` and `0x10031982`; *corrected* 2026-12-13,
+this page had it as each state is taken:
+[24-motion.md](24-motion.md#holding-the-body-on-the-ground--read-and-measured)), in the
+same pass that measures the state's stride (`0x1001a2d5`–`0x1001a328`). For each contact the
 pass poses the mesh at the state's last pose — pair B's last frame, all of the
 weight on B — and finds the contact point, its height carried back up by the
 root's own height at that pose. When that height lies within 0.1 (`0x1003c03c`)
