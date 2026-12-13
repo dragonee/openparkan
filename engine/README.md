@@ -270,8 +270,7 @@ Not yet: boarding a captured bot, and the ambient variations.
   HUD's place: a 60% black box with "MISSION COMPLETE !" in the interface's
   menu font, green, over "Press 'Esc' to continue" in its game font, laid out
   on 640 × 480 as read and as a recording of Mission 01's win shows it; a loss
-  is red, and adds R to restart and L to load. Esc then leaves, and R restarts
-  the mission.
+  is red, and adds R to restart. Esc then leaves, and R restarts the mission.
 
 **M9.** The cockpit's HUD, as `iron3d.dll` draws it on its 640 × 480 layout from
 the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
@@ -501,7 +500,7 @@ the own panel's unit while aboard.
 - The game menu, mode 7: F3, Esc on foot or the column's *Game menu* button open it, and F3,
   Esc or *Resume game* close it. The world is paused under it and drawn from the view it
   opened over, the screen dimmed to 40%, and only the menu is drawn: *Game Menu* over four
-  buttons, *Save game* and *Load game* grey in the training campaign. Alt+W, C, B, R and P turn
+  buttons, *Save game* and *Load game* grey. Alt+W, C, B, R and P turn
   the commander's page. A widget carrying a tooltip under a cursor that has rested 250 ms
   shows it in `TOOL_FONT` on pale yellow: the column's buttons, the unit box's, the rows'
   *Strategic control* and *Manual*, the map's *Close*, the factory panel's and the designer's.
@@ -1829,7 +1828,7 @@ engine pass replaces each with what was read and removes its row.
 | M11 | the holds are worked out from every child each tick; the capsule each is measured against is read (`IJointMesh` slot 5, `AniMesh.dll:0x1000fd60`) | `CBuilding` works them out as each child moves (event 1, `Terrain.dll:0x10059f40`) | [24](../docs/24-motion.md#walking-into-a-building--read-and-measured) |
 | M11 | one colour, the light grey `0xffc8c8c8` the recording reads; a load row and the idle name field the gradient's middle | the game hands the font a gradient down the glyph: `0xffc8c8c8`, white, `0xffc8c8c8` on a selected row and `0xff323296`, white, `0xff9696fa` on the rest; a load row's and the idle name field's are gradients too | [37](../docs/37-designer.md#the-rows--read-and-seen) |
 | M12 | a live builder can build | the Build rows want the builder's beam intact, its type-30 component's value `0x52` above 0 (`iron3d.dll:0x10076da0`) | [32](../docs/32-builder.md#building-a-building--read), [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
-| M12 | *Save game* and *Load game*, enabled outside the training campaign, are taken and do nothing | the game menu's save page, six slots and a typed name, and the shell's load-game screen | [39](../docs/39-boarding.md#the-game-menu--read), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
+| M12 | *Save game* and *Load game* are grey in every mission, and a lost mission's panel does not offer L | outside the training campaign both are enabled: the game menu's save page, six slots and a typed name, and the shell's load-game screen, which L opens too | [39](../docs/39-boarding.md#the-game-menu--read), [17](../docs/17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured) |
 | M12 | the software cursor's four phases from `new_ui1` are drawn whatever the setting, and the system's hidden | with `Iron_3D.ini`'s `FORCE_SOFTWARE_CURSOR` at 0, on a device that renders in a window, the display's slot 12 picks the system's cursor, each state's `HARDWARE_CURSOR` `.ani` (the install's file sets 1) | [40](../docs/40-command-mode.md#the-displays-slot-12-the-system-cursor--read-and-measured), [40](../docs/40-command-mode.md#what-command-mode-draws--read) |
 | M12 | eight points on the building's sphere, pushed out by 30 | one point for each vertex of the building's contour, its `.bas` outer ring, pushed out from the ring's centroid by 30; eight about the construction sphere while it runs (`Behavior.dll:0x1000a611`, `0x1002e105`). The play has held the ring since 2026-12-13, to cut the areals with | [31](../docs/31-packages.md#the-patrol-tick-by-tick--read) |
 | M12 | the areal under the point, a flyer's none, as the follower's spot; the pasture pick and its timer on a 32-bit xorshift of the play's | the walk is `MWalker::SetTarget`'s (`Behavior.dll:0x10001960`, `0x1003bad0`), which takes a point once the search finds the way to it (`0x1003bfdf`); the pick and the timer are `ArealMap.dll`'s `rand()` | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |

@@ -2776,16 +2776,11 @@ impl App {
                     {
                         let space = hud_space(r.config.width, r.config.height, &self.args);
                         let at = space.layout(self.cursor, parkan_world::hud::Pin::CENTRE);
-                        match game_menu::click(play, at) {
+                        match game_menu::click(at) {
                             Some(Button::Resume) => {
                                 play.roll_back();
                             }
                             Some(Button::Quit) => self.leave = true,
-                            // STAND-IN: docs/39-boarding.md#the-game-menu--read -- the save page
-                            // (six slots and a typed name, `save/saveslots.cfg`) and the shell's
-                            // load-game screen exit code 3 opens are not built: outside the
-                            // training campaign, where both are enabled, the click is taken and
-                            // does nothing.
                             Some(Button::Save | Button::Load) | None => {}
                         }
                     }

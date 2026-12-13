@@ -4,7 +4,6 @@
 
 use super::{Cockpit, Ink, WHITE, argb, messages};
 use crate::hud::{Blend, Pin};
-use crate::play::Play;
 
 /// The box on the 640 × 480 layout (`0x10065550`–`0x1006556c`), its fill inside its frame
 /// (`0x10065916`, `0x1009afa0`), and the dim over the whole screen under it (`0x100658dc`).
@@ -55,11 +54,14 @@ fn inside([x0, y0, x1, y1]: [f32; 4], [x, y]: [f32; 2]) -> bool {
     (x0..x1).contains(&x) && (y0..y1).contains(&y)
 }
 
-/// Whether `button` takes a click: *Save game* and *Load game* are disabled in a network game
-/// and in the training campaign (the game's `+0xe4` and `+0xe6`, `0x10066786`–`0x100667b5`);
-/// the engine plays no network game.
-pub fn enabled(play: &Play, button: Button) -> bool {
-    !(matches!(button, Button::Save | Button::Load) && play.training)
+/// Whether `button` takes a click: the game disables *Save game* and *Load game* in a network
+/// game and in the training campaign (the game's `+0xe4` and `+0xe6`, `0x10066786`–`0x100667b5`).
+///
+/// STAND-IN: docs/39-boarding.md#the-game-menu--read -- the save page (six slots and a typed
+/// name, `save/saveslots.cfg`) and the shell's load-game screen that exit code 3 opens are not
+/// built, so both are disabled in every mission, as they are in the training campaign.
+pub fn enabled(button: Button) -> bool {
+    !matches!(button, Button::Save | Button::Load)
 }
 
 /// The button under `at`, on the layout pinned to the centre, whether or not it is enabled.
@@ -69,19 +71,15 @@ pub fn under(at: [f32; 2]) -> Option<Button> {
 
 /// A left click at `at` (`0x10065a40`): the button it lands on if that button takes it.
 /// *Resume game* and *Quit game* test no enabled flag.
-pub fn click(play: &Play, at: [f32; 2]) -> Option<Button> {
-    let button = under(at)?;
-    match button {
-        Button::Resume | Button::Quit => Some(button),
-        Button::Save | Button::Load => enabled(play, button).then_some(button),
-    }
+pub fn click(at: [f32; 2]) -> Option<Button> {
+    under(at).filter(|&button| enabled(button))
 }
 
 /// The menu's draw (slot 9, `0x100658a0`): the whole screen dimmed, the box filled and framed,
 /// then its main page (`0x10066840`): the title bar and the four buttons, each a pen row from
 /// its rectangle's corner (`0x10065e10`) -- `lamp_text_ending`, `_pressed` under the cursor,
 /// a `body_text` box its width less 10 wide with its string centred, and the lamp mirrored.
-pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
+pub fn draw(cockpit: &Cockpit, ink: &mut Ink) {
     let space = ink.painter.space;
     ink.painter.pin = Pin::TOP_LEFT;
     let [x0, y0] = space.layout([0.0, 0.0], Pin::TOP_LEFT);
@@ -117,7 +115,7 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
     for (button, string, rect) in BUTTONS {
         let [x, y, x1, _] = rect;
         let hovered = cursor.is_some_and(|c| inside(rect, c));
-        let colour = match (enabled(play, button), hovered) {
+        let colour = match (enabled(button), hovered) {
             (false, _) => TEXT_DISABLED,
             (true, true) => TEXT_HOVERED,
             (true, false) => TEXT,
@@ -151,5 +149,8 @@ mod tests {
         assert_eq!(under([300.0, 235.0]), Some(Button::Save), "the rectangle is half open");
         assert_eq!(under([300.0, 310.0]), None);
         assert_eq!(under([209.0, 220.0]), None);
+        // There is nothing behind the two in the middle.
+        let clicked = [220.0, 240.0, 270.0, 300.0].map(|y| click([300.0, y]));
+        assert_eq!(clicked, [Some(Button::Resume), None, None, Some(Button::Quit)]);
     }
 }

@@ -35,7 +35,6 @@ pub const STRING_FROM_INFORMATION: u32 = 6214;
 /// The outcome panel's lines (docs/34, "After the outcome").
 pub const STRING_PRESS_ESC: u32 = 5082;
 pub const STRING_PRESS_R: u32 = 3075;
-pub const STRING_PRESS_L: u32 = 3076;
 /// The sounds `ui/game_resources.cfg` binds for them.
 pub const VOICE_OBJ_COMPLETE: &str = "VOICE_OBJ_COMPLETE";
 pub const VOICE_MISSION_COMPLETE: &str = "VOICE_MISSION_COMPLETE";
@@ -1364,18 +1363,19 @@ impl Progression {
 
     /// The panel that gives way to the HUD once the outcome is recorded (`iron3d.dll:0x1009f8b0`,
     /// docs/34, "After the outcome"): a won mission's title, string 1012, over 5082 "Press
-    /// 'Esc' to continue"; a lost one's, 1013, over 5082, 3075 and 3076, the restart and the
-    /// load. The title is green when won and red when lost.
+    /// 'Esc' to continue"; a lost one's, 1013, over 5082 and 3075, the restart. The title is
+    /// green when won and red when lost.
+    ///
+    /// STAND-IN: docs/34-progression.md#after-the-outcome--read-and-measured -- a lost mission's
+    /// panel has a third line, 3076 "Press 'L' to load saved game", and L opens the shell's
+    /// load-game screen, which is not built: the line is left out with it.
     pub fn panel(&self) -> Option<OutcomePanel> {
         let won = self.progress.outcome?;
         let text = |id: u32| self.strings.get(&id).cloned().unwrap_or_default();
         let (title, lines) = if won {
             (text(STRING_MISSION_COMPLETE), vec![text(STRING_PRESS_ESC)])
         } else {
-            (
-                text(STRING_MISSION_FAILED),
-                vec![text(STRING_PRESS_ESC), text(STRING_PRESS_R), text(STRING_PRESS_L)],
-            )
+            (text(STRING_MISSION_FAILED), vec![text(STRING_PRESS_ESC), text(STRING_PRESS_R)])
         };
         Some(OutcomePanel { won, title, lines })
     }

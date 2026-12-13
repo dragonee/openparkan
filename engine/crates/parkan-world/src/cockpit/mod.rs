@@ -294,7 +294,7 @@ impl Cockpit {
         } else {
             match self.help.is_up() {
                 true => help::draw(self, &mut ink),
-                false => game_menu::draw(self, &mut ink, play),
+                false => game_menu::draw(self, &mut ink),
             }
             commander::cursor(self, &mut ink, crate::pick::ARROW, now_ms);
             return Drawn {
