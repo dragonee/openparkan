@@ -2513,6 +2513,20 @@ impl Play {
         self.hero.parts.first().map(|p| p.mesh.wear.materials.clone().into())
     }
 
+    /// Nothing is drawn of the play any more: the rounds have no instances, the effects no
+    /// looks, and no unit waits to be drawn, for [`Self::draw_rounds`] to start over with other
+    /// objects and another store.
+    pub fn undraw(&mut self) {
+        self.battle.pools.iter_mut().for_each(Vec::clear);
+        self.fx.forget_looks();
+        if let Some(weather) = self.weather.as_mut() {
+            weather.looks = [None; 2];
+        }
+        self.added.clear();
+        self.reskinned.clear();
+        self.killed.clear();
+    }
+
     /// Give the rounds models and pooled instances among `objects`, and resolve the
     /// effects' looks in `store`.
     pub fn draw_rounds(&mut self, store: &mut TextureStore, objects: &mut Objects) -> Result<()> {
@@ -3145,6 +3159,7 @@ impl Play {
         let mut play = save.clone();
         play.roll_back_to_foot();
         play.release_keys();
+        play.fx.sound_anew();
         Some(play)
     }
 

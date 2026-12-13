@@ -466,7 +466,7 @@ fn menus(
 }
 
 /// `app` takes the window, its world and its HUD uploaded.
-fn enter(app: &mut App, mut running: Running) -> Result<()> {
+pub fn enter(app: &mut App, mut running: Running) -> Result<()> {
     let mut renderer = app.renderer(&running.gpu, running.config.format);
     app.open_hud(&mut renderer, &running.gpu)?;
     running.renderer = renderer;

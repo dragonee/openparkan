@@ -118,8 +118,11 @@ mod locate;
 mod menu;
 mod mouse;
 mod notice;
+#[cfg(test)]
+mod offscreen;
 mod prefs;
 mod program;
+mod quick;
 mod scene;
 mod window;
 
@@ -1400,19 +1403,10 @@ struct App {
     view_proj: Option<glam::Mat4>,
     back: Option<Instant>,
     /// The quick save, once F7 has made one.
-    quick: Option<QuickSave>,
+    quick: Option<quick::QuickSave>,
     /// The mode stack's front at the last frame: a move into a command view drops the press
     /// held down (the transitions' clearing of `0x1010bf7c`–`0x1010bf80`, docs/40).
     last_mode: Option<parkan_world::play::Mode>,
-}
-
-/// A quick save (docs/14, "Quick save and quick load"): the play and what draws it, as they
-/// stood when F7 was pressed ([`parkan_world::play::Play::quick_save`]).
-struct QuickSave {
-    play: scene::Play,
-    objects: parkan_world::models::Objects,
-    view: Option<scene::OwnView>,
-    cockpit: Option<parkan_world::cockpit::Cockpit>,
 }
 
 /// The mission's briefing, unless `--skip-briefing` or `--fly`; a play has its world paused
@@ -1699,52 +1693,6 @@ impl App {
         self.scans.clear();
         self.owed = 0.0;
         Ok(())
-    }
-
-    /// F7 (docs/14, "Quick save and quick load"): the play is kept with what draws it, and the
-    /// message box says string 6246, "Game saved...".
-    fn quick_save(&mut self) {
-        let Some(play) = self.play.as_mut() else { return };
-        let cockpit = self.hud.as_ref().map(|h| h.cockpit.clone());
-        let saved = self.hud.as_ref().and_then(|h| h.cockpit.strings.get(&GAME_SAVED).cloned());
-        if let Some(play) = play.quick_save(saved.as_deref().unwrap_or(GAME_SAVED_TEXT)) {
-            self.quick = Some(QuickSave {
-                play,
-                objects: self.world.objects.clone(),
-                view: self.view.clone(),
-                cockpit,
-            });
-        }
-    }
-
-    /// F8: the quick save is put back with what draws it, and with none nothing happens.
-    fn quick_load(&mut self) {
-        let Some(save) = self.quick.as_ref() else { return };
-        let Some(play) = scene::Play::quick_load(&save.play) else { return };
-        self.world.objects = save.objects.clone();
-        self.view = save.view.clone();
-        if let (Some(hud), Some(cockpit)) = (self.hud.as_mut(), save.cockpit.as_ref()) {
-            hud.cockpit = cockpit.clone();
-        }
-        if let Some(r) = self.running.as_mut() {
-            let (d, q) = (&r.gpu.device, &r.gpu.queue);
-            r.renderer.set_world(
-                d,
-                q,
-                &self.world.store.textures,
-                Some(&self.world.terrain),
-                Some(&self.world.objects),
-            );
-            r.renderer.set_sprite_looks(d, &scene::sprite_looks(&play));
-        }
-        // Every sound of the play left behind stops, and the theme starts again.
-        self.audio = open_audio(&self.game, &self.args);
-        theme(&mut self.audio, &self.game, &self.loaded);
-        self.play = Some(play);
-        self.scans.clear();
-        self.held.clear();
-        self.last_mode = None;
-        self.owed = 0.0;
     }
 
     /// A key the system repeats while it is held. The game takes a repeat as the key going down
@@ -2316,13 +2264,15 @@ impl App {
                 Err(e) => fault!("cannot draw a new unit: {e:#}"),
             }
         }
-        // The sounds the ticks started play now, whether or not a frame can be drawn.
+        // The sounds the ticks started play now, whether or not a frame can be drawn, and are
+        // let go with no device to play them.
+        let cues = self.play.as_mut().map(|p| std::mem::take(&mut p.cues)).unwrap_or_default();
         if let (Some(play), Some(audio)) = (self.play.as_mut(), self.audio.as_mut()) {
             let eye = play.eye();
             // The listener's front and top are the camera's forward and up axes
             // (`Ngi32.dll:0x1000d567`); its right is the one crossed with the other.
             let right = eye.forward.cross(eye.up);
-            for cue in std::mem::take(&mut play.cues) {
+            for cue in cues {
                 audio.play(&cue, eye.position, right, eye.up);
             }
             // The rain's background sound, as loud as the rain is hard (docs/10, "Rain").

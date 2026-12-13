@@ -67,7 +67,7 @@ impl std::fmt::Display for Times {
 
 impl Running {
     /// No window: a picture of `size` that nobody sees, and a renderer with nothing to draw yet.
-    fn unseen(size: (u32, u32)) -> Result<Running> {
+    pub fn unseen(size: (u32, u32)) -> Result<Running> {
         let gpu = pollster::block_on(Gpu::headless())?;
         let format = CAPTURE_FORMAT;
         let config = wgpu::SurfaceConfiguration {

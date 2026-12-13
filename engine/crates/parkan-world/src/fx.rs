@@ -399,6 +399,21 @@ impl Fx {
         }))
     }
 
+    /// Every sound effect still running starts its loops again at its next cues: whoever heard
+    /// them start is gone, as a load's are.
+    pub fn sound_anew(&mut self) {
+        for (_, instance) in &mut self.instances {
+            instance.sound_anew();
+        }
+    }
+
+    /// Forget every look, for another store to resolve.
+    pub fn forget_looks(&mut self) {
+        self.look_of.clear();
+        self.looks.clear();
+        self.light_look = None;
+    }
+
     /// Resolve the looks of every loaded effect's materials through `store`, so their
     /// textures upload with the world's. A material's track 0 gives one look per key, which
     /// [`Self::sprites`] picks between by the sprite's own age.

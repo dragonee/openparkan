@@ -1645,6 +1645,13 @@ impl Instance {
         out
     }
 
+    /// The sounds started so far are no longer playing, and no stop is owed for them: a loop
+    /// inside its window starts again at the next cues.
+    pub fn sound_anew(&mut self) {
+        self.looping.clear();
+        self.sounding.clear();
+    }
+
     /// Stops for the loops still playing, as the instance goes (slot 5, `0x10013170`).
     pub fn silence(&mut self) -> Vec<Cue> {
         let effect = self.effect.clone();
