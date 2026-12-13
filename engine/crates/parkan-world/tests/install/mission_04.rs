@@ -493,7 +493,7 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
 /// in the first computer's zone (`Terrain.dll:0x10059d80`), and the callback compares the two
 /// clans alone (`iron3d.dll:0x100610c2`), so the helicopter, driven from the HQ's command view
 /// and flown by the keys in by the stair's door, takes it for the player: a tiny machine whose
-/// node sphere, 1.86 across its radius, goes through a door a sphere of 3.17 does.
+/// node sphere, 1.81 across its radius, goes through a door a sphere of 3.17 does.
 #[test]
 #[ignore = "needs the game install"]
 fn mission_04s_helicopter_driven_from_the_hq_flies_in_at_the_teleports_door_and_takes_it() {

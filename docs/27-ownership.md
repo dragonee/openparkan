@@ -609,10 +609,12 @@ small unit that comes to stand in the pod room takes it, whoever drives it** (*r
   that gets from outside the third exit into the pod's zone, in at the tower's door at model
   (0, −42), has a radius of **3.17**. The pair is made with the node sphere
   ([24-motion.md](24-motion.md#collision-between-objects--read)): of the 328 units in
-  `UNITS/UNITS` all 21 tiny ones fit (1.85 to 1.91) and 137 of the 143 small (1.59, the
-  heroes', to 3.14), the other six being animals; **no medium one does, 3.97 at the least,
-  and no large, 4.48**.
-- **On Mission 04** that is the helicopter, tiny, 1.86: the player takes it over from the
+  `UNITS/UNITS` all 21 tiny ones fit (1.81 to 1.90) and 136 of the 143 small (1.59, the
+  heroes', to 2.92), the other seven being six animals and the monster `41_mons`, 15.36;
+  **no medium one does, 3.76 at the least, and no large, 5.92**. (Measured again the same
+  day, when the node sphere was read anew as its nodes' own spheres joined: the monster
+  had fitted by the old reading, which left its node 0 out.)
+- **On Mission 04** that is the helicopter, tiny, 1.81: the player takes it over from the
   HQ's command view ([40-command-mode.md](40-command-mode.md#telepresence-mode-2--read)) and
   flies it up the stair. The script asks whose the teleport is (function 52) and not who took
   it, so the fifth objective completes and message 14 plays; the fourth robot's message 13
