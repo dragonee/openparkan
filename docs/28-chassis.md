@@ -314,8 +314,9 @@ paid by the first reader and nothing by the rest. **The door is the control:** t
 same four readers are how a door's leaf stops a mover, and `CBuilding` adds only
 the test that lets its faces go while it is open
 ([24-motion.md](24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
-The pair's face source is the agent's mesh, not `CBuilding`'s own interface `0x18`
-slot 6 (`Terrain.dll:0x1005a6c0`), whose cell walk was not followed.
+The pair's face source, though, is not the agent's mesh but `CBuilding`'s own interface
+`0x18`, whose slot 6 walks the building cell by cell
+([below](#a-buildings-faces-are-met-cell-by-cell--read); *corrected* 2026-12-15).
 
 *Measured*: the nine class-26 records that name channels turn 3205 level-0 faces,
 every one with triangle flags 0, so they stop and push a mover like any wall:
@@ -478,6 +479,56 @@ each of its steps starts.
 The engine does it this way: `Walker::gaps` keeps each contact's gap by its control point
 after the move, and a device reads them as `Motion::gaps`; `openparkan.control.Item` takes
 the same as `gaps`.
+
+### A building's faces are met cell by cell — *read*
+
+**The pair asks `CBuilding`, not its mesh** (*read*, *corrected* 2026-12-15). A collision
+object answers a `QueryInterface` through its outer (`Control.dll:0x1002fd80`, the outer at
+`+8`). A building's agent is loaded with its `CBuilding` as its outer (`LoadAgent`'s third
+argument, `Terrain.dll:0x10055e89`, the call at `0x10055e95`; stored at the agent's `+4` by
+`AniMesh.dll:0x100173f7`), and the agent's load hands that outer to `CreateCollObject`
+(`AniMesh.dll:0x10003150`–`0x1000337b`, into the object's `+8` at `Control.dll:0x1001f2a5`).
+So the attach's ask for interface `0x18` (`0x1001f5e2`) reaches `CBuilding`'s
+`QueryInterface` (`0x10057d50`). Its own outer, `+0x14`, is the 0 `LoadObjectFromDisk`
+passes every loader
+([22-settings.md](22-settings.md#what-the-loaders-do-and-who-asks-for-them--read)), so its
+inner table answers, and answers `0x18` itself with the interface at `+0x10`
+([24-motion.md](24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)). The
+push-out, `0x25`, it hands on to its agent's table. So the face query a mover's segment runs
+against a building — the pair's first step, interface `0x18` slot 6
+([24-motion.md](24-motion.md#collision-between-objects--read)) — is
+`CBuilding::GetFirstIntersectedFace` (`0x1005a6c0`, so named by its own panic at
+`0x1005b017`), as the world's segment walk's, the rays', already was
+([26-damage.md](26-damage.md#what-a-hidden-node-is-left-out-of--read)).
+
+**What it walks** (*read*). It is `Render`'s cell walk, for a segment
+([24-motion.md](24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)):
+
+1. **Where the segment starts.** Outside the agent's sphere (`IMesh2` slot 9 with 2), the
+   **exterior list**. Inside it, every room whose level-0 box grown by 1.0, in the room's own
+   frame, holds the start, and whose mesh holds it too (`IJointMesh` slot 7)
+   (`0x1005a919`–`0x1005ad16`); with none, the exterior list. Unlike `Render`, every room
+   gets the 1.0.
+2. **Each cell's faces.** Each kept entry goes to `IJointMesh` slot 10 (`0x1005ae9f`,
+   `0x1005af13`; `AniMesh.dll:0x10010a50`): the node's faces, and every node under it that is
+   not a cell itself, unless the node carries `0x10`. The caller's filter goes with it less
+   bit 8 of the mask at its `+0x14` (`0x1005ae07`–`0x1005ae13`), so portals are struck.
+3. **Through the portals.** Unless the caller's own filter takes portals
+   (`0x1005af69`–`0x1005afb4`), a face struck in a portal's batch (word `8`, `0x1005b053`)
+   is gone through: the walk starts again from the point it struck, in the node the portal
+   names (`0x1005b164`–`0x1005b1bd`), to the same end, up to 200 times (*"Eternal loop"*,
+   `0x1005b012`). The first face not a portal's is the answer, its distance measured from the
+   segment's own start.
+
+A building whose two lists are both empty would hand the query to its mesh whole
+(`0x1005a6fc`, the byte `+0xc1` set at `0x10058334`), but node 0 always joins the exterior
+list (`0x100581e0`–`0x100581f0`), so no building does.
+
+**What it changes** (*derived*). A mover outside meets the exterior's faces, and a room's
+only through the portal it enters by; a mover in a room meets that room's faces, and the
+next room's through a doorway. A room's face that stands outside the exterior is not met from
+outside, nor the exterior's from inside a room. How many such faces the shipped buildings
+have is not measured. The engine meets every shut face of a building, a stand-in.
 
 ### What stops a tower's mast at the top — *read*, and *seen*
 
@@ -1060,6 +1111,13 @@ is not a category but three state bits, which the loaded tree reads and writes
   through its matrix, so the cost is one walk an object a frame in which a channel
   moved
   ([Every component is stepped](#every-component-is-stepped-not-only-a-device--read-and-measured)).
+  ~~`CBuilding`'s own slot 6 cell walk (`Terrain.dll:0x1005a6c0`), not followed; the pair's
+  face source taken to be the agent's mesh~~ — **read** 2026-12-15, and the face source
+  *corrected*: the agent's collision object asks its `CBuilding` for interface `0x18`, so a
+  mover's segment meets the building's faces through that slot, which walks the cells the
+  segment starts in and goes on through the portals it strikes, to 200
+  ([A building's faces are met cell by cell](#a-buildings-faces-are-met-cell-by-cell--read)).
+  The engine meets every shut face: a stand-in.
 - ~~What stops a tower's gun mast at the top, its record's switch word being 9,
   open and bouncing~~ — answered: the tower's own behaviour. `MBehaviour`'s place
   set files class-29 items in a list of their own (`Behavior.dll:0x100187e1`) and

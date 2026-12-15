@@ -572,6 +572,12 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- the small-face stop needs
 /// the mover's class 3 or more, and the hero's is taken as its size class, 2, so it never
 /// applies.
+///
+/// STAND-IN: docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read -- against a
+/// building the segment of step 1, and [`blocked`]'s, meets every shut face; the game's goes
+/// through `CBuilding`'s own face query (`Terrain.dll:0x1005a6c0`), which meets the faces of
+/// the rooms the segment starts in, or the exterior's, and goes on through each portal it
+/// strikes into the room the portal names.
 pub fn push(start: Vec3, end: Vec3, radius: f32, obstacle: &Solid, keeps_floors: bool) -> Vec3 {
     let mut end = end;
     let mut total = Vec3::ZERO;
