@@ -1222,9 +1222,13 @@ transport's tick and route (`0x10032000`, `0x10032870`), the upgrade
   `0x100325dd`). So in the second between 40 and 41 s a transport may **take** a
   new mine or storage, and stands until its sphere ends; and a building an upgrade
   is running, never hidden, is taken and waited on while its sphere runs.
-- **The factory's creation vertex** (`0x100299a0`) reads no `0x20c`. Whether a
-  production order can reach a factory whose own task is still the sphere's was
-  not read.
+- **The factory's creation vertex** (`0x100299a0`, the construction task's
+  `SetTarget`) reads no `0x20c`, and needs none: no production order reaches a
+  factory whose own task is still the sphere's. The sphere's order 18 heads the
+  factory's list, and `MakeNewOrder` refuses a building so headed every order but
+  another 18, whatever its insert mode (`0x100044ab`–`0x100044dd`), so the panel's
+  build, the batch loop's and a script's are all answered 0
+  ([36-factory.md](36-factory.md#what-a-factory-going-up-takes--read)).
 
 **So a building going up**, hidden from its first plan to its code-0 state:
 - **is not drawn**;
@@ -1831,10 +1835,17 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   second a transport takes the new building and waits for it, and it takes and
   waits on a building being upgraded, which is never hidden. The engine's transport passed
   over a building whose sphere ran and took the next; it passes over a hidden one
-  and waits now. **Narrowed** for the factory: its creation vertex reads no
+  and waits now. ~~**Narrowed** for the factory: its creation vertex reads no
   `0x20c`, and whether a production order can reach a factory whose task is still
   the sphere's was not read
-  ([What a hidden node is left out of](#what-a-hidden-node-is-left-out-of--read)).
+  ([What a hidden node is left out of](#what-a-hidden-node-is-left-out-of--read)).~~
+  **Read** for the factory too, 2026-12-15: no production order reaches it. The
+  sphere's order 18 heads its list (`0x1001e02c`), and `MakeNewOrder` refuses a
+  building so headed every order but another 18, whatever the insert mode
+  (`0x100044ab`–`0x100044dd`); the panel then clears its file and batch word, and
+  function 15 answers 0. An upgrade's 18, given replacing, stops a build under way
+  and frees its mind. The engine started such builds; it refuses them now
+  ([36-factory.md](36-factory.md#what-a-factory-going-up-takes--read)).
 - ~~Whether a blast reaches a hidden node. A kind-3 hit hurts every object
   whose bounds reach it and then each node by its sphere (`0x10010030`). No
   `AniMesh.dll` routine that tests node flag 1 is on that way, and whether the

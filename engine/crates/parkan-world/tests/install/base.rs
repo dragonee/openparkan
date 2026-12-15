@@ -2910,3 +2910,126 @@ fn a_hero_on_a_building_whose_walls_are_blown_away_goes_on_standing_on_its_floor
     }
     assert!(fewest < whole, "{fewest} faces of {whole} left");
 }
+
+/// A Small Factory the player's builder puts up on Mission 03, made as `CreateObjectFromScheme`
+/// makes it, its construction sphere's order 18 at the head of its list, and the SSW-X project
+/// the Large Factory holds: the factory and its index in the play's factories.
+fn mission_03_factory_going_up(play: &mut parkan_world::play::Play, m: &parkan_formats::mission::Mission) -> (usize, usize) {
+    use parkan_world::play::BUILDING_PLANT;
+
+    let player = play.player_clan;
+    for name in ["gener01.dat", "sbunk01.dat"] {
+        let t = object_target(play, m, name);
+        play.units[t].clan = Some(player);
+    }
+    let large = object_target(play, m, "lplant01.dat");
+    let l = play.factories.iter().position(|f| f.target == large).unwrap();
+    let ssw = play.factories[l].projects.iter().find(|p| p.name.starts_with("SSW-X")).unwrap().clone();
+    // The lode's ground, which no building's sphere meets.
+    let site = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = site.with_z(play.ground.below(site.x, site.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let plant = play.create_building(player, BUILDING_PLANT, at, 0.0, now).expect("the factory stands");
+    let f = play.factories.iter().position(|f| f.target == plant).expect("filed as a factory as it is made");
+    play.factories[f].accept(ssw);
+    (plant, f)
+}
+
+/// A factory going up is headed by its construction sphere's order 18, and `MakeNewOrder`
+/// refuses a building so headed every order but another 18, whatever its insert mode
+/// (`Behavior.dll:0x100044ab`-`0x100044dd`): the panel's build, given replacing, is refused and
+/// the panel clears its batch word (`iron3d.dll:0x1008718c`-`0x1008722a`); a clan's build to
+/// the end of its list never starts; and the factory's contact reads 18, which function 15
+/// answers 0 to. Once the sphere has ended, 41 s in, the same build starts: the control.
+/// (docs/36, "What a factory going up takes".)
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_factory_going_up_takes_no_build_until_its_sphere_ends() {
+    use parkan_sim::orders::{self, CONSTRUCT, Order, SHOW_UPGRADE, Target};
+    use parkan_sim::planner::{ROBOT_BATTLEUNIT, SELECT_BEST_COMBAT};
+    use parkan_world::progress::ScriptOrder;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let (plant, f) = mission_03_factory_going_up(&mut play, &m);
+    let id = play.units[plant].logical_id;
+    play_for(&mut play, 1.0, |_| {});
+    assert!(play.building_itself(plant), "its sphere runs");
+    let free = play.free_minds(player);
+    assert!(free > 0, "a mind is free");
+
+    // The panel's Batch: refused, the batch word cleared, no mind reserved.
+    assert!(!play.start_factory(f, true), "the panel's build is refused");
+    assert!(play.factories[f].build.is_none() && !play.factories[f].batch);
+    assert_eq!(play.free_minds(player), free);
+    // What the clan's map caches for it is the sphere's order.
+    let order = play.progression.as_ref().unwrap().progress.contact(id).and_then(|c| c.order);
+    assert_eq!(order, Some(SHOW_UPGRADE), "its contact reads the sphere's order");
+    // A clan's build to the end of its list, as all nine scripts give it, is never started.
+    let build = Order { code: CONSTRUCT, parameter: ROBOT_BATTLEUNIT as i32, target: Target::Select(SELECT_BEST_COMBAT) };
+    play.progression.as_mut().unwrap().orders.push(ScriptOrder { id, order: build, insert: orders::INSERT_TO_END });
+    play_for(&mut play, 1.0, |_| {});
+    assert!(play.factories[f].build.is_none() && play.factories[f].queue.is_empty(), "nothing waits behind the 18");
+
+    let mut seconds = 2.0;
+    while play.building_itself(plant) && seconds < 60.0 {
+        play_for(&mut play, 0.5, |_| {});
+        seconds += 0.5;
+    }
+    assert!(!play.building_itself(plant), "the sphere ends");
+    eprintln!("the sphere ended {seconds} s in");
+    assert!((40.0..43.0).contains(&seconds), "{seconds}");
+    play_for(&mut play, 0.5, |_| {});
+    let order = play.progression.as_ref().unwrap().progress.contact(id).and_then(|c| c.order);
+    assert_ne!(order, Some(SHOW_UPGRADE));
+    assert!(play.start_factory(f, false), "after it the same build starts");
+    assert!(play.factories[f].build.is_some());
+}
+
+/// An upgrade's order 18 is given replacing (`Behavior.dll:0x100335df`), and `MakeNewOrder`'s
+/// replace clears the task list (`0x100046ec`, `0x10017c20`): a factory being upgraded drops
+/// the build it was running, the build's stop freeing the mind it reserved (`0x10029910`,
+/// `0x10029983`), and while the sphere runs the panel's build is refused as on a factory going
+/// up (docs/36, "What a factory going up takes").
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_factory_being_upgraded_drops_its_build_and_takes_no_other() {
+    use parkan_sim::behaviour::{Task, UpgradeState};
+    use parkan_sim::orders::{Order, Target, UPGRADE};
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let (plant, f) = mission_03_factory_going_up(&mut play, &m);
+    while play.building_itself(plant) {
+        play_for(&mut play, 0.5, |_| {});
+    }
+    let free = play.free_minds(player);
+    assert!(play.start_factory(f, false), "a build starts");
+    assert_eq!(play.free_minds(player), free - 1, "and reserves a mind");
+
+    // The builder 40 past the factory's sphere, where its upgrade takes no walk.
+    let builder = object_target(&play, &m, "tut3_b.dat");
+    let (centre, r) = play.battle.combat.targets[plant].construction.expect("the factory's sphere");
+    let graph = play.graph.as_ref().expect("an areal map");
+    let at = (0..64)
+        .map(|i| {
+            let a = i as f32 * std::f32::consts::TAU / 64.0;
+            centre.truncate() + glam::Vec2::new(a.cos(), a.sin()) * (r + 40.0)
+        })
+        .find(|p| graph.usable(p.x, p.y) && !graph.in_footprint(p.x, p.y))
+        .expect("walkable ground beside the factory");
+    let at = at.extend(play.ground.below(at.x, at.y, 1.0e5).unwrap().point.z + 1.0);
+    let index = play.robots.iter().position(|(t, _)| *t == builder).unwrap();
+    play.robots[index].1.walker.put(at);
+    play_for(&mut play, 1.0, |_| {});
+    let order = Order { code: UPGRADE, parameter: 0, target: Target::LogicId(play.units[plant].logical_id) };
+    play.robots[index].1.order = Some(order);
+    play.robots[index].1.behaviour.order(&order);
+    play_for(&mut play, 0.5, |_| {});
+    let task = play.robots[index].1.behaviour.task();
+    assert!(matches!(task, Task::Upgrade { state: UpgradeState::Working, .. }), "{task:?}");
+    assert!(play.building_itself(plant), "the upgrade's sphere runs");
+    assert!(play.factories[f].build.is_none(), "the build is dropped");
+    assert_eq!(play.free_minds(player), free, "and its mind freed");
+    assert!(!play.start_factory(f, false), "and no other is taken");
+}

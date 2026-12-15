@@ -419,7 +419,8 @@ impl Answers<'_> {
     /// gives the order inside the call, and an order that starts at once is started there; the
     /// engine hands it to the unit after the handler's run, and judges here only the refusals
     /// it can see from the progression: a build an idle factory cannot start for want of a
-    /// mind, and a task that will not take its target. A unit without its leave to be ordered
+    /// mind, a task that will not take its target, and any order but 18 to a building whose
+    /// construction sphere runs, as its contact last read it. A unit without its leave to be ordered
     /// (behaviour flag `0x800`) and a factory's refusal of the design it draws answer 1.
     fn give(&mut self, id: i32, order: Order, insert: u32) -> u32 {
         if !self.progress.knows(id) {
@@ -443,6 +444,13 @@ impl Answers<'_> {
     fn takes(&mut self, id: i32, order: &Order, insert: u32) -> bool {
         let Some(c) = self.progress.contact(id) else { return true };
         let building = c.type_word & parkan_sim::behaviour::BUILDING_BIT != 0;
+        // While a building's head order is its construction sphere's 18, `MakeNewOrder` refuses
+        // every order but another 18, whatever its insert mode (`Behavior.dll:0x100044ab`-
+        // `0x100044dd`): a factory going up, or being upgraded, takes no build (docs/36, "What a
+        // factory going up takes").
+        if building && c.order == Some(orders::SHOW_UPGRADE) && order.code != orders::SHOW_UPGRADE {
+            return false;
+        }
         if order.code == orders::CONSTRUCT && building {
             let under_way = c.order == Some(orders::CONSTRUCT);
             if under_way && insert == orders::INSERT_TO_END {
@@ -1621,6 +1629,11 @@ mod tests {
         p.refresh(plant, Contact { order: Some(orders::CONSTRUCT), ..Contact::default() });
         let (s, _, _) = run(&mut p, 0, vec![build("dT")]);
         assert_eq!(s.dword("dT"), Some(ORDER_TAKEN));
+        // Going up, or being upgraded, it is headed by its sphere's order 18, and `MakeNewOrder`
+        // refuses it any other (`Behavior.dll:0x100044ab`-`0x100044dd`): 0, with a mind free.
+        p.refresh(plant, Contact { order: Some(orders::SHOW_UPGRADE), ..Contact::default() });
+        let (s, left, _) = run(&mut p, 1, vec![build("dT")]);
+        assert_eq!((s.dword("dT"), left), (Some(ORDER_REFUSED), 1), "refused, and no mind taken");
         // And no object answers an id nobody has: 5.
         let (s, _, _) = run(&mut p, 1, vec![call(15, "dT", &["dX", "ORDER_BUILDING_CONSTRUCT"])]);
         assert_eq!(s.dword("dT"), Some(ORDER_NO_UNIT));

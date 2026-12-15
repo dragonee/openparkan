@@ -632,6 +632,72 @@ The one way a factory is let go **with a build under way** is its problem's
 life running out under it, and that build runs on, the next `_Start`'s order
 waiting behind it (`Behavior.dll:0x10017936`).
 
+### What a factory going up takes — *read*
+
+**Nothing but another construction sphere.** A factory a builder puts up, and one
+being upgraded, is headed by order 18's task, and while it is, `MakeNewOrder`
+refuses every other order, whatever its insert mode. A production order is not
+queued behind the sphere and not started: it is **refused**, and the one who gave it
+is told 0.
+
+- **What heads the factory.** `CreateObjectFromScheme` gives a building it makes
+  order 18 **to the start** of its list (`Behavior.dll:0x1001e007`, `push 2` at
+  `0x1001e02c`), and an order to the start begins at once; an upgrade gives the old
+  building order 18 **replacing** (`0x100335df`) and the building it makes 50 s on
+  order 18 again ([32-builder.md](32-builder.md#upgrading-a-building--read)). The
+  task, `ShowUpgrade` (vtable `0x10059ae8`), answers 18 from its slot 0
+  (`0x10035ee0`), against `M_Task_Construct`'s 12 (`0x10035e30`). It runs the sphere's
+  41 s, or the upgrade's 50 and then the new building's own sphere; property `0x20c`,
+  "building itself", reads 1 exactly while it does (`0x1000a82c`).
+- **Every order to a building reaches `MakeNewOrder`.** `MBehaviour::AddOrder`
+  (`0x10004a90`, slot 3 of the behaviour's `IAgent` table `0x10059250`) hands a building
+  straight on (`0x10004aa7`–`0x10004ab1`, to `0x10004b4b`); the flag `0x800` and the
+  float test are a unit's alone. That is the way the factory panel's order comes, slot
+  3 of the record's `+0x44` object with insert mode 3 (`iron3d.dll:0x10087181`), the
+  batch loop's again (`0x10086f7f`), and script function 15's (`ai.dll:0x100086d4`).
+- **What `MakeNewOrder` asks first** (`0x10004280`). Before the insert mode it reads
+  the order of the task at the head of the stack (`0x10034b70` on `+0x520`, that task's
+  slot 0). With 18 there it lets only another 18 through (`0x100044ab`–`0x100044c3`) and
+  returns 0 for anything else (`0x100044c9`, out through `0x100049d3`). The same test
+  turns a 24 away from a building already headed by an upgrade's 24, and behind a
+  leave, 20, it drops every queued order and appends (`0x10004546`–`0x10004565`). A
+  research order and a build alike are refused under a sphere.
+- **What each giver does with the 0.**
+  - **The panel** (`0x10086f90`) clears the record's file and its batch byte
+    (`0x1008718c`–`0x1008722a`), and says nothing. It reads nothing of the sphere,
+    but its routes pass a factory going up over: page 5's rows leave out a building
+    itself (`0x10085340`, `0x100344c0`), and its button wants a factory that is not
+    (`0x1007dee0`,
+    [41-commander.md](41-commander.md#the-building-pages-5-to-8--read-and-seen)); the
+    pod's way in to a factory being upgraded was not followed. The refusal surely
+    comes when a factory **in batch** is upgraded: the record's idle byte reads the
+    factory's order, not 12, and the batch loop gives the file again with a mind
+    free; it is refused, and the batch word goes. **An upgrade ends a batch**
+    (*derived*).
+  - **Function 15** answers 0, and every `PBM_ROBOT_NEEDED_Start` handler then marks
+    its problem solved ([23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)):
+    a clan whose factory is going up, or being upgraded at function 58's word, builds
+    nothing there and draws again at its next want.
+- **What the upgrade does to a build under way.** Its 18 replaces, and the replace
+  (`0x100046ec`) clears the task stack (`0x10017c20`), stopping the build: the stop
+  (`0x10029910`) writes the factory's ore request to 0 and frees the clan's first
+  reserved mind (`0x10029983`). The build's ore, power and time go with it, as a
+  research centre's research goes
+  ([16-research.md](16-research.md#a-centre-captured-upgraded-or-destroyed--read)).
+- **The creation vertex reads no `0x20c`**, and needs none: `SetTarget`
+  (`0x100299a0`) is the order's own, and the order never reaches it while the sphere
+  runs. (The address is the task's slot 3, its `SetTarget`, as
+  [above](#production--read) has it; finding the creation vertex is its first step.)
+
+**The engine** started a build on a factory going up from the panel and from a
+clan's script, answered function 15 with 1 for it, and let an upgrade run on over a
+build. It now reads a building's sphere as its head order 18: the panel's build is
+refused and its batch word cleared, a script's order to it is not delivered and
+function 15 answers 0, and an upgrade drops the build and frees its mind. Pinned on
+Mission 03 with a Small Factory put up on the lode
+(`mission_03s_factory_going_up_takes_no_build_until_its_sphere_ends`,
+`mission_03s_factory_being_upgraded_drops_its_build_and_takes_no_other`).
+
 ## Mission 02 — *measured*, *derived* and *seen*
 
 - **The build is a free bot of 60 s.** The Large Factory `lplant01.dat` is
@@ -722,6 +788,10 @@ waiting behind it (`Behavior.dll:0x10017936`).
      a warbot"* at the next Mission run.
    - Queue `VOICE_UNIT_READY` for the player's clan.
    - In batch, restart while a mind is free.
+   - While its construction sphere runs — going up, or being upgraded — refuse the
+     factory every order: the panel's build (clearing the batch word) and a script's,
+     which function 15 answers 0. An upgrade's start drops the build under way and
+     frees its mind ([What a factory going up takes](#what-a-factory-going-up-takes--read)).
    - A plant that changes owner drops its build (*seen*: C02 Mission 01's
      enemy Factory, taken from its pod while building, opens on the mission's
      prebuilt *SWW-X Warrior* with nothing in production — "Let's Play - Parkan:

@@ -4260,8 +4260,17 @@ impl Play {
 
     /// Start factory `f`'s shown project, in batch or not, as its panel's buttons do: nothing
     /// without a free mind, and a start reserves one.
+    ///
+    /// The panel gives the order replacing (`iron3d.dll:0x10087181`) and reads nothing of the
+    /// building's sphere, but a factory whose construction sphere runs is headed by order 18,
+    /// and `MakeNewOrder` refuses it any other (`Behavior.dll:0x100044ab`-`0x100044dd`): the
+    /// panel then clears its file and its batch word (`0x1008718c`-`0x1008722a`).
     pub fn start_factory(&mut self, f: usize, batch: bool) -> bool {
         let Some(t) = self.factories.get(f).map(|f| f.target) else { return false };
+        if self.building_itself(t) {
+            self.factories[f].batch = false;
+            return false;
+        }
         let clan = self.units.get(t).and_then(|u| u.clan).unwrap_or(self.player_clan);
         let free = self.free_minds(clan);
         let researched = self.factories[f].shown().is_some_and(|p| self.technology(clan, &p.path));
@@ -4290,7 +4299,7 @@ impl Play {
     /// A build of clan `clan` completed (`0x1002a7e5`) or was aborted (`0x10029983`): the
     /// clan's first reserved entry is freed, whichever build reserved it, if the takt has not
     /// freed it already.
-    fn release_mind(&mut self, clan: i64) {
+    pub(crate) fn release_mind(&mut self, clan: i64) {
         if let Some(n) = self.reserved.get_mut(&clan) {
             *n = n.saturating_sub(1);
         }
@@ -5330,6 +5339,11 @@ impl Play {
         let Some(p) = self.progression.as_mut() else { return };
         for o in std::mem::take(&mut p.orders) {
             let Some(t) = self.units.iter().position(|u| u.logical_id == o.id) else { continue };
+            // A building whose construction sphere runs takes no order but another 18
+            // (`MBehaviour::MakeNewOrder`, `Behavior.dll:0x100044ab`-`0x100044dd`).
+            if self.building_itself(t) && o.order.code != orders::SHOW_UPGRADE {
+                continue;
+            }
             // A build order goes to the factory building, not to a machine's task stack.
             if o.order.code == orders::CONSTRUCT {
                 if let orders::Target::Select(mode) = o.order.target {
@@ -5753,8 +5767,13 @@ impl Play {
                     full: parkan_sim::progression::strength(guns, full),
                     size_class: robot.map_or(0, |(_, r)| r.size_class),
                     speed: robot.map_or(0.0, |(_, r)| r.walker.limits.top_speed[1]),
-                    order: robot
-                        .and_then(|(_, r)| r.order.map(|o| o.code))
+                    // A building whose construction sphere runs is headed by the sphere's order
+                    // 18, given to the start of its list (`Behavior.dll:0x1001e02c`) or, for an
+                    // upgrade, replacing it (`0x100335df`).
+                    order: self
+                        .building_itself(t)
+                        .then_some(orders::SHOW_UPGRADE)
+                        .or_else(|| robot.and_then(|(_, r)| r.order.map(|o| o.code)))
                         .or_else(|| factory.filter(|f| !f.idle()).map(|_| orders::CONSTRUCT))
                         .or_else(|| self.centre_order(t)),
                 },

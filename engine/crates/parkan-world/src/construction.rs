@@ -777,8 +777,16 @@ impl Play {
         }
         self.construction.upgrades.push(Upgrading { builder, building, since_ms: now, made: None });
         // Order 18 is given to replace (`0x100335df`): a research centre's queue goes, each task
-        // destroyed with its draw (docs/16, "A centre captured, upgraded or destroyed").
+        // destroyed with its draw (docs/16, "A centre captured, upgraded or destroyed"), and so
+        // does a factory's build and the orders behind it, the build's stop freeing the mind it
+        // reserved (`0x10029910`, `0x10029983`; docs/36, "What a factory going up takes").
         self.drop_research(building);
+        if let Some(f) = self.factories.iter().position(|f| f.target == building)
+            && self.factories[f].abort()
+            && let Some(clan) = clan
+        {
+            self.release_mind(clan);
+        }
         self.start_sphere(building, &UPGRADING, now);
     }
 
