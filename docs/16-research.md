@@ -1026,7 +1026,35 @@ warbot and construct it in the Factory."*
   - The warbot constructor offers the *Large Flying Chs (L-2f)* alone.
   - *SELECT WEAPON* reads *NO ITEMS AVAILABLE*.
   - The box reads *LFW-X Warrior 37 / 28 t, 58 kph, 23 %, 0 %, 350 m*, as
-    measured above. Tuned, it reads 45 / 20 t, 60 kph, 26 %, 0 %, 400 m.
+    measured above.
+  - **Tuned, it reads 45 / 20 t, 68 kph, 26 %, 0 %, 400 m** (*seen*, and
+    *measured*, 2026-12-15). The player takes each slot a mark up, read off the
+    destination rows at 10 frames a second, and the box changes with each:
+
+    | s | fitted | box |
+    |---|---|---|
+    | 337.4 | the turret, every slot its `_df` | 37 / 28 t, 58 kph, 23 %, 0 %, 350 m |
+    | 339.0 | ARMOUR LA.Mk2, `i_arm_b_01` | 39 / 26 t, 56 kph, 25 % |
+    | 340.5 | Large engine LEng3, `i_eng_b_02` | 41 / 24 t, 71 kph |
+    | 341.3 | Large Battery LBt2, `i_pws_b_01` | 42 / 23 t, 70 kph |
+    | 341.6 | Lrg Shld generator LSG2, `i_fsh_b_01` | the same |
+    | 342.0 | Large detect.shld LDS2, `i_dsh_b_01` | 43 / 22 t, 70 kph |
+    | 342.3 | Lrg repair unit LRS2, `i_rps_b_01` | 44 / 21 t, 68 kph |
+    | 342.9 | Large sensor module LSM2, `i_rdr_b_01` | 44 / 21 t, 68 kph, 400 m |
+    | 343.7 | Large deflector LDf2, `i_def_b_01` | 45 / 20 t, 68 kph, 26 % |
+
+    The designer's read formula
+    ([38-designs.md](38-designs.md#the-unit-box--read-and-measured)) gives every
+    box of the nine, and the last at 67.88 km/h
+    (`mission_04s_designer_rates_the_tuned_large_flyer_as_its_recording_shows`): the mark-3 engine's 0.9 where
+    the default's is 0.7, at 20 t spare. In the box's font at 960 × 720 a 0 and
+    an 8 differ by the 8's middle stroke, so the last three speeds were once read
+    60. **The glyph reads 8**: matched against the 8 of 337.4 s's *58* and the 0
+    of 342.0 s's *70*, both the speed's last digit and so at the same place, it
+    scores 0.978 against 0.853. The control is the spare's last digit on the line
+    above, which the same two tell apart, the 8 of *28* at 337.4 s (0.966
+    against 0.840) and the 0 of *20* at 343.7 s (0.864 against 0.966). This
+    design is never flown in the recording.
   - Production starts at 346 s, with the free-bots icon and **1** free mind.
   - The player then has the helicopter and the captured HQ, so **the hero
     holds no mind** (*derived*).

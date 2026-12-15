@@ -1326,8 +1326,11 @@ seen** (2026-12-15, every recording on hand swept, *seen*):
   level 42 at altitude 41 throughout 15:31.0–15:35.0, climbing 47 from 41 to 49 in 1.5 s).
   openparkan's engine flies both at those figures (*measured*: 77 and 85, 42 and 47). This
   mission's own design, the same chassis and turret with no gun, is seen only in this
-  recording's designer, 45 / 20 t at 344.5 s, its speed read 60 or 68 km/h (in the box's font
-  the 0 and the 8 differ by a stroke, [16-research.md](16-research.md)); it is never flown.
+  recording's designer, 45 / 20 t at 344.5 s, ~~its speed read 60 or 68 km/h (in the box's font
+  the 0 and the 8 differ by a stroke)~~ **68 km/h** (2026-12-15, *seen* and *measured*: each
+  slot a mark up, the engine LEng3, and the designer's formula gives 67.9 and every box before
+  it; the glyph matches the box's 8 and not its 0,
+  [16-research.md](16-research.md#mission-04s-tree--measured-and-seen)); it is never flown.
 - **The Teleport's plateau from the air** is this recording's own briefing: waypoints 15–16
   at 45.5–49.5 s, the camera at (966, 1251, 164) and (1067, 1251, 134) looking at (1162.5,
   1256.6, 100), and 19–21 at 60.5–68.5 s, from (1304–1319, 1250, 146–151): the tower and the

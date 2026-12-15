@@ -5,11 +5,16 @@ use parkan_formats::{gamedir, mission, objects};
 use parkan_world::assembly::Assembly;
 use parkan_world::designs::{self, Catalogue, Designer, Node, Tab};
 
+/// A training mission's player clan's research tree, as its clan record names it.
+fn player_tree(game: &std::path::Path, mission_dir: &str) -> String {
+    let dir = gamedir::resolve(game, mission_dir).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission").unwrap();
+    m.clans.iter().find(|c| c.name == "Plr").expect("the Plr clan").behaviour.clone()
+}
+
 /// Mission 02's player clan's research tree, as its clan record names it.
 fn mission_02_tree(game: &std::path::Path) -> String {
-    let dir = gamedir::resolve(game, gamedir::MISSION_02).unwrap();
-    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.02").unwrap();
-    m.clans.iter().find(|c| c.name == "Plr").expect("the Plr clan").behaviour.clone()
+    player_tree(game, gamedir::MISSION_02)
 }
 
 #[test]
@@ -183,6 +188,63 @@ fn mission_02s_designer_rates_every_unit_box_the_recording_shows_and_prices_the_
     assert_eq!(armour.len(), 1);
     // In the tree's `TRFB` order.
     assert_eq!(designer.offers(&armour[0]), vec!["i_arm_b_01", "i_arm_b_02", "i_arm_b_df"]);
+}
+
+/// Mission 04's designer in its recording, 337.4 to 343.7 s: the L-2f with the Large Battle
+/// Turret 4L1, then the armour, the engine and five internals each a mark up (docs/16,
+/// "Mission 04's tree"). Each step is the frame its destination row and its box change on, read
+/// at 10 a second. In the box's font at 960 × 720 a 0 and an 8 differ by one stroke: the last
+/// three speeds are read as 68 by the glyph's match against the 8 of 337.4's *58* and the 0 of
+/// 342.0's *70* at the same place, 0.978 against 0.853, where the same two tell the spare's 8
+/// of *28* from its 0 of *20*.
+const RECORDING_04: [(&str, [&str; 5]); 9] = [
+    ("e_tur_bb_01", ["37 / 28 t", "58 kph", "23 %", "0 %", "350 m"]),
+    ("i_arm_b_01", ["39 / 26 t", "56 kph", "25 %", "0 %", "350 m"]),
+    ("i_eng_b_02", ["41 / 24 t", "71 kph", "25 %", "0 %", "350 m"]),
+    ("i_pws_b_01", ["42 / 23 t", "70 kph", "25 %", "0 %", "350 m"]),
+    ("i_fsh_b_01", ["42 / 23 t", "70 kph", "25 %", "0 %", "350 m"]),
+    ("i_dsh_b_01", ["43 / 22 t", "70 kph", "25 %", "0 %", "350 m"]),
+    ("i_rps_b_01", ["44 / 21 t", "68 kph", "25 %", "0 %", "350 m"]),
+    ("i_rdr_b_01", ["44 / 21 t", "68 kph", "25 %", "0 %", "400 m"]),
+    ("i_def_b_01", ["45 / 20 t", "68 kph", "26 %", "0 %", "400 m"]),
+];
+
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_designer_rates_the_tuned_large_flyer_as_its_recording_shows() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let path = player_tree(&game, gamedir::MISSION_04);
+    assert!(path.to_ascii_lowercase().ends_with("tut4_pl.trf"), "{path}");
+    let catalogue = Catalogue::open(&game, &path).unwrap();
+    let mut designer = Designer::new(&game, catalogue, 4);
+    let mut design = designer.chassis(&mut assembly, "R_B_02");
+    for (part, lines) in RECORDING_04 {
+        if part.starts_with("e_tur") {
+            assert!(designer.fit_turret(&mut assembly, &mut design, part));
+        } else {
+            let mut swapped = 0;
+            let mut stack = vec![&mut design];
+            while let Some(node) = stack.pop() {
+                if node.part.get(..7) == part.get(..7) && node.class != designs::CLASS_CLIP {
+                    node.part = part.to_owned();
+                    swapped += 1;
+                }
+                stack.extend(node.children.iter_mut());
+            }
+            assert_eq!(swapped, 1, "{part} replaces its default");
+        }
+        // The turret is the mission's one research, granted as it completes.
+        assert_eq!(designer.catalogue.offered(part), !part.starts_with("e_tur"), "{part}");
+        let rating = designer.rate(&mut assembly, &design).expect("a rating");
+        let got = rating.lines(designer.offence_range, designer.defence_range);
+        assert_eq!(got.to_vec(), lines.to_vec(), "after {part}");
+    }
+    // The tuned design's live top speed, 67.9 km/h: the mark-3 engine's 0.9 over the 0.7 the
+    // default's 58 is made with, at 20 t spare where that has 28.
+    let rating = designer.rate(&mut assembly, &design).unwrap();
+    assert!((rating.speed * 3.6 - 67.88).abs() < 0.01, "{} km/h", rating.speed * 3.6);
+    assert!(designer.acceptable(&mut assembly, &design));
 }
 
 #[test]
