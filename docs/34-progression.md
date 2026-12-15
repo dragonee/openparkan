@@ -1309,7 +1309,7 @@ each piece is set beside the nearest thing a recording on hand has:
 | piece | openparkan (*measured*) | the nearest recording (*seen*) |
 |---|---|---|
 | the build | the L-2f 60.0 s after the click | this one: its design without guns, 62 s from the 1% to `T04_I05`, the script's message |
-| its flight to the HQ | routed there by its AI, 56 s over 690 m, 12.3 m/s on average: 8 to 89 m over the ground, 19 at the middle of its seconds | no large flyer timed to a place. Part 3's L-2f with the 4L1, *Ballen's Crossing*'s `23lfly1`, its command page reading 77 km/h (18:11), goes on Route ("[moving]", 18:21.5) and on Follow ("[following]", 19:00.5–19:03.5), and closes on the standing hero at 18.7 m/s, 47 to 33 m in 0.75 s from 19:02.75: at least 87% of its top speed. Smaller flyers its AI takes to a place: Part 6's small flying HQ SFC-26, 794 m in 51 s, 15.6 m/s against its box's 16.9, about 16 m over the ground (3468–3519 s); Mission 01's M-2f `tut1_mf1` on Seek and destroy, at least 18.6 m/s against its live top speed of 19.03 (228.5–236.5 s) |
+| its flight to the HQ | routed there by its AI, 56 s over 690 m, 12.3 m/s on average: 8 to 89 m over the ground, 19 at the middle of its seconds | ~~no large flyer timed to a place~~ Part 3's on its Route, 312 m in 17.1 s, which the engine flies in 17.7 (2026-12-15, [below](#seen-in-a-recording-2)). Part 3's L-2f with the 4L1, *Ballen's Crossing*'s `23lfly1`, its command page reading 77 km/h (18:11), goes on Route ("[moving]", 18:21.5) and on Follow ("[following]", 19:00.5–19:03.5), and closes on the standing hero at 18.7 m/s, 47 to 33 m in 0.75 s from 19:02.75: at least 87% of its top speed. Smaller flyers its AI takes to a place: Part 6's small flying HQ SFC-26, 794 m in 51 s, 15.6 m/s against its box's 16.9, about 16 m over the ground (3468–3519 s); Mission 01's M-2f `tut1_mf1` on Seek and destroy, at least 18.6 m/s against its live top speed of 19.03 (228.5–236.5 s) |
 | boarding it | one Enter, the hero 12 m under it and 9 off | Mission 02's, 249.3 s, on the ground; and C02 M02's LFW-2 at 19:03 of the let's play's Part 3, from 22 m under it |
 | the climb, level flight and the descent | Mission 02's accepted design: 54 at 6.61 m a second, 48, and 24 at 6.61 on F alone | Mission 02's: 54 at 6.62, 48, and 24 at 6.6 ([24-motion.md](24-motion.md#a-flyers-height--read-and-measured)) |
 | setting down and getting out | at less than 11 over the plateau | Mission 02's island, at altitude 11; Part 3 is refused over rough ground, "Risk area! Landing impossible.", 19:23; and *Foggy Island*'s L-2f with the 4L1 beside its Main Teleport, at (1720.3, 1640.3) on low ground, refused at altitude 34 and 13 km/h (Part 7, 15:44.5), its hero on foot by 15:45.5 and through the Teleport at 16:10 |
@@ -1335,12 +1335,60 @@ seen** (2026-12-15, every recording on hand swept, *seen*):
   at 45.5–49.5 s, the camera at (966, 1251, 164) and (1067, 1251, 134) looking at (1162.5,
   1256.6, 100), and 19–21 at 60.5–68.5 s, from (1304–1319, 1250, 146–151): the tower and the
   dome on their pad on a grassy hilltop.
-- **Not seen in any**: a large flyer its AI takes to a place or to an HQ over a distance a
+- ~~**Not seen in any**: a large flyer its AI takes to a place or to an HQ over a distance a
   mission file gives, and a bot set down on a plateau. The control: the same 5- to 15-s
   sheets catch Mission 02's LFW-2 off its factory (235–245 s), Part 2's, Part 4's and Part 6's
   small flyers, and Part 3's and Part 7's L-2f flyers above. *Dead City* (Part 9) and *The
   Last Gate* (Part 10), swept every 10 s, are played on foot and in command mode, and
-  Part 10's enemy flyers come at the hero (2:00–3:20) and are never timed to a place.
+  Part 10's enemy flyers come at the hero (2:00–3:20) and are never timed to a place.~~
+  **Closed as far as the recordings on hand can say** (2026-12-15, *measured*, a sweep):
+  the one large flyer its AI takes to a place is found and timed, and the engine flies it in
+  the recording's time; no bot is set down on a plateau in any of them.
+
+**The sweep.** Every recording on hand, one file after another: the twelve *Let's Play*
+parts at every keyframe, 5.07 s apart (4.17 s in Part 7), **4,239 samples over 21,048 s**;
+and the seven 960 × 720 recordings a frame every 2 s, **1,656 over 3,304 s**. Two bands of
+each sample's game picture, at the recording's own size, were read by OCR: the top 46 %
+between 10 and 70 % of its width, where the command pages, the squad list and the message
+box print a unit's name and order; and the bottom 6 %, the target's panel and the own
+unit's, the second read again alone. A unit's name is its size, chassis and class letters,
+a dash and a number, so a flyer's is *T*, *S*, *M* or *L*, then *F*. Looked for: (1) a large
+flyer's name, *LF·-n*, beside an order; (2) the own panel reading a flyer, and what it
+reads next. **The controls are found**: Part 6's *SFC-26 Comm. Center \[moving\]* at
+57:50.7–58:00.8, and Part 3's *LFW-2* from 17:18.7. Not read by it: the designer's box and
+Mission 04's factory page, which stand outside the bands; Mission 04's *LFW-X* is there and
+nowhere else, and is never flown.
+
+- **Large flyers named: four recordings.** Part 3's *LFW-2*, *Ballen's Crossing*'s
+  `23lfly1` (17:18.7–19:20.3); Part 7's, *Foggy Island*'s `3ffly1n`, the hero's target and
+  then his own (13:52.8–15:41.1); Part 10's enemy *LFW-?*, the hero's target as it fights him
+  on foot from close by (12:55.2–17:38.9, 20:46.4–20:51.5); and Mission 02's *LFW-2*, off its
+  factory and then the player's own (3:54–5:40). Only Part 3's is given an order to a place.
+- **Part 3's Route, timed** (*seen*, and *measured* against the engine). The player lays it
+  on the Battle units page from 18:06, the flyer reading *\[escaping\]* until it reads
+  *\[moving\]* at 18:18. Its mark on the satellite map, read at 6 frames a second and put back
+  into the world by the map's rule
+  ([35-hud.md](35-hud.md#the-satellite-map), the side *L* 1996.1 m on map 23, so a map
+  pixel is 7.8 m), leaves (756.3, 1124.3) at 1096.3 s and stands on the route's first point,
+  (905.7, 1398.8), from 1113.4 s: **312 m in 17.1 s**, 18.3 m/s, each end to a map pixel and
+  a sixth of a second. Its middle 172 m take 9.0 s, 19.1 m/s, against its 77 km/h of 21.4.
+  It waits there 4.2 s and flies on to (1055.1, 1439.1), 155 m in 11 s, until the hero's
+  *Follow me* brings it back. openparkan's go flies the same leg, from a hover 10 m up, in
+  **17.7 s**, the middle in **8.9 s**
+  (`ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time`). So a large
+  flyer under its AI goes to a place at the recording's pace, and the engine's 56 s over
+  690 m for Mission 04's, its design's 58 km/h, is that pace on another map.
+- **Set down: on no plateau.** The own panel reads a flyer in 41 stretches in seven
+  recordings (Part 2 9, Part 3 2, Part 4 4, Part 6 8, Part 6.5 16, Part 7 1, Mission 02 1).
+  Twelve are followed within a minute by the panel reading the hero. Ten of those are the
+  player coming back to the hero from a unit driven from afar: the hero stands in a building
+  or by the HQ, nowhere near the flyer (*seen*, each looked at). The other two are the two
+  set-downs already known, which are the control: Mission 02's on its island, which no
+  walker reaches either but which lies at the lake's surface (z 150 to 151.7), and Part 7's,
+  its hero out on the low ground beside *Foggy Island*'s Main Teleport. Part 3's last flight
+  is refused, *"Risk area! Landing impossible."*, at 19:23. No recording on hand sets a bot
+  down on raised ground, which is what Mission 04's plateau is; the engine's set-down there,
+  at less than 11 m over it, stands on Mission 02's island alone.
 
 ### For an engine
 

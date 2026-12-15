@@ -3045,3 +3045,69 @@ fn the_let_plays_l_2f_flyers_with_the_large_battle_turret_fly_level_and_climb_at
     }
     assert_eq!(measured, vec![(77, 85), (42, 47)], "level and climbing, km/h");
 }
+
+/// The one large flyer on any recording on hand that its AI takes to a place: *Ballen's
+/// Crossing*'s `23lfly1`, its 77 km/h, on the Route the let's play's player gives it (Part 3,
+/// `UfyUzq8k2kY`, *[moving]* from 18:18; docs/34, "Mission 04, Teleport, end to end"). Its mark
+/// on the satellite map, read at 6 frames a second and put back into the world by the map's
+/// read rule (docs/35, "The satellite map", the side 1996.1 m), leaves (756.3, 1124.3) at
+/// 1096.3 s and stands on the route's first point, (905.7, 1398.8), from 1113.4 s: 312 m in
+/// 17.1 s, each end to a map pixel, 7.8 m, and a sixth of a second. Its middle 172 m, from
+/// (796.1, 1202.3) to (881.1, 1352.0), take 9.0 s. The engine's go flies the same leg, from a
+/// hover 10 m up, in the same time. The enemy's units the player had fought by then are out
+/// of its way.
+#[test]
+#[ignore = "needs the game install"]
+fn ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time() {
+    use parkan_formats::mission::KIND_UNIT;
+    use parkan_sim::orders::{GO, Order, Target};
+
+    let mut play = campaign_play(gamedir::C02_MISSION_02);
+    let t = play.units.iter().position(|u| u.logical_id == 2 && u.kind == KIND_UNIT).expect("the L-2f");
+    let (start, goal) = (glam::Vec2::new(756.3, 1124.3), glam::Vec2::new(905.7, 1398.8));
+    let (a, b) = (glam::Vec2::new(796.1, 1202.3), glam::Vec2::new(881.1, 1352.0));
+    let player = play.player_clan;
+    for u in 0..play.units.len() {
+        if play.units[u].kind == KIND_UNIT && play.units[u].clan == Some(1) {
+            play.units[u].clan = Some(player);
+        }
+    }
+    let r = play.robots.iter().position(|(rt, _)| *rt == t).unwrap();
+    let ground = |play: &parkan_world::play::Play, at: glam::Vec2| {
+        play.ground.below(at.x, at.y, 1.0e5).expect("ground").point.z
+    };
+    let hover = start.extend(ground(&play, start) + 10.0);
+    put(&mut play.robots[r].1.walker, &play.ground, hover);
+    play_for(&mut play, 2.0, |_| {});
+    play.select_unit_alone(t);
+    play.dispatch(Order {
+        code: GO,
+        parameter: 0,
+        target: Target::Place(goal.extend(ground(&play, goal)).to_array()),
+    });
+    let from = play.robots[r].1.walker.body.position.truncate();
+    let along = (goal - start).normalize();
+    let (mut moved, mut at_a, mut at_b, mut there) = (None, None, None, None);
+    for tick in 1..=(60 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let now = tick as f32 / 60.0;
+        let p = play.robots[r].1.walker.body.position.truncate();
+        if moved.is_none() && p.distance(from) > 0.5 {
+            moved = Some(now);
+        }
+        if at_a.is_none() && (p - a).dot(along) > 0.0 {
+            at_a = Some(now);
+        }
+        if at_b.is_none() && (p - b).dot(along) > 0.0 {
+            at_b = Some(now);
+        }
+        if p.distance(goal) < 4.0 {
+            there = Some(now);
+            break;
+        }
+    }
+    let leg = there.expect("it gets there") - moved.unwrap();
+    let middle = at_b.unwrap() - at_a.unwrap();
+    assert!((leg - 17.1).abs() < 1.0, "the recording's 17.1 s: {leg}");
+    assert!((middle - 9.0).abs() < 0.6, "the recording's 9.0 s: {middle}");
+}
