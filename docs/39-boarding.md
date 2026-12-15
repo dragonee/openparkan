@@ -171,6 +171,15 @@ the Y key left at 1 or 2, and that was let go since, is boarded at that level
 **What becomes of the hero**:
 - detached from the world's object tree, it is not met by what walks the tree:
   the hit test's segment query and the ground search, and the draw (*derived*);
+  and **no radar's** (*read*). A radar's sphere is the world's slot 3
+  (`Terrain.dll:0x10025f40`), which takes the queue's root (slot 12,
+  `0x10025f55`) and walks down from it (`0x10025d10`), asking each object for its
+  children (slot 15, `0x10025ef4`) and recursing (`0x10025f2d`). So whichever clan
+  looks, the bot is a contact and the hero in it is not, at the bot or where it
+  boarded: not on another clan's radar module's lists, which the AI's target
+  pickers walk ([25-sensors.md](25-sensors.md#what-the-ai-does-with-it--read)), and
+  not on a target list of the player's own
+  ([below](#what-else-reads-the-boarded-heros-place--read-in-part));
 - **it is still ticked** (*read*). The game takt does not walk the tree.
   `World3D.dll`'s queue takt (slot 4, `0x10006bf0`), run once a calculation
   (`stdCalculateGame`, `0x10013a69`), sends message 6 with 1 to every object
@@ -232,6 +241,45 @@ the Y key left at 1 or 2, and that was let go since, is boarded at that level
   report changes
   ([34-progression.md](34-progression.md#who-stands-in-a-route--read)), from
   the place above.
+
+### What else reads the boarded hero's place — *read*, in part
+
+The hero's object has two writers while it is aboard: the game frame, after every
+calculation, with the bot's place less its node sphere's radius in y (above), and
+the hero's own control system, which is still ticked and hands the object its
+hull's matrix (`+0x2e4`) through `IGameObject` slot 7 as its tick poses the body
+(`Control.dll:0x10005a76`–`0x10005a85`,
+[24-motion.md](24-motion.md#collision-between-objects--read)). Whether that tick
+writes a body that stands still was not followed. So what a reader finds turns on
+**when** it reads, in the frame's order: the calculation (`0x1005ea69`), the unit
+records' walk (`0x1005eaae`), the frame's write (`0x1005eab3`–`0x1005eb39`), the
+draw (`0x1005ed4e`), and the clans' scripts (`0x1005ed85`).
+
+| reader | how it reaches the hero | what it finds | openparkan |
+|---|---|---|---|
+| every radar: an AI behaviour's radar module, a unit record's target list, the clan's list at `+0x54` | the world's tree, from its root (above) | **nothing** | the hero is no contact while aboard (`Play::radar_world`), nor a target the AI may pick |
+| the hit test, the ground search, the collision manager, the draw | the tree, and the manager it left | nothing | it takes no hit, is not drawn and blocks nothing |
+| the route lists function 32 reads | its own behaviour's report, in its takt before its control system's | the frame's place | `Play::hero_place` |
+| the clans' scripts, their `Mission` handler and takts ([34-progression.md](34-progression.md#when-the-mission-handler-runs--read)) | the route lists and the clan areal maps, after the frame's write | the frame's place by the report; what the areal maps' snapshots hold of it is below | `Play::hero_place` |
+| the hero's own target list, which goes to its clan's `+0x54` | its radar's sphere about the object's node sphere (control `+0x28` slot 3 with kind 2, `Control.dll:0x10024413`–`0x1002443b`), in the unit records' walk, before the frame's write | the place the object last had: the last frame's, unless its control system wrote since | `Play::hero_place` |
+| the satellite map's pick | the unit records, the hero's among them (`0x10072b70`), on a click, between frames | the frame's place (*inferred*) | `Play::hero_place` |
+| the camera and the sound listener | the driven unit's turret camera; the hero's camera view is switched off as it boards (`0x10075160`) | not the hero | the bot's eye |
+
+**So nothing that walks the world meets a boarded hero, and what reads its place
+reads the frame's** wherever the order above settles it. openparkan agrees on every
+row: no reader of its asks the hero's own body while it is aboard
+(*measured* on openparkan's engine: a fitted radar part 50 m from Mission 02's L-2f
+lists the bot and not the hero inside it, and lists both once the hero is out beside
+it, `mission_02s_boarded_hero_is_on_no_radar_and_the_bot_it_rides_is`). The control
+of the sweep is the radar's own walk, which meets the bot, a child of the root, and the
+hero standing beside it.
+
+Two readers are left with a place not settled: a clan areal map's refresh, which looks
+each id the system map lists up as an object (`ArealMap.dll:0x100018dc`–`0x1000190d`)
+inside the calculation, on another clan's unit's report, and keeps the place the AI's
+strength functions measure from (`ai.dll:0x10006213`, the entry's `+0xc` and `+0x10`);
+and an AI unit whose order names the hero by its logical id. Both read the object at a
+moment the order above does not fix, and neither was followed into its reads.
 
 ## Driving — *read*, and *measured*
 

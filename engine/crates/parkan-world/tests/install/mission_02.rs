@@ -459,6 +459,39 @@ fn mission_02s_boarded_hero_is_reported_to_the_routes_from_its_bots_place_less_i
     assert_eq!(played(&play), Some(true), "the hero's place is in route 4");
 }
 
+/// What a radar meets is what hangs in the world's tree (`Terrain.dll:0x10025f40` walks it from the
+/// root), and boarding takes the hero's object out of it (`AniMesh.dll:0x10017680`, docs/39, "What
+/// becomes of the hero"): another clan's radar finds the L-2f the hero rides and not the hero, at
+/// the bot or where it boarded. On foot beside the same bot the hero is found, by the same radar.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_boarded_hero_is_on_no_radar_and_the_bot_it_rides_is() {
+    use parkan_sim::targeting::Radar;
+
+    let (mut play, _, t) = boarded_warbot();
+    let hero = play.units.len();
+    let near = |play: &parkan_world::play::Play| {
+        let bot = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
+        bot + glam::Vec3::new(40.0, 30.0, 0.0)
+    };
+    // A fitted radar part's figures (docs/25, "A radar is five values"), 50 m from the bot.
+    let scan = |play: &parkan_world::play::Play| {
+        let mut radar = Radar::new(700.0, 750.0, [0.05, 0.7, 25.0]);
+        radar.scan(0.0, near(play), &play.radar_world()).to_vec()
+    };
+    assert!(play.hero_away());
+    let aboard = scan(&play);
+    assert!(aboard.contains(&t), "the bot: {aboard:?}");
+    assert!(!aboard.contains(&hero), "the hero aboard");
+    assert!(play.leave());
+    for _ in 0..60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert!(!play.hero_away());
+    let on_foot = scan(&play);
+    assert!(on_foot.contains(&t) && on_foot.contains(&hero), "both on foot: {on_foot:?}");
+}
+
 /// The game frame tests the bot the hero boarded every frame, and once the component test
 /// refuses it rolls the stack back to mode 0 (`iron3d.dll:0x1005eab3`–`0x1005eacf`, docs/39,
 /// "When the driven bot is lost"): with its turret's body shot off, the L-2f flies on, but

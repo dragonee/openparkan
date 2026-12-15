@@ -97,6 +97,12 @@ an agent its `objects.rlb` tag's, `BTLU` 4, `BULL` 9 and `STAT` 10
 stone is never a contact**, nor a round, on either list. The control is the walk itself: the
 construction sphere hands the same world query `0x414`, classes 2, 4 and 10, and takes the trees
 and stones in it ([32-builder.md](32-builder.md#what-the-buildings-controller-does-with-the-codes--read-and-measured)).
+**The walk is the world's tree** (*read*): slot 3 takes the queue's root
+(`Terrain.dll:0x10025f55`) and goes down from it, asking each object for its children
+(slot 15, `0x10025ef4`) and recursing (`0x10025f2d`). So an object out of the tree is
+no radar's contact: a hero aboard a bot, which boarding takes out of it, is on no
+clan's lists while the bot it rides is
+([39-boarding.md](39-boarding.md#what-else-reads-the-boarded-heros-place--read-in-part)).
 The third argument `iron3d.dll` passes slot 9, `0xf00000`, is read nowhere in it
 (`0x1000ef50`–`0x1000f1be`, which returns `ret 0x14`); no other module names the constant.
 

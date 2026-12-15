@@ -4962,8 +4962,12 @@ impl Play {
     }
 
     /// Every object a radar may find, by the same numbering `contacts` uses with the hero
-    /// after the targets, so a kept answer stays good as units die.
-    pub(crate) fn radar_world(&self) -> Vec<Contact> {
+    /// after the targets, so a kept answer stays good as units die. A radar's sphere is a walk
+    /// down the world's tree from its root (`Terrain.dll:0x10025f40` → `0x10025d10`, which
+    /// recurses over each object's children, slot 15), so a hero aboard a bot, whose object
+    /// boarding took out of the tree, is no contact of any radar's, at the bot or where it
+    /// boarded; the bot it rides is (docs/39, "What becomes of the hero").
+    pub fn radar_world(&self) -> Vec<Contact> {
         let mut world = self.contacts();
         let hero = &self.hero;
         let life = |p: usize, n: usize| node_share(hero.lives.get(p).and_then(Option::as_ref), n);
