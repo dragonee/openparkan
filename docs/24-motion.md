@@ -5058,7 +5058,12 @@ starting from the whole areal:
    hole; one crossing a hole becomes their union.
 2. A sub-areal the footprint crosses is replaced by what is left of it
    outside the footprint, traced as one or more polygons (`0x1000fe00`). An
-   edge along the footprint gets no neighbour. A sub-areal the footprint lies
+   edge along the footprint gets no neighbour. The tracer names itself in its two
+   panics, *"GenerateSubAreal(): Logical Error"* (`0x100100ea`, `0x1001024e`), and
+   steps round the two contours through trees of their points, its other panics
+   being *MTree::FindPrev* and *FindNext* errors (`0x1001032a`, `0x100103fc`); which
+   points a traced polygon keeps, and so where its vertices' average falls, is not
+   read (2026-12-15). A sub-areal the footprint lies
    wholly inside is kept whole, the footprint a hole in it. So **a stone in
    the middle of an areal leaves the links as they were**. A sub-areal inside
    the footprint is dropped.
@@ -5175,7 +5180,12 @@ an obstacle contour (`0x10039365`, `0x10039337`).
 3. **A hit** chooses a way about that contour by which run is shorter
    (`0x10022650` for the outline, `0x10022540` for an obstacle), and walks its corners
    in that sense from the crossing until the corner where the line from the start no
-   longer falls inside (`0x10039652`–`0x10039716`).
+   longer falls inside (`0x10039652`–`0x10039716`). An obstacle's run (*read*
+   2026-12-15) is a length: from a point to the corner it starts at, along the
+   contour's edges corner by corner, one way or the other round it, to the corner it
+   ends at, and on to a second point (`0x10022540`–`0x10022636`); a corner out of the
+   contour's range gives 0. The outline's (`0x10022650`) is longer and is
+   not read.
 4. **The new finish stands off that corner by the sum of the unit normals of its two
    edges** (`0x100397b4`–`0x1003986c`), √2 at a right angle, less on a shallow corner. It
    is logged, not moved, if that falls out of the outline or into an obstacle
