@@ -649,12 +649,42 @@ back shrinks it to the main page's (`0x10065b00` with 1 and 0). It draws
   ([14-controls.md](14-controls.md#quick-save-and-quick-load--read-and-seen)).
 - **A slot** (vtable `0x100e6244`, drawn by `0x10066090`) is a text box 215
   wide holding its name, white under the cursor and `#80ff80` otherwise, as a
-  button's is. Open for typing it is an empty field with its text drawn 15 in
-  and 4 down in `GAME_FONT` and a caret after it that a timer blinks
-  (`0x10066166`–; not followed to the pixel).
+  button's is: its colour is its hit test of the cursor and nothing else
+  (`0x100660ef`–`0x100660fb`). Open for typing (its byte `+0x24`) it is an empty
+  field 215 wide (`0x1009b0e0`), its text drawn 15 in and 4 down in `GAME_FONT`
+  (the game's `+0x10`) in that same colour (`0x10066202`–`0x1006621e`), and a
+  caret after it, below.
 - **Selecting** only records the index (the page's `+0x28`, −1 at first). A
   click on another slot first puts the selected one's text away as its name
-  (`0x10066ed0`, which writes the index).
+  (`0x10066ed0`, which writes the index). **Nothing draws the selection**
+  (*read*): the page's draw (`0x10066d50`) asks each slot to draw itself
+  (`0x10066e40`–`0x10066e4b`) and reads no index, and a slot's draw reads its
+  rectangle, the cursor, its open byte, its text and its caret's two floats and
+  no more. So
+  the slot selected looks like the others until a second click opens it.
+- **The caret** (`0x10066166`–`0x10066352`) is a filled rectangle from one pixel
+  past the name's width (the font's slot 6) to six past it, and from the text's
+  top down the font's height and one more (its slot 3, plus 1), in `0x80149614`,
+  (20, 150, 20) at half strength, its alpha kept (the GUI server's slot 4 with 1,
+  [35-hud.md](35-hud.md#how-the-radar-draws--read)). It shows while less than the
+  slot's `+0x40` has passed since its stamp `+0x3c`, by `services.dll`'s
+  `getTimer` slot 3; and a draw that finds more than twice `+0x40` gone stamps it
+  now (slot 2, `0x10066336`–`0x10066352`). The slot's constructor makes `+0x40`
+  1.0 and `+0x3c` 0 (`0x10066c67`, `0x10066c4a`), and nothing else writes either
+  (every store to the two in `0x10065500`–`0x10067300`). So with its clock running
+  the caret is on for a second and off for a second or a little more.
+- **But under the menu its clock stands** (*read*). That timer runs on
+  `World3D.dll`'s game time (`GetQueue`'s slot 14, `0x10007a30`, the word at
+  `0x10032a38`; [35-hud.md](35-hud.md#not-established)), and only the queue's
+  takt moves that word on (`0x10006c44`), which `stdCalculateGame` skips while
+  `PauseGameTime` holds a pause (`World3D.dll:0x10013a3e`); showing the menu
+  pauses the game ([above](#the-game-menu--read)). So the caret **does not blink**
+  (*derived*): the first draw of an open slot, more than two seconds of play after
+  its last stamp, shows nothing and stamps it, and from the next draw it shows and
+  stays. Opened between one and two seconds of play after its last stamp, it shows
+  nothing for as long as the page is up. No recording looked at shows the page:
+  the let's play saves with F7, and its 13 *"Game saved..."* boxes in Parts 6 and
+  6.5 stand over the hero on foot (6.5, 1:46.6) or over a command view (the rest).
 - **Typing** goes through the menu's listener. While a slot is open, a
   character the CRT's `isalnum` passes (`0x100b4a86`, mask `0x107`: a letter or
   a digit) is appended to the name already there if that is under 16 characters
@@ -678,8 +708,10 @@ back shrinks it to the main page's (`0x10065b00` with 1 and 0). It draws
 and opens blank, and a save given no name takes its mission's, *The Convoy* (a
 departure: in the game a name typed into such a slot starts with *empty*). One that
 cannot be written says so in the title's place, with the reason under the box, and
-leaves the page up. The slot selected stays white, and the caret blinks every half
-second: neither is read.
+leaves the page up. Its slots and caret are drawn as read, the caret's stamp kept on
+the game's clock, which stands under the menu: the stamp is made with the page each time
+it opens, where the game's lives with the menu, which makes a difference only to a slot
+opened between one and two seconds of play after the last.
 
 **Input under the menu.** The game's own listener is asked before the menu's
 (the chain appends, `0x10070940`, and the game's registers first, `0x1005cbfb`):
@@ -845,7 +877,11 @@ would read 9.
   [17-saves.md](17-saves.md#saveslotscfg-and-the-seven-slots--read-and-measured)).
   The seventh slot is the quick save's
   ([14-controls.md](14-controls.md#quick-save-and-quick-load--read-and-seen)).
-  A slot's typing field is not followed to the pixel.
+  ~~A slot's typing field is not followed to the pixel.~~ **Read** 2026-12-15:
+  nothing marks the slot selected, an open slot's text and caret take the cursor's
+  colour and `0x80149614`, and the caret's timer runs on the game's clock, which
+  the menu stops, so it does not blink (`0x10066090`–`0x10066352`,
+  [The game menu](#the-game-menu--read)).
 - ~~What game messages `0x3f1` and `0x3f2` do on other machines.~~ **Read**:
   the receiving queue's consumer (slot 8, `World3D.dll:0x10006460`) dispatches a
   game message's code above `0x3ee` by subtraction (`0x1000695d`); `0x3f1`

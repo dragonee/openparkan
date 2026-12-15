@@ -3,6 +3,8 @@
 //! other screen; and its second page, the six slots a game is saved into. See
 //! `docs/39-boarding.md`, "The game menu".
 
+use std::cell::Cell;
+
 use super::{Cockpit, Ink, WHITE, argb, messages};
 use crate::hud::{Blend, Pin};
 use crate::play::Play;
@@ -85,13 +87,29 @@ pub const SAVE: (u32, [f32; 4]) = (6212, [210.0, 360.0, 430.0, 385.0]);
 pub const CANCEL: (u32, [f32; 4]) = (6213, [210.0, 385.0, 430.0, 410.0]);
 /// The most letters of a name that another is put after (`0x10065cb0`).
 pub const NAME_LETTERS: usize = 16;
-/// Where a name being typed stands in its field, and its caret after it: 6 wide, green at half
-/// strength, shown every other half second (`0x1006620e`–`0x100662c7`).
+/// Where a name being typed stands in its field, 15 in and 4 down (`0x10066212`, `0x10066216`),
+/// and its caret: a block from one past the name's width to six past it, from the name's top to the
+/// font's height and one more below it, `0x80149614`, green at half strength with its alpha kept
+/// (the GUI server's filled rectangle, `0x10066276`–`0x1006630b`).
 const NAME_IN: [f32; 2] = [15.0, 4.0];
-const CARET: f32 = 6.0;
+const CARET: [f32; 2] = [1.0, 6.0];
 const CARET_COLOUR: u32 = 0x8014_9614;
-/// STAND-IN: docs/39-boarding.md#the-game-menu--read -- the caret's timer is not read.
-const CARET_MS: f64 = 500.0;
+/// The caret's half period, a slot's `+0x40`, 1.0 s from its constructor (`0x10066c67`).
+pub const CARET_ON_MS: i64 = 1000;
+
+/// Whether an open slot's caret shows at the game's time `now_ms`, its stamp `+0x3c` renewed as
+/// the draw renews it (`0x10066221`–`0x10066352`): it shows while less than [`CARET_ON_MS`] has
+/// passed since the stamp, by `getTimer`'s slot 3, and a draw that finds more than twice that
+/// stamps it now. That timer runs on the game's clock (docs/35, "Not established"), which the
+/// menu stops, so under the save page the caret does not blink: it shows from the draw after the
+/// one that stamps it, and stays.
+pub fn caret_shows(stamp: &Cell<i64>, now_ms: i64) -> bool {
+    let since = now_ms - stamp.get();
+    if since > 2 * CARET_ON_MS {
+        stamp.set(now_ms);
+    }
+    since < CARET_ON_MS
+}
 
 /// Slot `n`'s rectangle.
 pub fn slot_rect(n: usize) -> [f32; 4] {
@@ -115,6 +133,9 @@ pub struct Page {
     pub names: [String; SLOTS],
     pub selected: Option<usize>,
     pub typing: bool,
+    /// The game's time the caret was last stamped at ([`caret_shows`]); 0 at first, as the
+    /// slot's constructor leaves it (`0x10066c4a`).
+    pub caret: Cell<i64>,
     /// Why the last save asked for was not written: the title says that it was not, and this is
     /// under the box, until another is.
     pub failed: Option<String>,
@@ -125,7 +146,7 @@ pub const NOT_SAVED: &str = "The game was not saved";
 
 impl Page {
     pub fn new(names: [String; SLOTS]) -> Page {
-        Page { names, selected: None, typing: false, failed: None }
+        Page { names, selected: None, typing: false, caret: Cell::new(0), failed: None }
     }
 
     /// A left click (`0x100656e0`): a slot is selected, and the selected one is opened for typing;
@@ -198,14 +219,15 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
     for (n, name) in page.names.iter().enumerate() {
         let rect = slot_rect(n);
         let at = [rect[0], rect[1]];
+        // A slot's colour is the cursor's alone (`0x100660ef`–`0x100660fb`): nothing marks the
+        // one selected but its field, once a second click opens it.
+        let colour = if hovered(rect) { TEXT_HOVERED } else { TEXT };
         if page.typing && page.selected == Some(n) {
-            field(cockpit, ink, at, name);
+            let caret = caret_shows(&page.caret, play.hero.time_ms as i64);
+            field(cockpit, ink, at, name, colour, caret);
         } else {
-            // STAND-IN: docs/39-boarding.md#the-game-menu--read -- how the page shows which slot
-            // is selected is not read: it stays as white as the one under the cursor.
-            let lit = hovered(rect) || page.selected == Some(n);
             let name = if name.is_empty() { EMPTY } else { name };
-            bar(cockpit, ink, at, name, if lit { TEXT_HOVERED } else { TEXT });
+            bar(cockpit, ink, at, name, colour);
         }
     }
     for (string, rect) in [SAVE, CANCEL] {
@@ -237,20 +259,20 @@ fn bar(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str, colour: u
 }
 
 /// A slot being typed into (`0x10066166`): the same between its ends and empty, its text from the
-/// left, and a caret after it.
-fn field(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str) {
+/// left in the slot's colour, and the caret after it when it shows.
+fn field(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str, colour: u32, caret: bool) {
     put(cockpit, ink, "ccres_ending_stub", [x, y, x + ENDING, y + PIECE_TALL]);
     let left = x + ENDING;
     put(cockpit, ink, "ccres_body_stub", [left, y, left + TITLE_BOX, y + PIECE_TALL]);
     let pen = left + TITLE_BOX;
     put(cockpit, ink, "ccres_ending_stub", [pen, y, pen - ENDING - 1.0, y + PIECE_TALL]);
     let at = [x + NAME_IN[0], y + NAME_IN[1]];
-    ink.text(text, at, TEXT_HOVERED);
-    if (cockpit.clock_ms / CARET_MS) as i64 % 2 == 0 {
-        let width = ink.font.advance(text);
+    ink.text(text, at, colour);
+    if caret {
+        let x = at[0] + ink.font.advance(text) + CARET[0];
         ink.painter.fill(
             Blend::Alpha,
-            [at[0] + width, at[1], CARET, ink.font.line_height.round()],
+            [x, at[1], CARET[1] - CARET[0], ink.font.line_height.round() + 1.0],
             argb(CARET_COLOUR),
         );
     }
@@ -328,5 +350,33 @@ mod tests {
         assert_eq!(page.click([300.0, 370.0]), Some(Asked::Save(0, String::new())));
         assert_eq!(page.click([300.0, 390.0]), Some(Asked::Back));
         assert_eq!(page.click([300.0, 340.0]), None, "nothing between the slots and the buttons");
+    }
+
+    /// The caret shows for its first second after its stamp, and a draw more than two seconds on
+    /// stamps it again: with the game's clock running it is on a second and off a second or a
+    /// little more. Under the menu that clock stands, so the caret is stamped at the first draw and
+    /// shows steadily from the next.
+    #[test]
+    fn the_caret_shows_a_second_in_two_and_holds_still_while_the_game_does() {
+        let stamp = Cell::new(0);
+        let at = 95_000;
+        assert!(!caret_shows(&stamp, at), "the first draw stamps it and shows nothing");
+        assert_eq!(stamp.get(), at);
+        for _ in 0..600 {
+            assert!(caret_shows(&stamp, at), "the clock stands, and so does the caret");
+        }
+        assert!(caret_shows(&stamp, at + 999));
+        assert!(!caret_shows(&stamp, at + 1000));
+        assert!(!caret_shows(&stamp, at + 2000));
+        assert_eq!(stamp.get(), at, "two seconds and not more: no stamp");
+        assert!(!caret_shows(&stamp, at + 2001));
+        assert_eq!(stamp.get(), at + 2001);
+        assert!(caret_shows(&stamp, at + 2017));
+        // Stamped between one and two seconds before the menu stopped the clock, it shows
+        // nothing for as long as the page is up.
+        let stamp = Cell::new(at);
+        for _ in 0..600 {
+            assert!(!caret_shows(&stamp, at + 1500));
+        }
     }
 }

@@ -555,6 +555,45 @@ mod tests {
         std::fs::remove_dir_all(&own).unwrap();
     }
 
+    /// The save page lights a slot by the cursor alone: the one selected is drawn as any other until
+    /// a second click opens it. And the caret of the slot open for typing holds still: its timer
+    /// runs on the game's clock, which the menu stops (docs/39, "The game menu").
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_save_pages_selected_slot_is_unmarked_and_its_caret_holds_still() {
+        let (mut program, own) = program("slots", C03_M02);
+        play_for(&mut program, 3);
+        program.app().play.as_mut().unwrap().weather = None;
+        let point = |program: &mut Program, at: [f32; 2]| {
+            let app = program.app();
+            let space = crate::hud_space(640, 480, &app.args);
+            app.cursor = space.pixel(at, parkan_world::hud::Pin::CENTRE);
+        };
+        let click = |program: &mut Program, at: [f32; 2]| {
+            point(program, at);
+            program.mission_click();
+        };
+        // Between the slots and the buttons, on nothing.
+        let away = [300.0, 340.0];
+        press(&mut program, "SCAN_F3");
+        click(&mut program, [300.0, 240.0]);
+        point(&mut program, away);
+        let none = shown(&mut program);
+        click(&mut program, [300.0, 250.0]);
+        point(&mut program, away);
+        alike(&shown(&mut program), &none, "the third slot selected");
+        click(&mut program, [300.0, 250.0]);
+        point(&mut program, away);
+        let open = shown(&mut program);
+        assert!(differing(&open.0[0], &none.0[0]) > 0, "the slot opened is a field");
+        for ms in [500, 1100] {
+            std::thread::sleep(Duration::from_millis(ms));
+            alike(&shown(&mut program), &open, &format!("{ms} ms on"));
+        }
+        // Nothing was saved, so the folder may not be there.
+        let _ = std::fs::remove_dir_all(&own);
+    }
+
     /// A mission stands still while its window is left, and that is the window's: a save made then
     /// is the mission as it stood, and one loaded then is shown, stands still in its turn, and goes
     /// on with nothing owed for the time away.
