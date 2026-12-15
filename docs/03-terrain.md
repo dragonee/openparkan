@@ -753,10 +753,46 @@ established.~~ **Twelve of the 16 are the buildings whose start flag is set**:
 the flag makes slot 13 answer 2, and the insertion leaves them at their file
 height — the 8 bridges and Campaign 2 Mission 03's four
 ([04-missions.md](04-missions.md#the-start-flag-keeps-a-building-at-its-file-height--read-and-measured)).
-The other four, all within 0.14 of their mean, carry no flag, and why they stand
-off it is **not established**. openparkan keeps every placed building at its
-mission height, which the drop leaves within 0.14 of where it would put it, and
-sets down a building the console's `bcreate` makes
+The other four carry no flag and stand 0.03 to 0.14 off it: ~~why is **not
+established**~~ — **measured**, 2026-12-15: **the mean is over the landscape as the
+buildings placed before it have cut it.** A landscape face an earlier building's outer
+contour runs through is not there any more when the next building goes in: its slot
+holds that face's triangles outside the earlier contour (*"Replacing face #%d"*,
+`0x100133d4`, [above](#the-pieces-are-triangles-of-a-constrained-delaunay-triangulation--read-and-measured)).
+A later contour crossing the same face crosses those triangles' new edges too, and
+gains a corner at each. *Measured* over all 167 placed buildings, in each mission's
+order, each face a contour runs through replaced by the constrained Delaunay
+triangulation of what of it lies outside that contour:
+
+- **8 of the 167 contours cross a landscape face that a building before them has
+  cut**, and the four off their mean are four of them: C01 Mission 01's bunker (after
+  the plant, object 48), C03 Mission 01's generator (after the bridge half, object 1)
+  and bunker (after the bridge half 2 and the institute 7), and C04 Mission 02's
+  generator (after the bunker, object 0). Their contours gain 3, 2, 1 and 1 corners
+  (19 to 22, 25 to 27, 27 to 28, 26 to 27), and **each then stands on its mean to half
+  a millimetre** (−0.0003, 0.0001, 0.0000, 0.0005). The other four sharers — C02
+  Mission 03's small plant, Single.01's institute and Multi.06's two large mines —
+  stay on theirs.
+- So **all 154 buildings without the flag stand on the mean over the landscape so
+  cut**, where 150 stand on it over the landscape uncut; the 12 flagged ones stay off
+  it, and the 13th, Tut_1's bridge half, on it. No two outer rings meet: 0 of the 167
+  comes within another's
+  ([engine test](../engine/crates/parkan-world/tests/install/scene.rs)).
+- **What does not explain it**, each counted over the same 167, with the engine's own
+  contour holding 150 of the 154 as the control: the mean over the second level of
+  detail's faces (59 of 154), with the water faces in (149), over the ring's own corners
+  alone (47) or the crossings alone (46), with the crossings' heights run along the
+  ring between its corners' (65), each corner on its face's nearest vertex (41), the
+  closing repeat counted (58), the sum kept in 4-byte floats as the insertion keeps it
+  (`0x10010f36`–`0x10011132`; 150, the same); and the placement's retries, a turn of
+  0.01 rad at a time (`0x1009a208`): no turn of the whole circle brings any of the four
+  within 5 mm of its height, the nearest 0.021 to 0.123 off, where a turn of 0.01
+  keeps 129 of the 151 on-mean buildings within 5 mm.
+
+openparkan keeps every placed building at its mission height, which is that mean for
+all 154 without the flag, so a placed building stands where the game sets it. It does
+not re-triangulate a cut face ([For an engine](#for-an-engine)), so a building the
+console's `bcreate` makes is set down on the mean over the landscape uncut
 ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)).
 
 ### For an engine

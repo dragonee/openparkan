@@ -73,10 +73,12 @@ pub const SKIRT: f32 = 1.5;
 /// STAND-IN: docs/03-terrain.md#for-an-engine -- the insertion re-triangulates each landscape
 /// face the contour cuts and keeps exactly its part outside the contour, so its ground meets
 /// the band on the contour itself. Here the landscape is cut by a mask instead and this apron
-/// covers the mask's edge. And every placed building stands at its mission height, where the
-/// insertion sets one whose start flag is clear down on the mean of its cut contour: 150 of the
-/// 154 such already stand there, and the other 4 within 0.14 ([`set_down`]; docs/04, "The
-/// start flag keeps a building at its file height").
+/// covers the mask's edge. So a contour here never crosses the faces an earlier building's cut
+/// left: every placed building stands at its mission height, which is where the insertion sets
+/// one whose start flag is clear down, on the mean of its contour over the landscape the
+/// buildings before it have cut, for all 154 such to a millimetre; but one the console's
+/// `bcreate` makes is set down on the mean over the landscape uncut ([`set_down`]; docs/03, "A
+/// building is set down on the mean of its contour").
 pub const APRON: f32 = 2.0;
 pub const APRON_SINK: f32 = 0.5;
 

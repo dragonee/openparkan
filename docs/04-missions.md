@@ -218,7 +218,8 @@ calls slot 13 through that slot twice, and acts only on an answer of 1
 and every other building is set down on the mean of its cut contour.**
 *Measured*, over the 167 placed buildings, with the engine's own cut contour:
 **150 of the 154 without the flag** stand on their mean to a centimetre, the
-other 4 within 0.14; **12 of the 13 with it** stand off it, by 0.2 to 5.2, and
+other 4 within 0.14, and all 154 do over the landscape as the buildings before them
+have cut it ([03-terrain.md](03-terrain.md#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)); **12 of the 13 with it** stand off it, by 0.2 to 5.2, and
 the 13th, Tut_1's flagged bridge half, is 0.004 off
 ([engine test](../engine/crates/parkan-world/tests/install/scene.rs)). That is
 what the flag is for: a bridge half, which must meet its twin in the middle over

@@ -1251,3 +1251,296 @@ fn a_lump_draws_opaque_whatever_its_material_says() {
     let drops = mode(false, "water_drop_r");
     assert!(!drops.is_empty() && drops.iter().all(|&m| m == 4), "the control keeps its own: {drops:?}");
 }
+
+/// Why 4 placed buildings without the start flag stand 0.03 to 0.14 off the mean of their cut
+/// contour: the insertion takes the mean over the landscape as the buildings placed before it
+/// have cut it (docs/03, "A building is set down on the mean of its contour"). A face an
+/// earlier building's contour runs through is replaced by its triangles outside that contour
+/// (`Terrain.dll:0x100133d4`), so a later contour that crosses the same face gains a corner at
+/// each new edge it crosses, and its mean moves. Each of the 4 shares a landscape face with a
+/// building before it in the mission's order and gains 1 to 3 corners; over the landscape so
+/// cut all 154 buildings without the flag stand on their mean to a millimetre, where over the
+/// landscape uncut 150 do. The 12 flagged ones stay off it, as the flag keeps them.
+#[test]
+#[ignore = "needs the game install"]
+fn every_unflagged_building_stands_on_its_contours_mean_over_the_landscape_the_earlier_ones_cut() {
+    use parkan_formats::{landmesh, mission};
+    use parkan_world::assembly::Assembly;
+    use parkan_world::basement;
+
+    type P = [f32; 2];
+    fn ccw(r: &[[f32; 3]]) -> Vec<P> {
+        let a: f32 =
+            (0..r.len()).map(|i| r[i][0] * r[(i + 1) % r.len()][1] - r[(i + 1) % r.len()][0] * r[i][1]).sum();
+        let v: Vec<P> = r.iter().map(|p| [p[0], p[1]]).collect();
+        if a < 0.0 { v.into_iter().rev().collect() } else { v }
+    }
+    fn inside(ring: &[P], p: P) -> bool {
+        let mut c = false;
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+                c = !c;
+            }
+        }
+        c
+    }
+    // Where segment pq meets uv: (t on pq, s on uv).
+    fn meet(p: P, q: P, u: P, v: P) -> Option<(f32, f32)> {
+        let den = (q[0] - p[0]) * (v[1] - u[1]) - (q[1] - p[1]) * (v[0] - u[0]);
+        if den.abs() < 1e-12 {
+            return None;
+        }
+        let t = ((u[0] - p[0]) * (v[1] - u[1]) - (u[1] - p[1]) * (v[0] - u[0])) / den;
+        let s = ((u[0] - p[0]) * (q[1] - p[1]) - (u[1] - p[1]) * (q[0] - p[0])) / den;
+        ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s)).then_some((t, s))
+    }
+    let lerp = |a: P, b: P, t: f32| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // Face `f` (counter-clockwise) less the inside of ring `a` (counter-clockwise), as
+    // triangles: the polygons of what is left, each triangulated by its constrained Delaunay
+    // triangulation. None where the walk does not close.
+    let patch = |f: [P; 3], a: &[P]| -> Option<Vec<[P; 3]>> {
+        // Crossings: (perimeter position on f, position on a, point).
+        let mut xs: Vec<(f32, f32, P)> = Vec::new();
+        for i in 0..a.len() {
+            for m in 0..3 {
+                if let Some((t, s)) = meet(a[i], a[(i + 1) % a.len()], f[m], f[(m + 1) % 3]) {
+                    xs.push((m as f32 + s.min(0.999_999), i as f32 + t, lerp(a[i], a[(i + 1) % a.len()], t)));
+                }
+            }
+        }
+        let flat = |ring: &[P]| ring.to_vec();
+        if xs.is_empty() {
+            let corners_in = a.iter().any(|p| {
+                let s = |u: P, v: P| (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+                s(f[0], f[1]) > 0.0 && s(f[1], f[2]) > 0.0 && s(f[2], f[0]) > 0.0
+            });
+            if !corners_in {
+                return Some(vec![f]);
+            }
+            let pts: Vec<P> = f.iter().chain(a).copied().collect();
+            return Some(
+                parkan_world::cdt::annulus(&flat(&f), &flat(a))
+                    .into_iter()
+                    .map(|t| t.map(|k| pts[k]))
+                    .collect(),
+            );
+        }
+        xs.sort_by(|p, q| p.0.total_cmp(&q.0));
+        xs.dedup_by(|p, q| (p.2[0] - q.2[0]).hypot(p.2[1] - q.2[1]) < 1e-3);
+        let n = xs.len();
+        if n % 2 == 1 {
+            return None;
+        }
+        // The point of f's perimeter at position w.
+        let at = |w: f32| {
+            let m = (w.floor() as usize).min(2);
+            lerp(f[m], f[(m + 1) % 3], w - m as f32)
+        };
+        // The f corners strictly between perimeter positions w0 and w1 going round.
+        let between = |w0: f32, w1: f32| {
+            let mut out = Vec::new();
+            let mut w = w0.floor() + 1.0;
+            let end = if w1 >= w0 { w1 } else { w1 + 3.0 };
+            while w < end {
+                out.push(f[(w as usize) % 3]);
+                w += 1.0;
+            }
+            out
+        };
+        // The piece of a from crossing k: its corners strictly between, in a's own direction,
+        // to the crossing it reaches next along a.
+        let mut by_a: Vec<usize> = (0..n).collect();
+        by_a.sort_by(|&p, &q| xs[p].1.total_cmp(&xs[q].1));
+        let next_along = |k: usize, forward: bool| {
+            let i = by_a.iter().position(|&x| x == k).unwrap();
+            if forward { by_a[(i + 1) % n] } else { by_a[(i + n - 1) % n] }
+        };
+        let corners_of_a = |from: f32, to: f32, forward: bool| {
+            let mut out = Vec::new();
+            let len = a.len() as f32;
+            if forward {
+                let mut w = from.floor() + 1.0;
+                let end = if to >= from { to } else { to + len };
+                while w < end {
+                    out.push(a[(w as usize) % a.len()]);
+                    w += 1.0;
+                }
+            } else {
+                let mut w = from.ceil() - 1.0;
+                if (w - from).abs() < 1e-6 {
+                    w -= 1.0;
+                }
+                let end = if to <= from { to } else { to - len };
+                while w > end {
+                    out.push(a[(w.rem_euclid(len)) as usize]);
+                    w -= 1.0;
+                }
+            }
+            out
+        };
+        let mut used = vec![false; n];
+        let mut out = Vec::new();
+        for start in 0..n {
+            // An arc of f from crossing `start` to the next round that lies outside a.
+            let w0 = xs[start].0;
+            let w1 = xs[(start + 1) % n].0;
+            let mid =
+                if (start + 1) % n == 0 { at((w0 + w1 + 3.0) / 2.0 % 3.0) } else { at((w0 + w1) / 2.0) };
+            if used[start] || inside(a, mid) {
+                continue;
+            }
+            let mut poly: Vec<P> = Vec::new();
+            let mut k = start;
+            for _ in 0..n {
+                used[k] = true;
+                let j = (k + 1) % n;
+                poly.push(xs[k].2);
+                poly.extend(between(xs[k].0, xs[j].0));
+                poly.push(xs[j].2);
+                // Back along a from crossing j to the crossing next to it along a that lies
+                // inside f: a's inside is on its left, so the outside piece runs against it.
+                let (fwd, bwd) = (next_along(j, true), next_along(j, false));
+                let pick = |o: usize, forward: bool| {
+                    let cs = corners_of_a(xs[j].1, xs[o].1, forward);
+                    let m = if let Some(c) = cs.first() { *c } else { lerp(xs[j].2, xs[o].2, 0.5) };
+                    let s = |u: P, v: P| (v[0] - u[0]) * (m[1] - u[1]) - (v[1] - u[1]) * (m[0] - u[0]);
+                    let within = s(f[0], f[1]) >= -1e-4 && s(f[1], f[2]) >= -1e-4 && s(f[2], f[0]) >= -1e-4;
+                    within.then_some((o, cs))
+                };
+                let (o, cs) = pick(bwd, false).or_else(|| pick(fwd, true))?;
+                poly.extend(cs);
+                k = o;
+                if k == start {
+                    break;
+                }
+            }
+            if k != start {
+                return None;
+            }
+            poly.dedup_by(|p, q| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3);
+            if poly.len() > 1
+                && (poly[0][0] - poly[poly.len() - 1][0]).hypot(poly[0][1] - poly[poly.len() - 1][1]) < 1e-3
+            {
+                poly.pop();
+            }
+            if poly.len() < 3 {
+                continue;
+            }
+            out.extend(parkan_world::cdt::annulus(&poly, &[]).into_iter().map(|t| t.map(|k| poly[k])));
+        }
+        Some(out)
+    };
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let mut table = std::collections::BTreeMap::<(bool, bool, bool), usize>::new();
+    let mut moved = Vec::new();
+    let mut failed = 0;
+    for dir in every_mission(&game) {
+        let raw = std::fs::read(gamedir::resolve(&dir, "data.tma").unwrap()).unwrap();
+        let Ok(m) = mission::parse(&raw, &dir.display().to_string()) else { continue };
+        let rings = basement::rings(&mut assembly, &m);
+        if rings.is_empty() {
+            continue;
+        }
+        let map = terrain::map_dir(&game, &m.map_path).unwrap();
+        let land = landmesh::load(&gamedir::resolve(&map, "Land.msh").unwrap()).unwrap();
+        // The landscape as triangles across the ground, each counter-clockwise.
+        let mut tris: Vec<[P; 3]> = land
+            .lod_faces(0)
+            .filter(|&f| !land.faces[f].is_water())
+            .map(|f| {
+                let [a, b, c] = land.faces[f].vertices.map(|v| land.positions[usize::from(v)]);
+                let t = [[a[0], a[1]], [b[0], b[1]], [c[0], c[1]]];
+                let o = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]);
+                if o < 0.0 { [t[0], t[2], t[1]] } else { t }
+            })
+            .collect();
+        let height = |p: P| {
+            let edge = basement::contour(&land, &[[p[0], p[1], 0.0]], 0.0);
+            edge.first().map_or(0.0, |q| q[2])
+        };
+        let buildings: Vec<_> =
+            m.objects.iter().enumerate().filter(|(_, o)| o.kind == mission::KIND_BUILDING).collect();
+        for ((idx, o), (inner, outer)) in buildings.iter().zip(&rings) {
+            let ring = ccw(outer);
+            // This building's contour over the landscape as the earlier ones have left it.
+            let mut corners: Vec<P> = Vec::new();
+            for i in 0..ring.len() {
+                let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+                corners.push(p);
+                let mut ts: Vec<f32> = Vec::new();
+                for t in &tris {
+                    for e in 0..3 {
+                        if let Some((u, _)) = meet(p, q, t[e], t[(e + 1) % 3])
+                            && u > 0.0
+                            && u < 1.0
+                        {
+                            ts.push(u);
+                        }
+                    }
+                }
+                ts.sort_by(f32::total_cmp);
+                let len = (q[0] - p[0]).hypot(q[1] - p[1]);
+                ts.dedup_by(|a, b| (*a - *b).abs() * len < 1e-3);
+                corners.extend(ts.into_iter().map(|u| lerp(p, q, u)));
+            }
+            let mean = corners.iter().map(|&p| f64::from(height(p))).sum::<f64>() / corners.len() as f64;
+            let off = f64::from(inner[0][2]) - mean;
+            let edge = basement::contour(&land, outer, inner[0][2]);
+            let raw_mean = edge.iter().map(|p| f64::from(p[2])).sum::<f64>() / edge.len() as f64;
+            let raw_off = f64::from(inner[0][2]) - raw_mean;
+            let flagged = o.tail.0 != 0;
+            *table.entry((flagged, raw_off.abs() < 0.01, off.abs() < 0.01)).or_default() += 1;
+            if !flagged && raw_off.abs() >= 0.01 {
+                let name = o.path.rsplit('\\').next().unwrap().to_owned();
+                moved.push((name, *idx, raw_off, off, edge.len(), corners.len()));
+            }
+            // Now cut the landscape by this building: every triangle its ring runs through is
+            // replaced by what of it lies outside, and those wholly inside go.
+            let mut next = Vec::with_capacity(tris.len());
+            for t in &tris {
+                let through = ring.iter().any(|p| {
+                    let s = |u: P, v: P| (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+                    s(t[0], t[1]) >= 0.0 && s(t[1], t[2]) >= 0.0 && s(t[2], t[0]) >= 0.0
+                }) || (0..ring.len()).any(|i| {
+                    (0..3).any(|e| meet(ring[i], ring[(i + 1) % ring.len()], t[e], t[(e + 1) % 3]).is_some())
+                });
+                if !through {
+                    let c = [(t[0][0] + t[1][0] + t[2][0]) / 3.0, (t[0][1] + t[1][1] + t[2][1]) / 3.0];
+                    if !inside(&ring, c) {
+                        next.push(*t);
+                    }
+                    continue;
+                }
+                match patch(*t, &ring) {
+                    Some(ts) => next.extend(ts),
+                    None => {
+                        failed += 1;
+                        next.push(*t);
+                    }
+                }
+            }
+            tris = next;
+        }
+    }
+    eprintln!("{moved:?}");
+    assert_eq!(failed, 0, "every cut face's remainder closes");
+    // (flagged, on the mean over the landscape uncut, on the mean over it as cut before).
+    assert_eq!(
+        table,
+        [
+            ((false, false, true), 4),
+            ((false, true, true), 150),
+            ((true, false, false), 12),
+            ((true, true, true), 1)
+        ]
+        .into(),
+    );
+    // C01 M01's bunker, C03 M01's generator and bunker and C04 M02's generator, each a corner or
+    // more the richer, and each on its mean to half a millimetre.
+    let names: Vec<_> = moved.iter().map(|m| (m.0.as_str(), m.1)).collect();
+    assert_eq!(names, [("lbunk03.dat", 51), ("gener01.dat", 29), ("sbunk02.dat", 30), ("gener01.dat", 2)]);
+    assert!(moved.iter().all(|m| m.3.abs() < 0.001 && m.5 > m.4), "{moved:?}");
+}
