@@ -4815,13 +4815,53 @@ unit idle inside it walks out.
 to 31.6 m outside its own ring, but for `mplant01`'s 67, 9.2 inside, the main teleport's 4 and 10,
 on the ring, and `e_ruin`'s 8, 7.1 inside.
 
-**A building destroyed leaves its hole.** `OnRemoveStatic` has only the tree's and the stone's
-caller (`ArealMap.dll:0x1001f7b0`, kind 10 alone), so the ring stays cut until something else
-cuts one of the same areals again.
+**A building destroyed leaves its hole, for good** (*read* 2026-12-15). Only a building's own
+behaviour takes its ring off, and only while it stands:
 
-**The engine** cuts each live building's contour, and cuts them all again when one changes. It
-keeps a destroyed building's hole for good, a stand-in: the game asks each static on an areal for
-its contour afresh when the areal is next cut, and one that is gone has none.
+- **Filing a static takes it off first.** `OnAddStatic` opens as `OnRemoveStatic` does: it
+  goes over every areal, looks the id up in the broken areal's tree of static ids (at the record's
+  `+4`, its nodes at `+0x14` and its keys at `+0x28`), marks it gone and lists the areal
+  (`ArealMap.dll:0x100225ee`–`0x100226a6`; `OnRemoveStatic`'s at `0x10022deb`–`0x10022eaf`). Only
+  then does it ask for the contour (`0x100226c3` → `0x1000f660`), and with none it goes straight on to
+  the areals it listed (`0x100226ca`, `0x100226d5` → `0x10022a3a`). So a building that files itself
+  with no contour takes its own hole off.
+- **Each listed areal is built again from the statics still filed on it**: made whole with none
+  left (`0x10007920`), else each one looked up by its id in the game queue (slot 11, `0x10011994`),
+  asked for its contour (`0x1000f780`) and cut in (`0x100119ec`). An id the queue no longer
+  answers gives nothing (`0x1000f788`). The three routines have the two statics' routines for
+  their only callers.
+- **A building's contour is one state word.** Its behaviour answers variable `0x203`
+  (`Behavior.dll:0x1000a611`) from its `+0x968`: 1 the `.bas` outer ring, 2 the octagon, anything
+  else none (`0x1000a764`). The word has ten writers: the constructor's 1 (`0x1000397f` →
+  `0x10003a1f`), and nine in the construction sphere's show (*"ShowUpgrade: Started"*,
+  `0x100312de`): 1 at `0x100310bb`, `0x10031177`, `0x10031646` and `0x10031a7e`, 2 at
+  `0x10031342` and `0x10031746`, and 0 at `0x10031377` and `0x1003177b`, each phase's followed by
+  the slot-50 call that files the building again. So **what takes a ring off is a phase of the
+  building's own construction sphere**, and the show's end puts it back.
+- **A death touches none of it.** The death path stops for a building before the death time and
+  message `0x15` (`Control.dll:0x100110ab`,
+  [26-damage.md](26-damage.md#hit-points--read-and-measured)), so its shell stays in the queue
+  under its id. The behaviour's killed branch (`Behavior.dll:0x10004d65`–`0x10004df4`) sets flag
+  `0x1000`, which ends every later takt at once (`0x10004d54`), empties the walker, and empties
+  its order list through `0x10017c20`, which calls the behaviour's **own** slot 45
+  (`0x10005560`) — not the areal map's. `+0x968` stays 1, and no string in any module names a
+  ruin, a wreck or debris.
+
+So a destroyed building's ring stays cut, and when a later static breaks one of the same areals
+the rebuild asks the shell, gets its ring, and cuts the same hole again. The search: every call
+through `+0xb0` and `+0xb4` (slots 44 and 45) in every module, a pointer loaded into a register
+first counted too, returns the four on the areal map — the tree's and the stone's
+(`ArealMap.dll:0x1001f960`, `0x1001f7b0`) and the building's two filings (`Behavior.dll:0x10006078`,
+`0x10006243`) — and none other: `Behavior.dll:0x1000580d`, `0x1000585f`, `0x10017c0e` and
+`0x10017c4d` are on the behaviour's own table, and `Behavior.dll:0x10043515`, `iron3d.dll:0x100cd2e5`
+and `Terrain.dll:0x10053d63` on tables of functions. Its control is the building's filing
+itself, which it finds; and the same sweep at `+0xc8` in `Behavior.dll` returns the show's five
+calls of slot 50 and one call on another object (`0x10043117`). *Inferred*, not followed: a
+building killed while its sphere runs keeps the contour that phase left, since its takt, and the
+show with it, stops.
+
+**The engine** cuts each live building's contour, cuts them all again when one changes, and keeps
+a destroyed building's as it was last filed, as the game does.
 
 #### The local path — *read*
 
@@ -4990,9 +5030,15 @@ patrol runs past it.
   Its behaviour sends its own id to `OnAddStatic` as it attaches, which relinks the areals under
   its own hall-way vertices
   ([A building is a static too](#a-building-is-a-static-too--read-and-measured)).
-- What cuts a destroyed building's hole again. No call to `OnRemoveStatic` for a building was
+- ~~What cuts a destroyed building's hole again. No call to `OnRemoveStatic` for a building was
   found, the search above being over every shipped DLL, so its hole should stand until a static
-  added beside it breaks the same areals. No recording looked at shows a walk across one.
+  added beside it breaks the same areals. No recording looked at shows a walk across one.~~ —
+  **read** 2026-12-15: nothing does, and a later cut puts it back. A building's ring is its
+  behaviour's `+0x968` (`Behavior.dll:0x1000a611`), which only its constructor and its
+  construction sphere's phases write, and its death leaves the shell in the game queue with the
+  word at 1; the rebuild of an areal asks every static still filed on it for its contour afresh
+  (`ArealMap.dll:0x10011994`–`0x100119ec`), and the shell answers its ring
+  ([A building is a static too](#a-building-is-a-static-too--read-and-measured)).
 - ~~**Whether the walk-face query reads a door's faces.** A large walker that
   reaches the Large Factory's front leaf while it is still sinking is lifted
   5.6 m onto the leaf's top by its feet's up pass, whose bound is 7.5, and rides

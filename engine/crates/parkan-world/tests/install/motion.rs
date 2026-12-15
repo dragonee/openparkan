@@ -1251,6 +1251,39 @@ fn every_tree_and_stone_a_mission_places_is_cut_out_of_the_areal_map() {
     assert_eq!((missions, placed, cut), (29, 401, 401));
 }
 
+/// A destroyed building's ring stays cut out of the areals, and comes back whenever they are cut
+/// again (docs/24, "A building is a static too"). Its contour is its behaviour's `+0x968`
+/// (`Behavior.dll:0x1000a611`), which only its constructor and its construction sphere's phases
+/// write; its death leaves its shell in the game queue under its id, and the rebuild of an areal a
+/// later static breaks asks each static still filed on it for its contour afresh
+/// (`ArealMap.dll:0x10011994`-`0x100119ec`), so the shell gives its ring again.
+#[test]
+#[ignore = "needs the game install"]
+fn a_destroyed_buildings_ring_stays_cut_out_of_the_areals_however_often_they_are_cut_again() {
+    let (mut play, m) = mission_04_play();
+    let plant = object_target(&play, &m, "lplant01.dat");
+    let ring = play.contour(plant);
+    assert!(!ring.is_empty(), "the Large Factory files its ring");
+    let middle = ring.iter().map(|p| p.truncate()).sum::<glam::Vec2>() / ring.len() as f32;
+    let cut = |play: &parkan_world::play::Play| {
+        let graph = play.graph.as_ref().expect("Tut_4 has an areal map");
+        (graph.in_footprint(middle.x, middle.y), graph.holes().len())
+    };
+    let standing = cut(&play);
+    assert!(standing.0, "cut out while it stands");
+
+    let events = play.battle.combat.ground_loss(plant, f32::MAX / 4.0);
+    assert!(!events.is_empty(), "it dies");
+    play.battle.combat.targets[plant].alive = false;
+    play.deaths.push((plant, 0.0));
+    play_for(&mut play, 1.0, |_| {});
+    assert_eq!(cut(&play), standing, "destroyed");
+    // Cut again from what is filed, as a later static's filing rebuilds the areals it breaks.
+    play.graph = None;
+    play_for(&mut play, 0.1, |_| {});
+    assert_eq!(cut(&play), standing, "and cut again");
+}
+
 /// Mission.02's laser walker, `mwlk1e`, logical id 10, patrols past `s_stone_07` in the middle of
 /// the map, a stone whose box is some 69 by 56 m across on ground the areal map leaves walkable. The areal map
 /// cuts each tree's and stone's footprint, its mesh's box's lower corners, out of the walkable

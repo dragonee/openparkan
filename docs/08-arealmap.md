@@ -87,7 +87,11 @@ for every building. ~~The statics are the trees and the stones.~~ **So is every
 building** (*read* 2026-12-13): its behaviour hands its own id to `OnAddStatic`,
 slot 44, as it attaches (`Behavior.dll:0x10006078`), so a building cuts its `.bas`
 outer ring out of the areals and links its own exits in. Of 1075 exits the
-missions place, 1036 are linked. See
+missions place, 1036 are linked. **A building destroyed keeps its ring cut for good**
+(*read* 2026-12-15): a filing takes a static off before it asks its contour, so only a
+building filed with none loses its hole, and its contour, the behaviour's `+0x968`, is
+written by its constructor and its construction sphere's phases alone; its shell stays in
+the game queue, and an areal cut again asks it afresh and gets the same ring. See
 [24-motion.md](24-motion.md#a-building-is-a-static-too--read-and-measured) and
 [24-motion.md](24-motion.md#who-relinks-a-hall-way--read).
 

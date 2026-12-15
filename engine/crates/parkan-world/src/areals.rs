@@ -52,13 +52,15 @@ impl Play {
     /// sphere's end (`0x10006220`, primary slot 50, called at `0x10031355`, `0x10031386`,
     /// `0x10031759`, `0x1003178e` and `0x10031a91`).
     ///
-    /// **A building that is destroyed or removed stays cut out.** Nothing takes its static off:
-    /// `OnRemoveStatic` has one caller, the landscape's own child handler, for a tree or a stone
-    /// alone (`ArealMap.dll:0x1001f68e`, `0x1001f7b0`).
-    ///
-    /// STAND-IN: docs/24-motion.md#a-building-is-a-static-too--read-and-measured --
-    /// its contour, asked afresh each time an areal it touches is cut again, is then none, so a
-    /// later static on the same areal gives the ground back; here it is kept for good.
+    /// **A building that is destroyed stays cut out, for good.** `OnRemoveStatic` has one caller,
+    /// the landscape's own child handler, for a tree or a stone alone (`ArealMap.dll:0x1001f68e`,
+    /// `0x1001f7b0`), and a filing takes a static off before it asks its contour
+    /// (`0x100225ee`-`0x100226d5`), so only a building filed with no contour loses its ring. Its
+    /// contour is its behaviour's `+0x968` (`Behavior.dll:0x1000a611`), which only the constructor
+    /// and the construction sphere's phases write; a death leaves the shell in the game queue with
+    /// the word as it was, and an areal cut again asks it afresh (`ArealMap.dll:0x10011994`) and
+    /// gets the same ring (docs/24, "A building is a static too"). So a dead building keeps the
+    /// contour it was last filed with.
     pub(crate) fn cut_areals(&mut self) {
         if self.statics.land.is_none() {
             return;
