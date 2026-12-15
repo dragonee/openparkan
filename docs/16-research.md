@@ -610,8 +610,17 @@ its *"Research complete..."* box. Both are in seconds of the recording.
   medium centre on one mine, takes 167.3 s (15:42.0 → 18:29.3), 0.72 a second against
   the Track's 0.93, while the factory page shows *MWW-X Warrior* after *MWW-X Warrior*
   on the line; and the small centre's 0.393 there has the same warbot ordered at 13:05.
-  The 0.40 of Part 6 has no such page beside it and is not accounted for: the player is
-  at the bunker's guns from 16:39 until after it ends.
+  ~~The 0.40 of Part 6 has no such page beside it and is not accounted for: the player is
+  at the bunker's guns from 16:39 until after it ends.~~ The 0.40 of Part 6 is still not
+  accounted for, and is **narrowed** (2026-12-15). Read a frame every 5 s, the view from
+  16:40 to 18:10 is the Small Bunker's turret, in *Manual*, through three fights at the
+  base (16:40–16:45, 17:10–17:15, 17:35–18:10), so neither the page nor the rows are on
+  the screen while it runs. Either side of it they read **Ore 11% and Energy 24%** (16:35)
+  and **11% and 30%** (18:15): no ore stored, and power to spare. No factory page is seen.
+  The rate is 0.86 of the whole's 0.467, which a KPD of 0.86 would make — the centre's,
+  bounding its take, or the small mine's, bounding its offer, each the life left in its
+  efficiency part ([23-economy.md](23-economy.md#efficiency-is-a-buildings-size)) — as
+  would a taker not seen; which, the recording does not show.
 - **The grades are the recording's.** In Part 6 the medium centre is what the first
   research opens, the column's Builders button is grey from 18:19, the next time the
   column is up, to 20:41 at the least, and an upgrade after that would have emptied the
@@ -638,9 +647,42 @@ every 2 s of the seven at 960 × 720, 1,653. Every match scores 0.97 or more of 
 everything else 0.42 or less. It is up in **Part 6 (10), Part 6.5 (9), Part 9 (52)** and
 Mission 04's (1), which is the control at the smaller size, and in none of the other
 fifteen. A page opened and closed between two samples would be missed; a research needs
-it only for the order. Mission 04's one research is free. **Part 9**, *Dead City*
+it only for the order. Mission 04's one research is free. ~~**Part 9**, *Dead City*
 (`CAMPAIGN.04/Mission.02`), **is not timed here**: its queue runs to a dozen items, and
-it is where to look for a warehouse drawn down.
+it is where to look for a warehouse drawn down.~~
+
+**Part 9**, *Dead City* (`CAMPAIGN.04/Mission.02`, 3840 × 2160 at 60 frames a second),
+**timed** 2026-12-15 (*seen*). Its page was read every half second over the 23 stretches
+it is up, from 3:34 on: each row's fill by its edge, as above, and each row named by its
+text, read by OCR and matched to the mission's tree; two frames were checked by eye, the
+Medium Warehouse at 23% at 7:20 and the Large Factory at 53% at 16:00, against 22.3 and
+54.5 fitted. Eleven researches run long enough to fit a line:
+
+| research | ore | from → to | fill | ore a second |
+|---|---:|---|---|---:|
+| Medium Warehouse SB-30M | 20 | 7:18.5 → 7:39.5 | 17.6 → 64.2% | **0.443** |
+| Large Core mine MS-47L | 50 | 12:25.5 → 12:37.5 | 14.5 → 47.7% | **1.38** |
+| the same | | 13:43.5 → 13:49.0 | 71.5 → 93.8% | 2.03 |
+| Large Factory FB-47L | 60 | 13:50.5 → 13:53.0 | 1.5 → 10.2% | 2.09 |
+| Medium Battle Trt | 35 | 14:14.0 → 14:20.5 | 5.0 → 49.3% | 2.38 |
+| Small deflector (SDf3) | 27 | 14:28.0 → 14:37.5 | 1.2 → 86.7% | 2.43 |
+| Small Battery (SBt3) | 25 | 15:07.5 → 15:10.5 | 16.6 → 48.6% | 2.66 |
+| Small Flying Chs | 15 | 15:27.5 → 15:31.5 | 33.9 → 98.1% | 2.41 |
+| Medium Walking Chs | 45 | 15:44.5 → 15:47.0 | 67.4 → 80.0% | 2.27 |
+| Large Factory FB-47L | 60 | 15:53.0 → 16:05.5 | 26.1 → 76.8% | **2.44** |
+| Small engine (SEng4) | 41 | 18:19.5 → 18:22.5 | 7.4 → 25.4% | 2.46 |
+
+- **The rates fall where the bounds do**: 0.443 against a small centre's 0.463, 1.38
+  against a medium one's 1.39, and 2.03 to 2.66 on the nine later stretches against a
+  large one's 2.31, the shortest the most spread and the two longest at 2.43 and 2.44. The centre's grade is not read off the
+  screen here; it is *inferred* from the rate, which only a centre of that `KPD` reaches.
+  *"Research complete... (Lrg Research cntr RC-47)"* is up at 7:20. So the recording that
+  was not timed agrees with the read at three grades, and **Part 6's 0.40 stretch is the
+  exception**, not the rule.
+- **No warehouse is drawn down here either.** The Ore row reads 11% at 7:20, 12:30 and
+  16:00, the three frames whole that were read: the clan stores nothing, so there is no
+  stock for a research to draw. A warehouse drawn down was looked for in Parts 6, 6.5 and
+  9 and found in none, each for want of a stock.
 
 ### Completing — *read*
 
