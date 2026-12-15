@@ -4344,6 +4344,17 @@ at `0x10003171`, the segment's last act before it samples).
   With the point's flag bit 0 — a stop's, and a record whose byte `+0x44` is
   set — it is instead the straight blend (1 − u) h₀ + u h₁, u = (t + dt) ÷ T
   (`0x1000335d`–`0x100033d7`).
+- **Past the segment's end** (*read* 2026-12-15). Neither sample is held to the
+  segment: the velocity's t + dt/2 and the heading's t + dt go into their cubics as
+  they come (`0x100031c3`–`0x1000326c`, `0x100033dc`–`0x100034a2`), and the blend's
+  u is not held to 1. What keeps them inside is the takt. A segment is kept only while
+  its end is at least a frame on: the new one starts once the end is less than now +
+  dt, dt in whole milliseconds (`Wizard.dll:0x10001da6`–`0x10001ded`). So on every takt
+  but a segment's first, t + dt ≤ T. On its first, t is 0, and the sample runs past the
+  end only where the segment is shorter than the frame, its point due less than dt
+  after now: the segment starts at now (`0x10002d4a`) and runs to the first point not
+  yet due (`0x10002db3`–`0x10002dbd`), which may be a millisecond off. The velocity's
+  runs past only under dt/2.
 - **So** (*derived*) a segment starts turning from the way the hull already
   faces, not from the chord, swings onto the chord as fast as the chord's pull
   of about 6 |p₁ − p₀| ÷ T outgrows the unit h₀, and arrives facing along the
@@ -4352,6 +4363,11 @@ at `0x10003171`, the segment's last act before it samples).
   (*measured* on openparkan's engine, which samples it as read).
 - **The spin** is then as before: the yaw angle from the forward axis to the
   heading, over dt × the live yaw rate, held to ±1 (`0x100034c0`).
+
+**The engine** samples both curves as read, past the end too (2026-12-15); it had held them to
+the segment's end. *Measured* on it, over the 14 campaign missions the install tests play, 150 s
+each with the hero idle: 361 of 640,675 heading samples fall past their segment's end, 351 of them
+on a blend, and 175 velocity samples.
 
 ### A flyer's walk points — *read*, and *measured*
 
@@ -5293,8 +5309,13 @@ patrol runs past it.
   t + dt of a second cubic from the machine to the point, leaving along the
   hull's forward axis and arriving along the point's heading, its velocity; with
   flag bit 0 a straight blend of the two
-  ([The heading curve](#the-heading-curve--read)); the engine holds the sample
-  at a segment's end where the game's t + dt runs past it, a stand-in. ~~who
+  ([The heading curve](#the-heading-curve--read)); ~~the engine holds the sample
+  at a segment's end where the game's t + dt runs past it, a stand-in~~ — **read**
+  2026-12-15: the game holds neither sample, and its takt keeps a segment only while
+  its end is a frame on (`Wizard.dll:0x10001da6`–`0x10001ded`), so a sample passes the
+  end only on the first takt of a segment shorter than the frame; the engine now runs
+  on along both cubics there, 361 of 640,675 heading samples over the 14 missions'
+  150 s ([The heading curve](#the-heading-curve--read)). ~~who
   reads `Movement_FlyHeight`~~ — **read**: only `Behavior.dll:0x100153a0`,
   which nothing calls
   ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured));

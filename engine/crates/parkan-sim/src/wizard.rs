@@ -97,6 +97,15 @@ struct Segment {
 }
 
 impl Segment {
+    /// The segment's time and the time gone at `t_ms`, in seconds. Neither sample is held to the
+    /// segment (`0x100031c3`-`0x1000326c`, `0x100033dc`-`0x100034a2`): the takt keeps a segment
+    /// only while its end is at least a frame on (`0x10001de3`-`0x10001ded`), so a sample runs
+    /// past the end only on the first takt of a segment shorter than the frame, and there it
+    /// runs on along the cubic (docs/24, "The heading curve").
+    fn times(&self, t_ms: f64) -> (f32, f32) {
+        (((self.to.time_ms - self.start_ms) / 1000.0) as f32, ((t_ms - self.start_ms) / 1000.0) as f32)
+    }
+
     /// The way to face at `t_ms` (`0x100031a0`, from `0x1000335d`): with flag bit 0 a straight
     /// blend from the hull's forward axis to the point's heading by the share of the segment
     /// gone; otherwise the tangent of the heading curve (`0x10003d80`, built at `0x10003171`),
@@ -104,12 +113,7 @@ impl Segment {
     /// and arrives along the point's heading over the segment's time: the same fit as the
     /// position's, with the two headings for its end velocities.
     fn facing_at(&self, t_ms: f64) -> Vec3 {
-        let span = ((self.to.time_ms - self.start_ms) / 1000.0) as f32;
-        // STAND-IN: docs/24-motion.md#not-established -- the game samples at t + dt whether or
-        // not that is past the segment's end, and a frame's spin soon forgets a heading the
-        // cubic flings out there; the engine turns the hull once a state step, so a segment
-        // shorter than a frame is held to its end rather than let it turn a whole step astray.
-        let t = (((t_ms - self.start_ms) / 1000.0) as f32).clamp(0.0, span.max(0.0));
+        let (span, t) = self.times(t_ms);
         let (h0, h1) = (self.facing, self.to.heading);
         if self.to.flags & 1 != 0 {
             let u = if span > 0.0 { t / span } else { 1.0 };
@@ -126,10 +130,15 @@ impl Segment {
         h0 + c2 * (2.0 * t) + c3 * (3.0 * t * t)
     }
 
-    /// Position and velocity at `t_ms`: a Hermite cubic over the segment's time.
+    /// Position and velocity at `t_ms`: a Hermite cubic over the segment's time (`0x10002f3e`-
+    /// `0x10003145`), and for a segment of 0.1 ms or less the straight line on at the velocity
+    /// it starts with, its two upper terms left at 0 (`0x10002fee`).
     fn at(&self, t_ms: f64) -> (Vec3, Vec3) {
-        let span = ((self.to.time_ms - self.start_ms) / 1000.0).max(1e-3) as f32;
-        let u = (((t_ms - self.start_ms) / 1000.0) as f32 / span).clamp(0.0, 1.0);
+        let (span, t) = self.times(t_ms);
+        if span <= 1e-4 {
+            return (self.from + self.from_velocity * t, self.from_velocity);
+        }
+        let u = t / span;
         let (p0, p1) = (self.from, self.to.position);
         let (m0, m1) = (self.from_velocity * span, self.to.velocity * span);
         let (u2, u3) = (u * u, u * u * u);
@@ -299,6 +308,46 @@ mod tests {
         w.give([to]);
         let drive = w.takt(0.0, Vec3::ZERO, Vec3::X, 1000.0 / 60.0);
         assert!(drive.heading.is_some_and(|h| h < -1.0), "the hull's way, not the chord's: {drive:?}");
+    }
+
+    #[test]
+    fn a_segment_shorter_than_a_frame_is_sampled_past_its_end_along_its_cubics() {
+        // The takt keeps a segment while its end is a frame on (`Wizard.dll:0x10001de3`), so only
+        // a segment's first sample can pass its end, and only where its point is due within the
+        // frame; there neither sample is held to the end (`0x100031c3`, `0x100033dc`).
+        let (p1, h0, h1) = (Vec3::new(0.0, 0.2, 0.0), Vec3::X, Vec3::Y * 10.0);
+        let to = Point { position: p1, velocity: h1, heading: h1, time_ms: 1010.0, flags: 0 };
+        let seg = Segment { from: Vec3::ZERO, from_velocity: Vec3::ZERO, facing: h0, to, start_ms: 1000.0 };
+        // The heading curve's tangent at t + dt, 33 ms in, of a cubic 10 ms long.
+        let (span, t) = (0.01_f32, 0.033_f32);
+        let d = p1 - h0 * span;
+        let c2 = (d * 3.0 - (h1 - h0) * span) / (span * span);
+        let c3 = ((h1 - h0) * span - d * 2.0) / (span * span * span);
+        let want = h0 + c2 * (2.0 * t) + c3 * (3.0 * t * t);
+        assert!(
+            (seg.facing_at(1033.0) - want).length() < 1e-3 * want.length(),
+            "{:?}",
+            seg.facing_at(1033.0)
+        );
+        assert!(seg.facing_at(1033.0).angle_between(h1) > 0.5, "flung well past the point's heading");
+        // The blend runs on past the point's heading too, u = 3.3.
+        let blend = Segment { to: Point { flags: 1, ..to }, ..seg };
+        assert!((blend.facing_at(1033.0) - (h0 * -2.3 + h1 * 3.3)).length() < 1e-3);
+        // The velocity at t + dt/2 likewise, along the position's cubic.
+        let (_, v) = seg.at(1016.5);
+        let c2 = (p1 * 3.0 - h1 * span) / (span * span);
+        let c3 = (h1 * span - p1 * 2.0) / (span * span * span);
+        let want = c2 * (2.0 * 0.0165) + c3 * (3.0 * 0.0165 * 0.0165);
+        assert!((v - want).length() < 1e-3 * want.length(), "{v} against {want}");
+        // A segment of 0.1 ms or less keeps the velocity it starts with (`0x10002fee`).
+        let short = Segment { to: Point { time_ms: 1000.05, ..to }, from_velocity: Vec3::X * 3.0, ..seg };
+        assert_eq!(short.at(1016.5).1, Vec3::X * 3.0);
+        // Through a Wizard: a point due 10 ms on, a frame of 33 ms.
+        let mut w = Wizard::default();
+        w.give([Point { time_ms: 10.0, ..to }]);
+        let drive = w.takt(0.0, Vec3::ZERO, h0, 33.0);
+        let past = Segment { start_ms: 0.0, to: Point { time_ms: 10.0, ..to }, ..seg }.facing_at(33.0);
+        assert_eq!(drive.heading, yaw_along(past));
     }
 
     /// A point on the +y axis at `y`, passed at `speed` up it at `time_ms`.
