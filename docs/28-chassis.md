@@ -577,13 +577,26 @@ reaches an end**, and nothing afterwards sends the mast down.
   (`Behavior.dll:0x10023ff0`) calls the set's setter for the list with 1 before it
   looks at a turret (`0x10024202`–`0x10024211`, `0x100199b0`). The setter sends
   only when its argument differs from the latch, which the first tick has set.
-- **Nothing stows it.** The setter's other arm sends 2, close and stop, for an
-  argument of 0, and no caller passes one: the fight module's is its one direct
-  call and nothing takes its address. The latch is written at three sites — the
-  constructor, the tick and the setter. `Control.dll` sets property `0x600` itself
-  at three sites, for classes `0x18` and `0xf` (`0x10007c7d`, `0x10031ab2`,
-  `0x10012c87`), and writes a 2 into an item's word in one place, the item's own
-  reading of a state sent to it (slot 15, `0x1002089e`).
+- **Nothing stows it** (*read*, and closed 2026-12-15 as unreachable). The setter's other
+  arm sends 2, close and stop, for an argument of 0, and no caller passes one. Scanning
+  `Behavior.dll`'s code byte by byte for every `call`, `jmp` and conditional jump, and every
+  section for a dword, finds one reference to the setter — the fight module's call, after a
+  `push 1` (`0x10024202`) — and nothing that lands inside its body; it is not exported. The
+  latch byte is written at three sites, the constructor (`0x100037bc`), the tick
+  (`0x1001983f`) and the setter (`0x100199c8`). Seven functions store a dword at an
+  `+0xac`, which would cover the four latches, and each on another object: `MBehaviour`'s
+  own `+0xac` (`0x100036d5`), the members its constructor builds at `+0xb8`, `+0x220` and
+  `+0x694` (`0x10003701`, `0x10003712`, `0x10003900`), the `+0xb8` member again from the unit
+  takt (`0x10005202`, `0x10005251`), and the constructor of a class with a table of its own
+  (`0x10035aa0`, vtable `0x100596e8`); none at the set's `+0x3d0`. The control is the same scan on the siblings below, which returns
+  their two and three callers. `Control.dll` sets property `0x600` itself at three sites,
+  for classes `0x18` and `0xf` (`0x10007c7d`, `0x10031ab2`, `0x10012c87`), and writes a 2
+  into an item's word in one place, the item's own reading of a progress sent to it
+  (slot 15, `0x1002089e`), which turns it down only toward a lower one. Nor does any graph
+  stow it: all fourteen states of each tower play frames 0 to 0, and the mast moves on the
+  class-29 item's channels alone — `fr_m_tower`'s four, three hatch leaves and the mast,
+  frames 0–4 and 1–4; `fr_b_tower`'s three, 0–3 — which start at progress 0, stowed, under
+  shut leaves. No `.adm` is shipped, in an archive or out of one.
 
 The set's three siblings are the same shape, each a list, a latch and two words:
 class 25 at `+0xac` with `0x20` and 0 (`0x10019950`), class 10 at `+0xae` with
@@ -595,6 +608,16 @@ reaches it, where the same search finds the two of `0x10019a10`, the three of
 `0x10019a80` and the one of `0x100199b0`. The tick sends that list its words itself,
 place by place
 ([13-control.md](13-control.md#a-buildings-load-group--read-and-measured)).
+A fifth setter in the run, `0x10019ae0`, is a bare `ret 4`, called with 1 three times.
+
+**What the stowing arm was for** — *read* as far as the binary goes: nothing in the
+shipped game reaches it. The four setters are one template, a word for on and a word for
+off behind a latch, and the off half is used where the game switches something off: the
+camouflage's setter is called with 1 or 0 (`0x10017fc8`, `0x10017fcc`) and with 0
+(`0x1003494f`), the repair system's with 1 (`0x10017ceb`) and 0 (`0x10017d2d`,
+`0x10034965`). The routine that passes 0 to both of those (`0x10034930`, five callers) does
+not call the mast's. So the mast's 2 is the template's other half, written with the rest and
+never asked for: once up, a tower's mast stays up until the tower is gone.
 
 **Against the recording** — *seen*, and a reading corrected. "Let's Play - Parkan:
 Iron Strategy, Part 4" keeps the valley's Light Tower in the target panel from
@@ -1127,4 +1150,10 @@ is not a category but three state bits, which the loaded tree reads and writes
   `0x10024211`). The mast seen "sunk to a stub" once its turret was lost is
   standing behind the tower's own drum
   ([What stops a tower's mast at the top](#what-stops-a-towers-mast-at-the-top--read-and-seen)).
-  Open: what the stowing arm was written for.
+  ~~Open: what the stowing arm was written for.~~ — **read** 2026-12-15, as far as the
+  binary goes: for nothing the shipped game does. The setter is one of four built on one
+  template, and the camouflage's and the repair system's off halves have callers
+  (`0x10017fcc`, `0x10017d2d`, `0x10034965`) where the mast's has none: one reference to
+  it in `Behavior.dll`, the fight module's with 1, no pointer, no jump into it, the latch
+  written at three sites and no wider store on the set; and no state graph plays the mast
+  ([What stops a tower's mast](#what-stops-a-towers-mast-at-the-top--read-and-seen)).
