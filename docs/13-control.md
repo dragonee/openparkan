@@ -745,6 +745,30 @@ clears `0x2` by whether the point's axis stands within 0.05 of upright. The
 answer depends on nothing but the state, so working it out once per state, as
 the engine does, comes to the same thing.
 
+**The height a foot is held to is its height at frame 0** (*read*, and *measured*
+2026-12-15). The live record's `+0x14` is written by the same pass, before its loop
+over the states, and the pass poses the mesh itself first:
+
+1. both frame pairs to (0, 0), `IAnimation` slot 26 (`AniMesh.dll:0x100058f0`, called
+   at `0x10019e2c`);
+2. time and weight to 0, slot 25 (`0x10005890`, at `0x10019e39`). Slot 25 stores
+   nothing when the time is unchanged, the weight included (`0x100058a3`), but with
+   both pairs at frame 0 the weight it leaves blends frame 0 with itself;
+3. the root's own travel at that pose, slot 32 (`0x10005df0`, at `0x10019e54`).
+
+Then, for each of the first state's contacts, it reads the point through its node
+(`0x1001b4f0`, mode 0, at `0x1001a017`), adds the root's travel (`0x1001a01c`–`0x1001a053`)
+and copies the record into the live list (`0x1001b6a0`, at `0x1001a07a`). A contact node
+that a controller channel plays a segment of its own on, runtime flag 8
+([07-objects.md](07-objects.md#how-the-engine-plays-it--read)), has the flag cleared while
+its point is read and set again after (`0x10019fc1`, `0x1001a092`). So whatever the mesh
+held before the attach, no pose yet, a state played or a save's, does not enter.
+
+*Measured*: frame 0 is the rest key of every node in the install, 1845 of 1845 on the 435
+meshes, so the height is the rest height as well. Over the 98 controllers that
+`objects.rlb` pairs with a mesh and control points, the same 1546 of their 2633 contacts
+plant from either.
+
 **A foot lands** in the ground contact's pass over the contacts
 (`0x1001b081`–`0x1001b0be`), with no ground distance in the test:
 
@@ -782,14 +806,13 @@ after the foot lands, within the effect manager's 100 ms updates
 - the contact groups hold only action 10 in mode 1 (800 contacts) or actions 10
   and 11 in modes 0 and 1 (368).
 
-*Derived* on `r_h_02`, with the rest pose's height as the live record's (see
-below): at a run, whose cycle takes 12 states, the left foot lands entering
-states 90 and 78 and the right entering 78; at a walk, 24 states, the right foot
-lands entering 9 and 12 and the left entering 18. Most feet clear 0.1 by a
-wide margin at a run (0.13–0.55), but the left foot at state 78 sits 0.0991
-from rest, and at a walk the lifts are 0.1003 to 0.1218. So how often the
-walk sounds depends on float rounding, and on which height the live record
-holds.
+*Derived* on `r_h_02`, with frame 0's height as the live record's (above): at a
+run, whose cycle takes 12 states, the left foot lands entering states 90 and 78
+and the right entering 78; at a walk, 24 states, the right foot lands entering 9
+and 12 and the left entering 18. Most feet clear 0.1 by a wide margin at a run
+(0.13–0.55), but the left foot at state 78 sits 0.0991 from rest, and at a walk
+the lifts are 0.1003 to 0.1218. So how often the walk sounds depends on float
+rounding.
 
 ### A building's load group — *read*, and *measured*
 
@@ -1329,7 +1352,13 @@ is wired to a message.
   no y, so a vertical direction never fails; the third is direction × second. 690
   records on 101 objects get such a frame, a unit long on all but the generator's
   ball's ([A frame about one direction](#a-frame-about-one-direction--read-and-measured)).
-- The height a live contact record holds at `+0x14` when the loader compares
+- ~~The height a live contact record holds at `+0x14` when the loader compares
   each state's last pose with it: the record is filled from the point's
   position at load (`0x1001a017`, copied in by `0x1001b6a0`), and which pose the
-  mesh holds then is not read. The rest pose is assumed above.
+  mesh holds then is not read. The rest pose is assumed above.~~ — **read**, and
+  **measured**: frame 0's. The pass poses the mesh itself before it reads the points,
+  both pairs (0, 0) and time and weight 0 (`IAnimation` slots 26 and 25, at
+  `0x10019e2c` and `0x10019e39`), and adds the root's frame-0 travel back (slot 32,
+  `0x10019e54`), so no earlier pose enters. Frame 0 is the rest key of all 1845 nodes
+  of the install's 435 meshes, and the same 1546 of 2633 contacts plant from either
+  ([A footstep, end to end](#a-footstep-end-to-end--read-and-measured)).

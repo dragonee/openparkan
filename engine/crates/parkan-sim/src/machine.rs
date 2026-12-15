@@ -209,10 +209,14 @@ impl Feet {
 
     /// Whether `state`'s last pose plants control point `point` (`0x1001a2d5`–`0x1001a328`):
     /// the mesh posed at pair B's last frame with all of the weight on B, the root's own
-    /// height kept, puts the point within 0.1 of its height at rest.
+    /// height kept, puts the point within 0.1 of the height the live contact record holds.
     ///
-    /// STAND-IN: docs/13-control.md#a-footstep-end-to-end--read-and-measured -- which pose
-    /// the live contact record's height is taken from at load is not read: the rest pose.
+    /// That height is the point's at **frame 0** (docs/13, "A footstep, end to end"): the
+    /// attach poses the mesh itself before it reads the points, both pairs (0, 0) through
+    /// `IAnimation` slot 26 and time and weight 0 through slot 25 (`0x10019e2c`,
+    /// `0x10019e39`), whatever pose it held, and adds the root's own frame-0 travel back
+    /// (slot 32, `0x10019e54`, `0x1001a01c`). Frame 0 is every shipped node's rest key, so
+    /// this is the rest height too (1845 of 1845 nodes, *measured*).
     pub fn planted(&self, point: i32, state: &State) -> bool {
         let Some(p) = self.points.get(usize::try_from(point).unwrap_or(usize::MAX)) else { return false };
         let Some(node) = usize::try_from(p.nodes().0).ok().filter(|&n| n < self.mesh.nodes.len()) else {
@@ -221,8 +225,8 @@ impl Feet {
         let b = f64::from(state.pair_b[1]);
         let height = |pose: parkan_formats::pose::Pose| pose.apply(p.position.map(f64::from))[2] as f32;
         let last = height(self.mesh.world_pose_by(node, |n| self.mesh.blended_pose(n, b, b, 1.0)));
-        let rest = height(self.mesh.world_pose(node));
-        (last - rest).abs() <= PLANTED_WITHIN
+        let loaded = height(self.mesh.world_pose_by(node, |n| self.mesh.blended_pose(n, 0.0, 0.0, 0.0)));
+        (last - loaded).abs() <= PLANTED_WITHIN
     }
 }
 

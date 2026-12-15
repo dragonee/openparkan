@@ -246,3 +246,84 @@ fn walkdir(game: &std::path::Path) -> Vec<std::path::PathBuf> {
     }
     out
 }
+
+/// The attach reads each contact's height with the mesh posed at frame 0, both pairs (0, 0)
+/// at time and weight 0 (`Control.dll:0x10019e2c`, `0x10019e39`), whatever it held before
+/// (docs/13, "A footstep, end to end"). Frame 0 is the rest key of every node of every mesh
+/// the install ships, 1845 on 435 meshes, so the planted states are the same from either
+/// pose: over the 98 controllers `objects.rlb` pairs with a mesh and control points, 1546 of
+/// their 2633 contacts plant.
+#[test]
+#[ignore = "needs the game install"]
+fn a_feet_load_height_is_frame_zeros_which_is_every_shipped_nodes_rest() {
+    use parkan_formats::objects::Library;
+    use parkan_sim::machine::Feet;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (mut meshes, mut nodes) = (0, 0);
+    for entry in std::fs::read_dir(&game).unwrap() {
+        let Ok(archive) = Archive::open(&entry.unwrap().path()) else { continue };
+        for e in archive.entries.iter().filter(|e| e.name.to_ascii_lowercase().ends_with(".msh")) {
+            let Ok(m) = mesh::parse(archive.read(e).unwrap(), &e.name) else { continue };
+            meshes += 1;
+            for n in 0..m.nodes.len() {
+                nodes += 1;
+                assert_eq!(m.local_pose(n), m.blended_pose(n, 0.0, 0.0, 0.0), "{} node {n}", e.name);
+            }
+        }
+    }
+    assert_eq!((meshes, nodes), (435, 1845));
+
+    let objects = gamedir::resolve(&game, "objects.rlb").unwrap();
+    let library = Library::open(&objects).unwrap();
+    let mut seen = std::collections::HashSet::new();
+    let (mut graphs, mut contacts, mut planted) = (0, 0, 0);
+    for entry in &Archive::open(&objects).unwrap().entries {
+        let Some(r) = library.get(&entry.name) else { continue };
+        let (Some(c), Some(m), Some(p)) =
+            (r.slot_with_suffix("ctl"), r.slot_with_suffix("msh"), r.slot_with_suffix("cpt"))
+        else {
+            continue;
+        };
+        if !seen.insert([&c.member, &m.member, &p.member].map(|s| s.to_ascii_lowercase())) {
+            continue;
+        }
+        let read = |lib: &str, member: &str| {
+            let archive = Archive::open(&gamedir::resolve(&game, lib)?).ok()?;
+            archive.read_name(member).ok().map(<[u8]>::to_vec)
+        };
+        let (Some(cb), Some(mb), Some(pb)) =
+            (read(&c.library, &c.member), read(&m.library, &m.member), read(&p.library, &p.member))
+        else {
+            continue;
+        };
+        let controller = control::parse(&cb, &c.member).unwrap();
+        if controller.states.iter().all(|s| s.contacts.is_empty()) {
+            continue;
+        }
+        let mesh = mesh::parse(&mb, &m.member).unwrap();
+        let feet = Feet { mesh: mesh.clone(), points: cpt::parse(&pb, &p.member).unwrap() };
+        graphs += 1;
+        for s in &controller.states {
+            for k in &s.contacts {
+                contacts += 1;
+                planted += usize::from(feet.planted(k.point, s));
+                // From the rest pose, as this engine once had it: the same answer.
+                let Some(point) = feet.points.get(usize::try_from(k.point).unwrap_or(usize::MAX)) else {
+                    continue;
+                };
+                let Some(node) = usize::try_from(point.nodes().0).ok().filter(|&n| n < mesh.nodes.len())
+                else {
+                    continue;
+                };
+                let b = f64::from(s.pair_b[1]);
+                let z =
+                    |pose: parkan_formats::pose::Pose| pose.apply(point.position.map(f64::from))[2] as f32;
+                let last = z(mesh.world_pose_by(node, |n| mesh.blended_pose(n, b, b, 1.0)));
+                let from_rest = (last - z(mesh.world_pose(node))).abs() <= control::PLANTED_WITHIN;
+                assert_eq!(from_rest, feet.planted(k.point, s), "{} point {}", c.member, k.point);
+            }
+        }
+    }
+    assert_eq!((graphs, contacts, planted), (98, 2633, 1546));
+}
