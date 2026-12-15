@@ -471,6 +471,27 @@ fn mission_02s_boarded_hero_is_reported_to_the_routes_from_its_bots_place_less_i
     assert_eq!(played(&play), Some(true), "the hero's place is in route 4");
 }
 
+/// Aboard, the hero's own control is still ticked, and its object, which has no parent, is let
+/// down onto the ground under it each calculation (`Control.dll:0x1000c27a`-`0x1000c28f` →
+/// `0x10018800`, written at `0x100194e7`), along world up alone, before the frame puts it back at
+/// the bot's place (docs/39, "What else reads the boarded hero's place"). The routes read the
+/// frame's place; the hero's own target list, asked in the unit records' walk between the two,
+/// reads the place set down: the frame's x and y, on the ground under them.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_boarded_heros_own_list_is_asked_from_the_ground_under_its_reported_place() {
+    let (mut play, _, t) = boarded_warbot();
+    let own = play.hero.walker.body.position;
+    let standing = own.z - play.ground.below(own.x, own.y, own.z).expect("the ground it boarded on").point.z;
+    let south = glam::Vec3::new(1170.0, 695.0, 170.0);
+    hover(&mut play, t, south, 2.0);
+    let (frame, set_down) = (play.hero_place(), play.hero_set_down());
+    let ground = play.ground.below(frame.x, frame.y, frame.z).expect("ground under the bot").point.z;
+    assert_eq!((set_down.x, set_down.y), (frame.x, frame.y), "x and y are the frame's");
+    assert!((set_down.z - (ground + standing)).abs() < 1e-3, "{set_down} on {ground} + {standing}");
+    assert!(frame.z - set_down.z > 10.0, "the bot flies over it: {frame} {set_down}");
+}
+
 /// What a radar meets is what hangs in the world's tree (`Terrain.dll:0x10025f40` walks it from the
 /// root), and boarding takes the hero's object out of it (`AniMesh.dll:0x10017680`, docs/39, "What
 /// becomes of the hero"): another clan's radar finds the L-2f the hero rides and not the hero, at

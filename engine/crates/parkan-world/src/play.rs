@@ -2204,8 +2204,9 @@ impl Play {
     /// The target lists' takts on the player's clan's own machines: every live unit's record
     /// runs its list's takt every pass (`iron3d.dll:0x1007d7c8` → `0x1007572d`), every
     /// building's too (`0x100333fc`), of which only a bunker and a tower carry a radar; and each
-    /// adds what it lists to its clan's (`0x10090da8`). The hero's goes on aboard a bot, where
-    /// the game frame keeps its object's place ([`Play::hero_place`]).
+    /// adds what it lists to its clan's (`0x10090da8`). The hero's goes on aboard a bot, from
+    /// where its own control has set its object down by then ([`Play::hero_set_down`]): the
+    /// records' walk comes after the calculation and before the frame's write (`0x1005eaae`).
     ///
     /// STAND-IN: docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen -- a unit its AI runs is
     /// asked by two callers for two class masks, and each ask throws the other's answer away
@@ -2226,7 +2227,7 @@ impl Play {
             .map(|(t, r)| (*t, r.walker.body.position, &r.radar))
             .collect();
         if !self.hero.dead() {
-            asked.push((hero, self.hero_place(), &self.hero.radar));
+            asked.push((hero, self.hero_set_down(), &self.hero.radar));
         }
         heard.retain(|t, _| asked.iter().any(|(a, ..)| a == t));
         // The world is only gathered for a tick that scans it.
@@ -3306,6 +3307,30 @@ impl Play {
             Some((_, bot)) => bot.walker.body.position - Vec3::new(0.0, bot.bound.1, 0.0),
             None => self.hero.walker.body.position,
         }
+    }
+
+    /// Where the hero's object stands from its own control's tick to the frame's next write,
+    /// aboard: the reader that comes in between is the unit records' walk, the hero's own target
+    /// list (docs/39, "What else reads the boarded hero's place"). On foot, [`Play::hero_place`].
+    ///
+    /// Its control is still ticked aboard, still or not (`Control.dll:0x1000bcf0`, gated only by
+    /// its 1 ms step and its started byte `+0xe0`), and an object with no parent takes the
+    /// parentless placement (`0x1000c27a`-`0x1000c28f` → `0x10018800`): the body is let down along
+    /// world up by the mean height of its contact points over the faces the ground search finds
+    /// under them (`0x100195a0`), and the object handed the result (`0x100194e7`) with no
+    /// `PlaceObjectOnWorldFace`, which waits for a parent (`0x100194f8`). So x and y are the
+    /// frame's, and the hero stands on the ground under them, as high over it as its contacts
+    /// held it when it boarded.
+    pub fn hero_set_down(&self) -> Vec3 {
+        let frame = self.hero_place();
+        if self.aboard().is_none() {
+            return frame;
+        }
+        let own = self.hero.walker.body.position;
+        let height = self.ground.below(own.x, own.y, own.z).map_or(0.0, |g| own.z - g.point.z);
+        self.ground
+            .below(frame.x, frame.y, frame.z)
+            .map_or(frame, |g| Vec3::new(frame.x, frame.y, g.point.z + height))
     }
 
     /// Whether unit `t` passes the component test (`iron3d.dll:0x10076d30`, docs/39,
