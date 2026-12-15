@@ -363,7 +363,7 @@ fn a_feet_load_height_is_frame_zeros_which_is_every_shipped_nodes_rest() {
             continue;
         }
         let mesh = mesh::parse(&mb, &m.member).unwrap();
-        let feet = Feet { mesh: mesh.clone(), points: cpt::parse(&pb, &p.member).unwrap() };
+        let feet = Feet { mesh: std::rc::Rc::new(mesh.clone()), points: cpt::parse(&pb, &p.member).unwrap() };
         graphs += 1;
         for s in &controller.states {
             for k in &s.contacts {
