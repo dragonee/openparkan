@@ -1319,6 +1319,20 @@ and that group picks the step by surface
      cut landscape to the basement band and the band to nothing inside it
      ([03-terrain.md](03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)),
      so a walker comes onto a building's floor by a search.
+   - **Onto a footing it goes face by face** (*read* 2026-12-15). The pieces the
+     insertion lays of a face its outer contour runs through, the faces round
+     them and the footing are linked edge to edge within 0.01
+     ([03-terrain.md](03-terrain.md#how-the-laid-faces-are-linked--read-and-measured)),
+     so the walk crosses them as any faces: each piece counts towards the 24, and a
+     footing face steeper than 80° ends it as any other does. A face held from
+     before a building went in is gone from its slot, and the walk from it fails.
+     openparkan walks them so since 2026-12-15 (`parkan_sim::insertion`). Before,
+     it walked the landscape whole and took the footing's surface where the walk
+     ended: a walk that reached its end as the 24th face, where a piece of the face
+     the contour cut and a footing face now make it the 25th, tells the two apart
+     (`a_walk_onto_a_footing_goes_face_to_face_over_the_faces_the_insertion_laid`).
+     The water's sheet is left whole: it is not ground, and whether the insertion
+     cuts it is not read.
 
    **Only the attach and the contact write a held face** (*read*, as a search).
    Every call in `Control.dll` to the three routines that copy a face record

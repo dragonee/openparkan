@@ -1195,7 +1195,7 @@ impl Play {
             }
         }
         if let Some(cut) = cut {
-            self.ground.cuts.push(cut);
+            self.ground.add_cut(cut);
         }
         if let Some(s) = self.ground.solids.get_mut(t) {
             s.present = self.battle.combat.targets.get(t).is_some_and(|x| x.alive);

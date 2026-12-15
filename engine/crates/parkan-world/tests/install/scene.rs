@@ -1341,6 +1341,75 @@ fn a_lump_draws_opaque_whatever_its_material_says() {
     assert!(!drops.is_empty() && drops.iter().all(|&m| m == 4), "the control keeps its own: {drops:?}");
 }
 
+/// What every placed building's insertion leaves for a walk (docs/03, "Placing a building cuts
+/// the landscape"; `parkan_sim::insertion`): the faces each outer contour runs through, in the
+/// mission's order over the landscape the ones before it left, are taken out and their pieces
+/// outside it laid in, the footing between the contour so cut and the inner ring is laid beside
+/// them, and every link is answered from the other side.
+#[test]
+#[ignore = "needs the game install"]
+fn every_placed_buildings_insertion_lays_its_pieces_and_its_footing_linked_both_ways() {
+    use parkan_formats::{landmesh, mission};
+    use parkan_sim::ground::Ground;
+    use parkan_sim::insertion::FaceId;
+    use parkan_world::assembly::Assembly;
+    use parkan_world::basement;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let (mut buildings, mut gone, mut pieces, mut footing, mut unclosed, mut links) = (0, 0, 0, 0, 0, 0);
+    let mut recut = 0;
+    for dir in every_mission(&game) {
+        let raw = std::fs::read(gamedir::resolve(&dir, "data.tma").unwrap()).unwrap();
+        let Ok(m) = mission::parse(&raw, &dir.display().to_string()) else { continue };
+        let map = terrain::map_dir(&game, &m.map_path).unwrap();
+        let land = landmesh::load(&gamedir::resolve(&map, "Land.msh").unwrap()).unwrap();
+        let cuts: Vec<_> =
+            basement::footings(&mut assembly, &m, &land).into_iter().map(basement::cut).collect();
+        if cuts.is_empty() {
+            continue;
+        }
+        buildings += cuts.len();
+        let mut g = Ground::new(land);
+        // One at a time, to see what each does to the pieces the ones before it laid.
+        for cut in cuts {
+            let before = g.overlay().laid.len();
+            let out_before = g.overlay().laid.iter().filter(|l| l.gone).count();
+            g.add_cut(cut);
+            let o = g.overlay();
+            recut += usize::from(o.laid[..before].iter().filter(|l| l.gone).count() > out_before);
+        }
+        let o = g.overlay();
+        gone += (0..g.land.faces.len()).filter(|&f| o.is_gone(f)).count();
+        pieces += o.laid.iter().filter(|l| !l.gone && l.from.is_some()).count();
+        footing += o.laid.iter().filter(|l| !l.gone && l.from.is_none()).count();
+        unclosed += o.unclosed;
+        let ids = (0..g.land.faces.len()).map(FaceId::Land).chain((0..o.laid.len()).map(FaceId::Laid));
+        for id in ids {
+            let Some((_, _, out)) = o.read(&g.land, id) else { continue };
+            for n in out.into_iter().flatten() {
+                let back = o.read(&g.land, n).expect("a link to a face that is there").2;
+                links += 1;
+                assert!(
+                    back.contains(&Some(id)),
+                    "{}: {id:?} links {n:?}, which does not link it back",
+                    dir.display()
+                );
+            }
+        }
+    }
+    eprintln!(
+        "{buildings} buildings: {gone} faces out, {pieces} pieces and {footing} footing faces laid, \
+         {unclosed} unclosed, {links} links, {recut} cut pieces an earlier one laid"
+    );
+    assert_eq!(unclosed, 0, "every cut face's remainder closes");
+    assert_eq!(buildings, 167);
+    // The 8 contours that cross a landscape face an earlier building's cut (docs/03, "A building
+    // is set down on the mean of its contour") are the 8 that take out pieces it laid.
+    assert_eq!(recut, 8);
+    assert_eq!((gone, pieces, footing), (2028, 5312, 6228));
+}
+
 /// Why 4 placed buildings without the start flag stand 0.03 to 0.14 off the mean of their cut
 /// contour: the insertion takes the mean over the landscape as the buildings placed before it
 /// have cut it (docs/03, "A building is set down on the mean of its contour"). A face an
@@ -1385,141 +1454,9 @@ fn every_unflagged_building_stands_on_its_contours_mean_over_the_landscape_the_e
         ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s)).then_some((t, s))
     }
     let lerp = |a: P, b: P, t: f32| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    // Face `f` (counter-clockwise) less the inside of ring `a` (counter-clockwise), as
-    // triangles: the polygons of what is left, each triangulated by its constrained Delaunay
-    // triangulation. None where the walk does not close.
-    let patch = |f: [P; 3], a: &[P]| -> Option<Vec<[P; 3]>> {
-        // Crossings: (perimeter position on f, position on a, point).
-        let mut xs: Vec<(f32, f32, P)> = Vec::new();
-        for i in 0..a.len() {
-            for m in 0..3 {
-                if let Some((t, s)) = meet(a[i], a[(i + 1) % a.len()], f[m], f[(m + 1) % 3]) {
-                    xs.push((m as f32 + s.min(0.999_999), i as f32 + t, lerp(a[i], a[(i + 1) % a.len()], t)));
-                }
-            }
-        }
-        let flat = |ring: &[P]| ring.to_vec();
-        if xs.is_empty() {
-            let corners_in = a.iter().any(|p| {
-                let s = |u: P, v: P| (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
-                s(f[0], f[1]) > 0.0 && s(f[1], f[2]) > 0.0 && s(f[2], f[0]) > 0.0
-            });
-            if !corners_in {
-                return Some(vec![f]);
-            }
-            let pts: Vec<P> = f.iter().chain(a).copied().collect();
-            return Some(
-                parkan_world::cdt::annulus(&flat(&f), &flat(a))
-                    .into_iter()
-                    .map(|t| t.map(|k| pts[k]))
-                    .collect(),
-            );
-        }
-        xs.sort_by(|p, q| p.0.total_cmp(&q.0));
-        xs.dedup_by(|p, q| (p.2[0] - q.2[0]).hypot(p.2[1] - q.2[1]) < 1e-3);
-        let n = xs.len();
-        if n % 2 == 1 {
-            return None;
-        }
-        // The point of f's perimeter at position w.
-        let at = |w: f32| {
-            let m = (w.floor() as usize).min(2);
-            lerp(f[m], f[(m + 1) % 3], w - m as f32)
-        };
-        // The f corners strictly between perimeter positions w0 and w1 going round.
-        let between = |w0: f32, w1: f32| {
-            let mut out = Vec::new();
-            let mut w = w0.floor() + 1.0;
-            let end = if w1 >= w0 { w1 } else { w1 + 3.0 };
-            while w < end {
-                out.push(f[(w as usize) % 3]);
-                w += 1.0;
-            }
-            out
-        };
-        // The piece of a from crossing k: its corners strictly between, in a's own direction,
-        // to the crossing it reaches next along a.
-        let mut by_a: Vec<usize> = (0..n).collect();
-        by_a.sort_by(|&p, &q| xs[p].1.total_cmp(&xs[q].1));
-        let next_along = |k: usize, forward: bool| {
-            let i = by_a.iter().position(|&x| x == k).unwrap();
-            if forward { by_a[(i + 1) % n] } else { by_a[(i + n - 1) % n] }
-        };
-        let corners_of_a = |from: f32, to: f32, forward: bool| {
-            let mut out = Vec::new();
-            let len = a.len() as f32;
-            if forward {
-                let mut w = from.floor() + 1.0;
-                let end = if to >= from { to } else { to + len };
-                while w < end {
-                    out.push(a[(w as usize) % a.len()]);
-                    w += 1.0;
-                }
-            } else {
-                let mut w = from.ceil() - 1.0;
-                if (w - from).abs() < 1e-6 {
-                    w -= 1.0;
-                }
-                let end = if to <= from { to } else { to - len };
-                while w > end {
-                    out.push(a[(w.rem_euclid(len)) as usize]);
-                    w -= 1.0;
-                }
-            }
-            out
-        };
-        let mut used = vec![false; n];
-        let mut out = Vec::new();
-        for start in 0..n {
-            // An arc of f from crossing `start` to the next round that lies outside a.
-            let w0 = xs[start].0;
-            let w1 = xs[(start + 1) % n].0;
-            let mid =
-                if (start + 1) % n == 0 { at((w0 + w1 + 3.0) / 2.0 % 3.0) } else { at((w0 + w1) / 2.0) };
-            if used[start] || inside(a, mid) {
-                continue;
-            }
-            let mut poly: Vec<P> = Vec::new();
-            let mut k = start;
-            for _ in 0..n {
-                used[k] = true;
-                let j = (k + 1) % n;
-                poly.push(xs[k].2);
-                poly.extend(between(xs[k].0, xs[j].0));
-                poly.push(xs[j].2);
-                // Back along a from crossing j to the crossing next to it along a that lies
-                // inside f: a's inside is on its left, so the outside piece runs against it.
-                let (fwd, bwd) = (next_along(j, true), next_along(j, false));
-                let pick = |o: usize, forward: bool| {
-                    let cs = corners_of_a(xs[j].1, xs[o].1, forward);
-                    let m = if let Some(c) = cs.first() { *c } else { lerp(xs[j].2, xs[o].2, 0.5) };
-                    let s = |u: P, v: P| (v[0] - u[0]) * (m[1] - u[1]) - (v[1] - u[1]) * (m[0] - u[0]);
-                    let within = s(f[0], f[1]) >= -1e-4 && s(f[1], f[2]) >= -1e-4 && s(f[2], f[0]) >= -1e-4;
-                    within.then_some((o, cs))
-                };
-                let (o, cs) = pick(bwd, false).or_else(|| pick(fwd, true))?;
-                poly.extend(cs);
-                k = o;
-                if k == start {
-                    break;
-                }
-            }
-            if k != start {
-                return None;
-            }
-            poly.dedup_by(|p, q| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3);
-            if poly.len() > 1
-                && (poly[0][0] - poly[poly.len() - 1][0]).hypot(poly[0][1] - poly[poly.len() - 1][1]) < 1e-3
-            {
-                poly.pop();
-            }
-            if poly.len() < 3 {
-                continue;
-            }
-            out.extend(parkan_world::cdt::annulus(&poly, &[]).into_iter().map(|t| t.map(|k| poly[k])));
-        }
-        Some(out)
-    };
+    // Face `f` (counter-clockwise) less the inside of ring `a` (counter-clockwise), as the
+    // insertion keeps it: the engine's own (`parkan_sim::insertion` lays its pieces with it).
+    let patch = parkan_world::cdt::outside;
 
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let mut assembly = Assembly::new(&game).unwrap();

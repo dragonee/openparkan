@@ -7,6 +7,7 @@
 
 pub mod behaviour;
 pub mod briefing;
+pub mod cdt;
 pub mod cells;
 pub mod combat;
 pub mod construct;
@@ -20,6 +21,7 @@ pub mod guns;
 pub mod hit;
 pub mod hq;
 pub mod input;
+pub mod insertion;
 pub mod machine;
 pub mod motion;
 pub mod orders;

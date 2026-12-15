@@ -1498,7 +1498,13 @@ mod tests {
     #[test]
     fn with_more_than_two_contacts_the_ground_normal_is_the_plane_under_them_and_not_the_faces_average() {
         let contact = |x: f32, y: f32| {
-            let on = Hit { face: Some(0), solid: None, point: Vec3::new(x, y, 0.25 * x), normal: Vec3::Z };
+            let on = Hit {
+                face: Some(0),
+                laid: None,
+                solid: None,
+                point: Vec3::new(x, y, 0.25 * x),
+                normal: Vec3::Z,
+            };
             super::Contact {
                 flags: CONTACT_SUPPORT,
                 point: 0,

@@ -1193,14 +1193,14 @@ fn mission_03s_mine_stands_only_once_its_controller_places_it_as_the_dome_turns_
     let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
     let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
     let now = play.hero.time_ms;
-    let cuts = play.ground.cuts.len();
+    let cuts = play.ground.cuts().len();
     let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
     let present = |play: &parkan_world::play::Play| play.ground.solids[mine].present;
     // Seen in The Field Base: the site shows the sign, then the ray and the dome, and no mine.
     // Nothing of it is ground from the moment it is made.
     assert!(!present(&play));
     play_for(&mut play, 1.0, |_| {});
-    assert!(!play.placed(mine) && !present(&play) && play.ground.cuts.len() == cuts);
+    assert!(!play.placed(mine) && !present(&play) && play.ground.cuts().len() == cuts);
     // Nor is it in the way: the sign draws nothing while its tested point is hidden, and seen
     // from any side its point is clear.
     let sign = play.fx.owned(Owner::Building(mine, SIGN)).next().unwrap().test_point().unwrap();
@@ -1213,7 +1213,7 @@ fn mission_03s_mine_stands_only_once_its_controller_places_it_as_the_dome_turns_
     // Code 0 at 40 s: action 20 places it, cutting the landscape under it.
     play_for(&mut play, 1.0, |_| {});
     assert!(play.placed(mine) && present(&play));
-    assert_eq!(play.ground.cuts.len(), cuts + 1);
+    assert_eq!(play.ground.cuts().len(), cuts + 1);
 }
 
 /// A building going up is hidden (node flag 1) and the segment queries' node visitor passes a

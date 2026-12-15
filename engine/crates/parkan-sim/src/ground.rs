@@ -5,9 +5,10 @@
 //! search takes a face only while its normal z is above cos 80°.
 
 use glam::{Vec2, Vec3};
-use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh, NO_NEIGHBOUR};
+use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh};
 use serde::{Deserialize, Serialize};
 
+use crate::insertion::{FaceId, Overlay};
 use crate::solid::{NO_LINK, Solid};
 
 /// The landscape face flags bit its face source turns into class 2 (`Terrain.dll:0x1002030c`).
@@ -41,8 +42,13 @@ pub fn up_bound(node_radius: f32, robot: bool) -> f32 {
 /// A face found under a point: a landscape face, or a face of a building's solid.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Hit {
-    /// The landscape face.
+    /// The landscape face: the map's own, or for a face a building's insertion laid, the map's
+    /// face it is a piece of, whose surface it wears.
     pub face: Option<usize>,
+    /// The face a building's insertion laid, a piece of a face its outer contour cut or a face of
+    /// its footing ([`crate::insertion`]).
+    #[serde(default)]
+    pub laid: Option<usize>,
     /// The solid and its face.
     pub solid: Option<(usize, usize)>,
     /// The face plane at the query's xy.
@@ -72,10 +78,10 @@ pub struct Stood {
 }
 
 /// A face as the walk reads it: its corners, its normal's z, and the faces across its edges.
-struct Crossed {
+struct Crossed<T> {
     corners: [Vec3; 3],
     rise: f32,
-    links: [Option<usize>; 3],
+    links: [Option<T>; 3],
 }
 
 /// The walk from a held face (`CWorld::FindWorldFace`, `Terrain.dll:0x10026340`), seen from
@@ -83,16 +89,16 @@ struct Crossed {
 /// the answer; and otherwise it crosses the edge whose first corner lies right of the line and
 /// whose second lies left of it. No such edge, no face across it, or too many faces, and the
 /// caller searches.
-fn walk_faces(
-    mut face: usize,
+fn walk_faces<T: Copy>(
+    mut face: T,
     from: Vec2,
     to: Vec2,
-    read: impl Fn(usize) -> Option<Crossed>,
-) -> Option<usize> {
+    read: impl Fn(T) -> Option<Crossed<T>>,
+) -> Option<T> {
     // Twice the signed area of a, b, p (`0x100225e0`): positive left of a→b. Faces wind
     // counter-clockwise from above, so inside is left of all three edges.
     let area = |a: Vec2, b: Vec2, p: Vec2| (b - a).perp_dot(p - a);
-    let holds = |f: &Crossed, p: Vec2| {
+    let holds = |f: &Crossed<T>, p: Vec2| {
         (0..3).all(|e| area(f.corners[e].truncate(), f.corners[(e + 1) % 3].truncate(), p) >= 0.0)
     };
     if !holds(&read(face)?, from) {
@@ -139,6 +145,11 @@ pub struct Cut {
     pub faces: Vec<[Vec3; 3]>,
     pub lo: [f32; 2],
     pub hi: [f32; 2],
+    /// The building's inner ring, at its base: with it the insertion lays the footing between it
+    /// and the outer contour as cut by the faces still there ([`crate::insertion`]); without it,
+    /// `faces`.
+    #[serde(default)]
+    pub inner: Vec<Vec3>,
 }
 
 impl Cut {
@@ -149,7 +160,13 @@ impl Cut {
     pub fn with_faces(points: Vec<[f32; 2]>, faces: Vec<[Vec3; 3]>) -> Self {
         let lo = points.iter().fold([f32::MAX; 2], |m, p| [m[0].min(p[0]), m[1].min(p[1])]);
         let hi = points.iter().fold([f32::MIN; 2], |m, p| [m[0].max(p[0]), m[1].max(p[1])]);
-        Self { points, faces, lo, hi }
+        Self { points, faces, lo, hi, inner: Vec::new() }
+    }
+
+    /// A building's cut: its outer contour, its inner ring at its base, and the footing between
+    /// them over the landscape uncut.
+    pub fn building(points: Vec<[f32; 2]>, inner: Vec<Vec3>, faces: Vec<[Vec3; 3]>) -> Self {
+        Self { inner, ..Self::with_faces(points, faces) }
     }
 
     pub fn holds(&self, x: f32, y: f32) -> bool {
@@ -182,8 +199,13 @@ pub struct Ground {
     /// Placed objects' faces, by the caller's numbering; a building's are ground.
     pub solids: Vec<Solid>,
     /// Where placed buildings have cut the landscape away, each with the footing that stands
-    /// there instead (docs/03, "Placing a building cuts the landscape").
-    pub cuts: Vec<Cut>,
+    /// there instead (docs/03, "Placing a building cuts the landscape"), in their order.
+    cuts: Vec<Cut>,
+    /// The landscape as those insertions left it: the faces they took out and the ones they laid,
+    /// and how all of them are linked ([`crate::insertion`]).
+    overlay: Overlay,
+    /// The laid faces still standing, by the landscape's cells.
+    laid_cells: Vec<Vec<u32>>,
     lo: [f32; 2],
     size: [usize; 2],
     /// The landscape's own cell on each axis, `LandMesh::cell_size`.
@@ -198,9 +220,67 @@ pub struct Ground {
 impl Ground {
     /// What of it changes as a mission is played: the placed objects' faces and the cuts. The
     /// rest is the map's, and what is worked out from that alone.
-    pub fn changes(&mut self) -> (&mut Vec<Solid>, &mut Vec<Cut>) {
-        let Ground { solids, cuts, land: _, lo: _, size: _, cell: _, cells: _, water: _, world: _ } = self;
-        (solids, cuts)
+    /// The cuts are set through [`Ground::set_cuts`] and [`Ground::add_cut`], which lay the
+    /// landscape anew.
+    pub fn changes(&mut self) -> &mut Vec<Solid> {
+        let Ground {
+            solids,
+            cuts: _,
+            overlay: _,
+            laid_cells: _,
+            land: _,
+            lo: _,
+            size: _,
+            cell: _,
+            cells: _,
+            water: _,
+            world: _,
+        } = self;
+        solids
+    }
+
+    /// The placed buildings' cuts, in the order they went in.
+    pub fn cuts(&self) -> &[Cut] {
+        &self.cuts
+    }
+
+    /// Every building's cut, in the order they go in: each insertion cuts the landscape as the ones
+    /// before it left it.
+    pub fn set_cuts(&mut self, cuts: Vec<Cut>) {
+        self.cuts = cuts;
+        self.relay();
+    }
+
+    /// One more building let into the landscape.
+    pub fn add_cut(&mut self, cut: Cut) {
+        self.cuts.push(cut);
+        self.relay();
+    }
+
+    /// The landscape laid anew from the map and the cuts.
+    fn relay(&mut self) {
+        let overlay = Overlay::build(&self.land, &self.cuts, |lo, hi| self.faces_in(lo, hi));
+        let mut laid_cells = vec![Vec::new(); self.size[0] * self.size[1]];
+        let cell = |p: f32, a: usize| {
+            (((p - self.lo[a]) / self.cell[a]).floor().max(0.0) as usize).min(self.size[a] - 1)
+        };
+        for (i, l) in overlay.laid.iter().enumerate().filter(|(_, l)| !l.gone) {
+            let (lo, hi) = l.corners.iter().fold(([f32::MAX; 2], [f32::MIN; 2]), |(lo, hi), c| {
+                ([lo[0].min(c.x), lo[1].min(c.y)], [hi[0].max(c.x), hi[1].max(c.y)])
+            });
+            for y in cell(lo[1], 1)..=cell(hi[1], 1) {
+                for x in cell(lo[0], 0)..=cell(hi[0], 0) {
+                    laid_cells[y * self.size[0] + x].push(i as u32);
+                }
+            }
+        }
+        self.overlay = overlay;
+        self.laid_cells = laid_cells;
+    }
+
+    /// The landscape as the insertions left it.
+    pub fn overlay(&self) -> &Overlay {
+        &self.overlay
     }
 
     /// The index over the map's own grid: the landscape's cells, the size and the origin
@@ -238,6 +318,8 @@ impl Ground {
             land,
             solids: Vec::new(),
             cuts: Vec::new(),
+            overlay: Overlay::default(),
+            laid_cells: Vec::new(),
             lo,
             size,
             cell: cell_size,
@@ -385,19 +467,55 @@ impl Ground {
         self.cuts.iter().any(|c| c.holds(x, y))
     }
 
+    /// The map's ground faces holding `(x, y)` that are still there: none inside a building's
+    /// outer contour, and none an insertion took out.
     fn holding(&self, x: f32, y: f32) -> impl Iterator<Item = (usize, f32)> + '_ {
         let cut = self.cut(x, y);
-        self.holding_in(&self.cells, x, y).filter(move |_| !cut)
+        self.holding_in(&self.cells, x, y).filter(move |&(f, _)| !cut && !self.overlay.is_gone(f))
+    }
+
+    /// The faces the insertions laid that hold `(x, y)`: the pieces of the faces a contour cut,
+    /// outside it, and the footings out to it, each on its plane there.
+    fn laid_at(&self, x: f32, y: f32) -> impl Iterator<Item = Hit> + '_ {
+        let cx = ((x - self.lo[0]) / self.cell[0]).floor();
+        let cy = ((y - self.lo[1]) / self.cell[1]).floor();
+        let inside = cx >= 0.0 && cy >= 0.0 && (cx as usize) < self.size[0] && (cy as usize) < self.size[1];
+        let cell: &[u32] = match self.laid_cells.get(cy as usize * self.size[0] + cx as usize) {
+            Some(c) if inside => c,
+            _ => &[],
+        };
+        cell.iter().filter_map(move |&i| {
+            let l = &self.overlay.laid[i as usize];
+            let p = Vec2::new(x, y);
+            let [a, b, c] = l.corners.map(Vec3::truncate);
+            let side = |u: Vec2, v: Vec2| (v - u).perp_dot(p - u) >= -1e-5;
+            if !(side(a, b) && side(b, c) && side(c, a)) {
+                return None;
+            }
+            self.on(FaceId::Laid(i as usize), Vec3::new(x, y, 0.0))
+        })
+    }
+
+    /// `p` dropped vertically onto the plane of face `id` through its first corner
+    /// (`Control.dll:0x1001bfc0`), as a hit on it.
+    fn on(&self, id: FaceId, p: Vec3) -> Option<Hit> {
+        let (corners, normal, _) = self.overlay.read(&self.land, id)?;
+        let z = plane_at(normal, corners[0], p.x, p.y)?;
+        let point = Vec3::new(p.x, p.y, z);
+        Some(match id {
+            FaceId::Land(f) => Hit { face: Some(f), laid: None, solid: None, point, normal },
+            FaceId::Laid(i) => {
+                Hit { face: self.overlay.laid[i].from, laid: Some(i), solid: None, point, normal }
+            }
+        })
     }
 
     /// The footings' faces over `(x, y)`: where a building has cut the landscape away, its
     /// basement band is the ground out to the outer contour.
     fn footing_faces(&self, x: f32, y: f32) -> impl Iterator<Item = Hit> + '_ {
-        self.cuts
-            .iter()
-            .filter(move |c| c.holds(x, y))
-            .flat_map(move |c| c.holding(x, y))
-            .map(move |(z, normal)| Hit { face: None, solid: None, point: Vec3::new(x, y, z), normal })
+        self.cuts.iter().filter(move |c| c.holds(x, y)).flat_map(move |c| c.holding(x, y)).map(
+            move |(z, normal)| Hit { face: None, laid: None, solid: None, point: Vec3::new(x, y, z), normal },
+        )
     }
 
     fn holding_in<'a>(
@@ -441,12 +559,13 @@ impl Ground {
     pub fn below(&self, x: f32, y: f32, top: f32) -> Option<Hit> {
         let mut best: Option<Hit> = self
             .solid_faces(Vec3::new(x, y, top), false)
-            .chain(self.footing_faces(x, y).filter(|h| h.point.z <= top))
+            .chain(self.laid_at(x, y).filter(|h| h.point.z <= top))
             .max_by(|a, b| a.point.z.total_cmp(&b.point.z));
         for (f, z) in self.holding(x, y) {
             if z <= top && best.is_none_or(|h| z > h.point.z) {
                 best = Some(Hit {
                     face: Some(f),
+                    laid: None,
                     solid: None,
                     point: Vec3::new(x, y, z),
                     normal: Vec3::from_array(self.land.faces[f].normal),
@@ -581,13 +700,12 @@ impl Ground {
                 let v = Vec3::from_array(self.land.positions[usize::from(face.vertices[0])]);
                 let z = plane_at(normal, v, p.x, p.y)?;
                 let right_way = if up { z >= p.z } else { z <= p.z };
-                right_way.then_some(Hit { face: Some(f), solid: None, point: Vec3::new(p.x, p.y, z), normal })
+                let point = Vec3::new(p.x, p.y, z);
+                right_way.then_some(Hit { face: Some(f), laid: None, solid: None, point, normal })
             })
             .into_iter()
             .chain(self.solid_faces(p, up))
-            .chain(
-                self.footing_faces(p.x, p.y).filter(|h| if up { h.point.z >= p.z } else { h.point.z <= p.z }),
-            )
+            .chain(self.laid_at(p.x, p.y).filter(|h| if up { h.point.z >= p.z } else { h.point.z <= p.z }))
             .min_by(|a, b| (a.point.z - p.z).abs().total_cmp(&(b.point.z - p.z).abs()))
     }
 
@@ -602,6 +720,7 @@ impl Ground {
             let (f, z) = s.ground_face(p, up)?;
             Some(Hit {
                 face: None,
+                laid: None,
                 solid: Some((i, f)),
                 point: Vec3::new(p.x, p.y, z),
                 normal: s.faces[f].normal,
@@ -649,11 +768,12 @@ impl Ground {
     /// ([`crate::solid::SolidFace::links`]), and nothing is filtered on the way: no batch word and
     /// no triangle flag is read.
     ///
-    /// STAND-IN: docs/03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured
-    /// -- the insertion links the landscape's faces to the footing's and theirs to the
-    /// landscape's, and nothing to what lies inside the inner contour. The engine keeps the
-    /// landscape whole and the footings beside it, so a walk that ends on a footing, or starts on
-    /// one, takes the one surface the two make at its end, and fails inside the inner contour.
+    /// The landscape's faces are walked as the placed buildings' insertions left them
+    /// ([`crate::insertion`]): a face an outer contour ran through is its pieces outside the
+    /// contour, linked to each other, to the faces round them and to the footing, and the footing's
+    /// inner edges meet nothing. So a walk crosses onto a footing and off it face by face, every
+    /// piece counting towards the 24, and ends at a footing face too steep, or at the inner
+    /// contour, as at any other (docs/03, "Placing a building cuts the landscape").
     pub fn walk(&self, held: &Hit, p: Vec3) -> Option<Hit> {
         let (from, to) = (held.point.truncate(), p.truncate());
         if let Some((s, f)) = held.solid {
@@ -669,37 +789,26 @@ impl Ground {
             let face = &solid.faces[f];
             let z = plane_at(face.normal, face.a, p.x, p.y)?;
             let point = Vec3::new(p.x, p.y, z);
-            return Some(Hit { face: None, solid: Some((s, f)), point, normal: face.normal });
+            return Some(Hit { face: None, laid: None, solid: Some((s, f)), point, normal: face.normal });
         }
-        let land = |f: usize| {
-            let face = self.land.faces.get(f)?;
-            Some(Crossed {
-                corners: face.vertices.map(|v| Vec3::from_array(self.land.positions[usize::from(v)])),
-                rise: face.normal[2],
-                links: face.adjacency.map(|n| (n != NO_NEIGHBOUR).then_some(usize::from(n))),
-            })
+        let start = match (held.laid, held.face) {
+            (Some(i), _) => FaceId::Laid(i),
+            (None, Some(f)) => FaceId::Land(f),
+            (None, None) => return None,
         };
-        let on = |f: usize| {
-            let (face, normal) = (land(f)?, Vec3::from_array(self.land.faces[f].normal));
-            let z = plane_at(normal, face.corners[0], p.x, p.y)?;
-            Some(Hit { face: Some(f), solid: None, point: Vec3::new(p.x, p.y, z), normal })
-        };
-        let footing = |x: f32, y: f32| self.footing_faces(x, y).find(Hit::walkable);
-        match held.face {
-            Some(f) => {
-                let f = walk_faces(f, from, to, land)?;
-                if self.cut(p.x, p.y) { footing(p.x, p.y) } else { on(f) }
-            }
-            None if self.cut(p.x, p.y) => footing(p.x, p.y),
-            None => self.holding(p.x, p.y).find_map(|(f, _)| on(f).filter(Hit::walkable)),
-        }
+        let id = walk_faces(start, from, to, |id| {
+            let (corners, normal, links) = self.overlay.read(&self.land, id)?;
+            Some(Crossed { corners, rise: normal.z, links })
+        })?;
+        self.on(id, p)
     }
 }
 
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use parkan_formats::landmesh::{Cell, Face, NO_TEXTURE, SURFACE_WATER_BIT};
+    use crate::insertion::FaceId;
+    use parkan_formats::landmesh::{Cell, Face, NO_NEIGHBOUR, NO_TEXTURE, SURFACE_WATER_BIT};
 
     fn face(vertices: [u16; 3], normal: [f32; 3], surface: u16) -> Face {
         Face {
@@ -953,9 +1062,9 @@ pub(crate) mod tests {
 
     /// The walk looks at 24 faces and fails at the 25th (`Terrain.dll:0x10026519`), and a face
     /// past 80° ends it.
-    #[test]
-    fn the_walk_crosses_at_most_twenty_four_faces_and_stops_at_a_steep_one() {
-        // A strip 100 long in 1 m quads, linked along it.
+    /// A strip 100 long in 1 m quads 10 wide, at z 0, linked along it: each quad's triangles are
+    /// 0-1-2, whose edge 1 is the quad's far side, and 0-2-3.
+    fn strip() -> LandMesh {
         let strip: Vec<[[f32; 3]; 4]> = (0..100)
             .map(|i| {
                 let (x, y) = (i as f32, 0.0);
@@ -964,12 +1073,17 @@ pub(crate) mod tests {
             .collect();
         let mut land = quads(&strip).land.clone();
         for i in 0..100u16 {
-            // Each quad's triangles: 0-1-2, whose edge 1 is the quad's far side, and 0-2-3.
             let next = if i < 99 { 2 * i + 3 } else { NO_NEIGHBOUR };
             land.faces[usize::from(2 * i)].adjacency = [NO_NEIGHBOUR, next, 2 * i + 1];
             let before = if i > 0 { 2 * i - 2 } else { NO_NEIGHBOUR };
             land.faces[usize::from(2 * i + 1)].adjacency = [2 * i, NO_NEIGHBOUR, before];
         }
+        land
+    }
+
+    #[test]
+    fn the_walk_crosses_at_most_twenty_four_faces_and_stops_at_a_steep_one() {
+        let mut land = strip();
         let g = Ground::new(land.clone());
         let start = g.search(Vec3::new(0.9, 1.0, 1.0), 1.0).held.unwrap();
         assert_eq!(start.face, Some(0));
@@ -982,6 +1096,135 @@ pub(crate) mod tests {
         let steep = Ground::new(land);
         assert_eq!(steep.walk(&start, Vec3::new(2.9, 1.0, 1.0)).unwrap().face, Some(4));
         assert_eq!(steep.walk(&start, Vec3::new(4.9, 1.0, 1.0)), None, "a face at 82° lies on the way");
+    }
+
+    /// A building's outer ring inside one face of the strip, x 12.05 to 12.3 and y 4 to 6, and its
+    /// inner ring x 12.15 to 12.25 and y 4.5 to 5.5 a centimetre down, with the footing between.
+    fn footing_in_the_strip() -> Cut {
+        let ring = |x0: f32, x1: f32, y0: f32, y1: f32, z: f32| {
+            vec![Vec3::new(x0, y0, z), Vec3::new(x1, y0, z), Vec3::new(x1, y1, z), Vec3::new(x0, y1, z)]
+        };
+        let (outer, inner) = (ring(12.05, 12.3, 4.0, 6.0, 0.0), ring(12.15, 12.25, 4.5, 5.5, -0.01));
+        let flat = |r: &[Vec3]| r.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>();
+        let corners: Vec<Vec3> = outer.iter().chain(&inner).copied().collect();
+        let band = crate::cdt::annulus(&flat(&outer), &flat(&inner))
+            .into_iter()
+            .map(|t| t.map(|v| corners[v]))
+            .collect();
+        Cut::building(flat(&outer), inner, band)
+    }
+
+    /// The insertion takes the landscape's faces the outer contour runs through out and lays in
+    /// their pieces outside it, linked to each other, to the faces round them and to the footing
+    /// (`Terrain.dll:0x1000bdb0`, `0x10011ec4`-`0x100125ac`, `0x100125b6`-`0x100134ee`), and the
+    /// walk goes face to face over them as over any (docs/03, "Placing a building cuts the
+    /// landscape"; docs/24, "Finding the ground"): a walk onto the footing counts the faces laid
+    /// on its way, and one that reached the face it ends in as the 24th now meets the 25th.
+    #[test]
+    fn a_walk_onto_a_footing_goes_face_to_face_over_the_faces_the_insertion_laid() {
+        let land = strip();
+        let mut g = Ground::new(land);
+        let start = g.search(Vec3::new(0.9, 5.0, 1.0), 1.0).held.unwrap();
+        let to = Vec3::new(12.1, 5.0, 1.0);
+        // Along y = 5 quad 12's second triangle, face 25, is the 24th face looked at.
+        assert_eq!(g.walk(&start, to).unwrap().face, Some(25));
+        g.set_cuts(vec![footing_in_the_strip()]);
+        assert_eq!(g.walk(&start, to), None, "a piece of face 25 and a footing face: the 25th");
+    }
+
+    /// A flat 200 by 200 square at z 0 in two faces, linked across their diagonal, and a building
+    /// on it: its outer ring a square of 20 about `(cx, cy)`, and its inner a square of 10 four
+    /// metres down, with the footing between them.
+    fn square_with_a_footing(cx: f32, cy: f32) -> (Ground, Cut) {
+        let mut g = quads(&[[
+            [-100.0, -100.0, 0.0],
+            [100.0, -100.0, 0.0],
+            [100.0, 100.0, 0.0],
+            [-100.0, 100.0, 0.0],
+        ]]);
+        let mut land = g.land.clone();
+        land.faces[0].adjacency = [NO_NEIGHBOUR, NO_NEIGHBOUR, 1];
+        land.faces[1].adjacency = [0, NO_NEIGHBOUR, NO_NEIGHBOUR];
+        g = Ground::new(land);
+        let ring = |r: f32, z: f32| {
+            vec![
+                Vec3::new(cx - r, cy - r, z),
+                Vec3::new(cx + r, cy - r, z),
+                Vec3::new(cx + r, cy + r, z),
+                Vec3::new(cx - r, cy + r, z),
+            ]
+        };
+        let (outer, inner) = (ring(20.0, 0.0), ring(10.0, -4.0));
+        let flat = |r: &[Vec3]| r.iter().map(|p| [p.x, p.y]).collect::<Vec<_>>();
+        let corners: Vec<Vec3> = outer.iter().chain(&inner).copied().collect();
+        let band = crate::cdt::annulus(&flat(&outer), &flat(&inner))
+            .into_iter()
+            .map(|t| t.map(|v| corners[v]))
+            .collect();
+        (g, Cut::building(flat(&outer), inner, band))
+    }
+
+    /// Every link the insertions leave is answered from the other side, and none leads to a face
+    /// taken out.
+    fn links_answer(g: &Ground) {
+        let o = g.overlay();
+        let ids = (0..g.land.faces.len()).map(FaceId::Land).chain((0..o.laid.len()).map(FaceId::Laid));
+        for id in ids {
+            let Some((_, _, links)) = o.read(&g.land, id) else { continue };
+            for n in links.into_iter().flatten() {
+                let back = o.read(&g.land, n).expect("a link to a face that is there").2;
+                assert!(back.contains(&Some(id)), "{id:?} links {n:?}, which does not link it back");
+            }
+        }
+    }
+
+    /// The faces the outer contour runs through are taken out, their pieces outside it laid in
+    /// their place and linked to each other and to the footing, and the footing's inner edges meet
+    /// nothing (`Terrain.dll:0x10011ec4`-`0x100125ac`): a walk from the landscape ends on the
+    /// footing's own face, one from there walks back out, and one into the inner contour fails.
+    #[test]
+    fn a_walk_crosses_onto_a_footing_and_off_it_and_ends_at_its_inner_contour() {
+        // The ring across the diagonal: x -15 to 25, the inner -5 to 15.
+        let (mut g, cut) = square_with_a_footing(5.0, 0.0);
+        let before = g.search(Vec3::new(90.0, -50.0, 1.0), 1.0).held.unwrap();
+        assert_eq!((before.face, before.laid), (Some(0), None));
+        g.set_cuts(vec![cut]);
+        assert!(g.overlay().is_gone(0) && g.overlay().is_gone(1), "both faces are cut");
+        assert_eq!(g.overlay().unclosed, 0);
+        links_answer(&g);
+        let out = g.search(Vec3::new(90.0, -50.0, 1.0), 1.0).held.unwrap();
+        let piece = out.laid.expect("the search finds a piece of the cut face");
+        assert_eq!((out.face, g.overlay().laid[piece].from), (Some(0), Some(0)), "which wears face 0");
+        let on = g.walk(&out, Vec3::new(20.0, 0.0, 1.0)).expect("walked onto the footing");
+        let footing = on.laid.expect("a face the insertion laid");
+        assert_eq!((on.face, g.overlay().laid[footing].from), (None, None), "a footing face");
+        assert!((on.point.z - -2.0).abs() < 1e-4, "halfway down the band: {}", on.point.z);
+        let back = g.walk(&on, Vec3::new(60.0, 90.0, 1.0)).expect("walked back off it");
+        assert_eq!((back.face, back.point.z), (Some(1), 0.0), "onto a piece of face 1");
+        assert!(back.laid.is_some());
+        assert_eq!(g.walk(&on, Vec3::new(5.0, 0.0, 1.0)), None, "the inner contour links nothing");
+        // A face held from before the building went in is taken out: the walk from it fails.
+        assert_eq!(g.walk(&before, Vec3::new(80.0, -50.0, 1.0)), None);
+    }
+
+    /// A building's insertion cuts the landscape as the ones before it left it: a contour across
+    /// a piece an earlier one laid takes that piece out and lays its own (docs/03, "A building is
+    /// set down on the mean of its contour").
+    #[test]
+    fn a_later_insertion_cuts_the_pieces_an_earlier_one_laid() {
+        // Both in face 1, over y = x: x -60 to -20, the first y -10 to 30, the second 50 to 90.
+        let (mut g, first) = square_with_a_footing(-40.0, 10.0);
+        let (_, second) = square_with_a_footing(-40.0, 70.0);
+        g.set_cuts(vec![first.clone()]);
+        let laid = g.overlay().laid.len();
+        g.add_cut(second);
+        assert!(g.overlay().laid[..laid].iter().any(|l| l.gone), "some of the first's pieces are cut again");
+        assert_eq!(g.overlay().unclosed, 0);
+        links_answer(&g);
+        let from = g.search(Vec3::new(-55.0, 10.0, 1.0), 1.0).held.unwrap();
+        assert!(from.laid.is_some_and(|i| g.overlay().laid[i].from.is_none()), "on the first footing");
+        let to = g.walk(&from, Vec3::new(-55.0, 70.0, 1.0)).expect("across to the second footing");
+        assert!(to.laid.is_some_and(|i| g.overlay().laid[i].from.is_none()) && to.point.z < 0.0);
     }
 
     #[test]

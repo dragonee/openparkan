@@ -1258,10 +1258,11 @@ impl Play {
         }
         // Every target's faces, for the ground a building gives and the collision pass.
         let mut ground = Ground::new(land);
-        ground.cuts = crate::basement::footings(&mut assembly, mission, &ground.land)
+        let cuts = crate::basement::footings(&mut assembly, mission, &ground.land)
             .into_iter()
             .map(crate::basement::cut)
             .collect();
+        ground.set_cuts(cuts);
         // Each placed building's lowest contour corner, the height its own collision pass
         // drops a bubble contact under ([`Target::bubble_floor`]).
         for (t, &o) in battle.objects.iter().enumerate() {

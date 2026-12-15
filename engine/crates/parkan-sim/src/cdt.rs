@@ -10,6 +10,10 @@
 //! one, is the constrained Delaunay triangulation of that ring, its two contours its only
 //! constraints.
 //!
+//! A landscape face the outer contour runs through is triangulated the same way, the contour's
+//! pieces inside it its constraints, and only its triangles outside the contour are kept
+//! ([`outside`]).
+//!
 //! This is written from that description, not from the routine: the sites go in one by one
 //! (Bowyer and Watson), each ring edge is then recovered by swapping the edges that cross it,
 //! and every edge that is not a ring edge is swapped until it passes the in-circle test.
@@ -62,6 +66,177 @@ pub fn annulus(outer: &[[f32; 2]], inner: &[[f32; 2]]) -> Vec<[usize; 3]> {
         })
         .copied()
         .collect()
+}
+
+type P = [f32; 2];
+
+/// Whether `p` lies inside the closed ring of `f32` corners, by the crossing test.
+pub fn inside_ring(ring: &[P], p: P) -> bool {
+    let mut hit = false;
+    for i in 0..ring.len() {
+        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+        if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+            hit = !hit;
+        }
+    }
+    hit
+}
+
+/// Where segment `pq` meets `uv`: the fraction along each, both within 0 to 1.
+pub fn meet(p: P, q: P, u: P, v: P) -> Option<(f32, f32)> {
+    let den = (q[0] - p[0]) * (v[1] - u[1]) - (q[1] - p[1]) * (v[0] - u[0]);
+    if den.abs() < 1e-12 {
+        return None;
+    }
+    let t = ((u[0] - p[0]) * (v[1] - u[1]) - (u[1] - p[1]) * (v[0] - u[0])) / den;
+    let s = ((u[0] - p[0]) * (q[1] - p[1]) - (u[1] - p[1]) * (q[0] - p[0])) / den;
+    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&s)).then_some((t, s))
+}
+
+/// Whether the ring runs through triangle `f`: a corner of it in or on the triangle, or an edge
+/// of it across one of the triangle's. Such a face is one the insertion cuts, state 3
+/// (`Terrain.dll:0x100104de`); one it does not run through is wholly inside or wholly outside.
+pub fn runs_through(f: [P; 3], ring: &[P]) -> bool {
+    let side = |u: P, v: P, p: P| (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+    ring.iter()
+        .any(|&p| side(f[0], f[1], p) >= 0.0 && side(f[1], f[2], p) >= 0.0 && side(f[2], f[0], p) >= 0.0)
+        || (0..ring.len()).any(|i| {
+            (0..3).any(|e| meet(ring[i], ring[(i + 1) % ring.len()], f[e], f[(e + 1) % 3]).is_some())
+        })
+}
+
+/// What of triangle `f` lies outside the closed ring `a`, as the insertion keeps a landscape face
+/// its outer contour runs through (docs/03, "A cut face keeps its triangles outside the outer
+/// ring"): the ring's pieces inside the face go into the face's own triangulation as
+/// constraints, and only the triangles on the ring's outside are made faces (`0x1000bdb0`). Both
+/// wound counter-clockwise. Each piece of the face left is a polygon of the face's corners, the
+/// ring's corners inside it and the points where the two cross, and its constrained Delaunay
+/// triangulation is the face's; the triangles come counter-clockwise. `None` where the pieces do
+/// not close.
+pub fn outside(f: [P; 3], a: &[P]) -> Option<Vec<[P; 3]>> {
+    let lerp = |a: P, b: P, t: f32| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // Crossings: (perimeter position on f, position on a, point).
+    let mut xs: Vec<(f32, f32, P)> = Vec::new();
+    for i in 0..a.len() {
+        for m in 0..3 {
+            if let Some((t, s)) = meet(a[i], a[(i + 1) % a.len()], f[m], f[(m + 1) % 3]) {
+                xs.push((m as f32 + s.min(0.999_999), i as f32 + t, lerp(a[i], a[(i + 1) % a.len()], t)));
+            }
+        }
+    }
+    if xs.is_empty() {
+        let corners_in = a.iter().any(|p| {
+            let s = |u: P, v: P| (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+            s(f[0], f[1]) > 0.0 && s(f[1], f[2]) > 0.0 && s(f[2], f[0]) > 0.0
+        });
+        if !corners_in {
+            return Some(vec![f]);
+        }
+        let pts: Vec<P> = f.iter().chain(a).copied().collect();
+        return Some(annulus(&f, a).into_iter().map(|t| t.map(|k| pts[k])).collect());
+    }
+    xs.sort_by(|p, q| p.0.total_cmp(&q.0));
+    xs.dedup_by(|p, q| (p.2[0] - q.2[0]).hypot(p.2[1] - q.2[1]) < 1e-3);
+    let n = xs.len();
+    if n % 2 == 1 {
+        return None;
+    }
+    // The point of f's perimeter at position w.
+    let at = |w: f32| {
+        let m = (w.floor() as usize).min(2);
+        lerp(f[m], f[(m + 1) % 3], w - m as f32)
+    };
+    // The corners of f strictly between perimeter positions w0 and w1 going round.
+    let between = |w0: f32, w1: f32| {
+        let mut out = Vec::new();
+        let mut w = w0.floor() + 1.0;
+        let end = if w1 >= w0 { w1 } else { w1 + 3.0 };
+        while w < end {
+            out.push(f[(w as usize) % 3]);
+            w += 1.0;
+        }
+        out
+    };
+    // The crossings in the ring's own order.
+    let mut by_a: Vec<usize> = (0..n).collect();
+    by_a.sort_by(|&p, &q| xs[p].1.total_cmp(&xs[q].1));
+    let next_along = |k: usize, forward: bool| {
+        let i = by_a.iter().position(|&x| x == k).unwrap_or(0);
+        if forward { by_a[(i + 1) % n] } else { by_a[(i + n - 1) % n] }
+    };
+    // The ring's corners strictly between two of its positions, going its own way or against it.
+    let corners_of_a = |from: f32, to: f32, forward: bool| {
+        let mut out = Vec::new();
+        let len = a.len() as f32;
+        if forward {
+            let mut w = from.floor() + 1.0;
+            let end = if to >= from { to } else { to + len };
+            while w < end {
+                out.push(a[(w as usize) % a.len()]);
+                w += 1.0;
+            }
+        } else {
+            let mut w = from.ceil() - 1.0;
+            if (w - from).abs() < 1e-6 {
+                w -= 1.0;
+            }
+            let end = if to <= from { to } else { to - len };
+            while w > end {
+                out.push(a[(w.rem_euclid(len)) as usize]);
+                w -= 1.0;
+            }
+        }
+        out
+    };
+    let mut used = vec![false; n];
+    let mut out = Vec::new();
+    for start in 0..n {
+        // An arc of f from crossing `start` to the next round that lies outside a.
+        let (w0, w1) = (xs[start].0, xs[(start + 1) % n].0);
+        let mid = if (start + 1) % n == 0 { at((w0 + w1 + 3.0) / 2.0 % 3.0) } else { at((w0 + w1) / 2.0) };
+        if used[start] || inside_ring(a, mid) {
+            continue;
+        }
+        let mut poly: Vec<P> = Vec::new();
+        let mut k = start;
+        for _ in 0..n {
+            used[k] = true;
+            let j = (k + 1) % n;
+            poly.push(xs[k].2);
+            poly.extend(between(xs[k].0, xs[j].0));
+            poly.push(xs[j].2);
+            // Back along a from crossing j to the crossing beside it along a that lies inside f:
+            // a's inside is on its left, so the outside piece runs against it.
+            let (fwd, bwd) = (next_along(j, true), next_along(j, false));
+            let pick = |o: usize, forward: bool| {
+                let cs = corners_of_a(xs[j].1, xs[o].1, forward);
+                let m = if let Some(c) = cs.first() { *c } else { lerp(xs[j].2, xs[o].2, 0.5) };
+                let s = |u: P, v: P| (v[0] - u[0]) * (m[1] - u[1]) - (v[1] - u[1]) * (m[0] - u[0]);
+                let within = s(f[0], f[1]) >= -1e-4 && s(f[1], f[2]) >= -1e-4 && s(f[2], f[0]) >= -1e-4;
+                within.then_some((o, cs))
+            };
+            let (o, cs) = pick(bwd, false).or_else(|| pick(fwd, true))?;
+            poly.extend(cs);
+            k = o;
+            if k == start {
+                break;
+            }
+        }
+        if k != start {
+            return None;
+        }
+        poly.dedup_by(|p, q| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-3);
+        if poly.len() > 1
+            && (poly[0][0] - poly[poly.len() - 1][0]).hypot(poly[0][1] - poly[poly.len() - 1][1]) < 1e-3
+        {
+            poly.pop();
+        }
+        if poly.len() < 3 {
+            continue;
+        }
+        out.extend(annulus(&poly, &[]).into_iter().map(|t| t.map(|k| poly[k])));
+    }
+    Some(out)
 }
 
 /// Below this the normalised frame calls an area or a circle test zero.

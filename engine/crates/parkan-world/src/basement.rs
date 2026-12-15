@@ -93,6 +93,8 @@ pub struct Footing {
     /// The apron past the contour and the wall under its rim, both buried under the landscape
     /// that is left. Drawn, but no ground: nothing stands outside the contour.
     pub apron: Vec<Facet>,
+    /// The inner ring at the building's base, counter-clockwise.
+    pub inner: Vec<[f32; 3]>,
 }
 
 /// One face of a footing: its corners as the ground draws them, and the map's layer-1 slot
@@ -403,6 +405,7 @@ pub fn footing(land: &LandMesh, inner: &[[f32; 3]], outer: &[[f32; 3]]) -> Footi
         outline: edge.iter().map(|p| [p[0], p[1]]).collect(),
         faces: band(&inner, &edge),
         apron: apron(&walk, &rim),
+        inner,
     }
 }
 
@@ -414,7 +417,8 @@ pub fn footings(assembly: &mut Assembly, mission: &Mission, land: &LandMesh) -> 
 /// A footing as the ground search takes it: what it cuts, and the band that is ground there.
 pub fn cut(footing: Footing) -> parkan_sim::ground::Cut {
     let faces = footing.faces.iter().map(Facet::triangle).collect();
-    parkan_sim::ground::Cut::with_faces(footing.outline, faces)
+    let inner = footing.inner.iter().map(|&p| Vec3::from_array(p)).collect();
+    parkan_sim::ground::Cut::building(footing.outline, inner, faces)
 }
 
 /// Every placed building's `.bas` rings in the world, the inner one then the outer

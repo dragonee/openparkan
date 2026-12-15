@@ -160,7 +160,7 @@ impl Grounds {
             let solid = Solid { centre, radius, ground, present, mass, faces: held, nodes: nodes.clone() };
             Standing { solid, faces }
         });
-        Grounds { standing: standing.collect(), cuts: play.ground.cuts.clone() }
+        Grounds { standing: standing.collect(), cuts: play.ground.cuts().to_vec() }
     }
 
     fn put(self, play: &mut Play) {
@@ -171,8 +171,8 @@ impl Grounds {
             }
             made.push(solid);
         }
-        let (solids, cuts) = play.ground.changes();
-        (*solids, *cuts) = (made, self.cuts);
+        *play.ground.changes() = made;
+        play.ground.set_cuts(self.cuts);
     }
 }
 

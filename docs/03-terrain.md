@@ -515,9 +515,14 @@ transcribed).
   ([below](#the-pieces-are-triangles-of-a-constrained-delaunay-triangulation--read-and-measured)).
 - It sets the building down on the mean height of its cut outer contour
   ([below](#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)).
-- An edge of a landscape face that now borders the basement takes
+- ~~An edge of a landscape face that now borders the basement takes
   `0x8000 | n` as its neighbour (*"OUTER LINK!!!!, #%d"*, `0x1000c8e7`), so a
-  walk across the mesh can step from the landscape onto the basement.
+  walk across the mesh can step from the landscape onto the basement.~~ —
+  *corrected* 2026-12-15: that is an edge of a **piece** that is the whole of an
+  edge of the face it was cut from, which takes that face's neighbour `n`, the
+  landscape **round** the cut. The pieces, the basement and the faces round them
+  are linked by three passes after both builders have run
+  ([below](#how-the-laid-faces-are-linked--read-and-measured)).
 - The cell's draw order is then rebuilt ([above](#what-the-engine-does-with-the-byte--read-and-measured)).
   That builder leaves out every face whose flags carry `0x20` or `0x800`
   (`0x10060530`, `0x10060547`). Landscape `0x20` is world face bit `0x8`, which
@@ -724,6 +729,66 @@ areas across the ground sum to the one's less the other's, every face turning
 anticlockwise. The Large Factory's final outer contour on Tut_2 has **29**
 corners, its own 14 and 15 crossings; the Outpost's 24 and the generator's 40.
 
+### How the laid faces are linked — *read*, and *measured*
+
+**Both builders fill one array, and the insertion links it after** (*read*
+2026-12-15). The piece builder (`0x1000bdb0`) and the basement builder
+(`0x1000cd40`) append their faces to one array of 28-byte face records (the
+insertion's `[ebp−0x6f4]`), each corner found in one vertex list or added to it
+(`0x10015ba0`): the same corner is one within **0.01** across the ground — the
+distance `0x10008170` measures in x and y, against the float at `0x1009a208` —
+with the same UV words and height. Every edge starts with no neighbour, `0xFFFF`,
+and its twin bits in [field 13](#field-13-is-the-winged-edge-link) at 3. Three
+passes link them.
+
+1. **A piece's edge along its face's own** (`0x1000c6cd`–`0x1000c9bc`). As the
+   piece builder makes a piece, each of its edges whose two ends are corners *k*
+   and *k* + 1 of the cut face, within 0.01 either way round, takes the face's
+   neighbour across edge *k* as `0x8000 | n`, and the face's twin bits for that
+   edge, and logs *"OUTER LINK!!!!, #%d"* with *n* (`0x1000c8c6`). The face's
+   corners, neighbours and twins are the template the insertion copies in
+   before each cut face's walk (`0x100a5910`, `0x100a5900`, `0x100a58f4`).
+2. **Every new face against every other** (`0x10011ec4`–`0x100125ac`). An edge
+   still unlinked is matched with an unlinked edge of another new face whose
+   two ends are its own, within 0.01 either way round, and the two link each
+   other, each taking the other's edge as its twin. So the pieces of one cut
+   face are linked, and two faces' pieces across an edge the contour crosses,
+   and a piece and the basement along the final outer contour, whose corners
+   both are cut at; and the basement's faces among themselves. **The basement's
+   edges along the inner ring meet nothing.**
+3. **The faces round the cut** (`0x100125b6`–`0x100134ee`). For each `0x8000 | n`
+   the insertion looks *n* up in its list of (old face, new face) pairs, which
+   holds every face it took out as (face, −1) (`0x100105ea`–`0x100105f9` inside,
+   `0x1001071b`–`0x1001072a` cut).
+   - A neighbour that was taken out **fails the insertion**: the routine frees
+     its lists and returns 0 (`0x10012840`–`0x100129a4`), and the placement
+     turns the building 0.01 rad and tries again
+     ([above](#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)).
+     Two cut faces whose shared edge lies wholly outside the contour are such a
+     pair.
+   - A neighbour not yet listed is **copied in** as a new face: its corners
+     found or added in the vertex list (`0x10012cd4`), its flags and texture pair
+     kept, field 3 zeroed and its normal packed again (`0x1001324a`–`0x100133cd`).
+     Its edge back to the piece takes the piece, with the piece's edge as its
+     twin (`0x10013075`–`0x10013159`); its other edges keep their own neighbours,
+     flagged `0x8000` (`0x1001315e`). *"Replacing face #%d"* logs *n*
+     (`0x100133d4`), and the pair (*n*, copy) is listed (`0x100134c4`).
+   - A neighbour already copied has its edge back linked to the piece the same way
+     (`0x100134ee`–`0x100135d4`).
+
+So **`0x8000 | n` names the landscape's own slot *n***, and a plain number a new
+face; the copy of a neighbour goes back over its own slot. Where the other new
+faces go is not read, and does not change what a walk crosses.
+
+*Measured*, with openparkan's insertion (`parkan_sim::insertion`): over **all 167**
+buildings the missions place, each mission's in its order, the outer contours take
+out **2028** of the level-0 ground faces and lay **5312** pieces and **6228**
+footing faces in their place, every remainder closes, and **every link is answered
+from the face it leads to**. **8** of the 167 insertions take out pieces an earlier
+one laid — the eight whose contour crosses a face an earlier building has cut
+([below](#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)).
+(`every_placed_buildings_insertion_lays_its_pieces_and_its_footing_linked_both_ways`.)
+
 ### A building is set down on the mean of its contour — *read*, and *measured*
 
 After the band is labelled the insertion takes the difference between the first
@@ -790,10 +855,13 @@ triangulation of what of it lies outside that contour:
   keeps 129 of the 151 on-mean buildings within 5 mm.
 
 openparkan keeps every placed building at its mission height, which is that mean for
-all 154 without the flag, so a placed building stands where the game sets it. It does
-not re-triangulate a cut face ([For an engine](#for-an-engine)), so a building the
-console's `bcreate` makes is set down on the mean over the landscape uncut
+all 154 without the flag, so a placed building stands where the game sets it. Its
+drawing does not re-triangulate a cut face ([For an engine](#for-an-engine)), so a
+building the console's `bcreate` makes is set down on the mean over the landscape uncut
 ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)).
+Its ground does, since 2026-12-15: every building's insertion, placed or made, lays its
+pieces and its footing over the landscape the ones before it left, linked as
+[above](#how-the-laid-faces-are-linked--read-and-measured).
 
 ### For an engine
 
@@ -818,6 +886,12 @@ console's `bcreate` makes is set down on the mean over the landscape uncut
    ([32-builder.md](32-builder.md#the-test-isplacementvalid--read)) triangulates
    the rings the same way to measure the slope.
 4. Inside the inner ring, the building's level-0 faces are the ground.
+5. Link the new faces to each other where two share both ends of an edge within
+   0.01 across the ground, a piece's edge that is the whole of its face's to that
+   face's neighbour and the neighbour's edge back to the piece; leave the inner
+   ring's edges unlinked
+   ([above](#how-the-laid-faces-are-linked--read-and-measured)). A walk across the
+   mesh then goes onto the footing and off it face by face.
 
 ## What fparkan's notes add, and what they do not
 
