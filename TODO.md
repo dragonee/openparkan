@@ -744,8 +744,17 @@ written down is a question nobody reopens.
 
 ## 1. Wrong on screen today
 
-Nothing known. What is left below is fidelity the game had and this does not,
-and engineering.
+Nothing known that shows. One fault is latent: with every walking animal's walk points at
+the walker's 45 to 95 m (2026-12-15, `d3298e4`), a quick load of C03 M02 drew its first
+frames tinted 2 in 255 over about 3,000 pixels in the lower left of both captures, while
+a walking lobster jerked in the target frame 84 m off. The save held the whole play, the
+CBOR of the state before the save and after the load differing only in the effects'
+sound handles, so it is draw-side state that `resumed()` does not make again; the target
+frame's easing clock is not it. It no longer arises since walking animals keep every
+walker's 15 over the ground (`5bb074f`), and the saves' picture tests would catch it if
+it came back.
+
+What is left below is fidelity the game had and this does not, and engineering.
 
 The two materials that used to draw as flat grey are fixed; see the entry on
 the `MAT0` entry stride in section 0. Nothing in `Material.lib` is
