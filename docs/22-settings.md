@@ -142,7 +142,10 @@ The rest is each module's own, and reads as a developer's console:
 `LockBehaviour`, `GiveDefaultOrder`, `DefaultOrderPhase`, `DeterminMode`,
 `ImmortalHero` and `UseWizard` in `Behavior.dll`; `ShowAreals`,
 `Areal_NoZBuffer`, `HallWay_NoZBuffer` and `EdgeUp` for the navigation mesh
-([08-arealmap.md](08-arealmap.md)).
+([08-arealmap.md](08-arealmap.md)). The draw switches have keys. I, O, P and `[` flip
+`ShowVectors`, `NoZBuffer` and the navigation mesh's three in play, but the vectors and
+the areals are drawn only with `Iron_3D.ini`'s `DEBUG_KEYS_ON`, which the install does
+not set ([40-command-mode.md](40-command-mode.md#the-other-debug-keys--read)).
 
 Worth noticing which module that is. `Behavior.dll` is the strategy layer;
 the thing that actually loads and runs the `.scr` scripts is `ai.dll`

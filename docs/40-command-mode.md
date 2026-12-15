@@ -526,9 +526,10 @@ None of the object's own routines reads the byte. The other six calls are the
 set-up's clear, the list's use by the mode stack's line (`0x100625a8`), and
 switch 1, `all_map`. That switch is read at `0x10034833` and `0x100776ed`, where
 it lets a test of what a clan sees (`0x1007e660`) pass. The character handler's
-D toggles it, also only with `+0xea` (`WM_CHAR`, `0x100712ad`); not followed
-further. The sweep's control is Alt+F's three calls, which it finds beside the
-others.
+D toggles it, also only with `+0xea` (`WM_CHAR`, `0x100712ad`), and so every unit
+and building is marked on the map
+([The other debug keys](#the-other-debug-keys--read)). The sweep's control is
+Alt+F's three calls, which it finds beside the others.
 
 **What it draws** (`0x1005a9e0`, `0x1005b190`). The text is green,
 `0xff00ff00`, at x 5 on the 640 × 480 layout, its lines rising one by one from
@@ -546,6 +547,90 @@ y 460. In order:
   - its state, *STATE_NOTHING*, *STATE_MECH_SELECTED* or
     *STATE_BUILD_SELECTED* (`0x1010c384`);
   - the mode stack (`0x10062440`).
+
+### The other debug keys — *read*
+
+**`DEBUG_KEYS_ON` opens seven more keys, and every one of them is a developer's.**
+None changes what the world does. D shows every unit on the map, W draws the scene in
+wireframe, Scroll Lock stops the keyboard, and the other four draw the AI's and the
+navigation mesh's workings. The install never sets the key, so a player has none of
+them, and openparkan has none either.
+
+**Where they are.** The character handler (`WM_CHAR`, slot 2, `0x100711f0`) first
+takes R and L after a failure ([34-progression.md](34-progression.md#after-the-outcome--read-and-measured)).
+Any other character, with the game's `+0xea` set, goes through a second table
+(`0x1007124c`; index `0x100713d8`, targets `0x100713bc`, characters `0x44` to
+`0x77`): D, I, O, P, W and `[`, upper and lower case alike, and nothing else. Each
+answers 1, so the key goes no further. The key-down handler (slot 0) has one more,
+Scroll Lock (`0x91`, `0x1007105c`).
+
+| key | what it reaches | what it does |
+|---|---|---|
+| D | the debug monitor's switch 1, `all_map` (`0x100712ad`; `0x1005a8b0`, its one call) | **every building and unit is marked on the map.** The switch's reader (`0x1005a850`) has two calls, the map's buildings and its units (`0x10034833`, `0x100776ed`), and with it on each skips the test of what the player's clan sees (`0x1007e660`) |
+| W | the scene camera's flag `0x10`: the level's `+0`, slots 20 and 13 (`0x100712c2`; `0x10035c80` tests it, `0x10035ca0` sets it, `0x10035cc0` clears it) | **wireframe.** `CCamera`'s setter hands the bit to its buffering camera (`Terrain.dll:0x10084a88`, that object's slot 25 → `+0x228`). That camera then draws with `D3DRS_FILLMODE` 2 and fog off, and puts both back after (`0x10081c1e`, `0x10081d74`). The interface pass's other call fills the 640 × 480 layout black with the fill mode solid (`0x10060929`–`0x100609cb`) |
+| I | `Behavior.dll`'s `PressDebugKey` with 1 (`0x10071275`) | `Behavior.ini`'s `ShowVectors` and `ShowMessage` step through off, the vectors, the vectors with their messages, and off again (`Behavior.dll:0x10002ff2`–`0x10003036`) |
+| O | `PressDebugKey` with 2 | `NoZBuffer` flips (`0x10002fd6`), and so does `ArealMap.ini`'s `HallWay_NoZBuffer` (`ArealMap.dll:0x10013f39`) |
+| P | `PressDebugKey` with 3 | `ShowAreals` flips (`0x10013f24`) |
+| `[` | `PressDebugKey` with 4 | `Areal_NoZBuffer` flips (`0x10013f0f`) |
+| Scroll Lock | the game's `+0x44` object's byte `+0x24`, then `World3D.dll`'s `stdLockKeyboard` or `stdUnlockKeyboard` (`0x10044d30`) | **the keyboard locks.** With the lock on, `World3D.dll`'s handler of a key going down drops it (`0x10010f04`–`0x10010f0b`) |
+
+**`PressDebugKey`** (`Behavior.dll:0x10002fa0`, the export `iron3d.dll` imports for
+these four keys and calls nowhere else) logs *"Pressed "* and the number. It does
+nothing more unless `Behavior.ini`'s `UseDebugKey` is set (`0x10066bc8`, written only
+by the file's reader, `0x100034d9`). The install's file sets it to 1, so in the
+shipped game `DEBUG_KEYS_ON` is the one gate shut. Then it hands the same number to
+`ArealMap.dll`'s `ShowDebugVector` (`0x10013f00`), which flips one switch for each of
+2, 3 and 4, and does nothing for 1. The six switches are first read from the two
+`.ini` files (`Behavior.dll:0x10003080`, `ArealMap.dll:0x10013f50`). The install's files
+set five of them to 0. `ShowMessage`, which `Behavior.ini` does not name, stays at the 0
+it starts with.
+
+**What the switches draw, and only here.** The interface pass calls the debug pass
+(`0x100611e0`) only with `+0xea` set (`0x10060a86`–`0x10060a9c`). That pass:
+
+- sends message `0x67` to the level's `+0xae8`. `ArealMap.dll` answers `0x67` at slot 2
+  of the vtable `0x10039810` (`0x1001fe00`): with `ShowAreals` on it draws each areal
+  in turn through slot 61 of the same vtable (`0x10021340`). The draw that slot calls
+  reads `Areal_NoZBuffer` (`0x100212c2`, `0x10021310`), and the hall ways' draw reads
+  `HallWay_NoZBuffer` (`0x1000af32`, `0x1000b017`). With either on, that draw has the
+  depth test off (`D3DRENDERSTATE_ZENABLE`, 7, to 0);
+- sends `0x131` to the behaviour of every object the world lists under classes 3 and 4
+  (`0x1006125a`, `0x100612aa`). The behaviour's message slot (`Behavior.dll:0x10005880`,
+  slot 2 of `0x10059250`) draws its vectors on `0x131` only with `ShowVectors` on
+  (`0x10005b2e`, `0x100073a0`). Those are lines in red and green, with fog off, and
+  `NoZBuffer` turns the depth test off for them (`0x10007810`). `ShowMessage` adds a
+  line of text in a colour by the behaviour's slot 17 (`0x10007faa`–`0x1000801d`).
+
+So **`ShowVectors`, `ShowMessage`, `NoZBuffer` and `ShowAreals` draw nothing without
+`DEBUG_KEYS_ON`**, whatever the files say. `ShowVectors` and `ShowAreals` are each read
+once, on the debug pass's two messages (`0x10005b2e`, `ArealMap.dll:0x1001fe38`). The
+other two are read only inside the vector draw: `ShowMessage` twice and `NoZBuffer`
+four times. A sweep of nine modules for the two messages passed in a register finds
+three sends, `0x67` once and `0x131` twice, all three in the debug pass. Whether the
+areal and hall-way draws, which read the other two depth switches, run on any other
+path was not followed.
+
+**Every reader of the gate** (*measured*). The game's byte `+0xea` is touched 12
+times in `iron3d.dll`. Two are writes: the constructor's 0 (`0x1005c51e`) and the
+file's key (`0x1005c742`). The ten reads are:
+
+- Alt+D and Alt+F (`0x1007182b`, `0x100717e3`);
+- the character table and Scroll Lock (`0x1007124c`, `0x1007105c`);
+- the monitor's making and its draw (`0x1005cbe7`, `0x10060bdc`);
+- the two map routines' `all_map` (`0x10034820`, `0x100776d6`);
+- the wireframe's black fill (`0x10060911`);
+- the debug pass (`0x10060a86`).
+
+The sweep's control is Alt+D's and Alt+F's reads, known before it, which it finds
+among the others.
+
+**The monitor's other five switches have no reader.** `debug_info`, `camera`,
+`render`, `window` and `gameplay` are read from `debugmon.cfg` and never asked. The
+switch reader's two calls both pass 1, and the toggle's one call passes 1, from D.
+Neither routine is called from inside the monitor's own code.
+
+**The engine** needs none of it. The install does not set the key, and openparkan
+adds no debug keys.
 
 ## Leaving — *read*
 
@@ -1505,6 +1590,21 @@ mode.
   state's, the `CState`'s and the mode stack's names. Nothing else in the game
   changes, in
   [Alt+F: the debug monitor](#altf-the-debug-monitor--read).
+- ~~What the other keys under `DEBUG_KEYS_ON` do, found by the sweep that closed
+  Alt+F: the character handler's D, which toggles `all_map`, and I, O, P and `[`,
+  which call `Behavior.dll`'s `PressDebugKey`.~~ **Read** 2026-12-15: the table has
+  W as well, and the key-down handler has Scroll Lock. D marks every unit and
+  building on the map, its switch letting the two map routines skip the clan-sight
+  test (`0x10034833`, `0x100776ed`). W draws the scene in wireframe on black
+  (`Terrain.dll:0x10084a88`, `0x10081c1e`). Scroll Lock locks the keyboard
+  (`World3D.dll:0x10010f04`). `PressDebugKey` (`Behavior.dll:0x10002fa0`) flips
+  `Behavior.ini`'s and `ArealMap.ini`'s draw switches: I steps `ShowVectors` and
+  `ShowMessage`, O `NoZBuffer` and `HallWay_NoZBuffer`, P `ShowAreals`, and `[`
+  `Areal_NoZBuffer`. Their vectors and areals are drawn only by a pass the game runs
+  with the key set (`0x10060a86`). The game's `+0xea` has ten readers, all listed,
+  and the sweep finds Alt+D's and Alt+F's among them. The install sets the key
+  nowhere, and the engine needs none of it, in
+  [The other debug keys](#the-other-debug-keys--read).
 - ~~The following camera's distance logic in mode 3~~ — **read**, in
   [An HQ's command mode](#an-hqs-command-mode-mode-3--read-and-seen). Still
   open: the two attached positions (`+0x3c` 30 above, `+0x40` 90 above) that
