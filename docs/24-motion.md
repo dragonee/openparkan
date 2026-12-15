@@ -1030,8 +1030,12 @@ tick (`0x1000c7f5`, `0x1000c7fd`). The node update (`0x10012a40`):
   (`0x10012a7e`).
 
 The update also runs on every tick while the counter `+0xd4` is above 0
-(`0x1000c7ce`); the tick counts it down (`0x1000c843`). Who sets it is not
-traced.
+(`0x1000c7ce`); the tick counts it down (`0x1000c843`). The unit's own render sets it
+to 100 each frame it draws the unit through the unit's own first-person view — `IControl`
+slot 8, `SetControlCalculationMode`, with 0 (`AniMesh.dll:0x1001505a`) — so the unit the
+player looks out of takes its ground damage every frame, and every other object every
+218.75 to 281.25 ms. The loss is the rate times the seconds since the last update either
+way ([28-chassis.md](28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
 
 **How the loss is shared** (*read*, `0x10010ba0`). An object with `+0x618` set
 takes nothing (`0x10010bb1`). A loss is held to the object's current total life
@@ -5358,9 +5362,13 @@ patrol runs past it.
   the manager the object registered with
   ([Collision between objects](#collision-between-objects--read)). What that
   manager's slot 7 does with a pair is still open.
-- Who sets the machine's counter `+0xd4`, which runs the life update — and so
-  the ground damage — on every tick
-  ([Water and lava beds kill](#water-and-lava-beds-kill--read-and-measured)).
+- ~~Who sets the machine's counter `+0xd4`, which runs the life update — and so
+  the ground damage — on every tick~~ — **read** 2026-12-15: the unit's own render, each
+  frame it draws it through the unit's own first-person view (`IControl` slot 8 with 0,
+  `AniMesh.dll:0x1001505a`); through any other camera it sets `+0xd0`, which does not run
+  the life update
+  ([Water and lava beds kill](#water-and-lava-beds-kill--read-and-measured),
+  [28-chassis.md](28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
   ~~Whether a flying machine runs the ground contact at all.~~ — **read**: it
   does. The pass's only gate is that the agent's kind is 4, a unit
   (`0x1000cb90`), which a flyer's is; it runs on message `0x1c`, once a frame,

@@ -51,6 +51,13 @@ impl LifeUpdate {
 
     /// The seconds since the last update if one is due at `now_ms` (`0x1000c7c1`–`0x1000c7e6`),
     /// the next then waiting [`LIFE_UPDATE_MS`] and `jitter`. The first call starts the clock.
+    ///
+    /// STAND-IN: docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen -- the
+    /// update, and the power tick with it, also runs on every tick while the control's `+0xd4`
+    /// counts down (`0x1000c7ce`), which the unit's render sets each frame it is drawn through
+    /// its own first-person view (`AniMesh.dll:0x1001505a`): the unit the player looks out of.
+    /// Here every object waits its 218.75 to 281.25 ms; the losses, each a rate times the
+    /// seconds since the last, come to the same.
     pub fn due(&mut self, now_ms: f64, jitter: f64) -> Option<f32> {
         let Some((last, next)) = self.clock else {
             self.clock = Some((now_ms, now_ms + LIFE_UPDATE_MS + jitter));

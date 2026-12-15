@@ -279,24 +279,12 @@ spreads red vanes at the next. *Seen*: "Let's Play - Parkan: Iron Strategy, Part
 (Qqs8_i9IeUU), 16:18.0 to 16:19.55, at 20 frames a second: the vanes stand broadside at
 16:18.05, 16:19.05 and edge on at 16:18.55 and 16:19.55, half a turn a second.
 
-**When the picture moves between steps** — *read*, and not established.
-Channels are played at the start of each step (`0x1002d29e`), where the phase
-is 1 and the value is the finished step's end. They are also played every
-machine tick, through `0x1002dc50` at `0x1000c275`, but only while one of two
-countdowns on the control system, `+0xd0` and `+0xd4`, is above zero; each
-tick takes one off (`0x1000c843`, `0x1000c854`). `IControl` slot 8
-(`0x10004710`) sets `+0xd4` to 100 for an argument of 0 and `+0xd0` for 1, and
-the driver plays a device again after a step while `+0xd4` is set
-(`0x1002d2f4`). Which caller sets them was not found: a search of every
-module for a slot-8 call shaped `push 0 or 1; push object` turned up none that
-could be shown to be on an `IControl`. Slot 8's place in `Terrain.dll`'s stub
-table would make it `SetControlCalculationMode` (a *guess*, counting from
-slot 5 = `SetTangSpeed`, `0x100044a0`). Without a countdown a T-2's rotor would
-be drawn only at each step's end, 162° apart; with one, it turns smoothly.
-**It turns smoothly** (*seen* 2026-12-13): the same deflector, whose step would be 162°
-too, moves on by about 9° in every one of 32 frames a twentieth of a second apart. So one
-of the two is kept set in play, for a building at the least; who sets it is still not
-found.
+**When the picture moves between steps** — *read* 2026-12-15: on every tick for 100
+ticks after the object was last drawn, which its own render sees to, and otherwise only
+as each step starts
+([below](#when-the-picture-moves-between-steps--read-and-seen)). **It turns smoothly**
+(*seen* 2026-12-13): the same deflector, whose step would be 162° too, moves on by about
+9° in every one of 32 frames a twentieth of a second apart.
 
 **The faces follow the nodes, whatever turns them** — *read*, with a door for
 the control, and *measured*. The game keeps no collision solid to bring up to
@@ -362,6 +350,76 @@ holds, and not until a swing has finished once it moves.
 
 `openparkan.control.Item` is this update, driver and playback, and `openparkan
 verify` steps it over the shipped records.
+
+### When the picture moves between steps — *read*, and *seen*
+
+**Two countdowns** (*read*). Channels are played at the start of each step
+(`0x1002d29e`), where the phase is 1 and the value is the finished step's end. They are
+also played on every machine tick, through `0x1002dc50` at `0x1000c275`, while either of
+two countdowns on the control system, `+0xd0` and `+0xd4`, is above zero, and each tick
+takes one off each (`0x1000c843`, `0x1000c854`). A tick is a call of the machine tick a
+millisecond or more after the last (`0x1000bd09`, the 1.0 at `0x1003b188`): one a frame.
+`+0xd4` does two things more. The driver plays a device again at the tick's time when a
+step has just started in it (`0x1002d2f4`), and the life update and the power tick run on
+every tick instead of every 218.75 to 281.25 ms (`0x1000c7ce`,
+[24-motion.md](24-motion.md#water-and-lava-beds-kill--read-and-measured)). The
+constructor zeroes both (`0x10006ccc`).
+
+**The setter is `SetControlCalculationMode`** (*read*). `IControl` slot 8
+(`0x10004710`) is the slot `Terrain.dll`'s stub table names so: its own `IControl` table
+holds the stub that logs `IControl::SetControlCalculationMode call` in the same slot
+(`0x1009a390`), and the neighbours agree, `SetTangAccel` in slot 3 of both and
+`SetTargetObject`, three words, in slot 9 of both (`0x10019260`, `0x10006ba0`). It switches
+on its argument (`0x1000471e`):
+
+| argument | does |
+|---:|---|
+| 0 | `+0xd4` = 100 |
+| 1 | `+0xd0` = 100 |
+| 2 | nothing |
+| 3, 4 | sets, clears the byte `+0xe0`, without which the machine tick only keeps the time (`0x1000bd27`) |
+| 5, 6 | `+0x34`'s slots 3 and 4 |
+
+Its reader, slot 17 (`0x100047d0`, `GetControlCalculationMode` in the stub table), answers
+0 while `+0xd4` runs, 1 while `+0xd0` does, and 2 once both have run out.
+
+**Who sets a countdown: the object's own render** (*read*).
+
+- **A building's.** `CBuilding::Render` (`Terrain.dll:0x10058b90`, so named by its own panic
+  at `0x10058ee9`) culls the building's sphere against the camera's six planes. In view, it
+  calls slot 8 on the `IControl` its constructor asked the agent for (interface `0xa` into
+  `CBuilding +0x28`, `0x10055f4b`): with **0 when the camera is one of the building's own**
+  — the agent's slot 34 (`AniMesh.dll:0x10005f60`) finds it in the list at `+0x1c8` — and
+  **1 otherwise** (`0x10058e3f`, `0x10058e91`). Out of view it hands the draw to its agent
+  with flags 3 added, and the agent's render sets nothing under flag 1 (below).
+- **A unit's.** The agent's render (`AniMesh.dll:0x10014b30`, slot 11 of the interface at
+  `+4`) calls slot 8 on the agent's `IControl` (`+0x2c`, asked for at `0x10007039`) with
+  **its level ≠ 4** (`0x1001504a`–`0x1001505a`): 0 through the unit's own first-person
+  view, which registers in that same list and gives level 4
+  ([07-objects.md](07-objects.md#the-fifth-slot-is-what-the-units-own-view-draws)), and 1
+  through any other camera. It calls only for an agent it draws (`0x10014cde`–`0x10014d2d`,
+  `0x10014dd9`): in the six planes, at a level under 8, with flags 1 and 8 clear, and of a
+  kind the camera's mask takes. The level otherwise is the shade's
+  (`Terrain.dll:0x10047fe0`), which answers 0 to 3 by size on the screen and 8 for what is
+  too small to draw, and never 4.
+
+So **whatever is drawn plays its channels on every tick, for 100 ticks after it was last
+drawn**, and the unit the player looks out of runs its life update and power tick on every
+tick as well. Something no camera has drawn for 100 frames plays its devices only as each
+step starts: a T-2's rotor, unwatched, jumps on 162° as each step starts, and so do the faces
+a turning node carries.
+
+**How it was found, and what is left** (*read*, as a search). An earlier search looked for
+`push 0 or 1; push object` in front of a slot-8 call, and found none it could put on an
+`IControl`. Of the install's 746 calls through `+0x20`, 84 push exactly two words; five are
+on an `IControl` that a `QueryInterface` for `0xa` answered: the three calls above — the
+agent's passes its argument in a register — and two in `iron3d.dll` passing 4 and 5
+(`0x1009e84c`, `0x10060514`). The building's was missed the way
+[09-method.md](09-method.md#searches-that-do-not-discriminate-so-nobody-repeats-them)
+describes: `Terrain.dll` is not optimised, its constructor makes the field's address with an
+`add`, and `analysis/slotcalls.py`'s field finder wants a `lea` — it finds `AniMesh.dll`'s
+`+0x2c`, the control. The receivers of the other 79 were not each followed, so that nothing
+else sets a countdown is *not established*; what is read is that these two do, every frame.
 
 ### A wheel rides its contact's gap — *read*, and *measured*
 
@@ -976,12 +1034,16 @@ is not a category but three state bits, which the loaded tree reads and writes
   a stepped item whose channels play their nodes' frames, and the radar is one
   ([What a device's value turns](#what-a-devices-value-turns--read-and-measured)).
   Open:
-  - **who sets the two countdowns** (`+0xd0`, `+0xd4`, through `IControl`
+  - ~~**who sets the two countdowns** (`+0xd0`, `+0xd4`, through `IControl`
     slot 8) under which a device's channels are played every tick rather than
-    only as each step starts. ~~So whether a rotor seen in play turns smoothly
-    or in 162° jumps is not read~~ — **seen** 2026-12-13: a building's deflector
-    turns smoothly
-    ([Every component is stepped](#every-component-is-stepped-not-only-a-device--read-and-measured));
+    only as each step starts~~ — **read** 2026-12-15: the object's own render, every
+    frame it draws it. Slot 8 is `SetControlCalculationMode`, and `CBuilding::Render`
+    calls it with 0 or 1 once the building is in view (`Terrain.dll:0x10058e3f`,
+    `0x10058e91`), the agent's render with its level ≠ 4 (`AniMesh.dll:0x1001505a`): 0,
+    `+0xd4`, through the object's own view, and 1, `+0xd0`, through any other. Each runs
+    100 ticks, so what is on the screen turns smoothly and what has been off it for 100
+    frames moves only as each step starts
+    ([When the picture moves](#when-the-picture-moves-between-steps--read-and-seen));
   - ~~**what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
     list at `+0xc4` (count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), over
     the channel's span, which the held wheels and rollers play~~ — **read** and

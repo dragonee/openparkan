@@ -235,10 +235,16 @@ impl Item {
     /// end, then the channels played at `t_ms`. `alive` is whether the component's node
     /// still has life (slot 2, `0x10021820`).
     ///
-    /// STAND-IN: docs/28-chassis.md#what-a-devices-value-turns--read-and-measured -- the
-    /// game plays an item's channels every tick only while one of two countdowns runs, and
-    /// who sets them is not read; they are played every tick, so a rotor turns smoothly
-    /// rather than jumping from one step's end to the next.
+    /// The game plays an item's channels on every tick while one of two countdowns runs, and
+    /// each frame an object is drawn its own render sets one to 100 ticks (`IControl` slot 8,
+    /// `SetControlCalculationMode`: `Terrain.dll:0x10058e3f`/`0x10058e91` for a building,
+    /// `AniMesh.dll:0x1001505a` for a unit), so whatever is on the screen turns smoothly, as
+    /// here.
+    ///
+    /// STAND-IN: docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen -- an object not
+    /// drawn for 100 ticks has its channels played only as each step starts, at the step's end
+    /// value, and the faces its nodes carry move in those jumps; here every item plays on every
+    /// tick, seen or not.
     pub fn tick(&mut self, t_ms: f64, motion: &Motion, alive: bool) {
         while !self.started || t_ms > self.end_ms {
             self.play(t_ms);
