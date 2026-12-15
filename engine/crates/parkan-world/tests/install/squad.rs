@@ -110,6 +110,54 @@ fn captured_warbots_answer_the_wingman_menu_with_the_order_its_row_gives() {
     assert_eq!(orders.iter().filter(|&&c| c == FOLLOW).count(), 1);
 }
 
+/// A digit reaches the driven unit's table whatever the wingman menu does with it: the window
+/// queues every key for the table first (`iron3d.dll:0x100a0e6a`) and only then asks the
+/// listener whose digit case is the selector's. But the selector shuts the table's gun
+/// selection as it opens, and opens it again two input updates after it closes (`World3D.dll:
+/// 0x1000f070`, `0x1000f040`, `0x1000ecd8`, `0x10010791`, `0x10010888`). So a digit that picks
+/// or orders leaves the hero's guns alone, as does the 0 the selector does not take, and the
+/// number keys select again once the menu has been shut two frames (docs/31, "The wingman menu
+/// from first person").
+#[test]
+#[ignore = "needs the game install"]
+fn a_digit_the_wingman_menu_takes_reaches_the_table_but_selects_no_gun_until_two_frames_after_it_closes() {
+    use parkan_sim::orders::State;
+    use parkan_world::play::View;
+
+    let (mut play, _) = mission_01_wingmen();
+    let eye = play.hero.eye();
+    let view = View { eye: eye.position, look: eye.forward, view_proj: glam::Mat4::IDENTITY, shift: false };
+    let tick = 1000.0 / 60.0;
+    let frame = |play: &mut parkan_world::play::Play| {
+        play.update_input();
+        play.tick(tick, [0.0; 2]);
+    };
+    let selected =
+        |play: &parkan_world::play::Play| play.hero.guns.iter().map(|g| g.selected).collect::<Vec<_>>();
+    let press = |play: &mut parkan_world::play::Play, scan: &str| {
+        play.input_key(scan, true);
+        play.input_key(scan, false);
+    };
+    let start = selected(&play);
+    assert_eq!(start.iter().filter(|&&s| s).count(), 2, "the cannon and the laser, as a mission starts");
+
+    play.command("CMD_JAMES_WINGMAN_MENU", &view);
+    assert_eq!(play.selector.state, State::Ordering);
+    press(&mut play, "SCAN_W_0");
+    frame(&mut play);
+    assert_eq!(selected(&play), start, "0 is not the selector's, and the table's select is shut");
+    press(&mut play, "SCAN_W_2");
+    assert_eq!(play.selector.state, State::Off, "2 gives Follow me and closes the menu");
+    press(&mut play, "SCAN_W_3");
+    frame(&mut play);
+    assert_eq!(selected(&play), start, "the order's 2, and a 3 in the frame it closed, select nothing");
+    press(&mut play, "SCAN_W_3");
+    frame(&mut play);
+    let mut third = start.clone();
+    third[2] = !third[2];
+    assert_eq!(selected(&play), third, "a frame on, the 3 runs as the gate opens");
+}
+
 /// Esc with the menu open is the tilde's 740 (`iron3d.dll:0x10070f3f`-`0x10070f86`), after a
 /// message box and before the game menu. As the window has it: what no layer takes on foot opens
 /// the game menu.

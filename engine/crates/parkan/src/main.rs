@@ -617,17 +617,7 @@ fn feed(
         return;
     }
     let driving = matches!(play.mode(), Mode::OnFoot | Mode::Driving(_) | Mode::Manual(_));
-    let digit =
-        scan.strip_prefix("SCAN_W_").and_then(|d| d.parse::<usize>().ok()).filter(|d| (1..=9).contains(d));
-    match digit {
-        Some(n) if play.selector.state != parkan_sim::orders::State::Off => {
-            if pressed {
-                play.wingman_digit(n);
-            }
-        }
-        _ if driving => play.key(scan, pressed),
-        _ => {}
-    }
+    play.input_key(scan, pressed);
     if !pressed {
         held.remove(scan);
         return;
@@ -1770,11 +1760,6 @@ impl App {
                 | parkan_world::play::Mode::Driving(_)
                 | parkan_world::play::Mode::Manual(_)
         );
-        // While the wingman selector is open a digit is its (`iron3d.dll:0x100710fa`).
-        let digit = scan
-            .strip_prefix("SCAN_W_")
-            .and_then(|d| d.parse::<usize>().ok())
-            .filter(|d| (1..=9).contains(d));
         // Command mode's keys act on the way down and up (`0x10071cd0`, `0x10072740`), under
         // the game menu too, whose world stands still.
         let view = play.view_mode().commands();
@@ -1789,16 +1774,7 @@ impl App {
             }
             return;
         }
-        let selecting = play.selector.state != parkan_sim::orders::State::Off;
-        match digit {
-            Some(n) if selecting => {
-                if pressed {
-                    play.wingman_digit(n);
-                }
-            }
-            _ if on_foot => play.key(scan, pressed),
-            _ => {}
-        }
+        play.input_key(scan, pressed);
         if !pressed {
             self.scans.remove(scan);
             return;

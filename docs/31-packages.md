@@ -154,9 +154,11 @@ The tilde does this:
 | 1, picking | with at least one chosen, the order menu follows; with none, the panel closes | 2, or 0 |
 | 2, ordering | the choice is emptied and the panel closes | 0 |
 
-As it opens and closes, the selector calls the view's `+0x50` object, slot 8
-and slot 7 (not followed). **These do not show or hide the lines**: the panel
-draws a line for every wingman whatever the state (below).
+As it opens and closes, the selector calls its record's `+0x50` object, slot 8
+and slot 7: the driven unit's manual controller, which shuts its gun selection
+while the menu is up ([below](#a-digit-reaches-the-table-whose-gun-selection-the-menu-shuts--read-and-seen)).
+**These do not show or hide the lines**: the panel draws a line for every
+wingman whatever the state (below).
 
 **Keys** (`0x10070db0`, *read*; the case table *measured*). The key-down handler
 ([40-command-mode.md](40-command-mode.md#input--read-and-measured)) switches on the virtual-key code through a 127-byte index at `0x10071168`. `'1'`–`'9'`
@@ -168,6 +170,8 @@ selector:
 - **Ordering (state 2):** digit *n* gives row *n* of the menu (`0x1006df80`).
 - Either way the key is taken. In state 0 a digit falls through to the rest of
   the handler.
+- Taken here, the key has already reached the unit's own table, whose gun
+  selection the open menu shuts ([below](#a-digit-reaches-the-table-whose-gun-selection-the-menu-shuts--read-and-seen)).
 
 Escape (`0x1b`) is the tilde while the menu is up: its case sends 740 unless the
 top mode is 7 (`0x10070f3f`–`0x10070f86`), after a message box and before the
@@ -345,6 +349,67 @@ pushes building type `0x80000040`, which `varset.var` calls
 `BUILDING_HANGAR` (`iron3d.dll:0x1007baf7`). The other six cases push mine
 `…04`, storage `…08`, plant `…10`, institute `…400`, medium tower `0x80100000`
 and large tower `0x80200000`.
+
+#### A digit reaches the table, whose gun selection the menu shuts — *read*, and *seen*
+
+Every number key from 0 to 8 has a row on all three shipped tables, `MCMD_SELECT`
+on `CICLS_MULTIGUN`: 0 selects every gun and *n* toggles gun *n*
+([29-weapons.md](29-weapons.md#the-button-reaches-the-selected-guns)).
+
+- **The table hears the key first.** The window routine (`iron3d.dll:0x100a0e30`)
+  hands every message to `World3D.dll`'s `UpdateManualEventsList`
+  (`0x100a0e6a`, through the import thunk `0x100cd18c`), in view states 1, 3 and 6,
+  before it asks its listeners (`0x100a0eb8`), the key-down handler among them.
+  That export queues the key for the driven unit's table (`World3D.dll:0x10010e90`,
+  `0x1001111b`–`0x10011133`) and keeps no answer. Its one gate is the keyboard
+  lock `0x100234fc` (`0x10010f04`), which `stdLockKeyboard` sets for a text line
+  being typed (`iron3d.dll:0x10044d30`) and nothing on the selector's path does.
+  Neither the digit case nor the selector (`0x1006db40`–`0x1006e3e0`) calls
+  `stdClearKeyboard`, `ClearManualEventsList` or the lock.
+- **But the selector shuts the table's gun selection.** The selector keeps the
+  record the cockpit is bound to (`+4`, handed in at `0x10043b79`), and the
+  record's `+0x50` is its unit's interface `0x19` (the bind, `0x1007e48e`), the
+  manual controller. Opening, to picking or ordering, the selector calls its
+  slot 8 with 0 (`0x1006dc25`, `0x1006dbee`), which clears the controller's
+  `+0x30` (`World3D.dll:0x1000f07e`). While `+0x30` is clear, an `MCMD_SELECT`
+  row of class 2, `CICLS_MULTIGUN`, is passed over: one gun's at `0x10010791`,
+  every gun's at `0x10010888`. Either way the row is cleared without acting
+  (`0x1001099e` → `0x100109e7`).
+- **Closing opens it two frames on.** Closing, by the tilde, Esc or an order,
+  the selector calls slot 7 with 0 (`0x1006db83`, `0x1006e2b4`), which sets the
+  countdown `+0x34` to 2 (`0x1000f04c`). The controller's message 1 runs the
+  update and then counts down, setting `+0x30` again as it reaches 0
+  (`0x1000ecd8`–`0x1000ece7`).
+- **So no digit selects a gun while the menu is up.** That holds for the digit
+  that picks a wingman, for the one that gives an order, and for the 0 the selector
+  does not take. A key's row runs in the update after the one that hears it
+  ([14-controls.md](14-controls.md#a-row-that-stays-down--read)), so the digit that
+  closes the menu with its order meets the gate still shut, and so does any digit
+  pressed in the same frame. One pressed the next frame selects. The list says so
+  as it is drawn: with the selector on, every lamp is black and every row grey
+  ([35-hud.md](35-hud.md#the-weapons-list--read-and-measured)).
+- **A menu the cockpit drops leaves the gate shut** (*derived*). When the
+  cockpit is bound to another record, it deletes its selector and makes a new
+  one in state 0 (`0x10043b4e`–`0x10043b8a`). The deletion (`0x1006db00`) does
+  not call slot 7, so a record bound away from with its menu up keeps its gun
+  selection shut until a menu opens and closes on it again.
+
+*Seen*, in the recording of Mission 01. The lamps of the hero's list read the
+same either side of both orders:
+
+- the order at 208.0 s, menu open 207.8–208.0 s;
+- the one under the message box, menu open 228.7–228.9 s.
+
+The cannon and the laser are lit and the plasma rifle and the missiles black
+before and after; while the menu is up, every lamp is black and every row grey.
+That agrees, but it does not settle it: the picture does not say which row the
+player gave, and only a digit from 1 to 4 would have moved a lamp.
+
+openparkan does this: the play's key goes to the driven unit's table and then
+to an open selector (`Play::input_key`), and the selector's opening and closing
+shut and re-open the table's gun selection (`Pilot::shut_selects`,
+`Pilot::open_selects_soon`). The play keeps one selector, so the menu stays as
+it was when the driven unit changes; the game's drop is not followed.
 
 ## What each package does — *read*
 
@@ -2285,13 +2350,25 @@ captures by logic id 34 times.
 - ~~The two labels a wingman line draws beside its number (`iron3d.dll:0x10077120`).~~
   Answered: the unit's two icons and its name over its life
   ([The wingman menu from first person](#the-wingman-menu-from-first-person--read-and-measured)).
-  Still open: what the view's `+0x50` object does on slots 7 and 8 as the selector
-  opens and closes. It does not hide the lines.
+  ~~Still open: what the view's `+0x50` object does on slots 7 and 8 as the selector
+  opens and closes. It does not hide the lines.~~ — **read**: it is the selector's
+  record's manual controller, interface `0x19`, and slots 8 and 7 with 0 shut its
+  gun selection and open it again two updates on
+  ([A digit reaches the table](#a-digit-reaches-the-table-whose-gun-selection-the-menu-shuts--read-and-seen)).
 - Whether the wingman menu's lines take mouse clicks, as the HQ menu's do; string
   3044, "Use the mouse to click on the item", is not tied to either.
-- Whether a digit that picks a wingman or an order also reaches `World3D.dll`'s
+- ~~Whether a digit that picks a wingman or an order also reaches `World3D.dll`'s
   input table, which toggles the hero's guns on the same keys. The character
-  handler takes the key, but the table reads DirectInput separately.
+  handler takes the key, but the table reads DirectInput separately.~~ — **read**:
+  it reaches the table, which hears every key first (`iron3d.dll:0x100a0e6a`,
+  before the listeners at `0x100a0eb8`). But it toggles no gun. The selector
+  opening clears the driven unit's manual controller's `+0x30` (slot 8 with 0,
+  `World3D.dll:0x1000f07e`), under which every `MCMD_SELECT` row of
+  `CICLS_MULTIGUN` is passed over (`0x10010791`, `0x10010888`). Its closing has the
+  gate open two updates on (slot 7, `0x1000f04c`, `0x1000ecd8`), after the order's
+  own digit has run. *Seen* in the Mission 01 recording, which agrees and does not
+  discriminate: the lamps are the same either side of both orders
+  ([A digit reaches the table](#a-digit-reaches-the-table-whose-gun-selection-the-menu-shuts--read-and-seen)).
 - ~~What the order packet's `+0x110`, `+0x120`, `+0x124` and `+0x138` (1.0)
   mean.~~ `+0x110` is the task's 28-byte limit: `+0x120` its circle's radius,
   `+0x124` its unit id; `+0x12c`–`+0x138` are a script's four floats, `+0x138` defaulting to 1.0,

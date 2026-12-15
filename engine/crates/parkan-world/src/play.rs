@@ -2393,8 +2393,7 @@ impl Play {
                 false
             }
             CMD_JAMES_WINGMAN_MENU => {
-                let wingmen = self.wingmen().len();
-                self.selector.tilde(view.shift, wingmen);
+                self.wingman_menu(view.shift);
                 false
             }
             _ => return false,
@@ -2449,13 +2448,62 @@ impl Play {
         self.say_sound(&name, true);
     }
 
+    /// A key the window hands the play past a command view's own (`iron3d.dll:0x100a0e30`).
+    ///
+    /// The game's window routine hands every message to the driven unit's table first
+    /// (`World3D.dll`'s `UpdateManualEventsList`, at `0x100a0e6a`, in view states 1, 3 and 6) and
+    /// only then to its listeners (`0x100a0eb8`), whose key-down handler gives a digit to the
+    /// open wingman selector (`0x100710fa`). Neither takes it back from the other, so a digit
+    /// that picks a wingman or an order also runs the table's row for it; on every shipped table
+    /// that is `MCMD_SELECT`, whose gate the selector shuts while it is open
+    /// ([`Play::selector_moved`]).
+    pub fn input_key(&mut self, scan: &str, pressed: bool) {
+        if matches!(self.mode(), Mode::OnFoot | Mode::Driving(_) | Mode::Manual(_)) {
+            self.key(scan, pressed);
+        }
+        let digit = scan
+            .strip_prefix("SCAN_W_")
+            .and_then(|d| d.parse::<usize>().ok())
+            .filter(|d| (1..=9).contains(d));
+        if let Some(n) = digit
+            && pressed
+            && self.selector.state != orders::State::Off
+        {
+            self.wingman_digit(n);
+        }
+    }
+
+    /// The tilde's 740 to the wingman selector (`iron3d.dll:0x100724fe`, `0x1006db40`), and
+    /// Esc's while the menu is up.
+    pub fn wingman_menu(&mut self, shift: bool) {
+        let (wingmen, was) = (self.wingmen().len(), self.selector.state);
+        self.selector.tilde(shift, wingmen);
+        self.selector_moved(was);
+    }
+
+    /// The selector's state has moved on from `was`. Opening, to picking or ordering, it calls
+    /// the driven unit's manual controller (its record's `+0x50`, interface `0x19`) slot 8 with
+    /// 0, which shuts its gun selection (`iron3d.dll:0x1006dbee`, `0x1006dc25`); closing, slot 7
+    /// with 0, which opens it two input updates on (`0x1006db83`, `0x1006e2b4`).
+    fn selector_moved(&mut self, was: orders::State) {
+        let now = self.selector.state;
+        if now == was {
+            return;
+        }
+        let pilot = match self.driving.as_mut() {
+            Some(d) => &mut d.pilot,
+            None => &mut self.hero.pilot,
+        };
+        if now == orders::State::Off {
+            pilot.open_selects_soon();
+        } else {
+            pilot.shut_selects();
+        }
+    }
+
     /// A digit key while the selector is open (`iron3d.dll:0x100710fa`); whether it was taken.
     /// Ordering, digit n gives row n to the chosen wingmen, closes the menu and the last one
     /// acknowledges (`0x1006df80`, `0x10079230`, `0x1008e840`).
-    ///
-    /// STAND-IN: docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured --
-    /// whether a digit the selector takes also reaches the input table that toggles the
-    /// hero's guns is not read: it does not.
     pub fn wingman_digit(&mut self, n: usize) -> bool {
         let wingmen = self.wingmen();
         let chosen: Vec<usize> =
@@ -2475,6 +2523,7 @@ impl Play {
                         self.robots[r].1.behaviour.order(&order);
                     }
                     self.selector.close();
+                    self.selector_moved(orders::State::Ordering);
                     let class = chosen.last().map_or(0, |&r| self.robots[r].1.size_class);
                     self.acknowledge(class);
                 }

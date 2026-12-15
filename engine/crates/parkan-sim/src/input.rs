@@ -115,6 +115,14 @@ pub struct Pilot {
     pub fire: bool,
     /// `MCMD_SELECT` rows not yet taken: a gun's number, or −1 for all of them.
     pub selects: Vec<i32>,
+    /// The manager's gun-selection gate (`+0x30`), shut: an `MCMD_SELECT` row of
+    /// `CICLS_MULTIGUN` is passed over and cleared without acting (`World3D.dll:0x10010791`,
+    /// `0x10010888`, `0x1001099e`). The wingman selector shuts it as it opens
+    /// ([`Pilot::shut_selects`]) and has it opened again as it closes
+    /// ([`Pilot::open_selects_soon`]).
+    selects_shut: bool,
+    /// The gate's countdown (`+0x34`): the input updates left before it opens.
+    selects_open_in: u8,
     /// The switches the table's state rows turn, which the HUD's indicators show.
     pub switches: Switches,
     /// The keys down, in the order they went down.
@@ -190,6 +198,8 @@ impl Pilot {
             last_update_ms: None,
             fire: false,
             selects: Vec::new(),
+            selects_shut: false,
+            selects_open_in: 0,
             switches: Switches::default(),
             held: Vec::new(),
             walk_straight: false,
@@ -294,6 +304,29 @@ impl Pilot {
         self.hold_walk_straight(hands.body);
     }
 
+    /// The wingman selector opening: the manager's slot 8 with 0 (`World3D.dll:0x1000f070`,
+    /// from `iron3d.dll:0x1006dbee` and `0x1006dc25`) shuts the gun selection. It leaves a
+    /// countdown already running be.
+    pub fn shut_selects(&mut self) {
+        self.selects_shut = true;
+    }
+
+    /// The wingman selector closing: the manager's slot 7 with 0 (`World3D.dll:0x1000f040`,
+    /// from `iron3d.dll:0x1006db83` and `0x1006e2b4`) sets the countdown to 2, and the
+    /// manager's message 1 opens the gate as the second update after has run
+    /// (`0x1000ecd8`-`0x1000ece7`).
+    pub fn open_selects_soon(&mut self) {
+        self.selects_open_in = 2;
+    }
+
+    /// Whether the gun selection takes a key going down now. The game runs a key's row in
+    /// the input update after the one its event arrives in (docs/14, "A row that stays
+    /// down"), where this engine runs it as the key goes down: so the gate it meets is the
+    /// one the next update leaves.
+    fn selects_open(&self) -> bool {
+        !self.selects_shut || self.selects_open_in == 1
+    }
+
     /// The input update (`World3D.dll:0x1000f477`): every active ramp row is run again,
     /// moving its value toward the row's magnitude by ramp × min(1, held ms ÷ ramp
     /// time), never past it (`0x10010a50`). A press row stays active while its key is
@@ -312,6 +345,14 @@ impl Pilot {
         }
         self.last_update_ms = Some(whole);
         self.clock_ms = now_ms;
+        // The manager's message 1 counts the gate down after its update (`0x1000ecd8`); no
+        // row the update runs here is a gun selection, so the order makes no difference.
+        if self.selects_open_in > 0 {
+            self.selects_open_in -= 1;
+            if self.selects_open_in == 0 {
+                self.selects_shut = false;
+            }
+        }
         for (row, since) in std::mem::take(&mut self.active) {
             let held = (now_ms - since).max(0.0) as f32;
             let reach = row.ramp * (held / row.ramp_time as f32).min(1.0);
@@ -413,7 +454,9 @@ impl Pilot {
                 self.fire = row.pressed && row.bits() != 0;
             }
             controls::MCMD_SELECT if row.class_id() == controls::CICLS_MULTIGUN => {
-                self.selects.push(row.index);
+                if self.selects_open() {
+                    self.selects.push(row.index);
+                }
             }
             controls::MCMD_STATE if row.pressed => self.switches.state(row.class_id(), row.bits()),
             _ => {}
@@ -808,6 +851,31 @@ KEY   SCAN_NULL SCAN_Q 1 CICLS_UNKNOWN OWN_WALK_STRAIGHT 0.0 0 0 0.0 0
         assert!(!pilot.fire);
         pilot.key("SCAN_W_3", true, &mut r.hands());
         assert_eq!(pilot.selects, vec![3]);
+    }
+
+    /// The wingman selector shuts the manager's gun selection as it opens (slot 8 with 0,
+    /// `World3D.dll:0x1000f07e`) and has it opened again as it closes, two updates on (slot 7
+    /// with 0, `0x1000f04c`, `0x1000ecd8`). A key's row runs in the update after the one that
+    /// hears it, so a key pressed with one update of the countdown left already selects.
+    #[test]
+    fn the_wingman_menu_shuts_the_gun_selection_until_two_updates_after_it_closes() {
+        let mut pilot = Pilot::new(hero_table(), 100.0);
+        let mut r = rig();
+        let mut press = |pilot: &mut Pilot| {
+            pilot.key("SCAN_W_3", true, &mut r.hands());
+            pilot.key("SCAN_W_3", false, &mut r.hands());
+            std::mem::take(&mut pilot.selects)
+        };
+        pilot.shut_selects();
+        assert_eq!(press(&mut pilot), Vec::<i32>::new(), "shut while the menu is up");
+        pilot.open_selects_soon();
+        assert_eq!(press(&mut pilot), Vec::<i32>::new(), "and in the frame it closes");
+        pilot.update(10.0, &mut rig().hands());
+        assert_eq!(press(&mut pilot), vec![3], "a frame on, its row meets the gate open");
+        pilot.update(20.0, &mut rig().hands());
+        assert_eq!(press(&mut pilot), vec![3]);
+        pilot.update(30.0, &mut rig().hands());
+        assert_eq!(press(&mut pilot), vec![3], "and stays open");
     }
 
     fn machine_table() -> Vec<Action> {

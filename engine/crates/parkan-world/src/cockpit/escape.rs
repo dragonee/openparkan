@@ -91,7 +91,7 @@ impl Cockpit {
             Some(Layer::Placement) => play.cancel_placement(),
             Some(Layer::MessageBox) => self.messages.pager(),
             // Shift is asked only as the tilde opens the menu.
-            Some(Layer::Wingmen) => play.selector.tilde(false, play.wingmen().len()),
+            Some(Layer::Wingmen) => play.wingman_menu(false),
             Some(Layer::Map) => self.map.toggle(),
             Some(Layer::Page) => self.commander.page = 0,
             None => return false,

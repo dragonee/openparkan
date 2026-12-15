@@ -146,17 +146,8 @@ impl Hand {
         let command = self.keys.command(scan, |m| self.held.contains(m), view).map(str::to_owned);
         let taken = view && command.as_ref().is_some_and(|c| play.command_key(c, down));
         let drives = matches!(play.mode(), Mode::OnFoot | Mode::Driving(_) | Mode::Manual(_));
-        let digit = scan.strip_prefix("SCAN_W_").and_then(|d| d.parse().ok());
         if !taken {
-            match digit {
-                Some(n) if play.selector.state != parkan_sim::orders::State::Off => {
-                    if down {
-                        play.wingman_digit(n);
-                    }
-                }
-                _ if drives => play.key(scan, down),
-                _ => {}
-            }
+            play.input_key(scan, down);
         }
         if !down {
             self.held.remove(scan);
