@@ -316,7 +316,11 @@ that same slot's file — the current directory, `/save/`, the slot's `filename`
   running the game again, with no shell between (`iron_3d.exe:0x4012b0`), and
   the game loads the mission the file names and then the file.
 
-So F8 loads **the quick save only**, never the newest save of another slot.
+So F8 loads **the quick save only**, never the newest save of another slot. The
+file is a slot's like any other, the writer being handed its name and nothing else
+(`0x100a50e1`–`0x100a50e4`), and what it brings back of the interface is the bot the
+hero rode, if it rode one: a quick save made aboard loads aboard, and one made in a
+command view loads on foot ([17-saves.md](17-saves.md#loading--read-and-seen)).
 
 openparkan's F7 and F8 do the same with a file of its own
 ([17-saves.md](17-saves.md#the-engines-own-saves)), whatever mission it is of, but

@@ -55,7 +55,7 @@ per clan  int32 a word of the clan's (version >= 1)
 int32     count, then 24-byte records
 int32     count, then per unit design
               uint32 0xF0F1, uint32 Type, 112-byte components depth first
-int32     1, int32 id, int32 id
+int32     1, int32 id, int32 id                     the interface's, below
 int32     clan count again
 per clan  int32 size, then the clan's AI state     ai.dll, below
 ```
@@ -77,7 +77,7 @@ What each section is:
 | mind list | the SuperAI's slot 17 per entry | a unit's id or −1, one per mind |
 | 24-byte records | the game object's `+0x700` member, `0x10081990` | none in four saves, 2 and 4 in two; **unknown** |
 | unit designs | `0x100569b0`, recursive | a whole `.dat` assembly in the `.dat`'s own layout ([07-objects.md](07-objects.md)): the 108-byte body, the child count, the children |
-| `1, id, id` | `iron3d.dll:0x10063130` over the object at `+0x20` | `1, -1, -1` in all six; **unknown** |
+| `1, id, id` | `iron3d.dll:0x10063130`, the interface's `CState` at the game's `+0x20` | a 1, then the logical ids of the unit and of the building of the mode stack's first mode-1 record — the bot the hero boarded from foot — or −1; `1, -1, -1` in all six ([Loading](#loading--read-and-seen)) |
 | AI state | `ai.dll` SuperAI slot 19, `0x100020f0` | the clan script's state, below |
 
 **An earlier draft said the body was length-prefixed blobs throughout**, from
@@ -92,7 +92,12 @@ first objective's text.
 The world is what `World3D.dll`'s object queue hands the writer from its slot
 22: a 48-byte header — a 1, the queue's game time (`0x10032a38`, the value
 `SetGameTime` sets), then ten words of stack — and one record per object,
-parent before child (`0x10009bc0`):
+parent before child (`0x10009bc0`). The walk starts at the tree's root
+(`0x10009ad3`, `0x10009b51`), and then takes every object of class 4 in the
+queue's own list of them that has no parent, each as a root of its own
+(`0x10009b56`–`0x10009b97`): a hero aboard a bot, whom boarding took out of the
+tree ([39-boarding.md](39-boarding.md#boarding--read)), is saved with parent 0 and
+slot −1. A unit whose owner word reads `0xfffe` is not saved (`0x10009be7`–`0x10009c1c`).
 
 ```
 uint32    id              top byte a class, the rest a serial
@@ -357,8 +362,14 @@ in the module):
 Each hands the writer the slot's `filename`, and the writer opens the current
 directory + `/save/` + that name for `"wb"` (`0x100a15b9`–`0x100a1626`). All
 three write the same file, so a quick save's header and sections are a save's.
-**No `slot7.sav` is installed to measure it against**: this installation's
-quick slot was never written.
+**The name is all the writer is given** (*read*): it takes one argument
+(`ret 4`, `0x100a1947`), and each caller pushes only the `filename` before it
+(`0x10065764`, `0x10065c85`, `0x100a50e1`). So nothing in a quick save's bytes says
+it is one; they hold what the game held when F7 was pressed, as a slot's hold what
+it held at *Save*. The one difference is when: F7 is pressed in play, and the save
+page's saves are made under the menu, with the game's time stopped at the moment it
+opened (*derived*). **No `slot7.sav` is installed to measure it against**: this
+installation's quick slot was never written.
 
 **A save's name is what was typed after the name already there.** The slot
 widget opens on the slot's `name`, a letter or a digit is appended while it is
@@ -417,8 +428,68 @@ recording of *The Convoy* (`-yNnsqudMzw`) the box *"from: System / Game
 saved..."* stands over the command view from 12:56.5 to 13:20.0, longer than
 one box's 20 seconds, so the player saved there at least twice; the load at
 13:57.1 opens on the hero standing inside the bunker, and the player is back in
-the command view by 14:01. So the interface's mode stack is not in the file
-(*inferred*).
+the command view by 14:01. ~~So the interface's mode stack is not in the file
+(*inferred*).~~ One record of it is, below.
+
+**What the file keeps of the interface is the bot boarded from foot** (*read*).
+After the designs the writer hands the file to the interface's `CState`
+(`0x10063130`), which walks the mode stack's records from the front to the first
+in mode 1 and writes a 1, the logical id of that record's unit (its `+0x34`) and
+that of its building, −1 for either it does not have. The level's loader reads the
+three back (`0x100a33fb` → `0x10063260`): it looks the unit up among the unit
+records by its id (`0x1007d8b0`), looks the building up and drops it
+(`0x1007d920`), and keeps the unit. At its end, the hero made the driven unit and
+taken (`0x100a3544`–`0x100a355f`), it enters mode 1 with that unit (`0x10062bc0`
+with 1, no building and the unit, `0x100a3564`–`0x100a357a`) on a stack the load
+has made afresh at mode 0: the boarding's own handler, `0x100637c0`
+([39-boarding.md](39-boarding.md#boarding--read)). So, *derived*:
+
+- **a save made aboard a bot loads aboard it**, and whatever stood on the bot — an
+  HQ's command view, telepresence from it, the game menu — is gone;
+- **every other mode is gone with it**: a save made in a command view, in
+  telepresence from a bunker, on a building's screen or under the menu with the hero
+  on foot loads on foot — the recording's bunker above;
+- the handler runs on a record the load has just made, whose selection byte its
+  constructor clears (`0x1007e271`), so the bot is selected with `VOICE_SELECTED_B`,
+  and taken at the level such a record starts at, 0 in single play (`0x10074dcf`)
+  (*inferred*: that nothing the load reads first restores either).
+
+**Where the hero is meanwhile** (*read*). The world's load attaches a record only
+to the parent its id names (`World3D.dll:0x1000a0b0`–`0x1000a0da`), so the boarded
+hero's comes back parentless, and then tells the game an object has come: its
+message callback with 1 (`0x1000a12c`–`0x1000a139`). The game's case for a unit
+(`iron3d.dll:0x1006015f`, the id's class 4 → `0x10060420`) of the local player's
+with no parent attaches it under the level's `+0xae0` and sets it, through its
+`IControl` slot 12, 12 above the surface `0x100a14d0` finds at its matrix's x and y
+(`0x1006044e`–`0x100604f7`, the 12.0 at `0x100e617c`). So the hero stands in the world again under the place it was saved
+at, the bot's less its node sphere in y, until the boarding at the load's end takes
+it out once more.
+
+*Measured*: none of the six installed saves was made aboard. All six hold
+`1, −1, −1`, and in each the one record with no parent is the landscape, the tree's
+root — 6 of 6, with all 60 units hanging in the tree (`openparkan verify`, "saves:
+none was made aboard a bot"). No recording looked at shows a load of a save made
+aboard: the 13 *"Game saved..."* boxes of Parts 6 and 6.5 stand over the hero on
+foot (6.5, 1:46.6) or a command view (the rest); Parts 1 to 5 and 7 to 10 were not
+searched.
+
+**A slot whose file is gone ends the game** (*read*, and *derived*). `Run` opens
+the slot's file `"rb"` (`0x1005de8e`–`0x1005de94`) and reads its first word from
+what that answers with no test (`0x1005dea5`), nor does it compare the `SLOT` it
+reads. The CRT's `fread`, linked into the module, first reads the stream's flags at
+`+0xc` (`0x100b4914`), so on a file that is not there it reads through a null
+pointer and faults. `Run` holds no try block (its function info at `0x100f51f8`
+lists 199 unwind states and no try), and the executable's loop that calls it
+(`iron_3d.exe:0x401190`) sets up no handler of its own, so the fault goes to the
+startup's, and the game ends with the system's error (*derived*). The control is the
+level's loader, which opens the same file a second time and tests both its open and
+its `SLOT` (`0x100a2cb5`, `0x100a2ced`), answering false, on which the level returns
+early (`0x100a1e41`). Both ways in test the file first — the load-game screen
+`slot%d.sav` of its row's number, the quick load the very path `Run` opens — so
+`Run` meets a missing file only when a slot's `filename` in `saveslots.cfg` is not
+`slot<n>.sav` of its own number, or when the file goes between the test and the
+open. openparkan's loads refuse a file they cannot read and say why, as for any
+other ([below](#the-engines-own-saves)), and the game goes on.
 
 ## The engine's own saves
 
@@ -452,7 +523,9 @@ a field the engine gains is saved without being listed anywhere. Left out are:
   buildings;
 - **the interface**, which starts as a mission's does, but for two things that are
   kept: the help screen's history of every message, and the mode stack, which the
-  load rolls back to the hero on foot, as a load of the game's is seen to come back;
+  load rolls back as the game's comes back: to the bot the hero boarded from foot,
+  which it boards again, its voice and all, and otherwise to the hero on foot
+  ([Loading](#loading--read-and-seen));
 - **the player's own settings:** the controls, the mouse and the *Video options* are
   those of now, and a mission that stands still while its window is left does so for
   its window and not in the save.
@@ -490,21 +563,37 @@ walked in an order its hash would pick, which no two runs share.
   control chunk is the smallest handle.
 - **The clan word** before each mind list (`clan record + 0x10`, 1 to 57).
   The next handle is whoever writes that field.
-- **The 24-byte records** of the game object's `+0x700` member and **the
-  `1, id, id` triple** from the object at `+0x20`.
+- **The 24-byte records** of the game object's `+0x700` member. ~~And **the
+  `1, id, id` triple** from the object at `+0x20`.~~ **Read** 2026-12-15: the
+  interface's `CState`, a 1 and the logical ids of the unit and the building of the
+  mode stack's first mode-1 record (`0x10063130`, read back at `0x10063260`), which
+  the load boards again ([Loading](#loading--read-and-seen)).
 - **The AI state's layout** beyond its size: which 2000 bytes are fixed and
   what the 28- and 4-byte entries are. `ai.dll:0x100020f0` is the writer and
   its slot 20, `0x10002400`, the reader.
-- **A quick save's own bytes.** The quick save goes through the one writer
+- ~~**A quick save's own bytes.** The quick save goes through the one writer
   ([above](#saveslotscfg-and-the-seven-slots--read-and-measured)), so its file is
-  a save like the other six; this installation has no `slot7.sav` to walk.
-- **What a save keeps of the interface.** *Seen*, a save made in a command view
+  a save like the other six; this installation has no `slot7.sav` to walk.~~
+  **Read** 2026-12-15: the writer is given the file's name and nothing else
+  (`ret 4`, `0x100a1947`), so a quick save's bytes are a slot's, made in play
+  rather than under the menu
+  ([above](#saveslotscfg-and-the-seven-slots--read-and-measured)). Still not
+  measured: no `slot7.sav` is installed.
+- ~~**What a save keeps of the interface.** *Seen*, a save made in a command view
   loads on foot ([Loading](#loading--read-and-seen)). Whether the message box,
   its history or the mode stack is anywhere in the file is not read; the
-  unknown chunks above are where they would be.
-- **What a load does with a slot whose file is gone.** The shell's screen and
+  unknown chunks above are where they would be.~~ **Read** 2026-12-15: one record
+  of the mode stack, the bot the hero boarded from foot, by logical id
+  (`0x10063130`); the load boards it again, so a save made aboard loads aboard and
+  any other loads on foot ([Loading](#loading--read-and-seen)). Not seen: no
+  recording looked at loads a save made aboard.
+- ~~**What a load does with a slot whose file is gone.** The shell's screen and
   the quick load both test the file first; `Run`'s own open (`0x1005de8e`) is
-  not followed past a failed `fopen`.
+  not followed past a failed `fopen`.~~ **Read** 2026-12-15: `Run` reads from the
+  file without testing its open, and the CRT's `fread` faults on the null stream
+  with no handler between it and the startup's (`0x1005dea5`, `0x100b4914`); only a
+  `saveslots.cfg` whose `filename` is not `slot<n>.sav`, or a file that goes between
+  the test and the open, gets there ([Loading](#loading--read-and-seen)).
 - Whether a mind list's ids are the units' logical ids: `slot1`'s player list
   holds 12, 27, 28 and 29, and the mission places a hero with logical id 12,
   but the world records carry serials, not logical ids, so nothing in the

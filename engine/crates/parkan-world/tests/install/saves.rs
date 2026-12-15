@@ -231,11 +231,8 @@ fn c02_m04_is_loaded_with_buildings_destroyed_and_parts_in_flight() {
     round_trip(play, gamedir::C02_MISSION_04, ticks, 4, "c02m04");
 }
 
-/// A bot captured and boarded, and the hero saved at its controls: what a save holds is the play as
-/// it stood; putting the hero back on its feet is the load's ([`Save::resume`]).
-#[test]
-#[ignore = "needs the game install"]
-fn c03_m02_is_loaded_with_a_captured_bot_boarded() {
+/// C03 M02's neutral large bot captured and boarded, and flown on a little: the play and the bot.
+fn boarded_c03_m02() -> (Play, usize) {
     let mut play = open(gamedir::C03_MISSION_02, EASY);
     let bot = named(&play, "32_l_pl.dat");
     assert!(play.stand_facing(bot, 12.0, 0.0));
@@ -250,7 +247,46 @@ fn c03_m02_is_loaded_with_a_captured_bot_boarded() {
     assert_eq!((play.mode(), play.units[bot].clan), (Mode::Driving(bot), Some(play.player_clan)));
     play.key("SCAN_W", true);
     play_on(&mut play, 400, 200);
+    (play, bot)
+}
+
+/// A bot captured and boarded, and the hero saved at its controls: what a save holds is the play as
+/// it stood; what a load makes of the interface is [`Save::resume`]'s.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02_is_loaded_with_a_captured_bot_boarded() {
+    let (play, _) = boarded_c03_m02();
     round_trip(play, gamedir::C03_MISSION_02, 600, 3, "boarded");
+}
+
+/// The one thing the game's save keeps of the interface is the bot the hero boarded from foot, the
+/// stack's first mode-1 record by its logical id (`iron3d.dll:0x10063130`), and its load boards it
+/// again (`0x10063260`, `0x100a357a`; docs/17, "Loading"). So a save made aboard, here from the game
+/// menu over the cockpit, loads aboard: mode 1 with the bot, the menu gone, the bot taken at the
+/// level a record made afresh starts at and selected alone with its voice, and the hero's place the
+/// bot's less its node sphere in y.
+#[test]
+#[ignore = "needs the game install"]
+fn a_save_made_aboard_a_bot_loads_aboard_it() {
+    use parkan_world::progress::Say;
+
+    let path = gamedir::C03_MISSION_02;
+    let (mut play, bot) = boarded_c03_m02();
+    assert!(play.game_menu());
+    assert_eq!(play.modes, [Mode::OnFoot, Mode::Driving(bot), Mode::GameMenu]);
+    let at = file("aboard");
+    save::write(&at, &play, &[], path, "aboard").unwrap();
+    let (loaded, _) = Save::read(&at).unwrap().resume(open(path, EASY)).unwrap();
+    std::fs::remove_file(&at).unwrap();
+    assert_eq!(loaded.modes, [Mode::OnFoot, Mode::Driving(bot)], "aboard, the menu gone");
+    assert_eq!((loaded.aboard(), loaded.driven_target()), (Some(bot), Some(bot)));
+    assert_eq!(loaded.auto_driver(), 0);
+    assert_eq!(loaded.commander.units, [bot], "the bot selected alone");
+    assert!(loaded.says.iter().any(|s| matches!(s, Say::Voice(_))), "with its voice");
+    let (_, robot) = loaded.robots.iter().find(|(t, _)| *t == bot).unwrap();
+    let lowered = robot.walker.body.position - glam::Vec3::new(0.0, robot.bound.1, 0.0);
+    assert_eq!(loaded.hero_place(), lowered);
+    assert!(loaded.hero_away(), "the hero out of the world");
 }
 
 /// Mission 03's builder putting a mine up, saved while its sign shows, while its sphere clears the

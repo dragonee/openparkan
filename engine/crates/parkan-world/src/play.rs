@@ -3154,18 +3154,46 @@ impl Play {
         !self.training && !over
     }
 
-    /// A play that was saved, to be played on from: the hero on its feet with nothing held, and the
-    /// sounds that played to be started again.
+    /// A play that was saved, to be played on from, its interface as the game's load leaves it
+    /// (docs/17, "Loading"), with nothing held and the sounds that played started again.
     ///
-    /// STAND-IN: docs/17-saves.md#loading--read-and-seen -- a save does not hold the interface's
-    /// mode stack: *seen*, one made in a bunker's command view loads with the hero on foot in the
-    /// bunker. Here the stack is rolled back a mode at a time, which also puts a hero saved aboard
-    /// a bot down beside it; what the game's load does with one is not seen.
+    /// The one thing the game's save keeps of the stack is the bot the hero boarded from foot: the
+    /// unit of its first mode-1 record, by logical id (`iron3d.dll:0x10063130`). Its load reads it
+    /// back (`0x10063260`) and, the stack made afresh at mode 0, boards that bot again
+    /// (`0x10062bc0` with mode 1, `0x100a357a`). So every other mode goes -- a command view,
+    /// telepresence, a building's screen, the game menu, and the cockpit of a unit driven from a
+    /// command view -- and a save made in a bunker's command view loads on foot in the bunker, as
+    /// the let's play's Part 6 has it, while one made aboard a bot loads aboard it.
     pub fn resumed(mut self) -> Play {
-        self.roll_back_to_foot();
+        match self.aboard() {
+            Some(t) => {
+                self.roll_back_to(1);
+                self.board_again(t);
+            }
+            None => self.roll_back_to_foot(),
+        }
         self.release_keys();
         self.fx.sound_anew();
         self
+    }
+
+    /// The boarding a load makes (mode 0 → 1, `0x100637c0`, from `0x100a357a`) of bot `t`, which
+    /// the hero rides in already: the bot selected alone with `VOICE_SELECTED_B`, for a record the
+    /// load has just made is not selected (its constructor clears `+0x80`, `0x1007e271`), and taken
+    /// at the auto-driver level such a record starts at, 0 in single play (`0x10074dcf`).
+    fn board_again(&mut self, t: usize) {
+        if self.aboard() != Some(t) {
+            return;
+        }
+        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+            robot.auto_driver = 0;
+        }
+        if !self.take(t, false) {
+            return;
+        }
+        self.commander.units = vec![t];
+        self.selected.clear();
+        self.say_sound(VOICE_SELECTED_B, true);
     }
 
     /// The hero button (`0x10062ce0` with 0): the stack rolled back to mode 0 a mode at a

@@ -20720,6 +20720,22 @@ def check_saves(check, game: Path) -> None:
           f"{sum(len(s.designs) for s in parsed)} designs; the mind lists' "
           f"lengths are the clans' minds words from data.tma")
 
+    # The three words after the designs are the interface's own save (iron3d.dll:0x10063130):
+    # a 1, then the logical ids of the unit and the building of the stack's first mode-1
+    # record, -1 for none. A hero aboard a bot is out of the world's tree, and the world's
+    # writer takes every unit with no parent as a root of its own (World3D.dll:0x10009b56-
+    # 0x10009b97), so a save made aboard would hold the bot's id there and a unit record with
+    # no parent. The control is the landscape, the tree's root, parentless in every save.
+    roots = Counter(hex(o.kind) for s in parsed for o in s.objects if o.parent == 0)
+    units = [o for s in parsed for o in s.objects if o.kind == 0x14]
+    check("saves: none was made aboard a bot",
+          parsed and all(s.tail == (1, -1, -1) for s in parsed)
+          and roots == Counter({"0x11": len(parsed)}),
+          f"{sum(s.tail == (1, -1, -1) for s in parsed)}/{len(parsed)} name no unit in the "
+          f"interface's words (1, -1, -1); the records with no parent are "
+          + ", ".join(f"{n} x {k}" for k, n in sorted(roots.items()))
+          + f", the landscape of each, and all {len(units)} units hang in the tree")
+
     if (game / "objects.rlb").exists():
         library_rlb = objects.ObjectLibrary(game / "objects.rlb")
         models = [o for s in parsed for o in s.objects if o.archive]

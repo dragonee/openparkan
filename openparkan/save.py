@@ -331,6 +331,9 @@ class Save:
     minds: tuple[tuple[int, ...], ...] = ()
     extras: tuple[bytes, ...] = ()
     designs: tuple[Design, ...] = ()
+    #: The interface's own words (``iron3d.dll:0x10063130``): a 1, then the logical ids of the
+    #: unit and the building of the mode stack's first mode-1 record, the bot the hero boarded
+    #: from foot, -1 for none.
     tail: tuple[int, int, int] = (0, 0, 0)
     ai: tuple[Chunk, ...] = ()
     #: True when the parse reached the last byte exactly.
