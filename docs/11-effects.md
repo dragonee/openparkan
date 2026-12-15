@@ -1397,7 +1397,10 @@ attenuation +0x38..+0x40, theta and phi +0x44/+0x48, the active bit in +0x4c and
 `D3DLIGHT_NO_SPECULAR` beside it as bit 1 — followed by the manager's flags at
 +0x50, 1 / range at +0x54 and a mask of the world classes it lights at +0x58
 (slots 3, 4, 5, 6, 8, 9, 13, 18 and 21; *derived* from the offsets each slot
-writes).
+writes). The manager's vtable is `0x1009c1f0`, 23 slots. Slot 14 clears flags,
+and slot 15 frees a record: it switches it off and flags it `0x40000000` for slot 12
+to reuse. No code outside those slots stores into a record
+([10-sky.md](10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
 
 Each quantity in the block is a **(start, end) pair lerped by the progress
 through the window** (`0x1000f6e0`):

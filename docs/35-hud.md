@@ -1572,7 +1572,7 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   `0x100` is tested by nothing in the mesh's draw
   ([What mode 2 does with the colour](#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 - Whether the view's begin (interface `0x12` slot 3) clears depth.
-- **What turns a unit's own two lights down by the floor it stands on.** Raised
+- ~~**What turns a unit's own two lights down by the floor it stands on.**~~ Raised
   2026-12-13 from "training mission 4" (*measured*, not read). The hero's own figure loses its lights in
   the Teleport's pod room: from 409 to 411 s it is one flat colour, (103, 128, 71) with
   a spread of 3 to 5 a channel, its node green held up to the scene colour and nothing added, where
@@ -1586,7 +1586,14 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   0.48, 0.61, a colour and not a length. The shade takes none from the unit: the item's
   material is the batch's own, a light's record is copied with its colour as it stands, and
   only its direction is turned. The mesh's handles to the two lights are read by slot 28 alone.
-  What is left is a writer that reaches the two records through their manager by index
+  What is left is a writer that reaches the two records through their manager by index.
+  **Read** 2026-12-15, as far as the files go: **no writer does**. Every store into a light
+  record is one of `CLightManager`'s own slots, and the unit's pair is written at its set-up
+  alone. `AniMesh.dll`'s 13 calls on the unit's manager and the mesh's whole handle array
+  were swept. `Effect.dll` and `iron3d.dll` reach only lights they made. The gather's choice
+  takes no floor, and the room flag `0x200` is read by the weather alone. The figure's light
+  is the same on every floor by everything read up to the device's stage, and openparkan
+  draws it so
   ([10-sky.md](10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
 
 ## The objectives screen

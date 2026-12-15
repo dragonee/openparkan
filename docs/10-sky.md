@@ -2135,12 +2135,77 @@ none of them takes one from the unit, its parent or its floor:
   (`0x10013ff6`, `0x100141d5`). Its control is the same sweep finding both `lea` of the handles'
   array, the set-up's (`0x100070fc`) and the six lights' routine's (`0x1000b58f`).
 
-So what is left is a writer of the two records that does not go through the mesh's handles: one
+~~So what is left is a writer of the two records that does not go through the mesh's handles: one
 that walks a manager's lights by index, or switches them, for a unit on a building's floor. That
-writer has not been found. A search through the manager's slot 3, the colour, does not tell
-here. `analysis/slotcalls.py 0xe 3` lists nine calls on a pointer that may be a manager, none of
-them this. It also misses the two calls known to set these lights' colours (`0x10005a7a`,
-`0x1000b5c9`), whose receiver is loaded from the mesh's `+0x28`.
+writer has not been found.~~ **There is no such writer** (*read* 2026-12-15, as a sweep with its
+controls). A light record changes only through `CLightManager`'s own code. The unit's
+two pairs change only at their set-up.
+
+- **Every store into a record is the manager's.** The records are 0x5c bytes in an array at
+  the manager's `+0xc`, and the install computes that stride with an `imul` 72 times, all in
+  `Terrain.dll`. Of those, 47 are in the manager's constructor and its 23 slots (vtable
+  `0x1009c1f0`, `0x1007fa90`–`0x10080cb1`). The other 25 are in five routines:
+  - the shade's light list (`0x1004ae90`), which copies a gathered record;
+  - four that read lists of records, the landscape's lighting and the device's
+    (`0x1002a130`, `0x1002ce40`, `0x10030620`, `0x10051020`).
+
+  None of the five stores through that index. Another module reaches a record only
+  through the slots. An optimised module could make the stride without an `imul`, so
+  for them the claim rests on the calls below. Eleven slots write a record by its
+  index: 3 the colour, 4 the range, 5 the spot, 6 on and off, 8 the position, 9 the
+  direction, 13 and 14 the flags, 15 the free, 18 the specular and 21 the mask.
+- **Four modules hold a light manager, and each holds its own.** The install asks for
+  interface `0xe` four times (`mov edx, 0xe` before a `QueryInterface`):
+  - `AniMesh.dll` keeps the answer at the mesh's `+0x28` (`0x1000702a`);
+  - `iron3d.dll` keeps a model view's at its `+0x68` (`0x1009e858`);
+  - `Effect.dll` keeps the effect manager's at its `+0x28` (`0x10003fcc`);
+  - `Terrain.dll`'s one ask is the gather's (`0x100472f4`), which writes nothing.
+- **`AniMesh.dll` calls the unit's manager 13 times**, read off `+0x28`, or off `+0x24` in
+  the draw, which is entered four bytes in:
+  - the set-up: make, two flag sets, on, direction and specular (`0x1000710a`–`0x10007187`);
+  - slot 28: two directions and two colours (`0x10005a4a`, `0x10005a7a`, `0x10005acb`,
+    `0x10005b26`);
+  - the six lights' routine: colour and on (`0x1000b5c9`, `0x1000b5d7`);
+  - the draw's turning the six off (`0x10015178`).
+
+  The handles the writes pass sit at `+0x24c` to `+0x268`. A sweep of the module for every
+  displacement from `+0x238` to `+0x26c` finds:
+  - the constructor's, the set-up's and the six lights' `lea` of the array (`0x10006af1`,
+    `0x100070fc`, `0x1000b58f`), and the draw's, four bytes in (`0x1001515d`);
+  - slot 28's five reads of the pair's two;
+  - nothing else of the mesh's.
+
+  The two routines that loop over the array stop at six. So **the pair is written at the
+  set-up and by slot 28, whose one caller is the set-up**. The first attach's pair, whose
+  handles the second overwrote, is written by nothing after.
+- **`Effect.dll` writes only lights it made.** A light emitter copies the effect manager's
+  `+0x28` to its own `+0x18` (`0x1000f4bf`). Its 13 calls on it, in `0x1000f450`,
+  `0x1000f490` and `0x1000f4b0`, pass the handle slot 12 returned to it (`+0x20`,
+  `0x1000f69a`). A freed record is reused only by a later make, and the unit's pairs are
+  never freed. `iron3d.dll`'s calls, in the function that asks (`0x1009e7e0`) and on its
+  `+0x68` (`0x1009ee30`), are a model view's own lights
+  ([37-designer.md](37-designer.md#the-previews--read-and-seen)).
+- **What chooses the lights does not move either.** For the panel's draw the gather's inputs
+  are:
+  - the object's own manager;
+  - each record's on bit, flags, mask and record;
+  - the drawn object's kind (`0x100479c0`).
+
+  The room flag a building gives a view, `0x200`, is read by the weather's pass alone. A
+  sweep of every module for a test of it within twelve instructions of a flag word's slot-20
+  read finds none. The control is the same sweep finding the infrared `0x20` at
+  `Terrain.dll:0x10084524` and `Control.dll:0x10023a49`.
+
+The control for the call search is the two calls `analysis/slotcalls.py 0xe 3` missed,
+`0x10005a7a` and `0x1000b5c9`, which this search lists.
+
+**So the records give the figure the same light on every floor**, and the recording's step
+comes from something this read does not reach. The list the gather fills is no older store:
+the shade's slot 13 takes the next entry of a pool for each draw (`0x1004aa70` at
+`0x100478d0`, the pool at `+0x18f8` growing a chunk at a time), and the gather appends the
+records it copies to that entry alone (`0x1004ae90`). What was not followed is the device's
+stage after the lighter. Nothing read hands it a floor. openparkan lights the figure as
+read, the same everywhere.
 
 ### The render settings
 
@@ -2907,8 +2972,19 @@ which is what the game does.
   the clouds' colour (which tints their layer, now drawn), and two lights'
   colours and the sprite's size.
 - What header bit `0x4000000` does on 81 textures.
-- What turns a unit's own two lights down by the floor it stands on, the hero's panel figure
+- ~~What turns a unit's own two lights down by the floor it stands on, the hero's panel figure
   dark in the Teleport's pod room. *Narrowed* 2026-12-15: it is a colour per channel, the stair's
   step × 0.83, 0.48, 0.61, and the shade takes no colour from the unit, its parent or its floor.
   What is left is a writer of the two light records that does not go through the mesh's
-  handles ([The scene colour is a floor](#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
+  handles.~~ **Read** 2026-12-15, as far as the files go: **there is no such writer**. All 72
+  of the install's index computations by a record's stride are in `Terrain.dll`. 47 are the
+  manager's own constructor and slots, and the other 25, in five routines, read or copy and
+  store nothing through the index.
+  The unit's manager is called 13 times by `AniMesh.dll`, and the pair's handles are read by
+  slot 28 alone, whose one caller is the set-up. `Effect.dll`'s and `iron3d.dll`'s calls
+  reach only lights they made. The four asks for interface `0xe` in the install are those
+  three and the gather's. Neither the room flag `0x200` nor anything per floor reaches the
+  gather. The control is the two colour calls `analysis/slotcalls.py` missed (`0x10005a7a`,
+  `0x1000b5c9`), which the search lists. The recording's dimming is in nothing read up to the
+  lighter. The one link not followed is the device's stage after it. openparkan keeps the
+  read ([The scene colour is a floor](#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
