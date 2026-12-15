@@ -193,6 +193,17 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md)
 
+- [ ] [M14] Whether the game's walking animals walk to the points the walker raises 45 to 95 m for them.
+  Left 2026-12-15, when the medusas were given the read's heights ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)):
+  the height call has no `CanFly` test (`Behavior.dll:0x1003a726`, `0x1003ac3f`, `0x1003aefe`; the
+  +30 to +80 is the animals' alone, `0x10040f52` comparing the Type with `0x20000000`), and a walker's
+  leg is three-dimensional in direction and length (`0x1003a74b`–`0x1003a7f5`), so as read a tushkan's or a
+  lobster's walk out of a stop is all climb. Driven so, C02 M03's tushkan replans once, as read, backs
+  into its stand anchor at 10 m/s and stands for good, `a_a_l1.ctl`'s run anchor 107 having no edge in
+  or out of the cost table, and C04 M01's lobster changes its fight so that the neutral warbot runs dry
+  on an S-7f. The engine keeps a walking animal's points at every walker's 15 over the ground, a
+  stand-in; no recording of a walking animal has been looked at for it
+  ([24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
 - [ ] [M14] What the walker's line left, *narrowed 2026-12-13*: the way past a building's walls and
   `RESET PATH` closed with Mission 04's hall ways ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)),
   since a building cuts its ring out of the areals and a walk goes round it. **Left**: the local path
@@ -455,7 +466,9 @@ remainder a closed line names stays here as a line of its own.
 - [ ] Saves:
   - [ ] most chunks' contents (the control chunk past `+32`, the wizard, behaviour, building and tree chunks)
   - [ ] the clan word before each mind list
-  - [ ] the 24-byte records and the `1, id, id` triple
+  - [ ] the 24-byte records (~~and the `1, id, id` triple~~ — read 2026-12-15: the interface
+    `CState`'s own save, a 1 and the logical ids of the unit and the building in the stack's first
+    mode-1 record, which a load boards again, [17-saves](docs/17-saves.md#loading--read-and-seen))
   - [ ] the AI state's layout
   - [ ] whether a mind list's ids are logical ids
 - [ ] What the words behind `objects.dlb`'s `A` and `N` are, and why twelve clip-less guns carry `A4`
@@ -493,28 +506,23 @@ remainder a closed line names stays here as a line of its own.
 [39-boarding](docs/39-boarding.md#not-established), [24-motion](docs/24-motion.md#not-established),
 [31-packages](docs/31-packages.md#not-established)
 
-**Where the engine is weaker than the game**
-
-- [ ] [M12] ~~The medusas stand still; an animal's migration is not modelled; what their attack does with the migrate task's figures and circle; which difficulty profile an animal holds~~ — **partly answered** 2026-09-21 and 2026-09-22. The attack's half was stale, and the migration is modelled as read ([31-packages](docs/31-packages.md#migrate-an-animals-pasture--read-and-measured)). **No unit holds a difficulty profile** (*read*, a negative with its control): the one way into `+0x8d4` is `MBehaviour` slot 25 with kind 5 (`Behavior.dll:0x1000a1a0`), and a byte search of the whole install finds `diff_` only in `behpsp.res` itself, where the same search finds `prof_war` in `Behavior.dll` and `chas_fly` in `objects.rlb`; every behaviour keeps the block's compiled defaults (`0x10019b90`), `Speed_MaximumFactor` 1 ([26-damage](docs/26-damage.md#the-difficulty-block-every-behaviour-holds--read-and-measured)). An animal's walk points stand 45 to 95 m over the ground (`0x10040f20`: 30 and up to 50 more), and when no anchor state fits the planner queues the path back to the anchor it is in (`Control.dll:0x1000531a`). **The player's account settles the target** (2026-09-22): the game's medusas *"usually stay in one place until provoked by attacking them"*, and are not remembered flying — so a grazing medusa's hover is right, and **the walker's read heights are what diverge**: driven as read, a grazing medusa creeps 5.6 m up in two minutes and a fought one ends 30 to 50 m up, grazing on in the air because the Wizard's descent fits no moving anchor either. The engine now keeps an animal's points at the walk's own height, at least 15 over the ground — a stand-in pinned by a Mission 02 install test that fails with it off — and the medusas graze within 2 m of where they hover and fight no more than 10 m up. **What is left: what holds the game's medusas low** when the walker stands their points 30 to 80 m over a flyer's, and whether the recording's *"flying high"* from 195 s, read before the player's account, holds up frame by frame ([34-progression](docs/34-progression.md#the-medusas--read-and-measured), [24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
-- [ ] [M12] Why a medusa off its clan's pasture flies there once a fight is over, and not before: on C01 M02, *The Arrival*, a medusa about 500 m from the pasture its clan picked holds its hover while grazing (5 m in 60 s), and once its 10 s attack on the hero ends it flies off towards the pasture at about 7 m/s, low, 221 m in 40 s. Before the eighth round (`0715e11`) it stayed after the fight too (3.4 m in 40 s), so something in `9d6784a` — the heading curve or the flyer's leg cut every 20 m — lets a post-fight walk find a moving state the grazing walk does not; the height stand-in above does not change it. Which the game does is not established; the player's account has medusas staying in one place ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
-
-**The warbot designer**
-
-- [ ] [M11] What a fit does to the panels' previews: the destination's takt rebuilds a preview only for a picked row that holds a part, and what the fits themselves do to either preview is not traced. The engine shows each row's own part ([37-designer](docs/37-designer.md#the-rows--read-and-seen)).
-
 **Boarding, flying and getting out**
 
-- [ ] **What else reads a boarded hero's object place**, other clans' sensors among them: the game
-  frame keeps the object on the bot, and the engine keeps the hero's own body where it boarded. The
-  remainder of the boarded hero's route line closed 2026-09-22
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor),
-  [39-boarding](docs/39-boarding.md#boarding--read)).
+- [ ] **Whether a boarded hero's control system writes its object's place while the bot carries it**,
+  and so what a clan's areal map and an AI order that names the hero read. *Narrowed 2026-12-15*
+  from what else reads that place ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)):
+  no radar lists a hero aboard, boarding taking it out of the tree the radar sphere walks
+  (`Terrain.dll:0x10025f40`), and the route lists and the scripts read the game frame's place. The
+  hero's control system is still ticked and writes its hull's matrix into the object
+  (`Control.dll:0x10005a85`); whether it does so for a body standing still is not followed, and that
+  leaves a clan areal map's refresh (`ArealMap.dll:0x100018dc`, which keeps the place
+  `ai.dll:0x10006213` measures from) and an AI order naming the hero. Every reader the engine has asks
+  the frame's place ([39-boarding](docs/39-boarding.md#what-else-reads-the-boarded-heros-place--read-in-part)).
 
 **Walking into the Large Factory**
 
-- [ ] [M14] Why 4 placed buildings whose start flag is clear stand 0.03 to 0.14 off their cut contour's mean, where the insertion sets such a building down: C01 Mission 01's bunker (0.14), C03 Mission 01's generator (0.14) and bunker (−0.07), and C04 Mission 02's generator (0.03). The other 12 of the 16 off their mean carry the flag, which keeps them at their file height ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)). The engine keeps every placed building at its mission height, sets down one the console's `bcreate` makes, and cuts the landscape by a mask with a buried apron rather than re-triangulating it ([03-terrain](docs/03-terrain.md#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)).
-- [ ] [M11] ~~What reconciles two reads with the recordings: the slope brake on a building's faces, which kept the hero off Mission 04's teleport chamber~~ — **answered** 2026-09-22 for the brake: it acts only while body `+0x1aa` is set (`Control.dll:0x10015690`), and the ground contact clears that on any held face whose class carries 2 (`0x1001a9b4`–`0x1001a9be`, re-read by the coordinator): a building face's triangle word, where 2 marks a walk-through floor, and the landscape's class from flags `0x8000`, on **0 of 275,882** landscape faces where `0x2000` is on 6,102 and `0x4` on 32,450. Of `fortif.rlb`'s 15,562 walkable level-0 faces 4,534 are floors, and the stairs and the chamber are among them: the engine's hero now wins Mission 04 6.0 s after the landing, the recording's 4.6. ~~What is left: what keeps a flyer's sphere off a building's floor it is made on~~ — **answered** 2026-12-13: the pair pushes out its node sphere, held to 7.5, so a floor it rests on only touches it. **What is left now: which way a flyer takes to a pod under a floor.** With the floors kept, as its collision flags are read to keep them, Mission 04's helicopter stops over the Large Factory's hall floor, 14 m from the pod in the room under it, so no robot keeps them ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
-- [ ] [M14] What the engine still draws that the portal fade would leave out, and two figures under it: every cell is drawn, so beyond far a black doorway covers a room the game skips; the field of view in play is taken as 1.3 rad, not read; and 57 non-portal `DEFAULT` batches — on trees, internal systems, turrets and lower detail levels — which the game draws black and openparkan leaves out ([24-motion](docs/24-motion.md#not-established)).
+- [ ] [M11] **Why a flyer keeping the floors loses C04 Mission 02's bunker command view.** *Narrowed* 2026-12-15 from which way a flyer takes to a pod under a floor ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)): the hall way's, as a walker's, `TrajectoryInBuilding` (`Behavior.dll:0x1003fde0`) taking each point at its vertex's own height (`0x1003fe6a`), so no floor stands across it, and Mission 04's helicopter goes in by exit 67 and down to the pod with the floors kept or not. But with a flyer keeping them, as its collision flags are read to (8, from states that all lack bit 4), C04 Mission 02's bunker command view is left 3 s after its flyer takes the research centre, at 138.9 s, and the hero is put on foot, the bunker and its manual control still standing; why is not followed. So no robot keeps the floors yet, and a walker's segment test (`Control.dll:0x1001dbad`) and the wall test a walk asks before it sets off pass them as its push-out does ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
+- [ ] [M14] Which cells a building draws, in two points left 2026-12-15 when the portal walk went into the engine ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)): whether the command view's and the briefing's cameras count as in a building, the read taking the eye as inside only on a camera whose parent is a unit (`Terrain.dll:0x10058ff6`) and theirs made with a parent out of a register (`iron3d.dll:0x100364a0`), not followed, where the engine takes every camera within the building's agent sphere as inside; and which portal batches the face source marks `0x20` (`AniMesh.dll:0x100135d4`–`0x10013647`, a test over items the batch's node names), which the draw skips whole, queueing no room ([24-motion](docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
 
 ## Mission 03, *The Field Base*
 
@@ -525,36 +533,22 @@ remainder a closed line names stays here as a line of its own.
 
 **Where the engine is weaker than the game**
 
-- [ ] **Why the recording's transport round is 13 s longer than two full-speed walks**, now that a
-  Mission 03 transport walks 23.98 m/s as docs/23 gives it (the speed line, closed in M13,
-  [COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base),
-  [23-economy](docs/23-economy.md)).
+- [ ] **Why the recording's transport takes 8 s from the mine's exit to its loading place on its second
+  approach**, where its first takes 4.5 s and the engine's 4 to 4.5. *Narrowed 2026-12-15* from a round
+  13 s longer than two full-speed walks ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)),
+  which was the table's own 429 m from the lode to the warehouse's origin: a walk runs from rest in one
+  hall way to rest in the other, 411 to 438 m in 22.0 to 25.3 s, and the engine's round is 87.1 to
+  88.0 s against the recording's 90.7, re-timed a frame at a time. The recording's transport also stops
+  1.5 to 2.5 s at each building's first exit on the way in
+  ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
-**Left by the tenth round** (2026-09-28)
+**Left by the nineteenth round** (2026-12-15)
 
-- [ ] Why the game spares a clan whose slot a joining player has taken from the network rule that keeps a new building 400 from another clan's base point (`0x10033de4`), and whether players already in the session as the game starts count as joining. **Narrowed** 2026-09-29, *read*: nothing else reads the byte — one instruction in `iron3d.dll` uses displacement `0x788`, the writer, and of 98 pointers into the clan array and 51 loops stepping 0x68 the only read is the walk's (the control: the sweeps find both). It is set by the network callback's message 5, which also clears the net manager's computer flag for the slot and sets its player flag; `World3D.dll` raises 5 when DirectPlay reports a new player who matches no departed one by name and password (`0x10005a50`, `0x100070ca`), and a returning (6) or leaving (7) player hands the clan's SuperAI 1 or 2 and never clears it. Network play only; the engine needs nothing ([32-builder](docs/32-builder.md#not-established)).
-
-**Left by the eleventh round** (2026-09-29)
-
-- [ ] [M12] A save's own bytes, left when the save page and the quick save closed 2026-10-01
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)): a quick save's file, since
-  no `slot7.sav` is installed to walk; what a save keeps of the interface — *seen*, one made in a
-  bunker's command view loads on foot in the bunker, and what a load does with a hero saved aboard
-  a bot is not; and what `Run` does when a slot's file is gone. The engine's saves are files of a
-  format of its own, so none of this is in its way
-  ([17-saves](docs/17-saves.md#not-established), [14-controls](docs/14-controls.md)).
-- [ ] [M12] How the save page shows which slot is selected, and its caret's timer
-  (`iron3d.dll:0x10066166`). Queued 2026-12-13, when the page was built. In the engine the selected
-  slot stays white and the caret shows every other half second
-  ([39-boarding](docs/39-boarding.md#the-game-menu--read)).
-- [ ] Whether a production order reaches a factory whose own task is still its construction sphere's.
-  Left 2026-11-10 when what a building going up is still reached by closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)): the factory's creation vertex
-  (`Behavior.dll:0x100299a0`) reads no `0x20c`, unlike the refit's dock pick, which passes such a
-  building over, and the transport's route, which takes it and waits
-  ([26-damage](docs/26-damage.md#what-a-hidden-node-is-left-out-of--read)).
-- [ ] Whether the HQ camera's ride holds while an HQ patrols. Since a lone go leaves a patrol of 150, Mission 03's HQ ride test measures only while the go runs: once over, the patrolling HQ put the engine's camera 14 m behind the ride's figure, which nothing now checks ([40-command-mode](docs/40-command-mode.md#an-hqs-command-mode-mode-3--read-and-seen)).
-- [ ] What Alt+F toggles under `Iron_3D.ini`'s `DEBUG_KEYS_ON` (`0x10059d30`, `0x100717e3`), which the install does not set ([40-command-mode](docs/40-command-mode.md#not-established)).
+- [ ] What the other keys under `DEBUG_KEYS_ON` do, found by the sweep that closed Alt+F
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)) and not followed: plain D in
+  the `WM_CHAR` handler toggles an `all_map` switch that lets a clan-sight test pass, and I, O, P and [
+  call `Behavior.dll`'s `PressDebugKey`. The install does not set the key, and the engine needs none
+  ([40-command-mode](docs/40-command-mode.md#altf-the-debug-monitor--read)).
 
 ## Mission 04, *Teleport*
 
@@ -567,51 +561,43 @@ remainder a closed line names stays here as a line of its own.
 [35-hud](docs/35-hud.md), [41-commander](docs/41-commander.md#not-established)
 
 The section's 22 lines were worked whole on 2026-12-13: 18 closed and 4 narrowed
-([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), and what is below is what they left.
+([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)). The 7 they left were worked again
+on 2026-12-15, with Missions 02 and 03, and what is below is what is left.
 
 **Against a recording**
 
-- [ ] The briefing's route, *narrowed 2026-12-13*: the build (60.0 s against the recording's 62) and
-  the player's own flying (48 level, 54 climbing, 24 sinking, at 6.61 m/s against Mission 02's 6.62)
-  are set beside recordings. **No recording on hand shows** a large flyer its AI takes to a place or
-  to the HQ (the engine: 56 s over 690 m), the Teleport's plateau from the air, a bot set down there,
-  or the L-2f with the Large Battle Turret, whose weight would change its speeds. A recording of the
-  mission played as the briefing has it would settle all four
-  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
-- [ ] A selected unit's route on the maps, *narrowed 2026-12-13*: drawn as read, lines in
-  `0xff64c864` with 3 × 3 squares at the points (`iron3d.dll:0x10077690`), and not seen. The
-  outline and the heading are *seen*; Mission 04's one selected unit is on a search, which names no
-  place. A frame of a selected unit on GO or Route would settle it
-  ([35-hud](docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen)).
-- [ ] What holds the recording's helicopter about 7 s at the Large Factory's corner, *narrowed
-  2026-12-13* from its whole capture pace:
-  with a walk's points timed as read the engine takes the factory 81.3 to 83.3 s after the order over
-  12 draws, the recording's 89.5, and the difference is there
-  ([31-packages](docs/31-packages.md#against-the-recording--seen)).
-- [ ] One stretch of Part 6's Large Factory research, 16:38 to 17:46, at 0.40 ore a second where the
-  whole runs at 0.467 and the engine at about that. Left 2026-12-13. Part 9 (C04 M02) has the research page in 52
-  keyframes and is not timed; it is the place to look for a warehouse a research draws down
-  ([16-research](docs/16-research.md#against-the-recordings--seen)).
+- [ ] The briefing's route, *narrowed 2026-12-13 and 2026-12-15*: the build (60.0 s against the
+  recording's 62), the player's own flying (48 level, 54 climbing, 24 sinking), the L-2f with the
+  Large Battle Turret (Part 3's at 77 level and 85 climbing, Part 7's at 42 and 47, both as the engine
+  flies them) and the Teleport's plateau from the air (the briefing's own waypoints) are set beside
+  recordings. **No recording on hand shows** a large flyer its AI takes to a place or to the HQ (the
+  engine: 56 s over 690 m, 12.3 m/s on average), nor a bot set down on a plateau. The nearest are Part
+  3's L-2f on Follow closing on the hero at 18.7 m/s, 87 % of its 77 km/h, and Part 6's SFC-26 flying
+  794 m in 51 s ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+- [ ] What drew Part 6's Large Factory research down to 0.40 ore a second from 16:38 to 17:46, where
+  the whole runs at 0.467. *Narrowed 2026-12-15*: Part 9's research runs at each grade's bound over
+  its 23 stretches, so the stretch is the exception. It is spent in the Small Bunker's guns through
+  three fights, with no page and no resource rows on screen, Ore at 11 % and Energy 24 % before and
+  30 % after. 0.401 is 0.86 of 0.467: a KPD of 0.86 at the centre or the mine, or a taker not seen,
+  would give it ([16-research](docs/16-research.md#against-the-recordings--seen)).
+- [ ] Whether Mission 04's tuned design reads 60 or 68 km/h at 344.5 s: docs/16 has 60, and in the
+  panel's font a 0 and an 8 differ by one stroke at the recording's size. The design's own speed,
+  worked out from its parts, would settle it ([16-research](docs/16-research.md#against-the-recordings--seen)).
 
 **Not read**
 
-- [ ] **What turns a unit's own two lights down by the floor it stands on.** *Narrowed 2026-12-13*
-  from the hero's panel dimming in the pod room, which is not the clock: Mission 04's scene colour is
-  Mission 03's and the same across the room's 3 s. From 409 to 411 s the figure is one flat colour,
-  (103, 128, 71), its lights giving nothing, where at 400 to 407 s it is (134, 219, 123). Each step
-  *fits* the diffuse of the material underfoot, black on the pod room's `B_COMP_4G`, and no route
-  from the floor's material to the mesh's two lights is known: `IAnimation` slot 28, which colours
-  them, has one caller, the set-up. The engine lights the figure the same everywhere
-  ([35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
-- [ ] [M13] What a building's pod opens for a unit the player drives, read and waiting on the engine:
-  from telepresence, mode 2, the mode table has a building's screen, a bunker's view and a tower's
-  guns, as for the hero (`iron3d.dll:0x1006268b`; `0x10064520`, `0x10063f30`, `0x10064310`). The
-  engine selects the building and opens nothing over the telepresence
-  ([27-ownership](docs/27-ownership.md#capture--read)).
-- [ ] [M14] What cuts a destroyed building's hole out of the areals again. Left 2026-12-13, when a
-  building was read to be a static of the areal map: nothing found takes its ring off, so by the read
-  it stands until a static next breaks one of the same areals, and the engine keeps it for good
-  ([24-motion](docs/24-motion.md#a-building-is-a-static-too--read-and-measured)).
+- [ ] **What reaches a unit's own two lights through their manager, not through the mesh.** *Narrowed
+  2026-12-13* from the hero's panel dimming in the pod room, and *2026-12-15*: from 409 to 411 s the
+  figure is one flat colour, (103, 128, 71), its lights giving nothing, where at 400 to 407 s it is
+  (134, 219, 123), and the stair's step is × 0.83, 0.48 and 0.61 by channel, a colour and not a length.
+  None of what was read carries a colour from the unit, its parent or its floor: the draw item's
+  material is the batch's own phase (`Terrain.dll:0x100454ac`–`0x10045524`), the light manager's slot 7
+  copies a light record whole and turns only its place and direction (`0x1008036c`–`0x10080384`), a
+  directional light's colour reaches the lighter as stored (`0x1004ecd4`–`0x1004ecf7`), and the mesh's
+  handles to the two lights (`+0x264`, `+0x268`) are read by slot 28 alone
+  (`AniMesh.dll:0x10005a13`–`0x10005b1e`). Left: a writer that reaches the two light records through
+  their manager by index, or switches them off. The engine lights the figure the same everywhere
+  ([10-sky](docs/10-sky.md#not-resolved), [35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 
 ## C03 Mission 02, *The Convoy*
 
