@@ -1988,16 +1988,17 @@ plays, and on the three factories on the node before it.
   plays the node between its channel's two frames, and from its first step the
   node is at the first of them: the filing's word 2 holds the progress at 0 and
   the update still sends every channel that 0 (`Control.dll:0x10020a87`–
-  `0x10020b93`). On **16 of the 21** pods the mesh's own rest pose has the canopy
-  **down** on the pod's floor, which is where the item's open end puts it, and
-  the shut end hangs it up: by 5.5 to 5.8 m on fifteen and by 8.7 on
-  `fr_l_angar`. `fr_l_gener` rests up and comes down 5.8 the same; `fr_m_mtp`
-  alone goes the other way, 8.8 up as it opens; and the three factories' pod
-  node does not move. So "opening" for whoever stands in the zone
+  `0x10020b93`). On **15 of the 21** pods (*corrected* 2026-12-15 from 16, below)
+  the mesh's own rest pose has the canopy **down** on the pod's floor, which is
+  where the item's open end puts it, and the shut end hangs it up: by 5.5 to 5.8 m
+  on fourteen and by 8.7 on `fr_l_angar`. `fr_l_gener` rests up and comes down 5.8
+  the same; `fr_m_mtp` and `fr_l_mine` go the other way, 8.8 and 5.8 up as they
+  open; and the three factories' pod node does not move. So "opening" for whoever stands in the zone
   ([27-ownership.md](27-ownership.md#capture--read)) lowers the canopy over
-  them. The recording has it so: the Light Tower's pad lies bare as the hero
-  comes down to it, and a red pane closes round the view within a second of
-  stepping on ("Let's Play - Parkan: Iron Strategy, Part 4", 21:45.1–21:46.4).
+  them. The recording agrees so far: the Light Tower's pad lies bare as the hero
+  comes down to it, and red closes round the view within a second of stepping
+  on ("Let's Play - Parkan: Iron Strategy, Part 4", 21:45.1–21:46.4); how the
+  red comes does not ([below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
 - **Read, the canopy is a wall to a mover**, like the bridge's cap, from its
   front. Standing inside it a mover is behind every face. Coming to it, the hero
   passes under: the pair's sphere, its node sphere of 1.59 about a centre 2.18
@@ -2007,6 +2008,50 @@ plays, and on the three factories on the node before it.
   as read on the engine, the warrior sent to take C02 M04's plateau tower gets
   to 6.2 m from the pod, 7.6 m over its floor, is turned back by the canopy's
   side and goes round again for good.
+
+**What more the read and the meshes say** (2026-12-15):
+- **The canopy is a ring of walls facing out** (*measured*). All 234 faces stand
+  upright, their normals level to within 1e-4, and every one faces away from its
+  ring's centre; none faces up or down. On 18 meshes it is a ring of 12 faces, on
+  `fr_l_angar`, `fr_l_gener` and `fr_m_mtp` of 6, 5.5 to 8.7 m tall and open above
+  and below. So a mover inside the ring is behind all of it, and one outside meets
+  the side that faces it.
+- **Its two-sided batch does not make it push from behind** (*read*). The
+  push-out's gather builds each face's plane from its stream-7 normal and first
+  corner and hands `0x1000e900` that plane, the triangle and the sphere
+  (`AniMesh.dll:0x1000e0c0`–`0x1000e185`); nothing between the node visit and that
+  test reads the batch word, whose 2 only the hider test asks (`0x1000d865`). The
+  filter's batch masks exclude 8 and `0x200` (`Control.dll:0x1001db25`), so `0x102`
+  passes.
+- **Nothing in the push-out leaves it out while it waits** (*read*). The node visit
+  passes over a node only for its runtime flag 1, *hidden* (`0x1000dfe9`), which a
+  node's last stage and a building's action 1 while it goes up set
+  ([26-damage.md](26-damage.md#what-a-hidden-node-is-left-out-of--read)); the
+  pair's filters carry 0 in both node words
+  ([above](#the-cap-where-two-halves-meet--measured-and-read)).
+- **It waits with its lower edge at the first face over the pad, or just under it**
+  (*measured*, the
+  canopy's node at its channel's first frame, against every node's faces at rest
+  over the pod's hall-way vertex). On the 15 pods that hang it up, that edge stands
+  5.48 to 5.80 m over the pad's floor, and the first face over the pad is within
+  0.05 m of it on ten — 5.77 over the stores, bunkers, mines and `fr_b_tower`, 8.62
+  on `fr_l_angar` — and 0.48 to 0.52 m above it on the four institutes and
+  `fr_m_tower`, the plateau's Light Tower (5.62 against 6.11).
+- **The Small Mine's pod waits ringed by its canopy** (*measured*). `fr_l_mine`'s
+  first computer plays its canopy's node over frames 0 to 1, and the node's two
+  keys stand the canopy on the floor at frame 0 and 5.8 m up from frame 1 on,
+  where `fr_b_mine` and `fr_m_mine` play frames 1 to 3 over three keys, up and down
+  again. Read so, the Small Mine (`smine01.dat`) waits with a 5.8 m ring of walls
+  facing out round its pad, through which nothing outside could reach the zone; a
+  recording of a Small Mine taken at its pod would settle the question for every
+  pod.
+- **The recording does not show it coming down** (*seen*, "Let's Play - Parkan: Iron
+  Strategy, Part 4" at 10 frames a second from 21:44.5 to 21:47.4). The red the
+  hero meets on the Light Tower's pad enters at the foot of the view at 21:46.3 and
+  rises to about a quarter of it by 21:46.5, and its top edge stays below the eye to
+  21:47.4, the walls and stairs above it untinted. A wall 5.6 m tall come down round
+  the hero would cross the view from above and stand over the eye. So either what is
+  red is not the canopy, or the canopy does not come down as its channel is read.
 
 **STAND-IN.** Whether the game keeps such a unit out of a pod is not established:
 no recording looked at shows a warbot at one, and the read stops at the faces.
@@ -5365,6 +5410,16 @@ patrol runs past it.
   shows a warbot at a pod. The engine lets every mover through those 234 faces
   as a stand-in
   ([A pod's canopy and a mover too tall for it](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  **Narrowed** 2026-12-15: every canopy face is an upright wall facing out of its
+  ring, the push-out reads no batch word and hides no node for it, so the read
+  leaves nothing that would let a tall mover by from outside; and the canopy waits
+  with its lower edge 5.5 to 5.8 m up, at the first face over the pad or half a
+  metre under it. Left: a
+  recording of a warbot at a pod, and why Part 4's red on the Light Tower's pad
+  rises from the foot of the view and stays below the eye, which a canopy coming
+  down from the ceiling would not. The Small Mine's canopy, read, rings its pad as
+  it waits, so a Small Mine taken at its pod in any recording would answer it
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
   2026-10-10: its **construction sphere**, in the world. Slot 12
