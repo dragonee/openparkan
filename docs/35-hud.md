@@ -1965,6 +1965,30 @@ units, goes to (x₀ + 5 + round(256 x ÷ L), y₁ − 5 − round(256 y ÷ L)).
        square outline a pixel clear of it, with a short white line along its nose, and the
        HQ's outline gone once it is not the one selected; no route, its search naming no
        place. From 282 s on, not selected, it is the bare cross.
+     - **The route is *seen*** (2026-12-15), on the commander's map in Part 9 of the
+       Let's Play (C04 M02, *Dead City*, `jCwaTHDE8RM`), 4K, where one layout unit is
+       4.46 pixels. From 17:14 to 17:35 (1034 to 1055 s) four selected light-blue warbots
+       each have a pale green line from the middle of the mark to a pale yellow square;
+       the lines run under the marks and into the squares. At 17:32 all four lines turn
+       to one new square at the top, the place the four have just been sent to, and the
+       units close on it. The same shows at 1:41, from 10:59 to 11:24 and at 12:35.
+       - **The squares** read (200, 198, 101) at their middle, 336 pixels over three of
+         them, against `0xffc8c864`'s (200, 200, 100), and are 13 to 14 pixels a side,
+         three layout units.
+       - **The lines** read (82 to 103, 151 to 178, 80 to 98) at their greenest pixel
+         over five lines on dark and on light ground, against `0xff64c864`'s (100, 200,
+         100). Red and blue are the read's. That the lower green is the video's is
+         *inferred*: the line is one pixel of the game's screen, scaled up to the video,
+         whose colour is kept at half its resolution. The white heading lines beside them,
+         also one pixel but with no colour to lose, read 246 to 255 at their whitest. The
+         map's title, `#37ff37` in the font's broader strokes, reads (58, 250, 60).
+       - **The sweep that found them.** Every keyframe of the twelve Let's Play videos,
+         about one in 5 s, and two frames a second of the seven 960 × 720 recordings, 2483 frames
+         with a map open. The search was for clusters of the squares' colour away from the
+         camera's yellow. Seven keyframes of Part 9, the times above, are routes. The rest
+         are the camera, a yellow clan's units, or not a map. Selected units' white outlines
+         and heading lines with no route show in Parts 4, 6 and 9. No training or *Tricky
+         Tellus* recording shows a route.
    - **The hero** (`Type` `0x1020000`), when it is not a flyer, gets the
      outline and the line even when not selected, then in green `0xff00ff00`.
      Aboard a bot it has no mark: its object hangs on no parent, which skips a unit
@@ -2219,6 +2243,13 @@ From 417 s to 420 s the same line is the empty one.
   range ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)). What is
   left is the 4% rim of a shielded unit, which a frame parts from the hold only with both
   standing still.
+- ~~A selected unit's route against a frame: drawn as read, and not seen.~~ — **seen**
+  2026-12-15, in Part 9 of the Let's Play. Four selected warbots sent to a place each have a
+  line to a 3 × 3 square. The squares read (200, 198, 101) against the read's (200, 200,
+  100). The lines' red and blue read the read's 100 and their green 151 to 178, *inferred*
+  to be a one-pixel line's loss to the video. Of 2483 frames with a map open across every recording, the
+  routes are in seven of Part 9's. openparkan draws it as read
+  ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)).
 - What the level's `+0x700` list holds. ~~The player clan record's `+0x54`
   list~~ — **read**: the ids on its units' contact lists this frame
   ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)).
