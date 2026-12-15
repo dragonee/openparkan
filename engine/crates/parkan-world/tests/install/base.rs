@@ -3033,3 +3033,81 @@ fn mission_03s_factory_being_upgraded_drops_its_build_and_takes_no_other() {
     assert_eq!(play.free_minds(player), free, "and its mind freed");
     assert!(!play.start_factory(f, false), "and no other is taken");
 }
+
+/// Mission 03's transport round against the recording (docs/23, "A transport's round"). On the
+/// Ore bar, its edge fitted a frame at a time, the recording's two unloadings run 304.9-325.0 s
+/// and 395.6-415.7 s: 90.7 s from start to start, 70.6 s from the end of the first to the start
+/// of the second. The engine's transport, walking as the walker is read, comes within 4 s of
+/// both: its way between the mine's loading place and the warehouse's unloading place, 380.3 m
+/// apart, runs through each building's first exit, out of one hall way and into the other, at
+/// rest at both ends. Neither walk is the 15.9 s the straight 380 m takes at its live top speed,
+/// and two such walks with the loading and the unloading would make a round of 71.5 s.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_transport_round_takes_the_recordings_time() {
+    use parkan_sim::orders::{Order, TRANSPORT, Target};
+    use parkan_world::construction::BUILDING_MINE;
+    use parkan_world::places::{PLACE_LOADING, PLACE_UNLOADING};
+    use parkan_world::transport::Leg;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let transport = object_target(&play, &m, "tut3_t.dat");
+    let storage = object_target(&play, &m, "sstore01.dat");
+    let generator = object_target(&play, &m, "gener01.dat");
+    play.units[generator].clan = Some(player);
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+    // Shown at 40 s, the mine can be picked; it digs its 500 from its sphere's end at 41 s, long
+    // before the transport, sent first to the warehouse with a load aboard, comes back for more.
+    play_for(&mut play, 40.5, |_| {});
+    let apart = play
+        .place_of(mine, PLACE_LOADING)
+        .unwrap()
+        .truncate()
+        .distance(play.place_of(storage, PLACE_UNLOADING).unwrap().truncate());
+    assert!((apart - 380.3).abs() < 1.0, "the two places are {apart} m apart");
+    play.economy.ore.insert(transport, (2000.0, 2000.0));
+    let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
+    let r = play.robots.iter().position(|(t, _)| *t == transport).unwrap();
+    play.robots[r].1.order = Some(order);
+    play.robots[r].1.behaviour.order(&order);
+
+    // Each leg as it starts, and the way walked on each.
+    let mut legs: Vec<(Leg, f64, f32)> = Vec::new();
+    let mut last = play.battle.combat.targets[transport].position;
+    let mut t = 0.0f64;
+    while legs.iter().filter(|l| l.0 == Leg::Unloading).count() < 2 && t < 200.0 {
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        t += 1.0 / 60.0;
+        let at = play.battle.combat.targets[transport].position;
+        if let Some(l) = legs.last_mut() {
+            l.2 += at.truncate().distance(last.truncate());
+        }
+        last = at;
+        let leg = play.economy.rounds.get(&transport).map(|r| r.leg);
+        if let Some(leg) = leg
+            && legs.last().is_none_or(|l| l.0 != leg)
+        {
+            legs.push((leg, t, 0.0));
+        }
+    }
+    eprintln!("{legs:?}");
+    let at = |i: usize| legs[i].1;
+    let first = legs.iter().position(|l| l.0 == Leg::Unloading).expect("it unloads");
+    let kinds: Vec<Leg> = legs[first..].iter().map(|l| l.0).collect();
+    assert_eq!(kinds, [Leg::Unloading, Leg::ToMine, Leg::Loading, Leg::ToStorage, Leg::Unloading]);
+    let (round, back) = (at(first + 4) - at(first), at(first + 4) - at(first + 1));
+    eprintln!("round {round:.2} s, {back:.2} s from the end of one unloading to the next");
+    assert!((round - 90.7).abs() < 4.5, "the round takes {round} s against the recording's 90.7");
+    assert!((back - 70.6).abs() < 4.5, "{back} s against the recording's 70.6");
+    let top = play.robots[r].1.walker.limits.top_speed[1].abs();
+    for walk in [first + 1, first + 3] {
+        let (seconds, way) = (at(walk + 1) - at(walk), legs[walk].2);
+        eprintln!("{:?}: {seconds:.2} s over {way:.1} m", legs[walk].0);
+        assert!(way > apart + 20.0, "a way of {way} m, through both exits");
+        assert!(seconds > f64::from(apart / top) + 5.0, "{seconds} s, not a straight walk at {top} m/s");
+    }
+}

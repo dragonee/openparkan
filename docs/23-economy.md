@@ -1142,7 +1142,10 @@ The mine's order 10 must already be queued behind it, because:
 - the mine draws its 1 a second from the moment it appears.
 
 The recording shows all three: Energy falls from 100% to 89% by 196 s, the mine
-starts digging about 41 s later, and the sphere lasts 41 s.
+starts digging about 41 s later, and the sphere lasts 41 s. And order 10 cannot come
+after: while 18 heads a building's list, `MakeNewOrder` refuses it every other order
+(`0x100044ab`–`0x100044dd`, *read*;
+[36-factory.md](36-factory.md#what-a-factory-going-up-takes--read)).
 
 ### Ore reaches the factory at one a second from each holder — *read*
 
@@ -1187,18 +1190,68 @@ With the mine full as above:
 
 | step | time |
 |---|---|
-| loading, 100 a second into 2,000 of room | 20 s |
-| the walk to the storage: the lode and the storage are 429 m apart, the transport's top speed is 24 m/s | at least 18 s |
+| loading, 100 a second into 2,000 of room, and the mine's 1 a second | 19.8 s |
+| the walk to the storage: from the mine's loading place to the storage's unloading place, 380.3 m apart on a mine built square on the lode, by a way 411 to 438 m long, at rest at both ends | 22.0 to 25.3 s |
 | unloading, 100 a second while the storage has room | 20 s |
-| the walk back | at least 18 s |
+| the walk back | the same |
 
-*Seen*, on the Ore bar (held ore over 4,500):
-- **From 303.5 to 323.5 s** it rises from 11% to 55%, 2.2 points a second:
-  2,000 into the empty storage.
-- **From 395 to 415 s** it rises from 55% to 99%: 2,000 more, filling the
-  storage.
-- **The round** is 91.5 s, 13 s more than the two walks at full speed, the
-  loading and the unloading add up to.
+**The walk is not a straight line at top speed** (*read*, and *measured* on
+openparkan's engine, whose walker is
+[24-motion.md](24-motion.md#a-legs-points-and-their-times--read)'s). This table once
+timed it as the 429 m from the **lode** to the storage's **origin** at the transport's
+23.98 m/s, at least 18 s; at 380.3 m it would be 15.9 s. But each place is a vertex
+of its building's hall way, ground-level, and the way to it runs in from the
+building's first exit along the hall way's links: on the Small Mine from vertex 4
+by 5 to the loading place 3, 11.6 and 34.1 m; on the Small Warehouse from vertex 0
+by 3 and 1 to the unloading place 2, 13.9, 14.8 and 16.7 m (*measured* over
+`fortif.rlb`'s `fr_l_mine` and `fr_l_store`; neither link has a door). A walk starts
+at rest in one hall way and ends at rest in the other, every leg out of a corner
+begun below 1 m/s timed with its turn, and its last with no speed at its end.
+Traced a tick at a time on the engine, each walk:
+
+- stands 0.45 to 0.73 s before it moves: the takt that sees the load done, and the
+  turn on the spot;
+- spends 2.6 to 4.5 s on each hall way, 47 to 52 m;
+- slows to under 3 m/s for 0.25 to 0.75 s at a time, once to four times, about the
+  first exit it comes in by, where the way across the land meets the hall way;
+- is over 20 m/s for only 12.2 to 15.6 s, 282 to 368 m;
+- stands 0.02 to 0.87 s at the place before its task counts it there, its walker
+  done ([24-motion.md](24-motion.md#a-legs-points-and-their-times--read)'s 0.7 s of
+  rest points, and the takt).
+
+*Seen*, re-timed a frame at a time (the times here once came from samples 2 s apart):
+- **The Ore bar** (held ore over 4,500) fills from its right, its edge moving 6.7
+  to 6.9 px a second, 100 ore a second. Fitted, the first unloading runs **304.9
+  to 325.0 s**, 2,000 into the empty storage, and the second **395.6 to 415.7 s**,
+  filling it.
+- **The transport's mark on the satellite map**, north up at 0.193 px a metre across
+  and 0.199 down ([31-packages.md](31-packages.md#seen-in-a-recording)), sampled
+  every half second from 230 s:
+
+  | | at the mine's place | at the storage's place |
+  |---|---|---|
+  | first visit | 259.0 to 281.0 s | 304.0 to 326.5 s |
+  | second visit | 350.5 to 372.0 s | 394.5 to 417.0 s |
+
+  It comes into each place a building's first exit away: about 47 m from the mine's
+  place and 39 m from the storage's on the map, the place's mark half under the
+  building's icon. Between the exits it covers about
+  302 m in about 14 s, 21.5 m/s. Coming in it **stops at the exit**: at the storage's
+  2.5 s (298.5 to 301.0) and 1.5 s (390.5 to 392.0), at the mine's 1.5 s (255.0 to
+  256.5) and, the second time, crawls 31 m in 6 s and stands 1.5 of them (342.0 to
+  348.0). Going out it stops there half a second.
+- **The round** is **90.7 s** from one unloading's start to the next and **70.6 s**
+  from the end of the first to the start of the second, against 71.5 s and 51.5 s
+  for two straight walks at top speed.
+
+**Against the engine.** openparkan's transport takes **87.1 to 88.0 s** and **67.1 to
+67.9 s** (two runs, `mission_03s_transport_round_takes_the_recordings_time`): the
+read accounts for all but 3 to 4 s of the round. The walks are what was missing: about
+24 s to the storage and 26.5 s back in the recording, taking the loading to end a
+second before the mark leaves the mine as the unloading does at the storage, against
+the engine's 22.0 to 25.3. The rest is in the
+second approach to the mine, 8 s from its first exit to its loading place where the
+first took 4.5 s and the engine takes 4 to 4.5; one approach cannot say why.
 
 ### The ore a place moves by itself — *read*
 
@@ -1310,7 +1363,7 @@ file again on the frame the factory is idle
 |---|---|---|---|---|
 | 1 | 217.8–221.4 s | 260.7 s | mine digging from 235.3 s, + 25.1 s = 260.4 s | *SSW-4 Warrior [escaping]* at 261 s |
 | 2 | 260.7–264.4 s | 286.6 s | 285.8 s | *SSW-5* at 291 s |
-| 3 | 286.6–290.2 s | 308.3 s | 16.9 ore from the mine by 303.5 s, the rest at 2 a second: 307.6 s | *SSW-6* at 311 s |
+| 3 | 286.6–290.2 s | 308.3 s | 18.3 ore from the mine by 304.9 s, when the first unloading starts, the rest at 2 a second: 308.3 s | *SSW-6* at 311 s |
 | 4 | 308.3–311.6 s | 320.7 s | 320.9 s | *SSW-7* at 321 s |
 | 5 | 320.7–324.7 s | — | 333.3 s | *SSW-8* at 341 s; no further dip |
 
@@ -1380,7 +1433,9 @@ Tick the economy on its own timers, per clan:
 5. **A transport**:
    - loads at 100 a second up to 2,000 (a full mine gives it all);
    - walks to the storage and unloads at 100 a second while there is room;
-   - walks back, and repeats.
+   - walks back, and repeats; each walk is the walker's, from rest at one place
+     out of its building's hall way by the first exit and in by the other's to
+     rest at the other, 22 to 25 s on Mission 03, not the straight line.
    - Standing in the mine's loading place it is also given the mine's
      `KPD × 1` a second, over the place's occupants; in the storage's unloading
      place it gives nothing by itself.
@@ -1527,6 +1582,15 @@ construction slows research.
   one shipped is −1: the 17 *Tiny Tower*s' at 1,000, beside a fitted 31,000;
   the animals' at 250; the bunkers' at 15 to 25 and the generators' at 55
   ([A battery no capacity holds](#a-battery-no-capacity-holds--read-and-measured)).
-- **The 13 s a recorded transport round takes** beyond two walks at full speed:
+- ~~**The 13 s a recorded transport round takes** beyond two walks at full speed:
   its held speed on Tut_3's slopes and the distance between its two places are
-  not measured.
+  not measured.~~ **Measured**, and narrowed to 3 to 4 s: the places are 380.3 m
+  apart, not the 429 m from the lode to the storage's origin, and a walk between them
+  is not a straight line at top speed but 411 to 438 m from rest in one hall way, out
+  by its first exit and in by the other's, to rest in the other, 22.0 to 25.3 s on
+  openparkan's engine. Re-timed a frame at a time, the recording's round is 90.7 s
+  (unloadings at 304.9 and 395.6 s), and 70.6 s from one's end to the next's start;
+  the engine's is 87.1 to 88.0 and 67.1 to 67.9, and it was right as it stood. Left:
+  the recording's second approach to the mine, 8 s from its first exit to its
+  loading place against 4.5 s on the first and 4 to 4.5 in the engine
+  ([A transport's round](#a-transports-round--read-and-seen)).
