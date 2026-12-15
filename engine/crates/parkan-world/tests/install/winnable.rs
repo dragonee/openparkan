@@ -709,6 +709,37 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     assert_eq!((&p.objectives()[1..], p.outcome()), (&[1, 1, 0, 0][..], Some(true)));
 }
 
+/// What the long run above asks of the arc alone: *The Dead City*'s teleport, raised by the
+/// ruins, puts the hero down on its landing as he walks under its arc once every generator on the
+/// map is his (docs/27, "Teleport in"), here generator 2, his from the start, and generator 14,
+/// handed over rather than taken. The long run's hero is held up at the arc only while clan 2's
+/// small flyers have taken 14 back on his way there.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
+    use parkan_world::play::BUILDING_GENERATOR;
+    let mut p = Player::new(gamedir::C04_MISSION_02);
+    assert!(p.go_into(0), "to the ruins, at {}", p.here());
+    p.wait(6.0);
+    let teleport = p.play.names.iter().position(|n| n == "teleport.dat").expect("the ruins raise it");
+    let player = p.play.player_clan;
+    let generators: Vec<usize> =
+        (0..p.play.units.len()).filter(|&g| p.play.units[g].type_word == BUILDING_GENERATOR).collect();
+    assert_eq!(generators, [2, 14]);
+    for &g in &generators {
+        p.play.units[g].clan = Some(player);
+    }
+    let (ways, _) = p.teleports_ways(teleport);
+    let floor = ways[3].z;
+    let mut ends = [[4, 5, 6], [9, 8, 7]].map(|e| e.map(|i| ways[i]));
+    p.go_out();
+    ends.sort_by(|a, b| p.off(a[0]).total_cmp(&p.off(b[0])));
+    let before = ends[0][0] + (ends[0][0] - ends[0][1]).normalize() * 12.0;
+    p.go(before, 3.0, 60);
+    assert!(p.follow(&ends[0], 20, |p| p.here().z < floor + 2.0), "held up at {}", p.here());
+    assert!(p.here().distance(ways[3]) < 0.05, "on the landing, vertex 3: {}", p.here());
+}
+
 /// *The Dead City*'s monster raid, and what it does to a bunker's command view. `c4m2e1`'s
 /// `Problems0` sends the monster, logical id 15, once its 60 s timer is up, by (1467, 1309) and
 /// (1528, 855) and onto `CLASS_BUILDING|1`, the player's bunker; `C04M02_I01` warns of it. Its
