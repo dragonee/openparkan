@@ -215,8 +215,17 @@ impl Wizard {
     /// before this frame is out, from where the machine is and the velocity of the point it was
     /// running to. The velocity is the curve's at t + dt/2 and the heading the heading curve's at
     /// t + dt ([`Segment::facing_at`]).
+    ///
+    /// The game's takt is handed its time in whole milliseconds, adds the frame rounded to a whole
+    /// millisecond (`0x10001da6`-`0x10001de9`, through the `fistp` at `0x10001000`) and compares
+    /// the two as integers with its points' times (`0x10001deb`, `0x10002dba`), so a segment it
+    /// starts lasts at least 1 ms (`0x10002f3e`-`0x10002f5e`). Here `now_ms` is taken to the
+    /// nearest whole millisecond: a clock that sums frames of 1000/60 ms stands a hair short of a
+    /// point's time, 999.9999999999991 for 1000, and a segment of 10⁻¹² s, sampled a frame on,
+    /// flings the heading and the velocity anywhere.
     pub fn takt(&mut self, now_ms: f64, position: Vec3, forward: Vec3, dt_ms: f64) -> Drive {
-        if self.cut || self.segment.is_none_or(|s| s.to.time_ms < now_ms + dt_ms) {
+        let now_ms = now_ms.round();
+        if self.cut || self.segment.is_none_or(|s| s.to.time_ms < now_ms + dt_ms.round()) {
             self.next(now_ms, position, forward);
         }
         let segment = self.segment.expect("a segment was just begun");
@@ -348,6 +357,39 @@ mod tests {
         let drive = w.takt(0.0, Vec3::ZERO, h0, 33.0);
         let past = Segment { start_ms: 0.0, to: Point { time_ms: 10.0, ..to }, ..seg }.facing_at(33.0);
         assert_eq!(drive.heading, yaw_along(past));
+    }
+
+    #[test]
+    fn the_wizards_clock_is_in_whole_milliseconds_so_a_stop_due_now_never_spins_the_hull() {
+        // Mission 03's idle `r_l_02` at its first stop: the stop due at 1000 ms, its heading the
+        // hull's own but for the float's last bits, and a clock that has summed sixty frames of
+        // 1000/60 ms to 999.9999999999991, which is 1000 to the millisecond. The takt's time and the
+        // points' are whole milliseconds
+        // (`Wizard.dll:0x10001de9`-`0x10001ded`, `0x10002dba`, `0x10002f3e`-`0x10002f5e`), so a
+        // segment the Wizard starts is never shorter than 1 ms.
+        let forward = Vec3::new(-0.717_912_1, -0.696_133_8, 0.0);
+        let stop = Point {
+            position: Vec3::new(1.0, 2.0, 3.0),
+            velocity: Vec3::ZERO,
+            heading: Vec3::new(-0.717_912, -0.696_133_85, 0.0),
+            time_ms: 1000.0,
+            flags: 1,
+        };
+        let mut w = Wizard::default();
+        w.stop_at(stop);
+        let (dt, yaw) = (1000.0 / 60.0, yaw_along(forward).unwrap());
+        let mut now = 0.0;
+        for _ in 0..120 {
+            let drive = w.takt(now, stop.position + Vec3::Z * 2e-5, forward, dt);
+            let off = drive.heading.map_or(0.0, |h| {
+                (h - yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI
+            });
+            assert!(off.abs() < 1e-3, "at {now} ms the heading is {off} off the hull: {drive:?}");
+            // Nor does the 0.02 mm between the body and the stop become a velocity, as it would
+            // over a segment of 1 ms sampled 8 ms on.
+            assert!(drive.velocity.length() < 1e-3, "at {now} ms: {drive:?}");
+            now += dt;
+        }
     }
 
     /// A point on the +y axis at `y`, passed at `speed` up it at `time_ms`.

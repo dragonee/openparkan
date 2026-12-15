@@ -205,7 +205,10 @@ impl Play {
         let (t, robot) = &mut self.robots[r];
         let (t, flyer) = (*t, robot.flyer);
         let animal = self.units[t].type_word & CLASS_ANIMAL != 0;
-        let (now, at, forward) = (robot.time_ms, robot.walker.body.position, robot.walker.body.forward());
+        // The walker's points and its stops are timed in whole milliseconds, as the Wizard's
+        // clock is ([`parkan_sim::wizard::Wizard::takt`]).
+        let now = robot.time_ms.round();
+        let (at, forward) = (robot.walker.body.position, robot.walker.body.forward());
         if set || due.is_some() {
             let machine = Machine {
                 position: at,

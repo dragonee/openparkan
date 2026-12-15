@@ -4288,10 +4288,13 @@ moment before its task moves on.
 2026-12-15). On 2026-12-05, before the points were timed as read, the engine's SWW-10 stood for
 good from about 570–600 s on the bridge's southern half at (232, 1006). Played headless now for
 30 minutes at each of the three levels, the hero idle and every unit sampled once a second, the
-walkers that step onto either half (targets 24 and 25, at (231, 1009) and (241, 935)) make 22
-runs over it, by 3, 3 and 5 units on the three levels, SWW-10 one of them both ways on the easy
-level: each run lasts 1 to 29 s, and in none does a unit stay within 2 m of a place for more than
-1 s. The east bridge's halves see 24 runs and the same. Over the whole map the only units that stay within 2 m for a minute
+walkers that step onto either half (targets 24 and 25, at (231, 1009) and (241, 935)) make 23
+runs over it, by 3 units on each level, SWW-10 one of them both ways on the easy level: each run
+lasts 5 to 30 s, and in none does a unit stay within 2 m of a place for more than 1 s (measured
+again 2026-12-16 on the Wizard's whole-millisecond clock,
+[The heading curve](#the-heading-curve--read)). The east bridge's halves see 25 runs, and one
+stand: SWW-13 on the hard level, on the escape, waits 26 s on the northern half with no velocity
+written and its walk in hand, and goes on. Over the whole map the only units that stay within 2 m for a minute
 with a walk in hand are the three tushkans
 ([A walking animal's points](#a-flyers-walk-points--read-and-measured)), none of them on a
 bridge. What stopped SWW-10 then is not established, and with these runs the engine no longer
@@ -4362,12 +4365,19 @@ at `0x10003171`, the segment's last act before it samples).
   they come (`0x100031c3`–`0x1000326c`, `0x100033dc`–`0x100034a2`), and the blend's
   u is not held to 1. What keeps them inside is the takt. A segment is kept only while
   its end is at least a frame on: the new one starts once the end is less than now +
-  dt, dt in whole milliseconds (`Wizard.dll:0x10001da6`–`0x10001ded`). So on every takt
-  but a segment's first, t + dt ≤ T. On its first, t is 0, and the sample runs past the
-  end only where the segment is shorter than the frame, its point due less than dt
-  after now: the segment starts at now (`0x10002d4a`) and runs to the first point not
-  yet due (`0x10002db3`–`0x10002dbd`), which may be a millisecond off. The velocity's
-  runs past only under dt/2.
+  dt, dt rounded to the whole millisecond (`Wizard.dll:0x10001da6`–`0x10001ded`, the
+  `fistp` at `0x10001000`). So on every takt but a segment's first, t + dt passes T by
+  no more than that rounding, under half a millisecond. On its first, t is 0, and the
+  sample runs further past the end only where the segment is shorter than the frame,
+  its point due less than dt after now: the segment starts at now (`0x10002d4a`) and
+  runs to the first point not yet due (`0x10002db3`–`0x10002dbd`). The velocity's runs
+  past only under dt/2.
+- **The clock is in whole milliseconds** (*read* 2026-12-16). The takt is handed its
+  time as an integer, adds the rounded frame to it and compares the sum with the
+  points' times as integers (`0x10001de9`–`0x10001ded`, `0x10002dba`); a segment's
+  time is the difference of two of them (`0x10002f3e`–`0x10002f5e`). So the point
+  a segment runs to is at least 1 ms off, and the shortest segment the sampler meets
+  is a millisecond, where the blend's u comes to at most about dt ÷ 1 ms.
 - **So** (*derived*) a segment starts turning from the way the hull already
   faces, not from the chord, swings onto the chord as fast as the chord's pull
   of about 6 |p₁ − p₀| ÷ T outgrows the unit h₀, and arrives facing along the
@@ -4378,9 +4388,15 @@ at `0x10003171`, the segment's last act before it samples).
   heading, over dt × the live yaw rate, held to ±1 (`0x100034c0`).
 
 **The engine** samples both curves as read, past the end too (2026-12-15); it had held them to
-the segment's end. *Measured* on it, over the 14 campaign missions the install tests play, 150 s
-each with the hero idle: 361 of 640,675 heading samples fall past their segment's end, 351 of them
-on a blend, and 175 velocity samples.
+the segment's end. It times its walker's points and runs its Wizard's clock in whole milliseconds,
+its own frames' sum rounded to one (2026-12-16). Without that the samples ran far astray: summed
+1000/60 ms a frame, the clock read 999.9999999999991 where a stop was due at 1000, the segment
+it began lasted 10⁻¹² s, and Mission 03's two idle `r_l_02`, whose stops face as their hulls do
+but for a float's last bits, were turned to −3π/4 and π/2 and their engines' sound started for a
+moment. *Measured* on it since, over the 14 campaign missions the install tests play, 150 s each
+at 30 Hz with the hero idle: of 635,304 heading samples 8,984 fall past their segment's end, 8,781
+of them on a blend, and all but 14 by less than the third of a millisecond a 33.3 ms frame loses
+in its rounding; 8 velocity samples do.
 
 ### A flyer's walk points — *read*, and *measured*
 
@@ -5391,9 +5407,10 @@ patrol runs past it.
   at a segment's end where the game's t + dt runs past it, a stand-in~~ — **read**
   2026-12-15: the game holds neither sample, and its takt keeps a segment only while
   its end is a frame on (`Wizard.dll:0x10001da6`–`0x10001ded`), so a sample passes the
-  end only on the first takt of a segment shorter than the frame; the engine now runs
-  on along both cubics there, 361 of 640,675 heading samples over the 14 missions'
-  150 s ([The heading curve](#the-heading-curve--read)). ~~who
+  end only by the frame's rounding or on the first takt of a segment shorter than the
+  frame, a whole millisecond at least; the engine now runs on along both cubics there,
+  on a clock of whole milliseconds as the game's
+  ([The heading curve](#the-heading-curve--read)). ~~who
   reads `Movement_FlyHeight`~~ — **read**: only `Behavior.dll:0x100153a0`,
   which nothing calls
   ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured));
