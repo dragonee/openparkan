@@ -687,8 +687,11 @@ impl ApplicationHandler for Program {
 
 #[cfg(test)]
 impl Program {
-    /// Keep the wins and the saves there and not in the player's folder.
+    /// Keep the wins and the saves there and not in the player's folder. The wins already read
+    /// are the player's own, so they are read again from there.
     pub fn keep_in(&mut self, wins: PathBuf, slots: Slots) {
+        self.wins = prefs::wins(Some(&wins));
+        self.wins.all |= self.args.all_missions;
         self.wins_file = Some(wins);
         self.slots = slots;
         if let Stage::Mission(app, _) = &mut self.stage {
