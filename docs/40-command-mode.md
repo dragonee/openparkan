@@ -916,6 +916,14 @@ The target is
 That is the point d back along the view's look from the HQ (*derived*: the
 look is (cos θ sin τ, sin θ sin τ, −cos τ)).
 
+**The figure is the HQ's place this update, and nothing else of it** (*read*).
+The routine asks the record's object for its kind-2 matrix each time and takes
+its translation (`0x10037e3d`–`0x10037e6e`). Of the HQ it reads nothing more:
+not its heading, not its order, not a patrol leg's target; the yaw θ is the
+camera's own, and the move after it reads only r (`0x100382e9`). So a go, a
+patrol leg and a push all reach the camera the one way, as the HQ's object
+moves.
+
 For each axis, the camera's distance from the target is compared with a limit:
 **3 m** for x and y, **2 m** for z (`0x100e5c14`, `0x100e5c0c`).
 - **Within the limit**, the coordinate is **set to the target's**, its velocity
@@ -969,6 +977,32 @@ the keys, and the move (`0x100375b0`).
 - **The height band wins over the orbit.** Where the ground under the camera is
   higher than Z + d cos τ − 36, the camera is lifted, and the HQ sits below the
   middle of the view.
+- **A patrol is ridden as a go is.** Nothing in the follow knows the order, so
+  the patrol of 150 a lone go leaves
+  ([42-selection.md](42-selection.md#spreading-a-group--read)) carries the
+  camera as the go did. The ride falls behind only when the HQ moves more than
+  3 m on an axis between two updates: that axis is then chased at the ramped
+  key speed, 125 m/s after half a second, rather than set (*derived*).
+
+**Through a patrol** (*measured*, Mission 04's HQ, the install test
+`enter_aboard_mission_04s_hq_…`): the HQ is sent 70 m with a go, and the test
+runs 600 frames of the go and 1,800 of the patrol after it, in which the HQ
+covers more than 60 m. The camera's distance across the ground from the HQ
+stays within **0.2 m** of d sin τ in both, and the test holds it to 3 m.
+- **The 14 m once seen here was the HQ, not the camera.** The engine of
+  2026-09-29 moved the patrolling HQ 14.8 m in one tick (and 4.4 m once during
+  the go); the camera, chasing by the rule above, closed the gap in 20 frames.
+  The jumps went with two later fixes, by a bisection of the engine: to 3.7 m
+  when a walk's points came to be timed and booked as the game does it, and to
+  0.24 m when the ground contact came to run once a frame after the collision
+  pass. The same test fails on that engine, at 4.4 m during the go.
+- **The recording shows no patrol leg to set it against** (*seen*, a
+  negative). From 92.5 s to 157 s the HQ reads *[patrolling]* and its marker
+  keeps the bottom middle of the 960 × 720 frame (x 490–520, y about 705 at
+  105, 120 and 150 s). But on the satellite map its icon keeps one place
+  against the generator's from 120 to 150 s, (670, 388) against (742, 263), so
+  the HQ is not seen to move, and the recording neither confirms the ride
+  through a patrol nor contradicts it.
 
 ### r, the unit record's `+0x98` — *read*, and *measured*
 

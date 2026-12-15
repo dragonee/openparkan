@@ -1835,26 +1835,42 @@ fn enter_aboard_mission_04s_hq_opens_its_command_view_whose_camera_rides_with_it
     // Route: the HQ drives off, and the camera goes with it. The goal is 70 m ahead of it, on the
     // walkable pad it stands on; the ground north of the pad is not walkable, and the walker
     // refuses a goal there (docs/24, "The global path").
-    // The drive is measured while the go runs: once over, the go, the HQ's only order, leaves a
-    // patrol of radius 150 about its place (docs/42, "Spreading a group").
+    // Once over, the go, the HQ's only order, leaves a patrol of radius 150 about its place
+    // (docs/42, "Spreading a group"), and the ride is measured on through it: the follow reads the
+    // HQ's place off its object's matrix each frame and nothing of its order (`0x10037e00`), so a
+    // patrol leg is ridden as the go is. An axis more than 3 m from its figure is chased rather
+    // than set to it, so a ride that holds never shows more (docs/40, "The camera rides with the
+    // HQ"). The engine of 2026-09-29 showed 14.1 m here, the HQ's own jump of 14.8 m in a tick.
     let goal = at + glam::Vec3::new(-44.0, -54.0, 0.0);
     play.dispatch(Order { code: parkan_sim::hq::GO, parameter: 0, target: Target::Place(goal.to_array()) });
-    let mut worst: f32 = 0.0;
-    command_frames(&mut play, 600, |p| {
-        let going = p
-            .robots
-            .iter()
-            .any(|(t, r)| *t == hq && matches!(r.behaviour.task(), parkan_sim::behaviour::Task::Go { .. }));
-        if !going {
+    let (mut going, mut patrolling): (f32, f32) = (0.0, 0.0);
+    let (mut drove, mut patrolled, mut last) = (0.0_f32, 0.0, at);
+    let start = at;
+    command_frames(&mut play, 600 + 1800, |p| {
+        use parkan_sim::behaviour::Task;
+        let Some(task) = p.robots.iter().find(|(t, _)| *t == hq).map(|(_, r)| r.behaviour.task()) else {
             return;
-        }
+        };
         let at = p.battle.combat.targets[hq].position;
         let across = (p.command.position - at).truncate().length();
-        worst = worst.max((across - p.command.distance * p.command.tilt.sin()).abs());
+        let off = (across - p.command.distance * p.command.tilt.sin()).abs();
+        match task {
+            Task::Go { .. } => {
+                going = going.max(off);
+                drove = drove.max((at - start).truncate().length());
+            }
+            Task::Patrol { .. } => {
+                patrolling = patrolling.max(off);
+                patrolled += (at - last).truncate().length();
+            }
+            _ => {}
+        }
+        last = at;
     });
-    let moved = (play.battle.combat.targets[hq].position - at).truncate().length();
-    assert!(moved > 30.0, "the HQ drove {moved} m");
-    assert!(worst < 3.0 * SNAP_ACROSS, "the camera kept to the HQ within {worst}");
+    assert!(drove > 30.0, "the HQ drove {drove} m");
+    assert!(patrolled > 60.0, "the HQ patrolled {patrolled} m");
+    assert!(going < SNAP_ACROSS, "the camera kept to the HQ going within {going}");
+    assert!(patrolling < SNAP_ACROSS, "the camera kept to the HQ patrolling within {patrolling}");
 
     // Telepresence into the helicopter, and Esc back to the HQ's view, pulled out afresh.
     assert!(play.telepresence(heli, 0));
