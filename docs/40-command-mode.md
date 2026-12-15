@@ -684,7 +684,8 @@ clears the selection and the four globals, clears the keyboard, **lets the unit
 go** (with 0), clears the driven unit, makes the bunker the view's building,
 **holds the camera around it again without moving it** (`0x10037da0`), **sets
 view state 2** and redraws the panel's page. So the camera is where the player
-left it.
+left it. The same cell takes a unit driven into another bunker's pod to that bunker's
+view ([27-ownership.md](27-ownership.md#what-the-modes-show--read)).
 
 **There is no mode 2 → 0 or 2 → 1** in the table: telepresence always returns
 to its command view, and so does the unit's death, the unit record's removal

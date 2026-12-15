@@ -343,12 +343,14 @@ of `IBuilding` (`0x1005b250`) is where `iron3d.dll` stores its callback
 - **The callback takes the building** (`iron3d.dll:0x10061050`).
   - **Same clan** (`0x100610c2`): nothing is captured. `0x10062630` runs
     instead, and **it opens the building for the player** (*read*):
-    - It acts only if a state the player's interface keeps is not 7
-      (`0x1006267e`, through `0x10044190`), and only for the player's own
+    - It acts only if the mode at the front of the stack is not 7, the game menu
+      (`0x1006267e`, the front record through `0x10044190`), and only for the player's own
       unit: the unit's record must be the player's clan, and
       either its `+0xa2` must be set (the player drives it,
       [below](#a-neutral-unit-is-taken-by-the-hero--read-and-measured)) or it
-      must be a hero. An AI unit in its own pod does nothing.
+      must be a hero. An AI unit in its own pod does nothing, and nor does a unit the
+      player rides along in at level 2: a take sets `+0xa2` at levels 0 and 1
+      (`0x100750c9`) and clears it at 2 (`0x10075092`).
     - **It selects the building, whatever its Type** (*read*, and *seen*, 2026-12-13):
       the first thing past those tests, before the Type is looked at, is the building
       list's own selection with the building and 1 (`0x100626b1`–`0x100626ba` →
@@ -1259,6 +1261,45 @@ a building's captor to:
 mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
 (`0x100750b4`).
 
+**From telepresence the same three open** — *read* 2026-12-15. The opening switches
+from whichever mode is at the front: `0x10062bc0` calls the cell *front × 8 + new* of
+the table at `0x10104b18` (`0x10062c47`–`0x10062c5e`), after `0x10062a40` has looked
+the stack over for the mode already there — mode 4 by its building, 2 and 3 by their
+unit — and rolled back to it instead. Row 2, telepresence, holds all three cells the
+Type switch asks for, and the way back from each:
+
+| cell | what it does |
+|---|---|
+| 2 → 5, `0x10064520` | the outer camera off; the unit driven **let go** to its AI (`0x10074ff0` with 0, `0x10064541`) and its `+0x54` object's slot 9 given (1, 3); the building made current (`0x100a5680`) and view state 1. Neither the selection nor the view's unit (`+0xaec`) is touched, so the screen goes over the driven unit's own view, and the building the opening selected stays selected |
+| 5 → 2, `0x10064570` | the unit **selected alone** (`0x1007d0a0`), **taken again** (`0x10074ff0` with 1) at the level its record holds, made the view's unit, no building current, view state 1, the keyboard cleared |
+| 2 → 6, `0x10064310` | 0 → 6 with the driven unit in the hero's place: the outer camera off, the units let go of (`0x1007d270`, the unit list alone), the keyboard cleared, the unit let go (`0x10064349`), the tower's guns the player's (slot 9, `0x20`, 3, and message (6, 7, 1)), the tower current, no unit, view state 6 |
+| 6 → 2, `0x100643b0` | the unit taken again (`0x100643c9`), the guns back to the tower (slot 9, `0x20`, 1, and (6, 7, 0)), the unit the view's, view state 1 |
+| 2 → 4, `0x10063f30` | the cell Esc takes out of telepresence ([40-command-mode.md](40-command-mode.md#telepresence-mode-2--read)); handed another bunker it lets the unit go, lets the units go, makes that bunker current and **holds the command camera round it without moving it** (`0x10037da0`), view state 2 |
+| 4 → 2, `0x10063e90` | telepresence's own way in: the unit selected alone and taken again |
+
+So **a unit the player drives from a command view opens a plant's or a research
+centre's screen, a tower's guns or a bunker's view at its pod, as the hero does, and
+Esc gives the unit back** at its level. The bunker whose view the telepresence was
+taken from is on the stack already, and its pod rolls back to it: the telepresence
+ends. A generator, mine, storage or Outpost goes to `0x10062732`, which is not the
+table's, and selects the unit the same from any mode. Two more cells close the
+question:
+- **Mode 1, a bot boarded on foot, has none of the three**: row 1 holds 0, 3 and 7
+  alone, and `0x10062bc0` calls the cell it finds without a test, so the game does not
+  expect a boarded bot in a pod (*derived*, as
+  [40-command-mode.md](40-command-mode.md#telepresence-mode-2--read) has it for 1 → 4).
+- **The game menu's cell into 6** (`0x10064770`) is its way back to the guns it was
+  opened over, not a way in: it switches the tower's `+0x50` controller back on
+  (slot 10) and hides the menu, where 6 → 7 (`0x10064680`) switched it off and showed
+  it. The opening does nothing with the menu at the front.
+
+**The hero stays among the building's children** (*derived*). Only boarding takes
+the hero's object out of the world (0 → 1, `0x100637ed`); from a command view, a
+telepresence, a building's screen or its guns it stands where it stood, and the
+building it stands on keeps it in its list (`Terrain.dll:0x10059f40`). So the pod the
+hero opened stays open under it through all of them, and does not fire again when the
+view comes back.
+
 ## Not established
 
 - ~~What the game view's states 1, 3 and 6 show (`iron3d.dll:0x10062bc0`), and
@@ -1278,12 +1319,18 @@ mask and 3 — 1 in mode 5, `0x20` in mode 6, and `0x40` in the takeover
   generator, mine, storage or Outpost~~ — **read**: no screen; they are handed the unit
   that took it, and the building is selected before them, as every building is
   (*corrected* 2026-12-13, [Capture](#capture--read)).
-- **What a pod opens for a unit the player drives.** The opening acts for any record of
+- ~~**What a pod opens for a unit the player drives.** The opening acts for any record of
   the player's with `+0xa2` set, not the hero's alone (`iron3d.dll:0x1006268b`), and the mode
   table has handlers from telepresence, mode 2, to a bunker's view, a building's screen and a
   tower's guns (`0x10063f30`, `0x10064520`, `0x10064310`). So a small unit driven into the
   player's own plant's pod opens the plant's screen (*derived*); openparkan selects the
-  building, as the game does first ([Capture](#capture--read)), and opens nothing over the unit.
+  building, as the game does first ([Capture](#capture--read)), and opens nothing over the unit.~~
+  — **read**: from telepresence at level 0 or 1 the plant's or research centre's screen
+  (2 → 5), the tower's guns (2 → 6) and another bunker's view (2 → 4) open, each letting the
+  unit go, and Esc takes it back at its level (5 → 2 `0x10064570`, 6 → 2 `0x100643b0`, 4 → 2
+  `0x10063e90`); the bunker it was driven from is rolled back to; at level 2 nothing opens; a
+  bot boarded on foot has no cell into any of them
+  ([What the modes show](#what-the-modes-show--read)). openparkan does the same.
 - The hero's target field (record `+0x38`, `+4`) and what sets it.
 - ~~A captured **building's** emblem has not been seen in a recording. That it
   becomes the taker's is *read*

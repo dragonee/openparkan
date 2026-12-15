@@ -1988,6 +1988,160 @@ fn enter_in_telepresence_aboard_an_hq_opens_its_view_on_top_and_esc_comes_back_t
     assert_eq!(play.command.distance, 0.0, "2 → 3 places the camera afresh");
 }
 
+/// Robot `unit` stood on building `b`'s pod, as [`parkan_world::play::Play::stand_on_pod`] stands
+/// the hero: over the pod's node, on the floor under the top of its zone.
+fn put_on_pod(play: &mut parkan_world::play::Play, unit: usize, b: usize) {
+    let building = play.buildings.iter().find(|x| x.target == b).expect("a pod");
+    let part = &play.battle.combat.targets[b].parts[building.part];
+    let centre = building.pod_centre(part).expect("its node");
+    let (_, high) = building.zone_heights(part).expect("its box");
+    let floor = play.ground.below(centre.x, centre.y, high - 0.5).expect("the pod's floor").point.z;
+    let (_, robot) = play.robots.iter_mut().find(|(t, _)| *t == unit).unwrap();
+    put(&mut robot.walker, &play.ground, centre.with_z(floor + 1.0));
+}
+
+/// Frames of play until `done` holds, for at most `seconds`: whether it held.
+fn play_until(
+    play: &mut parkan_world::play::Play,
+    seconds: f32,
+    done: impl Fn(&parkan_world::play::Play) -> bool,
+) -> bool {
+    for _ in 0..(seconds * 60.0) as usize {
+        command_frames(play, 1, |_| {});
+        if done(play) {
+            return true;
+        }
+    }
+    false
+}
+
+/// A unit the player drives from command mode opens a building's pod as the hero does
+/// (`iron3d.dll:0x10062630`, docs/27, "What the modes show"). The opening asks the unit's record
+/// for `+0xa2`, which a take at level 0 or 1 sets (`0x100750c9`) and one at level 2 clears
+/// (`0x10075092`). The mode table has a cell from telepresence, mode 2, for each of the three
+/// views the Type switches to (`0x10104b18`): the plant's screen (2 → 5, `0x10064520`), a
+/// tower's guns (2 → 6, `0x10064310`) and a bunker's view (2 → 4, `0x10063f30`). The first two
+/// let the unit go to its AI, and Esc takes it back at its level (5 → 2, `0x10064570`, which
+/// selects it; 6 → 2, `0x100643b0`). A bunker whose view is on the stack already is rolled back
+/// to (`0x10062a40`), which ends the telepresence.
+#[test]
+#[ignore = "needs the game install"]
+fn a_unit_driven_from_the_bunkers_view_opens_the_plants_screen_and_the_towers_guns_at_their_pods() {
+    use parkan_world::play::{BUILDING_PLANT, Mode, TOWERS};
+
+    let own_small = |play: &parkan_world::play::Play, hq: usize| {
+        let bot = play
+            .robots
+            .iter()
+            .map(|(t, _)| *t)
+            .find(|&t| t != hq && play.can_take(t) && play.record_class(t) <= 2);
+        bot.expect("a small unit of the player's to drive")
+    };
+    let building = |play: &parkan_world::play::Play, what: &dyn Fn(u32) -> bool| {
+        (0..play.units.len())
+            .find(|&t| what(play.units[t].type_word) && play.buildings.iter().any(|b| b.target == t))
+    };
+    let pod_fired = |play: &parkan_world::play::Play, b: usize| {
+        play.buildings.iter().find(|x| x.target == b).and_then(|x| x.pod.as_ref()).is_some_and(|p| p.fired)
+    };
+
+    // The plant's screen over the telepresence, the unit let go and still the view's own; Esc
+    // gives it back selected, at its level.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let bot = own_small(&play, hq);
+    let plant = building(&play, &|w| w == BUILDING_PLANT).expect("the player's plant");
+    assert_eq!(play.units[plant].clan, Some(play.player_clan));
+    assert!(play.telepresence(bot, 0));
+    let telepresence = vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(bot)];
+    put_on_pod(&mut play, bot, plant);
+    assert!(play_until(&mut play, 8.0, |p| pod_fired(p, plant)), "the pod fires");
+    assert_eq!(play.modes, [&telepresence[..], &[Mode::Factory(plant)]].concat());
+    assert!(play.driving.is_none(), "the unit is its AI's");
+    assert_eq!(play.selected, vec![plant], "the plant selected");
+    assert_eq!(play.driven_target(), Some(bot), "the view's unit is the one it was opened over");
+    assert!(play.roll_back());
+    assert_eq!(play.modes, telepresence, "Esc: 5 → 2");
+    assert!(play.driving.as_ref().is_some_and(|d| d.target == bot && d.telepresence));
+    assert_eq!((play.commander.units.clone(), play.auto_driver()), (vec![bot], 0));
+
+    // At level 2 its record's `+0xa2` is clear: the pod fires, and nothing is selected or opened.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let bot = own_small(&play, hq);
+    assert!(play.telepresence(bot, 2));
+    put_on_pod(&mut play, bot, plant);
+    assert!(play_until(&mut play, 8.0, |p| pod_fired(p, plant)), "the pod fires");
+    play_until(&mut play, 1.0, |_| false);
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(bot)]);
+    assert!(play.selected.is_empty(), "nothing selected: {:?}", play.selected);
+
+    // The enemy's tower is taken and opens its guns; Esc gives the unit back.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let bot = own_small(&play, hq);
+    let tower = building(&play, &|w| TOWERS.contains(&w)).expect("a tower");
+    assert!(play.telepresence(bot, 1));
+    put_on_pod(&mut play, bot, tower);
+    assert!(play_until(&mut play, 8.0, |p| pod_fired(p, tower)), "the pod fires");
+    assert_eq!(play.units[tower].clan, Some(play.player_clan), "taken");
+    assert_eq!(
+        play.modes,
+        vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(bot), Mode::Manual(tower)]
+    );
+    assert_eq!(play.driven_target(), Some(tower), "the player at its guns");
+    assert!(play.roll_back());
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(bot)], "Esc: 6 → 2");
+    assert!(play.driving.as_ref().is_some_and(|d| d.target == bot && d.telepresence));
+    assert_eq!(play.auto_driver(), 1);
+
+    // The bunker whose view it was driven from: that view is rolled back to.
+    let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
+    let bot = own_small(&play, hq);
+    assert!(play.telepresence(bot, 0));
+    put_on_pod(&mut play, bot, bunker);
+    assert!(play_until(&mut play, 8.0, |p| pod_fired(p, bunker)), "the pod fires");
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)]);
+    assert!(play.driving.is_none());
+}
+
+/// The hero stays in the world from a bunker's view and the telepresence taken from it
+/// (docs/39, "The game view keeps a stack of modes"; only boarding detaches it, `0x100637ed`), so
+/// the building it stands in keeps it among its children (`Terrain.dll:0x10059f40`) and its pod
+/// stays open under it: it closes only when the hero leaves, and does not fire again when the
+/// view comes back.
+#[test]
+#[ignore = "needs the game install"]
+fn the_hero_on_the_bunkers_pod_holds_it_open_through_a_telepresence_and_it_fires_once() {
+    use parkan_world::buildings::Phase;
+    use parkan_world::play::Mode;
+
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.02");
+    let player = play.player_clan;
+    let bunker = (0..play.units.len())
+        .find(|&t| play.units[t].clan == Some(player) && play.units[t].type_word == 0x8001_0000)
+        .unwrap();
+    let hq = (0..play.units.len()).find(|&t| play.is_hq(t)).unwrap();
+    let bot = play.robots.iter().map(|(t, _)| *t).find(|&t| t != hq && play.can_take(t)).unwrap();
+    assert!(play.stand_on_pod(bunker));
+    assert!(play_until(&mut play, 8.0, |p| p.mode() == Mode::Command(bunker)), "the pod opens the view");
+    let phase = |p: &parkan_world::play::Play| {
+        p.buildings.iter().find(|b| b.target == bunker).and_then(|b| b.pod.as_ref()).map(|p| p.phase)
+    };
+    assert!(play.telepresence(bot, 0));
+    assert!(
+        !play_until(&mut play, 12.0, |p| phase(p) != Some(Phase::Open)),
+        "open under the hero: {:?}",
+        phase(&play)
+    );
+    assert!(play.roll_back());
+    assert!(play.selected.is_empty(), "2 → 4 clears the selection");
+    assert!(
+        !play_until(&mut play, 12.0, |p| phase(p) != Some(Phase::Open)),
+        "still open: {:?}",
+        phase(&play)
+    );
+    assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker)]);
+    assert!(play.selected.is_empty(), "and it has not fired again to select the bunker");
+}
+
 /// What the game frame rolls back (docs/39, "What the frame rolls back"): an HQ whose view was
 /// reached from a bunker's, lost (its record's removal, `iron3d.dll:0x10062830`) or with its
 /// turret's body shot off (the frame's end, `0x1005ecc6`), goes back to the bunker's view; a

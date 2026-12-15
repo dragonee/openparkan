@@ -3007,7 +3007,15 @@ impl Play {
     /// And a right click that drops the selection in a command view clears what steps 3 and 4
     /// ask (`0x1008fbfc`, `0x1008fc45`), which are asked here whether it did or not.
     fn tend_modes(&mut self) {
-        if matches!(self.mode(), Mode::Driving(_) | Mode::HqCommand(_)) && self.gone(self.mode()) {
+        // A building's screen opened from telepresence leaves the view's unit the one driven, and
+        // front mode 5 is among those its loss rolls back (`0x100755ad`); the unit's own mode
+        // below goes with it, as the stack's removal finds it at the front (`0x100628f1`).
+        let lost = match self.mode() {
+            Mode::Driving(_) | Mode::HqCommand(_) => self.gone(self.mode()),
+            Mode::Factory(_) => self.screen_over().is_some_and(|u| self.gone(Mode::Driving(u))),
+            _ => false,
+        };
+        if lost {
             self.roll_back();
         }
         if let Some(t) = self.aboard()
@@ -3077,19 +3085,32 @@ impl Play {
                 self.release_keys();
                 return true;
             }
-            Mode::Driving(_) if self.driving.as_ref().is_some_and(|d| d.telepresence) => {
-                return self.end_telepresence();
-            }
+            // Telepresence stands above the bottom two places, which only boarding fills: it ends
+            // the same whether the unit is driven or was let go by a screen over it.
+            Mode::Driving(_) if self.modes.len() > 2 => return self.end_telepresence(),
             Mode::Driving(_) => return self.leave(),
             // Mode 6 → 0 (`0x100640ab`): the tower's guns back to its AI (slot 9, mask `0x20`,
-            // 1, and message (6, 7, 0)) and the hero the player's again, where it stood.
+            // 1, and message (6, 7, 0)) and the hero the player's again, where it stood; or
+            // 6 → 2 (`0x100643b0`), the unit the guns were opened from taken again at the level
+            // its record holds.
             Mode::Manual(_) => {
                 self.let_go();
                 self.modes.pop();
                 self.hero.release_keys();
-                if matches!(self.mode(), Mode::OnFoot) {
-                    self.hero_taken();
+                self.take_back();
+                return true;
+            }
+            // Mode 5 → 0 (`0x100644b0`): the hero taken back where it stands; or 5 → 2
+            // (`0x10064570`), the unit the screen was opened over selected alone and taken again.
+            Mode::Factory(_) => {
+                self.modes.pop();
+                self.hero.release_keys();
+                if let Mode::Driving(u) = self.mode()
+                    && !self.gone(Mode::Driving(u))
+                {
+                    self.select_unit_alone(u);
                 }
+                self.take_back();
                 return true;
             }
             // Mode 3 → 1 (`0x10063ad0`): the HQ selected and taken back at auto-driver level 0
@@ -3123,18 +3144,25 @@ impl Play {
             }
             // Mode 4 → 0 (`0x10063d60`): the hero is taken back where it stands, the selection
             // cleared, and the camera let go of its bunker; or 4 → 3, back to an HQ's view
-            // (`0x100647e0`).
+            // (`0x100647e0`); or 4 → 2 (`0x10063e90`), back to the unit whose telepresence
+            // reached this bunker's pod, selected alone and taken again.
             Mode::Command(_) => {
                 self.selected.clear();
                 self.command.leave();
                 self.command.release();
                 self.hero.release_keys();
                 self.modes.pop();
-                if let Mode::HqCommand(h) = self.mode() {
-                    self.select_unit_alone(h);
-                    self.ride(h);
-                } else if matches!(self.mode(), Mode::OnFoot) {
-                    self.hero_taken();
+                match self.mode() {
+                    Mode::HqCommand(h) => {
+                        self.select_unit_alone(h);
+                        self.ride(h);
+                    }
+                    Mode::Driving(u) if !self.gone(Mode::Driving(u)) => {
+                        self.select_unit_alone(u);
+                        self.take_back();
+                    }
+                    Mode::OnFoot => self.hero_taken(),
+                    _ => {}
                 }
                 return true;
             }
@@ -3252,10 +3280,11 @@ impl Play {
         self.battle.combat.targets.get(t).is_some_and(|x| x.alive && turret_alive(robot, x))
     }
 
-    /// The view's own unit (`+0xaec`): the one the player drives, else the one the hero rides
-    /// in, whose place and radar the target list takes.
+    /// The view's own unit (`+0xaec`): the one the player drives, else the one a building's
+    /// screen was opened over from telepresence ([`Play::screen_over`]), else the one the hero
+    /// rides in, whose place and radar the target list takes.
     pub fn driven_target(&self) -> Option<usize> {
-        self.driving.as_ref().map(|d| d.target).or_else(|| self.aboard())
+        self.driving.as_ref().map(|d| d.target).or_else(|| self.screen_over()).or_else(|| self.aboard())
     }
 
     /// The logical id of the view's own unit, its record's `+0x34`: the bot the player drives,
@@ -3325,6 +3354,20 @@ impl Play {
     fn hero_taken(&mut self) {
         let body = &mut self.hero.robot.walker.body;
         body.lead = self.hero.robot.rig.hand_over(body.lead);
+    }
+
+    /// Whoever a building's screen, its guns or another bunker's view hands back to, once it has
+    /// been rolled back from: the hero, taken where it stands (5 → 0 and 6 → 0, `0x100644ce`,
+    /// `0x10064098`), or the unit driven from a command view, taken again at the level its
+    /// record holds (5 → 2, 6 → 2 and 4 → 2, `0x10064593`, `0x100643c9`, `0x10063ee1`).
+    fn take_back(&mut self) {
+        match self.mode() {
+            Mode::OnFoot => self.hero_taken(),
+            Mode::Driving(u) if self.modes.len() > 2 && !self.gone(Mode::Driving(u)) => {
+                self.take(u, true);
+            }
+            _ => {}
+        }
     }
 
     /// The driven unit let go (`0x10074ff0` with 0), back to its AI: its held keys dropped and
@@ -3423,10 +3466,27 @@ impl Play {
     /// Mode 0 → 4 with the bunker that is target `t` (`0x10063ca0`): the bunker selected, the
     /// hero let go where it stands, the keys cleared, and the camera held around the bunker
     /// and placed over it facing north. A bunker already on the stack is rolled back to
-    /// rather than pushed again (`0x10062a40`).
+    /// rather than pushed again (`0x10062a40`), which from the telepresence taken in its own
+    /// view ends it.
+    ///
+    /// From telepresence, another bunker's pod (2 → 4, `0x10063f30`, the cell Esc takes back to
+    /// the view below): the unit driven let go and the units let go of, the camera held around
+    /// this bunker where it stands and not placed over it, so it is seen from where the player
+    /// last left the command camera. From a bot boarded on foot the table has no way in.
     pub fn enter_command(&mut self, t: usize) {
         if let Some(at) = self.modes.iter().position(|m| *m == Mode::Command(t)) {
             self.roll_back_to(at);
+            return;
+        }
+        if self.telepresent() {
+            self.let_go();
+            self.commander.units.clear();
+            let at = self.battle.combat.targets.get(t).map_or(Vec3::ZERO, |x| x.position);
+            self.command.hold(at);
+            self.modes.push(Mode::Command(t));
+            return;
+        }
+        if self.aboard().is_some() && matches!(self.mode(), Mode::Driving(_)) {
             return;
         }
         self.hero.release_keys();
@@ -3447,22 +3507,21 @@ impl Play {
     }
 
     /// Mode 6 with the tower or bunker that is target `t` (`iron3d.dll:0x10063fd0` from mode 0,
-    /// and the handlers from the command views, 3 and 4; docs/27, "What the modes show"): its
-    /// manual control, which a tower's pod opens and the commander panel's *Manual* button on a
-    /// bunker's or a tower's row (`0x10086256`, docs/41). It is refused while the building's
-    /// first class-1 item, its turret, has no life left (`0x10033e40`), or once it is
-    /// destroyed. The outer camera goes off and the hero is handed back where it stands, its
-    /// keys let go; the building's guns go to the player: its Wizard's word for the turret and
-    /// guns the player's (slot 9, mask `0x20`, 3) and the take's message (6, 7, 1), so it is
-    /// driven as a boarded bot is at level 0 (docs/40, "What a bunker's guns do in command
-    /// mode"), from the input table the reader falls back to ([`crate::hero::DEFAULT_TABLE`]).
-    /// The player's target goes to its guns. Mode 6 goes on top of the mode it came from, so Esc
-    /// rolls back to the command view it was taken from. A building already on the stack is
-    /// rolled back to.
-    ///
-    /// STAND-IN: docs/27-ownership.md#what-the-modes-show--read -- mode 6 is entered from
-    /// telepresence (2) and the game menu (7) as well; the engine opens it from mode 0 and the
-    /// two command views alone, which are where its pod and the panel's button are reached.
+    /// `0x10064310` from telepresence, and the handlers from the command views, 3 and 4;
+    /// docs/27, "What the modes show"): its manual control, which a tower's pod opens and the
+    /// commander panel's *Manual* button on a bunker's or a tower's row (`0x10086256`, docs/41).
+    /// It is refused while the building's first class-1 item, its turret, has no life left
+    /// (`0x10033e40`), or once it is destroyed. The outer camera goes off and the hero is handed
+    /// back where it stands, its keys let go, or from telepresence the unit driven is let go to
+    /// its AI and the units let go of (`0x10064337`, `0x10064349`); the building's guns go to the
+    /// player: its Wizard's word for the turret and guns the player's (slot 9, mask `0x20`, 3)
+    /// and the take's message (6, 7, 1), so it is driven as a boarded bot is at level 0 (docs/40,
+    /// "What a bunker's guns do in command mode"), from the input table the reader falls back to
+    /// ([`crate::hero::DEFAULT_TABLE`]). The player's target goes to its guns. Mode 6 goes on top
+    /// of the mode it came from, so Esc rolls back to the command view or the telepresence it was
+    /// taken from. A building already on the stack is rolled back to. The game menu's cell into
+    /// 6 is its way back to the guns it was opened over (`0x10064770`), which the menu's own
+    /// rollback is.
     pub fn enter_manual(&mut self, t: usize) -> bool {
         let type_word = self.units.get(t).map_or(0, |u| u.type_word);
         if !TOWERS.contains(&type_word) && !crate::economy::BUNKERS.contains(&type_word) {
@@ -3476,11 +3535,16 @@ impl Play {
             return false;
         }
         let Some(robot) = self.machine(t) else { return false };
-        if !matches!(self.mode(), Mode::OnFoot | Mode::Command(_) | Mode::HqCommand(_)) {
+        let telepresent = self.telepresent();
+        if !telepresent && !matches!(self.mode(), Mode::OnFoot | Mode::Command(_) | Mode::HqCommand(_)) {
             return false;
         }
         let chassis = robot.parts[robot.chassis_part].record.clone();
         let Ok(pilot) = crate::hero::Hero::pilot_for(&mut self.assembly, &chassis) else { return false };
+        if telepresent {
+            self.commander.units.clear();
+            self.let_go();
+        }
         self.outer.off();
         self.hero.release_keys();
         let current = self.targets.current;
@@ -3959,8 +4023,11 @@ impl Play {
     /// poses its nodes and rebuilds its faces, and a pod that fires runs the capture.
     fn tick_buildings(&mut self, now: f64) {
         let mut children: Vec<(usize, Standing)> = Vec::new();
+        // The hero stays in the world but aboard a bot, which alone detaches its object (mode 0
+        // → 1, `0x100637ed`): from a command view, a telepresence, a building's screen or its
+        // guns it stands where it stood, on the building it stood on.
         if !self.hero.dead()
-            && self.driving.is_none()
+            && !self.hero_away()
             && let Some((s, _)) = self.hero.walker.ground.and_then(|h| h.solid)
         {
             children.push((
@@ -4079,43 +4146,85 @@ impl Play {
                 self.says.extend(said.voice.and_then(|v| p.sound(v)).map(Say::Voice));
             }
         }
-        // The opening acts for the player's own unit, a hero or the bot it drives
-        // (`0x10062687`-`0x100626ab`). Whatever the building's Type, it is **selected alone**
-        // first, with its voice unless it was already (`0x1007db80` at `0x100626ba`), so a main
-        // teleport is too, though the switch on the Type that follows opens nothing for it
-        // (`0x100626f2`, docs/27, "Taking it").
+        // The opening acts for the player's own unit: a hero, or a unit whose record carries
+        // `+0xa2`, which the player drives at level 0 or 1 (`0x10062687`-`0x100626ab`). Whatever
+        // the building's Type, it is **selected alone** first, with its voice unless it was
+        // already (`0x1007db80` at `0x100626ba`), so a main teleport is too, though the switch on
+        // the Type that follows opens nothing for it (`0x100626f2`, docs/27, "Taking it").
         let driver = match fired.child {
             Child::Hero => None,
-            Child::Robot(r) if self.driven_target() == Some(r) => Some(r),
+            Child::Robot(r) if self.player_drives(r) => Some(r),
             Child::Robot(_) => return,
         };
         if taker != self.player_clan {
             return;
         }
         self.select_building(t);
-        if let Some(r) = driver {
-            // A generator, mine, storage or Outpost then selects the unit that took it
-            // (`0x10062732`), which a hero refuses (`0x1007d0d4`). From mode 1 the mode table has
-            // no way into a building's screen.
-            //
-            // STAND-IN: docs/27-ownership.md#what-the-modes-show--read -- from telepresence, mode
-            // 2, it has (`0x10064520`, `0x10063f30`, `0x10064310`): here nothing opens over it.
-            if SELECTS_ITS_TAKER.contains(&self.units[t].type_word) {
+        let type_word = self.units[t].type_word;
+        // A generator, mine, storage or Outpost then selects the unit that took it (`0x10062732`),
+        // which a hero refuses (`0x1007d0d4`).
+        if SELECTS_ITS_TAKER.contains(&type_word) {
+            if let Some(r) = driver {
                 self.select_unit_alone(r);
             }
             return;
         }
+        // The rest switch the mode (`0x10062bc0`) from the one at the front: the hero's from mode
+        // 0, a unit's from telepresence, mode 2, whose row of the table has the same three cells
+        // (docs/27, "What the modes show"). Mode 1, a bot boarded on foot, has none of them
+        // (`0x10104b18`), and nothing opens over it.
+        if driver.is_some() && !self.telepresent() {
+            return;
+        }
         // A plant's pod opens its screen, and a research centre's the research page
         // (`0x10062756`).
-        if self.units[t].type_word == BUILDING_PLANT
-            || self.units[t].type_word == crate::selection::RESEARCH_CENTRE
-        {
-            self.hero.release_keys();
-            self.modes.push(Mode::Factory(t));
-        } else if BUILDING_BUNKERS.contains(&self.units[t].type_word) {
+        if type_word == BUILDING_PLANT || type_word == crate::selection::RESEARCH_CENTRE {
+            self.open_screen(t);
+        } else if BUILDING_BUNKERS.contains(&type_word) {
             self.enter_command(t);
-        } else if TOWERS.contains(&self.units[t].type_word) {
+        } else if TOWERS.contains(&type_word) {
             self.enter_manual(t);
+        }
+    }
+
+    /// Whether unit `t`'s record carries `+0xa2`, which the pod's opening asks
+    /// (`iron3d.dll:0x1006268b`): the player drives it, at level 0 or 1. A take sets it at those
+    /// levels and clears it at level 2 (`0x100750c9`, `0x10075092`), and letting go clears it
+    /// (`0x10075148`; docs/40, "Telepresence: mode 2").
+    pub fn player_drives(&self, t: usize) -> bool {
+        self.driving.as_ref().is_some_and(|d| d.target == t)
+            && self.robots.iter().any(|(rt, r)| *rt == t && r.auto_driver < 2)
+    }
+
+    /// Mode 5 with building `t` pushed, its screen: a plant's, the factory screen, or a research
+    /// centre's, the research page (docs/27, "What the modes show"). From on foot (`0x10064430`)
+    /// the hero is let go where it stands. From telepresence (`0x10064520`) the unit driven is
+    /// let go to its AI and stays the view's own unit, as nothing there writes `+0xaec`, so the
+    /// screen goes over its view ([`Play::screen_over`]). Either way the outer camera goes off.
+    /// From any other mode the table has no way in.
+    fn open_screen(&mut self, t: usize) -> bool {
+        match self.mode() {
+            Mode::OnFoot => self.hero.release_keys(),
+            Mode::Driving(_) if self.telepresent() => self.let_go(),
+            _ => return false,
+        }
+        self.outer.off();
+        self.modes.push(Mode::Factory(t));
+        true
+    }
+
+    /// Whether the front of the stack is a unit driven from a command view, mode 2: a
+    /// [`Mode::Driving`] above the bottom two places, which only boarding fills.
+    fn telepresent(&self) -> bool {
+        matches!(self.mode(), Mode::Driving(_)) && self.driving.as_ref().is_some_and(|d| d.telepresence)
+    }
+
+    /// The unit a building's screen was opened over from telepresence, the view's own unit
+    /// still (`0x10064520` writes no `+0xaec`): the [`Mode::Driving`] under the screen.
+    pub fn screen_over(&self) -> Option<usize> {
+        match self.modes[..] {
+            [_, _, .., Mode::Driving(u), Mode::Factory(_)] => Some(u),
+            _ => None,
         }
     }
 
