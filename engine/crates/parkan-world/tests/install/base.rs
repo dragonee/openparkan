@@ -2775,6 +2775,23 @@ fn mission_03s_generator_under_a_fifth_of_its_life_burns_out_node_0_last_and_is_
 /// ordered in turn with nothing else of the base at work: each one's seconds of play at 60 frames a
 /// second, from the one before it.
 fn convoy_research(model: &str, mines: &[&str], wanted: &[&str]) -> Vec<f32> {
+    convoy_research_beside(model, mines, wanted, |_, _| {}).iter().map(|t| t[1]).collect()
+}
+
+/// Where Part 6's stretch of the Medium Research Center starts: its row's fill at 16:38.5
+/// (docs/16, "Against the recordings").
+const PART_6_STRETCH_FROM: f32 = 0.458;
+
+/// As [`convoy_research`], with `beside` given the play and the base's centre to stand
+/// whatever else of the base is at work once the centre stands, before the first order; and
+/// for each technology the seconds from the one before it to its stored progress passing
+/// [`PART_6_STRETCH_FROM`], and to its end.
+fn convoy_research_beside(
+    model: &str,
+    mines: &[&str],
+    wanted: &[&str],
+    beside: impl FnOnce(&mut parkan_world::play::Play, glam::Vec2),
+) -> Vec<[f32; 2]> {
     use parkan_world::economy::MINE;
 
     const RESEARCH_CENTRE: u32 = 0x8000_0400;
@@ -2800,6 +2817,7 @@ fn convoy_research(model: &str, mines: &[&str], wanted: &[&str]) -> Vec<f32> {
     });
     let centre = centre.expect("ground for the centre");
     play.join_centres();
+    beside(&mut play, base);
     let requires = |tree: &parkan_formats::research::Tree, i: usize| -> Vec<usize> {
         tree.items[i].requires.iter().map(|&r| r as usize).collect()
     };
@@ -2820,13 +2838,17 @@ fn convoy_research(model: &str, mines: &[&str], wanted: &[&str]) -> Vec<f32> {
     }
     let queue = play.research.centres.iter().find(|c| c.target == centre).unwrap().orders.clone();
     assert_eq!(queue, items, "at the one centre, in turn");
-    let (mut took, mut last) = (Vec::new(), 0.0);
+    let (mut took, mut last, mut split) = (Vec::new(), 0.0, None);
     for tick in 0..(400 * 60) {
         play.tick(1000.0 / 60.0, [0.0; 2]);
         let state = &play.research.clan(player).unwrap().state;
-        if state.researched(items[took.len()]) {
-            let now = tick as f32 / 60.0;
-            took.push(now - last);
+        let now = tick as f32 / 60.0;
+        let item = items[took.len()];
+        if split.is_none() && state.progress[item] >= PART_6_STRETCH_FROM {
+            split = Some(now - last);
+        }
+        if state.researched(item) {
+            took.push([split.take().unwrap_or(0.0), now - last]);
             last = now;
             if took.len() == items.len() {
                 break;
@@ -2857,6 +2879,84 @@ fn a_research_takes_the_recordings_time_at_a_small_centre_and_at_a_medium_one() 
     eprintln!("medium: {medium:?}");
     assert!((medium[0] - 80.5).abs() < 0.04 * 80.5, "the recording's 80.5 s: {}", medium[0]);
     assert!((medium[1] - 32.0).abs() < 0.06 * 32.0, "the recording's 32.0 s: {}", medium[1]);
+}
+
+/// What drew Part 6's research down to 0.40 ore a second from 16:38.5 to 17:46.1 (docs/16,
+/// "Against the recordings"): the Medium Factory beside it, in batch production of the player's
+/// *SFC-X Comm. Center* through the stretch, which the recording shows either side of it. The
+/// design is the box the factory's page shows, *5 / 2 t, 61 kph, 5 %, 19 %, 250 m*: the S-4f
+/// with the Small HQ Turret and three guns, 74.5 ore, a third of that at the factory's KPD of 3.
+/// It and the centre share the one small mine's ore a second by what each asks for, and the
+/// centre's share falls under what its takt may take once its request has halved down to the
+/// factory's. The control is the same research with the factory idle: 0.47.
+#[test]
+#[ignore = "needs the game install"]
+fn a_medium_factory_building_beside_a_small_centre_draws_its_research_to_the_recordings_0_40() {
+    use parkan_world::designs::{Catalogue, Designer};
+    use parkan_world::factory::Project;
+    use parkan_world::play::BUILDING_PLANT;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let wanted = ["Med Research cntr RC-30", "Large Factory FB-47L"];
+    let idle = convoy_research_beside("sinst01.dat", &["smine01"], &wanted, |_, _| {});
+    let mut box_lines = Vec::new();
+    let building = convoy_research_beside("sinst01.dat", &["smine01"], &wanted, |play, base| {
+        let player = play.player_clan;
+        let path = "UNITS\\BUILDS\\PLANT\\mplant01.dat";
+        let plant = (0..600)
+            .find_map(|i| {
+                let at = base + glam::Vec2::from_angle(2.0 + i as f32 * 0.7) * (80.0 + i as f32 * 0.5);
+                let z = play.ground.below(at.x, at.y, 10_000.0)?.point.z;
+                play.stand_building(player, BUILDING_PLANT, path, at.extend(z), -901)
+            })
+            .expect("ground for the factory");
+        play.join_sites();
+        let f = play.factories.iter().position(|f| f.target == plant).expect("filed as a factory");
+        assert_eq!((play.factories[f].size, play.factories[f].kpd()), (3, 3.0), "a Medium Factory");
+        // The fights at the base free the minds its batch waits on; here none are wanting.
+        play.clans[player as usize].minds = 60;
+        let catalogue = Catalogue::open(&game, "MISSIONS\\SCRIPTS\\c3m2p.trf").unwrap();
+        let mut designer = Designer::new(&game, catalogue, 3);
+        let mut design = designer.chassis(&mut play.assembly, "R_L_05");
+        assert!(designer.fit_turret(&mut play.assembly, &mut design, "e_tur_lb_05"));
+        for (gun, socket) in [("e_gun_lc_01", 6), ("e_gun_lc_03", 7), ("e_gun_ll_09", 8)] {
+            assert!(designer.fit_gun(&mut play.assembly, &mut design, gun, socket));
+        }
+        let rating = designer.rate(&mut play.assembly, &design).unwrap();
+        box_lines = rating.lines(designer.offence_range, designer.defence_range).to_vec();
+        let (ore, power, researched) = designer.price(&design);
+        assert!(researched);
+        let type_word = designer.type_word(&design);
+        let sfc = "UNITS\\sfc_x_comm_center.dat";
+        play.assembly.register_unit(sfc, designer.dat_bytes(&design, type_word));
+        play.factories[f].accept(Project {
+            path: sfc.to_owned(),
+            name: "SFC-X Comm. Center".into(),
+            type_word,
+            chassis_size: parkan_world::robot::chassis_size("R_L_05"),
+            ore,
+            power,
+            lines: Vec::new(),
+            sphere: None,
+        });
+        assert_eq!((ore, power), (74.5, 59.0));
+        assert!(play.start_factory(f, true), "in batch");
+    });
+    assert_eq!(box_lines, ["5 / 2 t", "61 kph", "5 %", "19 %", "250 m"], "the factory page's box");
+    // The ore a second over RC-30's stretch from 45.8 %, over all of it, and over the Large
+    // Factory's 120.
+    let rates = |took: &[[f32; 2]]| {
+        let rest = 50.0 * (1.0 - PART_6_STRETCH_FROM);
+        [rest / (took[0][1] - took[0][0]), 50.0 / took[0][1], 120.0 / took[1][1]]
+    };
+    let (alone, beside) = (rates(&idle), rates(&building));
+    eprintln!("idle {idle:?} {alone:?}; building {building:?} {beside:?}");
+    assert!(alone.iter().all(|r| (0.45..0.49).contains(r)), "{alone:?}");
+    // 0.408 against the recording's 0.401 over the stretch. The factory takes most where the
+    // centre's request has halved down to the factory's, at an item's end, so the whole of
+    // RC-30 loses less, and the Large Factory's 120 less again.
+    assert!((beside[0] - 0.401).abs() < 0.04 * 0.401, "the recording's 0.401: {beside:?}");
+    assert!(beside[0] < beside[1] && beside[1] < beside[2] && beside[2] < alone[2], "{beside:?}");
 }
 
 /// A building's wall blown to its next stage has other faces than it had, and what stands on the

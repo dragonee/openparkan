@@ -611,7 +611,7 @@ its *"Research complete..."* box. Both are in seconds of the recording.
   the Track's 0.93, while the factory page shows *MWW-X Warrior* after *MWW-X Warrior*
   on the line; and the small centre's 0.393 there has the same warbot ordered at 13:05.
   ~~The 0.40 of Part 6 has no such page beside it and is not accounted for: the player is
-  at the bunker's guns from 16:39 until after it ends.~~ The 0.40 of Part 6 is still not
+  at the bunker's guns from 16:39 until after it ends.~~ ~~The 0.40 of Part 6 is still not
   accounted for, and is **narrowed** (2026-12-15). Read a frame every 5 s, the view from
   16:40 to 18:10 is the Small Bunker's turret, in *Manual*, through three fights at the
   base (16:40–16:45, 17:10–17:15, 17:35–18:10), so neither the page nor the rows are on
@@ -620,7 +620,43 @@ its *"Research complete..."* box. Both are in seconds of the recording.
   The rate is 0.86 of the whole's 0.467, which a KPD of 0.86 would make — the centre's,
   bounding its take, or the small mine's, bounding its offer, each the life left in its
   efficiency part ([23-economy.md](23-economy.md#efficiency-is-a-buildings-size)) — as
-  would a taker not seen; which, the recording does not show.
+  would a taker not seen; which, the recording does not show.~~ **Answered** (2026-12-15,
+  *seen* and *measured*): the taker is **the Medium Factory, in batch production of the
+  player's *SFC-X Comm. Center*** through the stretch. The recording shows it either side:
+  - **The batch.** The factory's page has an SFC-X at 92 % at 15:30, under the batch's
+    stop button; the Battle units page holds SFC-7 and SFC-8 alone from 16:00 to 16:10; and
+    by 18:27 SFC-9, SFC-10 and SFC-11 are made, SFC-10 *\[escaping\]* at 18:18 and SFC-11
+    on the factory's page from 75 % at 18:20.0 to 94 % at 18:25.0, the batch's stop button
+    up, and *\[escaping\]* from 18:27. A batch builds whenever a mind is free and waits
+    while none is ([36-factory.md](36-factory.md#production--read)): nothing was made from
+    15:32 to 16:10, where the research ran at 0.478, and the three fights at the base are
+    where SFCs are lost.
+  - **The design.** The box the page shows, *5 / 2 t, 61 kph, 5 %, 19 %, 250 m*, is the
+    S-4f with the Small HQ Turret and three of the small guns, the autocannon, the red laser
+    and the rocket launcher or the taser: 74.5 or 74.0 ore (*measured*, every three-gun
+    design on both small flying chassis rated). At the factory's KPD of 3 that is 24.8 ore,
+    25 s from the one mine alone; the page's 19 points in 5 s from 18:20 give 26, 24 to 29
+    for its whole points.
+  - **What it takes.** The factory and the centre share the mine's ore a second by what
+    each asks for ([23-economy.md](23-economy.md#every-building-has-the-same-priority--read)),
+    and the centre's share falls under what its takt may take once its request, half of
+    what it still lacks, has come down to the factory's. So a research loses most at its
+    end, which the stretch is. openparkan, a Medium Factory building the design in batch
+    beside the small centre on one small mine, takes RC-30 from 45.8 % at **0.408** a
+    second against the recording's 0.401, and at 0.471 with the factory idle; the whole of
+    RC-30 at 0.429 and the Large Factory's 120 at 0.450, against 0.470 and 0.464
+    (`a_medium_factory_building_beside_a_small_centre_draws_its_research_to_the_recordings_0_40`).
+  - **Ruled out by the read.** The bunker's guns draw neither ore nor the clan's power: a
+    bunker's battery is the −1 that reads full and asks the distribution for nothing
+    ([23-economy.md](23-economy.md#a-power-shortage-lowers-efficiency-once-the-batteries-run-down--read-and-measured)),
+    a gun's rounds come out of its own magazine and only a dock refills one
+    ([29-weapons.md](29-weapons.md#clips--measured-and-read)), and no gun's code is among
+    what writes the ore property
+    ([32-builder.md](32-builder.md#upgrading-a-building--read)). A power shortage would
+    show in the Energy row, whose 24 and 30 % either side are the clan's supply less its
+    draw over the map's three equal generators: its draw under a third of its own supply. A
+    KPD lowered by a hit on the centre's efficiency part is not seen, and the factory leaves
+    nothing for it to explain.
 - **The grades are the recording's.** In Part 6 the medium centre is what the first
   research opens, the column's Builders button is grey from 18:19, the next time the
   column is up, to 20:41 at the least, and an upgrade after that would have emptied the
