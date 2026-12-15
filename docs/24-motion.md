@@ -4185,21 +4185,47 @@ it, spread across the 50.
   east. The recording's bot, whose escape point is a random pick, hangs off the
   factory's end by 234.5 s, low over the ground
   ([39-boarding.md](39-boarding.md#against-the-recording--seen)).
-- **Mission 02's medusas** are asked for a climb they cannot make
-  ([34-progression.md](34-progression.md#the-medusas--read-and-measured)): grazing
-  11 m over the ground, each is sent to a point 45 to 95 m up at its full
-  13 m/s. The Wizard writes a climb of more than 5.5 m/s, past every moving
-  anchor's box, and the planner keeps the hover it is in
-  (`Control.dll:0x1000531a`). Over 40 s one moves 1.8 m across the ground and
-  1.7 m up.
+- **Mission 02's medusas** climb to them
+  ([34-progression.md](34-progression.md#the-medusas--read-and-measured)). Placed
+  10 m over the ground, unprovoked, they stand 25 and 40 m over it after 60 s,
+  31 and 48 after 120 s, and 44 and 85 after 200 s, the second by then flown on
+  to the clan's other pasture.
 
-**The engine departs from the read for an animal** (a stand-in). Driven as read,
-Mission 02's grazing medusas creep 5.6 m up in two minutes and a fought one ends
-30 to 50 m up; the player remembers the game's staying where they hover until
-provoked, never flying ([34-progression.md](34-progression.md#the-medusas--read-and-measured)).
-An animal's points keep the walk's own height, at least 15 over the ground under
-them, as every flyer's did before this was read; what holds the game's medusas
-low is not established.
+**What lets a medusa climb** (*read* 2026-12-15). A hovering medusa plans only
+at an anchor (`Control.dll:0x100051c8` tests the current state's anchor bit),
+and its hover's anchors are states 0 and 23 of a cycle of 24 states of 166.7 ms,
+so one comes round 3.83 s after the last. It leaves the hover only if that
+instant finds the velocity the Wizard wrote inside a moving state's box: forward
+0.1 to 10, across and up −0.1 to 5.5. The planner tests the control's `+0x1c8`
+(`0x100051ef`), which is the body's own velocity, `+0x14` of the body at
+`+0x1b4`; the body's step holds it to the live top speed in place, each axis by
+itself (`0x100153cb`, `0x100158e7`–`0x100158f2`), 2 across, 13 forward and 2 up
+on `a_a_l3.ctl`. So no climb is out of the box, and the forward speed is in it
+while the first segment from rest ramps through 0.1 to 10 m/s. A point 45 to 95 m
+up, cut 20 m off across the ground, makes that leg steep and its forward ramp
+slow: on C01 M02 the first anchor, 3.83 s into the first walk, finds 1.57 m/s
+forward and the climb held to 2, and the medusa leaves its hover (*measured* on
+openparkan's engine). On a level leg the ramp passes 10 m/s about 2.4 s in, and
+a hover whose anchor comes later holds the whole walk, the segments after it
+starting from the walk's 13 m/s
+([34-progression.md](34-progression.md#the-medusas--read-and-measured)). Once in
+a moving anchor with none applying, the planner keeps it there
+(`0x1000531a`), and it flies at the velocity held to that box until its walk
+stops.
+
+~~**The engine departs from the read for an animal** (a stand-in): an animal's
+points keep the walk's own height, at least 15 over the ground under them, on the
+player's account of medusas that stay where they hover until provoked, never
+flying.~~ — **dropped** 2026-12-15. The recording of Mission 02 shows the medusas
+high before the hero's first shot, the farther at least 42 m over the ground under
+it from 196 to 199 s, and the targeted one at least 50 m over it at 203.5 s, 229 m
+off ([34-progression.md](34-progression.md#the-medusas--read-and-measured)). The
+stand-in held them under 15 m: its level legs ramp past the moving boxes before
+the hover's anchor comes round. The engine gives an animal the walker's heights,
+and plans an animal's walk again where it passes a point more than 10 m off, as
+every unit's: the replan tests no Type (`0x1003c80a`–`0x1003c8d5`,
+`0x1003f41b`–`0x1003f435`), where `0x10040f52`, the control, compares the Type
+with `0x20000000`.
 
 ### The global path — *read*, and *measured*
 
@@ -4483,7 +4509,8 @@ answers at slot 12 is the game queue's root object (`GetQueue`, `0x10005d77`–`
 `0x10005ddc`–`0x10005e46`).
 
 **The engine** does both as read, with the bar of a unit on a building its node sphere's
-radius. An animal does not plan again, under the stand-in that holds its height
+radius. ~~An animal does not plan again, under the stand-in that holds its height~~ — an
+animal plans again too, since 2026-12-15, the stand-in dropped
 ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
 
 ### How a unit's place comes onto a building — *read*
@@ -4990,11 +5017,18 @@ patrol runs past it.
   Still open, and what the engine's stand-in now stands for: **which way a
   flyer takes to a pod under a floor**. With the floors kept the engine's
   helicopter stops over the Large Factory's hall floor, 14 m from the pod.
-- **What brings a medusa's written velocity inside its moving states' boxes.**
+- ~~**What brings a medusa's written velocity inside its moving states' boxes.**
   As read, a grazing medusa is asked for 13 m/s and a climb of tens of metres,
-  and holds its hover
-  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)); the
-  recording's medusas fly in their fight
+  and holds its hover; the recording's medusas fly in their fight.~~ — **read**
+  2026-12-15: the body's step holds the velocity the planner tests to the live
+  top speed in place, 2 across, 13 forward and 2 up (`Control.dll:0x100158e7`,
+  on the control's `+0x1c8` that `0x100051ef` tests), so the climb is always in
+  the box; the forward speed is in it while the first segment from rest ramps
+  through 0.1 to 10 m/s, and the hover plans only at its anchors, 3.83 s apart
+  (`0x100051c8`). A walk to a point 45 to 95 m up has a steep first leg whose
+  forward ramp the anchor catches; a level leg's often passes 10 m/s first
+  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). The
+  farther of the recording's medusas hangs at least 42 m over the ground before any fight
   ([34-progression.md](34-progression.md#the-medusas--read-and-measured)).
 - ~~Whether the walker's clear (`0x1003c540`) also empties the points the Wizard
   already holds. `ClearWizardPath` is logged at `0x10040e3b`.~~ — **read** 2026-10-31:

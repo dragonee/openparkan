@@ -650,30 +650,70 @@ And its walk points are not at the pasture centre's height: the walker gives an
 animal's each 45 to 95 m over the ground, drawn afresh
 ([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)).
 
-**So a grazing medusa hovers** (*derived*, and *measured* on openparkan's
-engine, which drives it as read). Grazing 11 m over the ground, it is sent up to
-a point tens of metres higher at 13 m/s, and the Wizard writes a climb far past
-5.5 m/s — up to 120 m/s over a short leg. No moving anchor holds that, the hover
-stays, and the hover's box lets it drift at 0.1 m/s: over 40 s a medusa moves
-1.8 m across the ground and 1.7 m up. The recording (*seen*) shows the medusas
-flying high over the ground in their fight with the hero from about 195 s. Just
-before it, from 193 to 194.5 s, a dark domed shape hangs low over the valley
-floor ahead of the hero, under its sight; that it is a medusa grazing is not
-established.
+**Whether a walk leaves the hover** (*read*, and *measured* on openparkan's
+engine). A hovering medusa plans only at an anchor, and its hover's anchors are
+states 0 and 23 of a cycle of 24 states of 166.7 ms, so one comes round 3.83 s
+after the last (`Control.dll:0x100051c8`). The velocity the planner tests is held
+to the live top speed, 2 across, 13 forward and 2 up, so the climb is always
+inside a moving box; the forward speed is inside one while the walk's first
+segment from rest ramps through 0.1 to 10 m/s
+([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)). Past
+10 the segments after it start from the walk's 13 m/s, and the hover holds the
+whole walk, drifting at 0.1 m/s; caught inside, the medusa flies on in its moving
+anchor, which the planner keeps while none applies (`0x1000531a`), until the
+walk's stop. A first leg to a point 45 to 95 m up is steep, its forward ramp slow,
+and the anchor catches it: placed 10 m over the ground, unprovoked, Mission 02's
+medusas stand 25 and 40 m over it after 60 s and 31 and 48 after 120 s. A level
+leg ramps past 10 m/s about 2.4 s in, and its walk leaves the hover only if it
+began within that much of the next anchor.
+
+**Seen frame by frame** (2026-12-15, at the field of view of 1.3 rad across,
+631 pixels to a radian on the 960-wide frame). From 196.0 to 199.0 s, both
+medusas hang against the sky 10.9° to 14.2° above the highest ground beneath them
+in the frame. The hero runs toward them at 50 km/h from 193 s, its autocannon has
+read 499 since 100 s, and its first shot is at 199 to 200.5 s. At 203.5 s the
+target panel reads the farther one at 229 m, so at 196 to 199 s it was at least
+that far, and at least 42 m over the ground under it (32 m at a field of view of
+60°); the nearer one is not ranged then. At 203.5 s the targeted one, 229 m off at the sight's centre, is 13.2°
+above the bottom of all the sky the HUD leaves in its column: at least 50 m over
+the ground. The panel reads 215 to 226 m from 204.5 to 221.5 s, and the hero
+stands still from 204.5 to 208 s. **So the recording's medusas hang high before
+anything provokes them**, at the walker's heights, and fight from there. The dark
+domed shape low over the valley floor at 193–194.5 s is on the floor still at
+224.5 s, after the last medusa's target panel emptied at 222 s: not a medusa. By
+elimination it is one of the mission's four trees (an `s_tree_29` stands at
+(673.6, 1146.0), by route 3).
 
 **Remembered by the player** (2026-09-22): the game's medusas *"usually stay in
-one place until provoked by attacking them"*, and are not remembered flying.
-That agrees with the hover above, and not with the walker's heights: driven as
-read, with each point 45 to 95 m over the ground, a grazing medusa in
-openparkan's engine creeps 5.6 m up in two minutes, and one that has fought goes
-30 to 50 m up and grazes on there, since the Wizard's descent fits no moving
-anchor either. The engine keeps an animal's points at the walk's own height
-instead, at least 15 over the ground — a stand-in
-([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)) — under
-which Mission 02's medusas graze within 2 m of where they hover and a fight
-takes them no more than 10 m up. What holds the game's medusas low is not
-established, and the recording's flight *"high over the ground"* from 195 s,
-read before the player's account, wants its frames looked at again.
+one place until provoked by attacking them"*, and are not remembered flying. The
+engine once held them low on that account, each walk point kept at the walk's own
+height and at least 15 over the ground, a stand-in; ~~what holds the game's
+medusas low is not established~~ — **nothing does** (2026-12-15): the recording
+shows the farther at least 42 m up before any fight, and the stand-in is gone. Its level
+legs were what held its medusas in their hovers. Hanging high over their pasture,
+openparkan's medusas stay within about 20 m of it until the clan's timer moves
+them on.
+
+**A medusa off its pasture** (*read*, *measured* on openparkan's engine, and
+*seen*). The migrate task's point always lies in the clan's current pasture
+(`Behavior.dll:0x1002cba0`), for the walk it starts with and for the one that
+follows a fight, so as read a medusa off its pasture is always sent there; what
+moves it is the lottery above. On C01 M02, *The Arrival*, whose clan may pick a
+pasture 500 m from its medusas, the engine at `aee5268` held one medusa's
+hover for its first, level walk: the anchor 3.83 s in found 10.2 m/s forward, and
+the medusa drifted 4 m across and 3.4 m up in 45 s. Its next walk was caught at
+52.8 s at 4.75 m/s forward and flew off towards the pasture; shot at 60 s, it fought,
+and the walk after the fight was found at 74.4 s at 10.3 m/s forward, −0.7 across
+and −1.1 up, and held. The queued case, a grazing walk held and a fought one
+flown, was the same draw the other way: at `9d6784a` the same probe holds both,
+the first anchor finding an unclamped climb of 14.4 m/s (the top-speed clamp was
+read later), and nothing in that commit told the two walks apart. With the
+walker's heights the first walk's leg is steep, the anchor 3.83 s in finds
+1.57 m/s forward, and the medusa flies the 500 m to the pasture in about a minute,
+82 m over the ground at the end. What the game did is **not seen**: in both
+recordings of *The Arrival* the one medusa targeted that fights the hero
+(`GOg6Dy_K-F8`, 308–314 s, 246 to 219 m off, closing about 1 m/s while the hero
+stands) dies at 314.5 s, and Part 1's (433–458 s) is never fought.
 
 **Destroying both** empties `Anml`'s count, which completes the bonus
 objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt
@@ -698,7 +738,7 @@ time is given to a tenth.
 | 156–157 s | the factory screen, the design listed |
 | 178 s | `T02_H03`, route 2 |
 | 194 s | `T02_H04`, route 3 |
-| ~195–218 s | the hero fights two medusas flying high over the ground; green acid lands around it |
+| 196–222 s | two medusas hanging high, the farther at least 42 m over the ground, unprovoked from 196 to 199 s; the hero fights them from 199 s, 215 to 229 m off, and green acid lands around it ([The medusas](#the-medusas--read-and-measured)) |
 | 219.0 s | objective 1 and `T02_I03`: the warbot exists |
 | ~227 s | objective 3 and `T02_I04` |
 | 236 s | "Recieved message is already in history": a route the hero had been in before |
@@ -2008,9 +2048,19 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   moving states allow~~ — **read**: the walker gives the point 45 to 95 m over
   the ground, and no unit holds a difficulty profile, so the factor is 1 and the
   medusa is asked for 13 m/s
-  ([The medusas](#the-medusas--read-and-measured)). Still open: what brings the
+  ([The medusas](#the-medusas--read-and-measured)). ~~Still open: what brings the
   velocity the Wizard writes, a climb past 5.5 m/s, inside a moving state's box;
-  as read, a grazing medusa holds its hover.
+  as read, a grazing medusa holds its hover.~~ — **read** 2026-12-15: the body's
+  step holds it to the live top speed, 2 up, so the climb is always inside, and
+  the hover's anchor, every 3.83 s, catches a walk whose first leg ramps slowly
+  enough; a steep leg to the walker's 45 to 95 m does. ~~What holds the game's
+  medusas low~~ — nothing: the recording shows the farther at least 42 m over the
+  ground before any fight, and the engine's stand-in that held them low is dropped. ~~Why
+  a medusa off its pasture flies there once a fight is over, and not before~~ —
+  neither walk is different: each is a draw on its start against the hover's
+  anchors, and both go to the pasture as read
+  ([The medusas](#the-medusas--read-and-measured)). Still open: what the game's
+  medusa off its pasture does — no recording on hand shows one.
 - What the behaviour does with the message 6 it sends itself for each tactical
   areal it is in.
 - What takes a dead unit off the route lists function 32 reads, if anything

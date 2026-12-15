@@ -13,7 +13,7 @@ use parkan_sim::walker::{Machine, OnWay, Place, Takt, Ways};
 use parkan_sim::wizard::walk_speed;
 
 use crate::capture::xorshift;
-use crate::play::{BUILDING_BRIDGE, CLASS_ANIMAL, FLIGHT_CLEARANCE, Play, SPEED_MAXIMUM_FACTOR};
+use crate::play::{BUILDING_BRIDGE, CLASS_ANIMAL, Play, SPEED_MAXIMUM_FACTOR};
 
 /// How far from a point passed a unit may stand before it plans again (`Behavior.dll:0x1003c82a`),
 /// and the least it may while its place is on a building, where the bar is its node sphere's
@@ -30,20 +30,10 @@ struct World<'a> {
 }
 
 impl Ways for World<'_> {
-    /// STAND-IN: docs/24-motion.md#a-flyers-walk-points--read-and-measured -- the walker stands an
-    /// animal's points 30 to 80 m higher still (`0x10040f52`-`0x10040f7c`,
-    /// [`Play::flight_height`]), which carries Mission 02's grazing medusas 5.6 m up in two
-    /// minutes, and a fought one 30 to 50 m up to graze on in the air, the Wizard's descent
-    /// fitting no moving state; the player remembers the game's staying where they hover until
-    /// provoked, never flying (2026-09-22), and what holds them is not read. An animal's points
-    /// keep the walk's own height, at least 15 over the ground under them, as every flyer's did
-    /// before the read.
+    /// The walker's height for a point whose place does not keep its own (`Behavior.dll:0x10040f20`):
+    /// the ground under it and 15, and for an animal 30 and up to 50 more ([`Play::flight_height`]).
     fn height(&mut self, at: Vec3) -> f32 {
-        if self.animal {
-            let floor = self.play.ground.below(at.x, at.y, 10_000.0).map_or(at.z, |h| h.point.z);
-            return at.z.max(floor + FLIGHT_CLEARANCE);
-        }
-        self.play.flight_height(at.x, at.y, false)
+        self.play.flight_height(at.x, at.y, self.animal)
     }
 
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool> {
@@ -141,17 +131,12 @@ impl Play {
     /// counted, and the walk is planned again by the next takt ([`Play::walk`]); a second counted
     /// before that puts the unit on its building's hall way first, "RESET PATH !!!"
     /// (`0x1003ca34`): the nearest vertex of the node it stands on, and never on a bridge.
-    ///
-    /// An animal does not plan again, under the stand-in that holds its height (docs/24, "A
-    /// flyer's walk points").
     fn count_points(&mut self, r: usize) {
-        let (t, robot) = &mut self.robots[r];
+        let robot = &mut self.robots[r].1;
         let Some(passed) = robot.trail.pass(&robot.wizard) else { return };
         let bar = if passed.on_way { robot.pair.1.max(OFF_TRACK_INSIDE) } else { OFF_TRACK };
         let at = robot.walker.body.position;
-        if passed.position.truncate().distance(at.truncate()) <= bar
-            || self.units[*t].type_word & CLASS_ANIMAL != 0
-        {
+        if passed.position.truncate().distance(at.truncate()) <= bar {
             robot.trail.off = 0;
             return;
         }
