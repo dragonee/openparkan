@@ -4932,6 +4932,8 @@ swung with them.
 | before the walker planned again | 2 | C02 M01's target 4 at 178 m/s and C04 M02's 33 at 235 m/s, written velocities far past any moving state, as the medusas' are ([Not established](#not-established)) |
 | planning again, no way round | 6 | those on C02 M01; four walkers against a building (C01 M03's 12, C01 M04's 11 for 147 s, C02 M03's 51, C02 M04's 10); C01 M03's flyer 7 |
 | with the way round | 3 | C02 M01's 4; C01 M03's flyer 7; and one walker, C02 M04's 10, for 90 s |
+| with the ring and the points timed as read (2026-12-13) | 3 | C02 M01's flying animal 4, at (541, 228), 30 s; C02 M02's walking animals 19 and 20, at (651, 1568) and (648, 1563), 22 and 33 s; all on the migrate task |
+| with the walker's heights and replan for an animal (2026-12-15) | 0 | |
 
 So it is general to a walker on a way across a building, not to one unit on one map. A count that
 leaves out nothing shows 14 on the middle row: a destroyed unit's walker is no longer run and keeps
@@ -4943,6 +4945,22 @@ walker stands in a notch of building 5's steep faces, 4 m up its skirt at (1022,
 at a corner of the contour no wall the search for one can see lies in the way of; what pushes it back
 there is not established, and the way round does not free it. With no way round it stands 30 s and
 gets off when its patrol moves on, so this one is a shade worse for the stand-in.
+
+**Counted again 2026-12-15: none.** The three of 2026-12-13 were all animals on the migrate task,
+and what freed them was the engine's account of an animal's walk, changed that day
+([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). Put that account back in
+place, an animal's points at the walk's own height and at least 15 over the ground, and no plan
+made again from a point passed far off, and the same 150 s finds the same three: C02 M01's bird 4
+at (540.8, 227.8) for 31 s, written 170 m/s, and C02 M02's tushkans 19 and 20 at (650.7, 1568.1)
+and (648.0, 1562.8), 22 and 24 s. With the walker's heights, a walking animal's at the stand-in's
+15, and its replan for every unit, which tests no Type (`0x1003c80a`–`0x1003c8d5`), it finds none
+on any of the 14, and none after the heading curve was sampled as read either
+([The heading curve](#the-heading-curve--read)). C02 M04's walker 10 and C01 M03's flyer 7 stay
+free. Over 600 s rather than 150 the measure finds C02 M03's three tushkans, and nothing
+else: what holds a tushkan is its own
+([A walking animal's points](#a-flyers-walk-points--read-and-measured)). Whether the game's would
+hold the three of 2026-12-13 does not arise: they stood under an account of the walker that was
+the engine's, not the read's.
 
 ### Walking out — *read*
 

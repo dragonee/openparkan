@@ -2734,16 +2734,28 @@ fn c01_m04s_walkers_go_round_their_buildings_and_none_stands_at_speed() {
 
 #[test]
 #[ignore = "needs the game install"]
-fn c02_m04s_walkers_go_round_their_buildings_but_for_one_in_a_notch_of_a_buildings_steep_faces() {
-    // Target 10 stands in a notch of building 5's steep faces, 4 m up its skirt, told 16 m/s, and
-    // its way out of there, clear of every wall the way round can see, does not free it. It is the
-    // one walker on these maps the way round does not help; what the game's would do there is not
-    // read (docs/24, "What a wall does to a walk"). Any other is a new one.
-    let mut play = campaign_play(gamedir::C02_MISSION_04);
-    let found = standing_units(&mut play, 150.0);
-    let walkers: Vec<_> =
-        found.into_iter().filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer)).collect();
-    assert!(walkers.iter().all(|(t, ..)| *t == 10), "walkers at speed going nowhere: {walkers:?}");
+fn c02_m04s_walkers_go_round_their_buildings_and_none_stands_at_speed() {
+    // Target 10 stood 85 s in a notch of building 5's steep faces, 4 m up its skirt, told 16 m/s,
+    // until the walk's points were timed as read on 2026-12-13; it walks on now (docs/24, "What a
+    // wall does to a walk").
+    assert_no_walker_stands(campaign_play(gamedir::C02_MISSION_04));
+}
+
+/// The three units the measure still found on 2026-12-13, all on the migrate task: C02 M01's bird,
+/// target 4, at (541, 228), and C02 M02's two tushkans, targets 19 and 20, at (651, 1568) and
+/// (648, 1563). They stood under the engine's old account of an animal's walk, its points at the
+/// walk's own height and no plan made again from a point passed far off: put back in place, the
+/// same 150 s finds the same three, 31, 22 and 24 s at more than 5 m/s. With the walker's heights
+/// and its replan, which test no Type (`Behavior.dll:0x10040f20`, `0x1003c80a`-`0x1003c8d5`), no
+/// unit on either map stands, flyer or animal (docs/24, "What a wall does to a walk").
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m01s_bird_and_c02_m02s_tushkans_walk_on_and_no_unit_stands_at_speed() {
+    for mission in [gamedir::C02_MISSION_01, gamedir::C02_MISSION_02] {
+        let mut play = campaign_play(mission);
+        let found = standing_units(&mut play, 150.0);
+        assert!(found.is_empty(), "{mission}: units at speed going nowhere: {found:?}");
+    }
 }
 
 /// The route C02 M03's placed unit 7, id 33, takes from its start to the far end of its patrol
