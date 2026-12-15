@@ -2914,7 +2914,10 @@ fn a_hero_on_a_building_whose_walls_are_blown_away_goes_on_standing_on_its_floor
 /// A Small Factory the player's builder puts up on Mission 03, made as `CreateObjectFromScheme`
 /// makes it, its construction sphere's order 18 at the head of its list, and the SSW-X project
 /// the Large Factory holds: the factory and its index in the play's factories.
-fn mission_03_factory_going_up(play: &mut parkan_world::play::Play, m: &parkan_formats::mission::Mission) -> (usize, usize) {
+fn mission_03_factory_going_up(
+    play: &mut parkan_world::play::Play,
+    m: &parkan_formats::mission::Mission,
+) -> (usize, usize) {
     use parkan_world::play::BUILDING_PLANT;
 
     let player = play.player_clan;
@@ -2966,10 +2969,21 @@ fn mission_03s_factory_going_up_takes_no_build_until_its_sphere_ends() {
     let order = play.progression.as_ref().unwrap().progress.contact(id).and_then(|c| c.order);
     assert_eq!(order, Some(SHOW_UPGRADE), "its contact reads the sphere's order");
     // A clan's build to the end of its list, as all nine scripts give it, is never started.
-    let build = Order { code: CONSTRUCT, parameter: ROBOT_BATTLEUNIT as i32, target: Target::Select(SELECT_BEST_COMBAT) };
-    play.progression.as_mut().unwrap().orders.push(ScriptOrder { id, order: build, insert: orders::INSERT_TO_END });
+    let build = Order {
+        code: CONSTRUCT,
+        parameter: ROBOT_BATTLEUNIT as i32,
+        target: Target::Select(SELECT_BEST_COMBAT),
+    };
+    play.progression.as_mut().unwrap().orders.push(ScriptOrder {
+        id,
+        order: build,
+        insert: orders::INSERT_TO_END,
+    });
     play_for(&mut play, 1.0, |_| {});
-    assert!(play.factories[f].build.is_none() && play.factories[f].queue.is_empty(), "nothing waits behind the 18");
+    assert!(
+        play.factories[f].build.is_none() && play.factories[f].queue.is_empty(),
+        "nothing waits behind the 18"
+    );
 
     let mut seconds = 2.0;
     while play.building_itself(plant) && seconds < 60.0 {
