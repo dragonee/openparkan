@@ -451,7 +451,8 @@ column at once (`0x10084d80` with the page and 1, then `0x10083c20`,
 
 No button's enabled flag is asked. The handler answers 0, so the key goes on to
 the bindings as well (*derived*). Its other keys, Alt+D and Alt+F, act only with
-`DEBUG_KEYS_ON` ([View state 4](#view-state-4-the-second-camera--read)).
+`DEBUG_KEYS_ON` ([View state 4](#view-state-4-the-second-camera--read),
+[Alt+F](#altf-the-debug-monitor--read)).
 
 **Esc** has a second reader, and it reads the key first (*read*). The window
 message routine (`0x100a0e30`) hands a message to the input listeners before
@@ -491,6 +492,60 @@ the same** (*seen*): from an HQ's command view, one Esc a second closes the map,
 then the page, then leaves ([below](#leaving)). The objectives screen, a
 building being placed and a message box on screen come off first, in that
 order, in every view.
+
+### Alt+F: the debug monitor — *read*
+
+**Alt+F shows and hides a block of green text at the bottom left: counters, the
+frame rate and the names of the view's states.** It changes nothing in the
+world, the camera or the draw of the scene. The install never sets
+`DEBUG_KEYS_ON`, so a player never sees it.
+
+**The key.** In the same `WM_SYSKEYDOWN` handler, `0x46` with the game's `+0xea`
+set (`0x100717de`–`0x1007181c`) flips the first byte of one object and answers
+1, so the key goes no further (*derived*). Without `+0xea` it answers 0.
+- **The object** is kept at `0x1010b5cc` and handed out by `0x10059d30`. It is
+  made at the game's set-up only when `+0xea` is set (`0x1005cbef`,
+  `0x10059d40`, 0x1c bytes), with the byte cleared (`0x1005cbf9`), so the
+  monitor starts hidden. It is freed at `0x1005f06e`.
+- **The rest of it** is a map of six switches and a list of text lines. The
+  switches are 0 to 5, `debug_info`, `all_map`, `camera`, `render`, `window`
+  and `gameplay`, which its constructor reads from `debugmon.cfg`'s
+  `predefined` (`0x10059ef0`). *Measured*: no file of that name is in the
+  install.
+
+**The byte has two readers.** The accessor `0x10059d30` has 11 calls, and the
+global it returns is touched by the accessor and the object's making and
+freeing alone (six sites), and the accessor's address is nowhere in the module
+as data. Of the 11 calls:
+- **Alt+F's own** read, at `0x100717f2`, with its two writes;
+- **the game's draw**, after the interface in each frame
+  (`0x10060bea`–`0x10060c69`). With the byte set it has the object compose and
+  draw its lines (`0x1005a480`), then empties the list.
+
+None of the object's own routines reads the byte. The other six calls are the
+set-up's clear, the list's use by the mode stack's line (`0x100625a8`), and
+switch 1, `all_map`. That switch is read at `0x10034833` and `0x100776ed`, where
+it lets a test of what a clan sees (`0x1007e660`) pass. The character handler's
+D toggles it, also only with `+0xea` (`WM_CHAR`, `0x100712ad`); not followed
+further. The sweep's control is Alt+F's three calls, which it finds beside the
+others.
+
+**What it draws** (`0x1005a9e0`, `0x1005b190`). The text is green,
+`0xff00ff00`, at x 5 on the 640 × 480 layout, its lines rising one by one from
+y 460. In order:
+- in a network game (`+0xe4`) *"Net (bytes/sec): %d"*;
+- *"Objects"*, *"Buildings"*, *"Bots"*, *"Bullets"*, *"Cameras"* and
+  *"Research trees"*, each with its count;
+- *"Current FPS"*, taken over each ten frames, and *"Average FPS"*;
+- a rule of `=`, then the lines the frame gathered:
+  - the view state by the game's own names (the level's `+0x710`, table
+    `0x1005a810`): 1 *TURRET*, 2 *HQ*, 3 *OUTER*, 4 *SPECTATOR*,
+    5 *BRIEFING*, 6 *BUILDTURRET*;
+  - the `CState`'s mode, *FREE_MODE*, *SELECT_ATTACK_TARGET_MODE* and the
+    rest (`0x1010c388`);
+  - its state, *STATE_NOTHING*, *STATE_MECH_SELECTED* or
+    *STATE_BUILD_SELECTED* (`0x1010c384`);
+  - the mode stack (`0x10062440`).
 
 ## Leaving — *read*
 
@@ -1439,7 +1494,16 @@ mode.
   chosen Direct3D driver reports `DDCAPS2_CANRENDERWINDOWED`; the install's
   file sets 1, so the game draws its own cursor, in
   [The display's slot 12](#the-displays-slot-12-the-system-cursor--read-and-measured).
-- What Alt+F toggles with `DEBUG_KEYS_ON` (`0x10059d30`, `0x100717e3`).
+- ~~What Alt+F toggles with `DEBUG_KEYS_ON` (`0x10059d30`, `0x100717e3`).~~
+  **Read**: a debug monitor. Alt+F flips the first byte of an object made only
+  with `DEBUG_KEYS_ON` (`0x1010b5cc`, `0x1005cbef`), and the byte has two
+  readers among the accessor's 11 calls: Alt+F's own and the game's draw
+  (`0x10060bea`). With it set, the draw lays green text from (5, 460) upward:
+  the network's bytes a second, six counts (objects, buildings, bots, bullets,
+  cameras, research trees), the current and average frame rate, then the view
+  state's, the `CState`'s and the mode stack's names. Nothing else in the game
+  changes, in
+  [Alt+F: the debug monitor](#altf-the-debug-monitor--read).
 - ~~The following camera's distance logic in mode 3~~ — **read**, in
   [An HQ's command mode](#an-hqs-command-mode-mode-3--read-and-seen). Still
   open: the two attached positions (`+0x3c` 30 above, `+0x40` 90 above) that
