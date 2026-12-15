@@ -186,6 +186,11 @@ find.
   the 38 push an argument first (`analysis/slotcalls.py --bare 23`). The control is
   the slot beside it, whose eight callers the same sweep returns and nothing else
   ([10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)).
+  The same tool misses a call whose receiver is loaded from a field of another object:
+  `analysis/slotcalls.py 0xe 3`, asked for the light manager's colour setter, lists nine calls
+  and not the two known to set a unit's own lights' colours (`AniMesh.dll:0x10005a7a`,
+  `0x1000b5c9`), whose receiver comes from the mesh's `+0x28`. A "nothing else calls it" from it
+  wants those two in its answer first ([10-sky.md](10-sky.md#not-resolved)).
 - **Reading a static's bytes out of the file.** A static whose bytes are zero in the
   file is not thereby zero: a static initialiser may write it before anything reads
   it. Three request records read as "all zero" are `{0xfff, 0, 1, 2}` once their
