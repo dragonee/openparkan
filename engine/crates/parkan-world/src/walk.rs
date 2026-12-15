@@ -35,13 +35,14 @@ impl Ways for World<'_> {
     ///
     /// STAND-IN: docs/24-motion.md#a-flyers-walk-points--read-and-measured -- the walker raises a
     /// walking animal's points too, its call gated by the place's `+0x14` alone (`0x1003a726`,
-    /// `0x1003ac3f`, `0x1003aefe`), but only a flyer flies them: a walker feels them through the
-    /// leg's direction and time, both taken in three dimensions (`0x1003a74b`-`0x1003a7f5`). After
-    /// its replan at 6.3 s C02 M03's tushkan is given a leg 70 m up over 6 m across, its point's
-    /// velocity 1.6 m/s across of its 18; it stops, backs, and stands in its stand anchor at 10 m/s
-    /// for good, `a_a_l1.ctl`'s run anchor 107 having no edge in or out of the cost table. No
-    /// recording of a walking animal has been looked at; until one is, a walking animal's points
-    /// take every other walker's 15.
+    /// `0x1003ac3f`, `0x1003aefe`) and its animal's test an equality all 29 placed animals meet
+    /// (`0x10040f52`). A walker feels them only through the leg's direction and time, both taken
+    /// in three dimensions (`0x1003a74b`-`0x1003a7f5`), `0x3030` zeroing its climb. They are not
+    /// what holds C02 M03's tushkans, which stand at 15 too, in their stand anchor with more than
+    /// `a_a_l1.ctl`'s walk anchors' 6 m/s written: that is the control's question. Raised, *Brute
+    /// Force*'s hard fight leaves its S-7f more life than the neutral warbot and the hero take, and
+    /// two quick loads on C03 M02 draw a picture unlike the one saved. Until both are worked, a
+    /// walking animal's points take every other walker's 15.
     fn height(&mut self, at: Vec3) -> f32 {
         self.play.flight_height(at.x, at.y, self.animal && self.flyer)
     }

@@ -4517,23 +4517,60 @@ every unit's: the replan tests no Type (`0x1003c80a`–`0x1003c8d5`,
 `0x1003f41b`–`0x1003f435`), where `0x10040f52`, the control, compares the Type
 with `0x20000000`.
 
-**A walking animal's points** (*read*, and a stand-in). The height call is gated by
-the place's `+0x14` alone, with no `CanFly` test (`0x1003a726`, `0x1003ac3f`,
-`0x1003aefe`), so the walker raises a tushkan's or a lobster's points 45 to 95 m too.
-Only a flyer flies them; a walker feels them through its leg, whose direction and
-length are both taken in three dimensions (`0x1003a74b`–`0x1003a7f5`), the point's
-velocity the direction × the walk's speed. A first leg from the ground to a point
-70 m up and 6 m across is all climb. *Measured on openparkan's engine*, driven so:
-C02 M03's tushkan, replanned at 6.3 s as it falls behind its points, is handed a point
-whose velocity is 1.6 m/s across of its 18; it stops, backs, and lands in its stand anchor
-with 10 m/s written, where it stands for good, since the run anchor 107 of
-`a_a_l1.ctl` has no edge in or out of the cost table (all 109 of each 1,000,000), and
-nothing else applies past its walk anchors' 6 m/s. And on hard *Brute Force*'s monsters
-fight it out otherwise, leaving its S-7f with 70,795 of its 83,000, more than the
-neutral warbot's rockets and shells take before they run dry. **The engine departs from the read here** (a stand-in):
-a walking animal's points take every other walker's 15, a flying animal's the read's
-45 to 95. No recording of a walking animal has been looked at; one walking off after
-a stop would settle it.
+**A walking animal's points** (*read*, *measured*, and a stand-in). The height call is
+gated by the place's `+0x14` alone, with no `CanFly` test (`0x1003a726`, `0x1003ac3f`,
+`0x1003aefe`), and its 30 to 80 more go to a Type *equal* to `0x20000000` (`0x10040f52`,
+a `cmp`), which every one of the 29 animals the missions place carries exactly: 9 birds
+and 9 medusas, which fly, and 5 tushkans, 4 small and 2 large lobsters, which walk
+(*measured*, all `data.tma` files). So the walker raises a tushkan's or a lobster's points
+45 to 95 m too. Only a flyer flies them: the hand-over's `0x3030` zeroes a walker's up axis
+before the machine sees it ([above](#how-the-ai-drives-a-machine--read-and-measured)), so no
+climb ever reaches the planner's boxes. A walker feels the height through its leg, whose
+direction and length are both taken in three dimensions (`0x1003a74b`–`0x1003a7f5`): the
+point's velocity is the direction × the walk's speed, so a first leg from the ground to a point
+70 m up and 6 m across is all climb, and its time is its length in three dimensions.
+
+*Measured on openparkan's engine*, driven so: C02 M03's tushkan, replanned at 6.3 s as it falls
+behind its points, is handed a point whose velocity is 1.6 m/s across of its 18; it stops, backs,
+and is in its stand anchor by 8.7 s, where from 10.8 s it stands with 6 to 18 m/s written, since
+the run anchor 107 of `a_a_l1.ctl` has no edge in or out of the cost table (all 109 of each
+1,000,000) and nothing else applies past its walk anchors' 6 m/s. And on hard *Brute Force*'s
+monsters fight it out otherwise, leaving its S-7f with more life than the neutral warbot's rockets
+and shells take before they run dry, or than the hero takes on foot after them.
+
+**The heights are not what holds a tushkan** (*measured* 2026-12-15). With every walking
+animal's points at the walker's 15, as the stand-in below has them, the tushkans stand all the
+same, later: over 600 s of each of the 14 campaign missions the install tests play, the measure
+of [What a wall does to a walk](#what-a-wall-does-to-a-walk--measured-and-a-stand-in) finds three
+units standing with more than 5 m/s written, C02 M03's three tushkans, where with the read's
+heights it finds two of them; and over 25 minutes of C02 M03 all three stand, 252, 953 and 391 s,
+target 10 from 425 s. The way in is the
+same. A walker's leg of one point is timed as though begun at the walk's speed, 2d ÷ (end + v)
+([A leg's points](#a-legs-points-and-their-times--read)), so out of a stop the cubic asks up to
+twice that speed in its first sixth of a second, which the body holds to the tushkan's 18; and a
+plan made again starts its first segment from the velocity of the point the last one ran to
+(`Wizard.dll:0x10002d18`, which the clear at `0x10001e70` leaves as it is), 16 to 18 m/s. Once in
+its stand anchor with more than 6 m/s written, a tushkan stays there. The lobsters, the same
+measure says, do not. What would let a tushkan out is the control's, and not read: whether its
+run anchor, or any state, applies at 6 to 18 m/s
+([Playing a state](#playing-a-state--read-and-measured)).
+
+**Against the recording** (*seen*). *The Convoy* (C03 M02, Part 6 of the let's play, the easy
+level) starts the hero 141 and 156 m from its two small lobsters, inside their pasture. They come
+for him at once: at 1:55 the target panel reads *Animal* at 102 m, by 2:05 one fills the screen,
+and through the fight to 3:10 both move, dust at their feet. The engine's two, either way, close
+to between 55 and 75 m of an idle hero within 20 s and go on in starts and stops, so the
+recording does not tell the read from the stand-in. The tushkans' missions, *Ballen's Crossing*
+and *The Lost Key*, are not near any recording's way: Part 3's hero starts 1,300 m from the
+tushkans and *The Lost Key* is not in the let's play.
+
+**The engine departs from the read here** (a stand-in): a walking animal's points take every
+other walker's 15, a flying animal's the read's 45 to 95. It no longer stands for anything about
+the tushkans. What raising the points does besides is what keeps it: *Brute Force*'s hard fight
+goes so that its install test is won neither by the neutral warbot nor by the hero on foot after
+it, and two of the program's three quick-load tests on C03 M02 draw a picture after the load that
+differs from the one saved, the difference first met on 2026-12-15 with the lobsters raised and
+not established.
 
 ### The global path — *read*, and *measured*
 
@@ -5433,9 +5470,18 @@ patrol runs past it.
   farther of the recording's medusas hangs at least 42 m over the ground before any fight
   ([34-progression.md](34-progression.md#the-medusas--read-and-measured)).
 - **Whether the game's walking animals walk to points 45 to 95 m up.** As read they
-  are given them, and the leg's three-dimensional direction makes a walk out of a
-  stop all climb; the engine gives a walking animal a walker's 15 instead
-  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+  are given them, and the leg's three-dimensional direction makes a walk out of a stop all
+  climb; the engine gives a walking animal a walker's 15 instead
+  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). *Narrowed* 2026-12-15:
+  all 11 the missions place are given them, the animal's test at `0x10040f52` being an equality
+  that all 29 placed animals meet, and the climb never reaches the planner, `0x3030` zeroing a
+  walker's up axis; the height reaches a walker only through the leg's direction and time. Nor is
+  it what holds C02 M03's tushkan: at the stand-in's 15 the tushkans stand too, three over 600 s
+  of the 14 missions against the read's two. **Left**: whether a tushkan in its stand anchor with
+  6 to 18 m/s written can take any moving state (`a_a_l1.ctl`'s run anchor 107, with no edge in
+  the cost table), and a recording that tells the read from the stand-in, which *The Convoy*'s
+  small lobsters do not
+  ([A walking animal's points](#a-flyers-walk-points--read-and-measured)).
 - ~~Whether the walker's clear (`0x1003c540`) also empties the points the Wizard
   already holds. `ClearWizardPath` is logged at `0x10040e3b`.~~ — **read** 2026-10-31:
   not itself. It sets `+0xb4`, and the walker's next takt asks the Wizard its count,
