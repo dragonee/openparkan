@@ -235,6 +235,10 @@ impl Factory {
     }
 
     /// The factory's efficiency now: KPD.
+    ///
+    /// STAND-IN: docs/23-economy.md#efficiency-is-a-buildings-size -- KPD is asked as `0x300`,
+    /// so the value getter also multiplies it by the life left in the efficiency part's node
+    /// (`Control.dll:0x10021d00`), 1 intact and 0 destroyed; here every part is intact.
     pub fn kpd(&self) -> f32 {
         self.efficiency * self.level
     }
