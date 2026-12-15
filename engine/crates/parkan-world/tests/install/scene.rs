@@ -385,6 +385,60 @@ fn a_tracked_warbots_belt_is_played_by_its_track_so_it_holds_while_the_bot_stand
     assert!(sides.iter().any(|&s| s > 0.0) && sides.iter().any(|&s| s < 0.0), "skid steering: {sides:?}");
 }
 
+/// The same warbots' belts ride their contacts: each belt node has a second device, byte 0 = 1,
+/// whose channel's second control point is that belt's contact, and the value it plays is 0.5
+/// plus the contact's ground gap over the channel's span (`Control.dll:0x10020c25`; docs/28, "A
+/// wheel rides its contact's gap"). Standing, each settles on its own contact's gap.
+#[test]
+#[ignore = "needs the game install"]
+fn a_tracked_warbots_belts_ride_the_ground_gap_of_their_own_contacts() {
+    use parkan_formats::control::CHANNEL_MATERIAL;
+
+    let mut play = campaign_play(gamedir::C01_MISSION_04);
+    let r = play
+        .robots
+        .iter()
+        .position(|(_, robot)| {
+            robot.walker.controller.channels.iter().any(|c| c.flags & CHANNEL_MATERIAL != 0)
+        })
+        .expect("C01 Mission 04 places a Medium Track warbot");
+    for _ in 0..240 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let robot = &play.robots[r].1;
+    let points: Vec<i32> = robot.walker.controller.states[0].contacts.iter().map(|c| c.point).collect();
+    let gaps = robot.walker.gaps.clone();
+    assert_eq!(gaps.iter().map(|g| g.0).collect::<Vec<_>>(), points, "a gap for every contact");
+    let suspensions: Vec<_> = robot
+        .chassis_devices
+        .iter()
+        .filter(|d| d.flags & 0xFF == 1)
+        .flat_map(|d| d.channels.iter().zip(&d.now))
+        .collect();
+    assert_eq!(suspensions.len(), 4, "one a belt");
+    for (ch, &now) in suspensions {
+        let gap = gaps.iter().find(|g| g.0 == ch.origin).expect("each names a contact").1;
+        let want = (ch.initial + gap / ch.span).clamp(0.0, 1.0);
+        assert!((now - want).abs() < 0.02, "contact {}: {now} against {want} (gap {gap})", ch.origin);
+    }
+
+    // On flat ground the gaps are millimetres. Raise the ground under the first contact by 8 cm
+    // and drop it under the third by as much: that belt goes up a quarter of its 0.32 travel,
+    // the third down a quarter, and the other two stay at rest.
+    let robot = &mut play.robots[r].1;
+    robot.walker.gaps = points.iter().enumerate().map(|(i, &p)| (p, [0.08, 0.0, -0.08, 0.0][i])).collect();
+    for _ in 0..60 {
+        robot.time_ms += 1000.0 / 60.0;
+        robot.turn_devices(|_, _| true);
+    }
+    for d in robot.chassis_devices.iter().filter(|d| d.flags & 0xFF == 1) {
+        let (ch, now) = (d.channels[0], d.now[0]);
+        let at = points.iter().position(|&p| p == ch.origin).unwrap();
+        let want = [0.75, 0.5, 0.25, 0.5][at];
+        assert!((now - want).abs() < 1e-3, "contact {}: {now} against {want}", ch.origin);
+    }
+}
+
 /// How far a wrapping value went from `a` to `b`, the short way round.
 fn wrapped(a: f32, b: f32) -> f32 {
     let d = b - a;

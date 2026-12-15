@@ -29,7 +29,7 @@ pub const THRESHOLD: u32 = 0x8000_0000;
 
 /// What a selector byte reads of the machine (`0x10020d90`), by byte.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Motion {
+pub struct Motion<'a> {
     /// Angular velocity (`+0x1d4`).
     pub spin: [f32; 3],
     /// The lean on each axis over triple 6.
@@ -38,9 +38,12 @@ pub struct Motion {
     pub velocity: [f32; 3],
     /// The authored top speed, the controller's third triple (`0x1002104c`).
     pub top: [f32; 3],
+    /// Each contact's ground gap by its control point: the live contact record's `+0x54`, keyed
+    /// by its `+0x24`, in the list at control `+0xc4` (count `+0x38c`).
+    pub gaps: &'a [(i32, f32)],
 }
 
-impl Motion {
+impl Motion<'_> {
     /// The source selector `byte` picks, or `default` for a byte that picks nothing.
     pub fn source(&self, byte: u32, default: f32) -> f32 {
         let over = |v: f32, top: f32| if top != 0.0 { v / top } else { 0.0 };
@@ -168,10 +171,14 @@ impl Item {
         for (i, ch) in self.channels.iter().enumerate() {
             let value = match selector {
                 0 => self.progress,
-                // STAND-IN: docs/28-chassis.md#not-established -- what byte 0 = 1 adds from
-                // the machine's list at +0xc4 (`0x10020c25`) is not read; the channel holds
-                // its initial value.
-                1 => ch.initial,
+                // A suspension: the initial value plus the ground gap of the contact whose
+                // control point is the channel's second (`0x10020c25`-`0x10020c81`), over its
+                // span; a channel naming no contact keeps its initial value.
+                1 => motion
+                    .gaps
+                    .iter()
+                    .find(|&&(point, _)| point == ch.origin)
+                    .map_or(ch.initial, |&(_, gap)| ch.initial + gap / ch.span),
                 _ if self.flags & THRESHOLD != 0 => {
                     if self.progress / ch.span < ch.initial {
                         0.0
@@ -358,6 +365,34 @@ mod tests {
             item.tick(t, &motion, true);
         }
         assert!(item.stopped() && item.now[0] == 0.0);
+    }
+
+    #[test]
+    fn a_wheels_suspension_follows_its_contacts_ground_gap() {
+        // An L-32 wheel: byte 0 = 1, gains 1 and 1, a channel through frames 1 to 3 at 3 a
+        // second over a span of 1.2, from 0.5, whose second control point is contact 4's.
+        let mut ch = channel(3.0, 0, 0.5);
+        ch.origin = 4;
+        ch.span = 1.2;
+        let mut item = Item::new(0, &record(1, vec![0]), &[ch]);
+        let gaps = [(0, 0.3), (4, 0.24)];
+        let motion = Motion { gaps: &gaps, ..Motion::default() };
+        let mut t = 0.0;
+        while t < 1000.0 {
+            item.tick(t, &motion, true);
+            t += 1000.0 / 60.0;
+        }
+        // 0.5 + 0.24 / 1.2: the ground 0.24 over the contact lifts the wheel a fifth of its
+        // travel.
+        assert!((item.now[0] - 0.7).abs() < 1e-4, "at {}", item.now[0]);
+        // A contact the channel does not name leaves it at its initial value.
+        let gaps = [(0, 0.3)];
+        let motion = Motion { gaps: &gaps, ..Motion::default() };
+        while t < 2000.0 {
+            item.tick(t, &motion, true);
+            t += 1000.0 / 60.0;
+        }
+        assert!((item.now[0] - 0.5).abs() < 1e-4, "at {}", item.now[0]);
     }
 
     #[test]

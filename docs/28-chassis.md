@@ -143,7 +143,9 @@ channels its entries name by a mix of the machine's motion:
   picks nothing: byte 1 then stands for 1 and byte 2 for 0, so a record with
   both at 0 advances at a constant rate.
 - **Byte 0.** When it is set, byte 0's source is written straight into the
-  value instead, and a byte 0 of 1 holds the value where it is.
+  value instead. A byte 0 of 1 holds the progress where it is and sends each
+  channel the ground gap of a contact instead: a suspension
+  ([below](#a-wheel-rides-its-contacts-gap--read-and-measured)).
 
 *Measured*: **72 class-3 records**, 71 on 11 chassis and one on the medium
 MTP building. Every one has zero power, and zero values but for eight of the
@@ -153,7 +155,7 @@ flyers' records, whose first value is 0.5.
 |---|---|---|---|
 | `0x01070C00` / `0x02040C00` | 1 and 0.5 | the drive wheels and tracks of all six wheeled and tracked chassis, left and right | forward speed ∓ half the turn: skid steering |
 | `0x00000004` | — | two wheels of the Small Wheel Chs and four of the Medium | set to the turn rate: steering |
-| `0x00000001` | — | the other wheels, and the upper track rollers | held |
+| `0x00000001` | 1 and 1 | a node above every wheel of the three wheeled chassis, and the four belts of the M-42t and the L-42t | the gap under its contact: a suspension |
 | `0x8000000C`, `0x8100000C`, `0x8200000C` | — | engines and wings of four flyers | a switch on forward speed ÷ top: they tilt |
 | `0` | 1 | the T-2's two rotors, and the building's | a constant: they spin all the time |
 
@@ -204,9 +206,10 @@ time, starts the next step at the old step's end, and runs the **update**
   - **2 and up** — the progress ÷ the channel's span, plus its initial value;
     or, with the flags word's top bit set, **a switch: 0 below the channel's
     initial value and 1 from it** (`0x10020bf0`);
-  - **1** — the channel's initial value plus a float found in the machine's
-    list at `+0xc4` by the channel's `+8` (`0x10020c25`), over its span; that
-    list is not read.
+  - **1** — the channel's initial value plus the ground gap of the contact whose
+    control point is the channel's second, over its span (`0x10020c25`); its
+    initial value where no contact has that point
+    ([A wheel rides its contact's gap](#a-wheel-rides-its-contacts-gap--read-and-measured)).
 
   The value is held to 0–1 (the link's wrap byte, `+0x10`, is left 0 by the
   parser, `0x10021e49`), and the channel runs from where it is now to it.
@@ -359,6 +362,64 @@ holds, and not until a swing has finished once it moves.
 
 `openparkan.control.Item` is this update, driver and playback, and `openparkan
 verify` steps it over the shipped records.
+
+### A wheel rides its contact's gap — *read*, and *measured*
+
+**What a byte 0 of 1 looks up** (*read*). The update (`0x10020c25`–`0x10020c81`) takes the
+channel's **link**, the 20-byte record the loader builds for every section-2 channel in the
+list at control `+0x5a0` (`0x10008f98`–`0x10009026`): the channel record, its node, its
+**second control point** (the file's `+16`), its control point (`+20`) and its flags, each
+control point rebased by the part's first. It looks the second control point up among the
+machine's **live contact records**, the list at control `+0xc4`, one `0x5c`-byte record a
+contact, `+0x38c` of them
+([13-control.md](13-control.md#section-1s-conditions-are-contacts--read-and-measured)),
+whose key `+0x24` the attach fills with the contact's control point (`0x10019f56`, the record
+built at the frame's `+0x64`, `0x1001a072`). The channel is sent its initial value plus that
+record's `+0x54` over the channel's span; with no record of that point, its initial value.
+
+**What `+0x54` holds** (*read*). The ground contact writes it once a frame, after it has
+moved the body, while the state carries bit `0x4` (`0x1001b44b`–`0x1001b4a6`), for every
+contact: **(its ground point − the contact point) · the hull's up**. Both points are the ones
+found before the move — `+0xc`, the point the contact dropped to, or the contact point
+itself where no face lies under it (`0x1001af44`–`0x1001afaf`), and `+0x34`, the contact
+point through its node (`0x1001aca7`) — and the up is the third column of the body's matrix
+(`0x1001aba7`,
+[24-motion.md](24-motion.md#a-contacts-up-pass-reaches-the-node-spheres-radius--read-and-measured)).
+So it is how far the ground stands over the contact along the hull, positive where it would
+push the wheel up. A state without bit `0x4` leaves it as it was.
+
+**Who has one** (*measured*, `openparkan verify`). Over the install's 530 controllers, **24
+channels** are driven with byte 0 = 1, on five chassis, and each one's second control point is
+one of its controller's contacts, every contact named once. The control: of the 125 other
+device-driven channels that carry a second control point, none names a contact. Every one
+starts at 0.5, runs across a span of two frames, and its device's gains are 1 and 1, so its
+rate is 1:
+
+| chassis | contacts | the node it plays | frames | span (m) | channel rate |
+|---|---:|---|---|---:|---:|
+| S-31 `r_l_03` | 4 | the one each wheel hangs from | 10–12, inverted | 0.64 | 4 |
+| M-32 `r_m_03` | 6 | the same | 8–10 | 0.9 | 3 |
+| L-32 `r_b_03` | 6 | the same | 1–3 | 1.2 | 3 |
+| M-42t `r_m_04` | 4 | the belt itself | 8–10 | 0.32 | 3 |
+| L-42t `r_b_04` | 4 | the one each belt hangs from | 5–7 | 0.9 | 3 |
+
+The S-42t has none: its belts tilt along the ground
+([below](#the-belt-lies-along-the-ground--read-and-measured)) and do not rise. No contact sits
+on the node its suspension moves, so the gap does not chase itself: the contacts of four of
+the five sit on node 0, and the M-32's on the steering node above each suspension (*measured*,
+the point's second slot,
+[24-motion.md](24-motion.md#a-contact-point-sits-on-one-node-and-dies-with-another--measured)).
+
+**So a wheel rides the ground** (*derived*). On level ground a suspension stands at the
+middle of its stroke; where the ground stands over its contact it rises by the gap over the
+span, half its stroke for 0.16 m on the M-42t and for 0.6 m on the L-32, and drops the same
+way over a hollow. It follows at 3 or 4 a second, a whole stroke in a quarter to a third of a
+second. The gap is the one measured before the lift moves the body, and a device takes it as
+each of its steps starts.
+
+The engine does it this way: `Walker::gaps` keeps each contact's gap by its control point
+after the move, and a device reads them as `Motion::gaps`; `openparkan.control.Item` takes
+the same as `gaps`.
 
 ### What stops a tower's mast at the top — *read*, and *seen*
 
@@ -921,9 +982,14 @@ is not a category but three state bits, which the loaded tree reads and writes
     or in 162° jumps is not read~~ — **seen** 2026-12-13: a building's deflector
     turns smoothly
     ([Every component is stepped](#every-component-is-stepped-not-only-a-device--read-and-measured));
-  - **what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
+  - ~~**what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
     list at `+0xc4` (count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), over
-    the channel's span, which the held wheels and rollers play;
+    the channel's span, which the held wheels and rollers play~~ — **read** and
+    **measured** 2026-12-15: the ground gap of the contact whose control point is the
+    channel's second, `+0x54` of its live record, (ground − point) · the hull's up, written
+    by the ground contact after each move. All 24 such channels are suspensions, one on
+    each contact of the S-31, M-32, L-32, M-42t and L-42t
+    ([A wheel rides its contact's gap](#a-wheel-rides-its-contacts-gap--read-and-measured));
   - what a control system of agent kind 10 is: its tick skips the states and
     the devices both (`0x1000c294`).
 - ~~Whether a building's collision mesh follows the nodes its own items turn, and

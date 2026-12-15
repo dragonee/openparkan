@@ -1200,17 +1200,22 @@ impl Robot {
     /// The machine's lean is 0: the body does not lean (see [`parkan_sim::motion::Body`]).
     pub fn turn_devices(&mut self, alive: impl Fn(usize, usize) -> bool) {
         let body = &self.walker.body;
+        // The contacts are the chassis's, and so are the control points their gaps are keyed
+        // by; *measured*, all 24 devices with byte 0 = 1 sit on a chassis, a wheel's or a belt's
+        // suspension each (docs/28, "A wheel rides its contact's gap").
         let motion = Motion {
             spin: body.spin,
             lean: [0.0; 3],
             velocity: body.velocity,
             top: self.walker.controller.triples[TRIPLE_TOP_SPEED],
+            gaps: &self.walker.gaps,
         };
         let node = |c: &Controller, d: &Item| usize::try_from(c.components[d.component].node).ok();
         for d in &mut self.chassis_devices {
             let live = node(&self.walker.controller, d).is_none_or(|n| alive(self.chassis_part, n));
             d.tick(self.time_ms, &motion, live);
         }
+        let motion = Motion { gaps: &[], ..motion };
         for d in &mut self.turret_devices {
             let live = node(&self.turret_controller, d).is_none_or(|n| alive(self.turret_part, n));
             d.tick(self.time_ms, &motion, live);

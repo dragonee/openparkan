@@ -341,8 +341,13 @@ class Item:
         second = item_input(self.flags >> 16 & 0xFF, sources, 0.0)
         return first * self.gains[0] + second * self.gains[1]
 
-    def update(self, sources: dict[int, float], alive: bool = True) -> None:
-        """One step (``0x10020900``), started at ``self.start``."""
+    def update(self, sources: dict[int, float], alive: bool = True,
+               gaps: dict[int, float] | None = None) -> None:
+        """One step (``0x10020900``), started at ``self.start``.
+
+        ``gaps`` is each ground contact's gap by its control point: the live record's
+        ``+0x54``, keyed by its ``+0x24``, in the list at control ``+0xc4``.
+        """
         if self.state == 0 or not alive:
             return
         if not self.channels:
@@ -375,8 +380,10 @@ class Item:
             if selector == 0:
                 value = self.progress
             elif selector == 1:
-                # What 0x10020c25 adds from the machine's contact list is not read.
-                value = ch.initial
+                # A suspension (0x10020c25-0x10020c81): the gap of the contact whose control
+                # point is the channel's second, over its span; none leaves the initial value.
+                gap = (gaps or {}).get(ch.origin)
+                value = ch.initial if gap is None else ch.initial + gap / ch.span
             else:
                 value = self.progress / ch.span
                 if self.flags & ITEM_THRESHOLD:
@@ -407,7 +414,8 @@ class Item:
                 value = min(1.0, max(0.0, self.origin[i] + s * gap))
             self.now[i] = value
 
-    def tick(self, t: float, sources: dict[int, float] | None = None, alive: bool = True) -> None:
+    def tick(self, t: float, sources: dict[int, float] | None = None, alive: bool = True,
+             gaps: dict[int, float] | None = None) -> None:
         """The time driver at ``t``: every step due, then the channels played at ``t``."""
         sources = sources or {}
         while not self.started or t > self.end:
@@ -415,7 +423,7 @@ class Item:
             if not self.started or self.end == self.start:
                 self.end = t
             self.start = self.end
-            self.update(sources, alive)
+            self.update(sources, alive, gaps)
             self.started = True
             self.inverse = 1.0 / (self.end - self.start) if self.end > self.start else 1.0
         self.play(t)

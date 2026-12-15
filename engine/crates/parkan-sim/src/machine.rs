@@ -290,6 +290,11 @@ pub struct Walker {
     /// and the turn that lays that node along the ground under it, in the machine's own
     /// frame. The pose walk turns the node's world pose by it and leaves it where it was.
     pub placed: Vec<(usize, Quat)>,
+    /// Each contact's ground gap along the hull's up, by its control point: the live record's
+    /// `+0x54`, keyed by its `+0x24`, which a wheel's or a belt's suspension plays
+    /// ([`crate::device::Motion::gaps`]). The ground contact writes it after the move, while the
+    /// state carries bit `0x4`, and leaves it as it was otherwise (`0x1001b44b`-`0x1001b4a6`).
+    pub gaps: Vec<(i32, f32)>,
     /// What the Wizard writes, when the AI drives: the velocity is taken as the machine's
     /// own, and the hull turns toward the heading.
     pub drive: Option<Drive>,
@@ -404,6 +409,7 @@ impl Walker {
             planted: Vec::new(),
             landed: Vec::new(),
             placed: Vec::new(),
+            gaps: Vec::new(),
             drive: None,
             stride_scale: 1.0,
             advanced_ms: 0.0,
@@ -698,6 +704,13 @@ impl Walker {
             self.shift(lift);
             self.body.fall_speed = 0.0;
             self.body.ground_normal = ground_normal(&body, &contacts, turn * Vec3::Z);
+        }
+        // After the move, how far each contact's ground lies over the point along the hull's up,
+        // from where the two were found before it (`0x1001b462`-`0x1001b49d`; the up is the body
+        // matrix's third column, `0x1001aba7`).
+        if mode & STATE_GROUND_CONTACTS != 0 && !contacts.is_empty() {
+            let up = turn * Vec3::Z;
+            self.gaps = contacts.iter().map(|c| (c.point, (c.ground() - c.at).dot(up))).collect();
         }
         self.land();
     }

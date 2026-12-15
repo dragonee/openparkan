@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import struct
 
@@ -546,6 +547,19 @@ def test_an_item_stops_at_its_end_and_clears_its_word_unless_it_wraps_or_bounces
     # 0, 0.45, 0.9, held at 1 and turned round, then back down
     turned = seen.index((1.0, control.ITEM_CLOSING))
     assert bounce.state != 0 and any(p < 1.0 for p, _ in seen[turned:])
+
+
+def test_a_suspension_plays_its_contact_s_ground_gap_over_the_channel_s_span():
+    # An L-32 wheel's: byte 0 = 1, a channel from 0.5 at 3 a second over 1.2, whose second
+    # control point is contact 4's.
+    item = _item(flags=1, channels=((0.5, 3.0, 1.2, 0),))
+    item.channels = (dataclasses.replace(item.channels[0], origin=4),)
+    for t in range(0, 1001, 17):
+        item.tick(float(t), gaps={0: 0.3, 4: 0.24})
+    assert item.now[0] == pytest.approx(0.7)
+    for t in range(1001, 2001, 17):
+        item.tick(float(t), gaps={0: 0.3})
+    assert item.now[0] == pytest.approx(0.5)
 
 
 def test_a_destroyed_or_switched_off_item_holds_its_channels():

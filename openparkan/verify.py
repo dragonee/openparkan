@@ -14639,6 +14639,46 @@ def check_moving_parts(check, game: Path) -> None:
           f"{sorted(set(rates.values()))} a second at top speed, one loop every "
           f"{sorted(pitch.values())} m")
 
+    # a byte 0 of 1 is a suspension: Control.dll:0x10020c25 looks its channel's second control
+    # point (+16) up among the machine's live contact records (+0xc4, keyed at +0x24) and adds
+    # that contact's ground gap (+0x54) over the channel's span
+    suspended: dict[str, list[int]] = {}
+    contacts_of: dict[str, list[int]] = {}
+    strays = others = 0
+    for lib in ("static.rlb", "intsys.rlb", "turrets.rlb", "guns.rlb", "parts.rlb",
+                "weapon.rlb", "animals.rlb", "bases.rlb", "fortif.rlb", "system.rlb",
+                "objects.rlb"):
+        try:
+            ar = NResArchive.open(game / lib)
+        except (OSError, NotAnNResArchive):
+            continue
+        for e in ar:
+            if not e.name.lower().endswith(".ctl"):
+                continue
+            try:
+                c = control.parse(ar.read(e))
+            except (ValueError, struct.error):
+                continue
+            points = [k.point for k in c.states[0].contacts] if c.states else []
+            for k in c.components:
+                for ch in (c.channels[i] for i in k.entries if 0 <= i < len(c.channels)):
+                    if k.flags & 0xFF == 1:
+                        suspended.setdefault(e.name, []).append(ch.origin)
+                        contacts_of[e.name] = points
+                    elif ch.origin != -1:
+                        others += 1
+                        strays += ch.origin in points
+    one_each = all(sorted(o) == sorted(contacts_of[n]) for n, o in suspended.items())
+    count = sum(len(o) for o in suspended.values())
+    check(".ctl: a device with byte 0 = 1 is a suspension, one on each contact",
+          count == 24 and one_each and strays == 0
+          and sorted(suspended) == ["r_b_03.ctl", "r_b_04.ctl", "r_l_03.ctl", "r_m_03.ctl",
+                                    "r_m_04.ctl"],
+          f"{count} channels are driven with byte 0 = 1, on {', '.join(sorted(suspended))}; "
+          f"each one's second control point is one of its controller's contacts, and every "
+          f"contact of those controllers is named exactly once; of the {others} other "
+          f"device-driven channels with a second control point, {strays} names a contact")
+
     # stepped as read: the rotors, the dishes and the M-2f's switches
     turrets = NResArchive.open(game / "turrets.rlb")
     t2 = control.parse(bases.read_name("r_t_02.ctl"))
