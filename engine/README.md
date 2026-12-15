@@ -1797,6 +1797,7 @@ to one of the other two, or takes it out if the engine already does as read.
 | M19 | A blast that ends one of the other nodes of `ba_b_04`, `ba_b_05`, `bm_b_04` or `bm_m_04` while its node 0 stands: the falloff takes each node by its own sphere (`Control.dll:0x100100ea`) | the blast is taken on node 0 alone, and the others go off when node 0 does | [26](../docs/26-damage.md#what-a-blast-reaches--read) |
 | M20 | Where a command's key stands beside it on the help screen's *Controls* page, and what its list of frequently used keys holds | the keys from x 330; the line about saving and leaving alone | [35](../docs/35-hud.md#the-help-screen--read) |
 | M20 | How strings 6170 and 6223, *"Recieved message is already in history"* and *"Press %s to see it."*, are put together for a message heard before | one after the other, with a space | [34](../docs/34-progression.md#messages--read-and-measured) |
+| M14 | Whether the game's walking animals walk to the points the walker raises 45 to 95 m for them (`Behavior.dll:0x10040f20`, with no `CanFly` test), a leg's direction and length being three-dimensional (`0x1003a74b`–`0x1003a7f5`): driven so, C02 M03's tushkan stands for good after a replan, its run anchor unreachable | a walking animal's points take every other walker's ground and 15; a flying animal's the read's 45 to 95 | [24](../docs/24-motion.md#a-flyers-walk-points--read-and-measured) |
 
 ### Read since the stand-in was written
 

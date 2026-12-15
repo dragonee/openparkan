@@ -4326,6 +4326,24 @@ every unit's: the replan tests no Type (`0x1003c80a`–`0x1003c8d5`,
 `0x1003f41b`–`0x1003f435`), where `0x10040f52`, the control, compares the Type
 with `0x20000000`.
 
+**A walking animal's points** (*read*, and a stand-in). The height call is gated by
+the place's `+0x14` alone, with no `CanFly` test (`0x1003a726`, `0x1003ac3f`,
+`0x1003aefe`), so the walker raises a tushkan's or a lobster's points 45 to 95 m too.
+Only a flyer flies them; a walker feels them through its leg, whose direction and
+length are both taken in three dimensions (`0x1003a74b`–`0x1003a7f5`), the point's
+velocity the direction × the walk's speed. A first leg from the ground to a point
+70 m up and 6 m across is all climb. *Measured on openparkan's engine*, driven so:
+C02 M03's tushkan, replanned at 6.3 s as it falls behind its points, is handed a point
+whose velocity is 1.6 m/s across of its 18; it stops, backs, and lands in its stand anchor
+with 10 m/s written, where it stands for good, since the run anchor 107 of
+`a_a_l1.ctl` has no edge in or out of the cost table (all 109 of each 1,000,000), and
+nothing else applies past its walk anchors' 6 m/s. And on hard *Brute Force*'s monsters
+fight it out otherwise, leaving its S-7f with 70,795 of its 83,000, more than the
+neutral warbot's rockets and shells take before they run dry. **The engine departs from the read here** (a stand-in):
+a walking animal's points take every other walker's 15, a flying animal's the read's
+45 to 95. No recording of a walking animal has been looked at; one walking off after
+a stop would settle it.
+
 ### The global path — *read*, and *measured*
 
 **The areal map links only walkable areals** (`ArealMap.dll:0x10023240`,
@@ -5184,6 +5202,10 @@ patrol runs past it.
   ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). The
   farther of the recording's medusas hangs at least 42 m over the ground before any fight
   ([34-progression.md](34-progression.md#the-medusas--read-and-measured)).
+- **Whether the game's walking animals walk to points 45 to 95 m up.** As read they
+  are given them, and the leg's three-dimensional direction makes a walk out of a
+  stop all climb; the engine gives a walking animal a walker's 15 instead
+  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
 - ~~Whether the walker's clear (`0x1003c540`) also empties the points the Wizard
   already holds. `ClearWizardPath` is logged at `0x10040e3b`.~~ — **read** 2026-10-31:
   not itself. It sets `+0xb4`, and the walker's next takt asks the Wizard its count,

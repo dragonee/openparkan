@@ -32,8 +32,18 @@ struct World<'a> {
 impl Ways for World<'_> {
     /// The walker's height for a point whose place does not keep its own (`Behavior.dll:0x10040f20`):
     /// the ground under it and 15, and for an animal 30 and up to 50 more ([`Play::flight_height`]).
+    ///
+    /// STAND-IN: docs/24-motion.md#a-flyers-walk-points--read-and-measured -- the walker raises a
+    /// walking animal's points too, its call gated by the place's `+0x14` alone (`0x1003a726`,
+    /// `0x1003ac3f`, `0x1003aefe`), but only a flyer flies them: a walker feels them through the
+    /// leg's direction and time, both taken in three dimensions (`0x1003a74b`-`0x1003a7f5`). After
+    /// its replan at 6.3 s C02 M03's tushkan is given a leg 70 m up over 6 m across, its point's
+    /// velocity 1.6 m/s across of its 18; it stops, backs, and stands in its stand anchor at 10 m/s
+    /// for good, `a_a_l1.ctl`'s run anchor 107 having no edge in or out of the cost table. No
+    /// recording of a walking animal has been looked at; until one is, a walking animal's points
+    /// take every other walker's 15.
     fn height(&mut self, at: Vec3) -> f32 {
-        self.play.flight_height(at.x, at.y, self.animal)
+        self.play.flight_height(at.x, at.y, self.animal && self.flyer)
     }
 
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool> {
