@@ -420,6 +420,17 @@ pub struct PreviewKey {
     pub version: u64,
 }
 
+/// What a panel's preview holds, its model view (`+0x4dffc`, docs/37, "What the fits do to the
+/// previews"): the part, the sphere its camera stands off, and its own turn. A view made where
+/// none was starts its turn at 0; one made in place of another carries the other's turn on
+/// (`0x1004bcca`, `0x1004d0fb`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PartView {
+    pub part: String,
+    pub sphere: Option<(Vec3, f32)>,
+    pub angle: f32,
+}
+
 /// A model view this frame: what it shows, the viewport in screen pixels, its camera, and
 /// the model's matrix.
 #[derive(Clone, Debug, PartialEq)]
@@ -459,12 +470,16 @@ pub struct Session {
     pub version: u64,
     /// The socket the destination's selected row names, in the design's frame.
     pub socket: Option<Vec3>,
-    /// The design's sphere, and each part preview's.
+    /// The design's sphere.
     pub design_sphere: Option<(Vec3, f32)>,
-    pub source_sphere: Option<(Vec3, f32)>,
-    pub destination_sphere: Option<(Vec3, f32)>,
-    /// The previews' turn, the same angle for each (a newly picked part keeps it), and when
-    /// it last moved.
+    /// Each panel's preview: what it holds is what the panel's takt last made, and not
+    /// whatever row is selected (docs/37, "What the fits do to the previews").
+    pub source_view: Option<PartView>,
+    pub destination_view: Option<PartView>,
+    /// The row each of the source's tabs has selected (`+0xce94` of each), which its page keeps
+    /// when it is built again while the row is still there, and 0 otherwise (`0x10048a1f`).
+    pub source_kept: [usize; 6],
+    /// The project's preview's turn, and when the previews last moved.
     pub angle: f32,
     pub turned_ms: f64,
     pub opened_ms: f64,
@@ -582,8 +597,9 @@ impl Session {
             version: 0,
             socket: None,
             design_sphere: None,
-            source_sphere: None,
-            destination_sphere: None,
+            source_view: None,
+            destination_view: None,
+            source_kept: [0; 6],
             angle: 0.0,
             turned_ms: now_ms,
             opened_ms: now_ms,
@@ -591,6 +607,9 @@ impl Session {
             list: None,
         };
         s.refresh(assembly, &BTreeMap::new());
+        // The built source page turns its first row on, and its takt shows it; the destination's
+        // Chassis tab turns on at an empty row, and shows nothing (`0x1004cae6`, `0x1004ce12`).
+        s.show(Side::Source, assembly);
         s
     }
 
@@ -625,21 +644,24 @@ impl Session {
             .into_iter()
             .map(|part| Row { text: self.designer.catalogue.row(&part), part: Some(part), place: None })
             .collect();
+        // The page builder keeps the tab's selected row while the new page still has it, else
+        // takes the first, and turns it on (`0x10048a1f`-`0x10048a4b`).
+        let kept = &mut self.source_kept[tab_index(self.tab)];
         if source.iter().map(|r| &r.part).ne(self.source.rows.iter().map(|r| &r.part)) {
-            self.source = Panel { rows: source, ..Panel::default() };
+            let selected = (!source.is_empty()).then_some(if *kept < source.len() { *kept } else { 0 });
+            self.source = Panel { rows: source, selected, ..Panel::default() };
+        }
+        *kept = self.source.selected.unwrap_or(0);
+        // A selected tab that lists nothing drops the source's model (`0x1004bb3f`-`0x1004bb63`).
+        if self.source.rows.is_empty() {
+            self.source_view = None;
         }
         self.source_box = match self.source.selected_row().and_then(|r| r.part.clone()) {
-            Some(part) => {
-                self.source_sphere = part_sphere(assembly, &part);
-                self.designer.part_box(assembly, &part)
-            }
+            Some(part) => self.designer.part_box(assembly, &part),
             None => Vec::new(),
         };
         self.destination_box = match self.destination.selected_row().and_then(|r| r.part.clone()) {
-            Some(part) => {
-                self.destination_sphere = part_sphere(assembly, &part);
-                self.designer.part_box(assembly, &part)
-            }
+            Some(part) => self.designer.part_box(assembly, &part),
             None => Vec::new(),
         };
         match self.design.clone() {
@@ -696,6 +718,34 @@ impl Session {
         }
     }
 
+    /// What a panel's takt does with the row it finds just turned on (`0x100481a0`): one that
+    /// holds a part has the panel's preview made of it, in place of the one up, whose turn it
+    /// carries on (`0x1004bcb8`-`0x1004be37`, `0x1004d0dd`-`0x1004d249`); one that holds none
+    /// leaves the preview as it was. The row is the selected one: a click turns it on, and so
+    /// do a fit's step, a tab turned on, and the page the source is built again with.
+    fn show(&mut self, side: Side, assembly: &mut Assembly) {
+        let (panel, view) = match side {
+            Side::Source => (&self.source, &mut self.source_view),
+            Side::Destination => (&self.destination, &mut self.destination_view),
+        };
+        let Some(part) = panel.selected_row().and_then(|r| r.part.clone()) else { return };
+        let angle = view.as_ref().map_or(0.0, |v| v.angle);
+        let sphere = part_sphere(assembly, &part);
+        *view = Some(PartView { part, sphere, angle });
+    }
+
+    /// The destination's row or tab has just turned on, and the destination's takt answers it
+    /// (`0x1004cd00`): a tab turned on at an empty row first drops the preview
+    /// (`0x1004ce12`-`0x1004cfcc`); the row's part, if any, is shown; and the source's same tab
+    /// is built again from the row's socket (`0x1004d0d4`), whose kept row its takt then shows.
+    fn answer_destination(&mut self, tab_turned: bool, assembly: &mut Assembly) {
+        if tab_turned && self.destination.selected_row().is_none_or(|r| r.part.is_none()) {
+            self.destination_view = None;
+        }
+        self.show(Side::Destination, assembly);
+        self.show(Side::Source, assembly);
+    }
+
     /// Select tab `tab` in both panels, if it is enabled (`0x10035920`). Turning a tab on
     /// touches no row (`0x10049e50`): the destination shows the row that tab had selected last.
     pub fn select_tab(&mut self, tab: Tab, assembly: &mut Assembly, strings: &BTreeMap<u32, String>) -> bool {
@@ -708,6 +758,7 @@ impl Session {
         self.source = Panel::default();
         self.refresh(assembly, strings);
         self.show_selected();
+        self.answer_destination(true, assembly);
         true
     }
 
@@ -804,19 +855,27 @@ impl Session {
                 if !allowed || !self.designer.fit(assembly, &mut self.design, &place, &part) {
                     return false;
                 }
+                // Every fit drops the destination's preview, and a chassis or a turret the
+                // source's too (docs/37, "What the fits do to the previews").
+                self.destination_view = None;
+                if matches!(tab, Tab::Chassis | Tab::Turrets) {
+                    self.source_view = None;
+                }
                 // The tab the fit was made on steps to its next row, so the sockets of a
                 // turret, the armour, the systems and the clips fill one after the other and
                 // the source panel offers the next slot's parts without another click.
                 self.step_destination();
-                if let Some(next) = self.after_fit(assembly, tab) {
+                let turned = self.after_fit(assembly, tab);
+                if let Some(next) = turned {
                     self.remembered[tab_index(tab)] = self.destination.selected;
                     self.tab = next;
                     self.destination =
                         Panel { selected: self.remembered[tab_index(next)], ..Panel::default() };
-                    self.source = Panel::default();
                 }
+                self.source = Panel::default();
                 self.refresh(assembly, strings);
                 self.show_selected();
+                self.answer_destination(turned.is_some(), assembly);
                 true
             }
             Side::Destination => {
@@ -827,13 +886,18 @@ impl Session {
                 if !Designer::remove(&mut self.design, &place) {
                     return false;
                 }
+                // Every removal drops the destination's preview (`0x10053c5a`, `0x10053caf`,
+                // `0x100541e6`, `0x1005448b`).
+                self.destination_view = None;
                 if self.design.is_none() {
                     self.clear(assembly, strings);
                 } else {
                     self.after_removal(assembly, tab);
                     self.step_destination();
+                    self.source = Panel::default();
                     self.refresh(assembly, strings);
                     self.show_selected();
+                    self.answer_destination(false, assembly);
                 }
                 true
             }
@@ -905,7 +969,10 @@ impl Session {
         self.double_click(Side::Source, assembly, strings)
     }
 
-    /// Clear the project: only Chassis again (`0x100513c5`).
+    /// Clear the project: only Chassis again (`0x100513c5`). The panels are built afresh, which
+    /// turns the destination's Chassis tab on at its empty row and so drops its preview, and
+    /// leaves the source's to be made again of the first chassis offered (`0x1004dff0`,
+    /// `0x1004cae6`).
     pub fn clear(&mut self, assembly: &mut Assembly, strings: &BTreeMap<u32, String>) {
         self.design = None;
         self.enabled = [true, false, false, false, false, false];
@@ -914,6 +981,7 @@ impl Session {
         self.source = Panel::default();
         self.destination = Panel::default();
         self.refresh(assembly, strings);
+        self.answer_destination(true, assembly);
     }
 
     /// Whether a button can be clicked: accept with a turret and a design that rates as
@@ -1045,6 +1113,10 @@ impl Session {
                         self.source = Panel::default();
                     }
                     self.refresh(assembly, strings);
+                    match side {
+                        Side::Source => self.show(Side::Source, assembly),
+                        Side::Destination => self.answer_destination(false, assembly),
+                    }
                 }
                 return Outcome::None;
             }
@@ -1137,6 +1209,9 @@ impl Session {
         strings: &BTreeMap<u32, String>,
     ) -> bool {
         self.list = None;
+        // A load row drops both previews before the project goes (`0x10050cfb`-`0x10050d3b`).
+        self.source_view = None;
+        self.destination_view = None;
         self.clear(assembly, strings);
         let Some(tree) = Node::from_unit(unit) else { return false };
         if !self.replay(Tab::Chassis, &|_, _| true, &tree.part, assembly, strings) {
@@ -1235,7 +1310,11 @@ impl Session {
     pub fn turn(&mut self, now_ms: f64) -> f32 {
         let dt = (now_ms - self.turned_ms).max(0.0) as f32;
         self.turned_ms = now_ms;
-        self.angle = (self.angle + dt * PREVIEW_TURN_RATE).rem_euclid(std::f32::consts::TAU);
+        let on = |a: f32| (a + dt * PREVIEW_TURN_RATE).rem_euclid(std::f32::consts::TAU);
+        self.angle = on(self.angle);
+        for view in [&mut self.source_view, &mut self.destination_view].into_iter().flatten() {
+            view.angle = on(view.angle);
+        }
         self.angle
     }
 }
@@ -1671,22 +1750,10 @@ fn draw_session(
             paint: None,
         });
     }
-    // STAND-IN: docs/37-designer.md#the-rows--read-and-seen -- which model the destination's
-    // preview keeps is read in part: a picked row with no part leaves the last model up
-    // (`0x1004d0dd`), a tab turned on at an empty row drops it (`0x1004ce12`), and the fits
-    // write the previews too, which is not traced; here each preview shows its selected
-    // row's part.
-    for (side, rect, sphere) in [
-        (Side::Source, SOURCE_PREVIEW, s.source_sphere),
-        (Side::Destination, DESTINATION_PREVIEW, s.destination_sphere),
-    ] {
-        let panel = match side {
-            Side::Source => &s.source,
-            Side::Destination => &s.destination,
-        };
-        let (Some(part), Some((centre, radius))) =
-            (panel.selected_row().and_then(|r| r.part.clone()), sphere)
-        else {
+    // Each panel's model view, as its takt last made it (docs/37, "What the fits do to the
+    // previews"), at its own turn.
+    for (rect, view) in [(SOURCE_PREVIEW, &s.source_view), (DESTINATION_PREVIEW, &s.destination_view)] {
+        let Some(PartView { part, sphere: Some((centre, radius)), angle }) = view.clone() else {
             continue;
         };
         let vp = viewport(rect);

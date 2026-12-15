@@ -324,8 +324,8 @@ things more:
   own prefix (`+0x4dff0`);
 - then, when the row holds a part, the preview is made again as the source's is,
   its angle carried on (`0x1004d0e9`–`0x1004d264`); a picked row with none leaves
-  the model that was up (`0x1004d0dd`). The fits write the panels' previews too
-  (`+0x4dffc`), which is not traced here.
+  the model that was up (`0x1004d0dd`). The fits drop the previews
+  ([below](#what-the-fits-do-to-the-previews--read)).
 
 ### A row's record — *read*, and *measured*
 
@@ -458,6 +458,52 @@ Chassis; the hero's `r_h_01` and `r_h_03` neither a socket nor armour. 7 of the
 `e_tur_ht_02`, `e_tur_lb_07`, `e_tur_lt_07`), and their fit leaves the panels on
 Turrets. *Seen*: a chassis turns the panels to Turrets and a turret to Weapons,
 each with its first row lit.
+
+### What the fits do to the previews — *read*
+
+**A panel's preview is what its takt last made, not its selected row's part.** The
+model view a panel holds is the pointer at its `+0x4dffc`. *Read*, as every
+instruction of `iron3d.dll` whose memory operand has that displacement, whatever its
+base: **37 stores, 36 loads, and no `lea`** of it. The panels are separate objects the
+designer reaches through its `+0xbc9c` (source) and `+0xbca0` (destination), so no
+store reaches the field by another offset; a helper, `0x1004a480`, drops it for three
+callers. The control is the two writers this page had already read, the takts'
+remakes, which the same sweep returns. **Two stores make a view**; the other 35 store
+0, after deleting the one up:
+
+| stores | where | what |
+|---:|---|---|
+| 1 + 1 | source's takt `0x1004be31`, destination's `0x1004d249` | a model view of the row the takt finds just turned on, when it holds a part; the old one deleted first (`0x1004bce1`, `0x1004d112`), its turn carried on, or 0 if none was up |
+| 6 | destination's takt, `0x1004ce5a` … `0x1004cfcc` | a tab just turned on whose selected row holds no part, one store a tab |
+| 1 | source's draw, `0x1004bb63` | every frame the selected tab lists no row |
+| 2 + 2 | chassis fit `0x10051e07`, `0x10051e2d`; turret fit `0x100527cc`, `0x100527f2` | **both** panels' |
+| 1 each | system fit `0x10052f3e`, gun fit `0x1005315e`, clip fit `0x1005373e`, armour fit `0x100539de` | the **destination's** alone, each just after the fit has turned its tab's next row on (`0x10035700`) |
+| 1, 1, 1, and the helper's call `0x10053caf` | the removal `0x10053c5a`, a turret off `0x100541e6`, a gun off `0x1005448b` | the destination's alone |
+| 2 + 2 | the designer's takt, `0x10050d15`, `0x10050d3b`; `0x10051901`, `0x10051927` | both, as a load row is taken, or one of the recent projects is picked (`0x100518ae`), before the project goes and its parts are fitted again (`0x10055190`) |
+| 2 + 2 + 2, and the helper's calls `0x100514b2`, `0x100514bd` | the designer's takt, `0x10051866`, `0x10051883` and the helper's two, as accept and exit close it; `0x10055d00` (the stack's removal closing the designer, `0x100628c6`); `0x10055e80` (the screen's vtable `0x100e5f98`) | both, as the designer closes |
+| 1, 1, 1, 1 | the panel's constructor `0x10049964`, its destructor `0x10049afe`, and the two panels' own, `0x1004da4e`, `0x1004db1e` | the view's start and end |
+
+**"Just turned on" is a control's second byte.** A control's toggle (`0x10035700`)
+flips its `+0xb8` and always sets `+0xb9`. A panel's takt asks its selected tab
+(`0x100481a0`): a tab with `+0xb9` set answers its selected row (`+0xce94`) and clears
+the tab's byte; otherwise the first row with both bytes set answers, and its `+0xb9` is
+cleared. A row is turned on by a click, by a fit's step to the next row, by a tab
+opened at row 0, and by the page builder, which keeps the tab's selected row while the
+new page still has one so far down and takes the first otherwise, and turns it on
+(`0x10048a1f`–`0x10048a4b`). The destination's takt calls the page builder for the
+source's same tab from the row it answers, so **every destination row turned on gives
+the source a row turned on**, which the source's takt shows on the next frame (the
+designer's takt, then the source's, then the destination's, `0x10055e40`).
+
+**So, after a fit:** the destination's preview is gone, and the row the fit stepped to
+or opened is shown if it holds a part — a socket still empty shows nothing. The
+source's, dropped by a chassis or a turret and left by the rest, is made again of its
+rebuilt page's kept row. A model made where none was turns from 0; one made in place of
+another carries the other's turn on. Opening, and Clear, build both panels afresh: the
+destination's Chassis tab turns on at its empty row and shows nothing, and the source's
+page turns its first row on, the first chassis offered (`0x1004bf70`, `0x1004cae6`;
+`0x1004ac40`, `0x1004b95d`). Between fits the destination keeps the last part it showed
+over a picked empty row (`0x1004d0dd`), and drops it for a tab turned on at one.
 
 ### The project — *read*, and *seen*
 
@@ -900,7 +946,12 @@ from top to bottom in about a second. Its brightest pixels go (63, 175, 63) at
    removes a chassis, turret or weapon.
 5. **Prompts**: *SELECT CHASSIS* with no project; then *SELECT TURRET*, *SELECT
    WEAPON* or *TUNE UP OR ACCEPT TO PRODUCTION* by the selected tab.
-6. **Previews**: the camera at 2 × the model's node sphere's radius on −x, looking along +x,
+6. **Previews**: each panel's shows the model its takt last made: of a row just turned on
+   that holds a part, keeping the one up over a destination row that holds none; none
+   once a fit or a removal has dropped it (both panels' for a chassis or a turret, the
+   destination's for the rest), or a destination tab turns on at an empty row, or the
+   source's tab lists nothing ([What the fits do](#what-the-fits-do-to-the-previews--read)).
+   The camera at 2 × the model's node sphere's radius on −x, looking along +x,
    60° across the view's width (0.5 + the radius, under 2·asin(*r*/*d*), for a radius under
    0.5), turning from 0 as each view is made; the model placed by P · T(*c*) · R · T(−*c*), R
    turning it clockwise seen from above at 0.75 rad/s about its own z through its
@@ -963,8 +1014,11 @@ from top to bottom in about a second. Its brightest pixels go (63, 175, 63) at
   dropping of its preview when the selected tab has no rows. **Read**, the takt: it
   scrolls as the source's, drops its preview when a tab turns on at an empty row,
   and a picked row rebuilds the source's same tab for that row's socket and, when
-  it holds a part, the preview ([The rows](#the-rows--read-and-seen)). What the fits
-  do to the panels' previews (`+0x4dffc`) is not traced.
+  it holds a part, the preview ([The rows](#the-rows--read-and-seen)). ~~What the fits
+  do to the panels' previews (`+0x4dffc`) is not traced.~~ **Read**: 37 stores, two of
+  which make a view; every fit and removal drops the destination's, a chassis or a
+  turret the source's too, and the row the fit turns on is shown afresh, its turn from 0
+  ([What the fits do to the previews](#what-the-fits-do-to-the-previews--read)).
 - ~~Whether a preview's two lights are turned twice: the gather turns every
   light's stored direction through its owner's placement, and the view already
   sets its two in space 2 each draw.~~ **Read**, and **seen**: neither twice nor

@@ -374,3 +374,98 @@ fn save_keeps_the_design_under_the_typed_name_and_load_fits_it_again() {
     assert!(!screen.takes_input(&play));
     std::fs::remove_dir_all(&scratch).unwrap();
 }
+
+/// What each panel's preview holds is what its takt last made of a row just turned on, and not
+/// whatever row is selected (docs/37, "What the fits do to the previews"): the model view at the
+/// panel's `+0x4dffc` has 37 writers, two of which make one. A row turned on that holds a part is
+/// shown, in place of the view up (`0x1004be20`, `0x1004d249`); a destination row that holds none
+/// leaves the last up (`0x1004d0dd`); a tab turned on at an empty row drops it (`0x1004ce12`);
+/// every fit drops the destination's, and a chassis or a turret the source's too, before the row
+/// it steps to or opens is shown. The source's page, built again from the destination's row,
+/// turns its kept row on (`0x10048a1f`-`0x10048a4b`), so the source shows a part from the start.
+#[test]
+#[ignore = "needs the game install"]
+fn the_designers_previews_keep_what_their_takts_last_made_and_a_fit_drops_them() {
+    use glam::Mat4;
+    use parkan_world::cockpit::Cockpit;
+    use parkan_world::hud::{Pages, Space};
+    use parkan_world::play::Mode;
+    use parkan_world::text::GameFont;
+
+    let mut play = mission_02_play();
+    let game = gamedir::find(None).unwrap();
+    let t = play.factories[0].target;
+    play.units[t].clan = Some(play.player_clan);
+    play.modes.push(Mode::Factory(t));
+    let pages = Pages::open(&game).unwrap();
+    let mut cockpit = Cockpit::open(&game, &pages, &play).unwrap();
+    let (font, menu) = (GameFont::ui(&game, "GAME_FONT").unwrap(), GameFont::ui(&game, "MENU_FONT").unwrap());
+    let strings = cockpit.strings.clone();
+    cockpit.designer.open(&mut play, t, &strings).unwrap();
+    // The part each panel's preview is drawn of, the source's and the destination's.
+    let shown = |cockpit: &mut Cockpit, play: &Play| {
+        let drawn = cockpit.draw(play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+        let part = |left: bool| {
+            let parts = drawn.previews.iter().filter(|p| p.key.kind == parkan_formats::mission::KIND_ROCK);
+            parts.filter(|p| (p.viewport[0] < 320.0) == left).map(|p| p.key.path.clone()).next()
+        };
+        (part(true), part(false))
+    };
+    let selected = |screen: &Screen| {
+        let s = screen.session.as_ref().unwrap();
+        let part = |p: &designer::Panel| p.selected_row().and_then(|r| r.part.clone());
+        (part(&s.source), part(&s.destination))
+    };
+
+    // Opened: the source's page turns its first row on, the L-2f; the destination's Chassis
+    // tab is on at its empty row.
+    assert_eq!(shown(&mut cockpit, &play), (Some("R_B_02".to_owned()), None));
+    // The chassis: both previews dropped; Turrets turned on at an empty socket, and the source's
+    // page built again of what it offers, its first row shown.
+    double(&mut play, &mut cockpit.designer, [90.0, 300.0], &strings);
+    let (source, destination) = selected(&cockpit.designer);
+    assert!(source.is_some() && destination.is_none(), "{source:?} {destination:?}");
+    assert_eq!(shown(&mut cockpit, &play), (source, None));
+    // The turret, from the source's first row: the panels go to Weapons, its first socket empty,
+    // and the source's model is made afresh, its turn from 0.
+    double(&mut play, &mut cockpit.designer, row(0.0, 0), &strings);
+    let s = cockpit.designer.session.as_ref().unwrap();
+    assert_eq!(s.source_view.as_ref().map(|v| v.angle), Some(0.0), "made where none was");
+    let (source, destination) = selected(&cockpit.designer);
+    assert!(source.is_some() && destination.is_none());
+    assert_eq!(shown(&mut cockpit, &play), (source.clone(), None));
+
+    // A gun into the first socket, and the second picked: the destination's model is made of
+    // the first, and an empty socket picked after it leaves it up.
+    double(&mut play, &mut cockpit.designer, row(0.0, 0), &strings);
+    let gun = cockpit.designer.session.as_ref().unwrap().destination.rows[0].part.clone();
+    assert!(gun.is_some(), "the first socket is filled");
+    click(&mut play, &mut cockpit.designer, row(designer::DESTINATION_X, 0), &strings);
+    assert_eq!(shown(&mut cockpit, &play).1, gun, "the filled socket's gun");
+    let empty = {
+        let s = cockpit.designer.session.as_ref().unwrap();
+        s.destination.rows.iter().position(|r| r.part.is_none()).expect("an empty socket")
+    };
+    click(&mut play, &mut cockpit.designer, row(designer::DESTINATION_X, empty), &strings);
+    assert_eq!(selected(&cockpit.designer).1, None, "the empty socket selected");
+    assert_eq!(shown(&mut cockpit, &play).1, gun, "and the gun's model left up (`0x1004d0dd`)");
+
+    // A fit drops the destination's model: a gun into this socket, the next one empty.
+    double(&mut play, &mut cockpit.designer, row(0.0, 0), &strings);
+    let (_, destination) = selected(&cockpit.designer);
+    assert_eq!(shown(&mut cockpit, &play).1, destination, "the stepped-to row's part, or none");
+
+    // The previews' turns: a view made in place of another carries its turn on, and one made
+    // where none was starts at 0.
+    let angle =
+        |cockpit: &Cockpit| cockpit.designer.session.as_ref().unwrap().source_view.as_ref().unwrap().angle;
+    let before = angle(&cockpit);
+    play.hero.time_ms += 1000.0;
+    shown(&mut cockpit, &play);
+    let turned = angle(&cockpit);
+    let step = (turned - before).rem_euclid(std::f32::consts::TAU);
+    assert!((step - 0.75).abs() < 1e-3, "0.75 rad a second: {step}");
+    click(&mut play, &mut cockpit.designer, row(0.0, 1), &strings);
+    let s = cockpit.designer.session.as_ref().unwrap();
+    assert_eq!(s.source_view.as_ref().map(|v| v.angle), Some(turned), "a pick carries the turn");
+}
