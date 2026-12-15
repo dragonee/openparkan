@@ -12651,7 +12651,8 @@ def check_portal_doors(check, game: Path) -> None:
             and a_at(0x1000AFE7, 8) == bytes.fromhex("c744242808000000")
             and a_at(0x1000B1CE, 11) == bytes.fromhex("6a08565656688000000050")
             and _call_target(a_at, 0x1000AF2E) == 0x10008B30)
-    marks = a_at(0x10013621, 3) == bytes.fromhex("f6c120") and a_at(0x10013645, 2) == bytes.fromhex("0c20")
+    marks = (a_at(0x10013621, 3) == bytes.fromhex("f6c120")
+             and a_at(0x10013645, 2) == bytes.fromhex("0c20"))
     # A channel whose node the load struck takes 0x100, and plays its node's 0x20 at 0 and off.
     channel = (c_at(0x10009A88, 11) == bytes.fromhex("f6c41074098b461080cc01")
                and c_at(0x10021CB7, 7) == bytes.fromhex("6a206800010000")
@@ -12729,7 +12730,8 @@ def check_portal_doors(check, game: Path) -> None:
                         if best:
                             struck.add(best[1])
                     if struck:
-                        kinds["sign" if b.flags & 0x10 else "open" if b.flags & 0x40 else "gate"] += 1
+                        kind = "sign" if b.flags & 0x10 else "open" if b.flags & 0x40 else "gate"
+                        kinds[kind] += 1
                         ties += len(struck)
                         doors.update((entry.name.lower(), m.nodes[j].name) for j in struck)
     check("AniMesh.dll: a building's load ties the doorways on either side of each door to it, and "
