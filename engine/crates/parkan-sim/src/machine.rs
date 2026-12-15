@@ -9,6 +9,7 @@
 //! collision pass has pushed it, the ground contact holds it on the ground.
 
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use glam::{Quat, Vec3};
 use parkan_formats::control::{
@@ -149,7 +150,7 @@ pub struct Frames {
 /// The model a machine's contact points are placed on, and its control points.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Feet {
-    pub mesh: Mesh,
+    pub mesh: Rc<Mesh>,
     pub points: Vec<ControlPoint>,
 }
 
@@ -237,6 +238,9 @@ pub struct Walker {
     /// The transition costs as the loader scales them (`0x10001790`).
     pub costs: Vec<f32>,
     pub strides: Vec<Stride>,
+    /// The machine's own model, whose node 0 a state not driven by velocity is drawn along
+    /// ([`Walker::drawn`]); none for a machine made from its strides alone.
+    pub mesh: Option<Rc<Mesh>>,
     pub limits: Limits,
     pub body: Body,
     pub machine: Machine,
@@ -328,13 +332,15 @@ impl Walker {
         let base = -mesh.lowest().unwrap_or(0.0) as f32;
         let contacts = controller.states.iter().any(|s| !s.contacts.is_empty());
         let mut walker = Self::with_strides(controller, strides, contact_radius(sphere), base, position, yaw);
+        let mesh = Rc::new(mesh.clone());
+        walker.mesh = Some(Rc::clone(&mesh));
         walker.centre = centre;
         walker.sphere_radius = sphere;
         // A bare mesh has no merged model to work a node sphere out of; its own header
         // sphere stands in for r₂ until [`Walker::set_body_sphere`] is given one.
         walker.node_radius = sphere;
         if contacts && !points.is_empty() {
-            let feet = Feet { mesh: mesh.clone(), points: points.to_vec() };
+            let feet = Feet { mesh, points: points.to_vec() };
             walker.planting = walker
                 .controller
                 .states
@@ -370,6 +376,7 @@ impl Walker {
             costs: controller.live_costs(),
             controller,
             strides,
+            mesh: None,
             limits,
             body,
             machine: Machine {
@@ -845,7 +852,17 @@ impl Walker {
     }
 
     /// Where the body is drawn at `t_ms`: between the step's start and end by the phase
-    /// (`0x10015a50`).
+    /// (`0x10015a50`, handed the phase and the pose's weight then by `0x100059a0`).
+    ///
+    /// A state driven by velocity, bit `0x10000`, goes a straight share of the step's way
+    /// (`0x10015af7`-`0x10015b5c`). Any other stands where node 0's own animation has carried
+    /// it by the phase, turned as the hull is drawn turned (`0x10015b65`-`0x10015ca7`): its
+    /// translation in the pose the mesh plays now (`AniMesh.dll:0x10005df0`, slot 32 of the
+    /// mesh's interface, which poses node 0 whatever node it is asked) less where the step's
+    /// frames start it, pair A's first frame and pair B's blended by the same weight (the
+    /// state's `+0x68` and `+0x84`, measured with the strides at `0x10019df0`). At the step's
+    /// end that is the stride the step moved the body by. So a walker's body rises and surges
+    /// within its stride as its animation has it, and its planted feet stay where they stand.
     ///
     /// The game's takt runs the move (message 1), the collision pass, whose last act is to
     /// deliver the push (message `0x1b`, `Control.dll:0x1001c318`, the queue's slot 8, at once),
@@ -853,15 +870,32 @@ impl Walker {
     /// the mesh its matrix as it moves the body, and `stdRenderGame` comes after all three
     /// (`iron3d.dll:0x1005ea69`, `0x1005ed4e`). So a down push on a building is lifted back in the
     /// frame it lands in and is never drawn (docs/24, "Collision between objects").
-    ///
-    /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- straight from one end to the
-    /// other is how a state driven by velocity goes (bit `0x10000`); any other stands where node
-    /// 0's animated travel has got to at that phase.
     pub fn drawn(&self, t_ms: f64) -> (Vec3, f32) {
         let s = self.phase(t_ms);
-        let position = self.from.0 + self.travel * s;
+        let position = match self.animated_travel(t_ms) {
+            Some(travel) => self.from.0 + self.drawn_turn(t_ms) * travel * self.stride_scale,
+            None => self.from.0 + self.travel * s,
+        };
         let yaw = self.from.1 + wrap_angle(self.body.yaw - self.from.1) * s;
         (position, yaw)
+    }
+
+    /// How far node 0's own animation has carried it at `t_ms` since the step's frames began, in
+    /// the machine's frame (`0x10015b65`-`0x10015ca7`): `None` for a state driven by velocity,
+    /// which goes straight, and for a machine with no model to pose.
+    fn animated_travel(&self, t_ms: f64) -> Option<Vec3> {
+        let state = self.controller.states.get(self.machine.current)?;
+        let mesh = self.mesh.as_deref().filter(|m| !m.nodes.is_empty())?;
+        if state.by_velocity() {
+            return None;
+        }
+        let at = |a: f32, b: f32, w: f32| {
+            let t = mesh.blended_pose(0, f64::from(a), f64::from(b), f64::from(w)).translation;
+            Vec3::new(t[0] as f32, t[1] as f32, t[2] as f32)
+        };
+        let now = self.frames(t_ms);
+        let (a, b, w) = (state.pair_a[0], state.pair_b[0], now.weight);
+        Some(at(now.a, now.b, w) - (at(a, b, 0.0) * (1.0 - w) + at(a, b, 1.0) * w))
     }
 
     /// The hull's turn drawn at `t_ms`: its drawn yaw, and its pitch and roll blended from the
@@ -1315,6 +1349,54 @@ mod tests {
         }];
         c.costs = vec![0.0];
         Walker::new(c, &mesh, &points, Vec3::new(500.0, 500.0, z), 0.0)
+    }
+
+    /// A body, node 0, whose frames 0, 1 and 2 carry it 0, 1 and 2 forward, and frame 1 a
+    /// metre up besides: a hop in the middle of its stride.
+    fn hop() -> Mesh {
+        let (mut mesh, _) = legs();
+        let key =
+            |time: f32, translation: [f32; 3]| Key { translation, time, rotation: [1.0, 0.0, 0.0, 0.0] };
+        mesh.keys = vec![
+            key(0.0, [0.0; 3]),
+            key(1.0, [0.0, 1.0, 1.0]),
+            key(2.0, [0.0, 2.0, 0.0]),
+            key(2.0, [0.0, 2.0, 0.0]),
+        ];
+        mesh.nodes.truncate(1);
+        mesh.nodes[0].fallback_key = 3;
+        mesh.frame_map = vec![0, 1, 2];
+        mesh.frame_count = 3;
+        mesh
+    }
+
+    /// One anchor playing frames 0 to 2 in a 1000 ms step, moved by its stride or by its
+    /// velocity.
+    fn hopping(mode: u32) -> Walker {
+        let mut c = crate::motion::tests::hero();
+        c.counts[1] = 0;
+        c.states = vec![State { pair_a: [0.0, 2.0], pair_b: [0.0, 2.0], length: 1000.0, mode, ..stand() }];
+        c.costs = vec![0.0];
+        Walker::new(c, &hop(), &[], Vec3::new(500.0, 500.0, 10.0), 0.0)
+    }
+
+    #[test]
+    fn a_stride_is_drawn_where_node_0s_own_animation_has_got_to_and_a_velocity_state_straight() {
+        // `Control.dll:0x10015b65`-`0x10015ca7`: a state without `0x10000` is put where node 0's
+        // own animated travel has got to at the phase, from where the step's frames start it.
+        let g = field();
+        let mut w = hopping(STATE_ANCHOR);
+        w.run(0.0, &g);
+        let from = w.from.0;
+        assert_eq!(w.step_end() - from, Vec3::new(0.0, 2.0, 0.0), "the step moves by the stride");
+        let (mid, _) = w.drawn(500.0);
+        assert!((mid - (from + Vec3::new(0.0, 1.0, 1.0))).length() < 1e-5, "halfway it is up the hop: {mid}");
+        let (end, _) = w.drawn(1000.0);
+        assert!((end - w.step_end()).length() < 1e-5, "and at the step's end where the step puts it");
+        // `0x10015af7`-`0x10015b5c`: one driven by velocity goes a straight share of the way.
+        let mut v = hopping(STATE_ANCHOR | STATE_BY_VELOCITY);
+        v.run(0.0, &g);
+        assert_eq!(v.drawn(500.0).0, v.from.0 + (v.step_end() - v.from.0) * 0.5);
     }
 
     #[test]

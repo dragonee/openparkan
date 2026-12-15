@@ -127,6 +127,67 @@ fn a_running_hero_lands_three_steps_a_run_cycle() {
     assert!(states.iter().all(|s| [78, 90].contains(s)), "{entered:?}");
 }
 
+/// A state without bit `0x10000` is drawn where node 0's own animation has carried it by the
+/// phase (`Control.dll:0x10015b65`-`0x10015ca7`; docs/24, "Collision between objects"). Over the
+/// install's 1690 states, 889 carry the bit -- every building's, tree's, stone's and round's
+/// among them -- and 801 do not, all in the walking chassis and the walking animals: 450 in
+/// nine controllers of `bases.rlb` and 351 in three of `animals.rlb`. On the Small Walking
+/// Chs's run, state 82, frames 123 to 131 carry node 0 13.66 m forward and 2.6 m up by the
+/// stride's middle: drawn so, the body bounds where a straight share would hold it level.
+#[test]
+#[ignore = "needs the game install"]
+fn a_walkers_stride_is_drawn_along_its_own_animation_and_the_small_walker_bounds() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut counts = std::collections::BTreeMap::<(&str, bool), usize>::new();
+    let mut walking = std::collections::BTreeSet::new();
+    for library in ["animals.rlb", "bases.rlb", "fortif.rlb", "static.rlb", "system.rlb", "weapon.rlb"] {
+        let archive = Archive::open(&gamedir::resolve(&game, library).unwrap()).unwrap();
+        for entry in archive.entries.iter().filter(|e| e.tag() == control::CTL_TAG) {
+            let c = control::parse(archive.read(entry).unwrap(), &entry.name).unwrap();
+            for s in &c.states {
+                *counts.entry((library, s.by_velocity())).or_default() += 1;
+                if !s.by_velocity() {
+                    walking.insert(entry.name.to_ascii_lowercase());
+                }
+            }
+        }
+    }
+    let total: usize = counts.values().sum();
+    let without: usize = counts.iter().filter(|((_, v), _)| !v).map(|(_, n)| n).sum();
+    assert_eq!((total, without), (1690, 801), "{counts:?}");
+    assert_eq!((counts[&("bases.rlb", false)], counts[&("animals.rlb", false)]), (450, 351));
+    assert_eq!(
+        walking.into_iter().collect::<Vec<_>>(),
+        [
+            "a_a_l1.ctl",
+            "a_a_l4.ctl",
+            "a_a_l5.ctl",
+            "r_b_01.ctl",
+            "r_b_05.ctl",
+            "r_b_06.ctl",
+            "r_h_01.ctl",
+            "r_h_02.ctl",
+            "r_h_03.ctl",
+            "r_l_01.ctl",
+            "r_m_01.ctl",
+            "r_t_01.ctl"
+        ]
+    );
+
+    let bases = Archive::open(&gamedir::resolve(&game, "bases.rlb").unwrap()).unwrap();
+    let c = control::parse(bases.read_name("r_l_01.ctl").unwrap(), "r_l_01.ctl").unwrap();
+    let body = mesh::parse(bases.read_name("r_l_01.msh").unwrap(), "r_l_01.msh").unwrap();
+    assert_eq!((c.states[82].pair_b, c.states[82].by_velocity()), ([123.0, 131.0], false));
+    let mut w = Walker::new(c, &body, &[], Vec3::new(500.0, 500.0, 0.0), 0.0);
+    w.machine.current = 82;
+    (w.machine.step_start_ms, w.machine.step_ms, w.machine.q, w.machine.q_prev) = (0.0, 400.0, 1.0, 1.0);
+    let from = w.from.0;
+    let rise = |t: f64| w.drawn(t).0 - from;
+    assert!((rise(200.0).z - 2.60).abs() < 0.01, "{}", rise(200.0));
+    assert!((rise(200.0).y - 8.99).abs() < 0.01, "{}", rise(200.0));
+    assert!(rise(400.0).z.abs() < 1e-4 && (rise(400.0).y - 13.66).abs() < 0.01, "{}", rise(400.0));
+}
+
 /// Every mission's `sky.wea` names a material for the sun and for the moon, and
 /// [`parkan_sim::sky::body_texture`] picks each body's own slot — 3 and 4, which the
 /// engine and the file agree on without either deriving the index from the other

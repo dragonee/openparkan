@@ -2426,8 +2426,39 @@ the place its step ends.
 `0x10015a50`). A state with bit `0x10000`, one driven by velocity, is put a straight
 share of the step's way along, the phase's (`0x10015af7`–`0x10015b5c`). Any other, a
 walker's stride, is put where node 0's own animated travel has got to at that phase
-(`0x10015b65`–`0x10015ca7`), which the step was made from. openparkan goes straight
-in both; how far the two part within a stride is not measured.
+(`0x10015b65`–`0x10015ca7`), which the step was made from.
+- **What the travel is** (*read* 2026-12-15). The tick hands the routine the phase s
+  and the pose's weight w at s (`0x100059a0`, the eased w the mesh plays). The routine
+  asks the mesh's slot 32 (`AniMesh.dll:0x10005df0`) for node 0's translation in the
+  pose the mesh plays now — the slot poses the first node record whatever node it is
+  asked for, and scales by the mesh's scale — and takes away where the step's frames
+  start node 0: (1 − w) × the state's `+0x68` + w × its `+0x84` (`0x10013a60`,
+  `0x10015f80`). Those two are node 0 at pair A's first frame and at pair B's, which
+  the stride pass measures with the strides (`0x10019df0`: `+0x58` stride A, `+0x64`
+  its length, `+0x68` A's start, then `+0x74`, `+0x80`, `+0x84` for B). The difference
+  is turned by the step's start matrix and the phase's share of its turn, slerped from
+  the identity (`0x1003b0a8` slot `0x44`), and added to the start's translation. At
+  s = 1 it is the blended stride the step moved the body by.
+- **Which states** (*measured*). Of the install's **1690** states, **889** carry
+  `0x10000` — every one of the 421 fixed states among them, so no building, tree,
+  stone or round is drawn this way — and **801** do not, all in twelve controllers:
+  450 in nine of `bases.rlb` (`r_b_01`, `r_b_05`, `r_b_06`, `r_h_01`, `r_h_02`'s 33 of
+  105, `r_h_03`, `r_l_01`, `r_m_01`, `r_t_01`) and 351 in the animals `a_a_l1`,
+  `a_a_l4` and `a_a_l5`.
+- **How far the two part** (*measured*, node 0's translation over each state's frames
+  against the straight line between its ends, at w 0 and 1). On the hero, `r_h_02`,
+  not at all; nor on `r_b_01`, `a_a_l4` or the three one-state targets. More than
+  5 cm on 115 states: 47 of `r_b_05`'s, up to 10.6 m on its anchor 51, whose frames
+  66–78 carry node 0 out 11 m and back; 32 of the Small Walking Chs's, whose run
+  (state 82, frames 123–131) carries it 13.66 m forward and **2.6 m up by the
+  stride's middle** — a bound; 16 of the Medium's, surging 2.4 m ahead of the
+  straight share; 8 of `a_a_l1`'s, up to 2.5 m; 8 of `a_a_l5`'s and 4 of the Tiny
+  Spider's, by 0.09 and 0.11. Drawn along its animation a walker's planted feet stay
+  where they stand, which the straight share slid by the same amounts (*derived*).
+
+openparkan draws a state without `0x10000` along node 0's animation since 2026-12-15
+(`Walker::drawn`); the ground contact and the pair take the body from that place, as
+they take it from the mesh's matrix in the game.
 
 So units slide around each other's meshes, the lighter one giving way, and
 no collision costs speed or life. Every geometry step reads level 0: no `.bas`
