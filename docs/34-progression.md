@@ -1306,15 +1306,35 @@ each piece is set beside the nearest thing a recording on hand has:
 | piece | openparkan (*measured*) | the nearest recording (*seen*) |
 |---|---|---|
 | the build | the L-2f 60.0 s after the click | this one: its design without guns, 62 s from the 1% to `T04_I05`, the script's message |
-| its flight to the HQ | routed there by its AI, 56 s over 690 m: 8 to 89 m over the ground, 19 at the middle of its seconds | **none**. This one's satellite map follows the helicopter on its own capture order |
+| its flight to the HQ | routed there by its AI, 56 s over 690 m, 12.3 m/s on average: 8 to 89 m over the ground, 19 at the middle of its seconds | no large flyer timed to a place. Part 3's L-2f with the 4L1, *Ballen's Crossing*'s `23lfly1`, its command page reading 77 km/h (18:11), goes on Route ("[moving]", 18:21.5) and on Follow ("[following]", 19:00.5–19:03.5), and closes on the standing hero at 18.7 m/s, 47 to 33 m in 0.75 s from 19:02.75: at least 87% of its top speed. Smaller flyers its AI takes to a place: Part 6's small flying HQ SFC-26, 794 m in 51 s, 15.6 m/s against its box's 16.9, about 16 m over the ground (3468–3519 s); Mission 01's M-2f `tut1_mf1` on Seek and destroy, at least 18.6 m/s against its live top speed of 19.03 (228.5–236.5 s) |
 | boarding it | one Enter, the hero 12 m under it and 9 off | Mission 02's, 249.3 s, on the ground; and C02 M02's LFW-2 at 19:03 of the let's play's Part 3, from 22 m under it |
 | the climb, level flight and the descent | Mission 02's accepted design: 54 at 6.61 m a second, 48, and 24 at 6.61 on F alone | Mission 02's: 54 at 6.62, 48, and 24 at 6.6 ([24-motion.md](24-motion.md#a-flyers-height--read-and-measured)) |
-| setting down and getting out | at less than 11 over the plateau | Mission 02's island, at altitude 11; Part 3 is refused over rough ground, "Risk area! Landing impossible.", 19:23 |
+| setting down and getting out | at less than 11 over the plateau | Mission 02's island, at altitude 11; Part 3 is refused over rough ground, "Risk area! Landing impossible.", 19:23; and *Foggy Island*'s L-2f with the 4L1 beside its Main Teleport, at (1720.3, 1640.3) on low ground, refused at altitude 34 and 13 km/h (Part 7, 15:44.5), its hero on foot by 15:45.5 and through the Teleport at 16:10 |
 
 So the parts of the flight the player flies are as the recordings have them, on another
-map. **Not seen in any**: a large flyer its AI takes to a place or to an HQ; the Teleport's
-plateau from the air, or any bot set down on it; and this mission's design, the L-2f with
-the Large Battle Turret, whose speeds its weight would change.
+map. ~~**Not seen in any**: a large flyer its AI takes to a place or to an HQ; the
+Teleport's plateau from the air, or any bot set down on it; and this mission's design, the
+L-2f with the Large Battle Turret, whose speeds its weight would change.~~ — **partly
+seen** (2026-12-15, every recording on hand swept, *seen*):
+
+- **The L-2f with the Large Battle Turret 4L1 flies at its panel's figures.** Two let's-play
+  players ride one: *Ballen's Crossing*'s `23lfly1` (Part 3, level 77 km/h, climbing 85,
+  17:30–17:37) and *Foggy Island*'s neutral `3ffly1n`, taken by the hero's Enter (Part 7,
+  level 42 at altitude 41 throughout 15:31.0–15:35.0, climbing 47 from 41 to 49 in 1.5 s).
+  openparkan's engine flies both at those figures (*measured*: 77 and 85, 42 and 47). This
+  mission's own design, the same chassis and turret with no gun, is seen only in this
+  recording's designer, 45 / 20 t at 344.5 s, its speed read 60 or 68 km/h (in the box's font
+  the 0 and the 8 differ by a stroke, [16-research.md](16-research.md)); it is never flown.
+- **The Teleport's plateau from the air** is this recording's own briefing: waypoints 15–16
+  at 45.5–49.5 s, the camera at (966, 1251, 164) and (1067, 1251, 134) looking at (1162.5,
+  1256.6, 100), and 19–21 at 60.5–68.5 s, from (1304–1319, 1250, 146–151): the tower and the
+  dome on their pad on a grassy hilltop.
+- **Not seen in any**: a large flyer its AI takes to a place or to an HQ over a distance a
+  mission file gives, and a bot set down on a plateau. The control: the same 5- to 15-s
+  sheets catch Mission 02's LFW-2 off its factory (235–245 s), Part 2's, Part 4's and Part 6's
+  small flyers, and Part 3's and Part 7's L-2f flyers above. *Dead City* (Part 9) and *The
+  Last Gate* (Part 10), swept every 10 s, are played on foot and in command mode, and
+  Part 10's enemy flyers come at the hero (2:00–3:20) and are never timed to a place.
 
 ### For an engine
 

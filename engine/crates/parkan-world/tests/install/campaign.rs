@@ -2996,3 +2996,52 @@ fn c02_m04s_lamps_go_out_as_its_suns_light_passes_1_1_and_a_building_raised_by_d
     assert_eq!(lamps(&play, first, "").1, lit, "as the first's are");
     assert_eq!(lamps(&play, teleport, "f_balllight_r"), (0, 2), "the teleport's still are");
 }
+
+/// The two placed L-2f flyers with the Large Battle Turret 4L1 that a let's play rides, flown as
+/// its players fly them, by the figures the panel shows (`0x1003f900`, the velocity's length in
+/// km/h): *Ballen's Crossing*'s `23lfly1` (Part 3, `UfyUzq8k2kY`, 17:30.0-17:37.0 level at 77 and
+/// climbing at 85; its command page reads 77 kph at 18:11), and *Foggy Island*'s neutral
+/// `3ffly1n`, taken by the hero's Enter (Part 7, `SClHxo5ydjQ`, 15:31.0-15:35.0 level at 42,
+/// altitude 41 throughout; 15:35.5-15:36.5 climbing at 47, 41 to 49 in 1.5 s). Mission 04's own
+/// design, the same chassis and turret with no gun, is never flown in a recording (docs/34,
+/// "Mission 04, Teleport, end to end").
+#[test]
+#[ignore = "needs the game install"]
+fn the_let_plays_l_2f_flyers_with_the_large_battle_turret_fly_level_and_climb_at_their_panels_figures() {
+    use parkan_formats::mission::KIND_UNIT;
+    const TICK: f64 = 1000.0 / 60.0;
+    let speed = |play: &parkan_world::play::Play| {
+        (glam::Vec3::from_array(play.driven().walker.body.velocity).length() * 3.6).round() as i32
+    };
+    let run = |play: &mut parkan_world::play::Play, seconds: f32| {
+        for _ in 0..(seconds * 60.0) as usize {
+            play.update_input();
+            play.tick(TICK, [0.0; 2]);
+        }
+    };
+    let mut measured = Vec::new();
+    for (path, id, neutral) in
+        [(gamedir::C02_MISSION_02, 2, false), ("MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.04", 17, true)]
+    {
+        let mut play = campaign_play(path);
+        let t = play.units.iter().position(|u| u.logical_id == id && u.kind == KIND_UNIT).expect("the L-2f");
+        let at = play.battle.combat.targets[t].position;
+        assert!(play.stand_at(at.x + 8.0, at.y, 0.0));
+        run(&mut play, 0.5);
+        if neutral {
+            play.targets.current = Some(t);
+            assert!(play.enter(), "the hero's Enter takes the neutral flyer");
+        }
+        assert!(play.board(t), "boarded");
+        // Up out of the ground's way, then on W and R, then W alone.
+        play.key("SCAN_R", true);
+        run(&mut play, 3.0);
+        play.key("SCAN_W", true);
+        run(&mut play, 4.0);
+        let climbing = speed(&play);
+        play.key("SCAN_R", false);
+        run(&mut play, 2.0);
+        measured.push((speed(&play), climbing));
+    }
+    assert_eq!(measured, vec![(77, 85), (42, 47)], "level and climbing, km/h");
+}
