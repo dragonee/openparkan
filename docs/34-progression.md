@@ -713,7 +713,10 @@ walker's heights the first walk's leg is steep, the anchor 3.83 s in finds
 82 m over the ground at the end. What the game did is **not seen**: in both
 recordings of *The Arrival* the one medusa targeted that fights the hero
 (`GOg6Dy_K-F8`, 308–314 s, 246 to 219 m off, closing about 1 m/s while the hero
-stands) dies at 314.5 s, and Part 1's (433–458 s) is never fought.
+stands) dies at 314.5 s, and Part 1's (433–458 s) is never fought. **The engine
+follows the read**: shown the recording's heights and this, the player chose on
+2026-12-15 that a medusa off its pasture flies there unprovoked, as the migrate task
+sends it, over the 2026-09-22 memory of medusas staying in one place.
 
 **Destroying both** empties `Anml`'s count, which completes the bonus
 objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt
