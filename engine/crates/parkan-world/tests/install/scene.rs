@@ -448,6 +448,41 @@ fn the_large_factorys_portal_quads_fade_by_their_word_and_the_open_ones_are_neve
     assert!(models::portal_triangles(&hero.mesh, &hero.wear).is_empty());
 }
 
+/// A batch that wears `DEFAULT` with no portal bit is drawn as any batch is: black, its material
+/// opaque and its texture black, and with the see-through bit it carries filed among the
+/// see-through surfaces (docs/24, "A building is drawn cell by cell through its portals"). Three
+/// trees carry 13 at their level 0, small pyramids and slivers of one triangle each.
+#[test]
+#[ignore = "needs the game install"]
+fn a_trees_default_batches_without_the_portal_bit_are_drawn_black_and_see_through() {
+    use parkan_formats::mission;
+    use parkan_world::assembly::Assembly;
+    use parkan_world::models;
+    use parkan_world::textures::TextureStore;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut drawn = Vec::new();
+    for tree in ["s_tree_80", "s_tree_86", "s_tree_92"] {
+        let model = models::build_model(&mut assembly, &mut store, mission::KIND_VEGETATION, tree)
+            .unwrap()
+            .unwrap_or_else(|| panic!("{tree}"));
+        let black: Vec<&models::Group> =
+            model.groups.iter().filter(|g| g.look.material.eq_ignore_ascii_case("DEFAULT")).collect();
+        assert!(black.iter().all(|g| g.portal.is_none() && g.see_through && g.count == 3), "{tree}");
+        // `Material.lib`'s flags-4 material: blended on alpha, a black diffuse, alpha 1.
+        assert!(
+            black.iter().all(|g| g.look.blend_mode == 4
+                && g.look.still.diffuse == [0.0; 3]
+                && g.look.still.alpha == 1.0),
+            "{tree}"
+        );
+        drawn.push(black.len());
+    }
+    assert_eq!(drawn, [6, 1, 6]);
+}
+
 /// Every mission directory the install ships: the single and multiplayer ones and each
 /// campaign's.
 fn every_mission(game: &std::path::Path) -> Vec<std::path::PathBuf> {
@@ -1543,4 +1578,46 @@ fn every_unflagged_building_stands_on_its_contours_mean_over_the_landscape_the_e
     let names: Vec<_> = moved.iter().map(|m| (m.0.as_str(), m.1)).collect();
     assert_eq!(names, [("lbunk03.dat", 51), ("gener01.dat", 29), ("sbunk02.dat", 30), ("gener01.dat", 2)]);
     assert!(moved.iter().all(|m| m.3.abs() < 0.001 && m.5 > m.4), "{moved:?}");
+}
+
+/// The Large Factory is drawn cell by cell through its portals (docs/24, "A building is drawn
+/// cell by cell through its portals"). From outside its agent's sphere node 0's walk is drawn, and
+/// every room a drawn portal names: always through the open entrance quads on `o01`, which name
+/// the room `i06` behind them, and through a `DEFAULT` doorway only within 1.3 × `PortalFarDist`
+/// ÷ the field of view of the eye (`Terrain.dll:0x1002c410`), 95 at the game's 1.3. From inside,
+/// the room the eye stands in, and the rooms its portals reach.
+#[test]
+#[ignore = "needs the game install"]
+fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
+    let (play, m) = mission_04_play();
+    let plant = object_target(&play, &m, "lplant01.dat");
+    let mesh = &play.battle.combat.targets[plant].parts[0].mesh;
+    let node = |name: &str| mesh.nodes.iter().position(|n| n.name.starts_with(name)).unwrap();
+    let (hall, entrance, pod_room, pod) = (node("i01_"), node("i06_"), node("i15_"), node("i16_"));
+    let outer = [node("o01_"), node("o03_"), 0];
+    let drawn = |eye: glam::Vec3, field: f32| play.drawn_cells(plant, eye, field).expect("cells").remove(0);
+    // The placement: (778.1, 990.4), the model's +y along (0.578, 0.816).
+    let front = |y: f32, z: f32| glam::Vec3::new(778.1 + 0.578 * y, 990.4 + 0.816 * y, z);
+
+    // From the HQ, some 550 m off: the outside, the entrance room, no hall and no pod room.
+    let hq = glam::Vec3::new(477.9, 530.6, 80.0);
+    let far = drawn(hq, 1.3);
+    assert!(outer.iter().all(|&o| far[o]) && far[entrance], "the outside and the room behind the open quads");
+    assert!(!far[hall] && !far[pod_room] && !far[pod], "and no room behind a doorway");
+    // 30 m in front of the entrance the hall's doorway is within 95: the hall, and still not the
+    // pod room.
+    let near = drawn(front(120.0, 55.0), 1.3);
+    assert!(near[hall] && !near[pod_room], "the hall");
+    // 300 m in front of it the hall is beyond 95, and zoomed to 0.2, where the far is 618,
+    // within it.
+    let off = front(390.0, 70.0);
+    assert!(!drawn(off, 1.3)[hall] && drawn(off, 0.2)[hall], "zoomed");
+    // On the pod: its room, and the pod hung under it, which is no cell.
+    let on_pod = drawn(glam::Vec3::new(750.0, 950.7, 42.9), 1.3);
+    assert!(on_pod[pod_room] && on_pod[pod] && !on_pod[hall], "the pod room and not the hall");
+    // The deflector hung on the building is drawn with the node it hangs on.
+    let parts = play.drawn_cells(plant, hq, 1.3).unwrap();
+    assert_eq!(parts.len(), 2);
+    let host = play.battle.combat.targets[plant].parts[1].host.unwrap();
+    assert!(parts[1].iter().all(|&d| d == parts[host.0][host.1]));
 }

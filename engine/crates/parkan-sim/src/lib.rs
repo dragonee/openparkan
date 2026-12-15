@@ -7,6 +7,7 @@
 
 pub mod behaviour;
 pub mod briefing;
+pub mod cells;
 pub mod combat;
 pub mod construct;
 pub mod critical;

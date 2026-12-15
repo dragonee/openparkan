@@ -3147,6 +3147,36 @@ with the room it hangs under, and `i16`, `i17` (`0x451`) with `i15`.
    list. Each queued node draws as a room if its flags carry 1, else as the
    exterior.
 
+**The steps, read closer** (*read* 2026-12-15). `Render` is entered on the interface at
+`CBuilding +0x10`, so its own offsets are `0x10` short of the object's.
+- **The sphere** is the agent's own, `IMesh2` slot 9 asked with 2 (`0x10058c5e`,
+  `AniMesh.dll:0x10014580`). The camera counts as **inside** only when its parent
+  (`IGameObject` slot 3, `0x10058f01`) answers class 4, a unit (`0x10058ff6`), and the eye
+  lies within that sphere (`0x10059122`–`0x1005915b`). The cockpit's camera is a
+  component of its unit, and the outer camera is attached to the unit it follows
+  (`iron3d.dll:0x100389c8`); the command view's and the briefing's are made with a
+  parent out of a register (`0x100364a0`), not followed.
+- **From outside, node 0 is drawn with everything under it.** `IJointMesh` slot 6
+  (`AniMesh.dll:0x100101d0`, called at `0x10058b2c`) draws a node's slot unless the node is
+  hidden, then visits every later node whose parent it is (`0x100103c0`–`0x1001042b`),
+  passing over a room, flags 5 (`0x100103e5`), and visiting nothing under a node whose
+  flags carry `0x10` (`0x10010394`). *Measured* over `fortif.rlb`'s 30 meshes and 516
+  nodes: node 0's walk reaches 243 and the rooms' walks 273, **none both and none
+  neither**. So a door node, `0xd1`, and the pod's `0x451` are drawn with the room they hang
+  under, and nothing under them is.
+- **The rooms kept from inside** (`0x10059166`–`0x1005986a`), in the list's order: the first
+  must hold the eye in its level-0 box, in its own frame, **and** in its mesh, the count of its
+  triangles along its z (`IJointMesh` slot 7, `AniMesh.dll:0x10010550`, the test
+  [10-sky.md](10-sky.md#the-weather--read-and-seen) reads for the rain); each after it only its
+  box grown by 1.0 on every side (`0x1009a168`, `0x10059583`–`0x1005964c`). With none kept the
+  building draws as from outside. A kept room draws at level 0 (`0x10058b63`).
+- **The queue** is drained after them, its count read again on each pass
+  (`0x10059ac9`–`0x10059ae1`), so a queued room's own portals queue more the same frame, to
+  any depth, each node once. A queued room draws at level 0 (`0x10059b32`), a queued exterior
+  node by node 0's walk (`0x10059b4b`).
+- **The fade runs as each portal batch is filed**, inside `CShade`'s mesh draw (`0x10045d30`,
+  before its `ret` at `0x10045e38`), so the far test is per batch and per frame.
+
 ~~`PortalNearDist` and `PortalFarDist` are registered as variables
 (`0x1005f24d`, `0x1005f26f`) and nothing reads them~~ — they are the render
 settings' entries 27 and 28, 75 and 95 by default
@@ -3200,7 +3230,17 @@ from the camera, `CShade +0xb98` (column 3 of the camera's matrix,
 triangle (the primitive's slot 5, `0x1003c340`, a length through `Ngi32.dll`'s
 reciprocal square root, `g_FastProc` entry 11). `f` is the camera's field of
 view across, in radians (`ICamera` slot 7's `+0x14`, the angle slot 6 sets,
-`0x100848a0`). By the batch word:
+`0x100848a0`): **the field the frame is drawn with** (*read* 2026-12-15). A view hands
+itself to `CShade` as its draw begins (its slot 3, `Terrain.dll:0x10081ba0`, calls
+`CShade::StartOfFrame`, slot 30, `0x10045ef0`, at `0x10081be5`), which keeps the camera at
+`+0xc` (`0x10045f3c`), the eye at `+0xb98` and a copy of slot 7's field at `+0xbb4`
+(`0x100465d8`); slot 7 itself reads the view's own field afresh on each call
+(`0x10084918`–`0x1008492f`). The doorway's branch reads `+0xbb4` (`0x1002c44c`,
+`0x1002c463`), the sign's asks slot 7 (`0x1002c52f`). So it is 1.3 on the cockpit's camera,
+whose value 2 is 1.3 on all 61 controllers, and on the outer camera
+([10-sky.md](10-sky.md#the-lens-flare)), and it is **what the zoom has made it**: at the zoom's
+0.2 ([30-turrets.md](30-turrets.md#the-zoom--read-and-measured)) a doorway is black and its
+room left out only from 1.3 × 95 ÷ 0.2 = 618 on (*derived*). By the batch word:
 - **`0x10`**: the alpha runs from 0 where √d is 2.6 ÷ f to 1 where it is 7.8 ÷ f
   (`0x1009a8ec`, `0x1009a8f4`), and the room beyond is always drawn;
 - **`0x40`**: the alpha stays 0 and the room beyond is always drawn;
@@ -3227,6 +3267,27 @@ at the entrance on `o01` among them (`0x148`). `PG23.0` is an atlas of arrows
 and pictograms, which the `PORTAL_*` materials' green ambient lights: these are
 the signs *"follow the signs to the main engine room"* speaks of.
 
+**`DEFAULT` without the portal bit is an ordinary black batch** (*measured* 2026-12-15, and
+*read*). 624 of the install's batches wear `DEFAULT`: 567 carry 8, and **57** do not. All 57 carry
+the word `0x100` and nothing else, and each is one triangle, or two on three of them:
+
+| where | batches | what they are |
+|---|---:|---|
+| level 0 of the whole model | **26** | |
+| — `static.rlb`: `s_tree_0_80`, `_86`, `_92` | 6, 1, 6 | a pyramid 1.28 m across at the foot of `s_tree_0_80`'s box, another 0.32 m across at the foot of `s_tree_0_92`'s, and a sliver of 0.006 m² |
+| — `intsys.rlb`: `o_dsh_b_03`, `o_eng_l_01`, `o_pws_f_01`, `o_pws_f_df` | 2, 4, 4, 2 | slivers of 0.001 to 0.003 m², and the bottoms of the two `o_pws_f_*` boxes |
+| — `turrets.rlb`: `o_tur_ha_02`, the hero's turret | 1 | a sliver of 0.006 m² on its `Eye` node |
+| level 0 of a damage variant | 8 | one on each of the three mines, the three stores and two factories, 10 to 110 m² |
+| a lower level of detail | 23 | 19 on the buildings, among them squares 11.5 m across at x ±25.9 on three factories' `o03`, where level 0 has its side doors' doorway quads, and 4 on two bunker turrets |
+
+Nothing read in the draw passes them over: the mesh draw skips a batch by its word only for 8
+with `0x20` ([above](#a-building-is-drawn-cell-by-cell-through-its-portals--read)), and `DEFAULT` is a
+material `Material.lib` holds, blended on alpha with a black diffuse and an opaque black
+texture. So **they are drawn black**, and filed among the see-through surfaces by their `0x100`.
+Only two missions' scenery could show the trees', C01 Mission 01's one `s_tree_92` and one
+`s_tree_86`, the pyramid at the foot of a box 59 m tall; no recording looked at shows either.
+openparkan left the 57 out, and draws them now.
+
 **So a building draws**: from outside its sphere, its exterior; from inside, the
 rooms the camera stands in; and then every room a drawn portal names, as the
 portal's batch is drawn — always through a sign or an open portal, and through a
@@ -3238,10 +3299,20 @@ of its ramp, and a green translucent sheet fills the left of the frame.
 openparkan drew none of them before the signs were read, and draws them now from
 the same place.
 
-**Not implemented**: openparkan still draws every cell of a building at once. It
-draws each portal quad by the fade above, so beyond far a doorway is the black
-wall the game draws there, and what it hides — the room the game leaves out —
-is drawn and never seen. The cost is frame time.
+**The engine** draws a building cell by cell as above, node by node, for the eye it draws
+with, and each portal quad by the fade, the eye's own field of view taking the zoom
+(`parkan_sim::cells`, 2026-12-15; until then it drew every cell, the rooms beyond far
+hidden behind the doorways' black). *Measured* on Mission 04's Large Factory: from the HQ,
+some 550 m off, 24 of its 38 nodes are drawn — node 0's walk and the rooms `i06`, `i18` and
+`i20` that open portals and signs name — and not the hall `i01` nor the pod room `i15`;
+30 m in front of the entrance the hall is drawn too; 300 m in front of it the hall is not,
+and is at a field of 0.2; and on the pod 37 are, all but the hall. It takes the command
+view's and the briefing's cameras to count as inside within the sphere, as the others do, a
+stand-in. *Not read*: the face source or-s `0x20` into a portal batch's word when a test over
+the items its node names holds (`AniMesh.dll:0x100135d4`–`0x10013647`,
+[07-objects.md](07-objects.md#materials-are-per-batch-not-per-face)), and the mesh draw skips a
+batch with 8 and `0x20` whole, so such a portal is not drawn and queues nothing; the engine
+queues through every portal by the file's word, a stand-in.
 
 **The hall way's second word is the vertex's node** (*measured*). Posed through
 the node it names, a vertex lands where it belongs:
@@ -3507,9 +3578,10 @@ neither limit comes into play.
    walker nears it (step 2 of
    [Walking into a building](#walking-into-a-building--read-and-measured)),
    and takes 2.5 s to open at rate 0.4.
-8. Draw no portal quad: the `DEFAULT`, `PORTAL_001` and `PORTAL_004` faces are
-   the openings between the building's cells, and a drawn one hides the door a
-   step behind it and the next room beyond it
+8. Draw the portal quads by their batch word's fade, the open ones (`0x40`) never,
+   and the building cell by cell through them: the `DEFAULT`, `PORTAL_001` and
+   `PORTAL_004` faces are the openings between its cells, and a drawn open one would
+   hide the door a step behind it and the next room beyond it
    ([above](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
 9. Pass them with a round as well as with a mover, by the same batch word, so
    a shot reaches the door behind the doorway
@@ -5276,13 +5348,25 @@ patrol runs past it.
   batch record's `+6` halfword, the room beyond, on all 625 level-0 portal
   batches
   ([A building is drawn cell by cell](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
-- What the camera's field of view is in play, which scales a portal's fade: the
+- ~~What the camera's field of view is in play, which scales a portal's fade: the
   outer camera's 1.3 is a *guess* ([30-turrets.md](30-turrets.md)), and the
-  buffering camera starts at 1.7 ([03-terrain.md](03-terrain.md#the-reflection-camera--read)).
-- The 57 batches that wear `DEFAULT` with no portal bit — three trees, four
+  buffering camera starts at 1.7 ([03-terrain.md](03-terrain.md#the-reflection-camera--read)).~~
+  — **read** 2026-12-15: the field the frame is drawn with, which `CShade::StartOfFrame`
+  (`Terrain.dll:0x10045ef0`) copies from the view handing itself over (`0x10081be5`,
+  `0x100465d8`) and the doorway's fade reads (`0x1002c44c`): 1.3 on the cockpit's camera and
+  the outer camera, and what the zoom makes it, so that zoomed to 0.2 a doorway's far is 618;
+  the engine takes the eye's own, and now leaves out the cells the portals do not reach
+  ([A building is drawn cell by cell](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
+- ~~The 57 batches that wear `DEFAULT` with no portal bit — three trees, four
   internal systems, three turrets and some buildings' lower levels of detail —
   which nothing in the draw skips, so the game draws them black; openparkan
-  leaves them out.
+  leaves them out.~~ — **measured** 2026-12-15: all 57 carry `0x100` alone and are
+  one or two triangles. 26 lie at level 0 of a whole model, 13 on three trees, 12
+  on four internal systems and one on the hero's turret, all slivers, small
+  pyramids at the foot of a tree's box and the bottoms of two boxes; 8 at level 0
+  of a building's damage variant; 23 at lower levels of detail. They are drawn
+  black, and openparkan draws them
+  ([A building is drawn cell by cell](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
 - ~~Which `Land.msh` faces carry the world face bit `0x8` and class bit 8 that
   the ground search excludes; the landscape converts them to its own mask at
   `Terrain.dll:0x10022da0` (world `0x8` → `0x20`, `0x200` → `0x20000`,

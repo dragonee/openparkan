@@ -1559,6 +1559,42 @@ impl Play {
             || self.buildings.iter().any(|b| b.target == t && b.plays_nodes())
     }
 
+    /// Which nodes of building `t` are drawn for an eye at `eye` with a field of `field` radians
+    /// across, part by part: its own mesh's cell by cell through its portals
+    /// ([`parkan_sim::cells::drawn`], docs/24, "A building is drawn cell by cell through its
+    /// portals"), and a part hung on it, a deflector's, with the node it hangs on, in whose walk
+    /// the game's one merged model visits it. `None` for anything that is not a building with
+    /// cells, which is drawn whole.
+    ///
+    /// The eye counts as inside the building within the agent's sphere, on a camera whose parent
+    /// is a unit (`Terrain.dll:0x10058ff6`, `0x10059122`-`0x1005915b`), as the cockpit's camera is
+    /// a component of the unit and the outer camera is attached to the unit it follows
+    /// (`iron3d.dll:0x100389c8`).
+    ///
+    /// STAND-IN: docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read --
+    /// the command view's and the briefing's cameras are made with a parent out of a register
+    /// (`iron3d.dll:0x100364a0`), not followed; they count as inside within the sphere too.
+    pub fn drawn_cells(&self, t: usize, eye: Vec3, field: f32) -> Option<Vec<Vec<bool>>> {
+        if self.units.get(t)?.kind != KIND_BUILDING {
+            return None;
+        }
+        let target = self.battle.combat.targets.get(t)?;
+        let building = target.parts.first()?;
+        let cell = parkan_formats::mesh::NODE_CELL;
+        if !building.mesh.nodes.iter().skip(1).any(|n| n.flags & cell != 0) {
+            return None;
+        }
+        let far = crate::models::PORTAL_FIELD * crate::models::PORTAL_FAR_DIST / field.max(1e-3);
+        let (centre, radius) = target.agent_sphere;
+        let inside = eye.distance_squared(centre) <= radius * radius;
+        let mut drawn = vec![parkan_sim::cells::drawn(building, eye, far, inside)];
+        for part in &target.parts[1..] {
+            let hung = part.host.and_then(|(p, n)| drawn.get(p)?.get(n).copied()).unwrap_or(true);
+            drawn.push(vec![hung; part.mesh.nodes.len()]);
+        }
+        Some(drawn)
+    }
+
     /// Every building whose node 0 died this frame becomes a shell (docs/26, "Hit points"): its
     /// owner word reads `0xfffe` (`Control.dll:0x10011098`), which is no clan's index and which
     /// nothing writes over (`0x1000f1f0`), so it is **nobody's**. Its clan goes, and with it its
@@ -6298,6 +6334,7 @@ mod tests {
             flags: 0,
             material,
             flag: 0,
+            room: parkan_formats::mesh::NO_ROOM,
             first_index: first * 3,
             index_count: 3,
             first_vertex: 0,

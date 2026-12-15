@@ -1063,7 +1063,8 @@ fn screenshot(
         scene::sync(&mut renderer, &gpu.device, &gpu.queue, p, &world.objects, view_proj, eye, weather);
         if let Some(v) = &view {
             let outside = briefing.is_some() || p.view_mode().shows_cursor() || p.outer_shows();
-            scene::place_own_view(&mut renderer, &gpu.queue, v, p, outside);
+            let cells = (!args.top_down).then_some((eye, field));
+            scene::place_own_view(&mut renderer, &gpu.queue, v, p, outside, cells);
         }
         scene::panel_fonts(&mut renderer, &gpu.device, &gpu.queue, game);
         let outcome =
@@ -2416,7 +2417,8 @@ impl App {
                 );
                 if let Some(v) = &self.view {
                     let outside = briefing.is_some() || play.view_mode().shows_cursor() || play.outer_shows();
-                    scene::place_own_view(&mut r.renderer, &r.gpu.queue, v, play, outside);
+                    let cells = Some((eye.position, eye.fov_x));
+                    scene::place_own_view(&mut r.renderer, &r.gpu.queue, v, play, outside, cells);
                     if let Some(hud) = self.hud.as_mut() {
                         hud.clock_ms = self.started.elapsed().as_secs_f64() * 1000.0;
                         hud.cockpit.clock_ms = hud.clock_ms;

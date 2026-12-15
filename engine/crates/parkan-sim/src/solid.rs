@@ -86,45 +86,56 @@ pub fn pair_radius(radius: f32, robot: bool) -> f32 {
 pub fn in_a_room(parts: &[Part], p: Vec3) -> bool {
     use parkan_formats::mesh::{NODE_CELL, NODE_INTERIOR};
     parts.iter().any(|part| {
-        let mesh = &part.mesh;
-        (1..mesh.nodes.len()).any(|i| {
-            let room = NODE_CELL | NODE_INTERIOR;
-            if mesh.nodes[i].flags & room != room {
-                return false;
-            }
-            let (Some(pose), Some(slot)) =
-                (part.nodes.get(i), part.slot(i).and_then(|s| mesh.slots.get(usize::from(s))))
-            else {
-                return false;
-            };
-            let local = pose.invert().apply([p.x, p.y, p.z].map(f64::from)).map(|v| v as f32 / part.scale);
-            if (0..3).any(|a| local[a] < slot.aabb_min[a] || local[a] > slot.aabb_max[a]) {
-                return false;
-            }
-            let first = usize::from(slot.first_triangle).min(mesh.triangles.len());
-            let last = (first + usize::from(slot.triangle_count)).min(mesh.triangles.len());
-            let (mut above, mut below) = (0, 0);
-            for t in &mesh.triangles[first..last] {
-                let [a, b, c] = t.map(|v| Vec3::from_array(mesh.positions[usize::from(v)]));
-                let den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
-                if den.abs() < 1e-9 {
-                    continue;
-                }
-                let l1 = ((b.y - c.y) * (local[0] - c.x) + (c.x - b.x) * (local[1] - c.y)) / den;
-                let l2 = ((c.y - a.y) * (local[0] - c.x) + (a.x - c.x) * (local[1] - c.y)) / den;
-                let l3 = 1.0 - l1 - l2;
-                if l1 < 0.0 || l2 < 0.0 || l3 < 0.0 {
-                    continue;
-                }
-                if l1 * a.z + l2 * b.z + l3 * c.z > local[2] {
-                    above += 1;
-                } else {
-                    below += 1;
-                }
-            }
-            above % 2 == 1 || below % 2 == 1
-        })
+        let room = NODE_CELL | NODE_INTERIOR;
+        (1..part.mesh.nodes.len()).any(|i| part.mesh.nodes[i].flags & room == room && room_holds(part, i, p))
     })
+}
+
+/// `p` in node `i`'s own frame, the part's scale taken out, and the node's level-0 slot, when
+/// `p` lies in that slot's box grown by `slack` on every side.
+fn in_box(part: &Part, i: usize, p: Vec3, slack: f32) -> Option<(Vec3, &parkan_formats::mesh::Slot)> {
+    let pose = part.nodes.get(i)?;
+    let slot = part.mesh.slots.get(usize::from(part.slot(i)?))?;
+    let local = pose.invert().apply([p.x, p.y, p.z].map(f64::from)).map(|v| v as f32 / part.scale);
+    let inside = (0..3).all(|a| local[a] >= slot.aabb_min[a] - slack && local[a] <= slot.aabb_max[a] + slack);
+    inside.then_some((Vec3::from_array(local), slot))
+}
+
+/// Whether `p` lies in node `i`'s level-0 slot's box, in the node's own frame, the box grown by
+/// `slack` on every side (`Terrain.dll:0x100592af`-`0x1005934f`; `0x10059583`-`0x1005964c` with
+/// the 1.0 at `0x1009a168`).
+pub fn in_room_box(part: &Part, i: usize, p: Vec3, slack: f32) -> bool {
+    in_box(part, i, p, slack).is_some()
+}
+
+/// Whether node `i` holds `p` as [`in_a_room`] asks it of a room: in its box, and its mesh says
+/// so by the count of its level-0 triangles over and under the point along the node's own z
+/// (`AniMesh.dll:0x10010550`).
+pub fn room_holds(part: &Part, i: usize, p: Vec3) -> bool {
+    let Some((local, slot)) = in_box(part, i, p, 0.0) else { return false };
+    let mesh = &part.mesh;
+    let first = usize::from(slot.first_triangle).min(mesh.triangles.len());
+    let last = (first + usize::from(slot.triangle_count)).min(mesh.triangles.len());
+    let (mut above, mut below) = (0, 0);
+    for t in &mesh.triangles[first..last] {
+        let [a, b, c] = t.map(|v| Vec3::from_array(mesh.positions[usize::from(v)]));
+        let den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+        if den.abs() < 1e-9 {
+            continue;
+        }
+        let l1 = ((b.y - c.y) * (local[0] - c.x) + (c.x - b.x) * (local[1] - c.y)) / den;
+        let l2 = ((c.y - a.y) * (local[0] - c.x) + (a.x - c.x) * (local[1] - c.y)) / den;
+        let l3 = 1.0 - l1 - l2;
+        if l1 < 0.0 || l2 < 0.0 || l3 < 0.0 {
+            continue;
+        }
+        if l1 * a.z + l2 * b.z + l3 * c.z > local[2] {
+            above += 1;
+        } else {
+            below += 1;
+        }
+    }
+    above % 2 == 1 || below % 2 == 1
 }
 
 /// No face across an edge ([`SolidFace::links`]).

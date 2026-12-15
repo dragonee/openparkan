@@ -1221,12 +1221,17 @@ pub fn add_targets(
 /// chassis playing its frames, the turret its channels, as the eye is placed. From
 /// `outside`, as a briefing's camera sees it, the hero is drawn whole instead: each node's
 /// level-0 slot of the variant its stage draws.
+///
+/// A building drawn node by node draws only the cells `eye`, the drawing camera's position and
+/// field of view, sees through its portals ([`Play::drawn_cells`]); with no eye, as for the
+/// top-down picture, every cell.
 pub fn place_own_view(
     renderer: &mut parkan_render::Renderer,
     queue: &wgpu::Queue,
     view: &OwnView,
     play: &Play,
     outside: bool,
+    eye: Option<(Vec3, f32)>,
 ) {
     use glam::Mat4;
     // Aboard a bot the hero is out of the world, and the bot's cockpit is drawn in place of
@@ -1285,14 +1290,24 @@ pub fn place_own_view(
         renderer.set_instance_owner(queue, instance, HERO_OWNER);
         renderer.set_instance_sunless(queue, instance, hero_sunless);
     }
+    let mut cells: std::collections::HashMap<usize, Option<Vec<Vec<bool>>>> =
+        std::collections::HashMap::new();
     for &(instance, t, p, node, variant) in &view.targets {
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
             continue;
         };
-        let shown = match part.life.as_ref().and_then(|l| l.nodes.get(node)) {
-            Some(life) => !life.hidden() && life.block() == variant,
-            None => variant == 0,
-        };
+        let celled = eye.and_then(|(at, field)| {
+            cells
+                .entry(t)
+                .or_insert_with(|| play.drawn_cells(t, at, field))
+                .as_ref()
+                .and_then(|c| c.get(p)?.get(node).copied())
+        });
+        let shown = celled != Some(false)
+            && match part.life.as_ref().and_then(|l| l.nodes.get(node)) {
+                Some(life) => !life.hidden() && life.block() == variant,
+                None => variant == 0,
+            };
         let visible =
             shown && !play.deleted.get(t).copied().unwrap_or(false) && play.shown(t) && Some(t) != driven;
         let matrix = models::pose_matrix(&part.nodes[node]) * glam::Mat4::from_scale(Vec3::splat(part.scale));

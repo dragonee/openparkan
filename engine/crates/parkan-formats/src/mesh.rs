@@ -33,6 +33,8 @@ pub const LOD_COUNT: usize = 4;
 pub const NO_SLOT: u16 = 0xFFFF;
 pub const NO_PARENT: u16 = 0xFFFF;
 pub const NO_ANIMATION: u16 = 0xFFFF;
+/// A batch's `+6` halfword where it names no room: 14520 of the install's 15153 batches.
+pub const NO_ROOM: u16 = 0xFFFF;
 pub const NODE_INTERIOR: u16 = 0x0001;
 /// A cell of a building: a node `CBuilding` draws by itself, its exterior or, with
 /// [`NODE_INTERIOR`], a room (`Terrain.dll:0x100580b0`, docs/24, "A building is drawn cell by
@@ -111,6 +113,10 @@ pub struct Batch {
     /// Index into the wear's materials.
     pub material: u16,
     pub flag: u16,
+    /// The record's `+6` halfword: on a portal quad's batch (flags 8) the node of the room
+    /// beyond, less its part's first node (`AniMesh.dll:0x1001353e`-`0x10013550`); [`NO_ROOM`]
+    /// on every other batch (docs/24, "A building is drawn cell by cell through its portals").
+    pub room: u16,
     pub first_index: u16,
     pub index_count: u16,
     pub first_vertex: u16,
@@ -519,6 +525,7 @@ pub fn parse(blob: &[u8], name: &str) -> Result<Mesh, FormatError> {
                 flags: u32::from(w(0)) | u32::from(w(1)) << 16,
                 material: w(2) & 0xFF,
                 flag: w(2) >> 8,
+                room: w(3),
                 index_count: w(4),
                 first_index: w(5),
                 vertex_count: w(7),

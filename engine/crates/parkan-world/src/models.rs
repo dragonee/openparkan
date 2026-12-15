@@ -323,18 +323,14 @@ impl Model {
             // A portal quad fades by its distance from the camera, and one that is never seen
             // is not built (docs/24, "A building is drawn cell by cell through its portals").
             //
-            // STAND-IN: docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read
-            // -- no cell is culled: beyond far the game leaves a doorway's room undrawn, and here
-            // it is drawn behind the black the doorway's fade reaches there. And 57 batches wear
-            // `DEFAULT` with no portal bit: three trees, four internal systems, three turrets and
-            // some buildings' lower levels of detail. Nothing in the draw read skips them, so the
-            // game draws them black; they are left out here, as every portal material was
-            // before, until they are looked at.
+            // A batch that wears `DEFAULT` with no portal bit is an ordinary batch: 57 of the
+            // install's, 26 of them at level 0 of the whole model, on three trees, four internal
+            // systems and the hero's turret, each of one or two triangles and with the
+            // see-through bit (`0x100`). Nothing in the draw skips them, so they are black
+            // (docs/24, "A building is drawn cell by cell through its portals"). Which cells of a
+            // building are drawn is decided node by node ([`crate::play::Play::drawn_cells`]).
             let portal = Portal::of(batch.flags);
             if batch.flags & BATCH_PORTAL != 0 && portal.is_none() {
-                continue;
-            }
-            if portal.is_none() && doorway(&name) {
                 continue;
             }
             let look = skins.look(&name)?;
@@ -606,6 +602,7 @@ mod tests {
             flags: 0,
             material,
             flag: 0xFF,
+            room: parkan_formats::mesh::NO_ROOM,
             first_index,
             index_count: 3,
             first_vertex: 0,
