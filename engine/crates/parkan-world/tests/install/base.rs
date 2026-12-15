@@ -3234,6 +3234,9 @@ fn mission_03s_transport_round_takes_the_recordings_time() {
 /// 4.8 and 5.3 s from it to the place; the second, in the open, slows from 20 m/s over the last
 /// 20 m before it in 2.3 s. Its "8 s from the first exit" was timed from that slowing. The
 /// storage's two take 4.9 and 4.0 s from its exit to its place, after standing 2.8 and 1.5 s.
+/// Between the two exits, from 10 m out of one to 10 m short of the other, the recording's
+/// walks take 13.5 and 14.6 s, and a third 14.3 s with a stand of 1.9 s 20 m short of the
+/// storage's.
 #[test]
 #[ignore = "needs the game install"]
 fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time() {
@@ -3271,6 +3274,10 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
         at_exit: Option<f64>,
         near: f64,
         place: Option<f64>,
+        /// The last time within 10 m of the exit the walk leaves by, and the first within 10 m of
+        /// the one it comes in by: the way across the land between them.
+        left: Option<f64>,
+        ten: Option<f64>,
     }
     let (mut to_mine, mut to_store) = (Approach::default(), Approach::default());
     let mut t = 0.0f64;
@@ -3294,12 +3301,18 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
             }
             leg0 = leg;
         }
-        let (approach, exit) = match leg {
-            Some(Leg::ToMine) => (&mut to_mine, mine_exit),
-            Some(Leg::ToStorage) if unloads == 1 => (&mut to_store, store_exit),
+        let (approach, exit, out) = match leg {
+            Some(Leg::ToMine) => (&mut to_mine, mine_exit, store_exit),
+            Some(Leg::ToStorage) if unloads == 1 => (&mut to_store, store_exit, mine_exit),
             _ => continue,
         };
+        if at.distance(out) < 10.0 {
+            approach.left = Some(t);
+        }
         let d = at.distance(exit);
+        if d < 10.0 && approach.ten.is_none() {
+            approach.ten = Some(t);
+        }
         if d < 20.0 && approach.twenty.is_none() {
             approach.twenty = Some(t);
         }
@@ -3316,6 +3329,8 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
         assert!(a.near >= 1.5, "{name}: {} s at its exit, where the recording stands 1.2 to 2.8 s", a.near);
         let hall = place - exit;
         assert!((3.5..6.5).contains(&hall), "{name}: {hall} s from its exit to its place against 4.0 to 5.3");
+        let land = a.ten.unwrap() - a.left.unwrap();
+        assert!((12.0..15.5).contains(&land), "{name}: {land} s across the land against 13.5 to 14.6");
         if name == "mine" {
             let last = exit - twenty;
             assert!(

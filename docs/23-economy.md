@@ -1301,7 +1301,49 @@ pair on, and the sums agree. Nothing read is missing at the exits:
 - a walker waits on a vertex another unit has booked only in an escape
   ([24-motion.md](24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
 
-What is left of the round's 3 to 4 s is in the walks across the land.
+~~What is left of the round's 3 to 4 s is in the walks across the land.~~ Only part of it
+is, and that part is one stand; the rest is at the places (below).
+
+**The round, leg by leg** (*seen* 2026-12-15, and *measured on openparkan's engine*). The
+mark was tracked ten frames a second, as the blob of the map's mark colour that is not in
+the median of its stretch, and the engine's transport a frame at a time. Its world place
+was carried onto the map by the two places, which give 0.1948 px a metre across and 0.1831
+down for the marks and put both first exits within 0.7 px of where the mark stands at them.
+Every time below is when the mark, or the engine's carried point, first or last lies within
+2 px, about 10 m, of a place or an exit. Each is good to about a quarter of a second, so a
+leg to about a third.
+
+| | the recording | the engine |
+|---|---|---|
+| place to its exit, going out | 2.6, 2.7, 2.9 s | 2.3 to 3.0 s |
+| exit to exit, the land, to the storage | 13.5 s; 14.3 s with a stand of 1.9 s 20 m short of the exit (387.3 to 389.2 s) | 12.2, 13.6 s |
+| exit to exit, the land, to the mine | 14.6 s | 13.8, 14.5 s |
+| exit to its place, coming in | 4.3 and 5.3 s at the storage, 5.7 at the mine | 4.9 to 5.5 s |
+| at the storage's place | 24.0, 23.6 s | 22.2 s |
+| at the mine's place | 23.0, 22.5 s | 22.1, 22.1 s |
+| the round, place to place | 91.0 s (303.0 to 394.0) | 87.1 s |
+
+- **The land.** Between columns of the map, from x 745 px to 698, which leaves out both
+  exits, the walks to the storage take 12.4 and 13.2 s against the engine's 11.2 and 12.5,
+  and the walk to the mine 12.2 s against 11.7 and 12.6. With the one stand left out, the
+  land is the engine's to within 0.6 s a crossing, which is twice the map's resolution at
+  most, and no turn, ramp or speed of its own shows. The stand was seen before
+  ([above](#a-transports-round--read-and-seen)); what stood in the way is not seen.
+- **The places.** The recording stands longer at both: 1.4 to 1.8 s at the storage and 0.4
+  to 0.9 s at the mine. At the storage the Ore bar separates it. The mark settles on its
+  last pixel 0.9 s (304.0 s) and 0.8 to 1.0 s (394.6 to 394.8 s) before the bar starts to
+  fill. The engine's transport starts to unload within a frame of coming to rest: it comes
+  into the place at 11.7 m/s and stops 1.9 m past it. On leaving, the bar ends 1.5 to 2.0 s and
+  0.5 to 1.4 s before the mark moves, against 0.5 to 0.75 s from the end to the first move on
+  the engine, where the mark's first pixel is up to 5 m of travel.
+
+So of the round's 3.9 s, about 2 s is the stand at the places, mostly before the unloading
+starts. About 1.9 s is the one stand short of the storage's exit. What makes the game's
+transport stand at its place before it unloads is not established. The read has a machine
+at rest stand 0.7 s more, for its walker's last point's two copies, and up to a takt timer
+after that before its task is told ([24-motion.md](24-motion.md#a-legs-points-and-their-times--read)).
+The engine's body comes into the place behind its walker's points, at speed, and its task
+is told as it stops. The test above pins the land, 12 to 15.5 s a crossing.
 
 ### The ore a place moves by itself — *read*
 
@@ -1652,4 +1694,15 @@ construction slows research.
   engine takes 2.2 s over those 20 m against the recording's 2.3. It stands 3.2 s
   about the exit and is at the place 5.1 s after reaching it, and at the storage 2.75
   and 5.4 s against 4.9 and 4.0. The engine was right
+  ([A transport's round](#a-transports-round--read-and-seen)).
+  ~~*Left 2026-12-15*: the two walks across the land, 411 to 438 m each in the engine's 22.0
+  to 25.3 s.~~ **Seen** 2026-12-15, and narrowed: the land is not where the time goes.
+  Tracked ten frames a second on the map, the recording's crossings from exit to exit take
+  13.5 and 14.6 s against the engine's 12.2 to 14.5. The third takes 14.3 s, with one stand
+  of 1.9 s 20 m short of the storage's exit. The hall ways agree to 0.3 s. Of the round's
+  3.9 s (91.0 against 87.1, place to place), about 2 s is at the places: the recording stands
+  1.4 to 1.8 s longer at the storage, 0.8 to 1.0 s of it between the mark settling and the
+  Ore bar starting, and 0.4 to 0.9 s longer at the mine. The engine's transport unloads within
+  a frame of stopping, having come in at 11.7 m/s. Left: what holds the game's transport at
+  its place before the transfer begins, against the read's 0.7 s of settling and a takt timer
   ([A transport's round](#a-transports-round--read-and-seen)).
