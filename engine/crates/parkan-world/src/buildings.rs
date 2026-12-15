@@ -391,8 +391,8 @@ impl Building {
     /// node is at the channel's first: a door and the first computer are filed with word 2
     /// (`Terrain.dll:0x10058532`, `0x100585a1`), which holds the progress at 0, clears the word
     /// and still sends every channel that 0 (`Control.dll:0x10020a87`-`0x10020b93`). *Measured*
-    /// over `fortif.rlb`'s 21 control pods: 16 play frames 1 to 3 where the mesh rests at
-    /// frame 0, and on each the node -- the pod's glass canopy, 12 faces flagged `0x20` on 15
+    /// over `fortif.rlb`'s 21 control pods: 15 play frames 1 to 3 where the mesh rests at
+    /// frame 0 (16 until 2026-12-15; `fr_l_mine` plays 0 to 1), and on each the node -- the pod's glass canopy, 12 faces flagged `0x20` on 15
     /// of them -- rests **down** on the pod's floor, hangs 5.5 to 5.8 m **up** at the shut end
     /// and is down again at the open one. So a pod waits with its canopy up, and "opening" for
     /// whoever stands in its zone lowers it over them. The play poses every building once as
