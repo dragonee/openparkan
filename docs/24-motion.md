@@ -4284,6 +4284,19 @@ planned and cut in the next frame. Points are dropped, and a task told its walke
 idle, only when one of them fires, which is why a unit that has arrived stands a
 moment before its task moves on.
 
+**Nothing stops on C02 M03's west bridge** (*measured* on openparkan's engine,
+2026-12-15). On 2026-12-05, before the points were timed as read, the engine's SWW-10 stood for
+good from about 570–600 s on the bridge's southern half at (232, 1006). Played headless now for
+30 minutes at each of the three levels, the hero idle and every unit sampled once a second, the
+walkers that step onto either half (targets 24 and 25, at (231, 1009) and (241, 935)) make 22
+runs over it, by 3, 3 and 5 units on the three levels, SWW-10 one of them both ways on the easy
+level: each run lasts 1 to 29 s, and in none does a unit stay within 2 m of a place for more than
+1 s. The east bridge's halves see 24 runs and the same. Over the whole map the only units that stay within 2 m for a minute
+with a walk in hand are the three tushkans
+([A walking animal's points](#a-flyers-walk-points--read-and-measured)), none of them on a
+bridge. What stopped SWW-10 then is not established, and with these runs the engine no longer
+shows it.
+
 ### A leg inside a building, and its doors — *read*, and *measured*
 
 A place with a building goes to `0x1003fde0`, *"TrajectoryInBuilding"* (*read*
