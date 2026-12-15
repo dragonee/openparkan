@@ -614,7 +614,7 @@ ints 1 and 2 test them (`0x100022c0`):
 | 0–10 | the machine stands on ground surface id *i* — one of them, rewritten whenever the id changes (`0x10002790`, `0x1001ab21`) |
 | 7 | then overwritten with the face's world flag `0x400`, **the liquid bed** (`0x1001ab2d`) |
 | 14 | the machine is critically damaged ([below](#critical-damage-block-entries-6-and-7--read-and-measured)) |
-| 15 | a copy of `+0x618`, taken before each group runs (`0x1000286d`); control message 7 with argument 2 sets it (`0x10007be9`); with it set, node damage passed with its third argument set is added to the node's `+0x10` and the life put back (`0x10010fe6`) |
+| 15 | a copy of `+0x618`, taken before each group runs (`0x1000286d`); control message 7 with argument 2 sets it (`0x100319ff`, and on a round `0x10007bf7`); with it set, node damage passed with its third argument set is added to the node's `+0x10` and the life put back (`0x10010fe6`) |
 | 11–13 | never |
 
 Condition *i* **holds** when bit *i* of the mask is set and byte *i* is set —
@@ -647,22 +647,40 @@ starts `smoke_fr_01` only while byte 7 is clear: no smoke over a liquid bed
 
 ### Control message 7 says who simulates the object — *read*
 
-Message 7 reaches the control system's own dispatcher at `0x10007bdc`
-(`IControl` slot 2, `0x10007830`; the agent forwards it to three sub-objects at
-`AniMesh.dll:0x1000149d`, `0x100014b2` and `0x100014cb`). It takes one
-argument, and the first thing it does is the byte behind condition 15:
+Message 7 takes one argument. The agent sets its own `+0x6f0` to (argument = 2) and
+forwards the message to three sub-objects (`AniMesh.dll:0x10001492`; `0x1000149d`,
+`0x100014b2` and `0x100014cb`): its control system (`+0x158`), its behaviour (`+0x17c`)
+and its Wizard (`+0x178`).
+
+**Two classes take it in `Control.dll`** (*corrected* 2026-12-15). `LoadControlSystem`
+makes a round, agent kind 9, a control system of the base class and every other kind the
+derived one (`0x10032290`, [below](#critical-damage-block-entries-6-and-7--read-and-measured)).
+The base class's dispatcher, `IControl` slot 2 (`0x10007830`), handles message 7 at
+`0x10007bdc`, and this page once read that handler as every object's. The derived class's
+slot 2 (`0x100314f0`, vtable `0x1003d298`) takes messages 4 and 7 itself and passes the rest
+to `0x10007830` (`0x100319d2`–`0x100319de`). So a round's message 7 is `0x10007bdc`, and a
+unit's, a building's, a tree's and a stone's is `0x100319ed`. Both begin with the byte behind
+condition 15:
 
 ```
-+0x618 = (argument == 2)                        0x10007bf7
-argument == 2  -> clear 0x10000000 in +0x61c    0x10007c1a
-argument != 2  -> set it, unless the current state +0x50 is 2 or 9
-if +0x618 changed, refresh (0x1002dc20)         0x10007c32
++0x618 = (argument == 2)                        0x10007bf7, 0x100319ff
+argument == 2  -> clear 0x10000000 in +0x61c    0x10007c1a, 0x10031a1b
+argument != 2  -> set it, unless the agent kind +0x50 is 2
+                  (the base class: 2 or 9)
+if +0x618 changed, refresh (0x1002dc20)         0x10007c32, 0x10031a33
 ```
 
-Arguments **0 and 1** then go on (`0x10007c37`; 2 and anything else stop
-there): the object's `+0x38` interface is walked backwards, every item whose
-kind (slot 8) is `0x18` has its property `0x600` set to 1 (slot 7), and the
-turret component at `+0x5c8` is given `0x10028130`.
+`+0x50` is the agent kind the control system was loaded with (`0x10006c56`), not the
+current state, as this page once had it.
+
+**The derived class then sets the turret lock** (`0x10031a38`–`0x10031a4b`): `+0x65c`, the
+byte property 179 holds, becomes 1 for argument 1 on a unit (kind 4), and 0 for anything
+else ([30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
+Arguments **0 and 1** then go on in both classes (`0x10007c37`, `0x10031a49`; 2 and
+anything else stop there). The derived class first clears the strafe angle (`IControl`
+slot 20, `0x10004560`, with zeros, `0x10031a79`). Then the object's `+0x38` interface is
+walked backwards, every item whose kind (slot 8) is `0x18` has its property `0x600` set to
+1 (slot 7), and the turret component at `+0x5c8` is given `0x10028130`.
 
 **Who sends which.** Enumerating every site in the install that pushes 7 and 6
 next to each other — the message and the agent's id-6 arm — gives 21, all in
@@ -673,7 +691,12 @@ next to each other — the message and the agent's id-6 arm — gives 21, all in
 | 2 | `World3D.dll`'s `CreateMirror` (`0x100091fe`), `AddNewMirror` (`0x10009619`, *"AddNewMirror: Illegal player number"*) and the queued `ChangeOwner` (`0x10005031`) |
 | 0 | `LoadObject` (`0x1000a064`), the `GMSG_CHANGE_OBJECT_OWNER` handler (`0x100067b8`), `CreateObject` (`0x10007dae`) and `0x100084b9`; `iron3d.dll:0x1007508a`, `0x10075111`, and six of the mode handlers from `0x10063df0`: `0x10063ed1`, `0x100640b5` and `0x100643e6` after a push of 0, and `0x10063e41`, `0x100641ab` and `0x100642ab` after a push of `ebx`, which is 0 there (`0x10063e08`) |
 | 1 | `iron3d.dll:0x100750c1` and four of the mode handlers, the entries into mode 6 (`0x1006402a`, `0x10064125`, `0x10064235`, `0x10064366`) |
-| `ebp` | `World3D.dll:0x10005e34`, whose value is not traced |
+| its argument | `World3D.dll:0x10005e34`, inside the export `SetStateForGameObjects` (`0x10005d50`), which sends every object of one player the state it is handed. It is handed **0** by `iron3d.dll:0x100a3cd2`, for the player's own clan as a level starts, and by two of `World3D.dll`'s player messages (`0x10005bc9`; `0x10005d31`, beside *"Can't pause remote player."*), and **2** at `0x10008e5a` |
+
+The same search for message 12 finds the agent's forward of it and ten pushes of 12
+before a 6: it sees both forms where they are. Moved out of the `push`es' reach (a `push 7` up to four
+instructions before a `push 6`, an `edx` of 7 up to thirteen before a call at `+8`), it
+finds no message 7 the table lacks.
 
 So **argument 2 means the object is not simulated here** — a mirror of another
 player's, or one part way through changing hands — and 0 and 1 hand it back.
@@ -687,9 +710,35 @@ third argument set is added to the node's `+0x10` and the life put back
 is kind 3, a building (`0x100238db`, `0x10023a1f`). The serialiser writes both
 `+0x618` and `+0x61c` (`0x10017d29`, `0x10017d3c`), so the state is saved.
 
-Still open: what separates argument 0 from 1, which `Control.dll` treats
-alike; and no shipped section-5 record tests condition byte 15, so nothing an
-artist wrote turns on it.
+**And 1 means the player here, 0 the AI here** (*read*). Three of the four that take the
+message tell 0 from 1; the agent's `+0x6f0` does not.
+
+- **The control system** sets the turret lock for 1 alone, above. A take at auto-driver
+  level 1 sends 1 (`0x100750c1`) and then writes property 179 as 0 (`0x100750fd`), so only
+  a take at level 0 keeps it.
+- **The Wizard** (`Wizard.dll:0x10001cd1`) keeps the argument as its mode, `+0x1fc`, unless
+  it is 2, which sets `+0x1f6` instead and leaves the mode as it was (`0x10001ce5`,
+  `0x10001ced`). Its message 1 hands the frame to the manual manager, the unit's `.tbl`,
+  only while the mode is 1 and `+0x1f6` is clear (`0x10001ca2`–`0x10001cc5`), and its
+  refresh (`0x10003890`, run at `0x10001d10`) gives every group whose word is 0 to the side
+  the mode names
+  ([29-weapons.md](29-weapons.md#who-may-drive-a-units-guns--read),
+  [40-command-mode.md](40-command-mode.md#what-a-bunkers-guns-do-in-command-mode--read)).
+  Leaving a mirror's 2 for 0 also hands every group word to the AI (slot 9 with `0xfff`
+  and 1, `0x10001d0b`).
+- **The behaviour** (`Behavior.dll:0x10006250`, its slot 64) tells them apart only on the
+  way out of a mirror's 2. Then 1 reloads its SuperAI (`0x10008c70`, *"MBehaviour::
+  ReloadSuperAI() called"*). 0 does that too, then reloads its profile (slot 60,
+  `0x10008a80`, the `prof_*.var` of `behpsp.res`), runs slot 58 and, where its `+0xaf8`
+  carries bit 31, slot 59 (`0x100088f0`, *"Give default order for mine"*), and sets
+  `+0xa68` to 1.0. An object that was not a mirror is not touched by either.
+
+The only senders of 1 are `iron3d.dll`'s: the take of a bot at level 0 or 1, and a
+tower's *Manual*. In single play every object is in the AI's mode from `CreateObject` on
+(`0x10007db3`) and the level's start, and only those two hand one to the player.
+
+Still open: no shipped section-5 record tests condition byte 15, so nothing an artist
+wrote turns on it.
 
 ### Section 1's conditions are contacts — *read*, and *measured*
 
@@ -1340,7 +1389,17 @@ is wired to a message.
   says the object is not simulated here — `CreateMirror`, `AddNewMirror` and
   the queued `ChangeOwner` are what send it — and 0 and 1 hand it back
   ([Control message 7](#control-message-7-says-who-simulates-the-object--read)).
-  Still open there: what separates 0 from 1, which `Control.dll` treats alike.
+  ~~Still open there: what separates 0 from 1, which `Control.dll` treats alike.~~ —
+  **read**: 1 is the player here and 0 the AI. `Control.dll` treats them alike only in the
+  base class's handler (`0x10007bdc`), which a round's alone reaches; every other control
+  system's class takes the message at `0x100319ed` and sets the turret lock `+0x65c` for 1
+  on a unit (`0x10031a38`). The Wizard keeps the argument as its mode (`Wizard.dll:
+  0x10001ced`), which decides whether the unit's `.tbl` runs and whom the groups left at 0
+  follow, and the behaviour leaving a mirror's 2 reloads its profile and orders only for 0
+  (`Behavior.dll:0x10006297`). Only `iron3d.dll`'s take of a bot at level 0 or 1 and a
+  tower's *Manual* send 1; `SetStateForGameObjects`, the one sender whose argument was not
+  traced, is handed 0 or 2
+  ([Control message 7](#control-message-7-says-who-simulates-the-object--read)).
 - ~~`IDeviceManager` ids 5 and 6: what the gun's `+0x174` (the round's property
   `0x35`) is.~~ — **read**: the damage of the last round the gun made, so the
   two ids answer the unit's **damage a second**
