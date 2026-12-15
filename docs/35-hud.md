@@ -1582,7 +1582,12 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   open ground's light: the pod room's `B_COMP_4G` is black, the arch's `B_MTP_02L` 0.71,
   the landscape's white. The target's figure beside it does not change. No route from the
   floor's material to the mesh's two lights is known: `IAnimation` slot 28, which colours
-  them, has one caller, the set-up.
+  them, has one caller, the set-up. *Narrowed* 2026-12-15: the step on the stair is × 0.83,
+  0.48, 0.61, a colour and not a length. The shade takes none from the unit: the item's
+  material is the batch's own, a light's record is copied with its colour as it stands, and
+  only its direction is turned. The mesh's handles to the two lights are read by slot 28 alone.
+  What is left is a writer that reaches the two records through their manager by index
+  ([10-sky.md](10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
 
 ## The objectives screen
 

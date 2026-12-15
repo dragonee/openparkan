@@ -2109,6 +2109,39 @@ lights a panel's figure is lit by
 ([35-hud.md](35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)); openparkan
 lights the figure the same everywhere.
 
+**It is a colour, and the shade does not take it** (*read* 2026-12-15, narrowed). The steps are
+not one factor on all three channels: the stair's is × 0.83, 0.48 and 0.61. So it cannot come
+from how long a light's direction is, and a matrix's scale could do no more than that. A colour
+has to reach the lights or the batch. These were followed from the panel's draw down, and
+none of them takes one from the unit, its parent or its floor:
+
+- **The draw item's material** is the batch's own phase, fetched from the material manager by
+  the batch's index and track (`Terrain.dll:0x100454ac`–`0x10045524`). It is copied into the
+  item (`0x10045635`–`0x1004564e`), and mode 2 then writes only the ambient and the two
+  textures (`0x1004574c`–`0x10045788`). The lighter reads the diffuse at that copy's `+4`
+  (`0x1004e026`–`0x1004e049`).
+- **A light record** is copied whole by the manager's slot 7 (`0x1008036c`–`0x10080384`), which
+  then turns only its position and direction through the owner's world matrix (`0x100803a5`,
+  `0x100803e4`, `0x1008040e`).
+- **A directional light's colour** goes to the lighter's routine as the record holds it
+  (`0x1004ecd4`–`0x1004ecf7`). Only its direction is brought into the item's frame
+  (`0x1004ed7b`).
+- **The gather** asks the drawn object's own manager for its count of lights that are on, slot
+  19, its `+0x18` (`0x10047314`, `0x10080b50`). Then for each light it asks whether it is on, its
+  flags, its class mask and its record (`0x100479c0`).
+- **The two lights' handles**, the mesh's `+0x264` and `+0x268`, are read in `AniMesh.dll` by
+  slot 28 alone (`0x10005a13`–`0x10005b1e`). A sweep of the module for the two displacements
+  finds those five reads. The rest is one field of another object, entered four bytes in
+  (`0x10013ff6`, `0x100141d5`). Its control is the same sweep finding both `lea` of the handles'
+  array, the set-up's (`0x100070fc`) and the six lights' routine's (`0x1000b58f`).
+
+So what is left is a writer of the two records that does not go through the mesh's handles: one
+that walks a manager's lights by index, or switches them, for a unit on a building's floor. That
+writer has not been found. A search through the manager's slot 3, the colour, does not tell
+here. `analysis/slotcalls.py 0xe 3` lists nine calls on a pointer that may be a manager, none of
+them this. It also misses the two calls known to set these lights' colours (`0x10005a7a`,
+`0x1000b5c9`), whose receiver is loaded from the mesh's `+0x28`.
+
 ### The render settings
 
 `Terrain.dll` reads 36 settings from `shade.cfg` (`0x1005f652`). No
@@ -2874,3 +2907,8 @@ which is what the game does.
   the clouds' colour (which tints their layer, now drawn), and two lights'
   colours and the sprite's size.
 - What header bit `0x4000000` does on 81 textures.
+- What turns a unit's own two lights down by the floor it stands on, the hero's panel figure
+  dark in the Teleport's pod room. *Narrowed* 2026-12-15: it is a colour per channel, the stair's
+  step × 0.83, 0.48, 0.61, and the shade takes no colour from the unit, its parent or its floor.
+  What is left is a writer of the two light records that does not go through the mesh's
+  handles ([The scene colour is a floor](#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
