@@ -5195,18 +5195,20 @@ impl Play {
             let mass = robot
                 .heft
                 .mass(|p, n| node_share(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
+            // A flyer's collision flags carry 8, its states all lacking bit 4, so a building's
+            // floors push it as they push no walker, and whole (docs/24, "The ground inside a
+            // building"). A floor it rests on or is made on only touches it: the pair pushes out
+            // the node sphere held to 7.5, and the ground contact rests the body the agent
+            // sphere's radius, held the same, over the face. Its way to a pod under a floor is
+            // the hall way's, as a walker's is (`Behavior.dll:0x1003fde0`), through the doorways
+            // and down the stairs and ramps, so no floor stands across it.
+            //
             // STAND-IN: docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured
-            // -- a flyer's collision flags are read to carry 8, so a building's floors push it
-            // too, and taken whole since its states lack bit 4. No robot keeps the floors here,
-            // and what that stands in for is a flyer's way down inside a building: with the
-            // floors kept, Mission 04's helicopter, sent to take the Large Factory, stops over
-            // the hall floor 14 m from the pod in the room under it, where without them it
-            // sinks through that floor onto the pod. Which way a flyer takes to a pod under a
-            // floor is not read. It is no longer the floor a flyer is made on: the pair pushes
-            // out the node sphere held to 7.5 and the ground contact rests the body on the
-            // agent sphere's radius, held the same, about the same centre, so the hall floor
-            // only touches Mission 02's L-2f, which its 12.26 m agent sphere sent 38 m up
-            // through the roof in its first frame.
+            // -- no robot keeps the floors here. With a flyer keeping them, C04 Mission 02's
+            // bunker command view is left three seconds after its small flyer takes the research
+            // centre, the hero put on foot (`winnable::c04_m02_is_won_by_the_flyers_...`), and why
+            // is not followed. Mission 04's helicopter takes the same hall-way vertices at the
+            // same times to the Large Factory's pod with the floors and without them.
             let keeps_floors = robot.walker.keeps_floors() && !robot.flyer;
             let push = collision_push(
                 &self.ground.solids,

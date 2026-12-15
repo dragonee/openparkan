@@ -335,13 +335,32 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     play.commander.units = vec![heli];
     play.select_unit_alone(heli);
     play.hq_command(2).expect("Search and capture");
+    // The hall-way vertices of the factory it counts itself at, in turn, until the factory is
+    // taken.
+    let mut way: Vec<usize> = Vec::new();
     for _ in 0..(240 * 60) {
         command_frames(&mut play, 1, |_| {});
+        if play.units[plant].clan != Some(player) {
+            let on = play.robots.iter().find(|(t, _)| *t == heli).unwrap().1.trail.on;
+            if let Some((_, v)) = on.filter(|(b, _)| *b == plant)
+                && way.last() != Some(&v)
+            {
+                way.push(v);
+            }
+        }
         if play.units[centre].clan == Some(player) {
             break;
         }
     }
     assert_eq!(play.units[plant].clan, Some(player), "the factory is taken");
+    // A flyer's way to a pod under a floor is the hall way's, as a walker's (docs/24, "The ground
+    // inside a building"): the recording's helicopter goes in by exit 67 at 152 s, and the engine's
+    // takes the walker's whole way from it, through the side door and down the stairs and the ramp,
+    // the same vertices at the same times whether the floors push it or not.
+    assert!(
+        [67, 65, 58, 59, 37, 36, 6, 25, 35, 28, 31].iter().all(|v| way.contains(v)),
+        "in by exit 67, the side door, the stairs and the ramp: {way:?}"
+    );
     assert_eq!(play.units[centre].clan, Some(player), "the research centre is taken");
     play_for(&mut play, 2.5, |_| {});
     assert_eq!(objectives(&play)[1..3], [1, 1]);

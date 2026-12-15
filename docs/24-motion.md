@@ -3039,16 +3039,43 @@ it; pushed out as its 12.26 m agent sphere it left the hall through the roof,
 38 m up, in its first frame (*measured* on openparkan's engine, the floors
 kept in both runs).
 
-**What the floors do stop is a flyer's way down** (*measured* on openparkan's
-engine, and not read). With the floors kept, Mission 04's helicopter, sent to
-take the Large Factory, comes in over the hall floor at 52.5 and stays there,
-14 m from the pod in the room 12.4 below. With no floor pushing it, it sinks
-through the hall floor onto the pod, which is how the engine's flyers have
-taken every building so far. The game's helicopter takes that factory, so its
-way to the pod goes round the floor; the hall way has links only a flyer
-crosses ([below](#the-way-to-the-pod--measured-and-seen)), and which a flyer
-takes, at what height, is not followed here
-([Not established](#not-established)).
+**A flyer's way down is the hall way's, as a walker's is** (*read*, *measured* and
+*seen*, 2026-12-15). A place on a building goes to `TrajectoryInBuilding`
+(`Behavior.dll:0x1003fde0`) for a walker and a flyer alike, and takes its point from
+the vertex itself (`0x1003fe6a`), at the vertex's own height
+([A leg inside a building](#a-leg-inside-a-building-and-its-doors--read-and-measured)).
+So a flyer sent to a pod under a floor goes where the hall way's links go: in at an
+exit, through the doorways and down the stairs and the ramps, and no floor stands
+across its way. Only the links themselves differ, the four flyer's links into the
+Large Factory from exits 68 and 69
+([The hall-way gates](#the-hall-way-gates-in-the-shipped-buildings--read-and-measured)),
+and the search picks among the ways as it does for a walker
+([How a walk joins a hall way](#how-a-walk-joins-a-hall-way--read-and-measured)).
+
+*Measured* on openparkan's engine, the floors pushing the helicopter as its flags
+are read, on Mission 04, sent on Search and capture from the HQ's command view: it
+hovers over exit 67's approach, 15 over the ground, at 67 s, and is counted at the
+exit at 71.8 s, at the vertex's 54.8. It then counts itself at 66, 65 (74.8 s), 58
+past the side door (78.4 s, the door opening), 59, 37 and 36 down the stairs (82.4 s),
+6, 7, 25 and 35 down the ramp (86.9 s), 28, and the pod 31 at 88.9 s; the factory is
+taken at 92.5 s. With no floor pushing it, it takes the same vertices at the same
+times. The recording's helicopter goes in by exit 67 at 152 s, is 9.5 m from vertex 58
+at 156 s, and takes the factory at 175.5 s: 23.5 s, against the engine's 25.2 from the
+approach ([31-packages.md](31-packages.md#against-the-recording--seen)). A run of the
+engine's before the hall-way legs were read had the helicopter stop over the hall floor
+with the floors kept, 14 m from the pod, and sink through it without them; neither
+happens now.
+
+What a floor still does to a flyer is push it out along its normal, taken whole: with the
+floors kept, the helicopter put at rest halfway down the 30° stairs is moved 0.75 m across
+the ground in its first quarter second, where the contact alone lifts it straight up
+(*measured* on openparkan's engine).
+
+**The engine still lets a flyer past the floors**, a stand-in, now for another reason
+(*measured* 2026-12-15). With a flyer keeping them one install test fails that passes
+without: on C04 Mission 02 the bunker's command view is left three seconds after the small flyer takes
+the research centre, at 138.9 s in both runs, and the hero is put on foot, where with the
+floors let by the view stays. Why is not followed.
 
 **The doorways are portal quads** (*measured*, *read*, and *seen*). `fr_b_plant`
 carries 87 triangles of the material `DEFAULT`, all with triangle flags 0. 80
@@ -3461,12 +3488,12 @@ neither limit comes into play.
    carry 8: a walker's, every one of whose states carries bit 4, never do, and
    a flyer's do. The floors and ramps are then climbed by the lift alone. The
    stairs' 64° side pieces carry no 2 and still push, and the hero still walks
-   the stairs (*measured* on openparkan's engine). STAND-IN in openparkan: no
-   robot keeps the floors. A floor no longer throws a flyer made on it — the
-   pair's sphere only touches it
-   ([above](#the-ground-inside-a-building--read-in-part-and-measured)) — but
-   with the floors kept a flyer sent to a pod under a floor stops over that
-   floor, and the way the game's flyer takes down is not read.
+   the stairs (*measured* on openparkan's engine). A floor does not throw a
+   flyer made on it — the pair's sphere only touches it — and a flyer goes down
+   to a pod by the hall way, so no floor bars its way
+   ([above](#the-ground-inside-a-building--read-in-part-and-measured)). STAND-IN
+   in openparkan: no robot keeps the floors, for C04 Mission 02's command view
+   ([above](#the-ground-inside-a-building--read-in-part-and-measured)).
 5. Take the push as the machine does: with state bit 4, whole when the parent
    is a building and z ≤ 0; otherwise flattened, lengthened to |P| and at
    most ×4.
@@ -5060,9 +5087,18 @@ patrol runs past it.
   not the 12.26 m agent sphere, and the contact rests that sphere's centre the
   held agent radius over the floor, which is no less on all 148 placed models
   ([The ground inside a building](#the-ground-inside-a-building--read-in-part-and-measured)).
-  Still open, and what the engine's stand-in now stands for: **which way a
+  ~~Still open, and what the engine's stand-in now stands for: **which way a
   flyer takes to a pod under a floor**. With the floors kept the engine's
-  helicopter stops over the Large Factory's hall floor, 14 m from the pod.
+  helicopter stops over the Large Factory's hall floor, 14 m from the pod.~~ —
+  **read** 2026-12-15: the hall way's, as a walker's is. `TrajectoryInBuilding`
+  (`Behavior.dll:0x1003fde0`) takes a flyer's points from the vertices at their own
+  heights, through the doorways and down the stairs and ramps. With the floors
+  kept, Mission 04's helicopter goes in by exit 67, as the recording's does at
+  152 s, and down the walker's way to the pod, the factory taken 25.2 s after it
+  comes over the exit, against the recording's 23.5, with the floors kept or not
+  ([The ground inside a building](#the-ground-inside-a-building--read-in-part-and-measured)).
+  The engine still lets a flyer past them: kept, they leave C04 Mission 02's command
+  view three seconds after its flyer takes the research centre, which is not followed.
 - ~~**What brings a medusa's written velocity inside its moving states' boxes.**
   As read, a grazing medusa is asked for 13 m/s and a climb of tens of metres,
   and holds its hover; the recording's medusas fly in their fight.~~ — **read**
