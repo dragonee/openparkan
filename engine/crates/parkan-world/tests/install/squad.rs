@@ -2191,12 +2191,18 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
     }
 
     let mut says = Vec::new();
+    // The recording takes the factory 89.5 s after the order, 7 s more than the flight and the
+    // walk in: those it spends at the corner walking out of the factory's hole.
+    let corner = glam::Vec2::new(734.3, 892.0);
     for (building, id, objective, pace) in [
-        (plant, play.units[plant].logical_id, 1, 78.0..93.0),
+        (plant, play.units[plant].logical_id, 1, 86.0..96.0),
         (centre, play.units[centre].logical_id, 2, 55.0..95.0),
     ] {
         let (mut landed, mut was, mut taken) = (None, false, None);
         let mut lands_first = false;
+        // When it is first within 3 m of the corner, whether it walks out of the ring there and
+        // where it is once that walk ends, and when it is first 15 m from the corner again.
+        let (mut at_corner, mut walked_out, mut out_at, mut off) = (None, false, None, None);
         for tick in 0..(180 * 60) {
             play.update_input();
             play.tick(1000.0 / 60.0, [0.0; 2]);
@@ -2206,8 +2212,21 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
             }
             let robot = &play.robots.iter().find(|(t, _)| *t == heli).unwrap().1;
             lands_first |= matches!(robot.behaviour.task(), Task::Search { building: Some(b), landing: false, .. } if b == id);
+            let (t, at) = (tick as f32 / 60.0, robot.walker.body.position.truncate());
+            if building == plant {
+                if at_corner.is_none() && at.distance(corner) < 3.0 {
+                    at_corner = Some(t);
+                }
+                walked_out |= at_corner.is_some() && off.is_none() && robot.walking_out;
+                if walked_out && out_at.is_none() && !robot.walking_out {
+                    out_at = Some(at);
+                }
+                if at_corner.is_some() && off.is_none() && at.distance(corner) > 15.0 {
+                    off = Some(t);
+                }
+            }
             if play.units[building].clan == Some(player) {
-                taken = Some(tick as f32 / 60.0);
+                taken = Some(t);
                 break;
             }
         }
@@ -2216,9 +2235,20 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
         eprintln!("{path} taken {taken:.1} s on, landing at {landed:?}");
         assert!(pace.contains(&taken), "{path} taken in {taken:.1} s, not {pace:?}");
         if building == plant {
-            let corner = glam::Vec2::new(734.3, 892.0);
             let landed = landed.expect("it lands first");
             assert!(landed.truncate().distance(corner) < 25.0, "lands at its corner {corner}: {landed}");
+            // It comes to rest just inside the ring, so idle in a hole of the areals it walks out
+            // first, toward the corner's outward normals, 193° here; the recording's turns to
+            // about 200° and back to 315°, and is gone from the corner 9 to 10 s after reaching it.
+            // From this start it stops 0.2 m inside. From four of six starts 12 m off it stops
+            // outside, goes straight on and takes the factory in 81 to 84 s (docs/31, "Against the
+            // recording"), so a change to how a walk comes to rest can turn this.
+            let (reached, off) = (at_corner.expect("at the corner"), off.expect("off it again"));
+            let out = out_at.unwrap_or_else(|| panic!("it walks out of the ring at its corner"));
+            let way = out - corner;
+            let bearing = way.x.atan2(way.y).to_degrees().rem_euclid(360.0);
+            assert!((170.0..215.0).contains(&bearing) && way.length() < 15.0, "walked out to {out}");
+            assert!((8.0..15.0).contains(&(off - reached)), "at the corner {reached:.1} to {off:.1} s");
         } else {
             // From the factory's pod it goes straight in, the landing flag standing since it
             // walked into the factory (`Behavior.dll:0x1003036b`). The recording's leaves by exit

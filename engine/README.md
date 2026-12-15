@@ -585,10 +585,11 @@ Large Factory builds four *SSW-X* in batch, and they beat the patrol: the missio
   them, has them on its radar, whose answer holds 750 ms. A selected unit's mark is outlined in
   white with a heading line, its route drawn from it.
 
-On Mission 04 the helicopter ordered Search and capture takes the Large Factory 54 s after the
-order, landing at its ring's vertex 9 and walking in by exit 67 as the recording's does, and
-the Research Center 42 s after that, their icons turning from grey to light blue; the
-recording's took 90 s and 81 s.
+On Mission 04 the helicopter ordered Search and capture from the recording's place takes the
+Large Factory 89 to 93 s after the order. It lands at its ring's vertex 9, comes to rest just
+inside the ring, walks out of it and in by exit 67, as the recording's does. It takes the
+Research Center 72 to 82 s after that, and the icons turn from grey to light blue. The
+recording's took 89.5 s and 80.5 s.
 
 - A repeated `mission.cfg` key is kept in the objective list, as the game's loader walks the
   lines by index: Mission 04 lists six objectives, `objective4` twice, and the sixth, which

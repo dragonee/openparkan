@@ -996,23 +996,67 @@ to about ±13 m.
 So the plan's order (factory, then research centre) and the first landing corner
 agree with the recording.
 
-**The pace** (*measured* on openparkan's engine 2026-12-13, with the walker's points and times
-as read, from where the recording's helicopter stands as it is ordered, (508, 492), over 12
-draws of the search's random factor):
+**The pace** (*measured* on openparkan's engine, with the walker's points and times as read).
+On 2026-12-13 it was measured from where the recording's helicopter stands as it is ordered,
+(508, 492), over 12 draws of the search's random factor. On 2026-12-15 it was measured on
+`aee5268`: 8 draws from (508, 492), 6 from points 12 m off it each way, and the install test's
+own run:
 
-| leg | the recording | the engine | with the stand-ins before |
-|---|---:|---:|---:|
-| order to the corner | 42 s | 40–42 s | |
-| order to the factory taken | 89.5 s | 81.3–83.3 s | 54 s |
-| on to the research centre taken | 80.5 s | 63.8–91.1 s | 42 s |
+| leg | the recording | the engine, 2026-12-15 | 2026-12-13 | with the stand-ins before |
+|---|---:|---:|---:|---:|
+| order to the corner | 42 s | 39.6–41.9 s | 40–42 s | |
+| order to the factory taken, walking out at the corner | 89.5 s | 89.3–92.8 s, 11 of 15 | 81.3–83.3 s | 54 s |
+| the same, at rest outside the ring | | 81.1–83.5 s, 4 of 15 | | |
+| on to the research centre taken | 80.5 s | 71.8–81.9 s, 7 runs | 63.8–91.1 s | 42 s |
 
-The 7 s missing from the first leg are at the corner. The recording's helicopter is there at
-128 s and 13 m west of it at 136 s; the engine's is on its way round the factory within 2 s.
-What held the recording's is not established. A corner of the ring is on the edge of the hole the
-ring cuts, and a unit that comes to rest on the inside of it must walk out, at 7 m/s, before it can
-be sent on ([24-motion.md](24-motion.md#walking-out--read)), which would look like this. The
-engine's did so in none of the 12 draws, and in the one followed step by step came to rest 0.1 m
-outside. No frame shows which side the recording's is on.
+~~The 7 s missing from the first leg are at the corner.~~ The engine's first leg has them now,
+from the recording's start (*measured* again 2026-12-15, below). The engine of the table's first
+measurement had its helicopter on its way round the factory within 2 s of reaching the corner,
+at rest 0.1 m outside the ring.
+
+**What holds it at the corner is the walk out of the factory's hole** (*seen*, and *measured*
+2026-12-15). A corner of the ring is on the edge of the hole the ring cuts. A unit that comes to
+rest on the inside of it is idle in a hole of the areals. It must walk out first, 5 along the sum
+of the corner's two outward normals at 7 m/s ([24-motion.md](24-motion.md#walking-out--read)).
+Then the capture can send it on. At vertex 9 those normals sum to a bearing of 193°.
+
+- **The recording**, ten frames a second over the commander's map from 126 to 140 s. The
+  helicopter's heading is read from the white line along its mark, to about 15°, and its place to
+  4.4 m, one pixel of the 960 × 720 video:
+
+  | seconds | where | heading |
+  |---|---|---|
+  | 128.0 to 129.0 | comes to rest at about (736, 897), a pixel inside the ring at the corner | 20° to 30°, the way it came |
+  | 129.1 to 131.5 | turns clockwise where it is, through east at 129.5 s | to about 200° |
+  | 131.5 to 135.3 | moves a pixel or two south-west, to about (727, 879) by 132.5 s | 165° to 200° |
+  | 135.3 to 136.5 | turns on through west | to about 315° |
+  | from 136.5 | sets off north-west at about 12 m/s, past (700, 910) at 138 s | 315° and round |
+
+  It turns toward the corner's outward normals, goes a few metres along them, and turns back
+  past its first heading to the way round the factory's west side.
+- **The engine** (`aee5268`), followed every 0.1 s from (508, 492), does the same. It reaches the
+  corner 40.8 s after the order and overshoots 1.6 m into the ring as it stops. It comes to rest
+  0.2 m inside, at (734.45, 892.24). From 43.1 s it walks out, turning from 84° to 197°, and comes
+  to rest 9.4 m on at (732.19, 883.08) at 46 s. At 46.5 s the landing flag is set and it plans. It
+  turns on the spot from 143° to 291° between 47.9 and 49.5 s and sets off north-west at 315° from
+  50 s. In each of 8 draws from there it is at rest inside the ring and walks out, from
+  42.7–43.3 s to 46.3–47.1 s. It is 15 m from the corner 51.8 to 54.1 s after the order. The
+  recording's is 15 m off at about 138 s, 52 s after the order.
+- **Which side of the ring it stops on is a matter of the last metre.** It comes to rest 0.2 m
+  inside. Of six starts 12 m off the recording's, it stops inside from two, 12 m north and 12 m
+  north-west of it. From the other four it is at rest outside and does not walk out. It is 15 m
+  off the corner 43.9 to 46.1 s after the order and takes the factory 81.1 to 83.5 s after it.
+  The recording's start is good to about ±13 m. That the game's helicopter comes to rest inside
+  from every start near it is not established. The one recording shows that it did, and the walk
+  out it then made.
+- **The walk out is what lets it go on.** The install test that times the capture pins it from
+  the recording's start
+  (`mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_into_the_research_centre`).
+  With the walk out of a hole taken from the engine, the helicopter at rest inside the ring never
+  plans its way in, and the factory is not taken in 180 s. Taken from the idle check alone it
+  changes nothing: the capture's walk in, planned from the hole, is refused, and the refusal walks
+  it out as well, as the read has a unit standing in one do
+  ([24-motion.md](24-motion.md#walking-out--read)).
 
 **What held it at the end was having nothing left to do** (*derived*). Of the orders the menu
 offered only a refit does what it did. On the engine, sent from (910, 1026), where it was at 286 s,
@@ -1031,7 +1075,9 @@ unit stands there until it is given another.
 2. **A flyer lands first**, but not between two buildings of one search by type
    ([above](#each-tick-slot-7-0x10030300--read)). Take the building's `.bas` outer ring in the world.
    Keep the vertices on areals whose first flag word is set. Fly to the one
-   nearest across the ground.
+   nearest across the ground. The ring is a hole of the areals. A flyer that comes to rest just
+   inside it walks out before it is sent on, as Mission 04's does
+   ([Against the recording](#against-the-recording--seen)).
 3. **Then walk in.** Once there, or at once for a walker, go to the pod vertex
    (hall-way bit `0x40`) at speed × `Go_SpeedPercent`. The hero's ways
    ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured))
@@ -1065,8 +1111,15 @@ unit stands there until it is given another.
 - ~~What held it at (715, 847) from 362 s: a roaming search plans again whenever
   its walker stops.~~ — *derived* 2026-12-13: the player's order at 286 s, which by its path was a
   refit, had run out ([above](#against-the-recording--seen)).
-- Whether Mission 04's helicopter comes to rest inside the factory's ring at its corner, which would
-  account for the 7 s its first leg takes beyond the engine's.
+- ~~Whether Mission 04's helicopter comes to rest inside the factory's ring at its corner, which would
+  account for the 7 s its first leg takes beyond the engine's.~~ — **seen**, and **measured**
+  2026-12-15. It does, and walks out. The recording's turns from 30° to about 200°, toward the
+  corner's outward normals at 193°, moves a few metres along them, and turns back to 315° before
+  it sets off, 8 s after reaching the corner. The engine does the same from the recording's
+  start in 9 of 9 runs, and takes the factory 89 to 93 s after the order, against the
+  recording's 89.5. From 4 of 6 starts 12 m away it comes to rest outside and takes it in 81 to
+  84 s, the table's first figures. Which side it stops on is a matter of 0.2 m
+  ([Against the recording](#against-the-recording--seen)).
 - ~~`IBuilding` slot 15's sphere, which the octagon contour is drawn about.~~ —
   **read**: the building's construction sphere (`Terrain.dll:0x1005c540`,
   `CBuilding::GetConstructionSphere`), the one its shield's bubble stands on
