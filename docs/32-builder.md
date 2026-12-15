@@ -198,8 +198,71 @@ or 2 turns to 0 within 400 across the ground of another clan's **base point**
   byte marks a clan whose slot a new player has taken while the game runs. The
   callback is handed over as the world is created for the mission (`0x1005ca5a`,
   [34-progression.md](34-progression.md#who-sends-the-game-message-3--read)),
-  after the `multi_login` screen; whether the players already in the session
-  then reach it as new ones is not established.
+  after the `multi_login` screen.
+- **Every player but the host joins this way** (*read*).
+  - **Each machine makes its player as its game starts.** The host's OK on
+    `multi_select_map` creates the session and writes it an empty session table
+    (net manager slots 7 and 17, `0x1000e777`, `0x1000e7a0`). A client's OK on
+    `multi_select_session` joins it and looks its login up among the table's
+    names (slots 8 and 12, `0x1000f6de`, `0x1000f781`). The DirectPlay player
+    itself is made in `Run`, by the net manager's slot 23, which is `Net.dll`'s
+    `CreatePlayer` (`0x1005c989`, `services.dll:0x10006460`). That is just
+    before `stdInitGame` (`0x1005cadb`), and nothing receives from the network
+    between the two.
+  - **A client gets into the game only through the host's create-player
+    handler.** Its own start, in `stdInitGame` (`World3D.dll:0x10013750`, role
+    0), waits up to 120 s (`0x1d4c0`) for the host's echo, message `0x3eb`
+    (`0x10007560`). Of the four uses of `0x3eb` in `World3D.dll`, that wait's
+    test and its reply are two (`0x10007603`, `0x10007621`). The other two
+    send it, in one routine, `0x100088f0`, the host's check of a new player
+    (`0x10008934`, `0x100089d7`). That check runs from the create-player
+    handler, on the host alone (`0x100070e7`). The handler raises 5 when the echo comes back, or 6
+    for a returning player (`0x1000710f`).
+  - **The host handles each arrival with the callback in place.** Its
+    `World3D.dll` receives only in the queue's per-frame slot 4 (`0x10006bf0`),
+    and the queue is made in `stdInitGame` just after the callback is stored
+    (`0x10013ec2`, `0x10013ec8`).
+  - **The host's own slot** reaches the game as message 4, at the end of
+    `stdInitGame` (`0x10014282`), which clears its computer flag
+    (`0x1005fb3c`) and leaves the byte alone. The walk passes over the
+    builder's own clan anyway.
+
+  So on the host every human clan but its own has `+0x64` set from its
+  player's arrival, and the rule keeps the host's buildings 400 from the
+  computer's clans alone. Why is not read. That the rule guards the base
+  points of the clans the computer plays is *inferred*, from the byte being
+  set only where message 5 clears the slot's computer flag.
+  - **On a client the byte marks only players who came after it.** Its start
+    drains every system message queued before the host's echo and drops it
+    (`0x100075d8`, *"Not echo message, but SYSMSG:%d"*).
+  - **A player already in the game when it joined** is not one DirectPlay
+    announces to it (*inferred*, from DirectPlay's own rule). A message case
+    that writes a slot's player, state, name and password into the client's
+    `World3D.dll` table raises nothing (`0x100065d5`); that such slots come
+    that way is *inferred*.
+
+  So a client keeps 400 from the host's base point and from the bases of the
+  players before it (*derived*, from the two above).
+- **One message number is 5** (*read*, as a sweep, and the control for the
+  above). Of the 26 reads of the callback's pointer in `World3D.dll`, 24 call
+  it, and the message is 5 or 6 at one, `0x1000710f`. The same sweep finds
+  the network's 3s and 2s that
+  [34-progression.md](34-progression.md#who-sends-the-game-message-3--read)
+  names: five calls of 3 (`0x1000719d`, `0x100077e3`, `0x10009892`,
+  `0x10013921`, `0x10013983`) and two of 2 (`0x10008855`, `0x10013aac`).
+- **The player flag is also set without the byte** (*read*). After the 12
+  places in `iron3d.dll` that fetch the session table (net manager slot 14),
+  the byte stores into a slot's computer flag (`+8`) are six:
+  - 0 by messages 4, 5, 6 and 10 (`0x1005fb3c`, `0x1005fca8`, `0x1005fdf6`,
+    `0x1005ffe1`);
+  - 1 by 7 and 12 (`0x1005fb98`, `0x100600fe`).
+
+  Into its player flag (`+0x10`) they are three: 1 by 5 and 10 (`0x1005fcad`,
+  `0x1005ffe6`), 0 by 12 (`0x10060103`). Message 10 is a player's data set,
+  DirectPlay's system message `0x102`, for any slot but the machine's own
+  (`World3D.dll:0x100071b9`–`0x100071fc`). On the host it books the player
+  into the table, its sign at `+0x418` among it, and does not touch
+  `+0x64`.
 - **Nothing else reads the byte** (*read*, by three sweeps with
   `analysis/pe.py`). Of `iron3d.dll`'s 306,503 instructions, one carries the displacement
   `0x788` (the level's `0x724` + `0x64`): the writer. Of the 98 pointers it
@@ -1298,9 +1361,21 @@ laser (`e_gun_lc_03`, `e_gun_mc_20`).
   free slot (`World3D.dll:0x100070ca`, `0x10005a50`): message 5, which also clears
   the slot's computer flag. Returning (6) and leaving (7) hand the clan's SuperAI 1
   or 2 and never clear the byte. So the rule spares only a clan a joining player
-  has taken; why, and whether the players present as the game starts count as
-  joining, is not read. Network play only: the engine plays single play and needs
-  nothing of it ([Its colour](#the-model-under-the-cursor)).
+  has taken; why is not read (that it guards the bases the computer plays is
+  *inferred*). ~~Whether the players present as the game starts
+  count as joining.~~ **Read** 2026-12-15: on the host, every one does. Each
+  machine makes its DirectPlay player in `Run` just before `stdInitGame`
+  (`0x1005c989`, `0x1005cadb`), and a client's start waits on an echo, `0x3eb`,
+  which the host sends from one routine (`World3D.dll:0x100088f0`). That
+  routine is the host's check in the create-player handler that raises 5. So
+  on the host every human clan is marked as its player arrives, and the host's
+  own slot comes as message 4, which leaves the byte alone. A client drops the
+  system messages queued before the echo (`0x100075d8`), so there the byte
+  marks only players who came after it (*inferred* in part). Message 10, a player's data, sets the
+  session table's player flag on the host without the byte. Network play only:
+  the engine plays single play and needs nothing of it
+  ([Its colour](#the-model-under-the-cursor),
+  [Every player but the host joins this way](#the-model-under-the-cursor)).
 - ~~Whether the game refuses a Small Research Center everywhere on Mission 04, or the
   posing or the areal test is off on that map.~~ — **measured**: neither is off. The
   exits stand on the root node 80 m out, just past the outer ring; the same posing
