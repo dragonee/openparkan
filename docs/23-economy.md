@@ -1239,7 +1239,8 @@ Traced a tick at a time on the engine, each walk:
   302 m in about 14 s, 21.5 m/s. Coming in it **stops at the exit**: at the storage's
   2.5 s (298.5 to 301.0) and 1.5 s (390.5 to 392.0), at the mine's 1.5 s (255.0 to
   256.5) and, the second time, crawls 31 m in 6 s and stands 1.5 of them (342.0 to
-  348.0). Going out it stops there half a second.
+  348.0), which the hall way's own vertices re-time below.
+  Going out it stops there half a second.
 - **The round** is **90.7 s** from one unloading's start to the next and **70.6 s**
   from the end of the first to the start of the second, against 71.5 s and 51.5 s
   for two straight walks at top speed.
@@ -1249,9 +1250,58 @@ Traced a tick at a time on the engine, each walk:
 read accounts for all but 3 to 4 s of the round. The walks are what was missing: about
 24 s to the storage and 26.5 s back in the recording, taking the loading to end a
 second before the mark leaves the mine as the unloading does at the storage, against
-the engine's 22.0 to 25.3. The rest is in the
-second approach to the mine, 8 s from its first exit to its loading place where the
-first took 4.5 s and the engine takes 4 to 4.5; one approach cannot say why.
+the engine's 22.0 to 25.3. ~~The rest is in the second approach to the mine, 8 s from
+its first exit to its loading place where the first took 4.5 s and the engine takes 4
+to 4.5.~~ The second approach is not slower in the hall way. Its 8 s was timed from
+further out (below).
+
+**The two approaches to the mine are one approach** (*seen* 2026-12-15, re-timed ten
+frames a second against the hall way's own vertices). Two things about the map set the
+precision:
+
+- **The map moves a mark a pixel at a time**, 5 m, and at a walk's speed about
+  twice a second, so every time below is good to about half a second.
+- **The mine's hall way shows on it.** It runs straight from the exit, vertex 4, by
+  vertex 5, 11.6 m on and 2.2 px, to the loading place, 34.1 m and 6.6 px further,
+  under the icon's blade. Both links run along the building's own x, which is east on
+  a mine built unturned.
+
+| | first approach | second approach |
+|---|---|---|
+| comes in | from the east, round the building's north side, under its icon from 250.5 to 252.7 s | from the warehouse, in the open, at 4 px a second (about 20 m/s) to 342.0 s |
+| the last 20 m before the exit | not timed: under the icon | **2.3 s**: (746, 306) at 342.0 s to (750, 306) at 344.3 |
+| stands at the exit, (750, 306) | 253.9 to 255.1 s | 344.3 to 346.5 s |
+| stands a pixel pair on, (752, 306) | 255.2 to 257.1 s | 346.6 to 348.3 s |
+| under the blade | by 258.7 s | by 349.6 s |
+| **exit to place** | **4.8 s** | **5.3 s** |
+
+The earlier "8 s from its first exit" started at 342.0 s, when the mark was 4 px,
+about 20 m, short of the exit and slowing. The first approach's last 20 m ran under the
+icon, so its slowing was counted on the land. From the exit, the two take the same time
+to within that half second. Nothing else stood in the way: the nearest other mark was 20 px east of
+the mine and moving north, away from it.
+
+The storage's approaches are the same shape. The first stands at its exit 2.8 s (298.6
+to 301.4 s) and is under the icon 4.9 s after reaching it. The second slows and stands
+1.9 s some 20 m short (387.3 to 389.2 s), then 1.5 s at the exit, and is in 4.0 s
+after reaching it.
+
+**The engine already does this** (`mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time`).
+
+| | the mine | the storage |
+|---|---|---|
+| the last 20 m before the exit | 2.2 s | 1.2 s |
+| within 4 m of the exit, turning on the spot | 3.2 s | 2.75 s |
+| from the exit to the place | 5.1 s | 5.4 s |
+
+The engine stands at the exit alone, where the recording's mark stands again a pixel
+pair on, and the sums agree. Nothing read is missing at the exits:
+- no link of either hall way carries a gate (`fortif.rlb`: the tails of the mine's
+  4–5 and 5–3 and of the storage's 0–3, 3–1 and 1–2 are all −1);
+- a walker waits on a vertex another unit has booked only in an escape
+  ([24-motion.md](24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
+
+What is left of the round's 3 to 4 s is in the walks across the land.
 
 ### The ore a place moves by itself — *read*
 
@@ -1590,7 +1640,16 @@ construction slows research.
   by its first exit and in by the other's, to rest in the other, 22.0 to 25.3 s on
   openparkan's engine. Re-timed a frame at a time, the recording's round is 90.7 s
   (unloadings at 304.9 and 395.6 s), and 70.6 s from one's end to the next's start;
-  the engine's is 87.1 to 88.0 and 67.1 to 67.9, and it was right as it stood. Left:
-  the recording's second approach to the mine, 8 s from its first exit to its
-  loading place against 4.5 s on the first and 4 to 4.5 in the engine
+  the engine's is 87.1 to 88.0 and 67.1 to 67.9, and it was right as it stood.
+  ~~Left: the recording's second approach to the mine, 8 s from its first exit to its
+  loading place against 4.5 s on the first and 4 to 4.5 in the engine.~~ **Seen**
+  2026-12-15: the same approach, timed from further out. Re-timed against the mine's
+  hall way on the map (the exit, vertex 5 2.2 px on, the place 6.6 px beyond), both
+  approaches stand at the exit and again a pixel pair on, and take **4.8 and 5.3 s**
+  from the exit to the place, the same to one refresh of the map. The 8 s began at
+  342.0 s, 20 m short of the exit, where the transport was slowing; the first
+  approach's last 20 m ran under the mine's icon and was counted on the land. The
+  engine takes 2.2 s over those 20 m against the recording's 2.3. It stands 3.2 s
+  about the exit and is at the place 5.1 s after reaching it, and at the storage 2.75
+  and 5.4 s against 4.9 and 4.0. The engine was right
   ([A transport's round](#a-transports-round--read-and-seen)).

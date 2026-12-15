@@ -3125,3 +3125,103 @@ fn mission_03s_transport_round_takes_the_recordings_time() {
         assert!(seconds > f64::from(apart / top) + 5.0, "{seconds} s, not a straight walk at {top} m/s");
     }
 }
+
+/// Mission 03's transport at each building's first exit, against the recording re-timed against
+/// the hall ways' own vertices on the satellite map (docs/23, "A transport's round"). The mine's
+/// hall way runs straight from its exit, vertex 4, by vertex 5 to the loading place 3, 11.6 and
+/// 34.1 m: 2.2 and 6.6 of the map's pixels, where the recording's mark stands at the exit and one
+/// pixel pair on. Both of the recording's approaches stand at the exit, 1.2 and 2.2 s, and take
+/// 4.8 and 5.3 s from it to the place; the second, in the open, slows from 20 m/s over the last
+/// 20 m before it in 2.3 s. Its "8 s from the first exit" was timed from that slowing. The
+/// storage's two take 4.9 and 4.0 s from its exit to its place, after standing 2.8 and 1.5 s.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time() {
+    use parkan_sim::orders::{Order, TRANSPORT, Target};
+    use parkan_world::construction::BUILDING_MINE;
+    use parkan_world::transport::Leg;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    let transport = object_target(&play, &m, "tut3_t.dat");
+    let storage = object_target(&play, &m, "sstore01.dat");
+    let generator = object_target(&play, &m, "gener01.dat");
+    play.units[generator].clan = Some(player);
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+    play_for(&mut play, 40.5, |_| {});
+    // The two first exits, the vertices flagged 1 on the ground: the mine's 4, the storage's 0.
+    let exit = |play: &mut parkan_world::play::Play, t: usize, v: usize| {
+        play.hall_way_points(t).and_then(|(_, p)| p[v]).expect("the exit").truncate()
+    };
+    let (mine_exit, store_exit) = (exit(&mut play, mine, 4), exit(&mut play, storage, 0));
+    play.economy.ore.insert(transport, (2000.0, 2000.0));
+    let order = Order { code: TRANSPORT, parameter: -1, target: Target::NotDefined };
+    let r = play.robots.iter().position(|(t, _)| *t == transport).unwrap();
+    play.robots[r].1.order = Some(order);
+    play.robots[r].1.behaviour.order(&order);
+
+    // For each approach: when it came within 20 m and 1.5 m of the exit, how long it was within
+    // 4 m of it, and when the leg at the place began.
+    #[derive(Default, Debug)]
+    struct Approach {
+        twenty: Option<f64>,
+        at_exit: Option<f64>,
+        near: f64,
+        place: Option<f64>,
+    }
+    let (mut to_mine, mut to_store) = (Approach::default(), Approach::default());
+    let mut t = 0.0f64;
+    let mut unloads = 0;
+    let mut leg0 = None;
+    while unloads < 2 && t < 200.0 {
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        t += 1.0 / 60.0;
+        let at = play.battle.combat.targets[transport].position.truncate();
+        let leg = play.economy.rounds.get(&transport).map(|r| r.leg);
+        if leg != leg0 {
+            match leg {
+                Some(Leg::Loading) if to_mine.at_exit.is_some() => to_mine.place = Some(t),
+                Some(Leg::Unloading) => {
+                    unloads += 1;
+                    if unloads == 2 {
+                        to_store.place = Some(t);
+                    }
+                }
+                _ => {}
+            }
+            leg0 = leg;
+        }
+        let (approach, exit) = match leg {
+            Some(Leg::ToMine) => (&mut to_mine, mine_exit),
+            Some(Leg::ToStorage) if unloads == 1 => (&mut to_store, store_exit),
+            _ => continue,
+        };
+        let d = at.distance(exit);
+        if d < 20.0 && approach.twenty.is_none() {
+            approach.twenty = Some(t);
+        }
+        if d < 1.5 && approach.at_exit.is_none() {
+            approach.at_exit = Some(t);
+        }
+        if d < 4.0 {
+            approach.near += 1.0 / 60.0;
+        }
+    }
+    eprintln!("to the mine {to_mine:?}\nto the storage {to_store:?}");
+    for (name, a) in [("mine", &to_mine), ("storage", &to_store)] {
+        let (twenty, exit, place) = (a.twenty.unwrap(), a.at_exit.unwrap(), a.place.unwrap());
+        assert!(a.near >= 1.5, "{name}: {} s at its exit, where the recording stands 1.2 to 2.8 s", a.near);
+        let hall = place - exit;
+        assert!((3.5..6.5).contains(&hall), "{name}: {hall} s from its exit to its place against 4.0 to 5.3");
+        if name == "mine" {
+            let last = exit - twenty;
+            assert!(
+                (1.5..3.5).contains(&last),
+                "the last 20 m before the mine's exit take {last} s against 2.3"
+            );
+        }
+    }
+}
