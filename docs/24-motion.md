@@ -3071,11 +3071,29 @@ floors kept, the helicopter put at rest halfway down the 30° stairs is moved 0.
 the ground in its first quarter second, where the contact alone lifts it straight up
 (*measured* on openparkan's engine).
 
-**The engine still lets a flyer past the floors**, a stand-in, now for another reason
-(*measured* 2026-12-15). With a flyer keeping them one install test fails that passes
-without: on C04 Mission 02 the bunker's command view is left three seconds after the small flyer takes
-the research centre, at 138.9 s in both runs, and the hero is put on foot, where with the
-floors let by the view stays. Why is not followed.
+**What left C04 Mission 02's bunker view was the monster's raid, not the floors** (*read*, and
+*measured* on openparkan's engine, 2026-12-15). With a flyer keeping the floors the view was left at
+138.3 s because the bunker under it was destroyed. `c4m2e1`'s `Problems0` sends the clan's monster,
+`42_mons`, logical id 15, once its timer `dTime0` of 60 s is up, by (1467, 1309) and (1528, 855) and
+onto `CLASS_BUILDING|1`, the player's bunker (nodes 8–28), and `C04M02_I01` warns of it: *"the
+machine might be very dangerous"*. Its `bp_b_02` bombs, 120,000 across 45 m, take 76,839 off the
+bunker's node 0 of 60,000 at the first that lands; the bunker becomes nobody's, and the frame's end
+rolls a bunker's command view back once its building is destroyed (`iron3d.dll:0x1005ece0`–`0x1005ed37`,
+[39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)): the hero is on foot on the pod. So
+**the game leaves the view there too**, whenever the raid brings the bunker down. The floors moved only
+the time of it. With the flyers keeping them the monster's flight over the buildings on its way
+differs a little: its bombs land at 138.3 s, against 141.2 s with the floors let by, and the small
+flyer takes the research centre at 131.8 s against 131.2. The install test that met it looked every
+5 s and left the view 3 s after it saw the centre taken, at 138.9 s: after the bombs with the floors,
+before them without. It now leaves the view as soon as the centre is taken, and the raid has a test
+of its own (`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`: the view lost
+at 139.4 s with the hero idle on the pod).
+
+**So the engine keeps the floors as read** (2026-12-15). A flyer's push-out takes them, its flags
+carrying 8; a walker's does not. Every mover's segment, the push's first step, keeps them
+(`0x1001dbad`), and so does the wall test a walk asks before it sets off, which is the same segment:
+a centre that would cross a floor against its normal is stopped, walker or flyer. The 185 install
+tests of the missions' buildings, pods, flyers, boarding and walkers on ramps pass with it.
 
 **The doorways are portal quads** (*measured*, *read*, and *seen*). `fr_b_plant`
 carries 87 triangles of the material `DEFAULT`, all with triangle flags 0. 80
@@ -5187,8 +5205,14 @@ patrol runs past it.
   152 s, and down the walker's way to the pod, the factory taken 25.2 s after it
   comes over the exit, against the recording's 23.5, with the floors kept or not
   ([The ground inside a building](#the-ground-inside-a-building--read-in-part-and-measured)).
-  The engine still lets a flyer past them: kept, they leave C04 Mission 02's command
-  view three seconds after its flyer takes the research centre, which is not followed.
+  ~~The engine still lets a flyer past them: kept, they leave C04 Mission 02's command
+  view three seconds after its flyer takes the research centre, which is not followed.~~ —
+  **read** 2026-12-15: the view goes with the bunker, which `c4m2e1`'s monster raid destroys at
+  138.3 s (its `Problems0`, sent at 60 s onto `CLASS_BUILDING|1`, `bp_b_02` bombs of 120,000 across
+  45 m), and the frame's end rolls a bunker's view back once its building is destroyed; the game
+  does the same. The floors only moved the bombs 2.9 s earlier, ahead of the install test's Esc.
+  The engine keeps the floors now, a flyer's push-out and every mover's segment as read
+  ([The ground inside a building](#the-ground-inside-a-building--read-in-part-and-measured)).
 - ~~**What brings a medusa's written velocity inside its moving states' boxes.**
   As read, a grazing medusa is asked for 13 m/s and a climb of tens of metres,
   and holds its hover; the recording's medusas fly in their fight.~~ — **read**

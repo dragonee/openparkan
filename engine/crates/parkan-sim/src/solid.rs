@@ -498,8 +498,10 @@ fn hides(face: &SolidFace, q: Vec3) -> bool {
 pub const HIDDEN_EDGE: f32 = 1e-5;
 
 /// Whether a face lets a mover through: a triangle flagged 4, a batch flagged 8
-/// ([`COLLISION_SKIPS_BATCH`]), and a floor -- a triangle flagged 2 -- unless the mover's
-/// collision flags carry 8, which `keeps_floors` says (`Control.dll:0x1001db1e`-`0x1001dbd1`).
+/// ([`COLLISION_SKIPS_BATCH`]), and in the push-out a floor -- a triangle flagged 2 -- unless the
+/// mover's collision flags carry 8, which `keeps_floors` says (`Control.dll:0x1001db1e`-
+/// `0x1001dbd1`). The segment's own filter drops triangles flagged 4 alone (`0x1001dbad`), so
+/// [`push`]'s first step and [`blocked`] keep the floors for every mover.
 ///
 /// Those flags are its control's current state's word, set through the collision object's
 /// slot 5 (`Control.dll:0x1001f670`, from `0x10007bd0`): 8 unless the word carries 4, the bit a
@@ -522,10 +524,6 @@ pub const HIDDEN_EDGE: f32 = 1e-5;
 /// wheeled warrior, 5.84 m, meets it coming down a Small Tower's ramp and is turned back.
 /// Whether the game keeps such a unit out of a pod is not established -- no recording looked
 /// at shows a warbot at one -- so the canopy lets every mover by.
-///
-/// STAND-IN: docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured -- the
-/// segment's filter keeps the floors whatever the mover's flags, and this passes them for it
-/// as the push-out's does.
 fn passes(face: &SolidFace, keeps_floors: bool) -> bool {
     let floors = if keeps_floors { 0 } else { FLOOR_FACE };
     let canopy = face.triangle_flags & SEE_THROUGH_FACE != 0 && face.batch_flags & BATCH_TWO_SIDED != 0;
@@ -540,14 +538,14 @@ fn passes(face: &SolidFace, keeps_floors: bool) -> bool {
 /// planned over the areal map knows nothing of a building's walls (docs/24, "What the links
 /// cost"), so a walk into one asks this before it sets off.
 pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
-    // A walker's: the floors let it by.
+    // The segment's filter: the floors stop it, whoever moves (`0x1001dbad`).
     obstacle
         .nodes
         .iter()
         .filter(|n| !n.open)
         .flat_map(|n| n.faces.clone())
         .map(|f| &obstacle.faces[f])
-        .filter(|f| !passes(f, false))
+        .filter(|f| !passes(f, true))
         .any(|face| {
             crate::hit::plane_crossing(start, end, face.normal, face.a)
                 .is_some_and(|q| inside(q, face.a, face.b, face.c, face.normal))
@@ -558,7 +556,8 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// (`Control.dll:0x1001daf0`): the push its move takes.
 ///
 /// 1. **Faces stop it.** A face its centre's segment runs into against the normal puts
-///    its end back at its start (`0x1001dd42`).
+///    its end back at its start (`0x1001dd42`). The segment's filter keeps the floors for
+///    every mover (`0x1001dbad`).
 /// 2. **The shape pushes it out** (`AniMesh.dll:0x1000d410`): every face within the
 ///    sphere at its end, nearest first, less those whose centroid another face hides
 ///    from the centre, adds to the push what its depth still needs, square to the push
@@ -567,7 +566,7 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// A face touches the sphere as [`touch`] reads `0x1000e900`, and hides another as the test
 /// at `0x1000d7a5` reads it ([`crossing`], [`hides`]).
 ///
-/// A mover whose collision flags carry 8 (`keeps_floors`) is pushed by the floors as well
+/// A mover whose collision flags carry 8 (`keeps_floors`) is pushed out by the floors as well
 /// ([`passes`]).
 ///
 /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- the small-face stop needs
@@ -579,7 +578,7 @@ pub fn push(start: Vec3, end: Vec3, radius: f32, obstacle: &Solid, keeps_floors:
     let move_ = end - start;
     if move_.length_squared() > 0.0 {
         let shut = obstacle.nodes.iter().filter(|n| !n.open).flat_map(|n| n.faces.clone());
-        for face in shut.map(|f| &obstacle.faces[f]).filter(|f| !passes(f, keeps_floors)) {
+        for face in shut.map(|f| &obstacle.faces[f]).filter(|f| !passes(f, true)) {
             if move_.dot(face.normal) < 0.0
                 && let Some(q) = crate::hit::plane_crossing(start, end, face.normal, face.a)
                 && inside(q, face.a, face.b, face.c, face.normal)
@@ -912,6 +911,12 @@ mod tests {
         );
         let p = push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &floor, true);
         assert!((p - Vec3::new(-0.5, 0.0, 0.0)).length() < 1e-4, "{p}");
+        // But the segment's filter drops triangles flagged 4 alone (`0x1001dbad`): a centre that
+        // would cross a floor against its normal is stopped whatever the mover's flags, and the
+        // wall test a walk asks is the same segment.
+        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &floor, false);
+        assert!((p.x - -4.0).abs() < 1e-4, "a walker's centre does not cross a floor: {p}");
+        assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &floor));
     }
 
     fn face(a: Vec3, b: Vec3, c: Vec3, triangle_flags: u16) -> SolidFace {

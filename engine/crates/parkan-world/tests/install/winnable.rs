@@ -662,6 +662,10 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// Teleport put down, and to the enemy's generator. What could take that back is hunted down about
 /// it first, as the arc sends nobody down while a generator is another clan's. The flyer is made
 /// whole every tick with the hero: the centre's two guards shoot it down on its way.
+///
+/// The view is left as soon as the centre is taken: `c4m2e1`'s monster comes for the bunker from
+/// 60 s on, and once its bombs bring the bunker down the view is lost with it
+/// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport_they_raise() {
@@ -672,16 +676,16 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     p.kept.push(flyer);
     p.play.select_unit_alone(flyer);
     p.play.dispatch(order(orders::CAPTURE, 0, building(6)));
-    let taken = (0..60).any(|_| {
-        p.wait(5.0);
+    let taken = (0..300).any(|_| {
+        p.wait(1.0);
         p.mine(centre)
     });
     assert!(taken, "the research centre, the flyer at {}", p.at(flyer));
+    assert!(p.play.mode() == Mode::Command(bunker) && p.play.roll_back() && p.play.mode() == Mode::OnFoot);
     p.wait(3.0);
     p.say("the research centre taken");
     assert_eq!(p.objectives(), [1, 0, 0, 0, 0], "1. Capture the enemy's Research Center");
 
-    assert!(p.play.roll_back() && p.play.mode() == Mode::OnFoot);
     assert!(p.go_into(0), "to the ruins, at {}", p.here());
     p.wait(6.0);
     assert_eq!(p.objectives(), [1, 0, 1, 0, 0], "3. Explore the ruins of the dead city");
@@ -703,6 +707,42 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     assert!(won, "at its field, the hero at {}", p.here());
     p.say("through");
     assert_eq!((&p.objectives()[1..], p.outcome()), (&[1, 1, 0, 0][..], Some(true)));
+}
+
+/// *The Dead City*'s monster raid, and what it does to a bunker's command view. `c4m2e1`'s
+/// `Problems0` sends the monster, logical id 15, once its 60 s timer is up, by (1467, 1309) and
+/// (1528, 855) and onto `CLASS_BUILDING|1`, the player's bunker; `C04M02_I01` warns of it. Its
+/// `bp_b_02` bombs, 120,000 across 45 m, take the bunker's 60,000 at a blow, the bunker becomes
+/// nobody's, and the frame's end rolls its command view back, as it does a bunker's view once the
+/// building is destroyed (`iron3d.dll:0x1005ece0`-`0x1005ed37`, docs/39, "What the frame rolls
+/// back"): the hero is on foot on the pod, nothing else having moved. It falls 138.3 s in with the
+/// flyers keeping a building's floors as read, and 141.2 s in with them let by, the monster's flight
+/// over the buildings on its way differing a little (docs/24, "The ground inside a building").
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
+    let mut p = Player::new(gamedir::C04_MISSION_02);
+    let bunker = p.by_id(building(1));
+    assert!(p.stand_on_pod(bunker, |p| p.play.mode() == Mode::Command(bunker)), "the bunker's view");
+    let monster = p.by_id(15);
+    assert_eq!(p.play.names[monster], "42_mons");
+    let sent = (0..180).any(|_| {
+        p.wait(1.0);
+        matches!(p.task(monster), Task::Attack { target: Some(id), ordered: true, .. } if id == building(1))
+    });
+    assert!(sent, "{:?} at {}", p.task(monster), p.at(monster));
+    p.say("the monster sent onto the bunker");
+    assert_eq!(p.play.mode(), Mode::Command(bunker), "the view stands while the bunker does");
+    let lost = (0..60).any(|_| {
+        p.wait(0.5);
+        p.play.mode() != Mode::Command(bunker)
+    });
+    p.say("the view lost");
+    assert!(lost, "the bunker standing, the monster at {}", p.at(monster));
+    assert_eq!(p.owner(building(1)), 65534, "the bunker is nobody's");
+    assert_eq!(p.play.mode(), Mode::OnFoot);
+    let seconds = p.play.hero.time_ms / 1000.0;
+    assert!((130.0..150.0).contains(&seconds), "{seconds} s");
 }
 
 /// *The Last Gate*, up to the generator's last capturer: the hero comes down from its hill, takes

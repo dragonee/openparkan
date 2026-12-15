@@ -5237,15 +5237,10 @@ impl Play {
             // the node sphere held to 7.5, and the ground contact rests the body the agent
             // sphere's radius, held the same, over the face. Its way to a pod under a floor is
             // the hall way's, as a walker's is (`Behavior.dll:0x1003fde0`), through the doorways
-            // and down the stairs and ramps, so no floor stands across it.
-            //
-            // STAND-IN: docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured
-            // -- no robot keeps the floors here. With a flyer keeping them, C04 Mission 02's
-            // bunker command view is left three seconds after its small flyer takes the research
-            // centre, the hero put on foot (`winnable::c04_m02_is_won_by_the_flyers_...`), and why
-            // is not followed. Mission 04's helicopter takes the same hall-way vertices at the
-            // same times to the Large Factory's pod with the floors and without them.
-            let keeps_floors = robot.walker.keeps_floors() && !robot.flyer;
+            // and down the stairs and ramps, so no floor stands across it: Mission 04's
+            // helicopter takes the same hall-way vertices at the same times to the Large
+            // Factory's pod with the floors and without them.
+            let keeps_floors = robot.walker.keeps_floors();
             let push = collision_push(
                 &self.ground.solids,
                 Sweep { from: from.0, to: robot.collision_centre(), radius: robot.collision.1 },
