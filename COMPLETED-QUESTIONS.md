@@ -1236,6 +1236,52 @@ campaign mission, mended in `f3ea4b3`; and C03 M02's save test fails in a debug 
 and passes in release. The merged tree passed every check: 404 tests, 1158 of 1158 checks, 809 engine
 tests and 416 install tests, 370 of them `parkan-world`'s, `ruff` and `rustfmt` clean.
 
+The twentieth round was worked on **2026-12-15**, the same day, to clear the three mission sections the
+nineteenth had left: their 9 lines, in three branches of three, each owning whole docs. They were
+- the boarded hero and a building's floors and cells ([39-boarding](docs/39-boarding.md),
+  [24-motion](docs/24-motion.md));
+- Mission 03's transport, the debug keys and a unit's own lights ([23-economy](docs/23-economy.md),
+  [40-command-mode](docs/40-command-mode.md), [10-sky](docs/10-sky.md), [35-hud](docs/35-hud.md),
+  [11-effects](docs/11-effects.md));
+- Mission 04 against its recordings ([16-research](docs/16-research.md),
+  [34-progression](docs/34-progression.md)).
+
+The briefs held each branch to no helpers, one recording decoder at a time, and its own install tests,
+filtered by name. **All 9 closed**, and *Mission 02*, *Mission 03* and *Mission 04* leave the queue.
+Three remainders the answers name are queued in the sections their subjects belong to.
+
+**Two negatives carry controls.** Nothing writes a unit's two light records after their set-up: all 72
+index computations by the record's stride are the light manager's own and five readers', and the
+control is the two colour calls an earlier search missed, which this one lists. No recording on hand
+sets a bot down on a plateau, and the control is the two set-downs known before.
+
+**The engine changed in three places**:
+- every flyer, and every mover's segment test and wall test, keeps a building's floors as read;
+- a doorway tied to a shut door names no room (102 of 625 portal batches are tied to the install's 56
+  doors), and only the cockpit's camera and a unit's outer camera stand in a building;
+- a boarded hero's own target list is asked from the ground under the bot, where its control sets it
+  down every calculation.
+
+The M11 and M14 stand-ins' rows are gone. The other six lines closed with the engine right, four of
+them pinned by new install tests.
+
+**Three premises were corrected, two of them the nineteenth round's**:
+- C04 Mission 02's bunker was not standing when its command view was left. The mission's monster raid
+  had bombed it flat, and a test that polled every 5 s had pressed Esc on either side of the bombs.
+- The transport's 8 s on its second approach was timed from 20 m short of the mine's exit. From the
+  exit it took 5.3 s, against the first approach's 4.8.
+- docs/16's 60 kph for Mission 04's tuned design, read off the recording on 2026-09-15 (`797df31`), is
+  68. The designer's sum gives all nine boxes the recording shows.
+
+The two entries of the nineteenth round are corrected where they stand.
+
+The coordinator counted the 72 stride computations again, read the command view's camera parent at
+`iron3d.dll:0x10036dcc`, saw the LEng3 fitted at 344.5 s, and checked `Behavior.ini`'s `UseDebugKey`. It
+wrapped two long lines in a branch's verify check. It also marked as a stand-in one gap a branch found
+and left: a building's KPD leaves out its efficiency part's life (`08f0c7a`). The merged tree passed
+every check: 404 tests, 1159 of 1159 checks, 809 engine tests and 423 install tests, with `ruff` and
+`rustfmt` clean.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -3970,6 +4016,8 @@ Worked on 2026-09-22 as the eighth round, against `0715e11`: of the 9 still open
 2 narrowed, with 4 new lines for what the answers left.
 Worked again on 2026-12-15 as the nineteenth round, against `aee5268`: of the 7 still open, 5
 closed and 2 narrowed.
+Worked a third time on 2026-12-15 as the twentieth round, against `a8d63ef`: the 3 still open
+closed, and the section left the queue.
 [34-progression](docs/34-progression.md#not-established), [36-factory](docs/36-factory.md#not-established),
 [37-designer](docs/37-designer.md#not-established), [38-designs](docs/38-designs.md#not-established),
 [39-boarding](docs/39-boarding.md#not-established), [24-motion](docs/24-motion.md#not-established),
@@ -4076,6 +4124,24 @@ closed and 2 narrowed.
   both once the hero is out beside it. What the hero's own control system writes is queued
   ([39-boarding](docs/39-boarding.md#what-else-reads-the-boarded-heros-place--read-in-part),
   [25-sensors](docs/25-sensors.md)).
+- [x] ~~Whether a boarded hero's control system writes its object's place while the bot carries it, and so
+  what a clan's areal map and an AI order that names the hero read~~ — closed 2026-12-15, read, **the
+  engine wrong for one reader**: **it does, every calculation, still or not.** The hero's machine tick
+  (`Control.dll:0x1000bcf0`, slot 22 of class `0x1003d298`) waits only on its 1 ms step
+  (`0x1000bd09`–`0x1000bd14`) and its started byte `+0xe0`, which only `IControl` slot 8's mode 4 clears
+  (`0x10004772`), called once, by the designer's model view (`iron3d.dll:0x1009e84c`). With no parent the
+  tick runs the parentless placement (`0x1000c27a` → `0x10018800`): it sets the body down along world up
+  onto the walkable faces under its contacts (`0x100195a0`) and writes it into the object (`0x100194e7`).
+  `PlaceObjectOnWorldFace` waits for a parent (`0x100194f8`), so the hero stays out of the tree, and the
+  frame-time pose writes the frame's place again (`0x10005a85`). So within a calculation the hero stands
+  at the frame's place until its tick and on the ground under it after, x and y the same. A clan areal
+  map's entries copy all three (`ArealMap.dll:0x10006f39`–`0x10006f69`), and the AI's strength measures x
+  and y alone (`ai.dll:0x10006213`–`0x10006233`). An AI order naming the hero reads the object through
+  the queue, *inferred*: its height is not followed, and none of its rounds can strike the hero. The
+  hero's own target list is asked between the tick and the frame's write, so from the set-down place.
+  The engine asked it from the frame's place, and now asks it from `Play::hero_set_down`; an install test
+  measures it 15.9 m under Mission 02's L-2f hovering at 170
+  ([39-boarding](docs/39-boarding.md#what-else-reads-the-boarded-heros-place--read-in-part)).
 
 **Walking into the Large Factory**
 
@@ -4129,7 +4195,9 @@ closed and 2 narrowed.
   and the Mission 04 test now holds the vertices from exit 67 to the pod. **The floors are still not
   kept**: with a flyer keeping them, C04 Mission 02's bunker command view is left 3 s after its flyer takes
   the research centre and the hero put on foot, which is queued
-  ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
+  ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)). *Corrected 2026-12-15 by the
+  twentieth round*: the queue's line had the bunker still standing, and it was not. The mission's monster
+  raid had bombed it flat, and the view went with it; the floors moved only the bombs' time.
 - [x] ~~[M14] What the engine still draws that the portal fade would leave out: every cell, the field of
   view taken as 1.3 rad, and 57 non-portal `DEFAULT` batches~~ — closed 2026-12-15, read, **the engine
   wrong for two of the three**. **The field is the one the frame is drawn with**: `CShade::StartOfFrame`
@@ -4148,12 +4216,53 @@ closed and 2 narrowed.
   places those trees, no recording looked at shows one, and nothing read skips them, so they are drawn
   black. What is left of the cameras and the `0x20` mark is queued
   ([24-motion](docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
+- [x] ~~[M11] Why a flyer keeping the floors loses C04 Mission 02's bunker command view~~ — closed
+  2026-12-15, read and measured, **the engine wrong, and a premise of the nineteenth round corrected**:
+  **the game leaves the view there too, because the bunker is destroyed**, which the queue had as
+  standing. `c4m2e1`'s `Problems0` sends the monster `42_mons` (logical id 15) when its 60 s `dTime0`
+  runs out, by (1467, 1309) and (1528, 855) onto `CLASS_BUILDING|1`, the player's bunker, with
+  `C04M02_I01` warning of it. Its `bp_b_02` bombs, 120,000 over 45 m, take 76,839 off the bunker's node 0
+  of 60,000. The frame's end rolls a bunker's view back once its building is destroyed
+  (`iron3d.dll:0x1005ece0`–`0x1005ed37`). The floors move only the timing:
+  - the bombs land at 138.3 s with them and 141.2 s without;
+  - the flyer takes the research centre at 131.8 and 131.2 s;
+  - the winnable test, polling every 5 s and pressing Esc 3 s after it saw the centre taken, pressed it
+    at 138.9 s, after the bombs in one run and before them in the other.
+
+  So a flyer keeps the floors as its flags are read to, and a mover's segment test and the wall test keep
+  them too (`Control.dll:0x1001dbad`). The test now presses Esc as the centre is taken, a new one has the
+  view lost at 139.4 s, and the stand-in's row is gone
+  ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
+- [x] ~~[M14] Which cells a building draws: whether the command view's and the briefing's cameras count
+  as in a building, and which portal batches the face source marks `0x20`~~ — closed 2026-12-15, read and
+  measured, **the engine wrong in both**.
+  - **The cameras.** The camera constructor (`iron3d.dll:0x100364a0`) takes its parent from its fifth
+    argument. The command view's two cameras and the briefing's pass the level's `+0xae0` (`0x10036db1`,
+    `0x10031527`; the coordinator read the first call): that is the landscape (`0x100a2327`), class 1
+    (`Terrain.dll:0x1001f140`), and nothing attaches them elsewhere. A building's own camera, a tower's
+    or a bunker's guns', is made under the building, class 3 (`Control.dll:0x100238c3`). So only the
+    cockpit's camera and an outer camera on a unit stand in a building.
+  - **The `0x20` mark is a door's.** The mesh load ties doorways to doors (`AniMesh.dll:0x1000af10`),
+    casting a 1-unit segment from each portal triangle's centroid along its normal against nodes flagged
+    `0x80`. A channel on a struck node takes `0x100` (`Control.dll:0x10009a88`) and sets the node's
+    `0x20` while its value is 0 (`0x10021c9a`–`0x10021cd0`). The face source marks a batch whose every
+    tied node carries `0x20` and is intact and shown.
+  - **Measured.** 102 of the install's 625 level-0 portal batches are tied, all `DEFAULT` doorways, one
+    on each side of every door: 112 ties to all 56 door nodes, the only nodes flagged `0x80`. No sign
+    and no open portal is tied (`check_portal_doors`).
+
+  The engine took every camera within the agent sphere as inside, and every doorway as queueing its
+  room. Now `Play::camera_on_a_unit` and `parkan_sim::cells::doorways` do as read, and the stand-in's row
+  is gone. It still draws a shut doorway's quad by its fade, which its door covers, 0.001 to 0.93 m in
+  front ([24-motion](docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
 
 ## Mission 03, *The Field Base*
 
 Added on 2026-09-15 against `950af7e`, after M12 made the mission winnable end to end.
 Worked on 2026-12-15 as part of the nineteenth round, against `aee5268`: of the 7 still open, 6
 closed and 1 narrowed, with 1 new line for the other debug keys.
+Worked again as the twentieth round, against `a8d63ef`: the 2 still open closed, the section
+left the queue, and 1 remainder went to *Motion, ground and controls*.
 [40-command-mode](docs/40-command-mode.md#not-established), [41-commander](docs/41-commander.md#not-established),
 [42-selection](docs/42-selection.md#not-established), [32-builder](docs/32-builder.md#not-established),
 [23-economy](docs/23-economy.md#not-established), [31-packages](docs/31-packages.md#not-established),
@@ -4178,7 +4287,26 @@ closed and 1 narrowed, with 1 new line for the other debug keys.
   304.9–325.0 and 395.6–415.7 s, 90.7 s start to start (docs/23's 91.5 came from samples 2 s apart), and
   its mark on the satellite map stops 1.5 to 2.5 s at each building's first exit on the way in; the
   engine's round is 87.1 to 88.0 s, pinned by an install test within 4.5 s of it. The engine was right;
-  the second approach's 8 s is queued ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
+  the second approach's 8 s is queued ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)). *Corrected 2026-12-15 by the twentieth round*: the 8 s was timed from 20 m short of the mine's exit,
+  and from the exit the second approach took 5.3 s.
+- [x] ~~Why the recording's transport takes 8 s from the mine's exit to its loading place on its second
+  approach, where its first takes 4.5 s~~ — closed 2026-12-15, *seen*, **the engine right, and a premise
+  of the nineteenth round corrected**: **it does not.** Re-timed at 10 frames a second against the mine's
+  hall way on the satellite map (the exit at vertex 4, vertex 5 11.6 m on, the place 34.1 m on):
+  - both approaches stand at the exit, 253.9–255.1 s and 344.3–346.5 s, and stand again a pixel pair on;
+  - they reach the place 4.8 and 5.3 s from the exit.
+
+  The 8 s was timed from 342.0 s, the mark 4 px (about 20 m) short of the exit and slowing from 20 m/s.
+  The first approach ran that stretch under the mine's icon, where it was counted in the land walk. The
+  storage's approaches are alike: 2.8 and 1.5 s at its exit, then 4.9 and 4.0 s to the place. The
+  engine takes:
+  - 2.2 s over the last 20 m and 3.2 s about the mine's exit, then 5.1 s to the place;
+  - 2.75 s at the storage's exit, then 5.4 s to its place.
+
+  Nothing read is missing at the exits: no link of either hall way carries a gate (every tail −1 in
+  `fortif.rlb`), and a booked vertex stops only an escape. An install test pins the hall-way walks. What
+  is left of the round's 3 to 4 s is in the walks across the land, queued under *Motion, ground and
+  controls* ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 **Command mode and the panel**
 
@@ -4406,12 +4534,37 @@ closed and 1 narrowed, with 1 new line for the other debug keys.
   BRIEFING and 6 BUILDTURRET (`0x1005a810`); and the `CState`'s mode, state and stack. The engine needs
   none; the other debug keys the sweep found are queued
   ([40-command-mode](docs/40-command-mode.md#altf-the-debug-monitor--read)).
+- [x] ~~What the other keys under `DEBUG_KEYS_ON` do: plain D's `all_map`, and I, O, P and [ calling
+  `PressDebugKey`~~ — closed 2026-12-15, read: **seven keys, two more than the line named.** The character
+  handler's second table (`iron3d.dll:0x1007124c`, `0x44`–`0x77`) takes D, I, O, P, W and [ only with the
+  game's `+0xea` set, and the key-down handler adds Scroll Lock (`0x1007105c`).
+  - **D** marks every building and unit on the map. It flips `all_map` (`0x1005a8b0`, its only call),
+    whose reader (`0x1005a850`) is called twice (`0x10034833`, `0x100776ed`); both calls skip the
+    clan-sight test (`0x1007e660`) while it is on. The monitor's five other switches have no reader.
+  - **W** draws in wireframe. The scene camera's flag `0x10` goes to its buffering camera
+    (`Terrain.dll:0x10084a88`), which draws with fill mode 2 and no fog (`0x10081c1e`, `0x10081d74`),
+    over a screen filled black (`0x10060929`).
+  - **Scroll Lock** locks the keyboard: `World3D.dll`'s `stdLockKeyboard`, and keys going down are
+    dropped (`0x10010f04`).
+  - **I, O, P and [** call `Behavior.dll`'s `PressDebugKey` with 1 to 4 (`0x10002fa0`). It is also gated
+    by `Behavior.ini`'s `UseDebugKey`, which the install sets to 1 (the coordinator looked). I steps
+    `ShowVectors` and `ShowMessage`; O flips `NoZBuffer` and `ArealMap.ini`'s `HallWay_NoZBuffer`; P
+    flips `ShowAreals`; and [ flips `Areal_NoZBuffer`.
+
+  What they show is drawn only by the debug pass (`0x10060a86` → `0x100611e0`), which runs with `+0xea`
+  set; a sweep of nine modules finds its two messages, `0x67` and `0x131`, sent nowhere else. `+0xea`
+  has 10 readers among 12 accesses. The control is Alt+D (`0x1007182b`) and Alt+F (`0x100717e3`), both
+  found. Whether the two `ArealMap.dll` depth switches are read on any other path is not followed. That
+  is not queued, since nothing in the install reaches them. The engine needs none of it
+  ([40-command-mode](docs/40-command-mode.md#the-other-debug-keys--read)).
 
 ## Mission 04, *Teleport*
 
 Added on 2026-09-15 against `f26ffd8`, after M13 made the mission winnable end to end along the
 briefing's route. The 7 lines the eighteenth round left were worked in the nineteenth, on 2026-12-15:
-4 closed and 3 narrowed, with 1 new line for a design's speed. [40-command-mode](docs/40-command-mode.md#not-established),
+4 closed and 3 narrowed, with 1 new line for a design's speed. The 4 left were worked as the
+twentieth round, against `a8d63ef`: all 4 closed, the section left the queue, and 2 remainders went
+to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode](docs/40-command-mode.md#not-established),
 [16-research](docs/16-research.md#not-established), [27-ownership](docs/27-ownership.md#not-established),
 [31-packages](docs/31-packages.md#not-established), [34-progression](docs/34-progression.md#not-established),
 [24-motion](docs/24-motion.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
@@ -4466,6 +4619,27 @@ briefing's route. The 7 lines the eighteenth round left were worked in the ninet
   their manager by index is queued. `analysis/slotcalls.py 0xe 3` misses the two known colour setters
   (`0x10005a7a`, `0x1000b5c9`), a search that does not discriminate here
   ([10-sky](docs/10-sky.md#not-resolved), [35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
+- [x] ~~What reaches a unit's own two lights through their manager, not through the mesh~~ — closed
+  2026-12-15, read, **a negative with its control, the engine right**: **nothing does.** All 72 of the
+  install's index computations by a light record's stride, `0x5c`, are in `Terrain.dll` (the coordinator
+  counted them again): 47 in the light manager's constructor and its 23 slots (vtable `0x1009c1f0`), and
+  25 in five routines that read or copy light lists and store nothing through the index. Interface `0xe`
+  is asked for four times in the install:
+  - `AniMesh.dll`'s, at the mesh's `+0x28`, called 13 times. The pair's handles (`+0x264`, `+0x268`) are
+    read by slot 28 alone, whose one caller is the set-up, and nothing else touches `+0x238` to `+0x26c`.
+  - `Effect.dll`'s light emitter, which writes only the record its slot 12 gave it.
+  - `iron3d.dll`'s model view, which lights only its own.
+  - The gather's, which writes nothing.
+
+  The gather takes a fresh pool entry for each draw (`0x1004aa70`), and nothing per floor reaches it: the
+  room flag `0x200` is read only by the weather pass. A sweep for `0x200` tested after a camera's flag
+  word finds none, where the same sweep finds the infrared `0x20` (`Terrain.dll:0x10084524`,
+  `Control.dll:0x10023a49`). The control for the call search is the two colour calls
+  `analysis/slotcalls.py` missed, `AniMesh.dll:0x10005a7a` and `0x1000b5c9`, which it lists. So the
+  recording's dimming lies in nothing read up to the lighter. What it is, past the lighter, is queued
+  under *Sky and rendering*
+  ([10-sky](docs/10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured),
+  [35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 
 **The HQ's command view**
 
@@ -4636,6 +4810,31 @@ briefing's route. The 7 lines the eighteenth round left were worked in the ninet
   fights, no page and no resource row on screen, Ore at 11 % either side and Energy 24 % before and 30 %
   after; 0.401 is 0.86 of 0.467, and what took the rest is queued
   ([16-research](docs/16-research.md#against-the-recordings--seen)).
+- [x] ~~What drew Part 6's Large Factory research down to 0.40 ore a second from 16:38 to 17:46, where the
+  whole runs at 0.467~~ — closed 2026-12-15, *seen* and measured, **the engine right**: **the Medium
+  Factory beside it, building the player's *SFC-X Comm. Center* in batch.** The recording shows the
+  batch on either side of the stretch:
+  - an SFC-X at 92 % at 15:30, with the batch's stop button up;
+  - only SFC-7 and SFC-8 on the Battle units page from 16:00 to 16:10, while the research ran at 0.478;
+  - SFC-9, -10 and -11 made by 18:27, SFC-11 at 75 to 94 % from 18:20 to 18:25.
+
+  Its box, 5 / 2 t, 61 kph, 19 %, is the S-4f with the Small HQ Turret and three small guns: 74.5 or
+  74.0 ore, so 24.8 at the factory's KPD of 3. The engine, with that factory building in batch beside
+  the small centre on one mine, takes RC-30 from 45.8 % at 0.408 ore a second, and at 0.471 with the
+  factory idle. The loss falls at a research's end, when the centre's halved request drops to the
+  factory's. Ruled out by the read: the bunker's guns draw neither ore nor power (their battery is the −1
+  that reads full, and their rounds come from their own magazines), and Energy at 24 and 30 % either side
+  rules out a shortage. An install test pins the 0.40. A building's KPD leaving out its efficiency part's
+  life, which this found and which plays no part here, is marked as a stand-in (`08f0c7a`)
+  ([16-research](docs/16-research.md#against-the-recordings--seen)).
+- [x] ~~Whether Mission 04's tuned design reads 60 or 68 km/h at 344.5 s~~ — closed 2026-12-15, *seen* and
+  computed, **68**, **the engine right, and docs/16's 60 corrected**. Read at 10 frames a second over 337
+  to 344 s, every slot of the LFW-X goes up a mark, and its engine is the LEng3 (`i_eng_b_02`, efficiency
+  0.9); the coordinator saw it fitted at 344.5 s. The designer's formula gives all nine boxes the
+  recording shows, 58, 56, 71, 70, 70, 70, 68, 68 and 68, the last 67.88. The control is the glyph: the
+  disputed digit matches the box's own 8 (from 58) at 0.978 and its own 0 (from 70) at 0.853, and the
+  same two templates tell the spare figure's 8 in 28 from its 0 in 20. An install test has the engine's
+  designer rate it ([16-research](docs/16-research.md#against-the-recordings--seen)).
 
 **The Main Teleport**
 
@@ -4712,6 +4911,30 @@ briefing's route. The 7 lines the eighteenth round left were worked in the ninet
   flying 794 m in 51 s, and Part 7 refused a landing by Foggy Island's Main Teleport, *"Risk area!
   Landing impossible."*, at altitude 34. The control: the same sheets catch Mission 02's LFW-2 at 235 to
   245 s and the small flyers of Parts 2, 4 and 6
+  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+- [x] ~~The briefing's route against a recording: a large flyer its AI takes to a place or to the HQ, and a
+  bot set down on a plateau~~ — closed 2026-12-15, *seen*, as far as the recordings on hand go, **the
+  engine right**. **Coverage.** Every recording was swept one at a time:
+  - the twelve Let's Play parts at every keyframe, 4,239 samples 5.07 s apart (4.17 s in Part 7);
+  - the seven others at 960 × 720 every 2 s, 1,656 samples.
+
+  Each sample's command pages, squad list, message box, and target and own-unit panels were read for a
+  flyer's name. The designer's box and Mission 04's factory page fall outside them, and Mission 04's
+  LFW-X is named only there and never flown. The controls, Part 6's SFC-26 *moving* (57:50.7–58:00.8)
+  and Part 3's LFW-2 from 17:18.7, were both found.
+  - **A large flyer under an order to a place.** Large flyers are named in Parts 3, 7 and 10 and in
+    Mission 02, and only Part 3's `23lfly1` gets an order to a place: a Route, *moving* from 18:18.
+    Tracked at 6 frames a second on the satellite map (map 23's side 1996.1 m, 7.8 m a pixel), it flies
+    312 m from (756.3, 1124.3) to (905.7, 1398.8) in 17.1 s, and the middle 172 m in 9.0 s. The
+    engine's go takes 17.7 and 8.9 s.
+  - **A bot set down on a plateau.** Of the 41 stretches the own panel reads a flyer, 12 end with the
+    hero on foot. Ten switch back from a unit driven remotely. Two are the set-downs known before,
+    which are the control: Mission 02's island at the lake's surface, and Part 7's low ground by the
+    Teleport. None is on raised ground: no recording on hand sets a bot down on a plateau.
+
+  With C02 Mission 02's enemy units left in place, the engine's L-2f stops about 100 m short of them.
+  That is not followed, and it is queued under *AI, scripts, packages and economy*; the test hands the
+  units to the player, as the recording had fought them already
   ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
 - [x] ~~[M14] What cuts a destroyed building's hole out of the areals again~~ — closed 2026-12-15, read, a
   **negative with its control**, **the engine right**: **nothing does**, until an areal it lies on is cut

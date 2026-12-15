@@ -133,6 +133,13 @@ remainder a closed line names stays here as a line of its own.
   ("tricky tellus prologue and mission 1", GOg6Dy_K-F8, 76 to 79 s) the near ground is (20, 5, 0) to
   (47, 11, 0) in the recording and (63, 16, 0) to (156, 34, 0) in the engine, two to three times as
   bright, while the far hills agree to within 10 and the sky is bluer in the recording.
+- [ ] **What dims the hero's panel figure in the Teleport's pod room**, from (134, 219, 123) at 400 to
+  407 s to one flat (103, 128, 71) at 409 to 411 s, × 0.83, 0.48 and 0.61 by channel. *Left 2026-12-15* by
+  the twentieth round ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)): nothing read up
+  to the lighter does. No store reaches a unit's two light records after their set-up, and nothing per
+  floor reaches the gather, so what is left is the device's stage after the lighter, not followed. The
+  engine lights the figure the same everywhere
+  ([10-sky](docs/10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
 
 ## Effects and sound
 
@@ -276,6 +283,12 @@ remainder a closed line names stays here as a line of its own.
   (`Control.dll:0x10020c25`, count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), which the held
   wheels and rollers play. Queued 2026-12-13 from the README's table. The engine adds nothing
   ([28-chassis](docs/28-chassis.md#not-established)).
+- [ ] **Why Mission 03's transport takes 3 to 4 s longer over its round than the engine's**, 90.7 s
+  against 87.1 to 88.0, now that its hall-way walks and its stands at the exits agree with the recording
+  to the satellite map's half second. *Left 2026-12-15* by the twentieth round
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)): what is left is in its two
+  walks across the land, 411 to 438 m each in the engine's 22.0 to 25.3 s
+  ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 ## Turrets, weapons and camera
 
@@ -422,6 +435,12 @@ remainder a closed line names stays here as a line of its own.
   ([15-behaviour](docs/15-behaviour.md#function-58-walks-the-buildings-to-upgrade--read-and-measured)).
 - [ ] A flyer on C04 M02 that stays *landing* 66 m from the generator for about ten minutes. *Seen
   2026-12-13 on the engine*, as a test brought the mission to its win, and not looked into.
+- [ ] **Why the engine's L-2f on Ballen's Crossing stops about 100 m short of C02 Mission 02's enemy
+  units on its Route**, and whether the game's would. *Seen 2026-12-15* by the twentieth round while
+  timing Part 3's Route ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), with the
+  mission's enemy units left in place, and not followed: in the recording those units had been fought
+  already, and the install test hands them to the player
+  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
 
 ## Mission progression
 
@@ -498,106 +517,6 @@ remainder a closed line names stays here as a line of its own.
   the research box's, the wingmen's and the designer's — where the game's centring reads take the
   height, one less, and were not set against those sites one by one
   ([12-rsli](docs/12-rsli.md#where-a-caller-puts-the-next-line--read-and-measured)).
-
-## Mission 02, *The Constructor*
-
-[34-progression](docs/34-progression.md#not-established), [36-factory](docs/36-factory.md#not-established),
-[37-designer](docs/37-designer.md#not-established), [38-designs](docs/38-designs.md#not-established),
-[39-boarding](docs/39-boarding.md#not-established), [24-motion](docs/24-motion.md#not-established),
-[31-packages](docs/31-packages.md#not-established)
-
-**Boarding, flying and getting out**
-
-- [ ] **Whether a boarded hero's control system writes its object's place while the bot carries it**,
-  and so what a clan's areal map and an AI order that names the hero read. *Narrowed 2026-12-15*
-  from what else reads that place ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)):
-  no radar lists a hero aboard, boarding taking it out of the tree the radar sphere walks
-  (`Terrain.dll:0x10025f40`), and the route lists and the scripts read the game frame's place. The
-  hero's control system is still ticked and writes its hull's matrix into the object
-  (`Control.dll:0x10005a85`); whether it does so for a body standing still is not followed, and that
-  leaves a clan areal map's refresh (`ArealMap.dll:0x100018dc`, which keeps the place
-  `ai.dll:0x10006213` measures from) and an AI order naming the hero. Every reader the engine has asks
-  the frame's place ([39-boarding](docs/39-boarding.md#what-else-reads-the-boarded-heros-place--read-in-part)).
-
-**Walking into the Large Factory**
-
-- [ ] [M11] **Why a flyer keeping the floors loses C04 Mission 02's bunker command view.** *Narrowed* 2026-12-15 from which way a flyer takes to a pod under a floor ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)): the hall way's, as a walker's, `TrajectoryInBuilding` (`Behavior.dll:0x1003fde0`) taking each point at its vertex's own height (`0x1003fe6a`), so no floor stands across it, and Mission 04's helicopter goes in by exit 67 and down to the pod with the floors kept or not. But with a flyer keeping them, as its collision flags are read to (8, from states that all lack bit 4), C04 Mission 02's bunker command view is left 3 s after its flyer takes the research centre, at 138.9 s, and the hero is put on foot, the bunker and its manual control still standing; why is not followed. So no robot keeps the floors yet, and a walker's segment test (`Control.dll:0x1001dbad`) and the wall test a walk asks before it sets off pass them as its push-out does ([24-motion](docs/24-motion.md#the-ground-inside-a-building--read-in-part-and-measured)).
-- [ ] [M14] Which cells a building draws, in two points left 2026-12-15 when the portal walk went into the engine ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-02-the-constructor)): whether the command view's and the briefing's cameras count as in a building, the read taking the eye as inside only on a camera whose parent is a unit (`Terrain.dll:0x10058ff6`) and theirs made with a parent out of a register (`iron3d.dll:0x100364a0`), not followed, where the engine takes every camera within the building's agent sphere as inside; and which portal batches the face source marks `0x20` (`AniMesh.dll:0x100135d4`–`0x10013647`, a test over items the batch's node names), which the draw skips whole, queueing no room ([24-motion](docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
-
-## Mission 03, *The Field Base*
-
-[40-command-mode](docs/40-command-mode.md#not-established), [41-commander](docs/41-commander.md#not-established),
-[42-selection](docs/42-selection.md#not-established), [32-builder](docs/32-builder.md#not-established),
-[23-economy](docs/23-economy.md#not-established), [31-packages](docs/31-packages.md#not-established),
-[34-progression](docs/34-progression.md#not-established), [37-designer](docs/37-designer.md#not-established)
-
-**Where the engine is weaker than the game**
-
-- [ ] **Why the recording's transport takes 8 s from the mine's exit to its loading place on its second
-  approach**, where its first takes 4.5 s and the engine's 4 to 4.5. *Narrowed 2026-12-15* from a round
-  13 s longer than two full-speed walks ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)),
-  which was the table's own 429 m from the lode to the warehouse's origin: a walk runs from rest in one
-  hall way to rest in the other, 411 to 438 m in 22.0 to 25.3 s, and the engine's round is 87.1 to
-  88.0 s against the recording's 90.7, re-timed a frame at a time. The recording's transport also stops
-  1.5 to 2.5 s at each building's first exit on the way in
-  ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
-
-**Left by the nineteenth round** (2026-12-15)
-
-- [ ] What the other keys under `DEBUG_KEYS_ON` do, found by the sweep that closed Alt+F
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-03-the-field-base)) and not followed: plain D in
-  the `WM_CHAR` handler toggles an `all_map` switch that lets a clan-sight test pass, and I, O, P and [
-  call `Behavior.dll`'s `PressDebugKey`. The install does not set the key, and the engine needs none
-  ([40-command-mode](docs/40-command-mode.md#altf-the-debug-monitor--read)).
-
-## Mission 04, *Teleport*
-
-[40-command-mode](docs/40-command-mode.md#not-established),
-[16-research](docs/16-research.md#not-established),
-[27-ownership](docs/27-ownership.md#not-established),
-[31-packages](docs/31-packages.md#not-established),
-[34-progression](docs/34-progression.md#not-established),
-[24-motion](docs/24-motion.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
-[35-hud](docs/35-hud.md), [41-commander](docs/41-commander.md#not-established)
-
-The section's 22 lines were worked whole on 2026-12-13: 18 closed and 4 narrowed
-([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)). The 7 they left were worked again
-on 2026-12-15, with Missions 02 and 03, and what is below is what is left.
-
-**Against a recording**
-
-- [ ] The briefing's route, *narrowed 2026-12-13 and 2026-12-15*: the build (60.0 s against the
-  recording's 62), the player's own flying (48 level, 54 climbing, 24 sinking), the L-2f with the
-  Large Battle Turret (Part 3's at 77 level and 85 climbing, Part 7's at 42 and 47, both as the engine
-  flies them) and the Teleport's plateau from the air (the briefing's own waypoints) are set beside
-  recordings. **No recording on hand shows** a large flyer its AI takes to a place or to the HQ (the
-  engine: 56 s over 690 m, 12.3 m/s on average), nor a bot set down on a plateau. The nearest are Part
-  3's L-2f on Follow closing on the hero at 18.7 m/s, 87 % of its 77 km/h, and Part 6's SFC-26 flying
-  794 m in 51 s ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
-- [ ] What drew Part 6's Large Factory research down to 0.40 ore a second from 16:38 to 17:46, where
-  the whole runs at 0.467. *Narrowed 2026-12-15*: Part 9's research runs at each grade's bound over
-  its 23 stretches, so the stretch is the exception. It is spent in the Small Bunker's guns through
-  three fights, with no page and no resource rows on screen, Ore at 11 % and Energy 24 % before and
-  30 % after. 0.401 is 0.86 of 0.467: a KPD of 0.86 at the centre or the mine, or a taker not seen,
-  would give it ([16-research](docs/16-research.md#against-the-recordings--seen)).
-- [ ] Whether Mission 04's tuned design reads 60 or 68 km/h at 344.5 s: docs/16 has 60, and in the
-  panel's font a 0 and an 8 differ by one stroke at the recording's size. The design's own speed,
-  worked out from its parts, would settle it ([16-research](docs/16-research.md#against-the-recordings--seen)).
-
-**Not read**
-
-- [ ] **What reaches a unit's own two lights through their manager, not through the mesh.** *Narrowed
-  2026-12-13* from the hero's panel dimming in the pod room, and *2026-12-15*: from 409 to 411 s the
-  figure is one flat colour, (103, 128, 71), its lights giving nothing, where at 400 to 407 s it is
-  (134, 219, 123), and the stair's step is × 0.83, 0.48 and 0.61 by channel, a colour and not a length.
-  None of what was read carries a colour from the unit, its parent or its floor: the draw item's
-  material is the batch's own phase (`Terrain.dll:0x100454ac`–`0x10045524`), the light manager's slot 7
-  copies a light record whole and turns only its place and direction (`0x1008036c`–`0x10080384`), a
-  directional light's colour reaches the lighter as stored (`0x1004ecd4`–`0x1004ecf7`), and the mesh's
-  handles to the two lights (`+0x264`, `+0x268`) are read by slot 28 alone
-  (`AniMesh.dll:0x10005a13`–`0x10005b1e`). Left: a writer that reaches the two light records through
-  their manager by index, or switches them off. The engine lights the figure the same everywhere
-  ([10-sky](docs/10-sky.md#not-resolved), [35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 
 ## C03 Mission 02, *The Convoy*
 
