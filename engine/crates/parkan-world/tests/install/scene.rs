@@ -1594,8 +1594,10 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     let mesh = &play.battle.combat.targets[plant].parts[0].mesh;
     let node = |name: &str| mesh.nodes.iter().position(|n| n.name.starts_with(name)).unwrap();
     let (hall, entrance, pod_room, pod) = (node("i01_"), node("i06_"), node("i15_"), node("i16_"));
+    let front_door = node("i05_");
     let outer = [node("o01_"), node("o03_"), 0];
-    let drawn = |eye: glam::Vec3, field: f32| play.drawn_cells(plant, eye, field).expect("cells").remove(0);
+    let drawn =
+        |eye: glam::Vec3, field: f32| play.drawn_cells(plant, eye, field, true).expect("cells").remove(0);
     // The placement: (778.1, 990.4), the model's +y along (0.578, 0.816).
     let front = |y: f32, z: f32| glam::Vec3::new(778.1 + 0.578 * y, 990.4 + 0.816 * y, z);
 
@@ -1604,10 +1606,23 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     let far = drawn(hq, 1.3);
     assert!(outer.iter().all(|&o| far[o]) && far[entrance], "the outside and the room behind the open quads");
     assert!(!far[hall] && !far[pod_room] && !far[pod], "and no room behind a doorway");
-    // 30 m in front of the entrance the hall's doorway is within 95: the hall, and still not the
-    // pod room.
-    let near = drawn(front(120.0, 55.0), 1.3);
-    assert!(near[hall] && !near[pod_room], "the hall");
+    // 30 m in front of the entrance the hall's doorway is within 95, but the load tied it to the
+    // front door `i05` (`AniMesh.dll:0x1000af10`), which stands shut: the face source marks it
+    // `0x20` and the draw passes it over, naming no room (`0x100135d4`-`0x10013647`).
+    let near_at = front(120.0, 55.0);
+    assert!(!drawn(near_at, 1.3)[hall], "no hall behind the shut door");
+    let open = |play: &mut parkan_world::play::Play, value: f32| {
+        let b = play.buildings.iter().position(|b| b.target == plant && b.part == 0).unwrap();
+        let door = play.buildings[b].doors.iter_mut().find(|d| d.nodes.contains(&front_door)).unwrap();
+        door.item.now.iter_mut().for_each(|v| *v = value);
+    };
+    let mut play = play;
+    open(&mut play, 0.25);
+    let drawn =
+        |eye: glam::Vec3, field: f32| play.drawn_cells(plant, eye, field, true).expect("cells").remove(0);
+    // Once it moves, the hall, and still not the pod room.
+    let near = drawn(near_at, 1.3);
+    assert!(near[hall] && !near[pod_room], "the hall through the opening door");
     // 300 m in front of it the hall is beyond 95, and zoomed to 0.2, where the far is 618,
     // within it.
     let off = front(390.0, 70.0);
@@ -1616,7 +1631,7 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     let on_pod = drawn(glam::Vec3::new(750.0, 950.7, 42.9), 1.3);
     assert!(on_pod[pod_room] && on_pod[pod] && !on_pod[hall], "the pod room and not the hall");
     // The deflector hung on the building is drawn with the node it hangs on.
-    let parts = play.drawn_cells(plant, hq, 1.3).unwrap();
+    let parts = play.drawn_cells(plant, hq, 1.3, true).unwrap();
     assert_eq!(parts.len(), 2);
     let host = play.battle.combat.targets[plant].parts[1].host.unwrap();
     assert!(parts[1].iter().all(|&d| d == parts[host.0][host.1]));

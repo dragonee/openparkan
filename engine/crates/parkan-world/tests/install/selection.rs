@@ -235,3 +235,22 @@ fn a_band_during_the_guard_pick_that_leaves_its_unit_out_drops_it_with_no_order(
     assert_eq!(parkan_world::cockpit::map::route(&play, transport), [pick.point.unwrap()]);
     assert!(parkan_world::cockpit::map::route(&play, builder).is_empty());
 }
+
+/// The command view's camera is made under the level's `+0xae0`, the landscape
+/// (`iron3d.dll:0x10036db1`-`0x10036dcc`, `0x100a2327`), and no building counts a camera inside
+/// but one whose parent answers class 4, a unit (`Terrain.dll:0x10058ff6`): the bunker the view
+/// stands over is drawn as from outside, from wherever the eye is, with the cockpit's camera
+/// the one that sees its rooms (docs/24, "A building is drawn cell by cell through its portals").
+#[test]
+#[ignore = "needs the game install"]
+fn the_bunkers_command_view_draws_the_bunker_as_from_outside_and_the_hero_on_its_pod_does_not() {
+    let (mut play, _, bunker) = mission_03_command_view();
+    assert!(!play.camera_on_a_unit(), "the command camera hangs on the landscape");
+    let hero = play.hero.walker.body.position;
+    let room = |unit_camera: bool| play.drawn_cells(bunker, hero, 1.3, unit_camera).expect("cells").remove(0);
+    let (view, cockpit) = (room(false), room(true));
+    assert!(view[0], "node 0's walk, from outside");
+    assert_ne!(view, cockpit, "the hero's own eye stands in a room");
+    assert!(play.roll_back() && play.mode() == Mode::OnFoot);
+    assert!(play.camera_on_a_unit(), "the hero's own camera hangs on the hero");
+}

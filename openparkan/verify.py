@@ -12610,6 +12610,140 @@ def check_portal_fade(check, game: Path) -> None:
           f"batches carrying 8 or 0x10 are {dict(kinds)}")
 
 
+def _crosses_front(p0, p1, normal, on) -> tuple[float, float, float] | None:
+    """The one-sided plane test the mesh's segment query runs (``Ngi32.dll``'s slot ``0xb4``):
+    the segment meets the plane from the side its normal faces, and the crossing."""
+    v = [p1[i] - p0[i] for i in range(3)]
+    d = -sum(normal[i] * on[i] for i in range(3))
+    nv = sum(normal[i] * v[i] for i in range(3))
+    s0 = sum(normal[i] * p0[i] for i in range(3)) + d
+    s1 = sum(normal[i] * p1[i] for i in range(3)) + d
+    if nv < 0 and s0 >= 0 and s1 < 0:
+        return tuple(p0[i] + v[i] * (s0 / -nv) for i in range(3))
+    return None
+
+
+def _inside_by_normal(p, a, b, c, n) -> bool:
+    """Whether a point on a triangle's plane lies in it, each edge signed by the face's own
+    normal (``mrnPointInPoly``)."""
+    def edge(u, w):
+        e = [w[i] - u[i] for i in range(3)]
+        q = [p[i] - u[i] for i in range(3)]
+        x = (e[1] * q[2] - e[2] * q[1], e[2] * q[0] - e[0] * q[2], e[0] * q[1] - e[1] * q[0])
+        return sum(x[i] * n[i] for i in range(3)) >= 0
+    return edge(a, b) and edge(b, c) and edge(c, a)
+
+
+def check_portal_doors(check, game: Path) -> None:
+    """Which portal batches a building's load ties to its doors, and what that does to the draw
+    and to the camera that counts as in a building.
+
+    docs/24-motion.md, "A building is drawn cell by cell through its portals".
+    """
+    paths = {n: game / n for n in ("AniMesh.dll", "Control.dll", "Terrain.dll", "iron3d.dll")}
+    if not all(p.exists() for p in paths.values()):
+        return
+    a_at, c_at, t_at, i_at = (_image_at(paths[n].read_bytes()) for n in
+                              ("AniMesh.dll", "Control.dll", "Terrain.dll", "iron3d.dll"))
+    # The load's flat walk asks node flag 4 and batch word 8; its segment asks node flag 0x80 and
+    # passes batches with 8; the draw's face source or-s 0x20 over items whose node carries 0x20.
+    load = (a_at(0x1000AFD7, 8) == bytes.fromhex("c744241c04000000")
+            and a_at(0x1000AFE7, 8) == bytes.fromhex("c744242808000000")
+            and a_at(0x1000B1CE, 11) == bytes.fromhex("6a08565656688000000050")
+            and _call_target(a_at, 0x1000AF2E) == 0x10008B30)
+    marks = a_at(0x10013621, 3) == bytes.fromhex("f6c120") and a_at(0x10013645, 2) == bytes.fromhex("0c20")
+    # A channel whose node the load struck takes 0x100, and plays its node's 0x20 at 0 and off.
+    channel = (c_at(0x10009A88, 11) == bytes.fromhex("f6c41074098b461080cc01")
+               and c_at(0x10021CB7, 7) == bytes.fromhex("6a206800010000")
+               and c_at(0x10021CC7, 7) == bytes.fromhex("6a206801010000"))
+    # A camera counts as in a building on a parent of class 4 alone; the command view's and the
+    # briefing's are made under the level's +0xae0, which the landscape's add writes, class 1.
+    cameras = (t_at(0x10058FF3, 6) == bytes.fromhex("ff522c83f804")
+               and i_at(0x10036DB1, 6) == bytes.fromhex("8b89e00a0000")
+               and i_at(0x10031527, 6) == bytes.fromhex("8b80e00a0000")
+               and i_at(0x100A2327, 6) == bytes.fromhex("8985e00a0000")
+               and t_at(0x1001F147, 5) == bytes.fromhex("b801000000"))
+
+    portals = 0
+    kinds: Counter[str] = Counter()
+    doors: set[tuple[str, str]] = set()
+    ties = 0
+    door_nodes = 0
+    for path in all_archives(game):
+        archive = NResArchive.open(path)
+        for entry in archive:
+            if entry.tag != "MESH":
+                continue
+            try:
+                m = objmesh.parse(archive.read(entry), entry.name)
+            except (ValueError, struct.error):
+                continue
+            door_nodes += sum(1 for n in m.nodes if n.flags & 0x80)
+            if not any(b.flags & 8 for b in m.batches):
+                continue
+            poses = [m.world_pose(i) for i in range(len(m.nodes))]
+
+            def level0(i, m=m):
+                s = m.nodes[i].slot_index[0]
+                return None if s == objmesh.NO_SLOT or s >= len(m.slots) else m.slots[s]
+
+            targets = []
+            for i, node in enumerate(m.nodes):
+                s = level0(i)
+                if s is None or not node.flags & 0x80:
+                    continue
+                for bi in range(s.first_batch, s.first_batch + s.batch_count):
+                    if m.batches[bi].flags & 8:
+                        continue
+                    first, count = m.batches[bi].triangles
+                    for t in range(first, first + count):
+                        corners = [objmesh.apply(poses[i], m.positions[v]) for v in m.triangles[t]]
+                        n = objmesh.quaternion_rotate(poses[i][1], m.face_normal[t])
+                        targets.append((i, corners, n, bool(m.batches[bi].flags & 2)))
+            for i, node in enumerate(m.nodes):
+                s = level0(i)
+                if s is None or not node.flags & 4:
+                    continue
+                for bi in range(s.first_batch, s.first_batch + s.batch_count):
+                    b = m.batches[bi]
+                    if not b.flags & 8:
+                        continue
+                    portals += 1
+                    struck: set[int] = set()
+                    first, count = b.triangles
+                    for t in range(first, first + count):
+                        a, bb, c = (objmesh.apply(poses[i], m.positions[v]) for v in m.triangles[t])
+                        centre = tuple((a[k] + bb[k] + c[k]) / 3 for k in range(3))
+                        n = objmesh.quaternion_rotate(poses[i][1], m.face_normal[t])
+                        end = tuple(centre[k] + n[k] for k in range(3))
+                        best = None
+                        for j, (ta, tb, tc), tn, two in targets:
+                            q = _crosses_front(centre, end, tn, ta)
+                            if q is None and two:
+                                q = _crosses_front(end, centre, tn, ta)
+                            if q is None or not _inside_by_normal(q, ta, tb, tc, tn):
+                                continue
+                            d2 = sum((q[k] - centre[k]) ** 2 for k in range(3))
+                            if best is None or d2 <= best[0]:
+                                best = (d2, j)
+                        if best:
+                            struck.add(best[1])
+                    if struck:
+                        kinds["sign" if b.flags & 0x10 else "open" if b.flags & 0x40 else "gate"] += 1
+                        ties += len(struck)
+                        doors.update((entry.name.lower(), m.nodes[j].name) for j in struck)
+    check("AniMesh.dll: a building's load ties the doorways on either side of each door to it, and "
+          "the draw passes them over while it is shut",
+          load and marks and channel and cameras and portals == 625 and dict(kinds) == {"gate": 102}
+          and ties == 112 and len(doors) == 56 == door_nodes,
+          f"the load's walk asks cells and portal batches, its segment from each portal face's "
+          f"centroid one unit along its normal strikes nodes flagged 0x80 past batches with 8; a "
+          f"channel on a struck node takes 0x100 and sets its node's 0x20 at 0; a camera is inside "
+          f"only on a class-4 parent, and the command view's and the briefing's hang on the "
+          f"landscape's +0xae0, class 1: {portals} level-0 portal batches, of which {dict(kinds)} "
+          f"are tied, {ties} ties to {len(doors)} doors of the {door_nodes} nodes flagged 0x80")
+
+
 def check_building_ground(check, game: Path) -> None:
     """The ground inside a building: the landscape cut from under it, the collision
     query's filter, its doorways, its hall way's frame and the way down to its pod."""
@@ -30782,7 +30916,7 @@ def run(game: Path) -> int:
         check_batch_word_and_collision_flags,
         check_capture, check_building_entry, check_pod_zone, check_door_shot,
         check_building_lighting,
-        check_basement_triangulation, check_portal_fade, check_building_ground,
+        check_basement_triangulation, check_portal_fade, check_portal_doors, check_building_ground,
         check_building_route, check_mission_03_ways,
         check_unit_capture, check_capture_voice, check_mission_04_capture,
         check_repair,

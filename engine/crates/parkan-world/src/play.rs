@@ -473,6 +473,10 @@ pub struct Play {
     /// Each clan's current pasture, which its migrating animals ask for (docs/31, "Migrate:
     /// an animal's pasture").
     pub grazing: std::cell::RefCell<Grazing>,
+    /// The doors each building's portal batches are tied to, as its mesh's load files them
+    /// ([`parkan_sim::cells::doorways`]), worked out at its first draw; made again after a load.
+    #[serde(skip)]
+    pub doorways: std::cell::RefCell<HashMap<usize, std::rc::Rc<Vec<Vec<usize>>>>>,
 }
 
 /// Each clan's current pasture, as the system areal map keeps it for the clan's migrating
@@ -1396,6 +1400,7 @@ impl Play {
             walk_seed: 0x2545_f491,
             flight_seed: 0x9e37_79b9,
             grazing: std::cell::RefCell::default(),
+            doorways: std::cell::RefCell::default(),
         };
         play.cut_areals();
         play.research = crate::research::Research::load(game, mission, &battle_objects, &play.units);
@@ -1567,14 +1572,14 @@ impl Play {
     /// cells, which is drawn whole.
     ///
     /// The eye counts as inside the building within the agent's sphere, on a camera whose parent
-    /// is a unit (`Terrain.dll:0x10058ff6`, `0x10059122`-`0x1005915b`), as the cockpit's camera is
-    /// a component of the unit and the outer camera is attached to the unit it follows
-    /// (`iron3d.dll:0x100389c8`).
+    /// is a unit (`Terrain.dll:0x10058ff6`, `0x10059122`-`0x1005915b`), which `unit_camera` says
+    /// ([`Play::camera_on_a_unit`]).
     ///
-    /// STAND-IN: docs/24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read --
-    /// the command view's and the briefing's cameras are made with a parent out of a register
-    /// (`iron3d.dll:0x100364a0`), not followed; they count as inside within the sphere too.
-    pub fn drawn_cells(&self, t: usize, eye: Vec3, field: f32) -> Option<Vec<Vec<bool>>> {
+    /// A doorway the building's load tied to doors ([`parkan_sim::cells::doorways`]) is passed
+    /// over, its room unnamed, while every one of them is shut, whole and shown: the door's
+    /// channel at 0 (`Control.dll:0x10021c9a`-`0x10021cd0` sets the node's `0x20` then), the
+    /// node's stage 0 and its flag 1 clear (`AniMesh.dll:0x100135d4`-`0x10013647`).
+    pub fn drawn_cells(&self, t: usize, eye: Vec3, field: f32, unit_camera: bool) -> Option<Vec<Vec<bool>>> {
         if self.units.get(t)?.kind != KIND_BUILDING {
             return None;
         }
@@ -1586,8 +1591,34 @@ impl Play {
         }
         let far = crate::models::PORTAL_FIELD * crate::models::PORTAL_FAR_DIST / field.max(1e-3);
         let (centre, radius) = target.agent_sphere;
-        let inside = eye.distance_squared(centre) <= radius * radius;
-        let mut drawn = vec![parkan_sim::cells::drawn(building, eye, far, inside)];
+        let inside = unit_camera && eye.distance_squared(centre) <= radius * radius;
+        let ties = self
+            .doorways
+            .borrow_mut()
+            .entry(t)
+            .or_insert_with(|| std::rc::Rc::new(parkan_sim::cells::doorways(&building.mesh)))
+            .clone();
+        let doors = self.buildings.iter().find(|b| b.target == t && b.part == 0);
+        let door_shut = |node: usize| {
+            let held = doors
+                .into_iter()
+                .flat_map(|b| &b.doors)
+                .flat_map(|d| d.item.channels.iter().zip(&d.item.now));
+            let mut values =
+                held.filter(|(c, _)| usize::try_from(c.node).ok() == Some(node)).map(|(_, &v)| v);
+            // The filing's switch word 2 leaves a door's item holding 0 (docs/24, "Walking into a
+            // building"), where an item not yet stepped here keeps the parser's −1.
+            let shut = values.next().is_some_and(|v| v <= 0.0);
+            let whole = building
+                .life
+                .as_ref()
+                .and_then(|l| l.nodes.get(node))
+                .is_none_or(|l| l.block() == 0 && !l.hidden());
+            shut && whole
+        };
+        let shut =
+            |b: usize| ties.get(b).is_some_and(|ns| !ns.is_empty() && ns.iter().all(|&n| door_shut(n)));
+        let mut drawn = vec![parkan_sim::cells::drawn(building, eye, far, inside, &shut)];
         for part in &target.parts[1..] {
             let hung = part.host.and_then(|(p, n)| drawn.get(p)?.get(n).copied()).unwrap_or(true);
             drawn.push(vec![hung; part.mesh.nodes.len()]);
@@ -3734,6 +3765,30 @@ impl Play {
             return self.command.eye();
         }
         self.driven().eye().unwrap_or_else(|| self.hero.eye())
+    }
+
+    /// Whether the camera the world is drawn through hangs on a unit, which alone lets a building
+    /// count it inside (`Terrain.dll:0x10058ef8`-`0x10058ff9`: its parent, `IGameObject` slot 3,
+    /// answering class 4). The cockpit's is a component of its unit (`Control.dll:0x10023910`, made
+    /// under the control's object), and the outer camera is attached to the unit it follows
+    /// (`iron3d.dll:0x100389c8`). A building's own camera, at a tower's or a bunker's guns, is made
+    /// under the building, class 3 (`Control.dll:0x100238c3` tells it so); and the command view's
+    /// two and the briefing's are made under the level's `+0xae0` (`iron3d.dll:0x10036db1`,
+    /// `0x10031527`), the landscape (`0x100a2327`), class 1 (`Terrain.dll:0x1001f140`), which
+    /// nothing moves them from: none of them counts as inside. The briefing's is the caller's to
+    /// leave out.
+    pub fn camera_on_a_unit(&self) -> bool {
+        if self.fallen.is_some() {
+            return false;
+        }
+        if self.outer_shows() {
+            return self
+                .outer
+                .unit
+                .flatten()
+                .is_none_or(|t| self.units.get(t).is_some_and(|u| u.kind != KIND_BUILDING));
+        }
+        !matches!(self.view_mode(), Mode::HqCommand(_) | Mode::Command(_) | Mode::Manual(_))
     }
 
     /// Whether the outer camera makes the view: turned on, in the mode it was turned on in.

@@ -1222,16 +1222,16 @@ pub fn add_targets(
 /// `outside`, as a briefing's camera sees it, the hero is drawn whole instead: each node's
 /// level-0 slot of the variant its stage draws.
 ///
-/// A building drawn node by node draws only the cells `eye`, the drawing camera's position and
-/// field of view, sees through its portals ([`Play::drawn_cells`]); with no eye, as for the
-/// top-down picture, every cell.
+/// A building drawn node by node draws only the cells `eye`, the drawing camera's position, field
+/// of view and whether it hangs on a unit, sees through its portals ([`Play::drawn_cells`]); with
+/// no eye, as for the top-down picture, every cell.
 pub fn place_own_view(
     renderer: &mut parkan_render::Renderer,
     queue: &wgpu::Queue,
     view: &OwnView,
     play: &Play,
     outside: bool,
-    eye: Option<(Vec3, f32)>,
+    eye: Option<(Vec3, f32, bool)>,
 ) {
     use glam::Mat4;
     // Aboard a bot the hero is out of the world, and the bot's cockpit is drawn in place of
@@ -1296,10 +1296,10 @@ pub fn place_own_view(
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
             continue;
         };
-        let celled = eye.and_then(|(at, field)| {
+        let celled = eye.and_then(|(at, field, unit_camera)| {
             cells
                 .entry(t)
-                .or_insert_with(|| play.drawn_cells(t, at, field))
+                .or_insert_with(|| play.drawn_cells(t, at, field, unit_camera))
                 .as_ref()
                 .and_then(|c| c.get(p)?.get(node).copied())
         });

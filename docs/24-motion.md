@@ -3170,10 +3170,24 @@ with the room it hangs under, and `i16`, `i17` (`0x451`) with `i15`.
 - **The sphere** is the agent's own, `IMesh2` slot 9 asked with 2 (`0x10058c5e`,
   `AniMesh.dll:0x10014580`). The camera counts as **inside** only when its parent
   (`IGameObject` slot 3, `0x10058f01`) answers class 4, a unit (`0x10058ff6`), and the eye
-  lies within that sphere (`0x10059122`–`0x1005915b`). The cockpit's camera is a
-  component of its unit, and the outer camera is attached to the unit it follows
-  (`iron3d.dll:0x100389c8`); the command view's and the briefing's are made with a
-  parent out of a register (`0x100364a0`), not followed.
+  lies within that sphere (`0x10059122`–`0x1005915b`); a camera with no parent, or another
+  class, leaves the kept rooms none, and the building draws as from outside.
+- **Which cameras hang on a unit** (*read* 2026-12-15). The cockpit's camera is made under its
+  unit's object (`Control.dll:0x10023910`, `CreateObject` with the control's object for parent), and
+  the outer camera is attached to the unit it follows (`iron3d.dll:0x100389c8`). A building's own
+  camera, the one a tower's or a bunker's guns are looked through, is made the same way under the
+  building, class 3, which the camera's own make tells apart (`Control.dll:0x100238c0`–`0x100238c9`).
+  The view camera `0x100364a0` hands `AddNewObjectToGame` its fifth argument for the parent
+  (`0x100366a5`–`0x100366b4`), and its two makers pass the level's `+0xae0`: the command view's two
+  cameras (`0x10036db1`) and the briefing's (`0x10031527`); the outer camera's make passes 0 and
+  attaches it later (`0x10038b5e`). `+0xae0` is what the mission load's `AddNewObjectToGame` of the
+  landscape answers (`0x100a2322`–`0x100a2327`), and the landscape's `IGameObject` slot 11 answers 1
+  (`Terrain.dll:0x1001f140`). Nothing moves those cameras on: an attach refuses a child that has a
+  parent (`Terrain.dll:0x1008a7aa`–`0x1008a7b6`), and the three attaches in `iron3d.dll` that pass −1 for
+  the joint are the outer camera's and the hero's two (`0x100389c8`, `0x1006045a`, `0x1006392b`). So
+  **the command view, the second camera and the briefing never stand in a building**, nor do a
+  tower's or a bunker's guns: from any of them every building draws its exterior and what its
+  portals name.
 - **From outside, node 0 is drawn with everything under it.** `IJointMesh` slot 6
   (`AniMesh.dll:0x100101d0`, called at `0x10058b2c`) draws a node's slot unless the node is
   hidden, then visits every later node whose parent it is (`0x100103c0`–`0x1001042b`),
@@ -3279,7 +3293,39 @@ camera and whole from 36 on, at 1.3 rad.
 *Measured*, over the 633 batches flagged 8: **397** carry neither `0x10` nor
 `0x40`, every one `DEFAULT`; **66** carry `0x10`, all 36 `PORTAL_001` and all 30
 `PORTAL_004`, and no other batch in the install carries `0x10`; **170** carry
-`0x40`, all `DEFAULT`. None carries `0x20`; all carry `0x100`, and 307 `0x4000`.
+`0x40`, all `DEFAULT`. None carries `0x20` in the file; all carry `0x100`, and 307 `0x4000`.
+
+**A doorway is tied to the door in it, and passed over while the door is shut** (*read*, and
+*measured*, 2026-12-15). The `0x20` the draw skips a portal batch by is the face source's
+(`AniMesh.dll:0x100135d4`–`0x10013647`), over items the mesh's load files:
+1. **The load ties the doorways** (`0x1000af10`, the last step of every `IAnimation` slot 2 load,
+   `0x10007268`, `0x1000728c`). It poses the mesh at rest (`0x10008b30`) and walks every level-0
+   triangle of a node flagged 4, a cell, in a batch whose word carries 8 (`0x10007e90` with the words
+   at `0x1000afd7` and `0x1000afe7`). For each, the visitor (`0x1000b050`) casts a segment from the
+   triangle's centroid along its own normal, one unit long (the stored normal over 32767,
+   `0x1000c650`), through the mesh's own segment query (`IMesh2` slot 6, `0x1000b208`) with a filter
+   of nodes flagged **`0x80`** and no batch flagged 8 (`0x1000b1c7`–`0x1000b1dd`). The node it strikes
+   first is filed against the portal's batch (`0x1000b20f`–`0x1000b255`, the 16-byte items at the
+   mesh's `+0x1d4`) and marked `0x1000` in its runtime flags (`0x1000b25a`–`0x1000b279`).
+2. **A channel on a struck node takes `0x100`** (`Control.dll:0x10009a7e`–`0x10009a93`, as a state
+   is set), and as its item plays it sets its node's runtime `0x20` while its value is 0 and clears
+   it otherwise (`0x10021c9a`–`0x10021cd0`, `IAnimation` slot 8 with `0x20`). A door filed shut holds
+   0 ([Walking into a building](#walking-into-a-building--read-and-measured)).
+3. **The face source marks the batch** when it has an item and every item's node carries `0x20`,
+   lacks the hidden flag 1 and stands at stage 0 (`+0x1c`, the block its damage draws,
+   [26-damage.md](26-damage.md#hit-points--read-and-measured)), and the mesh draw skips it whole
+   (`Terrain.dll:0x10045044`–`0x1004505a`): no black quad, and no room named.
+
+*Measured* over the install (`openparkan verify`): of the **625** level-0 portal batches on cells,
+**102** are tied, every one a `DEFAULT` doorway with neither `0x10` nor `0x40`, by **112** ties to
+**all 56** door nodes, `0xd1`, the only nodes in the install flagged `0x80`. Each door stands in a
+doorway room (`0x445`) with one tied doorway on either side of it, naming the room beyond: the Large
+Factory's `i06` holds the front door `i05` and the doorways to `o01` and to the hall `i01`, `i18` and
+`i20` the side doors `i19` and `i21` and the doorways to `o03` and to `i10`. `fr_b_ruin`'s,
+`fr_b_tower`'s and `fr_l_gener`'s double doors tie both leaves to each doorway. No sign and no open portal
+is tied, where the same search ties the 102. So **a shut door hides the room behind it**, whatever
+the distance: through the Large Factory's open entrance quads the eye reaches `i06`, and no further
+by that way while `i05` is shut.
 `fr_b_plant`'s level 0 holds 32 of the first, 4 signs and 9 open quads, the two
 at the entrance on `o01` among them (`0x148`). `PG23.0` is an atlas of arrows
 and pictograms, which the `PORTAL_*` materials' green ambient lights: these are
@@ -3306,10 +3352,11 @@ Only two missions' scenery could show the trees', C01 Mission 01's one `s_tree_9
 `s_tree_86`, the pyramid at the foot of a box 59 m tall; no recording looked at shows either.
 openparkan left the 57 out, and draws them now.
 
-**So a building draws**: from outside its sphere, its exterior; from inside, the
-rooms the camera stands in; and then every room a drawn portal names, as the
-portal's batch is drawn — always through a sign or an open portal, and through a
-`DEFAULT` doorway only while the camera is within far of it.
+**So a building draws**: from outside its sphere, or to any camera not on a unit, its
+exterior; from inside, the rooms the camera stands in; and then every room a drawn portal
+names, as the portal's batch is drawn — always through a sign or an open portal, and through
+a `DEFAULT` doorway only while the camera is within far of it and the door the doorway is tied
+to, if any, is not shut.
 
 *Seen*: in the recording at 98–99 s, at the foot of the Large Factory's stairs,
 green arrow signs stand on both walls of `i13` and a green band at the far end
@@ -3320,17 +3367,20 @@ the same place.
 **The engine** draws a building cell by cell as above, node by node, for the eye it draws
 with, and each portal quad by the fade, the eye's own field of view taking the zoom
 (`parkan_sim::cells`, 2026-12-15; until then it drew every cell, the rooms beyond far
-hidden behind the doorways' black). *Measured* on Mission 04's Large Factory: from the HQ,
-some 550 m off, 24 of its 38 nodes are drawn — node 0's walk and the rooms `i06`, `i18` and
-`i20` that open portals and signs name — and not the hall `i01` nor the pod room `i15`;
-30 m in front of the entrance the hall is drawn too; 300 m in front of it the hall is not,
-and is at a field of 0.2; and on the pod 37 are, all but the hall. It takes the command
-view's and the briefing's cameras to count as inside within the sphere, as the others do, a
-stand-in. *Not read*: the face source or-s `0x20` into a portal batch's word when a test over
-the items its node names holds (`AniMesh.dll:0x100135d4`–`0x10013647`,
-[07-objects.md](07-objects.md#materials-are-per-batch-not-per-face)), and the mesh draw skips a
-batch with 8 and `0x20` whole, so such a portal is not drawn and queues nothing; the engine
-queues through every portal by the file's word, a stand-in.
+hidden behind the doorways' black). It ties each building's doorways to its doors as the load
+does (`parkan_sim::cells::doorways`) and names no room through a tied doorway while every door it
+is tied to holds its channel at 0, whole and shown. The quad itself it still draws by its fade:
+each tied quad faces its door from 0.001 to 0.93 m off (*measured*, the tie's own segment), so
+the shut door covers it. And only the cockpit's camera and the outer camera on
+a unit count as inside (`Play::camera_on_a_unit`; both 2026-12-15: until then every doorway queued
+its room by the file's word, and every camera counted as inside within the sphere). *Measured* on
+Mission 04's Large Factory: from the HQ, some 550 m off, its exterior and the rooms `i06`, `i18`
+and `i20` that open portals and signs name are drawn, and not the hall `i01` nor the pod room
+`i15`; 30 m in front of the entrance the hall is not drawn while the front door is shut, and is
+once it moves; 300 m in front of it the hall is not, and is at a field of 0.2; on the pod its
+room is. From Mission 03's bunker command view the bunker draws as from outside, where the hero's
+own eye on its pod stands in a room
+(`the_bunkers_command_view_draws_the_bunker_as_from_outside_and_the_hero_on_its_pod_does_not`).
 
 **The hall way's second word is the vertex's node** (*measured*). Posed through
 the node it names, a vertex lands where it belongs:
@@ -5402,6 +5452,19 @@ patrol runs past it.
   `0x100465d8`) and the doorway's fade reads (`0x1002c44c`): 1.3 on the cockpit's camera and
   the outer camera, and what the zoom makes it, so that zoomed to 0.2 a doorway's far is 618;
   the engine takes the eye's own, and now leaves out the cells the portals do not reach
+  ([A building is drawn cell by cell](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
+- ~~Which cells a building draws, in two points: whether the command view's and the briefing's
+  cameras count as in a building, theirs made with a parent out of a register
+  (`iron3d.dll:0x100364a0`); and which portal batches the face source marks `0x20`
+  (`AniMesh.dll:0x100135d4`–`0x10013647`), which the draw skips whole.~~ — **read** 2026-12-15.
+  Their parent is the level's `+0xae0` (`0x10036db1`, `0x10031527`), the landscape
+  (`0x100a2327`), class 1 (`Terrain.dll:0x1001f140`), so they never stand in a building, nor does a
+  building's own camera, class 3; only the cockpit's and the outer camera on a unit do. The face
+  source marks a doorway the load tied to doors (`AniMesh.dll:0x1000af10`, a segment one unit along
+  each portal face's normal to the nodes flagged `0x80`) while every such door's channel stands at
+  0 (`Control.dll:0x10021c9a`–`0x10021cd0`), whole and shown: **102** of the 625 level-0 portal
+  batches, every one a `DEFAULT` doorway, one on either side of each of the 56 doors. The engine
+  does both now
   ([A building is drawn cell by cell](#a-building-is-drawn-cell-by-cell-through-its-portals--read)).
 - ~~The 57 batches that wear `DEFAULT` with no portal bit — three trees, four
   internal systems, three turrets and some buildings' lower levels of detail —
