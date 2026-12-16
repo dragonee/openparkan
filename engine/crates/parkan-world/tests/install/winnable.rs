@@ -366,6 +366,45 @@ impl Player {
         false
     }
 
+    /// After every enemy sent to take one of `buildings`, wherever it is: each small unit whose
+    /// search names one of them, or the kind of building one of them is, is hunted down, until
+    /// none has been sent for `quiet` seconds. A clan sends one of its own after a building it has
+    /// lost, out of what patrols about its other buildings, some way off.
+    fn hunt_capturers(&mut self, buildings: &[usize], quiet: f32) -> bool {
+        use parkan_sim::behaviour::Search;
+        let ids: Vec<i32> = buildings.iter().map(|&b| self.play.units[b].logical_id).collect();
+        let kinds: Vec<u32> = buildings.iter().map(|&b| self.play.units[b].type_word).collect();
+        let mut calm = 0.0;
+        for _ in 0..200 {
+            let small = |p: &Player, t: usize, size: u8| {
+                matches!(size, 1 | 2) && p.alive(t) && p.play.hostile(p.play.units[t].clan)
+            };
+            let sent = |task: Task| match task {
+                Task::Search { search: Search::Building(x), .. } => ids.contains(&x),
+                Task::Search { search: Search::Capture(mask), .. } => kinds.iter().any(|&k| mask & k == k),
+                _ => false,
+            };
+            let coming = self.play.robots.iter().filter(|(t, r)| small(self, *t, r.size_class));
+            let coming = coming.filter(|(_, r)| sent(r.behaviour.task())).map(|(t, _)| *t);
+            let here = self.here();
+            let next =
+                coming.min_by(|&a, &c| self.at(a).distance(here).total_cmp(&self.at(c).distance(here)));
+            match next {
+                Some(t) => {
+                    self.hunt(t, 80.0, 3);
+                    self.say("hunted one sent to take it back");
+                    calm = 0.0;
+                }
+                None if calm >= quiet => return true,
+                None => {
+                    self.wait(2.0);
+                    calm += 2.0;
+                }
+            }
+        }
+        false
+    }
+
     /// To `t`'s side, pick it, and Enter: a neutral one is taken, and a large one boarded.
     fn enter(&mut self, t: usize) -> bool {
         let at = self.at(t);
@@ -663,6 +702,14 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// it first, as the arc sends nobody down while a generator is another clan's. The flyer is made
 /// whole every tick with the hero: the centre's two guards shoot it down on its way.
 ///
+/// The hunt is wide. Each time a generator changes hands clan 2 sends one of the SFW Warriors that
+/// patrol about its other buildings, 150 to 450 m off, after it on a capture search. Once the drawn
+/// stride came in (docs/24, "Collision between objects") the run went so that one retook generator
+/// 14 during the hero's 76 s walk to the arc on all five tries, and the arc sends nobody down while a
+/// generator is another clan's. So besides clearing the ground about the generator the hero hunts
+/// down, wherever they are, those sent after either generator, takes back what they took first,
+/// and sets off only once nobody has been sent for half a minute.
+///
 /// The view is left as soon as the centre is taken: `c4m2e1`'s monster comes for the bunker from
 /// 60 s on, and once its bombs bring the bunker down the view is lost with it
 /// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
@@ -671,6 +718,11 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport_they_raise() {
     let mut p = Player::new(gamedir::C04_MISSION_02);
     let [bunker, centre, generator] = [1, 6, 14].map(|n| p.by_id(building(n)));
+    // The arc's power asks for every generator on the map: the player's own, and the enemy's.
+    let generators: Vec<usize> = (0..p.play.units.len())
+        .filter(|&g| p.play.units[g].type_word == parkan_world::play::BUILDING_GENERATOR)
+        .collect();
+    assert!(generators.len() == 2 && generators.contains(&generator), "{generators:?}");
     assert!(p.stand_on_pod(bunker, |p| p.play.mode() == Mode::Command(bunker)), "the bunker's view");
     let flyer = p.by_id(10);
     p.kept.push(flyer);
@@ -696,12 +748,29 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     assert!(!p.go_through(teleport) && p.outcome().is_none(), "the arc has no power yet");
     assert!(p.take(generator), "the generator");
     p.say("the generator taken");
-    // What is small enough to take it back is hunted down about it, and the hero goes for the arc
-    // at once; whoever comes from further off meanwhile has him begin again.
+    // What is small enough to take it back is hunted down about it, and whoever is sent after
+    // either generator wherever it is, and the hero goes for the arc once nobody has been sent for
+    // half a minute; whoever comes meanwhile has him begin again.
     let won = (0..5).any(|_| {
         p.clear(p.at(generator), 250.0);
         p.say("nobody by it to take it back");
         assert!(p.take(generator), "the generator again");
+        // Each time a generator changes hands the enemy sends one more after it: hunted down, and
+        // the generator taken again if it got there first, until none comes.
+        for _ in 0..4 {
+            p.hunt_capturers(&generators, 30.0);
+            if generators.iter().all(|&g| p.mine(g)) {
+                break;
+            }
+            for &g in &generators {
+                if !p.mine(g) {
+                    assert!(p.take(g), "generator {g} once more");
+                }
+            }
+        }
+        p.say("nobody on the way to either generator");
+        // From its pod, as before.
+        assert!(p.take(generator), "the generator, still his");
         p.go_through(teleport)
     });
     assert!(won, "at its field, the hero at {}", p.here());
@@ -712,8 +781,9 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
 /// What the long run above asks of the arc alone: *The Dead City*'s teleport, raised by the
 /// ruins, puts the hero down on its landing as he walks under its arc once every generator on the
 /// map is his (docs/27, "Teleport in"), here generator 2, his from the start, and generator 14,
-/// handed over rather than taken. The long run's hero is held up at the arc only while clan 2's
-/// small flyers have taken 14 back on his way there.
+/// handed over rather than taken, and the hero stood before an end of the arc rather than walked
+/// there. The long run's hero is held up at the arc only while clan 2's small flyers have taken 14
+/// back on his way there.
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
@@ -731,12 +801,12 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
     }
     let (ways, _) = p.teleports_ways(teleport);
     let floor = ways[3].z;
-    let mut ends = [[4, 5, 6], [9, 8, 7]].map(|e| e.map(|i| ways[i]));
-    p.go_out();
-    ends.sort_by(|a, b| p.off(a[0]).total_cmp(&p.off(b[0])));
-    let before = ends[0][0] + (ends[0][0] - ends[0][1]).normalize() * 12.0;
-    p.go(before, 3.0, 60);
-    assert!(p.follow(&ends[0], 20, |p| p.here().z < floor + 2.0), "held up at {}", p.here());
+    // Stood on the ground 12 m before an end of the arc: the walk there is the long run's.
+    let end = [4, 5, 6].map(|i| ways[i]);
+    let before = end[0] + (end[0] - end[1]).normalize() * 12.0;
+    assert!(p.play.stand_below(before.x, before.y, before.z + 20.0, 0.0), "ground before the arc");
+    p.wait(0.5);
+    assert!(p.follow(&end, 20, |p| p.here().z < floor + 2.0), "held up at {}", p.here());
     assert!(p.here().distance(ways[3]) < 0.05, "on the landing, vertex 3: {}", p.here());
 }
 
