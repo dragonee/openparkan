@@ -1229,7 +1229,8 @@ three deep and 17 recording decoders at once, and the branches were held from th
 tests they filtered. So the medusa branch passed its own and broke five others: three save tests whose
 pictures differed after a load, C02 M03's tushkan standing for good, and C04 M01's hard win, its
 lobster's walk changing a fight the neutral warbot then lost. Bisected to `d3298e4`, it was mended
-by giving a walking animal every walker's 15 over the ground, a stand-in, queued; the save pictures'
+by giving a walking animal every walker's 15 over the ground, a stand-in, queued (which, the
+twenty-first round found, only put the tushkan's stand off past the test's window); the save pictures'
 draw-side cause was not found, and is noted in [TODO.md](TODO.md). Two faults older than the round
 were found too: a program test read the player's own wins and failed on any machine that had won a
 campaign mission, mended in `f3ea4b3`; and C03 M02's save test fails in a debug build at `aee5268`
@@ -1281,6 +1282,94 @@ wrapped two long lines in a branch's verify check. It also marked as a stand-in 
 and left: a building's KPD leaves out its efficiency part's life (`08f0c7a`). The merged tree passed
 every check: 404 tests, 1159 of 1159 checks, 809 engine tests and 423 install tests, with `ruff` and
 `rustfmt` clean.
+
+The twenty-first round was worked on **2026-12-15**, the same day, and into the 16th, on every line of
+*Motion, ground and controls*: 14, in four branches, each owning whole docs or whole sections of docs/24. They were
+- the walker: the walking animals' heights, the local path, the units that stood and the west bridge
+  (docs/24's walk sections);
+- the ground contact and collision: the landscape under a footing, the drawn place of a stride and the
+  pod's canopy (docs/24's ground sections, [03-terrain](docs/03-terrain.md));
+- the devices: the mast's stowing arm, `CBuilding`'s cell walk and a device's countdowns and byte 0
+  ([28-chassis](docs/28-chassis.md));
+- the control system, the hero's input and the transport ([13-control](docs/13-control.md),
+  [31-packages](docs/31-packages.md), [23-economy](docs/23-economy.md)).
+
+**Ten closed and four narrowed**, and the section goes from 14 lines to 7: the four, rewritten to say
+what is left, and three remainders the answers name — the engine to follow `CBuilding`'s cell walk, the
+life update on every tick for the unit the player looks out of, and whether the hull turns past the
+Wizard's heading, noticed and not followed.
+
+**Four negatives carry controls.** Nothing reaches the mast setter's stowing arm, and the control is the
+same scan finding the camouflage and repair setters' callers, which use their off halves. Nothing stops
+on C02 M03's west bridge in 30 minutes at any level, and the control is the east bridge, where the same
+measure finds one stand of 26 s on an escape, and the map-wide search that finds the tushkans. No sender of message 7 is left untraced, and the control is
+the same push-pair search finding message 12's sends. And today's
+engine leaves no unit standing at speed on the 14 missions, and the control is the account of an
+animal's walk from before 2026-12-15, which finds the same three.
+
+**The engine changed in six places**:
+- every building's insertion cuts the landscape faces its contour runs through and links the pieces and
+  the footing edge to edge, and the ground walk goes face to face over them (2028 faces taken out, 5312
+  pieces and 6228 footing faces laid over the 167 placed buildings);
+- a state without bit `0x10000`, 801 in 12 controllers, is drawn where node 0's own animation has
+  carried it;
+- the 24 byte-0-of-1 channels, the suspensions of five wheeled and tracked chassis, ride their contacts'
+  ground gap;
+- the Wizard samples its heading and velocity past a short segment's end, as read, and counts whole
+  milliseconds, as read, which the merged tree showed it must;
+- the open wingman menu shuts the hero's gun selection until two updates after it closes, and every key
+  goes through one routing;
+- a foot's plant is decided at frame 0 by name, which changes no answer.
+
+Four rows leave the unknown stand-ins, 38 to 34, and the *Read since* table goes from 48 to 49, the two
+M3 rows out and three in: the cell walk, the life update's pace, and a device's channels off the screen.
+The M14 walking-animal and M15 canopy stand-ins stay.
+
+**Eight premises were corrected**, each where it stands:
+- `Control.dll` does not treat message 7's 0 and 1 alike, only a round's base class does (the entry of
+  2026-09-20); and docs/13's `+0x50`, read as the current state, is the agent's kind.
+- A building's collision faces come from `CBuilding`'s own cell walk, not its agent's mesh, as docs/28
+  had it since 2026-10-31.
+- docs/28's *held* wheels and rollers are suspensions.
+- docs/03's *OUTER LINK* links a piece to the landscape round the cut, not to the basement.
+- 15 control pods hang their canopy up while they wait, not 16: the Small Mine's waits down.
+- The twentieth round's transport remainder: the land crossings agree, and about 2 s of the round is the
+  transport standing longer at its places.
+- The nineteenth round's mend for the walking animals: at every walker's 15 C02 M03's tushkans stand
+  too, at 252, 953 and 391 s, past the 150 s test's window; and the three units that stood on
+  2026-12-13 were all the engine's own, under its older account of an animal's walk.
+- The heading stand-in's reason, that the engine turns the hull once a state step: the game does too.
+
+**The merged tree found what no branch had**, in three full runs of the install suite, each failure
+passed by its branch's own filtered tests:
+- the control branch's new install test built a walker's feet with a plain mesh, which the contact
+  branch had made shared; mended in `bdb4980`;
+- Mission 03's building-ambience test heard two idle `r_l_02`'s engines start and stop. The walker
+  branch's samples past a segment's end met the engine's own clock, a sum of 60 Hz frames that stood
+  10⁻¹² ms short of a stop due at 1000, and a segment 10⁻¹² s long swung both units round. The game's
+  Wizard counts whole milliseconds (`Wizard.dll:0x10001000`'s `fistp`, a segment's time the difference
+  of two integers at `0x10002f3e`), so its shortest segment is one; the engine's clock is rounded
+  since (`620b49c`), and the walker's figures were measured again on it;
+- C04 M02's win lost its race. Bisected to the drawn stride, which moves the enemy's `42_trans` by up
+  to 0.59 m and so re-rolls the mission, clan 2's SFW Warriors retook generator 14 during the hero's
+  76 s walk to the arc on all five tries. Nothing holds the hero there: a new test puts him on the
+  landing once every generator is his. The long test now hunts every capturer sent after either
+  generator and wins on its fourth try (`c77b0ee`), a margin the next re-roll may take away;
+  destroying clan 2's factory, as a player would, is the sturdier way and is not written;
+- the whole-millisecond clock re-rolled two more. A wingman on C02 M01's bridge stood 4.5 s on the
+  deck: the read's corner rule at the joint between its halves times 1.24 m over 8.24 m and writes
+  3 m/s backwards, and a state step begun as that crosses zero lasts up to its 5 s cap, on either
+  clock (1 of 21 nearby starts past the old 12 s on the old clock, 3 of 25 on the new). The test now
+  asserts what its comment always meant, that every follower crosses and none stands on the deck
+  longer than a state step can last. And C03 M03's tank, 190 m off, never closed on a crippled
+  transport creeping at 0.25 m/s from rest; it hunts from 120 m (`b4166a1`).
+
+The coordinator re-read the turret lock's write (`Control.dll:0x10031a38`–`0x10031a4b`), the three
+render calls to slot 8 and slot 8 itself, `0x10040f52`'s compare, the Wizard's rounding and segment
+time, and the local path's calls into `Behavior.dll:0x10022540`, and counted the 801 states again
+(1689 states in all by its count, against the branch's 1690). It corrected a comment still giving 16
+pods. The merged tree passed every check: 405 tests, 1160 of 1160 checks, 817 engine tests and
+430 install tests, with `ruff` and `rustfmt` clean.
 
 ## Sky and rendering
 
@@ -2541,7 +2630,9 @@ every check: 404 tests, 1159 of 1159 checks, 809 engine tests and 423 install te
     `LoadObject`, the owner-change handler and `iron3d.dll:0x10074ff0`. While the byte is set the
     ground contact does not lift, node damage is put back, and the camera makes no view unless the
     owner is a building. **Still open: what separates argument 0 from 1** — `Control.dll` treats them
-    alike.
+    alike. *Corrected 2026-12-15 by the twenty-first round*: only a round's control system, the base
+    class, treats them alike; every other kind's sets its turret lock for 1 on a unit and clears it for
+    0 (`0x10031a38`–`0x10031a4b`), so 1 hands an object to the player and 0 to the AI.
   - **`IDeviceManager` ids 5 and 6 are the unit's damage a second**: the sum over class-2 components of
     `+0x174 × 1000 ÷ max(1, value 3)`. `+0x174` has two writers — the constructor zeroes it, and the
     round-creating routine stores the new round's property `0x35`, the nodes' hit points plus their
@@ -2800,6 +2891,186 @@ every check: 404 tests, 1159 of 1159 checks, 809 engine tests and 423 install te
   nowhere as data. **What it missed, corrected 2026-12-13**: a static is not only a tree or a stone.
   Every building hands its own id to `OnAddStatic` from `Behavior.dll`, through a slot and not a
   symbol, so its exits are linked in as it attaches (*Mission 04*) ([24-motion](docs/24-motion.md#who-relinks-a-hall-way--read)).
+- [x] ~~[M3] What the ground contact's line left: the landscape kept whole under a building's footing,
+  where the game cuts it and links its faces to the footing's; and a machine drawn a straight share of
+  its step's way along, where every state but one with bit `0x10000` is read to stand where node 0's
+  own animated travel has got to.~~ — closed 2026-12-15, read and measured, **the engine wrong on both,
+  and both fixed**. **The cut.** The insertion's piece builder (`Terrain.dll:0x1000bdb0`) and basement
+  builder (`0x1000cd40`) write one face array, corners counting as one within 0.01 across the ground
+  (`0x10008170` against `0x1009a208`), and three passes link it. *OUTER LINK* (`0x1000c8b8`–`0x1000c9bc`)
+  gives a piece's edge that is the whole of its cut face's edge that face's neighbour as `0x8000|n`,
+  the landscape round the cut; every new face's free edge is matched against every other's
+  (`0x10011ec4`–`0x100125ac`), linking the pieces to each other and to the footing along the contour;
+  and each `0x8000|n` is resolved, a neighbour itself taken out failing the insertion (`0x10012840`),
+  any other copied in with its edge pointing back (`0x100125b6`–`0x100135d4`, *"Replacing face #%d"*).
+  *Measured* over all 167 placed buildings: 2028 ground faces taken out, 5312 pieces and 6228 footing
+  faces laid, every remainder closed and every link answered from the other side; the 8 insertions
+  that take out an earlier one's pieces are the 8 contours docs/03 already counted, the control. The
+  engine's new `parkan_sim::insertion` cuts building by building and the ground walk, search and
+  `below` go face to face; a walk that reached its face as the 24th now meets the 25th, as read.
+  **The draw.** `0x10015a50`, handed the phase and the pose's eased weight w by `0x100059a0`, adds for a
+  state without `0x10000` node 0's translation in the pose the mesh plays now (`AniMesh.dll:0x10005df0`)
+  less (1 − w) × state `+0x68` + w × `+0x84`, node 0 at its two pairs' first frames. Of 1690 states 889
+  carry the bit, all 421 fixed ones among them; the 801 that do not are in 12 controllers, nine of
+  `bases.rlb`'s (450) and the animals `a_a_l1`, `a_a_l4` and `a_a_l5` (351), counted again by the
+  coordinator. On 115 states the drawn place leaves the straight line by more than 5 cm: the Small
+  Walking Chs's run bounds 2.6 m up mid-stride, `r_b_05` departs by up to 10.6 m. The hero is unchanged.
+  Both rows leave the stand-ins table
+  ([03-terrain](docs/03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured),
+  [24-motion](docs/24-motion.md#collision-between-objects--read)).
+- [x] ~~**Three AI units that stand with a speed commanded and go nowhere**: C02 M01's flying animal 4
+  and C02 M02's walking animals 19 and 20, counted 2026-12-13.~~ — closed 2026-12-15, measured, **all
+  three the engine's fault**. By the same measure, 14 missions of 150 s with the hero idle, today's
+  engine finds **none**, flyers and animals included. The control: the engine's account of an animal's
+  walk from before 2026-12-15 put back (points at the walk's own height, no replan) finds the same
+  three, the bird at (540.8, 227.8) 31 s with 170 m/s written, the tushkans 22 and 24 s. A new install
+  test lets no unit stand on C02 M01 or C02 M02, and C02 M04's no longer allows its walker 10. Over
+  600 s the measure finds only C02 M03's tushkans, which the walking animals' line keeps
+  ([24-motion](docs/24-motion.md#what-a-wall-does-to-a-walk--measured-and-a-stand-in)).
+- [x] ~~**A warbot that stopped on C02 M03's west bridge**, SWW-10 (id 53), seen 2026-12-05.~~ — closed
+  2026-12-15, a negative with its control. C02 M03 run headless 30 minutes at each of the three levels,
+  the hero idle and every unit sampled once a second: walkers crossed the west bridge's two halves
+  (targets 24 and 25, at (231, 1009) and (241, 935)) in 22 runs, by 3, 3 and 5 units, SWW-10 both ways
+  on easy, and none staying within 2 m of a place for more than 1 s; measured again on the Wizard's
+  whole-millisecond clock, 23 runs of 5 to 30 s. The control is the east bridge, 25 runs, where the
+  same measure does find a stand, SWW-13 on hard waiting 26 s on its escape with no velocity written
+  before it goes on, and the map-wide search for 60 s stands with a walk in hand, which finds the
+  tushkans and nothing on a bridge
+  ([24-motion](docs/24-motion.md#a-legs-points-and-their-times--read)).
+- [x] ~~[M14/M8] How the Wizard samples its heading curve past a segment's end, where the engine stops
+  at it~~ — closed 2026-12-15, read, **the engine wrong and fixed**; the rest of the walker's line is
+  narrowed in the queue. Neither the velocity sample (t + dt/2) nor the heading sample (t + dt) is held
+  to the segment (`Wizard.dll:0x100031c3`–`0x1000326c`, `0x100033dc`–`0x100034a2`), nor the blend's u to
+  1; the takt keeps a segment only while its end is at least a frame on (`0x10001da6`–`0x10001ded`,
+  dt in whole ms) and a segment starts at now (`0x10002d4a`), so a sample runs past the end only on
+  the first takt of a segment shorter than the frame. **The clock is in whole milliseconds**
+  (`0x10001000`'s `fistp`, the integer compares at `0x10001deb` and `0x10002dba`, a segment's time the
+  difference of two integers at `0x10002f3e`–`0x10002f5e`, re-read by the coordinator), so no segment
+  is shorter than 1 ms; the engine's own sum of 60 Hz frames, short of a stop due at 1000 ms by
+  10⁻¹² ms, made a segment of 10⁻¹² s on the merged tree and swung Mission 03's two idle `r_l_02`
+  round, and its clock is rounded since. Over the 14 missions × 150 s at 30 Hz, 8,984 of 635,304
+  heading samples fall past their segment's end, all but 14 by less than the third of a millisecond a
+  frame loses in its rounding, and 8 velocity samples. The stand-in's reason, that the engine turns
+  once a state step, was no difference: the game does too. Read beside it: the
+  obstacle run (`Behavior.dll:0x10022540`) is a length along the contour's edges, and the sub-areal
+  tracer names itself `GenerateSubAreal()`
+  ([24-motion](docs/24-motion.md#the-heading-curve--read), [24-motion](docs/24-motion.md#the-local-path--read)).
+- [x] ~~[M14] Whether the game's walking animals walk to the points the walker raises 45 to 95 m for
+  them.~~ — narrowed 2026-12-15, read and measured, the stand-in kept and its reason restated; what is
+  left is queued. All 29 placed animals carry the Type `0x10040f52` compares for equality, so all 11
+  walking ones (5 tushkans, 4 `s_arah` and 2 `l_arah`) are given the raised points, the height call at
+  `0x1003a726` being gated by `+0x14` alone. But the climb never reaches the planner: the hand-over's
+  `0x3030` zeroes a walker's up axis, and the height reaches it only through the leg's direction and
+  time. **It is not the height that holds C02 M03's tushkans**: at the stand-in's 15 they stand too,
+  three over 600 s of the 14 missions against the read's two, and over 25 minutes at 252, 953 and
+  391 s, its target 10 from 425 s where raised it is in its stand anchor by 8.7 s. A one-point leg out
+  of a stop asks up to twice the walk's speed, a replan starts from the last point's velocity
+  (`Wizard.dll:0x10002d18`; the clear at `0x10001e70` leaves it), and a tushkan in its stand anchor
+  with more than its walk anchors' 6 m/s written stays there. *The Convoy*'s two small lobsters
+  engage the hero alike under either account
+  ([24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
+- [x] ~~[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under it.~~ —
+  narrowed 2026-12-15, measured and read, the stand-in kept; queued again with its lead. The 234
+  faces are upright walls facing out of their ring, normals level to 1e-4, open above and below. The
+  push-out builds each plane from the stream-7 normal and reads no batch word before `0x1000e900`;
+  only the hider test asks the two-sided bit (`0x1000d865`), and the only nodes it skips are hidden
+  (`0x1000dfe9`), so nothing read lets a tall mover through from outside. On 15 pods, not 16, the
+  waiting canopy's lower edge is 5.48 to 5.80 m over the pad: **the Small Mine's waits down**,
+  `fr_l_mine`'s first computer playing its canopy over frames 0 to 1 where the canopy stands on the
+  floor at 0, a 5.8 m ring round the pad. Part 4's red on the Light Tower's pad rises from the foot of
+  the view at 21:46.3–21:47.4 and stays below the eye, which a canopy coming down from 5.6 m would
+  not ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+- [x] ~~What the mast setter's stowing arm was written for.~~ — closed 2026-12-15, read, a negative
+  with its control: **unreachable in the shipped game**, the unused half of a template its three
+  neighbours use both halves of. A scan of every call, jump and conditional jump in `Behavior.dll`, and
+  of every section for a dword, finds one reference to `0x100199b0`, the fight module's call after
+  `push 1` (`0x10024202`); nothing jumps into its body and it is not exported. The latch `+0xad` is
+  written only at `0x100037bc`, `0x1001983f` and `0x100199c8`. The control: the same scan finds the
+  camouflage setter's two callers and the repair setter's three, both using their off halves
+  (`0x10017fcc` and `0x1003494f`, `0x10017d2d` and `0x10034965`); the routine that switches both off
+  (`0x10034930`) does not call the mast's, and a fifth setter (`0x10019ae0`) is a bare `ret 4`. All
+  14 tower states play frames 0 to 0, and no `.adm` ships. The engine never stowed one
+  ([28-chassis](docs/28-chassis.md#what-stops-a-towers-mast-at-the-top--read-and-seen)).
+- [x] ~~`CBuilding`'s own slot 6 cell walk (`Terrain.dll:0x1005a6c0`), not followed; the pair's face
+  source taken to be the agent's mesh.~~ — closed 2026-12-15, read, **the docs' face source
+  corrected**, the engine's part queued. A building's agent is loaded with `CBuilding` as its outer
+  (`Terrain.dll:0x10055e89`, into the agent's `+4` at `AniMesh.dll:0x100173f7`), and its load hands that
+  outer to `CreateCollObject` (`0x1000337b`, into `+8` at `Control.dll:0x1001f2a5`), so the collision
+  attach's request for interface `0x18` reaches `CBuilding` and its own `+0x10`. The pair's face query
+  is `CBuilding::GetFirstIntersectedFace`, `Render`'s cell walk for a segment: the exterior list
+  outside the sphere; inside, the rooms whose level-0 box plus 1.0 and whose mesh hold the segment's
+  start, each node with its children that are not cells; and every portal struck (bit 8 cleared from
+  the filter) gone through into the node it names, up to 200 times. The engine meets every shut face,
+  now a stand-in ([28-chassis](docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read)).
+- [x] ~~**What separates control message 7's argument 0 from 1**, which `Control.dll` treats alike.~~
+  — closed 2026-12-15, read, the engine right. Only a round's control system treats them alike.
+  `LoadControlSystem` (`0x10032290`) gives a round, agent kind 9, the base class and every other kind
+  the derived one, whose slot 2 (`0x100314f0`) takes messages 4 and 7 itself: its handler writes the
+  same `+0x618` and `+0x61c` and then sets the turret lock `+0x65c`, property 179, to 1 for argument 1 on
+  a unit and to 0 otherwise (`0x10031a38`–`0x10031a4b`, re-read by the coordinator), clearing the strafe
+  angle for both. So **1 hands an object to the player and 0 to the AI**. Outside: the Wizard keeps the
+  argument as its mode unless it is 2 (`Wizard.dll:0x10001ced`) and runs the unit's `.tbl` only in mode
+  1 (`0x10001ca2`); the behaviour tells 0 from 1 only leaving a mirror's 2, where 0 alone reloads the
+  profile (`Behavior.dll:0x10006297`). The one untraced sender (`World3D.dll:0x10005e34`) is in the
+  export `SetStateForGameObjects`, handed 0 as a level starts (`iron3d.dll:0x100a3cd2`) and from two
+  network paths, 2 at `0x10008e5a`; the control, the same push-pair search for message 12, finds its
+  sends ([13-control](docs/13-control.md#control-message-7-says-who-simulates-the-object--read)).
+- [x] ~~[M7] Which pose the mesh holds when the loader compares a state's last pose with a contact's
+  height.~~ — closed 2026-12-15, read and measured, **the stand-in made no difference**. The attach
+  poses the mesh itself before it reads a point: both frame pairs to (0, 0) through `IAnimation` slot
+  26 (`AniMesh.dll:0x100058f0`, at `Control.dll:0x10019e2c`), time and weight to 0 through slot 25
+  (`0x10005890`, at `0x10019e39`), and the root's frame-0 travel added back through slot 32
+  (`0x10005df0`, at `0x10019e54`), before `0x1001b6a0` copies the record in (at `0x1001a07a`). Frame 0 is
+  the rest key of all 1845 nodes of the install's 435 meshes, and over the 98 controllers `objects.rlb`
+  pairs with a mesh and control points the same 1546 of 2633 contacts plant from either. The engine
+  now poses frame 0 by name, pinned by an install test, and the row is gone
+  ([13-control](docs/13-control.md#a-footstep-end-to-end--read-and-measured)).
+- [x] ~~[M8] Whether a digit that picks a wingman or an order also toggles the hero's guns.~~ — closed
+  2026-12-15, read, **the engine right by the wrong route and wrong in one case**. The window routine
+  queues every key for the driven unit's table (`UpdateManualEventsList`, `iron3d.dll:0x100a0e6a`) before
+  its listeners (`0x100a0eb8`), so the digit reaches the table; but the open selector shuts its gun
+  selection. Opening calls the unit's manual controller slot 8 with 0 (`0x1006dc25`, `0x1006dbee`),
+  clearing its `+0x30` (`World3D.dll:0x1000f07e`), and a `MCMD_SELECT` row on `CICLS_MULTIGUN` is then
+  passed over (`0x10010791`, `0x10010888`); closing calls slot 7 with 0 (`0x1006db83`, `0x1006e2b4`),
+  which sets `+0x34` to 2, and the gate opens two updates later (`0x1000ecd8`). So no digit selects a gun
+  while the menu is up. The engine's 0 with the menu open selected every gun, failing a new install
+  test before the fix; every key now goes through one `Play::input_key`. Mission 01's recording agrees
+  without settling it, the weapons' lamps the same either side of both orders (208.0 and 228.9 s)
+  ([31-packages](docs/31-packages.md#not-established)).
+- [x] ~~[M10] Who sets the two countdowns, `+0xd0` and `+0xd4`, under which a device's channels are
+  played between its steps.~~ — closed 2026-12-15, read, the engine right on the screen, its life
+  update's pace queued. `IControl` slot 8 is `SetControlCalculationMode` (named in `Terrain.dll`'s stub
+  table, `0x1009a390`): 0 sets `+0xd4` to 100 ticks, 1 sets `+0xd0`, 3 and 4 set and clear `+0xe0`. **The
+  object's own render calls it every frame it draws**: `CBuilding::Render` with 0 and 1 once the
+  building is in view (`Terrain.dll:0x10058e3f`, `0x10058e91`), the agent's render with level ≠ 4
+  (`AniMesh.dll:0x1001505a`), 0 through the unit's own first-person view — both re-read by the
+  coordinator. Of 84 two-push calls through `+0x20`, five are on an `IControl`; earlier searches had
+  missed the building's because `Terrain.dll` builds the address with `add`, not `lea`. So whatever
+  has been drawn in the last 100 ticks plays its channels every tick, as the engine does, and the
+  unit the player looks out of runs its life update every tick, which settles docs/24's line on
+  `+0xd4`
+  ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
+- [x] ~~[M10] What a device's byte 0 of 1 adds from the machine's list at `+0xc4`.~~ — closed
+  2026-12-15, read and measured, **the engine wrong and fixed**. `0x10020c25` looks the channel's second
+  control point up among the live contact records at `+0xc4`, keyed at `+0x24` by the contact's point,
+  and adds that record's `+0x54` over the channel's span; the ground contact writes `+0x54` every frame
+  after the move while state bit 4 is set, the ground point less the contact point along the hull's up
+  (`0x1001b44b`–`0x1001b4a6`). *Measured*, now a verify check: 24 channels carry byte 0 = 1, on the S-31,
+  M-32, L-32, M-42t and L-42t, each naming one of its own controller's contacts, every contact once;
+  the control, 0 of the 125 other device-driven channels with a second control point names one. They
+  are **suspensions**, spans 0.32 to 1.2 m, where docs/28 had them *held*. A tracked warbot's belts now
+  ride the ground gap of their own contacts, pinned by an install test
+  ([28-chassis](docs/28-chassis.md#a-wheel-rides-its-contacts-gap--read-and-measured)).
+- [x] ~~**Why Mission 03's transport takes 3 to 4 s longer over its round than the engine's**, what is
+  left being in its two walks across the land.~~ — narrowed 2026-12-15, seen, the premise corrected;
+  queued again as what holds the transport at its place. Tracked ten frames a second on the satellite
+  map and carried onto it from the engine's own positions, both exits within 0.7 px, the land
+  **agrees**: 13.5 and 14.6 s exit to exit against the engine's 12.2 to 14.5, a third crossing of
+  14.3 s holding one 1.9 s stand 20 m short of the storage's exit (387.3–389.2 s). The hall ways agree
+  to 0.3 s. Of the round's 3.9 s (91.0 against 87.1 place to place) about 2 s is at the places: the
+  recording stands 1.4 to 1.8 s longer at the storage, 0.8 to 1.0 s of it between the mark settling
+  and the Ore bar starting, and 0.4 to 0.9 s longer at the mine. The hall-way test now pins the land
+  crossing at 12 to 15.5 s too ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 ## Turrets, weapons and camera
 
@@ -4052,7 +4323,9 @@ closed, and the section left the queue.
   Mission 02's medusas now stand 25 and 40 m over the ground at 60 s and 31 and 48 at 120 s, pinned by
   an install test that fails on the old tree at 10.4 and 14.3. The heights first went to every animal,
   the height call having no `CanFly` test; the merged tree's suite failed five tests on the walking
-  ones, and a walking animal keeps every walker's 15 over the ground, a stand-in, queued
+  ones, and a walking animal keeps every walker's 15 over the ground, a stand-in, queued. *Corrected
+  2026-12-15 by the twenty-first round*: the 15 did not free C02 M03's tushkans, only held them longer
+  before they stood, at 252, 953 and 391 s over 25 minutes; the height is not what holds them
   ([34-progression](docs/34-progression.md#the-medusas--read-and-measured),
   [24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
 - [x] ~~[M12] Why a medusa off its clan's pasture flies there once a fight is over, and not before~~ —
@@ -4306,7 +4579,9 @@ left the queue, and 1 remainder went to *Motion, ground and controls*.
   Nothing read is missing at the exits: no link of either hall way carries a gate (every tail −1 in
   `fortif.rlb`), and a booked vertex stops only an escape. An install test pins the hall-way walks. What
   is left of the round's 3 to 4 s is in the walks across the land, queued under *Motion, ground and
-  controls* ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
+  controls*. *Corrected 2026-12-15 by the twenty-first round*: tracked ten frames a second, the land
+  crossings agree to 0.6 s but for one 1.9 s stand, and about 2 s of the round is the transport
+  standing longer at its places before the transfer begins ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 **Command mode and the panel**
 
