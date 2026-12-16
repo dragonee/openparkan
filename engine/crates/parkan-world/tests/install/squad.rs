@@ -2574,9 +2574,9 @@ fn a_click_on_a_buildings_mark_on_the_map_captures_with_a_small_bot_and_attacks_
 /// Near the bridge most spots about the hero lie over the canyon, which the walker refuses, so
 /// each pick takes the first of 77 on walkable ground (docs/31, "Follow me"); and a follower
 /// planned again part way along the bridge's hall way goes on along it rather than back to the
-/// vertex it has passed. Over the middle of the deck neither stops: the hall way's vertices
-/// stand 4 m over it, and a walker's leg to one is timed across the ground, where its whole
-/// length once slowed a leg just short of the halves' joint to a standstill.
+/// vertex it has passed. On the deck neither is held: the hall way's vertices stand 4 m over
+/// it, and a walker's leg to one is timed across the ground, where its whole length once slowed
+/// a leg just short of the halves' joint to a standstill.
 #[test]
 #[ignore = "needs the game install"]
 fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon() {
@@ -2627,15 +2627,28 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
     let north = Vec3::new(433.0, 800.0, 0.0);
     let (mut hero, mut leg) = (south, 1);
     let mut lowest = f32::MAX;
-    // When each follower came onto the deck at y 620 and when it left it at y 700. A follower
-    // is faster than the hero, 13 m/s to its 10, so it catches its place 20 m behind, stands a
-    // second or so and sets off again; where on the way that falls moves with every change to
-    // how the two are pushed about. Pushed out as their node spheres, 2.22, they are no longer
-    // held up at the bridge's foot, and one of the stops falls on the deck. What the deck must
-    // never do is hold a follower: 80 m of it at 13 m/s is six seconds, and twelve is a stop
-    // that was no arrival.
+    // When each follower came onto the deck at y 620 and when it left it at y 700, and the
+    // longest it stood on it within 1 m of one place. A follower is faster than the hero, 13 m/s
+    // to its 10, so it catches its place 20 m behind, stands a second or so and sets off again;
+    // where on the way that falls moves with every change to how the two are pushed about.
+    // Pushed out as their node spheres, 2.22, they are no longer held up at the bridge's foot,
+    // and one of the stops falls on the deck.
+    //
+    // A follower may also stop at the halves' joint. Its two flag-4 vertices, (26, 4) and
+    // (27, 4), are 8.24 m apart; a corner rounded 3.5 m before the one and 3.5 m after it leaves
+    // 1.24 m between the two points, timed over the whole 8.24 m as read
+    // (`Behavior.dll:0x100403eb`, `0x100405af`), so the cubic from 13 m/s to 13 m/s overshoots
+    // and writes about 3 m/s backwards. A state step begun as that velocity crosses zero lasts
+    // its stride over the speed it began at, up to the step's cap (`STEP_MAX`, 5 s,
+    // `Control.dll:0x100057d6`): 4.5 s here. That is so on either clock; the Wizard's whole
+    // milliseconds only moved where it falls. Started a few metres apart, the followers took
+    // more than 12 s over the deck in 1 of 21 starts on the old clock and 3 of 25 on the new.
+    // What the deck must never do is hold a follower past one such step: each gets on and off
+    // it, and none stands on it longer than a state step can last.
     let mut on_deck: Vec<Option<usize>> = vec![None; bots.len()];
     let mut off_deck: Vec<Option<usize>> = vec![None; bots.len()];
+    let mut stand: Vec<Option<(usize, Vec3)>> = vec![None; bots.len()];
+    let mut stood = vec![0_usize; bots.len()];
     for tick in 0..(120 * 60) {
         let to = if leg < way.len() { way[leg] } else { north };
         let off = (to - hero).truncate();
@@ -2657,14 +2670,29 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
             if p.y >= 700.0 && on_deck[k].is_some() {
                 off_deck[k].get_or_insert(tick);
             }
+            if (620.0..700.0).contains(&p.y) && p.z > 55.0 {
+                let since = stand[k].get_or_insert((tick, p));
+                if p.distance(since.1) > 1.0 {
+                    *since = (tick, p);
+                }
+                stood[k] = stood[k].max(tick - since.0);
+            }
         }
     }
-    let crossing: Vec<f32> = on_deck
+    let crossing: Vec<Option<f32>> = on_deck
         .iter()
         .zip(&off_deck)
-        .map(|(on, off)| on.zip(*off).map_or(f32::MAX, |(on, off)| (off - on) as f32 / 60.0))
+        .map(|(on, off)| on.zip(*off).map(|(on, off)| (off - on) as f32 / 60.0))
         .collect();
-    assert!(crossing.iter().all(|&s| s < 12.0), "the deck holds no follower: over it in {crossing:?} s");
+    assert!(
+        crossing.iter().all(Option::is_some),
+        "each follower gets onto the deck and off it: {crossing:?}"
+    );
+    let stood: Vec<f32> = stood.iter().map(|&t| t as f32 / 60.0).collect();
+    assert!(
+        stood.iter().all(|&s| s <= parkan_sim::machine::STEP_MAX),
+        "the deck holds no follower past one state step: stood {stood:?} s, over it in {crossing:?} s"
+    );
     let hero = play.hero.walker.body.position;
     for &t in &bots {
         let p = at(&play, t);

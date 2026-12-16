@@ -572,9 +572,15 @@ fn c03_m03_is_won_by_the_tanks_fire_on_two_transports_and_the_heros_hand_on_the_
     assert!(p.enter(tank) && p.play.mode() == Mode::Driving(tank), "aboard the tank");
     // Where the caravan's road, the five places `c3m3e` sends it to, comes nearest.
     p.go(Vec3::new(1780.0, 1020.0, 0.0), 30.0, 200);
+    // From 120 m. A transport the tank's hits have crippled, its live top speed cut from 10.5 to
+    // 5.3 m/s, may come to rest short of a place on its road; its walk from rest is one leg
+    // timed 2d ÷ (0 + v) (docs/24, "A leg's points and their times"), whose written speed never
+    // reaches its moving states, and it creeps on at 0.25 m/s. Transport 7 does so 41 m short of
+    // (1780, 1020) when transport 6 dies 12 s later than it did, and a tank standing 190 m off,
+    // inside a reach of 200, never closes on it.
     for id in [6, 7] {
         let transport = p.by_id(id);
-        assert!(p.hunt(transport, 200.0, 30), "transport {id}, at {}", p.at(transport));
+        assert!(p.hunt(transport, 120.0, 30), "transport {id}, at {}", p.at(transport));
         p.say("a transport destroyed");
     }
     assert_eq!(p.objectives(), [0, 0, 0], "not while a wreck still answers its id");
