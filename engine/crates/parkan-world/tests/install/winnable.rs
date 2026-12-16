@@ -381,7 +381,7 @@ impl Player {
             };
             let sent = |task: Task| match task {
                 Task::Search { search: Search::Building(x), .. } => ids.contains(&x),
-                Task::Search { search: Search::Capture(mask), .. } => kinds.iter().any(|&k| mask & k == k),
+                Task::Search { search: Search::Capture(mask), .. } => kinds.iter().any(|&k| k & !mask == 0),
                 _ => false,
             };
             let coming = self.play.robots.iter().filter(|(t, r)| small(self, *t, r.size_class));
