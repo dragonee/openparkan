@@ -122,15 +122,21 @@ class ArealMap:
     cells_down: int
     #: ``(x, y) -> tuple of areal indices`` for every grid cell.
     cells: dict[tuple[int, int], tuple[int, ...]]
+    _bounds: tuple[tuple[float, float], tuple[float, float]] | None = field(
+        default=None, init=False, repr=False, compare=False)
 
     @property
     def areal_count(self) -> int:
         return len(self.areals)
 
     def bounds(self) -> tuple[tuple[float, float], tuple[float, float]]:
-        xs = [v[0] for a in self.areals for v in a.vertices]
-        ys = [v[1] for a in self.areals for v in a.vertices]
-        return (min(xs), min(ys)), (max(xs), max(ys))
+        # Taken once: every vertex of every areal, and `cell_of` asks for it per point --
+        # 170 000 times in one `verify`, where it was half the run.
+        if self._bounds is None:
+            xs = [v[0] for a in self.areals for v in a.vertices]
+            ys = [v[1] for a in self.areals for v in a.vertices]
+            self._bounds = (min(xs), min(ys)), (max(xs), max(ys))
+        return self._bounds
 
     def cell_of(self, x: float, y: float) -> tuple[int, int] | None:
         """Grid cell containing a world point, or None if outside."""
