@@ -827,7 +827,12 @@ def cmd_behaviour(args, game: Path) -> int:
 
 
 def cmd_verify(args, game: Path) -> int:
-    return verify.run(game)
+    if args.list:
+        for fn in verify._checks():
+            print(fn.__name__)
+        return 0
+    return verify.run(game, jobs=args.jobs, only=tuple(args.only), changed=args.changed,
+                      times=args.times)
 
 
 def cmd_dump(args, game: Path) -> int:
@@ -928,9 +933,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--list", action="store_true", help="list every placed object")
     p.set_defaults(fn=cmd_mission)
 
-    sub.add_parser(
+    p = sub.add_parser(
         "verify", help="re-derive every claim in docs/ from the installed data files"
-    ).set_defaults(fn=cmd_verify)
+    )
+    p.add_argument("-j", "--jobs", type=int, default=0,
+                   help="processes to share the checks (default 4; 1 runs them here, in order)")
+    p.add_argument("-k", dest="only", action="append", default=[], metavar="PART",
+                   help="only the check functions whose name holds PART; repeatable")
+    p.add_argument("--changed", nargs="?", const="main", metavar="REF",
+                   help="only the checks a change since REF's merge base can move (default main)")
+    p.add_argument("--list", action="store_true", help="name every check function, in order")
+    p.add_argument("--times", action="store_true", help="print the slowest check functions")
+    p.set_defaults(fn=cmd_verify)
 
     p = sub.add_parser("sky", help="show a mission's atmosphere and its day cycle")
     p.add_argument("mission", nargs="?", help="mission directory; default is every mission")

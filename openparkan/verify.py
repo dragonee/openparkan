@@ -3,18 +3,26 @@
 Each check prints PASS/FAIL and the evidence behind it.  If a claim in
 ``docs/`` cannot be re-derived here, the claim does not belong in the docs.
 
-    uv run openparkan verify
+    uv run openparkan verify                 # every check, four processes
+    uv run openparkan verify --changed       # only what a change since main can move
+    uv run openparkan verify -k sky -k water # only the check functions so named
 """
 
 from __future__ import annotations
 
+import ast
 import itertools
 import math
+import os
 import random
 import re
 import statistics
 import struct
+import subprocess
+import time
+import traceback
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from . import (
@@ -31102,16 +31110,18 @@ def check_task_priorities_and_clocks(check, game: Path) -> None:
           f"key bound to command {struct.unpack_from('<I', key, 1)[0]}")
 
 
-def run(game: Path) -> int:
-    """Run every check against ``game``.  Returns a process exit code."""
-    results: list[tuple[str, bool, str]] = []
+#: Handed out first when the checks run in parallel, longest first, so that none of them starts
+#: last and keeps the whole run waiting.  Measured 2026-12-17; it orders and selects nothing.
+_LONGEST = (
+    "check_layers", "check_materials", "check_insignia", "check_room_test", "check_poses",
+    "check_texm", "check_ai_aim", "check_what_a_nodes_stage_moves", "check_objects",
+    "check_ground", "check_terrain", "check_chassis", "check_stage_sets", "check_arealmap",
+)
 
-    def check(name: str, ok: bool, evidence: str) -> None:
-        results.append((name, bool(ok), evidence))
-        print(f"{'PASS' if ok else 'FAIL'}  {name:<46} {evidence}")
 
-    print(f"verifying against {game}\n")
-    checks = (
+def _checks() -> tuple:
+    """Every check function, in the order they print."""
+    return (
         check_nres, check_texm, check_terrain, check_uv,
         check_water, check_strike_floor, check_water_reflection, check_layers, check_materials,
         check_material_draw,
@@ -31188,10 +31198,153 @@ def run(game: Path) -> int:
         check_building_parts_and_spheres,
         check_task_priorities_and_clocks, check_shell,
     )
-    for fn in checks:
-        fn(check, game)
-    failed = [n for n, ok, _ in results if not ok]
-    print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")
+
+
+def _run_one(name: str, game: str) -> tuple[list[tuple[str, bool, str]], float, str | None]:
+    """One check function, in whichever process: its results, its seconds, what it raised."""
+    results: list[tuple[str, bool, str]] = []
+
+    def check(n: str, ok: bool, evidence: str) -> None:
+        results.append((n, bool(ok), evidence))
+
+    began = time.perf_counter()
+    try:
+        globals()[name](check, Path(game))
+        raised = None
+    except Exception:
+        raised = traceback.format_exc()
+    return results, time.perf_counter() - began, raised
+
+
+def _bound(node: ast.stmt) -> set[str]:
+    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+        return {node.name}
+    if isinstance(node, ast.Assign):
+        return {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)}
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        return {node.target.id}
+    return set()
+
+
+def affected(names: list[str], base: str) -> list[str]:
+    """The check functions among ``names`` that a change since ``base`` can move.
+
+    A check reads the install and this package, never ``docs/``: only a change under
+    ``openparkan/`` can move one.  A module that changed, or imports one that did, moves every
+    check that names it; a top-level function or constant of this file whose lines changed
+    moves itself and everything here that names it.
+    """
+    root = Path(__file__).resolve().parent.parent
+    here = Path(__file__).stem
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              check=True).stdout
+
+    since = git("merge-base", "HEAD", base).strip()
+    files = set(git("diff", "--name-only", since, "--", "openparkan").split())
+    files |= set(git("ls-files", "--others", "--exclude-standard", "--", "openparkan").split())
+    package = Path(__file__).parent
+    moved = {Path(f).stem for f in files
+             if f.endswith(".py") and Path(f).parent.name == package.name} - {here}
+
+    imports: dict[str, set[str]] = {}
+    for path in package.glob("*.py"):
+        got: set[str] = set()
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.level == 1:
+                got |= {node.module.split(".")[0]} if node.module else \
+                    {a.name for a in node.names}
+        imports[path.stem] = got
+    grew = True
+    while grew:
+        grew = False
+        for mod, uses in imports.items():
+            if mod not in moved and mod != here and uses & moved:
+                moved.add(mod)
+                grew = True
+
+    tree = ast.parse(Path(__file__).read_text())
+    hit: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.level == 1:
+            for a in node.names:
+                if (node.module.split(".")[0] if node.module else a.name) in moved:
+                    hit.add(a.asname or a.name)
+    if f"{package.name}/{here}.py" in files:
+        lines: set[int] = set()
+        diff = git("diff", "-U0", since, "--", f"{package.name}/{here}.py")
+        for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", diff, re.M):
+            first, count = int(m.group(1)), int(m.group(2) or 1)
+            lines.update(range(first, first + max(count, 2)))
+        for node in tree.body:
+            top = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+            if lines.intersection(range(top, (node.end_lineno or node.lineno) + 1)):
+                hit |= _bound(node)
+
+    uses = {b: {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+            for node in tree.body for b in _bound(node)}
+    grew = True
+    while grew:
+        grew = False
+        for b, names_used in uses.items():
+            if b not in hit and names_used & hit:
+                hit.add(b)
+                grew = True
+    return [n for n in names if n in hit]
+
+
+def run(game: Path, jobs: int = 0, only: tuple[str, ...] = (), changed: str | None = None,
+        times: bool = False) -> int:
+    """Run the checks against ``game``.  Returns a process exit code.
+
+    ``jobs`` processes share the check functions out, the longest first (0: four, or as many
+    as there are processors if fewer; 1: in this process, in order).  ``only`` keeps the
+    functions whose name holds one of its strings, ``changed`` those that a change since that
+    ref's merge base can move.  ``times`` prints the slowest at the end.
+    """
+    every = [fn.__name__ for fn in _checks()]
+    names = [n for n in every if not only or any(k in n for k in only)]
+    if changed is not None:
+        names = affected(names, changed)
+    part = f": {len(names)} of {len(every)} check functions" if len(names) != len(every) else ""
+    print(f"verifying against {game}{part}\n")
+    if not names:
+        print("nothing to check")
+        return 0
+
+    results: list[tuple[str, bool, str]] = []
+    raised: list[str] = []
+    spent: dict[str, float] = {}
+
+    def report(name: str, outcome) -> None:
+        got, seconds, exc = outcome
+        spent[name] = seconds
+        for n, ok, evidence in got:
+            results.append((n, ok, evidence))
+            print(f"{'PASS' if ok else 'FAIL'}  {n:<46} {evidence}")
+        if exc:
+            raised.append(name)
+            print(f"FAIL  {name:<46} raised:\n{exc}")
+
+    jobs = jobs or min(4, os.cpu_count() or 1)
+    if jobs == 1 or len(names) == 1:
+        for n in names:
+            report(n, _run_one(n, str(game)))
+    else:
+        first = sorted(names, key=lambda n: _LONGEST.index(n) if n in _LONGEST else len(_LONGEST))
+        with ProcessPoolExecutor(max_workers=min(jobs, len(names))) as pool:
+            futures = {n: pool.submit(_run_one, n, str(game)) for n in first}
+            for n in names:
+                report(n, futures[n].result())
+
+    failed = [n for n, ok, _ in results if not ok] + raised
+    total = len(results) + len(raised)
+    print(f"\n{total - len(failed)}/{total} checks passed")
     for n in failed:
         print(f"  failed: {n}")
+    if times:
+        print("\nslowest check functions:")
+        for n, seconds in sorted(spent.items(), key=lambda kv: -kv[1])[:15]:
+            print(f"  {seconds:6.1f}s  {n}")
     return 1 if failed else 0
