@@ -27,3 +27,5 @@ dist/
 /playthrough-feedback/*.gif
 # analysis/playthrough.py's work: frames and sheets cut from a recording
 /.playthrough/
+# local tools and indexes over the install: listings of the shipped binaries never go in the repo
+/.cache/

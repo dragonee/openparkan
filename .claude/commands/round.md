@@ -84,9 +84,16 @@ findings, the stand-in's current wording, the doc's own "next place to look").
 > if `main` has moved on, rebase onto it before anything else. The Python toolkit `openparkan/` parses the formats;
 > `tests/` checks it against the install; `analysis/pe.py` wraps pefile+capstone
 > for the DLLs (`uv sync --group analysis` first; the recipe is in
-> docs/09-method.md). `engine/` is the Rust engine. `codegraph explore
-> "<question or symbol>"` from the repo root answers structural questions about
-> the engine faster than grep.
+> docs/09-method.md). For questions about the DLLs, reach first for the main checkout's
+> `.cache/bin/asm` (`"$(git rev-parse --path-format=absolute --git-common-dir)/../.cache/bin/asm"`,
+> git ignores it): an index of every instruction in the game's modules, with
+> analysis/known.toml's names, that answers in a fraction of a second what a script of your
+> own would sweep a module for — `asm dis Terrain.dll 0x100447d9 -b 5`, `asm fn MOD VA`
+> (bounds, callers, calls out, strings), `asm field all 0x90 -w` (every `[reg + 0x90]`
+> written), `asm slot all 13` (every `call [reg + 0x34]`), `asm xref`, `asm imp`, `asm grep`,
+> `asm vt`; `asm --help`. Its listings stay out of the repo. `engine/` is the Rust engine.
+> `codegraph explore "<question or symbol>"` from the repo root answers structural questions
+> about the engine faster than grep.
 >
 > **What "answered" means here.** A claim is worth writing only if it is
 > measured over the shipped data with counts ("all 6166", "12 of 2634", "0 of
@@ -120,8 +127,13 @@ findings, the stand-in's current wording, the doc's own "next place to look").
 >    prose paragraphs with the numbers and addresses. End every commit message
 >    with this session's `Co-Authored-By:` attribution line.
 >
-> Run `uv run pytest`, `uv run openparkan verify` and, if you touched the engine,
-> `cargo test` inside `engine/` before committing, and report what passed.
+> Before committing, run `uv run pytest -q` (under a second) and
+> `uv run openparkan verify --changed -j 2`, which runs only the checks a change under
+> `openparkan/` since `main` can move, and none if you changed nothing there. If you touched
+> the engine, run `python3 engine/suite.py --threads 4 changed`: the unit tests, and every
+> install test under 5 s, of each crate your change reaches (about 40 s). For a slow test of
+> what you changed, which that skips, add `python3 engine/suite.py --threads 4 slow <module>::`.
+> Report what passed. The full suites are the coordinator's.
 > **Give cargo its own target dir** (`CARGO_TARGET_DIR=$PWD/engine/target`):
 > sharing one across worktrees has served agents another worktree's build —
 > shifting test counts, and once a compile error from a type that did not exist
@@ -157,12 +169,17 @@ Once all four are in, run the whole thing — the agents each verified their own
 branch, not the merge:
 
 ```
+python3 engine/suite.py slow &       # the 73 install tests over 5 s: ~10 min, one of them 9
 uv run pytest -q
-uv run openparkan verify
 uv run ruff check openparkan/
-cd engine && cargo test --workspace
-cd engine && cargo test --workspace -- --ignored   # install-backed, ~2.5 min
+uv run openparkan verify             # every check, four processes, ~45 s
+python3 engine/suite.py quick        # unit tests and the install tests under 5 s, ~20 s
 ```
+
+Start `slow` first and write up the queue while it runs: it is bound by one test,
+`winnable::c04_m02_…`, which plays an hour and fifty minutes of the mission. The tiers come
+from measured times in the main checkout's `.cache/test-times.tsv`;
+`python3 engine/suite.py time` measures them again after tests are added.
 
 ## 6. Write up the queue
 
