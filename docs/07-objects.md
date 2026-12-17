@@ -2210,14 +2210,52 @@ ground under it ([39-boarding.md](39-boarding.md)), and a bot's own shadow acros
 
 **Its square.** `BeginDraw` asks the object for its bounding sphere (slot 9 with 2, into
 `+0x15e4`, the radius *r* at `+0x15f0`) and asks `0x10051020` for a direction and a weight
-(into `+0x158c`), which it makes of the lights in the object's list — the records it tests
-by a type word of 3 and of 1, Direct3D's directional and point (*inferred*). It builds a
+(into `+0x158c`, `0x100518eb`), which it makes of the lights in the list the shade holds for
+the object (its own slot 24, `0x10051048`), each a 0x5c-byte `CLightSrc` record
+([10-sky.md](10-sky.md#where-the-two-lights-point--read)) — *read* 2026-12-17, where it was
+*inferred*. The object's class, which `BeginDraw` keeps at `+0xd28` (`0x100518c7`), picks how:
+
+- **a building (class 3)** takes the first light that is directional (type 3), switched on
+  (`+0x4c` bit 0) and flagged `0x8000000` — the sun's main light
+  ([10-sky.md](10-sky.md#what-the-sun-does-with-its-seven-values)) — its direction with 0.3
+  taken off z (`0x1009b358`) and made unit, and its colour's length as the weight
+  (`0x1005104b`–`0x1005110c`);
+- **anything else, a robot,** adds up every light that counts (`0x1005111c`–`0x1005155e`):
+  - each such directional light's direction with 0.3 taken off z, its colour's length a weight;
+  - each point light (type 1) switched on, not owner-only (`+0x50` bit 31 clear) and of a range
+    of at least 10 (`0x1009b2c8`) whose range reaches the sphere's centre: the way from the
+    light to the centre with its z set to −0.3 (`0xbe99999a`, `0x10051479`) and made unit,
+    times the light's strength there — its colour's length by its three terms on the share
+    of the range left, × 1.5 ÷ 15 (`0x1009b49c`, `0x1009b498`) — times its range over 2*r*,
+    held to 2 (`0x1009a204`, `0x10051494`–`0x100514a4`); its strength × 1.5 a weight.
+
+  The weight is the largest of them. With no light that counts, the object casts no shadow
+  that frame (`0x100518f9`). So **by day a robot's shadow falls along the sun's light tipped
+  down by 0.3, and a lamp near it pushes it away from the lamp**. It builds a
 frame of that direction (`0x10051c4e`–`0x10051ed5`): the third axis the direction negated,
 pointing back at the light; the first two perpendicular to it and to each other, each 2*r*
 long, crossed from whichever of the object's own axes lies least along the light; the
 origin the sphere's centre. `EndDraw` puts the corners of the unit square, (±½, ±½, 0),
 through that frame (`0x100527a2`–`0x100528fa`): **a square 2*r* across, square to the
 light, about the object's middle.**
+
+**What it carries is the robot's own silhouette** (*read* 2026-12-17). The shade makes one
+256 × 256 texture for its shadows (`CTexture`, size `0x100` with the flags `0x20000000 | 0x100`,
+`0x10050b75`–`0x10050ca6`, kept at `+0xd24`, the constructor's `+0xd28` of the whole shade).
+`BeginDraw` first tests the sphere, its radius plus 100, against the camera's six planes and
+casts nothing outside them (`0x10050f10`); otherwise slot 6 of the same interface (`0x100482c0`,
+not followed) answers a size class from the sphere and the camera, which picks a cell of that
+page (`0x100520c0`, from the table at `+0xd38`): cells 0 to 11 or 12 to 27, so twelve cells of 64
+texels and sixteen of 32, which fill the 256 square (*inferred* from the two ranges and the
+page's size). Every frame the refresh mask lets through — `RobShdwRefreshMask` 1 or
+`BldShdwRefreshMask` 3 against the frame count, `0x100517e3`–`0x1005184b`
+([10-sky.md](10-sky.md#the-render-settings)) — it selects and clears the cell (`+0xd24`'s slots
+7 and 10, `0x10052040`, `0x100520a9`) and the mesh's shadow pass hands it every node not
+hidden, one by one (`AniMesh.dll:0x10015096`–`0x1001512d`, slot 4 of the shade's interface,
+`0x10052250`), each of whose batches is drawn **black, `0xff000000`**, through the light's frame
+(`0x100525f3`). On the other frames the cell keeps what it had. So the square is not a blob:
+it is the robot seen from its light, drawn black, and the cell is what the square is textured
+with.
 
 **The four rays** (`0x10052a32`–`0x10052d60`). For a robot whose *r* is under 10
 (`0x10052c95`–`0x10052cb6`), each corner is dropped along the light: the world's slot 7 from
@@ -2234,15 +2272,27 @@ liquid's sheet included, and sees nothing standing on it. A robot whose *r* is 1
 and any building with the switch on, asks no ray: the landscape hands it every face its
 bounding sphere meets (its `ITerrain`, interface 5, slot 6, `0x100539f2`).
 
-**What the hits feed.** Two things:
+**What the hits feed.** Three things:
 
 - **The faces the shadow is laid on.** Each corner's face goes into a list at `+0x15fc`,
   once (`0x10052f73`–`0x10052fad`), and is set against the next corner's (the table at
-  `0x1009b464`) and the neighbours the world's slot 6 hands back for it (`0x100531ab`) —
-  which fill in the faces between, *inferred*, the walk not being read here. The square is
-  then cut to the listed faces and drawn on them as a fan of at most nine vertices, (*n* −
-  2) × 3 indices (*"Verts qty in shadow exceeds upper limit!"*, `0x10054309`–`0x10054334`);
-  that the cut is a clip to each face is *inferred* from that bound.
+  `0x1009b464`): where it is the same face nothing more is listed (`0x1005301b`–
+  `0x100530a7`); otherwise the world's slot 6 is asked with 4 for the face's neighbours
+  (`0x1005319b`–`0x100531ab`) and each is matched against the next corner's
+  (`0x100531d0`, `0x1005327d`, `0x10053329`) — which fill in the faces between, *inferred*,
+  the walk past the first neighbour not being followed here.
+- **How the square is cut to them** (*read* 2026-12-17, where it was *inferred*). For each
+  listed face, each of the square's four corners is carried down its own segment along the
+  light onto that face's plane (`g_FastProc`'s `+0xb4`, a segment against a plane,
+  `0x10053d63`; `Ngi32.dll:0x10024410` writes the point where the segment crosses the
+  plane, and a face any segment does not cross is passed over, `0x10053d78`). The four
+  points are then clipped by the three planes that stand on the face's edges, each the edge
+  across the face's normal made unit, through the edge's first corner
+  (`0x10053df3`–`0x10053fe7`), with a polygon clipper over 32-byte vertices
+  (`0x100504a0`, called at `0x10054015` with 4 vertices and 3 planes). What is left is drawn on
+  that face as a fan, (*n* − 2) × 3 indices, *n* − 2 at most 7 (*"Verts qty in shadow exceeds
+  upper limit!"*, `0x10054309`–`0x10054334`). So the square lies on each face it covers and
+  stops at its edges, face by face.
 - **How dark it is.** A hit's answer keeps the squared distance from the ray's start at
   `+0x20` (the landscape's face test, `0x1001e0de`), and each hit gives
   1 − 0.0001 *d*², held to 0..1 (`0x10052dbe`–`0x10052e23`; 0.0001 at `0x1009b460`): 1 at
@@ -2255,9 +2305,16 @@ So they are no lens test, no sun occlusion and no camera push: the sun's own cle
 another query ([10-sky.md](10-sky.md#the-lens-flare)), and these are a robot's shadow
 finding the ground.
 
-**The engine** casts no shadow at all, a stand-in. Drawing one is a pass of its own — the
-square down the light onto the faces under it, cut to them, and faded by the corners'
-height — and is queued.
+**The engine** casts no shadow at all, a stand-in. Drawing one is two passes of its own,
+and they are not built: each robot drawn black into a cell of a shared page from its light,
+every other frame, and that cell laid as the square down the light onto the faces under it,
+cut to each and faded by the corners' drop. The read is firm on the direction, the
+silhouette and the cut. Three things it leaves are what the drawing would be built on, and
+none is read: how the cell is laid on the square and blended with the ground (the item at
+`0x100544b4`, flags `0x10`, and its strength at `+0x15b4`, `0x10054094`–`0x100540a0`), what
+`RobShadowSmooth` does to the cell, and which faces the walk between the corners lists; and
+no recording's shadow has been set against any of it. A pass built before those would put
+a guess on every robot on the screen.
 
 ### Winding is consistent, so culling is safe
 
