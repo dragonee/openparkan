@@ -968,6 +968,10 @@ fn screenshot(
     {
         p.draw_rounds(&mut world.store, &mut world.objects)?;
     }
+    // And the landscape is drawn cut under every building it put in the ground.
+    if let Some(p) = play.as_ref() {
+        world.terrain.catch_up(p.ground.cuts(), &mut world.store)?;
+    }
     let mut renderer = Renderer::new(&gpu.device, parkan_render::CAPTURE_FORMAT);
     renderer.set_reflections(prefs::picture(game).reflections);
     renderer.set_world(
@@ -2230,6 +2234,26 @@ impl App {
                     }
                     Ok(added)
                 });
+            // A building let into the landscape, made in play or come back with a load, cuts the
+            // drawn ground under it and lays its footing there, as a placed one does.
+            let laid =
+                self.world.terrain.catch_up(play.ground.cuts(), &mut self.world.store).unwrap_or_else(|e| {
+                    fault!("cannot let a building into the ground: {e:#}");
+                    false
+                });
+            if laid
+                && matches!(added, Ok(false))
+                && let Some(r) = self.running.as_mut()
+            {
+                r.renderer.set_world(
+                    &r.gpu.device,
+                    &r.gpu.queue,
+                    &self.world.store.textures,
+                    Some(&self.world.terrain),
+                    Some(&self.world.objects),
+                );
+                r.renderer.set_sprite_looks(&r.gpu.device, &scene::sprite_looks(play));
+            }
             match added {
                 Ok(true) => {
                     if let Some(r) = self.running.as_mut() {

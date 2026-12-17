@@ -1662,3 +1662,66 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     let host = play.battle.combat.targets[plant].parts[1].host.unwrap();
     assert!(parts[1].iter().all(|&d| d == parts[host.0][host.1]));
 }
+
+/// A building made in play goes into the landscape by the insertion a placed one goes in by
+/// (`CLandscape::PlaceBuilding`, `Terrain.dll:0x1000df10`, from its controller's action 20), which
+/// cuts the landscape's drawing with its ground and lays its footing there (docs/03, "For an
+/// engine"). Stood up on *The Constructor*'s ground for the player, a Large Factory's cut is drawn
+/// as the next footing, its band the ground's face for face, and it is drawn node by node with
+/// its lightmap page. Drawn as the play stood at its start, there was nothing to catch up.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_made_in_play_cuts_the_drawn_landscape_and_lays_its_footing_as_a_placed_one_does() {
+    use parkan_world::assembly::Assembly;
+    use parkan_world::basement::{self, Facet};
+    use parkan_world::models;
+    use parkan_world::play::BUILDING_PLANT;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (mut play, m) = mission_02_play();
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut assembly = Assembly::new(&game).unwrap();
+    let mut t = terrain::build(&terrain::map_dir(&game, &m.map_path).unwrap(), &mut store).unwrap();
+    let footings = basement::footings(&mut assembly, &m, &t.land);
+    t.place_buildings(&footings, &mut store).unwrap();
+    assert!(!t.catch_up(play.ground.cuts(), &mut store).unwrap(), "the mission's own are drawn");
+    let (drawn, groups) = (t.cuts.len(), t.groups.len());
+    assert_eq!(drawn, play.ground.cuts().len());
+
+    let path = "UNITS\\BUILDS\\PLANT\\lplant01.dat";
+    let base = play.hero.walker.body.position.truncate();
+    let player = play.player_clan;
+    let plant = (0..600)
+        .find_map(|i| {
+            let at = base + glam::Vec2::from_angle(i as f32 * 0.7) * (150.0 + i as f32 * 2.0);
+            let z = play.ground.below(at.x, at.y, 10_000.0)?.point.z;
+            play.stand_building(player, BUILDING_PLANT, path, at.extend(z), -901)
+        })
+        .expect("ground for the factory");
+    assert!(play.placed(plant), "standing, so placed in the landscape at once");
+    assert_eq!(play.ground.cuts().len(), drawn + 1);
+
+    assert!(t.catch_up(play.ground.cuts(), &mut store).unwrap());
+    assert_eq!(t.cuts.len(), drawn + 1);
+    let cut = play.ground.cuts().last().unwrap();
+    assert_eq!(t.cuts.last().unwrap(), &cut.points, "drawn cut away inside its outer contour");
+    let footing = basement::drawn(&t.land, cut);
+    assert_eq!(footing.faces.iter().map(Facet::triangle).collect::<Vec<_>>(), cut.faces);
+    let laid: u32 = t.groups[groups..].iter().map(|g| g.count).sum();
+    assert!(t.groups[groups..].iter().all(|g| g.basement));
+    assert_eq!(laid as usize, (footing.faces.len() + footing.apron.len()) * 3);
+    assert!(!t.catch_up(play.ground.cuts(), &mut store).unwrap(), "once");
+
+    // Drawn node by node, as everything made in play is, with its lit batches on its page.
+    let lit: Vec<usize> = play.battle.meshes[plant]
+        .iter()
+        .flat_map(|loaded| {
+            (0..loaded.mesh.nodes.len())
+                .filter_map(|n| models::build_node(loaded, n, 0, &mut store).unwrap())
+                .collect::<Vec<_>>()
+        })
+        .flat_map(|model| model.groups.into_iter().filter_map(|g| g.lightmap))
+        .collect();
+    assert!(!lit.is_empty(), "its lit batches");
+    assert!(lit.iter().all(|&p| store.textures[p].name.eq_ignore_ascii_case("fr_b_plant_00.0")));
+}

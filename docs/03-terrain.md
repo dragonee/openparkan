@@ -535,6 +535,22 @@ transcribed).
   bit was found in the insertion (a scan of its range for `or` and masked
   writes).
 
+**A building made in play is let in the same way, drawing and all** (*read* 2026-12-17).
+There is one insertion and one way to it. `CLandscape::PlaceBuilding`'s address stands in
+the module once, as slot 3 of `ITerrain`'s vtable (`0x1009a444`, the vtable at `0x1009a438`),
+and nothing calls it directly; a building's controller calls it through action 20
+([13-control.md](13-control.md)), which the first state of every one of the 30 `fortif.rlb`
+controllers runs as the building is made, whether the mission's loader made it or the
+play did ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)),
+and which a construction sphere's code 0 runs 40 s in
+([32-builder.md](32-builder.md#the-construction-sphere--read-and-measured)). The insertion
+is called from `PlaceBuilding` alone (`0x1000e3ce`), and in it, once each and with no test
+of whether the game is loading or running: the new corners and faces go to the landscape
+(`CLadnscape::Patch()`, sic, `0x1001e580`, called at `0x10014518`), and the cell's draw
+order is built again (`0x10064770`, called at `0x10013f20`). So **the landscape's drawing
+is cut under a building made in play, and its footing laid, exactly as under one the
+mission places**; and what draws the building is the same `CBuilding` either way.
+
 **Nothing of the landscape is left inside the inner contour** (*derived*). The
 faces there are deleted, and neither the patch nor the basement reaches past
 the inner ring. The building's own faces are the only ground there, and the only
@@ -583,15 +599,17 @@ which of the band's faces wear the bit, is **not established**.
 and each corner takes a layer-1 UV from **its own world x and y times 0.066**
 (`0x1009a214`, packed at 1024 to the UV unit at `0x1000d4be`), a blend of 1
 (`0x1000d1fd`) and a **zero vertex normal** (`0x1000d106` into the packer at
-`0x10015fd0`). The UV unit is 1024 (`0x100227c0`, `1.0/1024`,
+`0x10015fd0`), which the insertion fills in later from the faces that meet at the corner
+([below](#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
+The UV unit is 1024 (`0x100227c0`, `1.0/1024`,
 [above](#the-uv-unit-is-1024--read-and-measured)),
 so the foundation tiles **every 15.15 world units**, against the landscape's
 170 to 256. A basement face's flags are `0x300`, without the `0x400` the
 microtexture is drawn under. ~~Its vertex normal is zero, so no light reaches it: it
 shows its texture at the scene colour.~~
 
-**A footing is lit, each face by its own normal** — *seen*, and against the read
-(2026-12-13). On the footings of Tut_3's briefing ("training mission 3 The field
+**A footing is lit** — *seen* (2026-12-13), and *read* since. On the footings of Tut_3's
+briefing ("training mission 3 The field
 base", DW8XuX10y0U, 1.1 s behind the briefing's clock) openparkan was drawn both
 ways, with each corner at its face's normal and at the read's zero, and the
 recording set against the two on the pixels where they differ:
@@ -605,11 +623,15 @@ recording set against the two on the pixels where they differ:
 and so on all nine moments tried, the lit one no further off than the rest of the
 picture (2.7 to 4.8 a channel). The facets' edges show in the recording where the lit
 one has them. *The Last Bastion*'s briefing at 52 s does not tell the two apart: there
-the scene colour is over what the sun gives a flat face. **What fills the zero in is
+the scene colour is over what the sun gives a flat face. ~~**What fills the zero in is
 not read.** The builder writes it and nothing in the builder writes it again; the two
 other places in the module that pack a normal by 127 (`0x10012b5b`, `0x10013b3a`) make
 the cut landscape's corners; and no test of the bit `0x100`, which these faces carry
-and no shipped face does, was found in the shade.
+and no shipped face does, was found in the shade.~~ — **read** 2026-12-17: the second of
+those two packs, `0x10013b3a`, is the insertion filling every zero in, footing and pieces
+alike, from the faces that meet at the corner
+([below](#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
+The bit `0x100` plays no part in it.
 
 **The two builders are callbacks over a walk** (*read*). The insertion passes
 each, with an object, to `0x10007f00` (362 bytes, 8 callers: six in the
@@ -637,6 +659,73 @@ face's own triangles cover exactly the part of it outside the outer ring
 the **275882 faces across all 33 maps, not one names layer-1 slot 0** — at
 either level of detail. The slot is reserved for the faces the engine makes,
 which is why a building in the game stands on a band of stone.
+
+#### The insertion fills the zero in from the faces at the corner — *read*, and *measured*
+
+**The zero is a mark, and both builders make it.** The piece builder packs (0, 0, 0) for
+each corner it makes too (`0x1000c124`–`0x1000c15e`), as the basement builder does
+(`0x1000d106`). Once the three passes have linked the new faces
+([below](#how-the-laid-faces-are-linked--read-and-measured)), the insertion walks its whole
+vertex list (`0x100135e1`–`0x10013b94`, the list at `[ebp−0x724]`, its count at
+`[ebp−0x720]`):
+
+1. it unpacks the corner's three signed bytes (`+0xc`) at 1⁄127 — the static at
+   `0x100a58ec`, 0 in the file and `1.0 / 127` once its initialiser at `0x10015fb0` has run;
+2. where all three come to exactly 0 (`0x100137dd`–`0x10013814`), it adds up the normal of
+   every new face that has the corner among its three (`0x100138b4`–`0x10013b05`): each face's
+   int16s at `+0x14` times `0x100a58e8`, `1.0 / 32767` from its initialiser at `0x10016040`;
+3. it makes the sum unit — `Ngi32.dll`'s `g_FastProc` slot 13, a normalise in place
+   (`0x10013b16`; the x87 one at `Ngi32.dll:0x100246b0`, one of five the module installs by
+   the processor's extensions, `0x100034b5`–`0x10003f9f`) — and packs it by 127 (`0x1009a1ec`)
+   back into the corner
+   (`0x10013b19`–`0x10013b91`).
+
+The list then goes to the landscape with the faces, its normals as the stream at `+0xc` with
+a stride of `0x1c` (`0x1001447b`–`0x10014518`, into `CLadnscape::Patch()`, `0x1001e580`),
+which is the stream the cell draw lights by
+([below](#how-the-landscape-is-lit-and-fogged--read-and-measured)).
+
+So **a footing corner is lit by the mean direction of the faces that share its record**, each
+face counted once whatever its size. Which faces those are is the builder's. It finds a
+corner in the list by its place, its UV words and its blend
+([below](#how-the-laid-faces-are-linked--read-and-measured)), and it writes a face's UV words
+**relative to that face's own lowest whole tile**: each corner's world x and y times 0.066,
+less the least of the three corners' floors on that axis (`0x1000d346`–`0x1000d44b`, the
+CRT's `floor` at `0x1008e260`, whose control word `0x173f` rounds down), packed at 1024
+(`0x1000d46d`–`0x1000d4fd`). The texture repeats, so the drawing is the same; but two faces
+meeting at a corner share its record only where their lowest tiles are the same one, 15.15
+world units a side. Within a tile the light runs smooth across the band and leans between
+two sides at a ring's corner; where a face reaches into a lower tile than its neighbour, the
+two keep their own normals along the edge they share, and the facets show. The second UV
+pair, `+0x18`, the builder never writes: the three corner records are a local array whose
+elements nothing initialises (`0x1000d022`–`0x1000d05c`), so what it holds, and whether it
+splits more corners, is *not established*. A piece's corner, in the ground's UV, is not a
+footing face's (*derived*). Nothing of the landscape's own meets the test: **0 of the 299450**
+vertices of the 33 maps carry a zero normal, the shortest of them 0.987 long (*measured*),
+so a neighbour's corner the third pass adds afresh, which packs the landscape's own
+(`0x10012b5b`), keeps it.
+
+*Measured* against Tut_3's briefing (the recording and moments [above](#what-a-basement-face-wears--read-and-measured),
+960 × 720), openparkan drawn three ways — each corner at its own face's normal, at the sum
+over every face that meets there, and at the sum over the faces whose tile it shares — on the
+pixels where any two of the three differ by 3 levels or more, the mean per-channel distance
+from the recording:
+
+| briefing, s | pixels | own face | every face | faces of its tile |
+|---:|---:|---:|---:|---:|
+| 54 | 4,629 | 3.27 | 3.77 | 3.46 |
+| 72 | 13,449 | 4.61 | 5.31 | 4.46 |
+| 79 | 4,746 | 4.34 | 4.82 | 4.42 |
+
+The sum over every face is the furthest each time; the read's, by tile, is as near as the
+face's own, nearer at 72 s and 0.1 to 0.2 further at 54 and 79 s, and every mean colour is
+within 5 levels of the recording's. The read and the face's own are 0.1 to 0.2 apart where
+the whole picture is 3.7 to 4.6 off, so this does not tell the two apart; it does put both
+nearer than a footing lit smooth, by 0.5 to 0.8.
+
+openparkan's footing does as read (`basement::band_facets`). It had each corner at its own
+face's normal, which the recording above told from the read's zero; the apron, which is the
+engine's own and buried, keeps its faces'.
 
 ### The pieces are triangles of a constrained Delaunay triangulation — *read*, and *measured*
 
@@ -734,10 +823,13 @@ corners, its own 14 and 15 crossings; the Outpost's 24 and the generator's 40.
 **Both builders fill one array, and the insertion links it after** (*read*
 2026-12-15). The piece builder (`0x1000bdb0`) and the basement builder
 (`0x1000cd40`) append their faces to one array of 28-byte face records (the
-insertion's `[ebp−0x6f4]`), each corner found in one vertex list or added to it
-(`0x10015ba0`): the same corner is one within **0.01** across the ground — the
-distance `0x10008170` measures in x and y, against the float at `0x1009a208` —
-with the same UV words and height. Every edge starts with no neighbour, `0xFFFF`,
+insertion's `[ebp−0x6f4]`), each corner found in one vertex list
+(`0x1000d53d`–`0x1000d64d` in the basement builder) or added to its end (`0x10015ba0`): the
+same corner is one within **0.01** across the ground — the distance `0x10008170` measures in
+x and y, against the float at `0x1009a208` — with the same UV words of both layers
+(`0x10016060`, at `+0x10` and `+0x18` of the 28-byte corner) and the same blend (`+0x14`,
+`0x1000d613`); its height is not compared. ~~with the same UV words and height~~ —
+*corrected* 2026-12-17. Every edge starts with no neighbour, `0xFFFF`,
 and its twin bits in [field 13](#field-13-is-the-winged-edge-link) at 3. Three
 passes link them.
 
@@ -861,7 +953,9 @@ building the console's `bcreate` makes is set down on the mean over the landscap
 ([15-behaviour.md](15-behaviour.md#what-the-consoles-create-bcreate-and-death-do--read-and-measured)).
 Its ground does, since 2026-12-15: every building's insertion, placed or made, lays its
 pieces and its footing over the landscape the ones before it left, linked as
-[above](#how-the-laid-faces-are-linked--read-and-measured).
+[above](#how-the-laid-faces-are-linked--read-and-measured). Since 2026-12-17 its drawing
+is cut and its footing laid under a building made in play too, as under a placed one
+([For an engine](#for-an-engine)).
 
 ### For an engine
 
@@ -892,6 +986,22 @@ pieces and its footing over the landscape the ones before it left, linked as
    ring's edges unlinked
    ([above](#how-the-laid-faces-are-linked--read-and-measured)). A walk across the
    mesh then goes onto the footing and off it face by face.
+6. Give every new corner the sum of the normals of the new faces it is a corner
+   of, made unit, a corner being one wherever faces share its place, its UV words
+   and its blend — a footing face's UV counted from its own lowest whole tile, so
+   that faces in different tiles do not share; the landscape lights it by that
+   ([above](#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
+7. Do all of it whenever a building goes in: a building made in play, by a
+   builder or the console, is let in by the same insertion as one the mission
+   places, and the landscape is drawn cut under it from then on
+   ([above](#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)).
+
+openparkan's ground does 1 to 5 and 7 (`parkan_sim::insertion`), and its drawing 3, 4, 6 and
+7: the drawing cuts the landscape by a mask, a texel at a time, under every
+building's outer contour, the mission's and those made in play as each goes in
+(`Terrain::catch_up`), lays the footing over the cut, and keeps an apron of its own, buried
+past the contour, over the mask's edge. That, and the set-down over the landscape uncut, is a
+stand-in ([engine/README.md](../engine/README.md#stand-ins)).
 
 ## What fparkan's notes add, and what they do not
 
@@ -1088,8 +1198,8 @@ which the engine had otherwise:
   own, and a light past 1 whitens it.
 
 ~~A basement corner's normal is zero, so it takes no directional light and
-stands at the scene colour~~: it is *seen* lit by its face's normal
-([What a basement face wears](#what-a-basement-face-wears--read-and-measured)); liquid surfaces are in
+stands at the scene colour~~: it is *read* lit by the faces that share it, and *seen* lit
+([The insertion fills the zero in](#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)); liquid surfaces are in
 [Water reflects](#water-reflects--read-and-measured).
 
 *Measured* on *The Last Bastion*'s briefing at 43.5 s ("Let's Play - Parkan:

@@ -1111,9 +1111,9 @@ impl Play {
             |_, _| None,
         ));
         self.rebuild_solid(t);
-        // STAND-IN: docs/03-terrain.md#for-an-engine -- how a building made in play is drawn is
-        // not followed: it is drawn node by node from level 0 without a lightmap, and only the
-        // ground queries, not the landscape's drawing, are cut under it.
+        // The cut its insertion will make, the one a placed building's makes: it goes into the
+        // ground when the controller places the building, and the drawing lays it from there
+        // ([`crate::terrain::Terrain::catch_up`]; docs/03, "For an engine").
         let cut = crate::basement::footings(&mut self.assembly, &one, &self.ground.land)
             .into_iter()
             .next()

@@ -104,6 +104,34 @@ impl Terrain {
         store: &mut TextureStore,
     ) -> Result<()> {
         self.cuts = footings.iter().map(|f| f.outline.clone()).collect();
+        self.lay(footings, store)
+    }
+
+    /// One building more let into the ground, after those already in it: the landscape cut away
+    /// inside its outer contour and its footing laid there.
+    pub fn let_in(&mut self, footing: &crate::basement::Footing, store: &mut TextureStore) -> Result<()> {
+        self.cuts.push(footing.outline.clone());
+        self.lay(std::slice::from_ref(footing), store)
+    }
+
+    /// The ground drawn as the play has cut it: every building let into the landscape beyond
+    /// those already drawn, by the cut each made in the play's ground ([`Ground::cuts`]), in its
+    /// order. A building made in play goes in by the same insertion as one the mission places,
+    /// which cuts the landscape's drawing as it cuts the ground (docs/03, "For an engine"); after
+    /// a load, so do every one the saved play had made. Whether any went in.
+    ///
+    /// [`Ground::cuts`]: parkan_sim::ground::Ground::cuts
+    pub fn catch_up(&mut self, cuts: &[parkan_sim::ground::Cut], store: &mut TextureStore) -> Result<bool> {
+        let drawn = self.cuts.len();
+        for cut in cuts.iter().skip(drawn) {
+            let footing = crate::basement::drawn(&self.land, cut);
+            self.let_in(&footing, store)?;
+        }
+        Ok(cuts.len() > drawn)
+    }
+
+    /// The footings' faces, grouped by the pair they wear, after everything drawn already.
+    fn lay(&mut self, footings: &[crate::basement::Footing], store: &mut TextureStore) -> Result<()> {
         let mut buckets: BTreeMap<(u8, u8), Vec<&crate::basement::Facet>> = BTreeMap::new();
         for facet in footings.iter().flat_map(|f| f.faces.iter().chain(f.apron.iter())) {
             buckets.entry((facet.tex1, facet.tex2)).or_default().push(facet);

@@ -19,7 +19,8 @@
 //! same way (`0x1000d9c4`): **layer-1 slot 0, no second layer**, flags `0x300`, surface 0 and
 //! its own normal from its corners. Each corner takes its layer-1 UV from its own world x and
 //! y, times `0.066` (`0x1009a214`, packed at `0x1000d4be`), a blend of 1 (`0x1000d1fd`) and a
-//! zero vertex normal (`0x1000d106`, see [`facet`]).
+//! zero vertex normal (`0x1000d106`), which the insertion fills in from the faces that meet
+//! there once the faces are linked (`0x100135e1`, see [`band_facets`]).
 //!
 //! Slot 0 is where every map keeps its footing material: `Land1.wea` names it `B_S0` on 32 of
 //! the 33 maps (`B_MTP_01` on FINAL), whose texture is `B_FOUND`, a grey foundation slab —
@@ -70,15 +71,16 @@ pub const SKIRT: f32 = 1.5;
 /// covers them; buried, it is never seen. Its rim is sunk below the landscape at both ends of
 /// the apron, so it stays under the ground across it however the ground runs.
 ///
-/// STAND-IN: docs/03-terrain.md#for-an-engine -- the insertion re-triangulates each landscape
-/// face the contour cuts and keeps exactly its part outside the contour, so its ground meets
-/// the band on the contour itself. Here the landscape is cut by a mask instead and this apron
-/// covers the mask's edge. So a contour here never crosses the faces an earlier building's cut
-/// left: every placed building stands at its mission height, which is where the insertion sets
-/// one whose start flag is clear down, on the mean of its contour over the landscape the
-/// buildings before it have cut, for all 154 such to a millimetre; but one the console's
-/// `bcreate` makes is set down on the mean over the landscape uncut ([`set_down`]; docs/03, "A
-/// building is set down on the mean of its contour").
+/// STAND-IN: docs/03-terrain.md#for-an-engine -- the insertion takes out each landscape face
+/// the contour runs through and lays its part outside the contour in its place, so its ground
+/// meets the band on the contour itself, for the ground's queries and its drawing alike. The
+/// ground's queries are cut so ([`parkan_sim::insertion`]); the **drawing** is cut by a mask
+/// instead, a texel at a time, and this apron covers the mask's edge. The set-down too is taken
+/// over the landscape uncut ([`set_down`]): every placed building stands at its mission height,
+/// which is where the insertion sets one whose start flag is clear down, on the mean of its
+/// contour over the landscape the buildings before it have cut, for all 154 such to a
+/// millimetre; but one the console's `bcreate` makes is set down on the mean over the landscape
+/// uncut (docs/03, "A building is set down on the mean of its contour").
 pub const APRON: f32 = 2.0;
 pub const APRON_SINK: f32 = 0.5;
 
@@ -196,12 +198,7 @@ fn rim(land: &LandMesh, edge: &[[f32; 3]]) -> Vec<[f32; 3]> {
         .collect()
 }
 
-/// A footing's face over three corners, lit by its own normal.
-///
-/// STAND-IN: docs/03-terrain.md#for-an-engine -- the engine writes a **zero** normal on every
-/// footing corner (`0x1000d106`), by which no light would reach one, and what fills it in is not
-/// read. Each corner takes the face's normal: *seen* on nine moments of Tut_3's briefing, where
-/// the recording's footings are lit facet by facet (docs/03, "What a basement face wears").
+/// A face of the apron over three corners, lit by its own normal.
 fn facet(corners: [Vertex; 3]) -> Facet {
     let mut facet = Facet { corners, tex1: FOUNDATION_LAYER, tex2: NO_TEXTURE };
     let normal = facet.normal().to_array();
@@ -209,6 +206,56 @@ fn facet(corners: [Vertex; 3]) -> Facet {
         corner.normal = normal;
     }
     facet
+}
+
+/// The band's faces, each corner lit by the normal the insertion fills in for it: the sum of the
+/// normals of the faces that meet there, made unit (*read*, docs/03, "What a basement face
+/// wears").
+///
+/// Both builders write a zero normal on every corner they make (`Terrain.dll:0x1000c124`,
+/// `0x1000d106`). Once the faces are linked, the insertion walks its whole vertex list
+/// (`0x100135e1`): a corner whose normal is still zero (`0x100137dd`-`0x10013814`) takes the
+/// normals of every new face with that corner, each its int16 over 32767, adds them up
+/// (`0x100138b4`-`0x10013b05`), makes the sum unit (`g_FastProc`'s slot 13, `0x10013b16`) and
+/// packs it by 127 (`0x10013b3a`).
+///
+/// Which faces those are is which faces share the corner's record. The basement builder finds
+/// each corner in the list by its place across the ground, its UV words and its blend
+/// (`0x1000d59e`-`0x1000d61e`), and it writes a face's UV words relative to that face's own
+/// lowest whole tile: each corner's world x and y times 0.066, less the least of the three
+/// corners' floors on that axis (`0x1000d346`-`0x1000d44b`, the CRT's `floor` at `0x1008e260`),
+/// packed at 1024 (`0x1000d46d`-`0x1000d4fd`). So two faces share a corner only where their
+/// lowest tiles are the same one, and a corner of a face whose tiles differ from its
+/// neighbours' takes that face's normal alone.
+fn band_facets(faces: Vec<[Vertex; 3]>) -> Vec<Facet> {
+    type Key = (u32, u32, i32, i32);
+    let tile = |corners: &[Vertex; 3], axis: usize| {
+        corners.iter().map(|c| (c.position[axis] * FOUNDATION_PER_UNIT).floor() as i32).min().unwrap_or(0)
+    };
+    let key = |v: &Vertex, t: (i32, i32)| (v.position[0].to_bits(), v.position[1].to_bits(), t.0, t.1);
+    let mut sums: std::collections::HashMap<Key, Vec3> = std::collections::HashMap::new();
+    let facets: Vec<(Facet, (i32, i32))> = faces
+        .into_iter()
+        .map(|corners| {
+            let t = (tile(&corners, 0), tile(&corners, 1));
+            (Facet { corners, tex1: FOUNDATION_LAYER, tex2: NO_TEXTURE }, t)
+        })
+        .collect();
+    for (facet, t) in &facets {
+        let normal = facet.normal();
+        for corner in &facet.corners {
+            *sums.entry(key(corner, *t)).or_insert(Vec3::ZERO) += normal;
+        }
+    }
+    facets
+        .into_iter()
+        .map(|(mut facet, t)| {
+            for corner in &mut facet.corners {
+                corner.normal = sums[&key(corner, t)].normalize_or_zero().to_array();
+            }
+            facet
+        })
+        .collect()
 }
 
 /// How far the insertion moves a building placed at `at` turned `yaw` up or down: the mean
@@ -363,7 +410,7 @@ pub fn band_faces(inner: &[[f32; 3]], outer: &[[f32; 3]]) -> Vec<[[f32; 3]; 3]> 
 /// The band between `inner`, at the building's base, and `outer`, the contour on the
 /// landscape, in the foundation.
 fn band(inner: &[[f32; 3]], outer: &[[f32; 3]]) -> Vec<Facet> {
-    band_faces(inner, outer).into_iter().map(|t| facet(t.map(corner))).collect()
+    band_facets(band_faces(inner, outer).into_iter().map(|t| t.map(corner)).collect())
 }
 
 /// The apron: the ring between the contour and its rim, corner for corner, and the wall
@@ -397,16 +444,37 @@ pub fn footing(land: &LandMesh, inner: &[[f32; 3]], outer: &[[f32; 3]]) -> Footi
     let inner = counter_clockwise(inner);
     let base = inner.first().map_or(0.0, |p| p[2]);
     let edge = contour(land, outer, base);
+    let faces = band(&inner, &edge);
+    laid(land, &edge, faces, inner)
+}
+
+/// The footing the drawing lays for the cut a building made in the ground ([`cut`]): the band its
+/// insertion laid, face for face, and the apron round its contour.
+///
+/// A building made in play is let into the landscape by the same insertion as one the mission
+/// places: `CLandscape::PlaceBuilding` (`Terrain.dll:0x1000df10`), reached only through its
+/// `ITerrain` slot (the vtable at `0x1009a438`, slot 3), which a building's controller calls
+/// through action 20 as it is made, whenever that is. The insertion it calls (`0x1000e430`, from
+/// `0x1000e3ce` alone) hands what it lays to the landscape (`CLadnscape::Patch()`, `0x1001e580`,
+/// called at `0x10014518` alone) and builds the cell's draw order again (`0x10064770`, called at
+/// `0x10013f20` alone), with no test of when it runs (docs/03, "For an engine").
+pub fn drawn(land: &LandMesh, cut: &parkan_sim::ground::Cut) -> Footing {
+    let inner: Vec<[f32; 3]> = cut.inner.iter().map(|p| p.to_array()).collect();
+    let base = inner.first().map_or(0.0, |p| p[2]);
+    let edge: Vec<[f32; 3]> =
+        cut.points.iter().map(|p| [p[0], p[1], under(land, p[0], p[1]).unwrap_or(base)]).collect();
+    let faces = band_facets(cut.faces.iter().map(|t| t.map(|v| corner(v.to_array()))).collect());
+    laid(land, &edge, faces, inner)
+}
+
+/// A footing of `faces` between `inner` and the contour `edge`, with the apron past `edge`.
+fn laid(land: &LandMesh, edge: &[[f32; 3]], faces: Vec<Facet>, inner: Vec<[f32; 3]>) -> Footing {
+    let base = inner.first().map_or(0.0, |p| p[2]);
     // The apron follows the same contour more finely, each corner on the ground under it.
     let walk: Vec<[f32; 3]> =
-        walked(&edge).into_iter().map(|p| [p[0], p[1], under(land, p[0], p[1]).unwrap_or(base)]).collect();
+        walked(edge).into_iter().map(|p| [p[0], p[1], under(land, p[0], p[1]).unwrap_or(base)]).collect();
     let rim = rim(land, &walk);
-    Footing {
-        outline: edge.iter().map(|p| [p[0], p[1]]).collect(),
-        faces: band(&inner, &edge),
-        apron: apron(&walk, &rim),
-        inner,
-    }
+    Footing { outline: edge.iter().map(|p| [p[0], p[1]]).collect(), faces, apron: apron(&walk, &rim), inner }
 }
 
 /// Every building the mission places, as its footing.
@@ -576,6 +644,71 @@ mod tests {
         );
         // Every corner is on the ground, whatever z the ring came with.
         assert!(edge.iter().all(|p| p[2] == 0.0));
+    }
+
+    #[test]
+    fn a_footing_corner_is_lit_by_the_sum_of_the_normals_of_the_faces_that_meet_there() {
+        // The base 4 under the ground: the band slopes down from every side of the square, so the
+        // faces meeting at a corner of the rings lean four ways. All of it lies inside one
+        // foundation tile, 30.3 to 45.5 each way, so every face that meets at a corner shares it.
+        let land = flat();
+        let shift =
+            |r: Vec<[f32; 3]>| r.into_iter().map(|p| [p[0] + 37.9, p[1] + 37.9, p[2]]).collect::<Vec<_>>();
+        let f = footing(&land, &shift(square(3.0, -4.0)), &shift(square(7.0, 0.0)));
+        let at = |c: &Vertex| (c.position[0].to_bits(), c.position[1].to_bits());
+        let mut leaning = 0;
+        for face in &f.faces {
+            for c in face.corners {
+                let sum: Vec3 = f
+                    .faces
+                    .iter()
+                    .filter(|other| other.corners.iter().any(|o| at(o) == at(&c)))
+                    .map(Facet::normal)
+                    .sum();
+                let normal = Vec3::from_array(c.normal);
+                assert!((normal - sum.normalize()).length() < 1e-5, "{normal} against {sum}");
+                assert!((normal.length() - 1.0).abs() < 1e-5);
+                leaning += usize::from((normal - face.normal()).length() > 1e-3);
+            }
+        }
+        // Not the face's own: a corner the band's slopes meet at leans between them.
+        assert!(leaning > 0);
+        // The apron, buried and the engine's own, keeps each face's.
+        assert!(f.apron.iter().all(|x| x.corners.iter().all(|c| Vec3::from_array(c.normal) == x.normal())));
+    }
+
+    #[test]
+    fn faces_whose_lowest_tiles_differ_do_not_share_a_corner() {
+        // Two faces of two slopes meeting along x = 15.2: the right one's corners all lie past
+        // 15.15, a tile on from the left one's lowest, so their UV words differ at the two
+        // corners they meet at, and each keeps its own normal there.
+        let c = |x: f32, y: f32, z: f32| corner([x, y, z]);
+        let left = [c(0.0, 0.0, 0.0), c(15.2, 0.0, 0.0), c(15.2, 10.0, 5.0)];
+        let right = [c(15.2, 0.0, 0.0), c(30.0, 0.0, 8.0), c(15.2, 10.0, 5.0)];
+        let split = band_facets(vec![left, right]);
+        for facet in &split {
+            assert!(
+                facet.corners.iter().all(|v| (Vec3::from_array(v.normal) - facet.normal()).length() < 1e-6)
+            );
+        }
+        // The same two faces within one tile share both corners, which lean between them.
+        let shift = |t: [Vertex; 3]| {
+            t.map(|v| corner([v.position[0] * 0.5 + 0.1, v.position[1] * 0.5, v.position[2]]))
+        };
+        let shared = band_facets(vec![shift(left), shift(right)]);
+        let leaning = shared
+            .iter()
+            .flat_map(|f| f.corners.iter().map(move |v| (Vec3::from_array(v.normal) - f.normal()).length()))
+            .filter(|&d| d > 1e-3)
+            .count();
+        assert_eq!(leaning, 4, "the two corners they meet at, in each face");
+    }
+
+    #[test]
+    fn a_footing_drawn_from_its_cut_is_the_footing_laid() {
+        let land = flat();
+        let f = footing(&land, &square(10.0, -4.0), &square(20.0, 0.0));
+        assert_eq!(drawn(&land, &cut(f.clone())), f);
     }
 
     #[test]
