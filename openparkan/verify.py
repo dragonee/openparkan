@@ -1485,6 +1485,10 @@ def check_material_draw(check, game: Path) -> None:
 #: 3 to 6: the clock fetch, the stamp, ``GetMaterialPhase`` and the wear loader.
 MATERIAL_MANAGER_VTABLE = 0x100209E4
 MATERIAL_SLOTS = {3: 0x100031F0, 4: 0x10003AE0, 5: 0x10003680, 6: 0x10003B10}
+#: ``Ngi32.dll``'s stage-set candidates (20 of 0x2c bytes) and its nine filter triples.
+STAGE_SET_CANDIDATES, STAGE_SET_FILTERS = 0x10036A30, 0x10036DA0
+#: The archives the interface's ``textures`` resources name (docs/35, "The stage sets").
+INTERFACE_PAGES = ("ui/ui.lib", "ui/ui_back.lib", "ui/minimap.lib")
 
 
 def check_material_stamp(check, game: Path) -> None:
@@ -1579,6 +1583,84 @@ def check_material_stamp(check, game: Path) -> None:
           f"{len(glide)} carry the ambient's bit in their mask and {len(differ)} of those have "
           f"keys whose ambients differ, which GetMaterialPhase's lerp (0x1000392a) glides")
 
+
+
+def check_stage_sets(check, game: Path) -> None:
+    """How the 2D layer samples a page, and with whose alpha (docs/35, "The stage sets, and
+    how a page is sampled")."""
+    names = ("Ngi32.dll", "iron3d.dll")
+    if not all((game / n).exists() for n in names):
+        return
+    images = {n: (game / n).read_bytes() for n in names}
+    ngi, iron = (_image_at(images[n]) for n in names)
+
+    # 1. The stage sets: set 1 the texture's alpha, set 7 the diffuse's, set 8 point-sampled,
+    #    and the sprite draw picks 7 for a stage flag and 1 otherwise.
+    def candidate(i: int) -> tuple[int, list[tuple[int, int, int]], int]:
+        w = struct.unpack("<11I", ngi(STAGE_SET_CANDIDATES + 0x2C * i, 0x2C))
+        triples = [struct.unpack("<iII", ngi(w[2] + 12 * k, 12)) for k in range(w[3])]
+        return w[0], triples, w[5]
+
+    def stage0(triples) -> dict[int, int]:
+        return {state: value for stage, state, value in triples if stage == 0}
+
+    cands = [candidate(i) for i in range(20)]
+    by_set = defaultdict(list)
+    for number, triples, start in cands:
+        by_set[number].append((stage0(triples), start))
+    filters = [struct.unpack("<4I", ngi(STAGE_SET_FILTERS + 16 * i, 16))[:3] for i in range(9)]
+
+    def alpha(s: dict[int, int]) -> int:
+        """The argument stage 0's alpha selects: ARG1 for SELECTARG1, ARG2 for SELECTARG2."""
+        op = s.get(4)
+        return s[5] if op == 2 else s[6] if op == 3 else -1
+
+    set1, set7, set8 = by_set[1], by_set[7], by_set[8]
+    ngi_relocs = _relocations(images["Ngi32.dll"])
+    check("Ngi32.dll: stage set 1 keeps the art's alpha, 7 the vertex's, 8 samples point-wise",
+          len(set1) == 1 and set1[0][0].get(1) == 4 and alpha(set1[0][0]) == 2 and set1[0][1] == 0
+          and len(set7) == 2 and all(s.get(1) == 4 and alpha(s) == 0 and f == 0 for s, f in set7)
+          and len(set8) == 1 and alpha(set8[0][0]) == 2 and set8[0][1] == 8
+          and filters[0] == (5, 3, 3) and filters[1] == (2, 2, 3) and filters[8] == (1, 1, 1)
+          and not any(state in (12, 13, 14, 21)
+                      for _, triples, _ in cands for _, state, _ in triples)
+          and sorted(ngi_relocs[STAGE_SET_CANDIDATES]) == [0x1000694E, 0x10006981]
+          and ngi(0x100088D4, 0x11) == bytes.fromhex("8b94beb80000008b085250ff919c000000")
+          and iron(0x1008F9EF, 0x2) == bytes.fromhex("f6da")
+          and iron(0x1008F9FA, 0x9) == bytes.fromhex("1bd283e20642ff5078")
+          and iron(0x10074926, 2) == bytes.fromhex("6a01")
+          and iron(0x1007492D, 2) == bytes.fromhex("6a01")
+          and ngi(0x1001109D, 5) == bytes.fromhex("ba08000000"),
+          f"set 1: colour op {set1[0][0].get(1)} (modulate), alpha from argument "
+          f"{alpha(set1[0][0])} (the texture), filters from triple {set1[0][1]}; set 7's two "
+          f"candidates take argument {[alpha(s) for s, _ in set7]} (the diffuse); set 8 starts "
+          f"from triple {set8[0][1]}; the triples run {filters[0]} to {filters[8]}; no set "
+          f"touches the address mode or the anisotropy; the sprite draw passes 7 for a stage "
+          f"flag and 1 without (iron3d.dll:0x1008f9ef), the satellite map's minimap the flag "
+          f"(0x10074926), the font set 8 (Ngi32.dll:0x1001109d)")
+
+    # 2. The interface's pages: one level each, and the minimap's opaque.
+    levels, opaque, alphaed = Counter(), Counter(), Counter()
+    for lib_name in INTERFACE_PAGES:
+        archive = NResArchive.open(game / lib_name)
+        for entry in archive:
+            try:
+                tex = texm.decode(archive.read(entry))
+            except Exception:
+                continue
+            levels[tex.mips] += 1
+            if min(tex.rgba[3::4]) == 255:
+                opaque[lib_name] += 1
+            else:
+                alphaed[lib_name] += 1
+    check("ui: an interface page has one level, and every minimap is opaque",
+          set(levels) == {1} and levels[1] == 100
+          and opaque["ui/minimap.lib"] == 53 and alphaed["ui/minimap.lib"] == 0
+          and alphaed["ui/ui.lib"] == 15,
+          f"{levels[1]} pages of {', '.join(INTERFACE_PAGES)} carry one level; "
+          f"{opaque['ui/minimap.lib']} minimaps have every texel at 255, which set 7's vertex "
+          f"alpha alone makes see-through, where all {alphaed['ui/ui.lib']} of ui.lib's pages "
+          f"carry alpha below 255")
 
 
 def check_water(check, game: Path) -> None:
@@ -31034,6 +31116,7 @@ def run(game: Path) -> int:
         check_water, check_strike_floor, check_water_reflection, check_layers, check_materials,
         check_material_draw,
         check_material_stamp,
+        check_stage_sets,
         check_sky,
         check_render_state, check_shade, check_light_highlights, check_debris_and_the_pass,
         check_owners_of_effects,

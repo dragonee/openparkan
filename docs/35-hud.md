@@ -459,8 +459,8 @@ So at a wider aspect the HUD stretches rather than keeping its shape
 - **Blend** 1 selects `Ngi32.dll`'s blend mode 4 (`SRCALPHA`/`INVSRCALPHA` with
   alpha test, [07-objects.md](07-objects.md); slot 6, `0x10008680`). Blend 0
   selects mode 0.
-- **Stage** picks slot 30's stage set, 7 or 1 (`0x10008750`, not read). Every
-  sprite here passes 0.
+- **Stage** picks slot 30's stage set, 7 or 1 ([below](#the-stage-sets-and-how-a-page-is-sampled--read-and-measured)).
+  Every sprite here passes 0, set 1.
 - **Four corners.** `0x1008fa30` draws a cut on four given corners.
 
 **Lines, circles, rectangles and text** come from `services.dll`'s GUI server,
@@ -479,6 +479,85 @@ the display's `+8` (vtable `0x1003a198`):
 The addresses are `0x100022b0`, `0x100017f0`, `0x10001910`, `0x10001a60`,
 `0x10001bc0`, `0x10001cf0` and `0x10001de0`. Unless told to keep it, a
 rectangle's alpha is forced to 255.
+
+#### The stage sets, and how a page is sampled — *read*, and *measured*
+
+**Slot 30** of the render device (`Ngi32.dll:0x10008750`) takes a set in `edx`,
+a texture and a second argument, binds each stage the texture the set's record
+names (`0x100088b0`–`0x100088c5`; `SetTexture` at `0x10008c35`) and applies the
+set's **state block** (`ApplyStateBlock`, `0x100088df`); sets 10 and 11 read
+their texture argument as a block of two textures and a bump matrix instead
+(`0x100087b1`–`0x10008887`). The blocks
+are recorded once, as the device is made (`0x10006940`), from 20 candidate
+records of `0x2c` bytes at `0x10036a30`, each a set number, a list of
+`(stage or −1, state, value)` triplets and a place to start in a table of nine
+filter triples at `0x10036da0`. For each of the 14 sets the first candidate the
+device supports is taken, its magnification, minification and mip filters
+replaced by the first triple from its start that the device's caps allow
+(`0x10006490`–`0x10006500`, against the `D3DPTFILTERCAPS` bits of the linear and
+anisotropic filters) and that
+`ValidateDevice` passes (`0x10006a8f`), and the whole recorded between
+`BeginStateBlock` and `EndStateBlock` (`0x10006b3d`, `0x10006ba4`). The values
+are the file's: the candidates' address is held twice, both in the builder, and
+the triples' twice, the builder and the caps check (the relocations), and slot 30
+reaches the chosen record through the device's copy of its address (`+0x80`).
+
+| set | stage 0 colour | stage 0 alpha | filters from |
+|---:|---|---|---|
+| 0 | off | off | — no texture |
+| 1 | texture × diffuse | **the texture's** | triple 0 |
+| 7 | texture × diffuse | **the diffuse's** (either of its two candidates) | triple 0 |
+| 8 | texture × diffuse | the texture's | triple 8 |
+
+The triples (magnification, minification, mip) are anisotropic, anisotropic,
+linear; then linear, linear, linear; linear, point, linear; linear, linear,
+point; linear, linear, none; linear, point, point; linear, point, none; point,
+point, point; and point, point, none. **So sets 1 and 7 sample linearly** on
+any card that can, anisotropically where it can do that — and as no set touches
+`MAXANISOTROPY`, which stays at the device's 1, that samples as linear does —
+and between mip levels linearly, of which an interface page has none to offer:
+all 100 pages the `textures` resources name, `ui/ui.lib`'s 15,
+`ui/ui_back.lib`'s 32 and `ui/minimap.lib`'s 53, carry one level, where 157 of
+`Textures.lib`'s 393 carry seven (*measured*). **Set 8 samples point-wise**, with no mip
+filter, on every card. No set touches the texture's address mode, which stays
+at the device's default, wrap, nor does any other call in `Ngi32.dll`: its
+twelve `SetTextureStageState` calls are the builder's four, set 10's and 11's
+six bump states and two of stage 1's coordinate index (`0x1000757e`,
+`0x100078f5`).
+
+**Who picks which.**
+- **Set 1**: the sprite draw (`iron3d.dll:0x1008f970`) and the four-cornered
+  one (`0x1008fa30`) with a stage argument of 0. Of their 221 calls, **220
+  pass 0** — a constant, or `ebx` or `edi` zeroed before the call — the menus'
+  rows among them ([43-shell.md](43-shell.md#how-a-row-is-built--read-and-seen)).
+  The radar's disc sets it directly (`0x1003fe78`), and the target panel too
+  (`0x10041d49`).
+- **Set 7**: one call, **the satellite map's minimap** in the cockpit panel
+  (`0x1007494e`, stage 1 and blend 1, its colour the panel's alpha over
+  `#37ff37`). Its alpha is the vertex colour's alone, which is what lets the
+  slider show the view through it: all **53** pages of `ui/minimap.lib` are
+  opaque, every texel at 255, where the same scan finds alpha below 255 on all
+  15 of `ui/ui.lib`'s.
+- **Set 8**: the font's text-out (`Ngi32.dll:0x100110a4`,
+  [12-rsli.md](12-rsli.md)), whose glyphs are drawn a texel to a pixel.
+- **Set 0**: the GUI server's lines and rectangles (`services.dll:0x100018e7`,
+  `0x10001b97`, `0x10001ccd`), which have no texture.
+
+**What a sprite then shows.** Set 1 takes its alpha from the art alone: a
+sprite's vertex alpha changes nothing, and blend 1 and the alpha test see the
+art's. The engine multiplies the art's alpha by the vertex's, and every textured
+sprite it draws but the minimap passes a vertex alpha of 1, so the product is set
+1's alpha on all of them and set 7's on the minimap's opaque page.
+
+**The half texel.** The cut (`0x1008f830`) starts a sprite's coordinates half a
+texel in, `(x + 0.5, y + 0.5)`, and ends them at `(x + w, y + h)`
+(`0x1008f879`–`0x1008f8ac`, the 0.5 at `0x100e4ccc`). With Direct3D 7's pixel
+centres on whole coordinates, a quad's first pixel samples its first texel's
+centre, and its last stays inside the cell while the sprite is drawn at most
+`2 − 1/w` times its size: linear sampling takes nothing of the art beside it. The
+engine samples linearly now and holds each sample to the cell's outer texel
+centres; it had sampled nearest, every texel's edge hard at the HUD's 1.6
+screen pixels a texel at 1024 × 768.
 
 ### The radar — *read*, and *seen*
 
@@ -744,7 +823,13 @@ dot. Which strafe key sent it to which side is not seen.
 - In which view states the three widgets are drawn.
 - The game object's byte `+0xe5`, which silences the radar's ping.
 - Where text's `(x, y)` sits on a glyph: the font's slot 7 takes it as given.
-- Slot 30's stage sets 1 and 7.
+- ~~Slot 30's stage sets 1 and 7.~~ **Read**, and *measured*: state blocks the
+  device records from `Ngi32.dll`'s table at `0x10036a30`. Set 1 is the
+  texture times the vertex colour with the texture's alpha, set 7 the same with
+  the vertex colour's alpha; both sample linearly on any card that can. Every
+  HUD sprite takes set 1 but the satellite map's minimap, set 7, whose 53 pages
+  are opaque; the font takes set 8, point-sampled
+  ([The stage sets](#the-stage-sets-and-how-a-page-is-sampled--read-and-measured)).
 - What slot 3's `CState` modes 0 and 1 mean to the player.
 - ~~Why the target dummies are not on the radar. The list holds radar contacts
   only. So they are presumably never detected (*guess*: a dummy gives off no

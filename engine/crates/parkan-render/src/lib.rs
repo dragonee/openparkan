@@ -146,7 +146,7 @@ pub struct Renderer {
     views: Vec<(ModelView, models::ViewFrame)>,
     /// The objects' uniforms through the water's reflection camera.
     reflection_frame: Option<models::ViewFrame>,
-    /// The interface's art and fonts are smoothed as they are stretched.
+    /// The interface's fonts are smoothed as they are stretched.
     smooth: bool,
     /// `UseReflections` (docs/03, "The settings").
     reflections: bool,
@@ -252,8 +252,9 @@ impl Renderer {
         }
     }
 
-    /// Whether the interface's pages and fonts given from now on are smoothed as they are
-    /// stretched, as the menus' are (docs/43, "How a row is built"), or keep their texels' edges.
+    /// Whether the fonts given from now on are smoothed as they are stretched, or keep their
+    /// texels' edges. The interface's pages are always sampled linearly, as stage sets 1 and 7
+    /// sample them (docs/35-hud.md, "How the radar draws").
     pub fn set_smooth(&mut self, smooth: bool) {
         self.smooth = smooth;
     }
@@ -408,7 +409,7 @@ impl Renderer {
         queue: &wgpu::Queue,
         pages: &[parkan_world::hud::Page],
     ) {
-        self.ui = Some(ui::UiRenderer::new(device, queue, self.display, pages, self.smooth));
+        self.ui = Some(ui::UiRenderer::new(device, queue, self.display, pages));
     }
 
     /// This frame's HUD art on a `width` × `height` screen, drawn before the HUD rectangles.

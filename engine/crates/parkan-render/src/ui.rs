@@ -6,8 +6,16 @@
 //! display space: a weapon row's bar on the recording of Mission 01 reads (74, 146, 92), its
 //! half-alpha green fill over the 20% dark green bar over the sky, blended in display space.
 //!
-//! STAND-IN: docs/35-hud.md#how-the-radar-draws--read -- the stage sets 1 and 7 a sprite may
-//! pick, and how the 2D layer samples, are not read: pages are sampled nearest.
+//! A page is sampled **linearly**, as stage sets 1 and 7 sample it: the sprite draw picks one
+//! of the two (`iron3d.dll:0x1008f970`, `Ngi32.dll:0x10008750`), and both are recorded with the
+//! first filter triple the device can do from anisotropic down, linear on any card that filters
+//! (`0x10006940`, the triples at `0x10036da0`); only the font's set 8 starts from point
+//! (docs/35-hud.md, "The stage sets, and how a page is sampled"). The game keeps each sample
+//! inside the sprite's own cell of the page by starting its coordinates half a texel in
+//! (`iron3d.dll:0x1008f830`); here a sample is held to the cell's outer texel centres, which is
+//! the same wherever the game's last sample stays inside the cell, up to a magnification of 2.
+//! The sets' mip filter has nothing to choose between: all 100 pages the interface's `textures`
+//! resources name carry one level.
 
 use bytemuck::{Pod, Zeroable};
 use parkan_world::hud::{Batch, Blend, Layer, Page};
@@ -21,6 +29,22 @@ struct GpuVertex {
     uv: [f32; 2],
     layer: u32,
     colour: [f32; 4],
+    /// The page pixels its triangle's (u, v) span, `(u_min, v_min, u_max, v_max)`: the cell a
+    /// sample is held inside.
+    cell: [f32; 4],
+}
+
+/// The page rectangle each triangle of `uvs` spans, `(u_min, v_min, u_max, v_max)`, once per
+/// vertex: a quad's two halves each span the quad's whole cell, so either keeps its samples in
+/// it.
+pub fn triangle_cells(uvs: &[[f32; 2]]) -> Vec<[f32; 4]> {
+    uvs.chunks(3)
+        .flat_map(|t| {
+            let lo = t.iter().fold([f32::MAX; 2], |m, uv| [m[0].min(uv[0]), m[1].min(uv[1])]);
+            let hi = t.iter().fold([f32::MIN; 2], |m, uv| [m[0].max(uv[0]), m[1].max(uv[1])]);
+            std::iter::repeat_n([lo[0], lo[1], hi[0], hi[1]], t.len())
+        })
+        .collect()
 }
 
 pub struct UiRenderer {
@@ -42,9 +66,7 @@ impl UiRenderer {
         queue: &wgpu::Queue,
         format: wgpu::TextureFormat,
         pages: &[Page],
-        smooth: bool,
     ) -> Self {
-        let filter = if smooth { wgpu::FilterMode::Linear } else { wgpu::FilterMode::Nearest };
         let size = pages.iter().map(|p| p.width.max(p.height)).max().unwrap_or(1).max(1);
         let white = pages.len() as u32;
         let texture = device.create_texture(&wgpu::TextureDescriptor {
@@ -84,8 +106,8 @@ impl UiRenderer {
             label: Some("ui"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
-            mag_filter: filter,
-            min_filter: filter,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
             ..Default::default()
         });
         let screen = device.create_buffer(&wgpu::BufferDescriptor {
@@ -156,7 +178,7 @@ impl UiRenderer {
                         array_stride: std::mem::size_of::<GpuVertex>() as u64,
                         step_mode: wgpu::VertexStepMode::Vertex,
                         attributes: &wgpu::vertex_attr_array![
-                            0 => Float32x2, 1 => Float32x2, 2 => Uint32, 3 => Float32x4
+                            0 => Float32x2, 1 => Float32x2, 2 => Uint32, 3 => Float32x4, 4 => Float32x4
                         ],
                     })],
                 },
@@ -218,11 +240,15 @@ impl UiRenderer {
         let mut vertices = Vec::new();
         for b in batches {
             let start = vertices.len() as u32;
-            vertices.extend(b.vertices.iter().map(|v| GpuVertex {
+            let uvs: Vec<[f32; 2]> =
+                b.vertices.iter().map(|v| if v.page.is_some() { v.uv } else { [0.5; 2] }).collect();
+            let cells = triangle_cells(&uvs);
+            vertices.extend(b.vertices.iter().zip(uvs).zip(cells).map(|((v, uv), cell)| GpuVertex {
                 position: v.position,
-                uv: if v.page.is_some() { v.uv } else { [0.5; 2] },
+                uv,
                 layer: v.page.map_or(self.white, u32::from),
                 colour: v.colour,
+                cell,
             }));
             if vertices.len() as u32 > start {
                 self.runs.push((b.blend, b.layer, start..vertices.len() as u32));
@@ -257,5 +283,36 @@ impl UiRenderer {
             });
             pass.draw(range.clone(), 0..1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A quad's two triangles each hold the whole cell, a mirrored one too, and a lone
+    /// triangle its own box.
+    #[test]
+    fn each_triangle_is_held_to_the_cell_its_corners_span() {
+        let quad = [[10.0, 20.0], [42.0, 20.0], [42.0, 36.0], [10.0, 36.0]];
+        let uvs: Vec<[f32; 2]> = [0, 1, 2, 0, 2, 3].iter().map(|&i| quad[i]).collect();
+        assert_eq!(triangle_cells(&uvs), vec![[10.0, 20.0, 42.0, 36.0]; 6]);
+        let mirrored: Vec<[f32; 2]> = [1, 0, 3, 1, 3, 2].iter().map(|&i| quad[i]).collect();
+        assert_eq!(triangle_cells(&mirrored), vec![[10.0, 20.0, 42.0, 36.0]; 6]);
+        let fan = [[128.0, 128.0], [100.0, 60.0], [156.0, 60.0]];
+        assert_eq!(triangle_cells(&fan), vec![[100.0, 60.0, 156.0, 128.0]; 3]);
+    }
+
+    /// The fragment holds its sample to the cell's outer texel centres, half a texel in from
+    /// each edge, and samples linearly.
+    #[test]
+    fn a_sample_is_held_half_a_texel_inside_its_cell() {
+        let shader = include_str!("ui.wgsl");
+        assert!(shader.contains("let lo = (v.cell.xy + vec2<f32>(0.5)) / screen.page;"));
+        assert!(shader.contains("let hi = max((v.cell.zw - vec2<f32>(0.5)) / screen.page, lo);"));
+        assert!(shader.contains("clamp(v.uv, v.held.xy, v.held.zw)"));
+        let source = include_str!("ui.rs");
+        assert!(source.contains("mag_filter: wgpu::FilterMode::Linear,"));
+        assert!(source.contains("min_filter: wgpu::FilterMode::Linear,"));
     }
 }

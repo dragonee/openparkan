@@ -16,6 +16,8 @@ struct VertexIn {
     @location(1) uv: vec2<f32>,
     @location(2) layer: u32,
     @location(3) colour: vec4<f32>,
+    // The page pixels its triangle spans: u, v at the least and at the most.
+    @location(4) cell: vec4<f32>,
 };
 
 struct VertexOut {
@@ -23,6 +25,8 @@ struct VertexOut {
     @location(0) uv: vec2<f32>,
     @location(1) @interpolate(flat) layer: u32,
     @location(2) colour: vec4<f32>,
+    // The range a sample is held to, in page units: the cell's outer texel centres.
+    @location(3) @interpolate(flat) held: vec4<f32>,
 };
 
 @vertex
@@ -33,6 +37,12 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.uv = v.uv / screen.page;
     out.layer = v.layer;
     out.colour = v.colour;
+    // Held to the cell's outer texel centres: the game starts a sprite's coordinates half a
+    // texel in, so its samples stay on its own cell of the page and take nothing of the art
+    // beside it (docs/35-hud.md, "The stage sets, and how a page is sampled").
+    let lo = (v.cell.xy + vec2<f32>(0.5)) / screen.page;
+    let hi = max((v.cell.zw - vec2<f32>(0.5)) / screen.page, lo);
+    out.held = vec4<f32>(lo, hi);
     return out;
 }
 
@@ -40,6 +50,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
 fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     // The target is read without sRGB decoding: the art, its tint and the blend all meet in
     // display space, as the game's 16-bit surfaces did.
-    let texel = textureSample(pages, pages_sampler, v.uv, v.layer);
+    // Sampled linearly, as stage sets 1 and 7 sample a page, within the cell.
+    let texel = textureSample(pages, pages_sampler, clamp(v.uv, v.held.xy, v.held.zw), v.layer);
     return vec4<f32>(texel.rgb * v.colour.rgb, texel.a * v.colour.a);
 }
