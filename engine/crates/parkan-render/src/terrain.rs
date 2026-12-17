@@ -35,6 +35,10 @@ struct LayersUniform {
     /// The cut mask's origin x and y, texels a unit, and 1 when there is one; its size.
     cut: [f32; 4],
     cut_size: [f32; 4],
+    /// A liquid's microtexture's own material: its diffuse, and 1 where its pass is drawn.
+    liquid_micro: [f32; 4],
+    /// Its ambient.
+    liquid_micro_ambient: [f32; 4],
 }
 
 impl LayersUniform {
@@ -46,12 +50,15 @@ impl LayersUniform {
         micro1: bool,
         second: Option<&Layer>,
         micro2: bool,
+        liquid_micro: Option<&Layer>,
         cut: [f32; 4],
         cut_size: [f32; 4],
     ) -> Self {
         let rgb = |c: [f32; 3], w: bool| [c[0], c[1], c[2], f32::from(u8::from(w))];
         let (diffuse2, ambient2, alpha2) =
             second.map_or(([0.0; 3], [0.0; 3], 0.0), |l| (l.still.diffuse, l.still.ambient, l.still.alpha));
+        let (twin_diffuse, twin_ambient) =
+            liquid_micro.map_or(([0.0; 3], [0.0; 3]), |l| (l.still.diffuse, l.still.ambient));
         Self {
             diffuse1: rgb(first.still.diffuse, micro1),
             ambient1: rgb(first.still.ambient, false),
@@ -60,6 +67,8 @@ impl LayersUniform {
             alpha: [alpha2, 0.0, 0.0, 0.0],
             cut,
             cut_size,
+            liquid_micro: rgb(twin_diffuse, liquid_micro.is_some()),
+            liquid_micro_ambient: rgb(twin_ambient, false),
         }
     }
 }
@@ -76,9 +85,51 @@ fn contains(points: &[[f32; 2]], x: f32, y: f32) -> bool {
     inside
 }
 
-/// The ground's shader: the shade's functions, then the ground's own.
+/// The ground's shader: the shade's functions, the two constants below, then the ground's own.
 fn source() -> String {
-    format!("{}\n{}", crate::shade::SHADE_WGSL, include_str!("terrain.wgsl"))
+    format!(
+        "{}\nconst MIRRORED_LIQUID_ALPHA: f32 = {MIRRORED_LIQUID_ALPHA:?};\n\
+         const LIQUID_MICRO_FOG: f32 = {LIQUID_MICRO_FOG:?};\n{}",
+        crate::shade::SHADE_WGSL,
+        include_str!("terrain.wgsl")
+    )
+}
+
+/// The alpha a liquid's face takes in the mirror: the cell draw overwrites the item's copy of
+/// its material's ambient alpha with 0.1 wherever `UseReflections` is on, the face is a
+/// liquid's and the camera is not under it, unless `UseEMBMReflections` is on and the camera is
+/// the scene's (`Terrain.dll:0x10044781`-`0x100447d9`). The mirror's camera answers all of that,
+/// its under-water flag never set (`0x10046658`), and the shade makes a vertex's alpha that
+/// times stream 14 (alpha mode 2, `0x100449ce`), which is 1.0 on every liquid's corner.
+pub const MIRRORED_LIQUID_ALPHA: f32 = 0.1;
+
+/// The fog colour a liquid's microtexture fades into: the item render sets `FOGCOLOR` for an
+/// item of blend mode 5 to `0xff7f7f7f` (`Terrain.dll:0x10030012`, the table at `0x1009a9d0`),
+/// which leaves what a doubling multiplies as it was.
+pub const LIQUID_MICRO_FOG: f32 = 127.0 / 255.0;
+
+/// How a liquid's face goes into the mirror: blend mode 4, `SRCALPHA`/`INVSRCALPHA`, written
+/// over the item's own at `0x100447e6`, so the mirrored scene behind it keeps 0.9 of itself.
+pub fn mirrored_liquid_blend() -> wgpu::BlendState {
+    wgpu::BlendState::ALPHA_BLENDING
+}
+
+/// How a liquid's microtexture goes over the liquid: blend mode 5, `DESTCOLOR`/`SRCCOLOR`,
+/// translate index 4 (`CShade+0x1930`, filled at `Terrain.dll:0x100412b3`-`0x100412ce` and handed
+/// to the item at `0x1002b9e6`): what is there times twice the microtexture's colour.
+pub fn liquid_micro_blend() -> wgpu::BlendState {
+    wgpu::BlendState {
+        color: wgpu::BlendComponent {
+            src_factor: wgpu::BlendFactor::Dst,
+            dst_factor: wgpu::BlendFactor::Src,
+            operation: wgpu::BlendOperation::Add,
+        },
+        alpha: wgpu::BlendComponent {
+            src_factor: wgpu::BlendFactor::Zero,
+            dst_factor: wgpu::BlendFactor::One,
+            operation: wgpu::BlendOperation::Add,
+        },
+    }
 }
 
 /// Texels a unit in the mask of where buildings cut the landscape away.
@@ -122,6 +173,8 @@ struct DrawGroup {
     bind_group: wgpu::BindGroup,
     water: bool,
     bed: bool,
+    /// A liquid whose microtexture is drawn over it as a pass of its own.
+    liquid_micro: bool,
 }
 
 /// The largest side the reflection texture takes: the largest power of two not above the
@@ -220,12 +273,20 @@ pub struct TerrainRenderer {
     reflection_frame: wgpu::Buffer,
     reflection_frame_bind_group: wgpu::BindGroup,
     water_pipeline: wgpu::RenderPipeline,
+    /// A liquid's face into the mirror, a tenth of it over what it mirrors.
+    mirrored_liquid_pipeline: wgpu::RenderPipeline,
+    /// A liquid's microtexture over the liquid, where the liquid is drawn as its material.
+    liquid_micro_pipeline: wgpu::RenderPipeline,
     water_layout: wgpu::BindGroupLayout,
     water_uniform: wgpu::Buffer,
     water_sampler: wgpu::Sampler,
     reflection: Option<Reflection>,
     /// Whether this frame's reflection was drawn, so the water shows it.
     reflecting: std::cell::Cell<bool>,
+    /// `UseReflections`, as this frame's reflection was asked for: off, a liquid is drawn as its
+    /// material with its microtexture over it; on, it takes no microtexture in any camera
+    /// (`Terrain.dll:0x100447f0`-`0x1004480e`).
+    reflections: std::cell::Cell<bool>,
 }
 
 impl TerrainRenderer {
@@ -305,7 +366,11 @@ impl TerrainRenderer {
             bind_group_layouts: &[Some(&frame_layout), Some(&group_layout), Some(&water_layout)],
             immediate_size: 0,
         });
-        let make = |label: &str, layout: &wgpu::PipelineLayout, fragment: &str| {
+        let make = |label: &str,
+                    layout: &wgpu::PipelineLayout,
+                    fragment: &str,
+                    blend: Option<wgpu::BlendState>,
+                    (depth_write, depth_compare): (bool, wgpu::CompareFunction)| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -324,30 +389,52 @@ impl TerrainRenderer {
                 primitive: ground_primitive(),
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: DEPTH_FORMAT,
-                    depth_write_enabled: Some(true),
-                    depth_compare: Some(wgpu::CompareFunction::Greater),
+                    depth_write_enabled: Some(depth_write),
+                    depth_compare: Some(depth_compare),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
                 multisample: Default::default(),
-                // No target blends: the ground and the water are opaque, and read so (docs/03,
-                // "The ground draws opaque"). The ground surface takes its mode from the fixed
-                // `CShade+0xbf4`, filled from translate index 0 -- `ONE`/`ZERO` -- rather than
-                // from the layer material's flags byte, and the water's REFLECTION_SHIFTED
-                // surface writes mode 0 outright (`Terrain.dll:0x1002cdd0`).
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(fragment),
                     compilation_options: Default::default(),
-                    targets: &[Some(format.into())],
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format,
+                        blend,
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
                 }),
                 multiview_mask: None,
                 cache: None,
             })
         };
-        let pipeline = make("terrain", &pipeline_layout, "fs_main");
-        let reflection_pipeline = make("terrain reflection", &pipeline_layout, "fs_main");
-        let water_pipeline = make("water", &water_pipeline_layout, "fs_water");
+        // No blend on the ground or the water drawn as itself: both are opaque, and read so
+        // (docs/03, "The ground draws opaque"). The ground surface takes its mode from the fixed
+        // `CShade+0xbf4`, filled from translate index 0 -- `ONE`/`ZERO` -- rather than from the
+        // layer material's flags byte, and the water's REFLECTION_SHIFTED surface writes mode 0
+        // outright (`Terrain.dll:0x1002cdd0`). Every item of the cell draw tests and writes depth
+        // (`0x100449af`, `0x100449b8`).
+        let solid = (true, wgpu::CompareFunction::Greater);
+        let pipeline = make("terrain", &pipeline_layout, "fs_main", None, solid);
+        let reflection_pipeline = make("terrain reflection", &pipeline_layout, "fs_main", None, solid);
+        let water_pipeline = make("water", &water_pipeline_layout, "fs_water", None, solid);
+        let mirrored_liquid_pipeline = make(
+            "mirrored liquid",
+            &pipeline_layout,
+            "fs_mirrored_liquid",
+            Some(mirrored_liquid_blend()),
+            solid,
+        );
+        // The microtexture's item tests depth and writes none (`0x1002ba04`, `0x1002ba0e`), over
+        // the very triangles the liquid's own item wrote.
+        let liquid_micro_pipeline = make(
+            "liquid microtexture",
+            &pipeline_layout,
+            "fs_liquid_micro",
+            Some(liquid_micro_blend()),
+            (false, wgpu::CompareFunction::GreaterEqual),
+        );
 
         let frame = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("terrain frame"),
@@ -459,6 +546,7 @@ impl TerrainRenderer {
                     g.micro1.is_some(),
                     g.layer2.as_ref(),
                     g.micro2.is_some(),
+                    g.liquid_micro.as_ref(),
                     // A building's own footing stands where the cut is: it is what fills it.
                     if g.basement { [cut[0], cut[1], cut[2], 0.0] } else { cut },
                     cut_size,
@@ -480,11 +568,23 @@ impl TerrainRenderer {
                             resource: wgpu::BindingResource::Sampler(&textures.sampler),
                         },
                         entry(4, &cut_view),
-                        entry(5, textures.view(g.micro1)),
+                        // A liquid's microtexture takes the first stage's binding, which its
+                        // own surface leaves empty.
+                        entry(
+                            5,
+                            textures.view(g.micro1.or(g.liquid_micro.as_ref().and_then(|l| l.still.texture))),
+                        ),
                         entry(6, textures.view(g.micro2)),
                     ],
                 });
-                DrawGroup { start: g.start, count: g.count, bind_group, water: g.water, bed: g.bed }
+                DrawGroup {
+                    start: g.start,
+                    count: g.count,
+                    bind_group,
+                    water: g.water,
+                    bed: g.bed,
+                    liquid_micro: g.liquid_micro.is_some(),
+                }
             })
             .collect();
         Self {
@@ -500,11 +600,14 @@ impl TerrainRenderer {
             reflection_frame,
             reflection_frame_bind_group,
             water_pipeline,
+            mirrored_liquid_pipeline,
+            liquid_micro_pipeline,
             water_layout,
             water_uniform,
             water_sampler,
             reflection: None,
             reflecting: std::cell::Cell::new(false),
+            reflections: std::cell::Cell::new(false),
         }
     }
 
@@ -512,18 +615,24 @@ impl TerrainRenderer {
         queue.write_buffer(&self.frame, 0, bytemuck::bytes_of(&FrameUniform::new(view_proj, lighting)));
     }
 
-    /// This frame's reflection, for a `screen` of that size seen from `lighting`'s eye: its
-    /// texture made at its side, its frame and the water's uniforms written. Returns the
-    /// reflection camera's matrix and its lighting, clipped below the water, or none on a map
-    /// without water or with the eye not above it.
+    /// This frame's reflection, for a `screen` of that size seen from `lighting`'s eye, where
+    /// `reflections` (`UseReflections`) is on: its texture made at its side, its frame and the
+    /// water's uniforms written. Returns the reflection camera's matrix and its lighting, clipped
+    /// below the water, or none with the setting off, on a map without water or with the eye
+    /// not above it.
     pub fn prepare_reflection(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         lighting: &crate::frame::Lighting,
         (width, height): (u32, u32),
+        reflections: bool,
     ) -> Option<(Mat4, FrameUniform)> {
         self.reflecting.set(false);
+        self.reflections.set(reflections);
+        if !reflections {
+            return None;
+        }
         let water = self.water_box?;
         let view_proj = reflection_view_proj(lighting.eye, &water)?;
         let side = reflection_size(width, height);
@@ -587,7 +696,9 @@ impl TerrainRenderer {
     }
 
     /// The ground as the camera above the water sees it: a liquid's bed is not drawn
-    /// (`0x10043c43`), and the water shows this frame's reflection where there is one.
+    /// (`0x10043c43`), and the water shows this frame's reflection where there is one. With
+    /// `UseReflections` off a liquid is drawn as its material, and its microtexture after it, in
+    /// the layer after the liquid's (`0x10043a4c`-`0x10043a62`).
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_bind_group(0, &self.frame_bind_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
@@ -604,23 +715,42 @@ impl TerrainRenderer {
             pass.set_bind_group(1, &g.bind_group, &[]);
             pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
         }
+        if self.reflections.get() {
+            return;
+        }
+        pass.set_pipeline(&self.liquid_micro_pipeline);
+        for g in self.groups.iter().filter(|g| g.liquid_micro && !g.bed) {
+            pass.set_bind_group(1, &g.bind_group, &[]);
+            pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
+        }
     }
 
-    /// The ground into the reflection: every face but the beds' -- which the game's mirror
-    /// passes over wherever its eye stands, its under-water flag never set
-    /// (`Terrain.dll:0x10043cea`, `0x10046658`) -- and but the water's, through the reflection
-    /// camera.
-    ///
-    /// STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- the game's
-    /// mirror draws the water faces too, as ordinary depth-tested surfaces of group 1, and
-    /// read so they would hide everything they mirror; Mission 01's lake and C03 M01's lava
-    /// both show a mirrored image in the recordings, so here the water is left out.
+    /// The ground into the reflection: every face but the beds' and the liquids', which the
+    /// game's mirror passes over wherever its eye stands, its under-water flag never set
+    /// (`Terrain.dll:0x10043cea`, `0x10046658`). The liquids' own faces follow in
+    /// [`TerrainRenderer::draw_reflection_liquid`].
     pub fn draw_reflection(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_pipeline(&self.reflection_pipeline);
         pass.set_bind_group(0, &self.reflection_frame_bind_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
         for g in self.groups.iter().filter(|g| !g.bed && !g.water) {
+            pass.set_bind_group(1, &g.bind_group, &[]);
+            pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
+        }
+    }
+
+    /// The liquids' own faces into the reflection: under `REFLECTION_SHIFTED` the mirror's camera
+    /// files a liquid's face in group 1's layer 1, after the ground, the objects' solid batches
+    /// and the sky, as an ordinary surface with no microtexture (`0x1004480e`), depth-tested and
+    /// written, and at a tenth of itself over what it mirrors ([`MIRRORED_LIQUID_ALPHA`]). The
+    /// objects' see-through batches and every sprite come after it, and its depth hides them.
+    pub fn draw_reflection_liquid(&self, pass: &mut wgpu::RenderPass<'_>) {
+        pass.set_pipeline(&self.mirrored_liquid_pipeline);
+        pass.set_bind_group(0, &self.reflection_frame_bind_group, &[]);
+        pass.set_vertex_buffer(0, self.vertices.slice(..));
+        pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
+        for g in self.groups.iter().filter(|g| !g.bed && g.water) {
             pass.set_bind_group(1, &g.bind_group, &[]);
             pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
         }
@@ -657,13 +787,61 @@ mod tests {
         };
         // ENV_NLAVA's diffuse and ambient, alone and with its microtexture drawn.
         let lava = look([180.0 / 255.0, 30.0 / 255.0, 0.0], [0.0, 47.0 / 255.0, 0.0]);
-        let u = LayersUniform::new(&lava, true, None, false, [0.0; 4], [0.0; 4]);
+        let u = LayersUniform::new(&lava, true, None, false, None, [0.0; 4], [0.0; 4]);
         assert_eq!(u.diffuse1, [180.0 / 255.0, 30.0 / 255.0, 0.0, 1.0]);
         assert_eq!(u.ambient1, [0.0, 47.0 / 255.0, 0.0, 0.0]);
         assert_eq!((u.diffuse2[3], u.ambient2[3]), (0.0, 0.0), "no second material");
         let over = look([1.0; 3], [0.0; 3]);
-        let u = LayersUniform::new(&lava, false, Some(&over), true, [0.0; 4], [0.0; 4]);
+        let u = LayersUniform::new(&lava, false, Some(&over), true, None, [0.0; 4], [0.0; 4]);
         assert_eq!((u.diffuse1[3], u.diffuse2, u.ambient2[3], u.alpha[0]), (0.0, [1.0; 4], 1.0, 1.0));
+        assert_eq!(u.liquid_micro[3], 0.0, "no liquid's microtexture");
+    }
+
+    /// A liquid's microtexture is its twin material whole: `ENV_NLAVA_M`'s diffuse and ambient,
+    /// both (255, 255, 0), light it, where the ground's second stage takes the texture alone.
+    #[test]
+    fn a_liquids_microtexture_is_lit_by_its_twins_own_colours() {
+        use parkan_world::textures::{Look, Phase};
+        let look = |diffuse: [f32; 3], ambient: [f32; 3]| Look {
+            material: "M".into(),
+            blend_mode: 0,
+            still: Phase { diffuse, ambient, ..Phase::PLAIN },
+            animation: None,
+        };
+        let lava = look([180.0 / 255.0, 30.0 / 255.0, 0.0], [0.0, 47.0 / 255.0, 0.0]);
+        let twin = look([1.0, 1.0, 0.0], [1.0, 1.0, 0.0]);
+        let u = LayersUniform::new(&lava, false, None, false, Some(&twin), [0.0; 4], [0.0; 4]);
+        assert_eq!(u.diffuse1[3], 0.0, "no second stage on the liquid's own surface");
+        assert_eq!((u.liquid_micro, u.liquid_micro_ambient), ([1.0, 1.0, 0.0, 1.0], [1.0, 1.0, 0.0, 0.0]));
+    }
+
+    /// In the mirror a liquid's face goes over what it mirrors at a tenth of itself,
+    /// `SRCALPHA`/`INVSRCALPHA` (`Terrain.dll:0x100447d9`, `0x100447e6`): over a mirrored hill
+    /// the texel keeps nine tenths of the hill. Its microtexture goes over the liquid
+    /// `DESTCOLOR`/`SRCCOLOR`, twice its colour times what is there, and a texel of 127 leaves it
+    /// all but as it was.
+    #[test]
+    fn the_mirror_keeps_nine_tenths_of_what_lies_behind_a_liquid_and_the_microtexture_doubles() {
+        let mix = mirrored_liquid_blend().color;
+        assert_eq!(
+            (mix.src_factor, mix.dst_factor, mix.operation),
+            (wgpu::BlendFactor::SrcAlpha, wgpu::BlendFactor::OneMinusSrcAlpha, wgpu::BlendOperation::Add)
+        );
+        let (hill, liquid) = (0.6_f32, 0.2_f32);
+        let texel = liquid * MIRRORED_LIQUID_ALPHA + hill * (1.0 - MIRRORED_LIQUID_ALPHA);
+        assert!((texel - 0.56).abs() < 1e-6, "{texel}");
+        let double = liquid_micro_blend().color;
+        assert_eq!(
+            (double.src_factor, double.dst_factor, double.operation),
+            (wgpu::BlendFactor::Dst, wgpu::BlendFactor::Src, wgpu::BlendOperation::Add)
+        );
+        let there = 0.5_f32;
+        assert!((LIQUID_MICRO_FOG * there + there * LIQUID_MICRO_FOG - there).abs() < 0.002);
+        assert_eq!(
+            liquid_micro_blend().alpha.dst_factor,
+            wgpu::BlendFactor::One,
+            "the target keeps its alpha"
+        );
     }
 
     /// The mirror's frame is a mirror: its handedness is the scene camera's turned round. So a

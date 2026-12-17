@@ -79,6 +79,10 @@ struct Layers {
     // then its width and height.
     cut: vec4<f32>,
     cut_size: vec4<f32>,
+    // A liquid's microtexture's own material: its diffuse, w 1 where its pass is drawn; its
+    // ambient.
+    liquid_micro: vec4<f32>,
+    liquid_micro_ambient: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -123,6 +127,9 @@ struct VertexOut {
     @location(6) lit2: vec3<f32>,
     @location(7) spill2: vec3<f32>,
     @location(8) keep: f32,
+    // A liquid's microtexture's two, lit by the twin material's own colours.
+    @location(9) lit_micro: vec3<f32>,
+    @location(10) spill_micro: vec3<f32>,
 };
 
 @vertex
@@ -162,6 +169,16 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.spill1 = shade_bytes(first.specular);
     out.lit2 = shade_bytes(second.diffuse);
     out.spill2 = shade_bytes(second.specular);
+    // A liquid's microtexture is an item of its own whose material is the twin's whole
+    // (`Terrain.dll:0x1002b988`), so the shade lights it with the twin's colours.
+    let twin = shade_lit(
+        light * shade_infrared(layers.liquid_micro.rgb, ir),
+        vec3<f32>(0.0),
+        shade_infrared(layers.liquid_micro_ambient.rgb, ir),
+        scene,
+    );
+    out.lit_micro = shade_bytes(twin.diffuse);
+    out.spill_micro = shade_bytes(twin.specular);
     out.keep = shade_byte(shade_fog(distance(v.position, frame.eye.xyz), frame.fog.x, frame.fog.y));
     return out;
 }
@@ -198,6 +215,35 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
         colour = mix(colour, over, clamp(v.blend * layers.alpha.x, 0.0, 1.0));
     }
     return vec4<f32>(mix(frame.fog_colour.rgb, colour, v.keep), 1.0);
+}
+
+// A liquid's face as the mirror's camera draws it (`Terrain.dll:0x10044781`-`0x100447e6`): its
+// material as an ordinary surface with no microtexture (`0x1004480e`), its alpha overwritten
+// with a tenth -- times stream 14, alpha mode 2 -- and blended `SRCALPHA`/`INVSRCALPHA` over what
+// the mirror holds behind it.
+@fragment
+fn fs_mirrored_liquid(v: VertexOut) -> @location(0) vec4<f32> {
+    if (frame.fog.w > 0.5 && v.world.z < frame.fog.z) || cut_away(v.world) {
+        discard;
+    }
+    let base = textureSample(layer1, ground, v.uv1).rgb;
+    let colour = min(base * v.lit1 + v.spill1, vec3<f32>(1.0));
+    return vec4<f32>(mix(frame.fog_colour.rgb, colour, v.keep), MIRRORED_LIQUID_ALPHA * clamp(v.blend, 0.0, 1.0));
+}
+
+// A liquid's microtexture, the item `0x1002b470` builds over a liquid's batch: every triangle,
+// at no distance limit (`0x1002b5f3`), on stream 18's coordinates, the twin's texture by its
+// own lit colour with its specular added, fogged toward the 127 grey the item render sets
+// for blend mode 5 (`0x10030012`). The blend, `DESTCOLOR`/`SRCCOLOR`, doubles it into the
+// liquid drawn before it.
+@fragment
+fn fs_liquid_micro(v: VertexOut) -> @location(0) vec4<f32> {
+    if (frame.fog.w > 0.5 && v.world.z < frame.fog.z) || cut_away(v.world) {
+        discard;
+    }
+    let micro = textureSample(micro1, ground, v.uv2).rgb;
+    let colour = min(micro * v.lit_micro + v.spill_micro, vec3<f32>(1.0));
+    return vec4<f32>(mix(vec3<f32>(LIQUID_MICRO_FOG), colour, v.keep), 1.0);
 }
 
 // The water under `REFLECTION_SHIFTED` (`Terrain.dll:0x1002ca80`, render phase 10): the

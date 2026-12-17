@@ -29,6 +29,41 @@ fn tut_1_builds_its_ground_from_resolved_textures() {
     assert!(near(w.level, -1.7255), "{w:?}");
 }
 
+/// docs/03-terrain.md, "A liquid's microtexture": every liquid face of the 33 maps carries the
+/// microtexture's flag and no second material, so each liquid's group takes its twin whole for
+/// a pass of its own -- `WATER_M` on the 7 maps with water, `ENV_NLAVA_M` on the 4 with lava --
+/// and no second stage on its own surface.
+#[test]
+#[ignore = "needs the game install"]
+fn every_liquid_takes_its_twin_material_whole_for_its_own_microtexture() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut maps = std::collections::BTreeMap::<String, usize>::new();
+    let mut faces = 0;
+    for entry in std::fs::read_dir(gamedir::resolve(&game, "DATA/MAPS").unwrap()).unwrap() {
+        let dir = entry.unwrap().path();
+        if gamedir::resolve(&dir, "Land.msh").is_none() {
+            continue;
+        }
+        let t = terrain::build(&dir, &mut store).unwrap();
+        for g in t.groups.iter().filter(|g| g.water) {
+            let twin = g.liquid_micro.as_ref().expect("a liquid takes its microtexture");
+            let want = match g.layer1.material.as_str() {
+                "WATER" => "WATER_M",
+                "ENV_NLAVA" => "ENV_NLAVA_M",
+                other => panic!("a liquid of {other}"),
+            };
+            assert_eq!(twin.material, want);
+            assert!(twin.still.texture.is_some() && g.micro1.is_none() && g.layer2.is_none());
+            *maps.entry(want.to_owned()).or_default() += 1;
+            faces += g.count as usize / 3;
+        }
+        assert!(t.groups.iter().all(|g| g.water || g.liquid_micro.is_none()));
+    }
+    assert_eq!(faces, 1815, "503 water faces and 1312 lava faces at the fine level");
+    assert_eq!(maps.len(), 2, "{maps:?}");
+}
+
 /// docs/03-terrain.md, "The microtexture is `Land2.wea`'s" and "A face's second material":
 /// on *The Last Bastion*'s map `Land1.wea` is `B_S0, L33, L00, L32` and `Land2.wea`
 /// `DEFAULT, L05, L01, L32`.

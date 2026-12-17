@@ -1184,8 +1184,21 @@ width by the view's field (slot 17, `0x10082120`, the float at `+0x234`). Nothin
 
 So the level follows the **resolution and the zoom**: through the hero's 1.3 a 1024-pixel
 view has 788 pixels to the radian and a 640-pixel one 492, and zoomed to 0.2 every effect
-stands 6.5 times the pixels it did. A reflection's draw, if it reaches the managers, cuts its
-levels from its own 256 pixels; whether it does is not followed here.
+stands 6.5 times the pixels it did. ~~A reflection's draw, if it reaches the managers, cuts its
+levels from its own 256 pixels; whether it does is not followed here.~~ **The water's mirror
+reaches them** (*read*, 2026-12-17): it draws the landscape's manager with no class asked
+(`Terrain.dll:0x1001c921`–`0x1001c93e`), the atmosphere's in the sky's `0x800` pass
+(`0x10070cd5`–`0x10070cec`) and a building's or a tree's through the mesh's draw where its
+object mask takes the class (`AniMesh.dll:0x10014ccc`), and each instance asks the shade with
+the mirror's camera. Under `REFLECTION_SHIFTED` that camera's rectangle is its texture's
+square, (0, 0, 256, 256) at any real screen (`Terrain.dll:0x1001ff65`–`0x1001ff95`), its field
+the scene camera's (`0x10083ee5`–`0x10083efc`) and its eye the mirrored one: **197 pixels to
+the radian through the hero's 1.3**, a quarter of a 1024-pixel view's, from an eye as far
+below the water as the scene's is above it. A building's 5 m sphere is not drawn in the
+mirror past about 98 m of that eye. Under `REFLECTION` the rectangle is the one slot 23 of
+`Ngi32.dll`'s export 302 answers (`0x1001fdf9`–`0x1001fe34`), *inferred* to be the screen's.
+What the mirror then shows of a sprite is the liquid's depth's to say
+([03-terrain.md](03-terrain.md#what-the-mirror-draws--read-and-measured)).
 
 **Two arms, by the owner's class** (`0x10048174`, the table at `0x10048291`):
 
@@ -2413,7 +2426,9 @@ sorted list, drawn with the depth test and without the depth write, after the wh
 group 0 and before every effect sprite. The water is not among them. A water batch
 goes to layer 1, or to layer 12 where `UseReflections` is on and `UseEMBMReflections`
 is off (`0x10044510`–`0x1004454b`), neither of them sorted, and it draws opaque
-([03-terrain.md](03-terrain.md#the-ground-draws-opaque--read-and-measured)): layer 12
+([03-terrain.md](03-terrain.md#the-ground-draws-opaque--read-and-measured)) but in the
+mirror, where it is a tenth over what it mirrors
+([03-terrain.md](03-terrain.md#how-a-water-face-draws--read)): layer 12
 is the plain reflection's, which is why its type hangs on that setting.
 
 **The distance is to the item's first vertex** (*read*). Item slot 5 (`0x1003c340`,

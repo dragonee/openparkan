@@ -83,7 +83,7 @@ struct Uniform {
     view_proj: [f32; 16],
     tint: [f32; 4],
     uv_scale: f32,
-    /// [`GRADIENT`], [`TEXTURED`] or [`OPAQUE_GRADIENT`].
+    /// [`GRADIENT`], [`TEXTURED`] or [`CLOUDS`].
     mode: u32,
     _pad: [f32; 2],
 }
@@ -92,9 +92,6 @@ struct Uniform {
 const GRADIENT: u32 = 0;
 /// The layer's texture as it is: the nebula.
 const TEXTURED: u32 = 1;
-/// Vertex colours held opaque, for the water's reflection, which has no nebula under it
-/// to show through.
-const OPAQUE_GRADIENT: u32 = 2;
 /// The clouds: the texture by the vertex's lit colour, fogged toward the frame's fog colour.
 const CLOUDS: u32 = 3;
 
@@ -137,11 +134,12 @@ struct Pass {
 
 pub struct DomeRenderer {
     pipeline: wgpu::RenderPipeline,
-    /// The nebula, the gradient, the clouds, and the gradient through the water.
+    /// The nebula, the gradient and the clouds, through the scene's camera and through the
+    /// water's mirror.
     nebula: Pass,
     gradient: Pass,
     clouds: Pass,
-    reflection: Pass,
+    mirrored: [Pass; 3],
     skins: Vec<wgpu::BindGroup>,
     white: wgpu::BindGroup,
     vertices: wgpu::Buffer,
@@ -258,7 +256,7 @@ impl DomeRenderer {
             nebula: pass("dome nebula"),
             gradient: pass("dome gradient"),
             clouds: pass("dome clouds"),
-            reflection: pass("dome reflection"),
+            mirrored: [pass("mirrored nebula"), pass("mirrored gradient"), pass("mirrored clouds")],
             skins,
             white,
             vertices,
@@ -277,22 +275,7 @@ impl DomeRenderer {
 
     /// This frame's camera and lights, and the dome's colours, one a vertex.
     pub fn prepare(&self, queue: &wgpu::Queue, view_proj: Mat4, lighting: &Lighting, colours: &[[f32; 4]]) {
-        let eye = lighting.eye;
-        let placed = view_proj * Mat4::from_translation(eye);
-        let write = |pass: &Pass, matrix: Mat4, tint: [f32; 4], uv_scale: f32, mode: u32| {
-            let u = Uniform { view_proj: matrix.to_cols_array(), tint, uv_scale, mode, _pad: [0.0; 2] };
-            queue.write_buffer(&pass.uniform, 0, bytemuck::bytes_of(&u));
-        };
-        // The nebula's vertices carry the sky's one constant colour: white, and 0xff00ff00
-        // while the camera's infrared is on (`0x100797a8`).
-        let constant = if lighting.infrared { [0.0, 1.0, 0.0, 1.0] } else { [1.0; 4] };
-        write(&self.nebula, placed, constant, NEBULA_UV_SCALE, TEXTURED);
-        write(&self.gradient, placed, [1.0; 4], 1.0, GRADIENT);
-        // The clouds ride the same cap with its origin 5000 below the camera (`0x1007a08e`),
-        // fogged toward the frame's fog colour.
-        let lowered = view_proj * Mat4::from_translation(eye - Vec3::Z * CLOUD_DROP);
-        let [fr, fg, fb] = lighting.fog_colour;
-        write(&self.clouds, lowered, [fr, fg, fb, 1.0], CLOUD_UV_SCALE, CLOUDS);
+        Self::place([&self.nebula, &self.gradient, &self.clouds], queue, view_proj, lighting.eye, lighting);
         let vertices: Vec<GpuVertex> = self
             .positions
             .iter()
@@ -316,16 +299,32 @@ impl DomeRenderer {
         queue.write_buffer(&self.cloud_vertices, 0, bytemuck::cast_slice(&clouds));
     }
 
-    /// The reflection camera, at its own eye, for [`DomeRenderer::draw_reflection`].
-    pub fn prepare_reflection(&self, queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3) {
-        let u = Uniform {
-            view_proj: (view_proj * Mat4::from_translation(eye)).to_cols_array(),
-            tint: [1.0; 4],
-            uv_scale: 1.0,
-            mode: OPAQUE_GRADIENT,
-            _pad: [0.0; 2],
+    /// The three layers' uniforms for a camera at `eye`: the cap at the camera, the clouds' cap
+    /// lowered below it.
+    fn place(passes: [&Pass; 3], queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, lighting: &Lighting) {
+        let [nebula, gradient, clouds] = passes;
+        let placed = view_proj * Mat4::from_translation(eye);
+        let write = |pass: &Pass, matrix: Mat4, tint: [f32; 4], uv_scale: f32, mode: u32| {
+            let u = Uniform { view_proj: matrix.to_cols_array(), tint, uv_scale, mode, _pad: [0.0; 2] };
+            queue.write_buffer(&pass.uniform, 0, bytemuck::bytes_of(&u));
         };
-        queue.write_buffer(&self.reflection.uniform, 0, bytemuck::bytes_of(&u));
+        // The nebula's vertices carry the sky's one constant colour: white, and 0xff00ff00
+        // while the camera's infrared is on (`0x100797a8`).
+        let constant = if lighting.infrared { [0.0, 1.0, 0.0, 1.0] } else { [1.0; 4] };
+        write(nebula, placed, constant, NEBULA_UV_SCALE, TEXTURED);
+        write(gradient, placed, [1.0; 4], 1.0, GRADIENT);
+        // The clouds ride the same cap with its origin 5000 below the camera (`0x1007a08e`),
+        // fogged toward the frame's fog colour.
+        let lowered = view_proj * Mat4::from_translation(eye - Vec3::Z * CLOUD_DROP);
+        let [fr, fg, fb] = lighting.fog_colour;
+        write(clouds, lowered, [fr, fg, fb, 1.0], CLOUD_UV_SCALE, CLOUDS);
+    }
+
+    /// The reflection camera, at its own eye, for [`DomeRenderer::draw_reflection`]. The
+    /// clouds' vertices are the scene's: the shade lights and fogs the cap about its own origin.
+    pub fn prepare_reflection(&self, queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, lighting: &Lighting) {
+        let [nebula, gradient, clouds] = &self.mirrored;
+        Self::place([nebula, gradient, clouds], queue, view_proj, eye, lighting);
     }
 
     fn skin(&self, texture: Option<usize>) -> &wgpu::BindGroup {
@@ -351,9 +350,18 @@ impl DomeRenderer {
         pass.draw_indexed(0..self.count, 0, 0..1);
     }
 
-    /// The dome as the reflection camera sees it: the gradient alone.
+    /// The sky as the reflection camera sees it: the sky's `0x800` pass, which the mirror runs
+    /// (`Terrain.dll:0x10084762`), draws the layers at the camera and the clouds, and no body,
+    /// no flare and no weather (docs/03-terrain.md, "What the mirror draws").
     pub fn draw_reflection(&self, pass: &mut wgpu::RenderPass<'_>) {
-        self.layer(pass, &self.reflection, None);
+        let [nebula, gradient, clouds] = &self.mirrored;
+        if self.layers.nebula.is_some() {
+            self.layer(pass, nebula, self.layers.nebula);
+        }
+        self.layer(pass, gradient, None);
+        if self.layers.clouds.is_some() {
+            self.layer_of(pass, clouds, self.layers.clouds, &self.cloud_vertices);
+        }
     }
 
     /// The nebula, then the gradient over it.

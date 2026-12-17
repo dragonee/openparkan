@@ -44,9 +44,17 @@ pub struct Group {
     pub layer1: Layer,
     /// That material's microtexture: the texture of track 1 of `Land2.wea`'s material at the
     /// same index, or of its track 0 where it has one track (the manager holds a track outside
-    /// a material's count to 0, `World3D.dll:0x1000322f`). `None` where none is drawn: on
-    /// water, and on a face without [`FACE_MICROTEXTURED`].
+    /// a material's count to 0, `World3D.dll:0x1000322f`). `None` where none is drawn as the
+    /// second stage: on water, which takes its own in [`Group::liquid_micro`], and on a face
+    /// without [`FACE_MICROTEXTURED`].
     pub micro1: Option<usize>,
+    /// A liquid's microtexture, which is not a second stage of the liquid's surface but an item
+    /// of its own drawn over it (`Terrain.dll:0x1002b49d`): the twin material whole, its
+    /// texture lit by its own colours, over every triangle of the batch and doubled into what
+    /// is there, `DESTCOLOR`/`SRCCOLOR` (`CShade+0x1930`, docs/03-terrain.md, "A liquid's
+    /// microtexture"). `None` on every face that is not a liquid's or does not carry
+    /// [`FACE_MICROTEXTURED`].
+    pub liquid_micro: Option<Layer>,
     /// The face's second material, `Land1.wea` at its second byte, drawn over the first on
     /// the vertices' [`Vertex::blend`].
     pub layer2: Option<Layer>,
@@ -119,6 +127,7 @@ impl Terrain {
                 count: facets.len() as u32 * 3,
                 layer1,
                 micro1: None,
+                liquid_micro: None,
                 layer2,
                 micro2: None,
                 water: false,
@@ -130,20 +139,21 @@ impl Terrain {
     }
 }
 
-/// The material at `index` of `Land1.wea` and, where `micro`, its microtexture: the texture of
-/// track 1 of `Land2.wea`'s material at the same index (`Terrain.dll:0x1002b4a7`, the handle
+/// The material at `index` of `Land1.wea` and, where `micro`, its microtexture's material: track
+/// 1 of `Land2.wea`'s material at the same index (`Terrain.dll:0x1002b4a7`, the handle
 /// `index + (wear << 16)` built at `0x100445c0` with the second wear's index the landscape
-/// keeps from loading `Land2.wea`, `0x10017215` → `0x10018cef`).
+/// keeps from loading `Land2.wea`, `0x10017215` → `0x10018cef`). The ground's second stage takes
+/// its texture alone; a liquid's own pass takes it whole, colours and all (`0x1002b988`).
 fn surface(
     land: &LandMesh,
     store: &mut TextureStore,
     index: u8,
     micro: bool,
-) -> Result<(Layer, Option<usize>)> {
+) -> Result<(Layer, Option<Layer>)> {
     let name = land.layer1.get(usize::from(index)).cloned().unwrap_or_default();
     let look = store.look(&name)?;
     let micro = match land.layer2.get(usize::from(index)) {
-        Some(twin) if micro => store.look_on_track(twin, 1)?.still.texture,
+        Some(twin) if micro => Some(store.look_on_track(twin, 1)?),
         _ => None,
     };
     Ok((look, micro))
@@ -193,14 +203,10 @@ pub fn build(map_dir: &Path, store: &mut TextureStore) -> Result<Terrain> {
     let mut buckets: BTreeMap<(u8, u8, bool, bool, bool), Vec<usize>> = BTreeMap::new();
     for fi in land.lod_faces(0) {
         let f = &land.faces[fi];
-        // The microtexture is the second stage of every face that carries the flag and is not
-        // water (`Terrain.dll:0x1002b49d`, `0x1004456a`).
-        //
-        // STAND-IN: docs/03-terrain.md#not-established -- a water face drawn without its
-        // reflection takes the microtexture in passes of its own, within 260 units of the eye
-        // over the field of view and at an alpha of at most 0.3 (`0x1002b512` on); here it
-        // takes none.
-        let micro = f.flags & FACE_MICROTEXTURED != 0 && !f.is_water();
+        // Every face that carries the flag takes its microtexture (`Terrain.dll:0x1004456a`): the
+        // ground's as the second stage of its own surface, a liquid's as an item of its own
+        // (`0x1002b49d`), which the renderer draws where the liquid is drawn as its material.
+        let micro = f.flags & FACE_MICROTEXTURED != 0;
         buckets
             .entry((f.tex1, f.tex2, f.is_water(), f.flags & FLAGS_LIQUID_BED_BIT != 0, micro))
             .or_default()
@@ -213,19 +219,22 @@ pub fn build(map_dir: &Path, store: &mut TextureStore) -> Result<Terrain> {
         for fi in &faces {
             indices.extend(land.faces[*fi].vertices.map(u32::from));
         }
-        let (layer1, micro1) = surface(&land, store, tex1, micro)?;
+        let (layer1, twin1) = surface(&land, store, tex1, micro)?;
         let (layer2, micro2) = match tex2 {
             NO_TEXTURE => (None, None),
             _ => {
-                let (look, twin) = surface(&land, store, tex2, micro)?;
-                (Some(look), twin)
+                let (look, twin) = surface(&land, store, tex2, micro && !water)?;
+                (Some(look), twin.and_then(|t| t.still.texture))
             }
         };
+        let (micro1, liquid_micro) =
+            if water { (None, twin1) } else { (twin1.and_then(|t| t.still.texture), None) };
         groups.push(Group {
             start,
             count: faces.len() as u32 * 3,
             layer1,
             micro1,
+            liquid_micro,
             layer2,
             micro2,
             water,

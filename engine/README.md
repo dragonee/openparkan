@@ -326,11 +326,14 @@ the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
   second, every robot turret's dish once in two seconds, and the M-2f's wings
   and engines swing out above half its top speed.
 - Water reflects, the `REFLECTION_SHIFTED` way the install's `Iron_3D.ini`
-  picks: each frame the dome, the ground and the objects above the water are
-  drawn from the eye mirrored in the water plane into a 256 texture covering
-  the water's box, clipped half a unit below the water. A water face shows it
-  through the drifting environment bump map, times its lit colour; a lake's
-  bed is not drawn from above. The lake is **opaque**, and so is every other
+  picks: each frame the sky's nebula, gradient and clouds, the ground and the
+  objects above the water, then the liquid's own faces at a tenth of
+  themselves, are drawn from the eye mirrored in the water plane into a 256
+  texture covering the water's box, clipped half a unit below the water. A
+  water face shows that texture through the drifting environment bump map,
+  times its lit colour; a lake's bed is not drawn from above. With reflections
+  off a liquid is its material with its twin's microtexture doubled over it
+  (docs/03, "A liquid's microtexture"). The lake is **opaque**, and so is every other
   layer: the ground surface takes a fixed blend mode rather than the layer
   material's flags byte, and the water's surface writes mode 0 outright
   (docs/03, "The ground draws opaque"). The 2624 lava faces whose material
@@ -1774,8 +1777,7 @@ to one of the other two, or takes it out if the engine already does as read.
 | M9 | Where a gun's takt stores its report codes 0 and 3–6, which the weapons list's lamp reads | the code from the gun's state now: 5 no rounds, 6 short of charge, 7 not ready, 3 stroking, 4 waiting its interval; then the gate's 2, 7 or 8; 1 locking; 0 ready | [29](../docs/29-weapons.md#the-guns-takt-a-stroke-then-the-interval) |
 | M9 | The stage sets a sprite may pick, and how the 2D layer samples | every sprite the default; pages sampled nearest | [35](../docs/35-hud.md#how-the-radar-draws--read) |
 | M10 | Which keys act while a briefing plays, besides Esc | none reaches the hero or the game's commands | [21](../docs/21-briefing.md#not-established) |
-| M10 | The water's mirror: the game draws the liquid's own faces in it wherever the eye stands, as ordinary depth-tested surfaces that would hide all it mirrors (`Terrain.dll:0x10043cea`, `0x10046658`), where Mission 01's lake and C03 M01's lava are recorded mirroring; and it draws the landscape's, the atmosphere's, a building's and a tree's sprites, and the sky's layers and clouds | the ground less its water and beds, the buildings and scenery its object mask takes, the dome's gradient; no liquid and no sprite | [03](../docs/03-terrain.md#what-the-mirror-draws--read-and-measured) |
-| M10 | The microtexture on a liquid drawn without its reflection: passes of their own, within 260 units of the eye over the field of view, at an alpha of at most 0.3 (`Terrain.dll:0x1002b512`) | none: a water face takes no microtexture | [03](../docs/03-terrain.md#not-established) |
+| M10 | The water's mirror files its sprites after the liquid, whose depth hides them, but a sprite carrying bit 8 goes without the depth test while its effect's tested point is in view (`Effect.dll:0x10009930`); whether the mirror's camera, under the ground, ever sees one is not followed | no sprite in the mirror | [03](../docs/03-terrain.md#what-the-mirror-draws--read-and-measured) |
 | M11 | Which cell of its material an effect sprite samples, and when the material's track plays for a particle | the entry's cell, as a mesh batch takes it, from the key the track is on at the sprite's own age — a stream's particle counting from when it left, everything else from its instance's start; the masked colour lerp between two keys is not drawn | [07](../docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured) |
 | M12 | A save's own bytes, most of whose chunks are not read | the engine's saves are files of its own format in the player's folder, which the game cannot load, and it loads none of the game's | [17](../docs/17-saves.md#the-engines-own-saves) |
 | M12 | Function 15's order lands inside the call and its answer is the unit's `AddOrder` (`ai.dll:0x100086d4`): it refuses a unit without its leave to be ordered (flag `0x800`) or failing a float test not followed, and an order that starts at once whose start fails | the order is handed to the unit after the handler's run; the answer is 5 for no object, 0 for an idle factory's build with no free mind (which then holds one), a task that will not take its target, or any order but 18 to a building whose construction sphere runs, and 1 otherwise | [34](../docs/34-progression.md#what-the-scripts-ask--read-and-measured-1) |

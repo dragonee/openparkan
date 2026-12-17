@@ -8,7 +8,7 @@ struct Layer {
     // constant colour. Unused by the gradient.
     tint: vec4<f32>,
     uv_scale: f32,
-    // 0 the gradient, 1 a texture as it is, 2 the gradient held opaque, 3 the clouds.
+    // 0 the gradient, 1 a texture as it is, 3 the clouds.
     mode: u32,
 };
 
@@ -46,9 +46,6 @@ fn vs_main(v: VertexIn) -> VertexOut {
 fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     if layer.mode == 0u {
         return v.colour;
-    }
-    if layer.mode == 2u {
-        return vec4<f32>(v.colour.rgb, 1.0);
     }
     let texel = textureSample(skin, skin_sampler, v.uv);
     if layer.mode == 3u {

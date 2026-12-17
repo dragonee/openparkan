@@ -1169,10 +1169,13 @@ two ways of doing that, and the shipped `Iron_3D.ini` picks the second:
 - **`REFLECTION`**: the mirrored scene is drawn into the frame, and the
   scene's camera leaves the water faces out, so the lake is a hole in the
   ground the mirrored frame shows through. The mirrored camera draws them
-  itself, in a pass of their own, wherever its eye stands.
+  itself, in a pass of their own, wherever its eye stands: **a tenth of the
+  liquid over nine tenths of what it mirrors**, and the liquid's microtexture
+  doubled into that ([below](#what-the-mirror-draws--read-and-measured)).
 - **`REFLECTION_SHIFTED`**: the mirrored scene is drawn into a small texture,
-  and each water face draws that texture through an environment-mapped bump
-  map, tinted by its lit colour.
+  the liquid's own faces in it at a tenth of themselves, and each water face
+  draws that texture through an environment-mapped bump map, tinted by its
+  lit colour.
 
 ### The settings — *read*
 
@@ -1328,12 +1331,46 @@ such a camera: its mode, 1, is handed to its buffering camera, which is where
 the word comes from ([below](#not-established)). So under `REFLECTION` the
 mirrored camera draws the liquid and the scene's camera leaves it out, where
 this page had the liquid drawn by neither. **That is the one path read here
-on which a liquid's own texture and its reflection share a frame.** How they
-share it is not: the liquid's plane lies between the mirrored eye and all it
-mirrors, the item is filed with its depth test off (`0x10044984`), and pass
-type 5 is type 2's draw behind `UseReflections` (`0x10032940`), so read so far
-the liquid is drawn over the lot
-([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
+on which a liquid's own texture and its reflection share a frame**, and how
+they share it is the item's blend, below.
+
+**What the mirror's camera does to a liquid's item** (`0x10044781`–
+`0x100447e6`). The cell draw copies the face's material into its item and sets
+the item's blend mode to 0 (`0x10044777`); then, where `UseReflections` is on,
+the face is a liquid's and the under-water flag `+0xbb0` is clear, it
+overwrites the item's copy of the ambient alpha with **0.1**
+(`0x100447d9`, `0x3dcccccd`) and its blend mode with **4**,
+`SRCALPHA`/`INVSRCALPHA` (`0x100447e6`) — unless `UseEMBMReflections` is on
+and the mode word is 0 (`0x1004478d`–`0x100447af`), which is the scene's
+camera under `REFLECTION_SHIFTED`, whose water the flush hands to its own
+surface. The scene's camera under `REFLECTION` passes over the liquid before
+it gets here (`0x1004449b`), so **the item this reaches is the mirror's, in
+either mode**: the mirror's camera has the mode word set and its under-water
+flag clear wherever its eye stands. The ambient alpha is the vertex's alpha,
+the shade making it the copy at `+0x90` times the item's alpha stream in alpha
+mode 2 ([10-sky.md](10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)),
+the mode a liquid's item is given with stream 14 for its stream
+(`0x100449bf`–`0x100449fa`); and the mode at `+0xcc` is what the item render
+hands the device (`0x100302d0`), before its two depth bytes, `+0x12c` as
+`ZENABLE` and `+0x12d` as `ZWRITEENABLE` (`0x100302e9`, `0x10030306`).
+*Measured*: all **1815** liquid faces of the 33 maps' fine level — 503 `WATER`
+on 7 maps and 1312 `ENV_NLAVA` on 4 — carry stream 14 at 1.0 on every one of
+their 5445 corners, and none a second material. So in the mirror **a liquid
+is a tenth of its own lit face over nine tenths of what lies behind it**:
+
+- under `REFLECTION`, at layer 12 with the depth test off (`0x10044984`) and
+  the depth write on, after every other layer of the mirror, the sprites'
+  among them;
+- under `REFLECTION_SHIFTED`, at layer 1, depth-tested and written
+  (`0x10044990`, `0x100449b8`), after group 0 and the sky's layer 0 and before
+  the see-through batches of layer 5 and the sprites of layer 6, which its
+  depth then hides: from the mirrored eye the liquid's plane is nearer than
+  anything it mirrors.
+
+Under `REFLECTION_SHIFTED` a liquid's face takes no microtexture in any
+camera (`0x100447f0`–`0x1004480e`); under `REFLECTION` the mirror's liquid
+keeps it, and draws it in the layer after its own, 13
+([A liquid's microtexture](#a-liquids-microtexture--read-and-measured)).
 
 **What the reflection camera draws of the landscape** (`0x10043bff`–
 `0x10043d11`). The bed and under-water tests above are the scene camera's:
@@ -1356,8 +1393,14 @@ otherwise, is [below](#what-the-mirror-draws--read-and-measured).
 `CShade` copies settings 26 and 30 as they stand (`0x10046d94`–`0x10046dbc`),
 with no test of the device between, and `iron3d.dll` sends `REFLECTIONS` and
 `EMBM` as the file has them (`0x10061736`, `0x10061795`). Compiled, setting
-30 is 0, which is `REFLECTION`; what `iron3d.dll` sends for a file with no
-`EMBM` line is not read.
+30 is 0, which is `REFLECTION`. **A file with no `EMBM` line sends 0 too**
+(*read*): each key is read by `GetPrivateProfileStringA` with the default
+string `"error"` (`iron3d.dll:0x10005513`–`0x1000551a`, the reader called at
+`0x10061402` for `EMBM`; the subtitles' key is read the same way,
+[21-briefing.md](21-briefing.md#when-it-runs--read)) and turned into a number
+by the runtime's `atol` (`0x1006140a`, through `0x100b47bb` to `0x100b4730`),
+which finds no digit in it. So a machine whose ini names `REFLECTIONS=1` and
+not `EMBM` runs `REFLECTION`, and one that names neither runs no reflection.
 
 **The `REFLECTION_SHIFTED` surface** (`0x1002ca80`), for a vertex at
 (*x*, *y*) and the box from (*x*₀, *y*₀) to (*x*₁, *y*₁):
@@ -1432,6 +1475,73 @@ mode word is 0**: under any other the shade stores 0 and asks nothing
 construction, never sets the flag. An earlier reading here *derived* the
 opposite, that it set it whenever its eye stood over a lake.
 
+### A liquid's microtexture — *read*, and *measured*
+
+**It is an item of its own, doubled over the liquid.** The flush hands an item
+that carries the microtexture's flag to `0x1002b470` (`0x10043a3d`, and the
+three flushes like it at `0x1004402a`, `0x100442b7`, `0x10044cf6`) with the
+face's water bit as its last argument. On a device with render phase 9
+(`CShade+0xbd8`, `0x1004124a`–`0x10041274`) the routine makes a ground face's
+microtexture the second stage of the face's own item and returns
+(`0x1002b4a3`–`0x1002b50d`); a liquid's skips that whatever the device
+(`0x1002b49d`) and gets an item of its own:
+
+- **every triangle of the batch.** The ground's own passes, on a device without
+  phase 9, take only a triangle with a corner within 260 ÷ the camera's field
+  of view of the eye (`0x1002b538`–`0x1002b547`, `0x1002b5fd`–`0x1002b86b`); a
+  liquid's triangles are not measured (`0x1002b5f3`);
+- a copy of the item's vertices, normals and frame, and of its `+0xf0` block
+  (`0x1002be70`, `0x1002b8a0`), on stream 18's coordinates by the UV unit
+  (`0x1002bcd7`–`0x1002bd07`). The ground's passes are then given a distance
+  fade — bit 2 of `+0xf8`, the 260 ÷ field, and their alpha mode
+  (`0x1002b8e0`–`0x1002b959`) — and a liquid's are not (`0x1002b8da`): its block
+  stays the liquid item's, alpha mode 2 on stream 14;
+- **the twin material whole** (`0x1002b95c`–`0x1002b988`), by the handle the
+  cell draw built from `Land2.wea`'s index (`0x100445bd`–`0x100445ce`), with its
+  own diffuse and ambient for the shade to light;
+- phase `CShade+0xbe4` (`0x1002b98d`–`0x1002b9a8`), which is `+0x1920`
+  (`0x1004127a`–`0x1004128c`): 7, `MODULATE(TEXTURE, DIFFUSE)`, where the device
+  has it;
+- **blend mode `CShade+0x1930`** where the ground's passes take `+0xbe8`
+  (`0x1002b9ae`–`0x1002b9fb`): translate index 4 (`0x100412b3`–`0x100412ce`),
+  which is **mode 5, `DESTCOLOR`/`SRCCOLOR`**, against the ground's index 1,
+  mode 4. An earlier reading here put `+0x1930` at index 1;
+- the depth test on and the depth write off (`0x1002ba04`, `0x1002ba0e`);
+- filed in the liquid's group 1, at layer 2 — or 13, after a liquid filed at 12
+  (`0x10043a4c`–`0x10043a62`) — where the ground's go to group 0's layer 3.
+
+`DESTCOLOR`/`SRCCOLOR` makes the pixel the source times what is there plus what
+is there times the source: **twice the microtexture's lit colour times the
+liquid under it**, so a texel of 127 leaves the liquid as it was, a brighter
+one brightens it and a darker one darkens it. The alpha, 1.0 times stream
+14's 1.0, is only tested. The item render fogs an item of mode 5 toward
+`0xff7f7f7f` (`0x1002ffde`–`0x10030028`; the flags at `0x1009a9c8` and the
+colours at `0x1009a9d0`, black for mode 2 and white for 3), the grey that
+doubles to what was there, so the fog takes the doubling away rather than
+greying the liquid twice.
+
+**Where it draws**: over a liquid's face drawn as its material, which is with
+`UseReflections` off by the scene's camera, and under `REFLECTION` by the
+mirror's; never under `REFLECTION_SHIFTED`, which clears the flag for a liquid
+in every camera (`0x100447f0`–`0x1004480e`).
+
+The 260 and the 0.3 this page once had for a liquid are the ground's passes
+on a device without phase 9: the range above, and the fade the shade makes for
+an item whose record carries that bit (`0x1004effc`), the item's radius less
+the distance times a slope, held at 0.3 (`0x1004f012`–`0x1004f065`). A liquid's
+microtexture takes neither.
+
+*Measured*: every one of the 1815 liquid faces at the fine level carries the
+flag (`0x400`: all 1815 carry flags `0x608`); the twins are
+`WATER_M` on the 7 maps with water and `ENV_NLAVA_M` on the 4 with lava.
+`WATER_M` is a diffuse of (99, 212, 255) on a black ambient, `ENV_NLAVA_M`
+(255, 255, 0) for both, and both carry an ambient alpha of 1.0. The engine,
+with reflections off and the pass drawn as read, puts C03 M01's lava at
+briefing time 38 s at (159, 1, 1) and (155, 3, 3) over two stretches of it,
+`LAV07.0`'s cells plain in it — the (155, 1, 0) estimated below from the
+textures' means — and Mission 01's lake at briefing time 91 s at (26, 45, 98)
+and (20, 45, 110), where it drew the liquid with no microtexture at all.
+
 ### The ground draws opaque — *read*, and *measured*
 
 A model's batch takes its blend mode from its material's flags byte, through
@@ -1457,7 +1567,8 @@ ground's surfaces take instead is one of the fields that init fills:
 |---|---|---|---|
 | `+0xbf4` | index 0, or index 3 where the device has no render phase 3 (`0x100411e4`, `0x1004121f`) | 0 (`ONE`/`ZERO`) or 3 (`ZERO`/`SRCCOLOR`) | **the ground surface** (`0x1002c226`→`0x1002c235`, `0x1002c298`→`0x1002c2a7`) |
 | `+0xbe0`, `+0xbf0`, `+0xbf8` | index 1 (`0x10041305`, `0x10041326`, `0x10041347`) | 4 (`SRCALPHA`/`INVSRCALPHA`) | the two surfaces built over a ground one (`0x1002b505`, `0x1002c0da`→`0x1002c0e9`) |
-| `+0xbe8`, `+0x1930` | index 1 | 4 | the surface that writes no depth (`0x1002b9fb`, `ZENABLE` 1 and `ZWRITEENABLE` 0) |
+| `+0xbe8` | index 1 (`0x10041292`–`0x100412ad`) | 4 | the ground's microtexture as an item of its own, on a device without render phase 9 (`0x1002b9c0`→`0x1002b9fb`, `ZENABLE` 1 and `ZWRITEENABLE` 0) |
+| `+0x1930` | index **4** (`0x100412b3`–`0x100412ce`) | **5** (`DESTCOLOR`/`SRCCOLOR`) | a liquid's microtexture, the same item (`0x1002b9e0`→`0x1002b9fb`; [above](#a-liquids-microtexture--read-and-measured)) |
 
 `InitAlphaBlendModeTranslateTable` fills the table with mode ids `0, 4, 2, 3,
 5`, so index 0 is **mode 0: `ONE`/`ZERO`, no blend and no alpha test**. The
@@ -1467,7 +1578,9 @@ draw item keeps the mode at `+0xcc`, which its render hands to the device
 The water is the same answer written a second way: the
 `REFLECTION_SHIFTED` surface sets its own blend mode, and sets it to **0**,
 literally, at `0x1002cdd0` — three instructions after the phase 10 at
-`0x1002cdc3`. So a lake is opaque whether or not reflections are on, and what
+`0x1002cdc3`. So in the scene's frame a lake is opaque whether or not
+reflections are on — the mirror's camera is the one that blends a liquid, over
+what it mirrors ([above](#how-a-water-face-draws--read)) — and what
 lies under it is never mixed in.
 
 *Measured* over `Material.lib`'s 905 materials and the layer-1 material of
@@ -1591,32 +1704,61 @@ weather.
 
 **The ground**, as [above](#how-a-water-face-draws--read): every face but the
 beds, from both sides, clipped below *h* − 0.5, and the liquid's own faces
-among them wherever the eye stands — ordinary opaque surfaces of group 1's
-layer 1, depth-tested (the item's `ZENABLE` byte 1 where `UseEMBMReflections`
-is on, `0x10044966`–`0x100449af`).
+among them wherever the eye stands, **a tenth of themselves over what they
+mirror** (`0x100447d9`, `0x100447e6`).
 
-**Read so, the mirror holds the liquid and nothing behind it.** The liquid's
-plane lies between the mirrored eye and all it mirrors, each point of the
-water box lands on its own texel, and the liquid's faces are tested against
-what group 0 left: wherever a water face is, the reflection holds that face,
-lit, and the scene's water draws it back times its lit colour. `REFLECTION` is
-no different: its mirror files the water at layer 12 with its depth test off
-(`+0x12c` 0, `0x10044984`), after the mirrored scene, and pass type 5 is type
-2's draw behind `UseReflections` (`0x10032940`–`0x10032963`; the factory's case
-at `0x10031a4e`, vtable `0x1009accc`), with nothing of its own that blends.
-*Seen*, against that: Mission 01's lake mirrors a smoke column and the island's
-cliff ([below](#what-the-recording-shows--measured)), and C03 M01's lava the
-plant over it. A cliff is ground, which the read puts in the mirror — but
-behind the lake's own surface. So a step between the filing and the device is
-not read: what keeps a liquid's own face out of its mirror, or lets the
-mirrored scene through it.
+**So the mirror holds what a liquid mirrors, under a tenth of the liquid.**
+Under `REFLECTION_SHIFTED` a texel of the water box where a liquid's face lies
+holds nine tenths of the mirrored scene and a tenth of the liquid's lit face,
+and the scene's water draws that back times its lit colour. The see-through
+batches and every sprite the mirror files come after the liquid's layer and
+are hidden by its depth: from the mirrored eye the liquid's plane is nearer
+than all it mirrors. A sprite whose depth test is off would not be — bit 8,
+while its effect's tested point is in view of the drawing camera
+([11-effects.md](11-effects.md#bit-8-and-the-tested-point--read-and-measured))
+— and whether the mirror's camera, under the ground by construction, ever
+sees one is not followed. Under `REFLECTION` the mirror is drawn into the
+frame and the scene leaves the liquid a hole, which shows nine tenths of the
+mirrored scene, sprites and all — their layer 6 comes before the liquid's 12
+— and a tenth of the liquid, and over that the liquid's microtexture doubled
+([A liquid's microtexture](#a-liquids-microtexture--read-and-measured)). That
+a liquid shows a mirrored image is what both recordings show
+([below](#what-the-recording-shows--measured)), and it no longer stands
+against the read.
 
-*Measured*, the engine with the liquid drawn into its mirror as read: Tut_1's
-lake loses every image it held, the hills' and the sky's, and darkens — from
-(46, 15, 28) to (35, 11, 23) seen from its south shore, from (41, 14, 28) to
-(32, 10, 22) from over it; C03 M01's lava at briefing time 38 s goes from
-(142, 13, 18) to (98, 3, 6), where the recording has (208, 7, 4). The engine
-keeps the liquid out of its mirror, a stand-in on the recordings' word.
+**A sprite's level in the mirror** (*read*). The landscape's, the
+atmosphere's, a building's and a tree's effect managers are drawn by the
+mirror's camera as above, and each instance's draw asks the shade for its
+level with the camera it was handed
+([11-effects.md](11-effects.md#an-instances-level--read-and-measured)). Under
+`REFLECTION_SHIFTED` that camera's rectangle is the texture's square, set
+through view slot 8 (`0x1001ff65`–`0x1001ff95`): (0, 0, 256, 256) at any real
+screen. Its field is the scene camera's, handed over each draw
+(`0x10083ee5`–`0x10083efc`), and its eye the mirrored one. So an instance's
+size in pixels is 256 ÷ the field times the angle its sphere subtends at the
+mirrored eye: 197 pixels to the radian through the hero's 1.3, a quarter of
+what a 1024-pixel scene gives at the same distance. Under `REFLECTION` the
+rectangle is (0, 0) and the first two of the four words slot 23 of
+`Ngi32.dll`'s export 302 answers (`0x1001fdf9`–`0x1001fe34`), a size *inferred*
+to be the screen's.
+
+*Measured*, the engine with the mirror as read — the sky's nebula, gradient and
+clouds in it, then the liquid at a tenth — at 960 × 720, mean colours over
+fixed boxes:
+
+| | before | the sky's layers | and the liquid |
+|---|---|---|---|
+| C03 M01 at briefing time 38 s, the lava left of the bridge | (150, 18, 21) | (117, 5, 10) | (115, 5, 10) |
+| the same, right of it | (136, 11, 16) | (124, 6, 11) | (122, 5, 11) |
+| Mission 01 at briefing time 91 s, the lake before the island | (36, 38, 78) | (36, 38, 75) | (35, 36, 74) |
+| the same, to its right | (33, 37, 59) | (33, 36, 56) | (31, 35, 58) |
+
+The sky's layers darken C03 M01's mirrored sky, and the liquid's tenth moves
+the picture by a level or two. Against the recording's (208, 7, 4) the lava
+goes further off: under `REFLECTION_SHIFTED` it can be little redder than 0.65
+of the mirror, the lit colour's red at that moment. What the same mirror gives under
+`REFLECTION` is *derived* below
+([Not established](#not-established)).
 
 ### What the recording shows — *measured*
 
@@ -1637,7 +1779,14 @@ Mission 01's recording (960 × 720):
 
 A planar mirror, soft and wavering: what a 256 texture over a 1095 × 1276
 box, displaced by the bump map, would give (*derived*). The colours are not
-yet reproduced (below).
+yet reproduced (below). The two halves of that pull apart on the mode. The
+smoke column's image is one the read gives under `REFLECTION` alone: under
+`REFLECTION_SHIFTED` the liquid's depth hides every depth-tested sprite of the
+mirror ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
+The softness and the streaks are what `REFLECTION_SHIFTED`'s texture and bump
+would give, where `REFLECTION` draws its mirror at the screen's own size and
+displaces nothing; the microtexture doubled over it is the one thing that
+could streak it there, not checked.
 
 ### Not established
 
@@ -1649,7 +1798,15 @@ yet reproduced (below).
   which is one way a lake under a lifted sun comes out brighter than its sky
   (*derived*, and not checked against the recording's (162, 248, 253)). Or
   that machine did not draw phase 10 (its record needs capability `0x1`).
-- **How the recordings' machine draws a liquid** — *narrowed*. C03 M01's lava
+  *Narrowed* 2026-12-17: under `REFLECTION`, which an ini without an `EMBM`
+  line runs, the lake is nine tenths of the mirrored scene and a tenth of
+  `WATER`, with `WATER_M`'s microtexture doubled over that
+  ([A liquid's microtexture](#a-liquids-microtexture--read-and-measured)): a
+  channel comes out brighter than the sky it mirrors wherever `WATER_M`'s
+  texel by its lit colour, (99, 212, 255) by the lights, is past 127, which
+  favours green and blue (*derived*). Not computed for the recording's moment.
+- ~~**How the recordings' machine draws a liquid**~~ — *read*, and *narrowed*
+  to which mode that machine ran (**Read**, at the end). C03 M01's lava
   at briefing time 38 s ("Let's Play - Parkan: Iron Strategy, Part 5",
   PfAg6zSe-yM, 1:25) shows **both** the lava's own texture, bright —
   (187, 4, 3) to (225, 8, 5), `LAV00.0`'s cells plain in it — **and** the
@@ -1681,11 +1838,44 @@ yet reproduced (below).
   ([What the mirror draws](#what-the-mirror-draws--read-and-measured)); the
   recording shows both. Not found: the step between the filing and the device
   that lets the two share the frame, and which mode the recording's machine ran.
-- **The microtexture on a liquid drawn without its reflection.** A water face
+  **Read**: the step is the cell draw's own. For the mirror's camera, in either
+  mode, a liquid's item has its ambient alpha overwritten with 0.1 and its
+  blend mode with 4, `SRCALPHA`/`INVSRCALPHA` (`0x100447d9`, `0x100447e6`), and
+  the 1815 liquid faces carry stream 14 at 1.0 on all their corners, so the
+  mirror holds nine tenths of what the liquid mirrors
+  ([How a water face draws](#how-a-water-face-draws--read)). Under `REFLECTION`
+  the mirror's liquid also takes its microtexture, `LAV07.0` for the lava,
+  doubled over it `DESTCOLOR`/`SRCCOLOR` (`CShade+0x1930`;
+  [A liquid's microtexture](#a-liquids-microtexture--read-and-measured)), and
+  an ini with no `EMBM` line runs `REFLECTION` (`iron3d.dll:0x10005513`, the
+  default `"error"`, through `atol` at `0x100b4730`). *Derived* from the
+  engine's own mirror at the two stretches measured
+  ([What the mirror draws](#what-the-mirror-draws--read-and-measured)) — its
+  pixel over the lit colour, (180, 26, 40) and (191, 32, 44), a tenth of
+  `LAV00.0` by that colour over nine tenths of it, then doubled through
+  `LAV07.0`'s mean by `ENV_NLAVA_M`'s lit (1, 1, 0.25) — `REFLECTION` gives
+  about (238, 4, 0) and (251, 5, 0) with `LAV07.0`'s cells plain in it, where
+  `REFLECTION_SHIFTED` gives (115, 5, 10) and (122, 5, 11) and no texture of
+  the lava's own at all; the recording has (208, 7, 4). Left: which mode that
+  machine ran. The lava's numbers and cells and Mission 01's mirrored smoke
+  favour `REFLECTION`, and Mission 01's soft, streaked image
+  `REFLECTION_SHIFTED`
+  ([What the recording shows](#what-the-recording-shows--measured)); *not
+  established*. The engine draws `REFLECTION_SHIFTED` alone, as this install's
+  ini has it.
+- ~~**The microtexture on a liquid drawn without its reflection.** A water face
   skips the one-pass second stage (`0x1002b49d`) and takes the microtexture
   in passes of their own, within 260 units of the eye over the field of view
   and at an alpha of at most 0.3 (`0x1002b512` on, the 0.3 at `0x1004f065`);
-  those passes were not followed, and the engine draws none.
+  those passes were not followed, and the engine draws none.~~ **Read**: one
+  item over every triangle of the liquid's batch, the twin material whole lit
+  by its own colours, blend mode 5, `DESTCOLOR`/`SRCCOLOR` — twice its colour
+  times the liquid — with the depth test and no depth write, fogged toward
+  127 grey, in the layer after the liquid's (`0x1002b5f3`, `0x1002b8da`,
+  `0x1002b9e6`, `0x100412b3`). The 260 and the 0.3 are the ground's own passes
+  on a device without render phase 9, and a liquid's take neither. The engine
+  draws it with reflections off
+  ([A liquid's microtexture](#a-liquids-microtexture--read-and-measured)).
 - ~~**What the pass flags `0x120` leave out of the reflection**~~ — **read**:
   two draws test them. `0x20` keeps the mesh's shadow out
   (`AniMesh.dll:0x10014d2d`, `CShade::BeginDraw` and `EndDraw` through the
@@ -1696,14 +1886,16 @@ yet reproduced (below).
   (`0x10081544`–`0x1008157f`), so no robot, no round and none of their sprites
   is in the mirror, where a building, a tree and a stone are, with theirs
   ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
-- ~~**The liquid in its own reflection.**~~ — *narrowed*. The mirror's camera
+- ~~**The liquid in its own reflection.**~~ — **read**. The mirror's camera
   never sets its under-water flag (`0x10046658`–`0x1004666e`), so it draws the
-  liquid's faces as ordinary, depth-tested surfaces of group 1's layer 1
-  **wherever the eye stands**, and pass type 5, `REFLECTION`'s layer 12, is
-  type 2's draw (`0x10032940`). Read so, the mirror holds the liquid's own lit
-  face wherever there is one, and nothing behind it; Mission 01's and C03 M01's
-  recordings both show a mirrored image in a liquid. Not read: what keeps a
-  liquid's own face out of its mirror, or lets what it mirrors through
+  liquid's faces **wherever the eye stands**, in group 1's layer 1 under
+  `REFLECTION_SHIFTED` and layer 12, pass type 5, type 2's draw
+  (`0x10032940`), under `REFLECTION`. ~~Not read: what keeps a liquid's own face
+  out of its mirror, or lets what it mirrors through.~~ The cell draw gives the
+  mirror's liquid an alpha of 0.1 and blend mode 4, `SRCALPHA`/`INVSRCALPHA`
+  (`0x100447d9`, `0x100447e6`): the mirror holds a tenth of the liquid over nine
+  tenths of what it mirrors, as Mission 01's and C03 M01's recordings show. The
+  engine draws it so
   ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
 - ~~**Culling in a mirrored frame.**~~ — **nothing is culled, in any frame.**
   The cull mode is set only by `Ngi32.dll`'s three draws, `NONE` where the

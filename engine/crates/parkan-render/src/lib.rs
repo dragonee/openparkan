@@ -608,15 +608,15 @@ impl Renderer {
         if let Some(terrain) = &self.terrain {
             terrain.prepare(queue, view_proj, &self.lighting);
         }
+        let reflections = self.reflections;
         let reflection = self
             .terrain
             .as_mut()
-            .filter(|_| self.reflections)
-            .and_then(|t| t.prepare_reflection(device, queue, &self.lighting, (width, height)));
+            .and_then(|t| t.prepare_reflection(device, queue, &self.lighting, (width, height), reflections));
         if let Some((reflected, uniform)) = &reflection {
             if let Some((dome, _)) = &self.dome {
                 let [x, y, z, _] = uniform.eye;
-                dome.prepare_reflection(queue, *reflected, Vec3::new(x, y, z));
+                dome.prepare_reflection(queue, *reflected, Vec3::new(x, y, z), &self.lighting);
             }
             if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
                 objects.prepare_view(queue, frame, uniform);
@@ -648,15 +648,18 @@ impl Renderer {
         }
         let clear = sky_quad(&self.lighting);
         let mut encoder = device.create_command_encoder(&Default::default());
-        // The water's reflection first (`Terrain.dll:0x100844c0`): the dome, the ground and the
-        // objects the mirror's object mask takes -- buildings and scenery, no unit and no round
-        // (`0x10081544`, docs/03, "What the mirror draws") -- through the mirrored camera into the
-        // reflection's texture.
+        // The water's reflection first (`Terrain.dll:0x100844c0`): the sky's layers and clouds,
+        // the ground and the objects the mirror's object mask takes -- buildings and scenery, no
+        // unit and no round (`0x10081544`, docs/03, "What the mirror draws") -- then the liquid's
+        // own faces at a tenth of themselves over all of that, and the see-through batches,
+        // which the liquid's depth hides, through the mirrored camera into the reflection's
+        // texture. The sprites the mirror files go to layer 6, after the liquid's layer 1, and
+        // its depth hides every one whose depth test is on.
         //
-        // STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- the game's
-        // mirror draws the landscape's and the atmosphere's sprites and a building's and a
-        // tree's (`0x1001c93e`, `0x10070cec`), and of the sky its layers and clouds as well as
-        // the gradient; here no sprite and the gradient alone.
+        // STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- a sprite
+        // carrying bit 8 is drawn without the depth test while its effect's tested point is in
+        // view (`Effect.dll:0x10009930`), and whether the mirror's camera, under the ground
+        // by construction, ever sees one is not followed; here no sprite.
         if let (Some(terrain), Some(_)) = (&self.terrain, &reflection)
             && let Some((colour, depth)) = terrain.reflection_targets()
         {
@@ -685,7 +688,11 @@ impl Renderer {
             }
             terrain.draw_reflection(&mut pass);
             if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
-                objects.draw_through(&mut pass, frame);
+                objects.draw_through(&mut pass, frame, false);
+            }
+            terrain.draw_reflection_liquid(&mut pass);
+            if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
+                objects.draw_through(&mut pass, frame, true);
             }
         }
         {

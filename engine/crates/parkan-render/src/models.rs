@@ -624,13 +624,18 @@ impl ModelRenderer {
     /// Every shown instance the water's mirror draws, through its uniforms: a building and a
     /// piece of scenery, and no unit or round, by the mirror's object mask
     /// (`parkan_world::models::MIRROR_CLASSES`).
-    pub fn draw_through(&self, pass: &mut wgpu::RenderPass<'_>, frame: &ViewFrame) {
+    ///
+    /// The two lists apart, `see_through` the second: the mirror files a liquid's own face
+    /// between them, after the solid batches and before the see-through ones, and its depth
+    /// hides those (docs/03-terrain.md, "What the mirror draws").
+    pub fn draw_through(&self, pass: &mut wgpu::RenderPass<'_>, frame: &ViewFrame, see_through: bool) {
         pass.set_bind_group(0, &frame.bind_group, &[]);
-        self.draw_instances(
-            pass,
-            self.instances.iter().filter(|i| i.visible && i.in_mirror),
-            frame.eye.get(),
-        );
+        let instances = self.instances.iter().filter(|i| i.visible && i.in_mirror);
+        if see_through {
+            self.draw_see_through(pass, instances, frame.eye.get());
+        } else {
+            self.draw_solid(pass, instances);
+        }
     }
 
     /// Only `indices`, shown or hidden, through a view's uniforms; a painted view draws every
@@ -673,6 +678,16 @@ impl ModelRenderer {
         instances: impl Iterator<Item = &'a GpuInstance> + Clone,
         eye: Vec3,
     ) {
+        self.draw_solid(pass, instances.clone());
+        self.draw_see_through(pass, instances, eye);
+    }
+
+    /// The first list, mode by mode.
+    fn draw_solid<'a>(
+        &'a self,
+        pass: &mut wgpu::RenderPass<'_>,
+        instances: impl Iterator<Item = &'a GpuInstance> + Clone,
+    ) {
         for (mode, _, pipeline) in self.pipelines.iter().filter(|(_, translucent, _)| !translucent) {
             pass.set_pipeline(pipeline);
             for instance in instances.clone() {
@@ -690,6 +705,15 @@ impl ModelRenderer {
                 }
             }
         }
+    }
+
+    /// The second list, far to near from `eye`.
+    fn draw_see_through<'a>(
+        &'a self,
+        pass: &mut wgpu::RenderPass<'_>,
+        instances: impl Iterator<Item = &'a GpuInstance>,
+        eye: Vec3,
+    ) {
         // Filed as the objects draw: instance by instance, each batch in its model's order.
         let filed: Vec<(&GpuInstance, &DrawGroup)> = instances
             .flat_map(|i| self.models[i.model].groups.iter().filter(|g| g.translucent).map(move |g| (i, g)))
