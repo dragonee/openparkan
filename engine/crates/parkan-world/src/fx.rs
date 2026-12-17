@@ -107,6 +107,35 @@ pub struct Look {
     pub ambient: [f32; 3],
     /// `(u0, v0, du, dv)`: a sprite's corner (u, v) samples `u0 + u × du`, `v0 + v × dv`.
     pub cell: [f32; 4],
+    /// The entry's diffuse and specular colours and its specular power, which a lump's first
+    /// draw copies with the ambient and lights its corners by (`Effect.dll:0x1000be08`,
+    /// docs/11, "Type 10 is a lump of geometry"). A sprite reads none of them.
+    pub diffuse: [f32; 3],
+    pub specular: [f32; 3],
+    pub power: u8,
+}
+
+impl Look {
+    fn of(p: &Phase, blend_mode: u8) -> Look {
+        Look {
+            texture: p.texture,
+            blend_mode,
+            ambient: p.ambient,
+            cell: p.cell,
+            diffuse: p.diffuse,
+            specular: p.specular,
+            power: p.power,
+        }
+    }
+}
+
+/// A lump's corner as its first draw lit it: the diffuse colour its texture is modulated by and
+/// the specular added after, as the shade's lighter leaves them (docs/11, "Type 10 is a lump of
+/// geometry").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LitCorner {
+    pub diffuse: [f32; 3],
+    pub specular: [f32; 3],
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -134,6 +163,12 @@ pub struct Fx {
     /// Materials an owner hands its explosions, which a type-10 block that names none may draw
     /// with ([`Fx::preload_materials`]).
     owner_materials: Vec<String>,
+    /// Each lump's corners as its first draw lit them, by [`Sprite::lump`], facet by facet: the
+    /// game asks the shade's lighter once and keeps what it answers (`Effect.dll:0x1000be5f`–
+    /// `0x1000bead`), and its draw flags, `0x404`, do not ask again (`Terrain.dll:0x10028500`).
+    /// Dropped with the instance.
+    #[serde(skip)]
+    pub lumps: HashMap<(u64, u32), Vec<[LitCorner; 3]>>,
 }
 
 /// The wear the shade's light template is material 0 of (`Terrain.dll:0x100420c9`).
@@ -190,6 +225,7 @@ impl Fx {
             light_template: light_template(game),
             light_look: None,
             owner_materials: Vec::new(),
+            lumps: HashMap::new(),
         })
     }
 
@@ -334,6 +370,10 @@ impl Fx {
             kept
         });
         self.stops.extend(stops);
+        if !self.lumps.is_empty() {
+            let live: std::collections::HashSet<u64> = self.instances.iter().map(|(_, i)| i.id).collect();
+            self.lumps.retain(|(id, _), _| live.contains(id));
+        }
     }
 
     /// The effect an `.exp` plays on `surface` (`Control.dll:0x100117d0`): slot surface + 1
@@ -409,12 +449,7 @@ impl Fx {
     pub fn material_look(&mut self, store: &mut TextureStore, material: &str) -> Result<usize> {
         let look = store.look(material)?;
         let p = look.still;
-        Ok(self.look_index(Look {
-            texture: p.texture,
-            blend_mode: look.blend_mode,
-            ambient: p.ambient,
-            cell: p.cell,
-        }))
+        Ok(self.look_index(Look::of(&p, look.blend_mode)))
     }
 
     /// Every sound effect still running starts its loops again at its next cues: whoever heard
@@ -441,12 +476,7 @@ impl Fx {
         {
             let look = store.look(&name)?;
             let p = look.still;
-            self.light_look = Some(self.look_index(Look {
-                texture: p.texture,
-                blend_mode: look.blend_mode,
-                ambient: p.ambient,
-                cell: p.cell,
-            }));
+            self.light_look = Some(self.look_index(Look::of(&p, look.blend_mode)));
         }
         let materials: Vec<(String, bool)> = self
             .templates
@@ -480,12 +510,7 @@ impl Fx {
                 Some(a) => a.keys.iter().map(|(phase, _)| *phase).collect(),
                 None => vec![look.still],
             };
-            let keys = phases
-                .into_iter()
-                .map(|p| {
-                    self.look_index(Look { texture: p.texture, blend_mode, ambient: p.ambient, cell: p.cell })
-                })
-                .collect();
+            let keys = phases.into_iter().map(|p| self.look_index(Look::of(&p, blend_mode))).collect();
             self.look_of.insert(look_key(&m, lump), MaterialLooks { keys, animation: look.animation });
         }
         Ok(())

@@ -752,6 +752,62 @@ fn target_owner(target: usize) -> u32 {
 
 /// This frame's point lights for the renderer: the effects', each with the owner it lights
 /// alone or 0 (docs/11, "What a light does to a surface").
+/// A lump's corners, facet by facet, as its first draw lit them: kept from the first time it is
+/// drawn, as the game keeps what the shade's lighter answers then (`Effect.dll:0x1000be08`–
+/// `0x1000bead`; docs/11, "Type 10 is a lump of geometry"). Each corner is lit at its own place
+/// by the normal its table gives it ([`parkan_sim::effects::Facet::normals`]) and its look's
+/// colours, through [`parkan_render::frame::lit_vertex`].
+///
+/// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
+/// game lights a lump with the list its owner's draw gathered: the sun's two unless the owner
+/// hangs on a building's interior node, the owner's own owner-only lights, and every other light
+/// whose reach meets the owner's sphere. Here an explosion's effect is the world's, so a lump
+/// takes the sun's two and the lights that light everything, each by its reach at the corner.
+fn lump_colours(
+    s: &parkan_sim::effects::Sprite,
+    look: Option<&parkan_world::fx::Look>,
+    lighting: &parkan_render::frame::Lighting,
+    points: &[parkan_render::frame::PointLight],
+    kept: &mut std::collections::HashMap<(u64, u32), Vec<[parkan_world::fx::LitCorner; 3]>>,
+) -> Vec<[parkan_world::fx::LitCorner; 3]> {
+    use parkan_world::fx::LitCorner;
+    let light = || {
+        let colours = look.map_or(
+            parkan_render::frame::Colours {
+                diffuse: [1.0; 3],
+                ambient: [0.0; 3],
+                specular: [0.0; 3],
+                power: 0,
+            },
+            |l| parkan_render::frame::Colours {
+                diffuse: l.diffuse,
+                ambient: l.ambient,
+                specular: l.specular,
+                power: l.power,
+            },
+        );
+        s.facets
+            .iter()
+            .map(|f| {
+                std::array::from_fn(|i| {
+                    let c = parkan_render::frame::lit_vertex(
+                        lighting,
+                        points,
+                        f.corners[i],
+                        f.normals[i],
+                        &colours,
+                    );
+                    LitCorner { diffuse: c.diffuse, specular: c.specular }
+                })
+            })
+            .collect::<Vec<_>>()
+    };
+    match s.lump {
+        Some(key) => kept.entry(key).or_insert_with(light).clone(),
+        None => light(),
+    }
+}
+
 fn point_lights(play: &Play) -> Vec<parkan_render::frame::PointLight> {
     use parkan_world::play::Lit;
     play.vertex_lights()
@@ -792,8 +848,13 @@ pub fn sync(
     eye: Vec3,
     weather: Option<&parkan_sim::weather::View>,
 ) {
-    let quads: Vec<parkan_render::sprites::Quad> = play
-        .sprites_through(eye, view_proj)
+    let sprites = play.sprites_through(eye, view_proj);
+    // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
+    // lights that light everything.
+    let lighting = *renderer.lighting();
+    let everyones: Vec<_> = point_lights(play).into_iter().filter(|p| p.owner == 0).collect();
+    let (looks, lumps) = (&play.fx.looks, &mut play.fx.lumps);
+    let quads: Vec<parkan_render::sprites::Quad> = sprites
         .into_iter()
         .flat_map(|(look, s)| {
             use parkan_render::sprites::{
@@ -801,14 +862,21 @@ pub fn sync(
             };
             let tint = if s.unfogged { UNFOGGED_TINT } else { PLAIN_TINT };
             // A type-10 block's lump is triangles: each goes in as a quad folded on its last
-            // corner, as a light's disc does (docs/11, "Type 10 is a lump of geometry").
+            // corner, as a light's disc does (docs/11, "Type 10 is a lump of geometry"). Its
+            // corners are lit once, at its first draw, and keep those colours.
             if !s.facets.is_empty() {
+                let lit = lump_colours(&s, looks.get(look), &lighting, &everyones, lumps);
                 return s
                     .facets
                     .iter()
-                    .map(|f| {
+                    .zip(lit)
+                    .map(|(f, [ca, cb, cc])| {
                         let [a, b, c] = f.corners;
                         let [ua, ub, uc] = f.uv;
+                        let shaded = |c: parkan_world::fx::LitCorner| parkan_render::shade::Shaded {
+                            diffuse: c.diffuse,
+                            specular: c.specular,
+                        };
                         Quad {
                             look,
                             corners: [a, b, c, c],
@@ -817,8 +885,9 @@ pub fn sync(
                             uv: Some([ua, ub, uc, uc]),
                             depth: a.distance(eye),
                             layer: EFFECTS_LAYER,
-                            tint: [f.shade, f.shade, f.shade, tint[3]],
+                            tint,
                             one_fog: false,
+                            shaded: Some([shaded(ca), shaded(cb), shaded(cc), shaded(cc)]),
                         }
                     })
                     .collect::<Vec<_>>();
@@ -844,6 +913,7 @@ pub fn sync(
                         layer: EFFECTS_LAYER,
                         tint,
                         one_fog: true,
+                        shaded: None,
                     })
                     .collect::<Vec<_>>();
             }
@@ -862,6 +932,7 @@ pub fn sync(
                 layer: EFFECTS_LAYER,
                 tint,
                 one_fog: true,
+                shaded: None,
             }]
         })
         .collect();
@@ -884,6 +955,7 @@ pub fn sync(
                 layer: LIGHTS_LAYER,
                 tint: [r, g, b, 1.0],
                 one_fog: false,
+                shaded: None,
             });
         }
     }
@@ -905,6 +977,7 @@ pub fn sync(
                 layer: WEATHER_LAYER,
                 tint: [r, g, b, 2.0],
                 one_fog: false,
+                shaded: None,
             });
         }
     }
@@ -1317,5 +1390,67 @@ pub fn place_own_view(
         renderer.set_instance(queue, instance, matrix, visible);
         renderer.set_instance_owner(queue, instance, target_owner(t));
         renderer.set_instance_sunless(queue, instance, play.sunless(Some(t)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A lump is lit once, at its first draw, and keeps those colours whatever the lights do after
+    /// (`Effect.dll:0x1000be08`–`0x1000bead`; docs/11, "Type 10 is a lump of geometry"): its corner
+    /// facing the sun takes the sun on its diffuse over its ambient, and the one facing away its
+    /// ambient alone.
+    #[test]
+    fn a_lump_keeps_the_colours_its_first_draw_lit_it_with() {
+        use parkan_render::frame::{Light, Lighting};
+        use parkan_sim::effects::{Facet, Sprite};
+
+        let facet = Facet {
+            corners: [Vec3::ZERO, Vec3::X, Vec3::Y],
+            uv: [[0.0; 2]; 3],
+            normals: [Vec3::Z, Vec3::NEG_Z, Vec3::Z],
+        };
+        let lump = Sprite {
+            material: "NE_Gibs_Stn".into(),
+            centre: Vec3::ZERO,
+            along: Vec3::ZERO,
+            width: 0.0,
+            height: 0.0,
+            alpha: 1.0,
+            overlay: false,
+            lengthwise: false,
+            age_ms: 0.0,
+            phase: 0.0,
+            unfogged: false,
+            dome: None,
+            frame: None,
+            matrix: None,
+            facets: vec![facet],
+            lump: Some((5, 1)),
+        };
+        let look = parkan_world::fx::Look {
+            texture: None,
+            blend_mode: 0,
+            ambient: [0.5; 3],
+            cell: [0.0, 0.0, 1.0, 1.0],
+            diffuse: [0.5; 3],
+            specular: [0.0; 3],
+            power: 0,
+        };
+        let sun = Lighting {
+            lights: [Light { direction: Vec3::NEG_Z, colour: [0.5; 3] }, Light::OFF],
+            scene_colour: [0.0; 3],
+            ..Default::default()
+        };
+        let mut kept = std::collections::HashMap::new();
+        let first = lump_colours(&lump, Some(&look), &sun, &[], &mut kept);
+        let byte = parkan_render::shade::byte;
+        assert_eq!(first[0][0].diffuse, [byte(0.75); 3], "0.5 + 0.5 × 0.5 facing the sun");
+        assert_eq!(first[0][1].diffuse, [byte(0.5); 3], "its ambient alone facing away");
+        let night = Lighting { lights: [Light::OFF; 2], ..sun };
+        assert_eq!(lump_colours(&lump, Some(&look), &night, &[], &mut kept), first, "kept");
+        let other = Sprite { lump: Some((5, 2)), ..lump };
+        assert_eq!(lump_colours(&other, Some(&look), &night, &[], &mut kept)[0][0].diffuse, [byte(0.5); 3]);
     }
 }

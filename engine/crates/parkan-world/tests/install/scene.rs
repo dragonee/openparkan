@@ -1219,6 +1219,100 @@ fn c03_m02s_blast_lights_the_ground_and_the_lamps_do_not() {
     }
 }
 
+/// The word the landscape's cell draw tests `0x200` on before it lays a light's disc over a face
+/// is the face record's first dword, which the landscape's face query copies into its own block
+/// at every ask (`Terrain.dll:0x1001a52c`–`0x1001a531`; docs/11, "What a light does to a
+/// surface"): face field 0 low. Every face of the 33 maps carries the bit, where the same count
+/// finds the bits that do vary on the faces docs/03 names them for.
+#[test]
+#[ignore = "needs the game install"]
+fn every_landscape_face_carries_the_bit_that_lets_a_lights_disc_on() {
+    use parkan_formats::landmesh;
+    use parkan_world::play::LANDSCAPE_LIT;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let root = gamedir::resolve(&game, "DATA/MAPS").unwrap();
+    let mut maps: Vec<std::path::PathBuf> = std::fs::read_dir(&root)
+        .unwrap()
+        .flatten()
+        .filter_map(|e| gamedir::resolve(&e.path(), "Land.msh"))
+        .collect();
+    maps.sort();
+    let (mut faces, mut lit, mut layered, mut water, mut bed) = (0, 0, 0, 0, 0);
+    for path in &maps {
+        let land = landmesh::load(path).unwrap();
+        for f in &land.faces {
+            faces += 1;
+            lit += usize::from(f.flags & LANDSCAPE_LIT != 0);
+            layered += usize::from(f.flags & 0x4 != 0);
+            water += usize::from(f.flags & 0x8 != 0);
+            bed += usize::from(f.flags & 0x2000 != 0);
+        }
+    }
+    assert_eq!((maps.len(), faces), (33, 275_882));
+    assert_eq!(lit, faces, "every face lets the disc on");
+    assert_eq!((layered, water, bed), (32_450, 3_630, 6_102), "the control: the bits that vary");
+}
+
+/// A building's footing takes a light's disc as the ground does: the insertion writes its faces'
+/// flags as `0x300` (`Terrain.dll:0x1000d9d8`), which carries the `0x200` the cell draw asks
+/// (docs/11, "What a light does to a surface"). A rocket's burst, `exp_m_sh_roc`, whose light is a
+/// kind 2 of 15 m falling to 5, set off over one of C03 M02's footings lays a disc in the plane of
+/// a footing face.
+#[test]
+#[ignore = "needs the game install"]
+fn a_flash_over_a_buildings_footing_lights_the_footing() {
+    use parkan_sim::effects::Frame;
+    use parkan_world::fx::Owner;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut play = campaign_play(gamedir::C03_MISSION_02);
+    play_for(&mut play, 0.5, |_| {});
+    let footing: Vec<[glam::Vec3; 3]> =
+        play.ground.cuts().iter().find(|c| !c.faces.is_empty()).expect("a footing").faces.clone();
+    // The middle of the footing's largest face, a metre over it.
+    let largest = footing
+        .iter()
+        .max_by(|a, b| {
+            let area = |t: &[glam::Vec3; 3]| (t[1] - t[0]).cross(t[2] - t[0]).length();
+            area(a).total_cmp(&area(b))
+        })
+        .unwrap();
+    let at = (largest[0] + largest[1] + largest[2]) / 3.0 + glam::Vec3::Z;
+    // The burst's header scale is 0.5, so a size of 2 is the instance's scale of 1.
+    let now = play.hero.time_ms;
+    assert!(play.fx.start(
+        Owner::World,
+        "exp_m_sh_roc",
+        Frame::along(at, glam::Vec3::X, 1.0),
+        2.0,
+        now,
+        None
+    ));
+    play_for(&mut play, 0.05, |_| {});
+    play.fx.resolve_looks(&mut store).unwrap();
+    assert!(play.fx.lights(play.hero.time_ms).iter().any(|l| l.flags == 0), "the flash is lit");
+    // A view that puts every corner at no depth leaves it where the disc lays it: the nudge
+    // toward the eye is nothing there.
+    let discs = play.light_discs(play.eye().position, glam::Mat4::ZERO);
+    let on_footing = discs
+        .iter()
+        .filter(|d| {
+            footing.iter().any(|t| {
+                let n = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
+                let (lo, hi) = (t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2]));
+                d.polygon.iter().all(|&(p, _)| {
+                    (p - t[0]).dot(n).abs() < 0.05
+                        && (lo.x - 0.05..=hi.x + 0.05).contains(&p.x)
+                        && (lo.y - 0.05..=hi.y + 0.05).contains(&p.y)
+                })
+            })
+        })
+        .count();
+    assert!(on_footing > 0, "a disc on the footing, of {} in all", discs.len());
+}
+
 /// C03 M02's two mines (docs/11, "What a light does to a surface"): `mineglow` hangs a blue light,
 /// (0, 0, 0.9) with the terms (0, 1, 1), on each drill. It is a kind 7, flagged `0x20000000`,
 /// which the landscape's emulation passes over and the shade's vertex lighter does not ask, so it

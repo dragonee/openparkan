@@ -21,6 +21,8 @@ struct GpuVertex {
     /// The distance the quad's fog is taken at, the same on all its corners; below 0, each
     /// pixel takes its own ([`Quad::one_fog`]).
     reach: f32,
+    /// The specular colour added after the texture, where the tint's w is 4 ([`Quad::shaded`]).
+    specular: [f32; 4],
 }
 
 /// A quad ready to draw: which look, its four corners, and its alpha.
@@ -58,6 +60,11 @@ pub struct Quad {
     /// item's first vertex, which the effects' layer files it by. Without it each pixel is
     /// fogged at its own distance, as a lit item's vertices each carry their own.
     pub one_fog: bool,
+    /// Each corner's two colours as the shade's lighter left them, in place of the tint: a
+    /// type-10 lump's, lit once at its first draw (docs/11, "Type 10 is a lump of geometry").
+    /// The texture is modulated by the first and the second added after it, as a lit mesh's
+    /// are, and each pixel is fogged at its own distance.
+    pub shaded: Option<[crate::shade::Shaded; 4]>,
 }
 
 /// The layers of group 1 the drawn quads are filed in (docs/10, "The dome"): the weather's
@@ -72,6 +79,9 @@ pub const PLAIN_TINT: [f32; 4] = [1.0, 1.0, 1.0, 0.0];
 /// The same, its fog factor held at 1: an effect whose header carries `0x2000` (docs/11, "How
 /// an effect sprite is coloured").
 pub const UNFOGGED_TINT: [f32; 4] = [1.0, 1.0, 1.0, 3.0];
+/// The tint's w on a corner the shade's lighter coloured ([`Quad::shaded`]): its rgb is the
+/// diffuse colour, and the specular rides beside it.
+const SHADED_TINT: f32 = 4.0;
 
 /// The order the quads are drawn in: layer by layer, and the effects' far to near across
 /// every look and blend mode.
@@ -276,12 +286,15 @@ fn quad_vertices(q: &Quad, cell: [f32; 4]) -> [GpuVertex; 6] {
         q.uv.unwrap_or([[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]])
             .map(|[u, v]| [u0 + u * du, v0 + v * dv]);
     let reach = if q.one_fog { q.depth } else { -1.0 };
-    let v = |i: usize| GpuVertex {
-        position: q.corners[i].to_array(),
-        uv: uv[i],
-        alpha: q.alpha,
-        tint: q.tint,
-        reach,
+    let v = |i: usize| {
+        let (tint, specular) = match &q.shaded {
+            Some(c) => {
+                let ([r, g, b], [sr, sg, sb]) = (c[i].diffuse, c[i].specular);
+                ([r, g, b, SHADED_TINT], [sr, sg, sb, 0.0])
+            }
+            None => (q.tint, [0.0; 4]),
+        };
+        GpuVertex { position: q.corners[i].to_array(), uv: uv[i], alpha: q.alpha, tint, reach, specular }
     };
     [v(0), v(1), v(2), v(0), v(2), v(3)]
 }
@@ -390,7 +403,7 @@ impl SpriteRenderer {
                         buffers: &[Some(wgpu::VertexBufferLayout {
                             array_stride: std::mem::size_of::<GpuVertex>() as u64,
                             step_mode: wgpu::VertexStepMode::Vertex,
-                            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Float32, 3 => Float32x4, 4 => Float32],
+                            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x2, 2 => Float32, 3 => Float32x4, 4 => Float32, 5 => Float32x4],
                         })],
                     },
                     primitive: wgpu::PrimitiveState {
@@ -584,6 +597,7 @@ mod tests {
             layer: EFFECTS_LAYER,
             tint: PLAIN_TINT,
             one_fog: true,
+            shaded: None,
         };
         let cell = [0.0, 0.0, 1.0, 1.0];
         let reach: Vec<f32> = quad_vertices(&sprite, cell).iter().map(|v| v.reach).collect();
@@ -640,6 +654,7 @@ mod tests {
             layer,
             tint: PLAIN_TINT,
             one_fog: layer == EFFECTS_LAYER,
+            shaded: None,
         };
         let quads = [
             quad(0, 50.0, 1.0, EFFECTS_LAYER),  // the lode's plume, additive, near

@@ -143,16 +143,32 @@ impl Frame {
         self.local(scale, eye).map_or((eye - self.origin).length(), Vec3::length)
     }
 
-    /// The same frame with its axes a unit long: it turns what it places without sizing it.
-    /// It is no basis to draw through either — a stream's particle is sized by its own
-    /// channel and by nothing else ([`Instance::stream`]).
-    pub fn turned(&self) -> Self {
-        let fallback = [Vec3::X, Vec3::Y, Vec3::Z];
-        Self {
-            origin: self.origin,
-            axes: std::array::from_fn(|i| self.axes[i].normalize_or(fallback[i])),
-            points: false,
+    /// The matrix a stream's particle keeps as it leaves `origin`, which its draw turns it
+    /// through in place of the instance's (`Effect.dll:0x10011b83`–`0x10011e81`, kept in the
+    /// ring's 64-byte slot and copied out at `0x10012279`). **Every axis of it is a unit long**:
+    ///
+    /// - the first is the way the effect `moved` since the last emission, or, where it has not
+    ///   moved at all, the frame's own first axis, made unit (`g_FastProc`'s `+0x34`,
+    ///   `0x10011bd6`);
+    /// - the second is the frame's **third** axis crossed with the first and made unit by
+    ///   `g_FastProc`'s `+0x98` (`0x10011de4`), which normalises a vector in place and answers
+    ///   the length it had (`Ngi32.dll:0x10024a50`, its SSE builds `0x1001dfa0` and `0x1001df50`);
+    ///   where that length is not above 0 the frame about the first alone stands in
+    ///   (`0x10011e75`, [`Frame::along`]);
+    /// - the third is the first crossed with the second (`0x10011e07`).
+    ///
+    /// So neither the frame's lengths nor the instance's scale reach a stream's particle: its
+    /// place and size are the block's figures in metres, laid along the way it travelled.
+    pub fn stream_particle(origin: Vec3, moved: Vec3, axes: [Vec3; 3]) -> Self {
+        let first = if moved.length_squared() != 0.0 { moved } else { axes[0] };
+        let x = first.normalize_or(Vec3::X);
+        let side = axes[2].cross(x);
+        let length = side.length();
+        if length.is_nan() || length <= 0.0 {
+            return Self::along(origin, x, 1.0);
         }
+        let y = side / length;
+        Self { origin, axes: [x, y, x.cross(y)], points: false }
     }
 }
 
@@ -396,23 +412,27 @@ pub struct Sprite {
     /// Drawn as these triangles, in the world, instead of a quad: a type-10 block's lump
     /// ([`debris_shape`]). Empty on everything else.
     pub facets: Vec<Facet>,
+    /// Which lump this is: the instance's number, and its emitter's index over its particle's
+    /// within the block. The game lights a lump once, at its first draw, and keeps the colours
+    /// (`Effect.dll:0x1000be08`–`0x1000bead`); this is what the caller keeps them by. `None` on
+    /// everything but a lump.
+    pub lump: Option<(u64, u32)>,
 }
 
 /// One triangle of a type-10 block's lump, in the world, with its corners' (u, v) across the
-/// material and how lit it is.
+/// material and the normals they are lit by.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Facet {
     pub corners: [Vec3; 3],
     pub uv: [[f32; 2]; 3],
-    /// What its colour is multiplied by.
-    ///
-    /// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen --
-    /// the game's lump is lit once, vertex by vertex, as it is first drawn, through the shade's
-    /// lighter (slot 32, `Terrain.dll:0x100290a0`) and the normals of the shape's table, over the
-    /// list of lights its owner's draw last gathered: the sun's two, unless the owner hangs in a
-    /// building's interior, and the effects' in reach. Here each facet takes one figure from how
-    /// its own normal, as the frame stood before any spin, faces up: fixed, as the game's is.
-    pub shade: f32,
+    /// Each corner's normal in the world, as the lump stands at this draw: the shape table's,
+    /// which is **the table vertex itself made unit**, its direction from the lump's centre
+    /// (the six static initialisers from `Effect.dll:0x10009d10` put each table vertex through
+    /// `g_FastProc`'s `+0x34` and pack it × 127 into signed bytes), and which the vertex's own
+    /// displacement does not move (`0x1000c42a`–`0x1000c5ab`). So the shade's lighter, which
+    /// takes a lump's colours once at its first draw (slot 32, `Terrain.dll:0x100290a0`), lights
+    /// it as a rounded stone and not as flat facets.
+    pub normals: [Vec3; 3],
 }
 
 /// A type-9 emitter's hemisphere, one of the shade's three (`Terrain.dll:0x10027a20`,
@@ -605,6 +625,7 @@ fn merged((a, ra): (Vec3, f32), (b, rb): (Vec3, f32)) -> (Vec3, f32) {
 struct Particle {
     /// Seconds on the instance's clock when it left, which its material's clock counts from.
     born: f32,
+    /// Its own matrix, every axis a unit long ([`Frame::stream_particle`]).
     frame: Frame,
     /// The number drawn for it as it left (`Effect.dll:0x10011d84`), which its material's
     /// animation stands at for its whole life when the block's +32 is negative.
@@ -1469,7 +1490,8 @@ impl Instance {
                 let particle = inside.then(|| {
                     let share =
                         if seconds > then { ((born - then) / (seconds - then)).clamp(0.0, 1.0) } else { 1.0 };
-                    let frame = Frame { origin: from.lerp(origin, share), ..self.frame };
+                    let frame =
+                        Frame::stream_particle(from.lerp(origin, share), origin - from, self.frame.axes);
                     let detail = detail_number(&mut self.detail_rng, self.effect.header.gate);
                     let drawn = self.rng.unit();
                     let jittered = |rng: &mut Rng, high: usize| {
@@ -1903,15 +1925,32 @@ impl Instance {
         age_ms: f32,
         phase: f32,
     ) -> Sprite {
+        self.quad_at(self.scale, e, frame, local, size, alpha, age_ms, phase)
+    }
+
+    /// [`Instance::quad`] at a scale of the caller's: a stream's particle is drawn through a
+    /// matrix of its own that carries none ([`Frame::stream_particle`]).
+    #[allow(clippy::too_many_arguments)]
+    fn quad_at(
+        &self,
+        scale: f32,
+        e: &Emitter,
+        frame: &Frame,
+        local: Vec3,
+        size: Vec3,
+        alpha: f32,
+        age_ms: f32,
+        phase: f32,
+    ) -> Sprite {
         let [x, y, z] = frame.axes;
         let stretched = (size.x - size.y).abs() > f32::EPSILON;
-        let width = size.y * self.scale * y.length();
+        let width = size.y * scale * y.length();
         Sprite {
             material: e.resource.member.clone(),
-            centre: frame.point(local * self.scale),
-            along: if stretched { x * size.x * self.scale } else { Vec3::ZERO },
+            centre: frame.point(local * scale),
+            along: if stretched { x * size.x * scale } else { Vec3::ZERO },
             width,
-            height: if stretched { width } else { size.z * self.scale * z.length() },
+            height: if stretched { width } else { size.z * scale * z.length() },
             alpha,
             overlay: false,
             unfogged: false,
@@ -1919,9 +1958,10 @@ impl Instance {
             age_ms,
             phase,
             dome: None,
-            frame: frame.basis().map(|a| std::array::from_fn(|i| a[i] * size.to_array()[i] * self.scale)),
+            frame: frame.basis().map(|a| std::array::from_fn(|i| a[i] * size.to_array()[i] * scale)),
             matrix: None,
             facets: Vec::new(),
+            lump: None,
         }
     }
 
@@ -2083,6 +2123,7 @@ impl Instance {
                 frame: None,
                 matrix: None,
                 facets: Vec::new(),
+                lump: None,
             });
         }
     }
@@ -2178,7 +2219,7 @@ impl Instance {
             let since = p - burst_spawn(life, group, groups);
             let age = since / life;
             let out_for = clocks.and_then(|b| b.out.get(group as usize)).copied().unwrap_or(0.0);
-            for _ in 0..each {
+            for k in 0..each {
                 // All of it is drawn at the load, shown or not, so a particle keeps what it got.
                 let spread = e.triple(68);
                 let high = e.triple(56);
@@ -2205,19 +2246,21 @@ impl Instance {
                     let v = turn * (v * size);
                     centre + axes[0] * v.x + axes[1] * v.y + axes[2] * v.z
                 };
+                // The table's normal at a corner: its undisplaced vertex made unit, turned as the
+                // lump stands.
+                let normal = |i: usize| {
+                    let v = turn * Vec3::from_array(shape.vertices[i]).normalize_or_zero();
+                    (axes[0] * v.x + axes[1] * v.y + axes[2] * v.z).normalize_or_zero()
+                };
                 let facets = shape
                     .faces
                     .iter()
                     .map(|&[a, b, c]| {
                         let at = [a, b, c].map(usize::from);
-                        let lit = |v: Vec3| axes[0] * v.x + axes[1] * v.y + axes[2] * v.z;
-                        let normal = lit(vertices[at[1]] - vertices[at[0]])
-                            .cross(lit(vertices[at[2]] - vertices[at[0]]))
-                            .normalize_or_zero();
                         Facet {
                             corners: at.map(|i| place(vertices[i])),
                             uv: at.map(|i| shape.uv[i]),
-                            shade: 0.6 + 0.4 * normal.z.abs(),
+                            normals: at.map(normal),
                         }
                     })
                     .collect();
@@ -2237,6 +2280,7 @@ impl Instance {
                     frame: None,
                     matrix: None,
                     facets,
+                    lump: Some((self.id, (index as u32) << 16 | (group * each + k))),
                 });
             }
         }
@@ -2254,14 +2298,16 @@ impl Instance {
     /// position, +172..+180 for the size (`0x100121f8`, `0x10012276`); its own high ends are
     /// the block's jittered as it left.
     ///
-    /// STAND-IN: docs/11-effects.md#bolts-streams-and-fades--read-and-measured -- both are
-    /// taken in metres times the instance's scale. The frame only turns them: a
-    /// control-point frame's axes, which size a type 3,
-    /// 4 or 9 sprite, do not, and the shipped streams read as metres either way — a muzzle
-    /// puff 0.2 to 0.5, a missile's trail 3 long, a chimney's plume 10 to 30 across. *Seen*:
-    /// on the recording of Mission 02 the Large Factory's plume stands about 29 m over the
-    /// chimney and is about 31 m across at its widest, where its points' 2.6-long axes had
-    /// made it 130 and 78.
+    /// **Both are in metres, and nothing scales them**: the particle is drawn through its own
+    /// matrix, whose three axes are each a unit long ([`Frame::stream_particle`]), in place of
+    /// the instance's (`0x10012279`) — so neither a control-point frame's lengths, which size
+    /// a type 3, 4 or 9 sprite, nor the instance's scale reach it. *Seen*: on the recording of
+    /// Mission 02 the Large Factory's plume stands about 29 m over the chimney and is about
+    /// 31 m across at its widest, the block's own 50 ± 15 m and 30 fading as it does, where its
+    /// points' 2.6-long axes had made it 130 and 78. *Measured*: 47 of the 237 streams are in
+    /// the 45 effects whose header scale is not 1, and the 32 effects that carry one and the
+    /// same `NE_Plzm02_W` block, byte for byte, 0.1 m growing to 0.5, carry scales from 0.03
+    /// to 3.
     fn stream(&self, index: usize, e: &Emitter, seconds: f32, level: u32, out: &mut Vec<Sprite>) {
         let Some(stream) = self.streams.iter().find(|s| s.emitter == index) else { return };
         let ring = word(e, 36).max(1) as f32;
@@ -2288,7 +2334,7 @@ impl Instance {
             } else {
                 age.powf(rate)
             };
-            out.push(self.quad(e, &q.frame.turned(), local, size, alpha, since, phase.clamp(0.0, 1.0)));
+            out.push(self.quad_at(1.0, e, &q.frame, local, size, alpha, since, phase.clamp(0.0, 1.0)));
         }
     }
 }
@@ -3467,6 +3513,44 @@ mod tests {
         }
     }
 
+    /// A lump's corners carry the shape table's normals, each the table vertex made unit and
+    /// not moved by the vertex's displacement (`Effect.dll:0x10009d10` and its five twins), turned
+    /// as the lump stands; and each lump names itself, so its first draw's colours can be kept.
+    #[test]
+    fn a_lumps_corners_carry_their_table_vertex_made_unit_and_each_lump_its_own_key() {
+        let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+        let mut fx =
+            Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris_block(24, 0x10)]), frame, 1.0, 0.0, None, 3);
+        fx.id = 77;
+        let mut out = Vec::new();
+        fx.sprites(200.0, false, &mut out);
+        assert_eq!(out.len(), 24);
+        // The tetrahedra do not spin, so their normals are the table's as the frame stands,
+        // and the frame here is the world's own.
+        let tetrahedra: Vec<&Sprite> = out.iter().filter(|s| s.facets.len() == 4).collect();
+        assert!(!tetrahedra.is_empty());
+        for s in &tetrahedra {
+            for (f, face) in s.facets.iter().zip(TETRAHEDRON.faces) {
+                for (n, &i) in f.normals.iter().zip(face) {
+                    let table = Vec3::from_array(TETRAHEDRON.vertices[usize::from(i)]).normalize();
+                    assert!(n.distance(table) < 1e-5, "{n} against {table}");
+                }
+            }
+        }
+        // Every corner's normal is a unit, on the spinning shapes too.
+        assert!(
+            out.iter()
+                .flat_map(|s| &s.facets)
+                .flat_map(|f| f.normals)
+                .all(|n| (n.length() - 1.0).abs() < 1e-4)
+        );
+        let mut keys: Vec<(u64, u32)> = out.iter().map(|s| s.lump.expect("a lump names itself")).collect();
+        assert!(keys.iter().all(|k| k.0 == 77));
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), 24, "one key a lump");
+    }
+
     #[test]
     fn a_lump_is_drawn_from_the_shape_its_blocks_table_and_its_draw_pick() {
         assert_eq!(debris_shape(0x10, 0.5).faces.len(), 4);
@@ -3629,6 +3713,65 @@ mod tests {
 
     /// A stream over t 0–0.9, every 0.1 s at the window's start and 0.2 s at its end, a
     /// ring of 3, fading 1 → 0, sitting 1 to 3 along the frame's x and sized 1.
+    /// A stream's particle keeps a matrix of its own whose three axes are each a unit long
+    /// (`Effect.dll:0x10011b83`–`0x10011e81`): the way it moved, or the frame's first axis;
+    /// the frame's third crossed with that and made unit by `g_FastProc`'s `+0x98`, which
+    /// normalises in place (`Ngi32.dll:0x10024a50`); and the first crossed with the second.
+    #[test]
+    fn a_stream_particles_matrix_is_unit_along_the_way_it_moved_or_the_frames_first_axis() {
+        // A chimney's frame: `Smoke_w`, `Smoke_h` and `Smoke_d`, 3.73, 2.6 and 2.6 long, the
+        // last up.
+        let axes = [Vec3::new(3.73, 0.0, 0.0), Vec3::new(0.0, -2.6, 0.0), Vec3::new(0.0, 0.0, 2.6)];
+        let at = Vec3::new(5.0, 6.0, 7.0);
+        let still = Frame::stream_particle(at, Vec3::ZERO, axes);
+        assert_eq!(still.origin, at);
+        assert!(still.axes.iter().all(|a| (a.length() - 1.0).abs() < 1e-6), "{:?}", still.axes);
+        assert!(still.axes[0].distance(Vec3::X) < 1e-6 && still.axes[2].distance(Vec3::Z) < 1e-6);
+        // The second is the third crossed with the first, so a frame of the other hand turns it
+        // round: here +y where the frame's own second is -y.
+        assert!(still.axes[1].distance(Vec3::Y) < 1e-6, "{:?}", still.axes[1]);
+        // On the move the first axis is the way it went, and the rest square to it.
+        let moving = Frame::stream_particle(at, Vec3::new(0.0, 3.0, 4.0), axes);
+        assert!(moving.axes[0].distance(Vec3::new(0.0, 0.6, 0.8)) < 1e-6);
+        assert!(moving.axes.iter().all(|a| (a.length() - 1.0).abs() < 1e-6));
+        assert!(
+            moving.axes[0].dot(moving.axes[1]).abs() < 1e-6
+                && moving.axes[1].dot(moving.axes[2]).abs() < 1e-6
+        );
+        // Straight along the frame's third axis there is no side: the frame about the way it
+        // went stands in (`0x10011e75`).
+        let up = Frame::stream_particle(at, Vec3::new(0.0, 0.0, 9.0), axes);
+        assert_eq!(up, Frame::along(at, Vec3::Z, 1.0));
+    }
+
+    /// So a stream draws the block's figures in metres: neither the frame's 2.6-long axes nor
+    /// the instance's scale reach its particles, where they do a sprite's.
+    #[test]
+    fn a_streams_particles_are_the_blocks_metres_whatever_the_frame_and_the_scale() {
+        let frame = Frame::from_points([
+            (Vec3::ZERO, Vec3::new(3.73, 0.0, 0.0)),
+            (Vec3::ZERO, Vec3::new(0.0, -2.6, 0.0)),
+            (Vec3::ZERO, Vec3::new(0.0, 0.0, 2.6)),
+        ]);
+        // The helper's header scale is 0.1, so a size of 30 is an instance scale of 3.
+        let mut fx = Instance::new(effect(TIME_MANUAL, 0.0, 0, vec![stream()]), frame, 30.0, 0.0, None, 1);
+        fx.value = 0.5;
+        for ms in (0..=1000).step_by(50) {
+            fx.update(f64::from(ms));
+        }
+        let mut out = Vec::new();
+        fx.sprites(1000.0, false, &mut out);
+        assert!(!out.is_empty());
+        // The block's size is 1 across from first to last, and its place runs 1 to 3 along the
+        // first axis, the frame's x made unit: at the scale and the frame's lengths it had been
+        // 3 × 2.6 across and 3 × 3.73 × 3 along.
+        for s in &out {
+            assert!((s.width - 1.0).abs() < 1e-4, "{}", s.width);
+            assert!((1.0 - 1e-4..=3.0 + 1e-4).contains(&s.centre.x), "{}", s.centre.x);
+            assert!(s.centre.y.abs() < 1e-4 && s.centre.z.abs() < 1e-4, "{:?}", s.centre);
+        }
+    }
+
     fn stream() -> Emitter {
         let floats = [
             (16, 0.0),
@@ -3670,12 +3813,14 @@ mod tests {
         assert_eq!(out.len(), 2);
         let mut ys: Vec<f32> = out.iter().map(|s| s.centre.y).collect();
         ys.sort_by(f32::total_cmp);
-        assert!((ys[0] - 10.0).abs() < 1e-3 && (ys[1] - 20.0).abs() < 1e-3, "{ys:?}");
+        // Left at y 10 and 20, and out along the way they went by 1 + 2 × their ages, 1/2 and 1/6.
+        assert!((ys[0] - 12.0).abs() < 1e-3 && (ys[1] - (21.0 + 1.0 / 3.0)).abs() < 1e-3, "{ys:?}");
         // A particle's age counts emissions over the ring of 3: the first is one slot back
         // and 0.05 s on from the last emission, 1/3 + 0.05/0.3 = 1/2 through, 1 + 2 × 1/2
-        // along x and half faded.
-        let oldest = out.iter().find(|s| (s.centre.y - 10.0).abs() < 1e-3).unwrap();
-        assert!((oldest.centre.x - 2.0).abs() < 1e-3, "{}", oldest.centre.x);
+        // along its first axis and half faded. That axis is the way the stream moved, +y, and
+        // not the frame's x ([`Frame::stream_particle`]): it left at y 10 and stands at 12.
+        let oldest = out.iter().find(|s| (s.centre.y - 12.0).abs() < 1e-3).unwrap();
+        assert!(oldest.centre.x.abs() < 1e-3, "{}", oldest.centre.x);
         assert!((oldest.alpha - 0.5).abs() < 1e-3, "{}", oldest.alpha);
 
         // Half through the window the interval the test adds is 0.15 s, lerp(0.1, 0.2) by the

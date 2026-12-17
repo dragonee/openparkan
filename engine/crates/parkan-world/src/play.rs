@@ -539,8 +539,12 @@ pub const PLAYERS_PART: (usize, usize) = (0, 0);
 type Sighting = (Option<usize>, Seen, Option<i64>);
 
 /// A landscape face's field-0 bit that takes the effects' lights: the shade's cell draw emulates
-/// them on a face whose record carries it (`Terrain.dll:0x100444cb`–`0x10044507`), and field 0
-/// carries it, over its constant `0x600`, on every face (docs/03, "The face record").
+/// them on a face whose record carries it (`Terrain.dll:0x100444cb`–`0x10044507`). The record is
+/// what the landscape's face query, interface 1 at `+0x13c` (slot 4, `0x1001a470`), answers: its
+/// own block, whose `+0x3c` is the face record's first dword, field 0 low, copied at every ask
+/// (`0x1001a52c`–`0x1001a531`). Field 0 carries it over its constant `0x600` on all 275882
+/// shipped faces, and a footing's `0x300` carries it too (docs/11, "What a light does to a
+/// surface").
 pub const LANDSCAPE_LIT: u16 = 0x200;
 /// How long before a mission's first frame its guns' load groups have run, ms: the once-through
 /// ones, 14 lasers' and 4 tasers' sounds, last 1 s each, so they are over as the mission is first
@@ -6167,10 +6171,16 @@ impl Play {
     /// of the 15153 shipped batches carry it. What lights an object is the shade's vertex
     /// lighter ([`Self::vertex_lights`]).
     ///
+    /// The gate is face field 0's `0x200` ([`LANDSCAPE_LIT`]): the record the cell draw tests
+    /// is the landscape's face query's own, which copies the face record's first dword into its
+    /// `+0x3c` at every ask (`Terrain.dll:0x1001a52c`–`0x1001a531`). Every shipped face carries
+    /// it, and so does every face a building's insertion lays, the footing's `0x300` among them
+    /// (`0x1000d9d8`): the footing's band takes the disc as the ground does.
+    ///
     /// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- the
-    /// landscape's gate is `0x200` on a record its face source answers, taken to be face field 0,
-    /// which carries it on every face. A face whose centre is cut away under a building is
-    /// passed over.
+    /// game draws the disc on the pieces of a cut face left outside a building's outer contour,
+    /// which keep the face's own flags (docs/03, "What a basement face wears"); here a face whose
+    /// centre is cut away is passed over whole, and one whose centre is not is drawn whole.
     pub fn light_discs(&self, eye: Vec3, view: Mat4) -> Vec<LightDisc> {
         use parkan_formats::landmesh::FLAGS_LIQUID_BED_BIT;
         use parkan_sim::effects::{LIGHT_NOT_EMULATED, LIGHT_OWNER_ONLY, light_disc};
@@ -6199,6 +6209,20 @@ impl Play {
                     continue;
                 }
                 let polygon: Vec<(Vec3, [f32; 2])> = light_disc(tri, p, r)
+                    .into_iter()
+                    .map(|(q, uv)| (light_nudge(eye, q, (view * q.extend(1.0)).w), uv))
+                    .collect();
+                if polygon.len() >= 3 {
+                    out.push(LightDisc { look, polygon, tint, alpha });
+                }
+            }
+            // The footings' faces, flags `0x300`, within the light's box.
+            for tri in self.ground.cuts().iter().flat_map(|c| &c.faces) {
+                let (lo, hi) = (tri[0].min(tri[1]).min(tri[2]), tri[0].max(tri[1]).max(tri[2]));
+                if lo.x > p.x + r || hi.x < p.x - r || lo.y > p.y + r || hi.y < p.y - r {
+                    continue;
+                }
+                let polygon: Vec<(Vec3, [f32; 2])> = light_disc(*tri, p, r)
                     .into_iter()
                     .map(|(q, uv)| (light_nudge(eye, q, (view * q.extend(1.0)).w), uv))
                     .collect();

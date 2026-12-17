@@ -54,6 +54,8 @@ struct VertexIn {
     @location(3) tint: vec4<f32>,
     // The distance the whole quad is fogged at, or below 0 none: each pixel takes its own.
     @location(4) reach: f32,
+    // A lit corner's specular colour, added after the texture (a tint's w of 4).
+    @location(5) specular: vec4<f32>,
 };
 
 struct VertexOut {
@@ -63,6 +65,7 @@ struct VertexOut {
     @location(2) world: vec3<f32>,
     @location(3) tint: vec4<f32>,
     @location(4) @interpolate(flat) reach: f32,
+    @location(5) specular: vec4<f32>,
 };
 
 @vertex
@@ -74,6 +77,7 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.world = v.position;
     out.tint = v.tint;
     out.reach = v.reach;
+    out.specular = v.specular;
     return out;
 }
 
@@ -122,16 +126,24 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     let device = clamp(camera.scene_colour.rgb + v.tint.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     // A tint's w of 3 is the sprite of an effect whose header holds the fog factor at 1 (effect
     // draw flag 4): its look's colour, and no fog.
+    //
+    // A tint's w of 4 is a corner the shade's lighter coloured, a type-10 lump's (docs/11,
+    // "Type 10 is a lump of geometry"): the texture by its diffuse, its specular added after, and
+    // fogged at its own distance, as a lit mesh's vertex is. The infrared reached its colours
+    // before they were lit, as the lighter takes it.
+    let shaded = v.tint.w > 3.5;
     let own = v.tint.w > 1.5 && v.tint.w < 2.5;
-    let unfogged = v.tint.w > 1.5;
-    let plain = v.tint.w < 0.5 || v.tint.w > 2.5;
-    var lit = select(select(device, look.ambient.rgb * v.tint.rgb, plain), v.tint.rgb, own);
+    let unfogged = v.tint.w > 1.5 && !shaded;
+    let plain = v.tint.w < 0.5 || (v.tint.w > 2.5 && !shaded);
+    var lit = select(select(select(device, look.ambient.rgb * v.tint.rgb, plain), v.tint.rgb, own), v.tint.rgb, shaded);
     // With the camera's infrared on the quad's one colour goes through the shader component's
     // slot 5 (`Terrain.dll:0x1004f8ee` for an effect's sprite, `0x10075b2b` and `0x100764ab`
     // for the snow's and the rain's): seven times 0.33 of its three channels' sum, held to 1,
     // as the green alone.
-    if camera.fog.z > 0.5 {
+    if camera.fog.z > 0.5 && !shaded {
         lit = vec3<f32>(0.0, min((lit.r * 0.33 + lit.g * 0.33 + lit.b * 0.33) * 7.0, 1.0), 0.0);
     }
-    return vec4<f32>(mix(fog, display(texel.rgb) * lit, select(keep, 1.0, unfogged)), alpha);
+    let textured = display(texel.rgb) * lit;
+    let surface = select(textured, min(textured + v.specular.rgb, vec3<f32>(1.0)), shaded);
+    return vec4<f32>(mix(fog, surface, select(keep, 1.0, unfogged)), alpha);
 }

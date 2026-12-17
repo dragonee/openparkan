@@ -796,6 +796,26 @@ lit with **its owner's lights** (*derived*): without the sun's two inside a buil
 above. That the `+0x48` and `+0x4c` builds fall off as `+0xc4` and `+0xc8` do is *inferred*, from
 the record fields they read (the range `+0x30`, the position `+0x18`); they are not read through.
 
+**Its normals are its table's vertices made unit**, so it is lit as a rounded stone and not as
+flat facets — *read*. The static initialisers that fill the six shapes' tables give each vertex a
+normal of three signed bytes, and every one of the **60** is the undisplaced table vertex put
+through `g_FastProc`'s `+0x34` and packed × 127 (`[0x1001e834]`): 56 inline — the tetrahedron's
+4 at `0x10009d10`, the octahedron's 6 at `0x1000a004`, the cube's 8 at `0x1000a440`, the
+icosahedron's and the rod's 12 each at `0x1000aa84` and `0x1000b06e`, and the plate's first 14 at
+`0x1000b7d1`, packed by `0x1000cc70` where they are not packed in place — and the plate's last
+four through `0x1000d2f0`, which does the same. The displacement each vertex takes as the lump is
+made does not touch them (above). So a corner's light is the light on the direction from the
+lump's centre to where the table put it, the same on the three facets that meet there, and the
+device carries the colours across a facet between its corners.
+
+**What openparkan draws.** Each corner of a lump is lit once, the first frame it is drawn, by that
+arithmetic — the sun's two lights on the material's diffuse, the first leaving a highlight on its
+specular; every point light that lights everything, by its cosine and its falloff at the corner;
+the ambient added, the scene colour a floor under the sum, the knee, and what passes 1 spilled
+into the specular — and keeps those colours until its instance ends. That an explosion's lump
+takes its owner's list is not followed: the engine's explosions are the world's, so a lump inside
+a building's interior takes the sun's two, and an owner's own owner-only lights reach none.
+
 *Seen*: "Let's Play - Parkan: Iron Strategy, Part 8" (Q5lESz4E-dw), 3:45.2–3:45.6, where a
 blast throws stones against the sky at 4K: a solid faceted lump with a material on it, its
 outline changing between each pair of frames 0.1 s apart as it turns, among half a dozen small
@@ -1847,9 +1867,43 @@ vertices it has already lit.
 
 **What switches the disc on.** The landscape's cell draw calls the routine under `0x200` on
 the word `+0x3c` of the record its face source (`shade+0xcac`, slot 4) answers for a face
-(`0x10043ac7`, `0x100440bc`, `0x10044355`, `0x10044d95`, gated at `0x100444cb`–`0x10044507`);
-that the record's word is the face's field 0, which carries `0x200` over its constant `0x600`
-on every face, is *derived*. *Seen* on C03 M02 ("Let's Play - Parkan: Iron Strategy, Part 6",
+(`0x10043ac7`, `0x100440bc`, `0x10044355`, `0x10044d95`, gated at `0x100444cb`–`0x10044507`;
+the local the word goes into, `[ebp−0x38]`, is written there alone and read at those four, each
+an `and` with `0x200`). **That word is face field 0** — *read*, and *measured*:
+
+- **The face source is the landscape's face query.** `CShade::StartMeshRender`, the shade's slot
+  5 (`0x100437c0`), asks the object it is handed for interface 1 into `+0xcac`
+  (`0x100437ff`–`0x10043813`), and the landscape's draw hands it the landscape itself
+  (`0x1001b95e`, the outer object at `this − 0x138`); the landscape answers interface 1 with its
+  sub-object at `+0x13c` (its `QueryInterface`, `0x1001a120`, case 1 at `0x1001a1d6`), whose
+  vtable `0x1009a3c4` the constructor installs (`0x10016e9b`). Its slot 4 is `0x1001a470`.
+- **What it answers is its own block, `this + 0x18`** (`0x1001b0ef`–`0x1001b0f5`), filled for
+  the face asked: the face's pointer from the per-face table at `this + 0x13c` — eight bytes a
+  face, a pointer into the block's 28-byte face records (`[block + 0x6c] + 0x1c i`,
+  `0x1001e640`–`0x1001e660`) and the block's index — and from it **`this + 0x54`, the record's
+  first dword, copied whole at every ask** (`0x1001a52c`–`0x1001a531`). The answer's `+0x3c` is
+  that dword: field 0 in its low word, field 1 in its high. Its `+0x18`, the material the draw
+  fetches beside it (`0x100444e5`), is the record's byte at `+4` under the ask's `0x100`
+  (`0x1001ad83`–`0x1001ada1`), the face's own layer-1 material.
+- **Every face carries the bit.** *Measured* over the 33 maps: field 0 carries `0x200` on **all
+  275882 faces** (173827 at level 0). The control is the same count finding the bits that vary
+  where [03-terrain.md](03-terrain.md#the-face-record-28-bytes-14--uint16) puts them: `0x004` on
+  32450, `0x008` on 3630, `0x2000` on 6102. The faces a building's insertion lays carry it too:
+  the footing's are written `0x300` as a dword (`0x1000d9d8`), and a cut face's pieces take the
+  cut face's own flags ([03-terrain.md](03-terrain.md#what-a-basement-face-wears--read-and-measured)).
+- **Nothing clears it.** A sweep of `Terrain.dll` for every `or`, `and` and `xor` of a whole
+  word with `0x200`, `0xfdff` or `0xfffffdff`, of a high byte with 2 or `0xfd`, and any `bt?`
+  of bit 9 finds no store into a face record: the 21 `and`s with `0x200` are tests; of the 21
+  `or ?h, 2`s, 17 are stored to a local and one pushed as an argument, and the three past
+  `0x10090000` are in the statically linked runtime; and the one `and ah, 0xfd`
+  (`0x10084732`) is a camera's `+0x164`. The control is the same sweep finding the two stores
+  the insertion is known to make into a face's high bytes: the footing's `or ah, 0x80`
+  (`0x1000da02`) and the edge link's `or ch, 0x80` (`0x1000c8e7`).
+
+So every face the cell draw reaches lets the disc on, a footing's among them, and only the
+setting below turns it off. openparkan lays the disc over the shipped faces and over the
+footings' bands; a cut face's pieces outside a building's contour it still takes whole or not
+at all, by where the face's centre falls. *Seen* on C03 M02 ("Let's Play - Parkan: Iron Strategy, Part 6",
 -yNnsqudMzw, 11:14): an orange pool of light on the ground about a warbot as it is hit. The
 shade's `+0xcc4`, which every call also waits on, is settings entry 3, **`EmulatePointLight`**
 (`0x10046c7a`, the page's values at `0x100a6cac`): 1 as compiled, 1 again under the two
@@ -1885,7 +1939,10 @@ words only bits 1, 2, 4 and 8 are ever set.
 skipped unless the object being drawn is its owner — and at `0x10047c96`, where the cell's
 gather skips such a light outright; at `0x1005120f`, in a routine that sums the lights about
 a point into one direction and strength (`0x10051020`, which takes the same three terms on
-the share of the range left, `0x100513c6`–`0x1005142c`, and whose caller is not read here);
+the share of the range left, `0x100513c6`–`0x1005142c`, ~~and whose caller is not read
+here~~ — *read*: `CShade::BeginDraw` calls it at `0x100518eb` for the way and the weight of a
+robot's shadow, over the list the shade holds for the object,
+[07-objects.md](07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured));
 and in the manager itself, where the switch (`0x10080290`, `0x100802cf`), the set-flags slot
 (`0x100807ec`, `0x1008083b`) and its twin (`0x100808c1`, `0x10080914`) keep a count of the
 lights that are on and not owner-only (`+0x1c`, slot 20, the one the mesh's walk asks of a
@@ -2231,22 +2288,42 @@ with the particle (`0x10012bf0`). The volcano's smoke ends 100 ± 30 m up and
 line, and a plume breaks into the separate billows the recording shows (4:19.4
 on), where puffs all on one line had made a smooth cone.
 
-**And a matrix of its own** (*read*, and against what is *seen*). The spawn also
-keeps a matrix with each particle (`0x10011daf`–`0x10011e73`, into the ring's
-64-byte slots at `+0x34`), which the draw turns it through in place of the
-instance's (`0x10012279`): its first axis is the **direction the effect moved**
-since the last emission, made unit (`0x10011bd6`, a maths slot not followed) — or
-the frame's own first axis where it has not moved (`0x10011b83`–`0x10011bb1`) —
-its second the frame's **third axis crossed with that**, its third the first
-crossed with the second, and its origin where the particle left. Where the three
-are parallel the frame about the one direction stands in (`0x10011e75`). So a
-trail's puffs are laid along the path. And by the read the second and third
-axes are as long as the frame's third, where the first is a unit: a stream on a
-frame whose third axis is 2.6 long, as a chimney's `Smoke_d` is, would rise 2.6
-times its block's 50 m. The recording has the Large Factory's plume dark to about
-29 m over the chimney and 31 across, which is the block's own 50 ± 15 m and 30,
-fading as it does; so openparkan only turns a stream's particles by its frame,
-and what takes the 2.6 out is **not established**.
+**And a matrix of its own, every axis a unit long** (*read*, and *seen*). The spawn
+also keeps a matrix with each particle (`0x10011daf`–`0x10011e73`, into the ring's
+64-byte slots at `+0x34`), which the draw copies out and turns it through in place
+of the instance's (`0x10012279`–`0x10012298`; the eye is put into it by `g_FastProc`'s
+`+0x68` at `0x100122c6`). Its columns, as the builder `0x100030d0` lays them, are:
+
+- **first**, the way the effect moved since the last emission, the position less
+  the stamped one over the time between (`0x10011b04`–`0x10011b62`) — or, where that is
+  exactly nothing, the frame's own first axis (`0x10011b83`–`0x10011bb1`, the column
+  reader `0x100031b0` with 0) — made unit by `g_FastProc`'s `+0x34` (`0x10011bd6`);
+- **second**, the frame's **third** axis (`0x100031b0` with 2, `0x10011daf`) crossed
+  with the first (`0x10003150` at `0x10011dd5`), and then put through `g_FastProc`'s
+  **`+0x98`** (`0x10011de4`). That slot **normalises the vector in place and answers the
+  length it had**: the plain build `Ngi32.dll:0x10024a50` writes the three scaled
+  components back (`0x10024ad5`–`0x10024ada`) and leaves the length on the stack, and the
+  SSE builds `0x1001dfa0` and `0x1001df50` store the vector with `movhps`/`movss` and return
+  length² × its reciprocal root — the same slot the camera's frame uses
+  ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)). Where that
+  length is not above 0 (`[0x1001e224]`, 0.0) the frame about the first alone stands in
+  (`0x100038d0` at `0x10011e75`, orthonormal itself: the direction, its horizontal side
+  made unit by `+0x34`, and their cross);
+- **third**, the first crossed with the second (`0x10011e07`), a unit since they are;
+- and the place the particle left, with (0, 0, 0, 1) under them.
+
+So **the matrix carries no length at all**: not the frame's third axis's, which an
+earlier reading here had on the second and third axes because it took `+0x98` for a
+length alone, and not the instance's scale either, which is in the instance's matrix
+and not in this one. A particle's place and size are the block's figures **in metres**,
+laid along the way the effect went. That is what the recording shows: the Large
+Factory's plume dark to about 29 m over the chimney and 31 across, the block's own
+50 ± 15 m and 30 fading as it does, where 2.6-long axes would have made it 130 and 78.
+*Measured*: 47 of the 237 streams are in the 45 effects whose header scale is not 1,
+and the 32 effects that carry one and the same `NE_Plzm02_W` block, byte for byte — a
+spark trail 0.1 m growing to 0.5 — carry header scales from 0.03 to 3; by the read the
+trail is the same size behind all of them. A frame of the other hand turns the second
+axis round: it is the third crossed with the first, not the frame's own second.
 
 **A fade value.** A burst particle hands the renderer
 **+8 + (+12 − +8) × age^+16** (`0x100013c2`), a stream particle
@@ -3291,6 +3368,31 @@ Read one slot either way, none of the seven name witnesses agrees.
   lights, redrawn on every pass, change on every one of the Part 6 recording's 60 frames a
   second ([A light's jitter is five draws an update](#a-lights-jitter-is-five-draws-an-update--read-and-measured));
   whether a group's fall
-  clock, stepped at each draw by the last update's step, ever runs ahead of the update's own; and
-  no recording shows a block whose fade runs 1 → 0, so that it holds whole to the end rests on the
-  read.
+  clock, stepped at each draw by the last update's step, ever runs ahead of the update's own —
+  *narrowed* 2026-12-17: it does wherever a manager is drawn twice between two updates, and the
+  install's water mirror is such a draw (*derived*). The mirror's camera, `REFLECTION_SHIFTED`,
+  draws the landscape's manager and those of the buildings, trees and stones in the same frame
+  as the scene's, and no robot's or round's
+  ([03-terrain.md](03-terrain.md#what-the-mirror-draws--read-and-measured)); a tree's or a
+  stone's explosion plays on its own manager (above); so near water in view its lumps' clock,
+  and their spin with it, would run at twice the update's while the mirror runs. No recording was
+  set against that. And no recording shows a block whose fade runs 1 → 0, so that it holds whole
+  to the end rests on the read.
+  ~~How a lump's vertices take the lighter's colours.~~ Answered: by **the table's normals, each
+  the undisplaced table vertex made unit**, all 60 of the six shapes', so a lump is lit as a
+  rounded stone; openparkan lights each corner so once, at its first draw, and keeps the colours
+  ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
+- ~~**What takes the frame's length out of a stream particle's matrix**, where the read had its
+  second and third axes as long as the frame's third and the Large Factory's recording shows the
+  block's own size.~~ Answered: `g_FastProc`'s `+0x98`, which the read took for a length, also
+  **normalises the side in place** (`Ngi32.dll:0x10024a50`), so all three axes are a unit long
+  and the matrix carries neither the frame's lengths nor the instance's scale: a stream draws its
+  block's metres, laid along the way it went
+  ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured)).
+- ~~**Which record's word switches a point light's disc on over a landscape face**: the gate is
+  `0x200` on the `+0x3c` of what the shade's face source answers, *derived* to be face field
+  0.~~ Answered: the face source is the landscape's face query, interface 1 at `+0x13c`, and its
+  answer is its own block, whose `+0x3c` is the face record's first dword copied at every ask
+  (`Terrain.dll:0x1001a52c`–`0x1001a531`), so the word is **field 0**; it carries `0x200` on all
+  275882 shipped faces and on every footing face, and nothing in the module clears it
+  ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)).

@@ -346,6 +346,11 @@ impl Renderer {
         self.lighting = lighting;
     }
 
+    /// The light and fog the frame is drawn with.
+    pub fn lighting(&self) -> &frame::Lighting {
+        &self.lighting
+    }
+
     /// The effects' point lights the scene is lit with from now on, beside the lighting's own:
     /// of `lights`, those whose reach comes nearest the eye.
     pub fn set_point_lights(&mut self, lights: &[frame::PointLight], eye: Vec3) {

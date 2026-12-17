@@ -282,6 +282,67 @@ pub fn lit(normal: Vec3, diffuse: [f32; 3], lights: &[Light; 2]) -> [f32; 3] {
     sum
 }
 
+/// A material entry's colours as the shade's lighter takes them: the diffuse the lights
+/// multiply, the ambient added to their sum, the specular their highlights multiply, and the
+/// power those highlights are raised by.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Colours {
+    pub diffuse: [f32; 3],
+    pub ambient: [f32; 3],
+    pub specular: [f32; 3],
+    pub power: u8,
+}
+
+/// One vertex lit on the CPU as `model.wgsl` lights a mesh's: the sun's two lights on the
+/// material's diffuse, the first leaving its highlight on the specular and the second, flagged
+/// against one, not (`Terrain.dll:0x1007d03b`); each of `points` by its cosine and its falloff on
+/// the share of its range left, and its highlight (`Ngi32.dll:0x100164f0`); the material's
+/// ambient added and the scene colour a floor under the sum, through the knee, what passes 1
+/// going over to the specular; and both colours as bytes (`g_FastProc` slot `0x54`). The infrared
+/// greys the material and the scene colour first (`Terrain.dll:0x1004c6bd`–`0x1004c849` in the
+/// lighter's slot 3).
+///
+/// This is what a type-10 lump's corner takes at its first draw, through the shade's slot 32
+/// and the shader component's slot 3 (`Terrain.dll:0x100290a0`, `0x1004c480`), which walks the
+/// list by type as slot 8 does (docs/11, "Type 10 is a lump of geometry").
+pub fn lit_vertex(
+    lighting: &Lighting,
+    points: &[PointLight],
+    at: Vec3,
+    normal: Vec3,
+    m: &Colours,
+) -> crate::shade::Shaded {
+    use crate::shade::{byte, cosine, highlight, point};
+    let n = normal.normalize_or_zero();
+    let to_eye = (lighting.eye - at).normalize_or_zero();
+    let [first, second] = &lighting.lights;
+    let travel = |l: &Light| l.direction.normalize_or(Vec3::NEG_Z);
+    let (a, b) = (cosine(n, travel(first)), cosine(n, travel(second)));
+    let shine = highlight(n, travel(first), to_eye, m.power);
+    let mut lights = [0.0; 3];
+    let mut highlights = [0.0; 3];
+    for c in 0..3 {
+        lights[c] = first.colour[c] * a + second.colour[c] * b;
+        highlights[c] = first.colour[c] * shine;
+    }
+    for p in points {
+        let (d, h) = point(n, p.position - at, p.range, p.attenuation, to_eye, m.power);
+        for c in 0..3 {
+            lights[c] += p.colour[c] * d;
+            highlights[c] += p.colour[c] * h;
+        }
+    }
+    let (diffuse, ambient, specular) =
+        (lighting.material(m.diffuse), lighting.material(m.ambient), lighting.material(m.specular));
+    let shaded = crate::shade::lit(
+        std::array::from_fn(|c| diffuse[c] * lights[c]),
+        std::array::from_fn(|c| specular[c] * highlights[c]),
+        ambient,
+        lighting.scene(),
+    );
+    crate::shade::Shaded { diffuse: shaded.diffuse.map(byte), specular: shaded.specular.map(byte) }
+}
+
 /// The grey a mode-5 batch fogs toward, `0x7f7f7f` (`Terrain.dll:0x1009a9d0`).
 pub const FOG_GREY: f32 = 127.0 / 255.0;
 
@@ -385,6 +446,46 @@ mod tests {
         assert!((specular_knee(0.5) - 0.4).abs() < 1e-6 && (specular_knee(1.0) - 0.8).abs() < 1e-6);
         assert!((specular_knee(2.0) - 0.9).abs() < 1e-6);
         assert_eq!(specular_knee(5.0), 1.0);
+    }
+
+    /// A lump's corner as the lighter leaves it (docs/11, "Type 10 is a lump of geometry"): the
+    /// sun's light on the diffuse by the corner's own normal, the ambient added, the scene colour
+    /// a floor under it, and a light in reach by its cosine and the share of its range left.
+    #[test]
+    fn a_lumps_corner_takes_the_sun_by_its_normal_over_its_ambient_and_a_light_in_reach() {
+        use crate::shade::byte;
+        let l = Lighting {
+            lights: [Light { direction: Vec3::NEG_Z, colour: [0.5; 3] }, Light::OFF],
+            scene_colour: [0.1; 3],
+            eye: Vec3::new(0.0, -10.0, 0.0),
+            ..Default::default()
+        };
+        // `NE_Gibs_Stn`: a grey diffuse and ambient of 128, no specular.
+        let stone = Colours { diffuse: [0.5; 3], ambient: [0.5; 3], specular: [0.0; 3], power: 0 };
+        let at = |normal: Vec3, points: &[PointLight]| lit_vertex(&l, points, Vec3::ZERO, normal, &stone);
+        assert_eq!(at(Vec3::Z, &[]).diffuse, [byte(0.75); 3], "0.5 + 0.5 × 0.5 facing the sun");
+        assert_eq!(at(Vec3::NEG_Z, &[]).diffuse, [byte(0.5); 3], "its ambient alone turned away");
+        assert_eq!(at(Vec3::X, &[]).specular, [0.0; 3]);
+        // A flash of (2, 2, 2), (0, 1, 0), 10 m of range, 5 m off along x: half its range left.
+        let flash = PointLight {
+            position: Vec3::new(5.0, 0.0, 0.0),
+            range: 10.0,
+            colour: [2.0; 3],
+            attenuation: [0.0, 1.0, 0.0],
+            owner: 0,
+        };
+        assert_eq!(at(Vec3::X, &[flash]).diffuse, [byte(1.0); 3], "0.5 + 0.5 × 2 × 0.5");
+        assert_eq!(at(Vec3::NEG_X, &[flash]).diffuse, [byte(0.5); 3], "turned away from it");
+        // Past 1 the knee holds the diffuse and spills the rest into the specular.
+        let bright = PointLight { colour: [6.0; 3], ..flash };
+        let over = at(Vec3::X, &[bright]);
+        assert_eq!(over.diffuse, [1.0; 3]);
+        assert!(over.specular[0] > 0.0, "{:?}", over.specular);
+        // `NE_Gibs_Aln`: a black diffuse under a red self-light is the same on every side.
+        let gib = Colours { diffuse: [0.0; 3], ambient: [1.0, 0.0, 0.0], specular: [0.0; 3], power: 0 };
+        let red = |n: Vec3| lit_vertex(&l, &[flash], Vec3::ZERO, n, &gib).diffuse;
+        assert_eq!(red(Vec3::Z), red(Vec3::NEG_X));
+        assert_eq!(red(Vec3::Z), [1.0, byte(0.1), byte(0.1)], "the scene colour a floor under it");
     }
 
     #[test]
