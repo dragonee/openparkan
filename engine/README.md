@@ -1672,7 +1672,7 @@ With a game the same tests come in tiers by what they cost, from `suite.py`:
 ```
 python3 engine/suite.py quick       # unit tests and every install test under 5 s: ~20 s
 python3 engine/suite.py changed     # quick, over the crates a change since main reaches
-python3 engine/suite.py slow        # the install tests quick leaves out: ~10 min
+python3 engine/suite.py slow        # the install tests quick leaves out: ~9 min
 python3 engine/suite.py full        # all of it, as `-- --include-ignored`
 python3 engine/suite.py time        # every test's own time, which the tiers are cut by
 ```
@@ -1682,7 +1682,7 @@ The cost is lopsided. Measured on 2026-12-17 the install tests' own times sum to
 `winnable::`, and a few in `base::` and `campaign::` that wait out a research or a build. The
 other 361 sum to 215 s, and with the unit tests `quick` runs in 17 s on 18 threads, 40 s on four.
 One test bounds the whole suite: `winnable::c04_m02_is_won_by_the_flyers_…` plays 6558 s of the
-mission, 1 h 49 min, in 540 s, while everything else is done in two minutes. `changed`
+mission, 1 h 49 min, in 460 s (540 s until a unit's `.dat` was read once), while everything else is done in two minutes. `changed`
 reads the crates' dependencies as cargo does, so a change to `parkan-render` or the program
 tests those two and leaves `parkan-world`'s install tests alone; a change elsewhere, docs and
 this file among them, tests nothing. `time` writes the times to `.cache/test-times.tsv`,

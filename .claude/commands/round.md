@@ -169,7 +169,7 @@ Once all four are in, run the whole thing — the agents each verified their own
 branch, not the merge:
 
 ```
-python3 engine/suite.py slow &       # the 73 install tests over 5 s: ~10 min, one of them 9
+python3 engine/suite.py slow &       # the install tests over 5 s: ~9 min, one of them 7.5
 uv run pytest -q
 uv run ruff check openparkan/
 uv run openparkan verify             # every check, four processes, ~45 s
