@@ -1396,6 +1396,17 @@ whole: 0 is its first key and 1 comes back round to it. A fraction outside 0..1 
 replaced by **0.5** (`0x100036cc`), and the particle draw has already clamped it
 into range (`0x1000993f`).
 
+The product is cut to whole milliseconds toward 0 before the keys are sought
+(`World3D.dll:0x10003748`–`0x10003753`), and the fetch reads neither the track's mode
+nor the material's start stamp: it has no jump table, so the 44 mode-2 tracks — 34 of
+them on materials effects name, none on one a wear names — play by the fraction as a loop
+does (*measured*), and nothing an effect draws depends on
+when its material was loaded
+([07-objects.md](07-objects.md#the-start-stamp-is-the-objects-load--read-and-measured)).
+The draw asks for **track 0** (`Effect.dll:0x10009989`). What the fetch hands back is
+key *i*'s texture and cell, whole, with the masked colours glided toward the next
+key's ([How an effect sprite is coloured](#how-an-effect-sprite-is-coloured--read-and-measured)).
+
 How each type works the phase out:
 
 | type | the phase | where |
@@ -2445,6 +2456,23 @@ alpha by. *Measured* over the **243** materials the effects draw: **all 1598 of 
 entries carry an ambient alpha of 1.0**, so the fade is the whole of a sprite's alpha, and
 not one entry has an ambient component above 1, so the knee never fires on a shipped
 effect; 1583 of the 1598 carry a black diffuse, which this path would not read anyway.
+
+**The ambient glides between keys** (*read*, and *measured*). The entry `RenderEffect` is
+handed is the block `GetMaterialPhase` filled, whose colours are the lerp toward the next
+key by the track's mask (`World3D.dll:0x1000392a`,
+[07-objects.md](07-objects.md#how-a-material-reaches-the-device--read-and-measured));
+its texture and cell are key *i*'s, whole, and the cell reaches the device as a mesh
+batch's does. Of what glides, a sprite shows the ambient alone: the alpha the lerp gives
+is overwritten by the fade (`Effect.dll:0x100099a8`), and the diffuse and specular are
+not read. Of the 165 animated materials the emitters name, **60 carry the ambient's bit
+in their mask, and every one of the 60 has keys whose ambients differ** — `SMOKE_ADD`
+(95 references), `SMOKE_DARK` (70), `FIRE_SMOKE2` (60), `SMOKE_R2_ADD` (45),
+`SMOKE_G_ADD` (43), `SPLASH_METAL` (42) among them — so their sprites change colour
+smoothly across a key, and the last key's glides back toward the first: `FIRE_R3_ADD`'s
+23 keys run from `#ffffcc` through orange to black, and from black its last interval
+brightens toward the first. The other 105 step. The engine does the same now, carrying
+the glided ambient as the sprite's own colour over a white copy of the key's look; it had
+drawn each key's colour whole.
 
 ### Effect sprites are drawn far to near — *read*, and *seen*
 

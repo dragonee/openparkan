@@ -376,6 +376,10 @@ pub struct Sprite {
     /// material's ambient alpha, so it scales the texture's alpha (docs/11, "Bolts, streams
     /// and fades").
     pub alpha: f32,
+    /// What its look's ambient colour is multiplied by: white as an emitter makes it, and the
+    /// colour the material's track glides to between two keys once the draw has asked where
+    /// the track stands (docs/11, "How an effect sprite is coloured").
+    pub colour: [f32; 3],
     /// Drawn with the depth test off: an emitter with bit 8 whose effect's tested point
     /// is in view (`Effect.dll:0x10009930`, `Terrain.dll:0x100282c6`), or a beacon's.
     pub overlay: bool,
@@ -1952,6 +1956,7 @@ impl Instance {
             width,
             height: if stretched { width } else { size.z * scale * z.length() },
             alpha,
+            colour: [1.0; 3],
             overlay: false,
             unfogged: false,
             lengthwise: false,
@@ -2114,6 +2119,7 @@ impl Instance {
                 width: (e.f(24) + (e.f(28) - e.f(24)) * p) * self.scale,
                 height: (e.f(24) + (e.f(28) - e.f(24)) * p) * self.scale,
                 alpha,
+                colour: [1.0; 3],
                 overlay: false,
                 unfogged: false,
                 lengthwise: true,
@@ -2271,6 +2277,7 @@ impl Instance {
                     width: 0.0,
                     height: 0.0,
                     alpha: 1.0,
+                    colour: [1.0; 3],
                     overlay: false,
                     lengthwise: false,
                     age_ms: 0.0,

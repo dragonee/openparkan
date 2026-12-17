@@ -16,7 +16,7 @@ use parkan_sim::effects::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::textures::{Animation, Phase, TextureStore};
+use crate::textures::{Animation, LERP_AMBIENT, Phase, TextureStore};
 
 /// The surfaces an `.exp` names a slot for: slot surface + 1 plays on surface 0..10.
 pub const SURFACES: u8 = 11;
@@ -178,10 +178,29 @@ pub const SHADE_WEAR: &str = "shade.wea";
 /// A material's looks for sprites: one per key of its track 0, in the track's own order, and
 /// the track itself, which says which of them a sprite of a given age draws with. A material
 /// with no track has the one look its first entry gives.
+///
+/// A track whose lerp mask carries the ambient (bit 1) has a second look per key, the same
+/// texture and cell with a white ambient: the sprite then carries the glided ambient itself as
+/// its [`Sprite::colour`], which the white look's ambient multiplies unchanged.
 #[derive(Clone)]
 struct MaterialLooks {
     keys: Vec<usize>,
+    glides: Vec<usize>,
     animation: Option<Animation>,
+}
+
+impl MaterialLooks {
+    /// The look a sprite whose phase is `phase` draws with, and what that look's ambient is
+    /// multiplied by ([`Fx::sprite_look`]).
+    fn at(&self, phase: f32) -> Option<(usize, [f32; 3])> {
+        let Some(a) = &self.animation else { return Some((*self.keys.first()?, [1.0; 3])) };
+        let t = a.time_of(phase);
+        let k = a.key_at(t).0;
+        match self.glides.get(k) {
+            Some(&white) => Some((white, a.at(t).ambient)),
+            None => Some((*self.keys.get(k)?, [1.0; 3])),
+        }
+    }
 }
 
 /// The name of `shade.wea`'s first material, where the install has one.
@@ -510,8 +529,16 @@ impl Fx {
                 Some(a) => a.keys.iter().map(|(phase, _)| *phase).collect(),
                 None => vec![look.still],
             };
-            let keys = phases.into_iter().map(|p| self.look_index(Look::of(&p, blend_mode))).collect();
-            self.look_of.insert(look_key(&m, lump), MaterialLooks { keys, animation: look.animation });
+            let keys = phases.iter().map(|p| self.look_index(Look::of(p, blend_mode))).collect();
+            let glides = match &look.animation {
+                Some(a) if a.mask & LERP_AMBIENT != 0 => phases
+                    .iter()
+                    .map(|p| self.look_index(Look { ambient: [1.0; 3], ..Look::of(p, blend_mode) }))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            self.look_of
+                .insert(look_key(&m, lump), MaterialLooks { keys, glides, animation: look.animation });
         }
         Ok(())
     }
@@ -525,14 +552,24 @@ impl Fx {
     /// `smoke_fr_02`'s puff leaves a chimney on `fire_smoke`'s early, orange cells and is
     /// on its later, black ones as it ages, as the recording's plumes are.
     ///
-    /// STAND-IN: docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured --
-    /// that the effect draw takes the entry's cell is not read. The masked colour lerp
-    /// between two keys is not drawn: a sprite takes the key it is in whole.
-    fn sprite_look(&self, sprite: &Sprite) -> Option<usize> {
-        let (material, phase) = (&sprite.material, sprite.phase);
-        let m = self.look_of.get(&look_key(material, !sprite.facets.is_empty()))?;
-        let k = m.animation.as_ref().map_or(0, |a| a.key_at(a.time_of(phase)).0);
-        m.keys.get(k).copied()
+    /// The key's entry gives the texture and the cell, whole: `GetMaterialPhase` hands back a
+    /// block whose texture and cell are key *i*'s (`World3D.dll:0x1000392f`–`0x10003960`), the
+    /// shade builds the item's material from it as it does a mesh batch's
+    /// (`Terrain.dll:0x10029aa0`, the cell to the item's `+0xc0`), and `RenderVB` sets that cell on the
+    /// texture for every item it draws (`0x100301f6`). The colours in the block are the
+    /// masked lerp toward the next key (`0x1000392a`), and of them a sprite shows the ambient
+    /// (docs/11, "How an effect sprite is coloured"): a track whose mask carries the ambient
+    /// gives the sprite its glided ambient as [`Sprite::colour`] and the key's white look; any
+    /// other gives the key's own look and white. The returned colour is that multiplier.
+    fn sprite_look(&self, sprite: &Sprite) -> Option<(usize, [f32; 3])> {
+        self.look_of.get(&look_key(&sprite.material, !sprite.facets.is_empty()))?.at(sprite.phase)
+    }
+
+    /// `sprite` with the look it draws with, its colour set to the multiplier that look takes.
+    fn looked(&self, mut sprite: Sprite) -> Option<(usize, Sprite)> {
+        let (look, colour) = self.sprite_look(&sprite)?;
+        sprite.colour = colour;
+        Some((look, sprite))
     }
 
     /// Forget every instance `owner` holds.
@@ -598,7 +635,7 @@ impl Fx {
             buffer.clear();
             let seen = instance.test_point().is_none_or(&in_view);
             instance.sprites_at(now_ms, Some(eye), seen, level, &mut buffer);
-            out.extend(buffer.drain(..).filter_map(|s| Some((self.sprite_look(&s)?, s))));
+            out.extend(buffer.drain(..).filter_map(|s| self.looked(s)));
         }
         out
     }
@@ -641,7 +678,7 @@ impl Fx {
             // Every owner hands the pass here, so every instance it reaches is drawn.
             instance.mark_drawn();
             instance.sprites_from(now_ms, Some(eye), instance.test_point().is_none_or(&in_view), &mut buffer);
-            out.extend(buffer.drain(..).filter_map(|s| Some((self.sprite_look(&s)?, s))));
+            out.extend(buffer.drain(..).filter_map(|s| self.looked(s)));
         }
         out
     }
@@ -681,6 +718,38 @@ mod tests {
             emitters: vec![light],
         };
         Instance::new(Rc::new(effect), Frame::along(Vec3::ZERO, Vec3::X, 1.0), 1.0, 0.0, None, 1)
+    }
+
+    /// `TOK41_RAY`'s first two keys, 50 ms apart and its mask 1, the ambient's: a sprite takes
+    /// the key's texture and cell whole, and its colour glides toward the next key's as the
+    /// fetch's lerp moves it (`World3D.dll:0x1000392a`); a track without the ambient in its
+    /// mask leaves the key's own look, whole.
+    #[test]
+    fn a_sprite_takes_its_keys_cell_and_the_ambient_its_track_glides_to() {
+        use crate::textures::{LERP_AMBIENT, TRACK_LOOP};
+        let key =
+            |ambient: [f32; 3], cell: f32| Phase { ambient, cell: [cell, 0.0, 0.5, 1.0], ..Phase::PLAIN };
+        let (first, second) =
+            ([220.0, 200.0, 255.0].map(|c| c / 255.0), [230.0, 190.0, 255.0].map(|c| c / 255.0));
+        let animation = |mask| Animation {
+            mode: TRACK_LOOP,
+            mask,
+            keys: vec![(key(first, 0.0), 50.0), (key(second, 0.5), 100.0)],
+        };
+        let gliding =
+            MaterialLooks { keys: vec![0, 1], glides: vec![2, 3], animation: Some(animation(LERP_AMBIENT)) };
+        let (look, colour) = gliding.at(0.25).expect("a look");
+        assert_eq!(look, 2, "key 0's white look at 25 ms of 100");
+        let halfway: [f32; 3] = std::array::from_fn(|c| first[c] + (second[c] - first[c]) * 0.5);
+        assert!(
+            colour.iter().zip(halfway).all(|(a, b)| (a - b).abs() < 1e-6),
+            "{colour:?} against {halfway:?}"
+        );
+        assert_eq!(gliding.at(0.75).expect("a look").0, 3, "key 1's at 75 ms");
+        let stepping = MaterialLooks { keys: vec![0, 1], glides: Vec::new(), animation: Some(animation(0)) };
+        assert_eq!(stepping.at(0.25), Some((0, [1.0; 3])), "the key's own look, its colour whole");
+        let still = MaterialLooks { keys: vec![7], glides: Vec::new(), animation: None };
+        assert_eq!(still.at(0.9), Some((7, [1.0; 3])));
     }
 
     #[test]

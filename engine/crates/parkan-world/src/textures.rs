@@ -90,9 +90,15 @@ impl Animation {
     /// interval, from the previous key's time, holds t, or 0 when none does.
     ///
     /// STAND-IN: docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured --
-    /// a material's start stamp (list record `+4`, set by slot 10) is not read: a mesh batch's
-    /// material starts at the world clock's 0, and an effect sprite's at the sprite's own
-    /// start. Mode 3's `rand()` is not the game's: a hash of t.
+    /// a mesh batch's material starts at the world clock's 0. The game's starts when its
+    /// object's wear is loaded: every object has a manager of its own (`LoadAgent` →
+    /// `LoadMatManager`, `AniMesh.dll:0x1000329a`), whose wear loader (slot 6) stamps each entry
+    /// with the game clock as it reads it (`World3D.dll:0x10003dca`), and the one other writer,
+    /// slot 4 (`0x10003ae0`), is called by nothing. So an object placed at the start is behind
+    /// by its share of the load, and one made in play is out of step with the rest -- a phase of
+    /// a loop, for every track 0 a shipped wear names is mode 0 or 1. Mode 3 draws on
+    /// `World3D.dll`'s own `rand()` (`0x1001749f`, from seed 1, called afresh at every fetch);
+    /// here a hash of t stands in for it, and no material a wear or an effect names is mode 3.
     pub fn key_at(&self, t_ms: f64) -> (usize, f32) {
         let n = self.keys.len();
         let period = f64::from(self.keys.last().map_or(0.0, |k| k.1));
@@ -157,11 +163,12 @@ impl Animation {
 
     /// The time `by_fraction` plays: the period -- the last key's time -- times a fraction
     /// held to 0..1, a fraction outside it becoming 0.5 (`World3D.dll:0x10003680`,
-    /// `0x100036cc`).
+    /// `0x100036cc`), cut to whole milliseconds toward 0 as the fetch's `ftol` cuts it
+    /// (`0x10003748`–`0x10003753`) before it looks for the keys.
     pub fn time_of(&self, fraction: f32) -> f64 {
         let fraction = if (0.0..=1.0).contains(&fraction) { fraction } else { 0.5 };
         let period = f64::from(self.keys.last().map_or(0.0, |k| k.1));
-        period * f64::from(fraction)
+        (period * f64::from(fraction)).trunc()
     }
 }
 
@@ -447,5 +454,18 @@ mod tests {
         assert_eq!(a.by_fraction(1.0), a.at(0.0), "the loop closes on itself");
         assert_eq!(a.by_fraction(-1.0), a.at(100.0), "a fraction off the end becomes 0.5");
         assert_eq!(a.by_fraction(2.0), a.at(100.0));
+    }
+
+    /// `GetMaterialPhase` cuts period × fraction to whole milliseconds toward 0 before it
+    /// looks for the keys (`World3D.dll:0x10003748`–`0x10003753`): a sprite 0.2499 of the way
+    /// through the beam's 200 ms is at 49 ms, still on key 0, and glides from 49, not 49.98.
+    #[test]
+    fn a_fraction_is_cut_to_whole_milliseconds_before_the_keys_are_sought() {
+        let a = beam(TRACK_LOOP, LERP_AMBIENT);
+        assert_eq!(a.time_of(0.2499), 49.0);
+        assert_eq!(a.time_of(0.2499), a.time_of(0.245));
+        assert_eq!(a.by_fraction(0.2499), a.at(49.0));
+        assert_eq!(a.key_at(a.time_of(0.2499)).0, 0, "49 ms is still key 0's interval");
+        assert_eq!(a.time_of(1.0), 200.0);
     }
 }

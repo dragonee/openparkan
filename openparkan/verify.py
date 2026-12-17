@@ -1481,6 +1481,106 @@ def check_material_draw(check, game: Path) -> None:
           f"reach no further than 1024")
 
 
+#: The material manager's vtable (installed at ``World3D.dll:0x10002abd``), and its slots
+#: 3 to 6: the clock fetch, the stamp, ``GetMaterialPhase`` and the wear loader.
+MATERIAL_MANAGER_VTABLE = 0x100209E4
+MATERIAL_SLOTS = {3: 0x100031F0, 4: 0x10003AE0, 5: 0x10003680, 6: 0x10003B10}
+
+
+def check_material_stamp(check, game: Path) -> None:
+    """When a mesh material's track starts, and what an effect's fetch hands back (docs/07,
+    "The start stamp is the object's load"; docs/11, "How an effect sprite is coloured")."""
+    names = ("World3D.dll", "AniMesh.dll")
+    if not all((game / n).exists() for n in names):
+        return
+    images = {n: (game / n).read_bytes() for n in names}
+    w3d, ani = (_image_at(images[n]) for n in names)
+    relocs = _relocations(images["World3D.dll"])
+
+    # 1. Slot 4 stamps a record with the clock and is held in the vtable alone; the wear
+    #    loader stamps every entry as it reads it; each object loads a manager of its own.
+    slots = {s: struct.unpack("<I", w3d(MATERIAL_MANAGER_VTABLE + 4 * s, 4))[0]
+             for s in MATERIAL_SLOTS}
+    holders = sorted(relocs[MATERIAL_SLOTS[4]])
+    check("World3D.dll: a material's stamp is set by its wear's load, and slot 4 is held once",
+          slots == MATERIAL_SLOTS
+          and w3d(0x10002ABD, 6) == bytes.fromhex("c706e4090210")
+          and w3d(0x10003AF6, 0xA) == bytes.fromhex("8b15382a03108954c104")
+          and w3d(0x10003DCA, 9) == bytes.fromhex("a1382a03108944cafc")
+          and holders == [MATERIAL_MANAGER_VTABLE + 0x10]
+          and ani(0x1000329A, 5) == bytes.fromhex("e85b600100")
+          and ani(0x100192FA, 6) == bytes.fromhex("ff2528010210"),
+          f"slots 3-6 of the vtable at {MATERIAL_MANAGER_VTABLE:#x} are "
+          f"{[hex(v) for v in slots.values()]}; slot 4 writes the clock [0x10032a38] into the "
+          f"record's +4 (0x10003af6) and its address is held at {[hex(h) for h in holders]} "
+          f"alone; the wear loader writes the clock into every entry's +4 as it reads it "
+          f"(0x10003dca); an agent's load calls LoadMatManager through its thunk "
+          f"(AniMesh.dll:0x1000329a), a manager of its own")
+
+    # 2. Mode 3's rand() is World3D.dll's own, from seed 1, and nothing seeds it.
+    seed = struct.unpack("<I", w3d(0x10026C60, 4))[0]
+    check("World3D.dll: mode 3 jumps by the runtime's rand() from seed 1",
+          seed == 1 and sorted(relocs[0x10026C60]) == [0x100174A0, 0x100174B0]
+          and w3d(0x1001749F, 0x1E) == bytes.fromhex(
+              "a1606c021069c0fd43030005c39e2600a3606c0210c1f81025ff7f0000c3")
+          and w3d(0x1000328D, 5) == bytes.fromhex("e80d420100")
+          and w3d(0x10003744, 0x14) == bytes.fromhex("89442410db442410d88c24d0000000e8683d0100"),
+          f"the state at 0x10026c60 is {seed} in the file and held only by rand() itself "
+          f"({[hex(h) for h in sorted(relocs[0x10026C60])]}); slot 3's mode 3 calls it "
+          f"(0x1000328d); GetMaterialPhase multiplies the period by the fraction and cuts it "
+          f"to a whole millisecond (0x10003748-0x10003753)")
+
+    # 3. What a stamp can change on shipped data: the modes of the tracks the wears name.
+    lib = materials.MaterialLibrary(game / "Material.lib")
+    worn: dict[str, set[str]] = defaultdict(set)
+    wears = 0
+    for path in sorted(game.rglob("*")):
+        if path.suffix.lower() not in (".rlb", ".lib") or not is_nres(path):
+            continue
+        archive = NResArchive.open(path)
+        for entry in archive:
+            if entry.name.lower().endswith(".wea"):
+                wears += 1
+                for name in objmesh.parse_wear(archive.read(entry)).materials:
+                    worn[name.upper()].add(entry.name)
+    modes = Counter()
+    for name in worn:
+        m = lib.get(name)
+        if m and m.tracks and len(m.tracks[0].keys) > 1:
+            modes[m.tracks[0].kind] += 1
+    jumps = [n for n, m in lib.materials.items() if any(t.kind == 3 for t in m.tracks)]
+    named_by = {n: [p.name for p in game.rglob("*")
+                    if p.is_file() and p.stat().st_size < 64 << 20
+                    and n.lower().encode() in p.read_bytes().lower()]
+                for n in jumps + [BUOY_BEAM]}
+    check("Material.lib: a shipped wear's tracks loop or ping-pong, and nothing draws mode 3",
+          modes[0] > 0 and modes[1] > 0 and modes[2] == 0 and modes[3] == 0
+          and all(v == ["Material.lib"] for k, v in named_by.items() if k != BUOY_BEAM)
+          and "static.rlb" in named_by[BUOY_BEAM],
+          f"{wears} wears name {len(worn)} materials; of those whose track 0 has more than "
+          f"one key, {modes[0]} loop, {modes[1]} ping-pong, {modes[2]} play once and "
+          f"{modes[3]} jump; the mode-3 material {jumps} is named by "
+          f"{[named_by[n] for n in jumps]} alone, where the same search finds {BUOY_BEAM} in "
+          f"{named_by[BUOY_BEAM]}")
+
+    # 4. An effect sprite's ambient glides: the animated materials the emitters name whose
+    #    mask carries the ambient, and whose keys' ambients differ.
+    fx = effects.EffectLibrary(game / "effects.rlb")
+    named = {em.resource.member.upper() for e in fx for em in e.emitters
+             if em.resource and em.resource.member and not em.is_sound}
+    animated = [lib.get(n) for n in named if lib.get(n) and lib.get(n).tracks
+                and len(lib.get(n).tracks[0].keys) > 1]
+    glide = [m for m in animated if m.tracks[0].param & 1]
+    differ = [m for m in glide if len({m.entries[k.entry].ambient for k in m.tracks[0].keys}) > 1]
+    check("effects: an animated material's ambient glides between keys on 60 of 165",
+          len(animated) == 165 and len(glide) == 60 and len(differ) == len(glide)
+          and w3d(0x1000392A, 5)[:1] == b"\xe8",
+          f"{len(animated)} materials the emitters name have a track 0 of more than one key; "
+          f"{len(glide)} carry the ambient's bit in their mask and {len(differ)} of those have "
+          f"keys whose ambients differ, which GetMaterialPhase's lerp (0x1000392a) glides")
+
+
+
 def check_water(check, game: Path) -> None:
     """Water is identified three independent ways; they must agree everywhere."""
     maps = gamedir.maps(game)
@@ -30933,6 +31033,7 @@ def run(game: Path) -> int:
         check_nres, check_texm, check_terrain, check_uv,
         check_water, check_strike_floor, check_water_reflection, check_layers, check_materials,
         check_material_draw,
+        check_material_stamp,
         check_sky,
         check_render_state, check_shade, check_light_highlights, check_debris_and_the_pass,
         check_owners_of_effects,

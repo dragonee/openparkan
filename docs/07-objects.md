@@ -1934,12 +1934,18 @@ A track's word splits at `0x100049ff` into **mode = word & 7** and **lerp mask
 
 - **slot 3** (`0x100031f0`) takes the world clock in milliseconds
   (`[0x10032a38]`, the low dword of `0x10029c88`) less the material's start
-  stamp (its list record `+4`, set by slot 10 at `0x10003ae0`). The period is
+  stamp (its list record `+4`, set by slot 4 at `0x10003ae0` and by the wear's
+  load, [below](#the-start-stamp-is-the-objects-load--read-and-measured); an
+  earlier draft called the setter slot 10). The period is
   the **last key's time**, and the mode picks through the table at
   `0x10003668`: **0 loops** (time mod period), **1 ping-pongs**, **2 plays
   once** and holds the last key, **3 jumps** to `rand() % period`;
-- **slot 5** (`0x10003680`) takes a fraction instead: outside 0..1 it becomes
-  0.5, and the time is last-key-time × fraction.
+- **slot 5** (`0x10003680`), which its own panic names `GetMaterialPhase`
+  (`0x10023610`), takes a fraction instead: outside 0..1 it becomes
+  0.5, and the time is last-key-time × fraction, cut to whole milliseconds
+  toward 0 (`0x10003748`–`0x10003753`, the CRT's `ftol`). It reads neither the
+  start stamp nor the track's mode: no jump table, so a fraction plays a
+  mode-2 track as it plays a loop.
 
 Either way the brackets are the same (`0x10003758`): the key *i* is the
 largest with `key[i-1].time <= t < key[i].time`, and *i* = 0 when none is. The
@@ -1953,6 +1959,71 @@ The lerp (`0x10003030`) is per mask bit — **1 ambient rgb, 2 diffuse rgb, 4
 specular rgb, 8 emissive rgb, 0x10 ambient alpha** — and every other field,
 the power, the **texture and the cell**, comes from `key[i].entry` unchanged.
 The texture and cell therefore **step**; only colours glide.
+
+#### The start stamp is the object's load — *read*, and *measured*
+
+**The manager's slots** sit in the vtable its one constructor installs,
+`0x100209e4` (`LoadMatManager`, `World3D.dll:0x10002abd`): 0 its
+`QueryInterface`, which answers 0xd and asks its owner first (`0x10002ce0`), 1
+`Release`, 3 the clock fetch, **4 the stamp** (`0x10003ae0`), 5
+`GetMaterialPhase`, **6 the wear loader** (`0x10003b10`) and 9 the class
+block (`0x10003ab0`). A material handle is a list index over 16 and a record
+index; a list record is 8 bytes, the material at `+0` and the stamp at `+4`.
+
+**Two writers, and one of them never runs.**
+- **The wear loader stamps every entry as it reads it**: the record's `+4` is
+  the game clock at that moment (`0x10003dca`–`0x10003dcf`). `LoadMatManager`
+  makes a new manager for each caller and loads that caller's wear into it
+  (`0x10002b0b`), so each object has a list of its own: `LoadAgent`'s load
+  calls it for every object it makes (`AniMesh.dll:0x1000329a`, kept at the
+  agent's `+0x14c`), and `Terrain.dll` three times, for the landscape
+  (`0x100171e1`, `+0x7be0`), `CShade`'s own (`0x100420d3`, `+0xc14`) and the
+  atmosphere's (`0x1006f080`, `+0x178`). A building's mesh asks its agent for
+  0xd and gets the agent's.
+- **Slot 4 sets one record's stamp to the clock now, and nothing calls it.**
+  Its address is held once in the image, at `0x100209f4` (the relocations), so
+  any caller is an indirect call at `+0x10`. Of the install's 1074, the 85
+  that push two words since the call before — slot 4's arity, the manager and
+  a handle — were read one by one, and so was every one in `World3D.dll` (32),
+  `AniMesh.dll` (28) and `Effect.dll` (16): none is on a manager. The fields
+  a manager is kept in are no receiver at `+0x10` either, and the two
+  functions in `Control.dll` that ask an object for 0xd call slot 9 on it and
+  nothing else (`0x100114fd`, `0x1001aaf5`). The control is the same searches
+  for slots 3 and 5: by arity they find `CShade`'s `0x100444fe` and
+  `0x10045521` (slot 3) and `0x100454e6` (slot 5), and by field the same three
+  on `+0xcb8` and `CShade`'s own manager at `0x10046917`. The arity search
+  misses a call whose function saved registers just before it — `Effect.dll`'s
+  slot-5 call at `0x10009995` pushes eight — which is why those three modules
+  were read whole; `Terrain.dll`'s 108 were each listed with their receiver
+  and pushes, which in that unoptimised module are the arguments alone.
+
+So **an object's tracks run from when its wear was loaded**: a placed object's
+from its share of the mission's load, and one made in play from the moment it
+was made. The game clock is `timeGetTime` plus a base (written at
+`0x1000727c` and `0x10007507`) less the time spent paused
+(`0x10006c11`–`0x10006c44`; `PauseGameTime` and `ResumeGameTime`,
+`0x10005160` and `0x10005190`, keep the paused total), so a stamp is in the
+same milliseconds as every fetch. An effect never sees one: its sprites go through slot 5
+([11-effects.md](11-effects.md#a-phase-is-where-its-materials-animation-stands--read-and-measured)).
+
+**What a stamp can change** (*measured*): a phase, and no more. The 439 wears
+in the install's archives name 373 materials, and 73 of them have a track 0 of
+more than one key: **66 loop and 7 ping-pong; none plays once and none
+jumps**, so no shipped mesh material has a start to be seen. Their periods run
+from 100 ms (4) and 200 ms (31) to 14.1 s (`INH_FACE01`, `VINFOPN`, `MHHEAD2`
+and `NH_FACE01`, ten keys each). Two objects that load apart show the same loop
+out of step by the gap.
+
+**Mode 3's `rand()`** is `World3D.dll`'s own copy of the C runtime's
+(`0x1001749f`: × 214013 + 2531011, bits 16–30). Its state at `0x10026c60` is 1
+in the file and is touched by nothing but `rand()` itself — its two
+relocated references are `0x100174a0` and `0x100174b0` — so the sequence is the
+runtime's from seed 1, which slot 3 draws on afresh at every fetch of a mode-3
+material and stores as the stamp (`0x1000328d`–`0x100032a2`), and which one
+other caller shares (`0x10006e45`). **No shipped material is drawn in mode
+3**: `DEFL_G`, the one track that is, is named in the install by
+`Material.lib` alone, where the same search finds `HLP_RAY_R` in `static.rlb`
+too (*measured*).
 
 **The device material** is built per draw item (`Terrain.dll:0x10030819`,
 under `CStridedPrimitive::RenderVB` at `0x1002ff27`) from the phase the mesh
@@ -2014,6 +2085,22 @@ rewrites stage 0's coordinates in place, `u' = u0 + u × du`,
 `v' = v0 + v × dv` (`0x100076d0`). The strided path asks both stages'
 textures for their rectangles itself (`Terrain.dll:0x10038815`) and applies
 them as it expands the streams.
+
+**An effect sprite takes its key's cell the same way** — *read*.
+`GetMaterialPhase` fills one static block, `0x1013eab0`, and hands it back:
+the lerped `D3DMATERIAL7` from `+4`, then at `+0x48` the texture key *i*'s entry
+names, looked up from its handle (`0x1000393a`), and at `+0x4c` that entry's
+cell (`0x10003952`–`0x10003960`; a one-key track's at `0x10003a32`–`0x10003a5f`).
+`CShade::RenderEffect` builds the item's material from the block with the
+routine the mesh draw uses (`Terrain.dll:0x100288e1`, `0x10029aa0`): the texture
+to its `+0x48` and the cell to its `+0x50`, which the item builder copies on to
+the item's `+0xb8` and `+0xc0` (`0x1002828f`, 32 dwords from `+0x70`). And
+`RenderVB` sets the item's `+0xc0` on its stage-0 texture, `SetCell`, for every
+item that has one (`0x100301c8`–`0x100301f6`), past the vertex path an unlit
+item takes (`0x10030104`): an effect's flags 4 as a mesh batch's. So a sprite shows key *i*'s
+cell whole, and of the colours the lerp glided, the ambient — the only one its
+draw reads
+([11-effects.md](11-effects.md#how-an-effect-sprite-is-coloured--read-and-measured)).
 
 **Object UVs are over 1024, not 256.** The strided expansion
 (`Terrain.dll:0x10038400`) reads stream 5's `uint16` pair and computes

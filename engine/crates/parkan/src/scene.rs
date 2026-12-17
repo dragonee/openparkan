@@ -860,7 +860,11 @@ pub fn sync(
             use parkan_render::sprites::{
                 EFFECTS_LAYER, PLAIN_TINT, Quad, UNFOGGED_TINT, billboard, dome, framed, lengthwise, turned,
             };
+            // The look's ambient times the sprite's colour: white, or the ambient its material's
+            // track has glided to between two keys (docs/11, "How an effect sprite is coloured").
+            let [cr, cg, cb] = s.colour;
             let tint = if s.unfogged { UNFOGGED_TINT } else { PLAIN_TINT };
+            let tint = [tint[0] * cr, tint[1] * cg, tint[2] * cb, tint[3]];
             // A type-10 block's lump is triangles: each goes in as a quad folded on its last
             // corner, as a light's disc does (docs/11, "Type 10 is a lump of geometry"). Its
             // corners are lit once, at its first draw, and keep those colours.
@@ -1428,6 +1432,7 @@ mod tests {
             matrix: None,
             facets: vec![facet],
             lump: Some((5, 1)),
+            colour: [1.0; 3],
         };
         let look = parkan_world::fx::Look {
             texture: None,
