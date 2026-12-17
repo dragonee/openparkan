@@ -289,6 +289,38 @@ fn the_installs_factory_designs_rewrite_byte_for_byte_and_load_from_memory() {
 
 #[test]
 #[ignore = "needs the game install"]
+fn a_units_dat_is_read_from_the_disk_once_and_answers_after_the_file_is_gone() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    // A game folder of two files, so that one of them can be taken away under the assembly.
+    let copy = std::env::temp_dir().join(format!("openparkan-read-once-{}", std::process::id()));
+    std::fs::create_dir_all(copy.join("UNITS")).unwrap();
+    std::fs::copy(gamedir::resolve(&game, "objects.rlb").unwrap(), copy.join("objects.rlb")).unwrap();
+    let shipped = std::fs::read_dir(gamedir::resolve(&game, "UNITS").unwrap())
+        .unwrap()
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("dat")))
+        .unwrap();
+    let name = shipped.file_name().unwrap().to_string_lossy().into_owned();
+    std::fs::copy(&shipped, copy.join("UNITS").join(&name)).unwrap();
+    let path = format!("UNITS\\{name}");
+    let assembly = Assembly::new(&copy).unwrap();
+    let records = assembly.records(&path);
+    assert!(!records.is_empty(), "{path}");
+    std::fs::remove_file(copy.join("UNITS").join(&name)).unwrap();
+    assert_eq!(assembly.records(&path), records, "read once and kept");
+    assert_eq!(
+        assembly.records(&path.replace('\\', "/").to_ascii_uppercase()),
+        records,
+        "under its folded name"
+    );
+    // A new assembly reads the disk again, and finds nothing there now.
+    assert!(Assembly::new(&copy).unwrap().records(&path).is_empty());
+    let _ = std::fs::remove_dir_all(&copy);
+}
+
+#[test]
+#[ignore = "needs the game install"]
 fn mission_02s_part_boxes_read_as_the_recording_shows() {
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
     let mut assembly = Assembly::new(&game).unwrap();

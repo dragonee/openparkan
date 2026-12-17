@@ -5,8 +5,10 @@
 //! transform is the socket composed with the inverse of the part's root,
 //! composed down the assembly tree. See `docs/07-objects.md`.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use anyhow::{Context, Result};
 use parkan_formats::mesh::{self, Mesh};
@@ -44,7 +46,12 @@ pub struct Assembly {
     archives: HashMap<String, Option<Archive>>,
     meshes: HashMap<(String, String), Option<std::rc::Rc<LoadedMesh>>>,
     /// `.dat` assemblies held in memory under a virtual path, read before the disk.
-    units: HashMap<String, Vec<u8>>,
+    units: HashMap<String, Rc<[u8]>>,
+    /// The install's `.dat` files read so far, or `None` where there is none, by [`unit_key`].
+    /// The install does not change under a running game, and a unit's records are asked for
+    /// every step of a walker's search for a building to capture (`capture`'s `way_of`): read
+    /// from the disk each time, that was a tenth of a long mission's run.
+    read: RefCell<HashMap<String, Option<Rc<[u8]>>>>,
     /// The keys the units' tables are given.
     pub keys: Keys,
 }
@@ -64,6 +71,7 @@ impl Assembly {
             archives: HashMap::new(),
             meshes: HashMap::new(),
             units: HashMap::new(),
+            read: RefCell::new(HashMap::new()),
             keys: Keys::open(game),
         })
     }
@@ -72,16 +80,16 @@ impl Assembly {
     /// factory writes (`UNITS\temp_unit.dat`, `UNITS\bld_unit_<id>.dat`), so that
     /// [`Assembly::parts`] and [`Assembly::records`] load it without a file on disk.
     pub fn register_unit(&mut self, path: &str, bytes: Vec<u8>) {
-        self.units.insert(unit_key(path), bytes);
+        self.units.insert(unit_key(path), Rc::from(bytes));
     }
 
     /// The designs so held, for a save, and a save's in their place.
     pub(crate) fn designs(&self) -> std::collections::BTreeMap<String, Vec<u8>> {
-        self.units.iter().map(|(path, bytes)| (path.clone(), bytes.clone())).collect()
+        self.units.iter().map(|(path, bytes)| (path.clone(), bytes.to_vec())).collect()
     }
 
     pub(crate) fn hold_designs(&mut self, designs: std::collections::BTreeMap<String, Vec<u8>>) {
-        self.units = designs.into_iter().collect();
+        self.units = designs.into_iter().map(|(path, bytes)| (path, Rc::from(bytes))).collect();
     }
 
     /// Every mesh loaded so far, by its archive and member, in their order.
@@ -92,13 +100,20 @@ impl Assembly {
         loaded
     }
 
-    /// A unit's `.dat` bytes: the one registered under `path`, else the file.
-    fn unit_bytes(&self, path: &str) -> Option<std::borrow::Cow<'_, [u8]>> {
-        if let Some(bytes) = self.units.get(&unit_key(path)) {
-            return Some(std::borrow::Cow::Borrowed(bytes));
+    /// A unit's `.dat` bytes: the one registered under `path`, else the file, read once.
+    fn unit_bytes(&self, path: &str) -> Option<Rc<[u8]>> {
+        let key = unit_key(path);
+        if let Some(bytes) = self.units.get(&key) {
+            return Some(bytes.clone());
         }
-        let file = gamedir::resolve(&self.game, path)?;
-        std::fs::read(&file).ok().map(std::borrow::Cow::Owned)
+        self.read
+            .borrow_mut()
+            .entry(key)
+            .or_insert_with(|| {
+                let file = gamedir::resolve(&self.game, path)?;
+                std::fs::read(&file).ok().map(Rc::from)
+            })
+            .clone()
     }
 
     pub fn archive(&mut self, name: &str) -> Option<&Archive> {
