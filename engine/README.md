@@ -1667,6 +1667,28 @@ cargo test --release -p parkan-world --test install smoke:: -- --ignored   # eve
 cargo build --release -p parkan-world && uv run openparkan golden
 ```
 
+With a game the same tests come in tiers by what they cost, from `suite.py`:
+
+```
+python3 engine/suite.py quick       # unit tests and every install test under 5 s: ~20 s
+python3 engine/suite.py changed     # quick, over the crates a change since main reaches
+python3 engine/suite.py slow        # the install tests quick leaves out: ~10 min
+python3 engine/suite.py full        # all of it, as `-- --include-ignored`
+python3 engine/suite.py time        # every test's own time, which the tiers are cut by
+```
+
+The cost is lopsided. Measured on 2026-12-17 the install tests' own times sum to 2431 s, and
+73 of the 434 hold 2215 s of it: the ones that play whole missions, `saves::`, `smoke::` and
+`winnable::`, and a few in `base::` and `campaign::` that wait out a research or a build. The
+other 361 sum to 215 s, and with the unit tests `quick` runs in 17 s on 18 threads, 40 s on four.
+One test bounds the whole suite: `winnable::c04_m02_is_won_by_the_flyers_…` plays 6558 s of the
+mission, 1 h 49 min, in 540 s, while everything else is done in two minutes. `changed`
+reads the crates' dependencies as cargo does, so a change to `parkan-render` or the program
+tests those two and leaves `parkan-world`'s install tests alone; a change elsewhere, docs and
+this file among them, tests nothing. `time` writes the times to `.cache/test-times.tsv`,
+which git ignores, as they are this machine's; until it has run, `saves::`, `smoke::` and
+`winnable::` stand in for the slow list.
+
 `.github/workflows/tests.yml` runs the first three on every push to `main` and every pull request,
 and the Python toolkit's `uv run pytest` and `uv run ruff check openparkan/` with them; a newer push
 stops the runs of the one before. It has no game, so the last three are for whoever has one. The
