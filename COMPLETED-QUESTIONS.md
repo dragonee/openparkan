@@ -1371,6 +1371,86 @@ time, and the local path's calls into `Behavior.dll:0x10022540`, and counted the
 pods. The merged tree passed every check: 405 tests, 1160 of 1160 checks, 817 engine tests and
 430 install tests, with `ruff` and `rustfmt` clean.
 
+The twenty-second round was worked on **2026-12-17** on twelve stand-ins of the drawing: eight of
+*Sky and rendering*'s nine, all but camouflage's, and four of *Effects and sound*'s that are drawn. Four
+branches, each owning whole docs or whole sections:
+- the water and its mirror: the liquid's draw, what the mirror holds, a liquid's microtexture
+  (docs/03's water sections);
+- what lies on the ground under a building or a robot: a building made in play, a footing's light,
+  a robot's shadow (docs/03's insertion sections, docs/07's shadow);
+- how a material's track and a sprite's page reach the device: the start stamp, an effect sprite's
+  cell, the 2D layer's stage sets ([07-objects](docs/07-objects.md)'s material sections,
+  [35-hud](docs/35-hud.md));
+- the effects' lights, lumps and streams ([11-effects](docs/11-effects.md)).
+
+**Nine closed and three narrowed**: the liquid's draw to which reflection mode the recordings' machine
+ran, the robot's shadow to how its cell is laid and blended, and the type-10 lump to its tumble, its
+fall's clock and whose lights light it. Two remainders are queued, whether the mirror ever shows a
+bit-8 sprite and what a footing face's uninitialised UV pair holds, and the queue goes from 72 lines
+to 65.
+
+**Four negatives carry controls.** Nothing calls the material manager's slot 4, and the control is the
+same searches for slots 3 and 5, which find `CShade`'s three calls. No store in `Terrain.dll` clears a
+face's `0x200`, and the control is the same sweep finding the insertion's two `or …,0x80`. No shipped
+material is drawn in mode 3, and the control is the scan that finds `DEFL_G`'s name in `Material.lib`
+finding `HLP_RAY_R` in `static.rlb`. And the count that finds `0x200` on all 275,882 landscape faces
+finds `0x004`, `0x008` and `0x2000` on 32,450, 3,630 and 6,102.
+
+**The engine changed in eight places**:
+- the water's mirror draws the sky's three layers and the liquid itself, a tenth of it over nine
+  tenths of what it mirrors, where it had drawn the gradient alone and left the water out;
+- a liquid drawn without its reflection takes its twin, `WATER_M` or `ENV_NLAVA_M`, doubled over it;
+- a building made in play cuts the drawn landscape and lays its footing as each one is made, and as
+  a load brings it back;
+- a footing corner takes the unit sum of the normals of the faces that share its record, tile by tile;
+- a type-10 lump's corners are lit once, at its first draw, through the shade's lighter, by its table
+  vertex made unit;
+- a stream particle's matrix is orthonormal and carries no scale, and a point light's disc is laid
+  over the footings' bands too;
+- an effect sprite shows the ambient its track glides to between two keys, and a material's phase is
+  cut to whole milliseconds;
+- the interface's pages are sampled linearly, each sprite held to its own cell.
+
+Eight rows leave the unknown stand-ins, 34 to 26, and the *Read since* table goes from 49 to 51: the
+landscape's disc over the cut faces, and a model's track start, which the coordinator moved there,
+the material branch having read it and left it among the unknown.
+
+**Seven premises were corrected**, each where it stands:
+- The microtexture line's "within 260 units of the eye, at an alpha of at most 0.3" (queued
+  2026-12-13) is the ground's own passes on a device without phase 9; a liquid's is one item, whole.
+- docs/03's table had `CShade+0x1930` at translate index 1, mode 4; it is index 4, mode 5,
+  `DESTCOLOR`/`SRCCOLOR`.
+- The mirror's stand-in of 2026-12-05 kept the water out because, drawn as read, it hid what it
+  mirrored; the cell draw's own write of 0.1 and mode 4 for the mirror's camera lets the image through.
+- The footing's line of 2026-12-13 had a corner's zero normal leave the band at the scene colour; the
+  insertion fills every zero in from the faces at the corner. And docs/03 had the builder match
+  corners by height; it matches by the UV words and the blend.
+- The stream matrix's read of 2026-10-03 took `g_FastProc`'s `+0x98` for a length; it normalises in
+  place and returns the length.
+- The start stamp's setter is the manager's slot 4, not slot 10.
+- The made-in-play stand-in drew a made building "without a lightmap"; node models carry their page.
+
+**The merged tree needed three hand merges**, none of them caught by a branch alone: the materials
+branch's glided looks and the effects branch's lit lumps both rewrote the look table's build in
+`fx.rs`, merged as the effects branch's `Look::of` with a white ambient for the glides; the lump quad's
+tint took the sprite's colour once, as the materials branch multiplies it in, over the effects branch's
+per-corner shading; and the effects branch's new scene test built a `Sprite` without the materials
+branch's `colour`. The ground branch's report also answered a line in docs/11 the effects branch
+owned, `0x10051020`'s caller, which that branch struck before it landed.
+
+The coordinator re-read the mirror liquid's 0.1 (`0x3dcccccd` at `Terrain.dll:0x100447d9`) and its
+mode 4, the footing normal's pack by 127.0 (`0x1009a1ec`), the material manager's vtable with
+`0x10003ae0` in slot 4, and `Ngi32.dll:0x10024a50`'s reciprocal square root. The merged tree passed
+every check: 405 tests, 1166 of 1166 checks, 831 engine tests and 434 install tests, with
+`ruff`, `rustfmt` and `clippy` clean.
+
+The round also timed its commands, to find where an agent's hour goes. Each branch took 38 to 51
+minutes. Of the four transcripts' 2.9 hours, commands held 19% and the model the rest, with no idle
+gap over a minute; the one long command was `openparkan verify`, 3.7 to 4.6 minutes with four branches
+running and 3.9 alone, all of it on one core (225 s of CPU in 232 s). Cold builds took 27 to 56 s, and
+filtered install tests 17 to 112 s; the whole install suite took 10.1 minutes, 9.2 of them in one
+binary of 385 tests.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -2034,6 +2114,107 @@ pods. The merged tree passed every check: 405 tests, 1160 of 1160 checks, 817 en
   128, 0.04 units across Tut_1's box, is the device's, and stays a stand-in. Docs/02's formats 88 and
   556 are answered with it, 556 being `L6V5U5`, which nothing asks for
   ([03-terrain](docs/03-terrain.md#how-far-the-bump-displaces--read)).
+- [x] ~~[M10] What the water's mirror draws that the engine's does not~~ — closed 2026-12-17, read
+  and measured, and the engine was wrong; one case narrowed into a line of its own. The mirror runs
+  the sky's `0x800` pass, so it draws the nebula, the gradient over it and the clouds from the
+  mirrored eye, where the engine drew the gradient alone; and it draws the liquid itself, a tenth of
+  it over nine tenths of what it mirrors, for the cell draw sets the mirror's liquid item to an
+  ambient alpha of 0.1 and blend mode 4, `SRCALPHA`/`INVSRCALPHA` (`Terrain.dll:0x100447d9`,
+  `0x100447e6`), and all 1815 liquid faces at the fine level carry stream 14 at 1.0 on all 5445 of
+  their corners (503 `WATER` faces on 7 maps, 1312 `ENV_NLAVA` on 4). The scene's camera never takes
+  that write: under `REFLECTION_SHIFTED` it is turned past it (`0x1004478d`–`0x100447af`), and under
+  `REFLECTION` it never reaches it (`0x1004449b`). Under `REFLECTION_SHIFTED` the mirror files its
+  sprites in layer 6 and its see-through batches in layer 5, after the liquid in layer 1, whose
+  depth hides every depth-tested sprite, so the engine's mirror with no sprite in it is right but for
+  bit 8's, queued. A mirrored sprite's level is cut from the 256 square at 256 ÷ the field pixels a
+  radian (`0x1001ff65`–`0x1001ff95`, the field the scene camera's, `0x10083ee5`–`0x10083efc`), 197
+  through the hero's 1.3, so a building's 5 m effect sphere goes past about 98 m. The engine's mirror
+  now draws the sky's three layers and the liquid at 0.1, depth-tested and written, after the solid
+  batches: C03 M01's lava at briefing time 38 s goes from (150, 18, 21) and (136, 11, 16) to
+  (115, 5, 10) and (122, 5, 11), Mission 01's lake at 91 s from (36, 38, 78) to (35, 36, 74). This
+  **closes the stand-in of 2026-12-05** that kept the water out of the mirror on the recordings'
+  word: the read now lets the mirrored image through (`5344097`;
+  [03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured)).
+- [x] ~~[M10] The microtexture on a liquid drawn without its reflection~~ — closed 2026-12-17, read,
+  and **the line's premise was wrong**: the "within 260 units of the eye over the field of view, at
+  an alpha of at most 0.3" belongs to the ground's own microtexture passes on a device without render
+  phase 9, not to a liquid. A liquid's microtexture is one item of its own (`0x1002b470`, which a
+  liquid enters at `0x1002b49d`): every triangle of the batch, with no distance test (`0x1002b5f3`)
+  and no fade (`0x1002b8da`), in the twin material whole, `WATER_M` or `ENV_NLAVA_M`, lit by its own
+  colours, blended by `CShade+0x1930`, translate index 4, mode 5, `DESTCOLOR`/`SRCCOLOR`
+  (`0x100412b3`–`0x100412ce`) — twice the microtexture times the liquid under it — depth-tested and not
+  written, fogged toward `0xff7f7f7f`, in the layer after the liquid's. `REFLECTION_SHIFTED` clears
+  its flag for a liquid in every camera (`0x1004480e`). **docs/03's table had `+0x1930` at index 1,
+  mode 4**; it is index 4, corrected where it stands. The engine drew none; with reflections off it
+  now draws the twin as a `Dst`/`Src` pass of its own, and C03 M01's lava comes out (159, 1, 1) and
+  (155, 3, 3) with `LAV07.0`'s cells in it, the (155, 1, 0) docs/03 had worked out for the texture
+  doubled through its twin (`5344097`;
+  [03-terrain](docs/03-terrain.md#a-liquids-microtexture--read-and-measured)).
+- [x] ~~[M12] How a building made in play is drawn, and whether the landscape's drawing is cut under
+  it~~ — closed 2026-12-17, read, and the engine was wrong. There is one insertion and one way in:
+  `CLandscape::PlaceBuilding` (`Terrain.dll:0x1000df10`) stands only in `ITerrain`'s vtable, slot 3
+  (`0x1009a444`), called by action 20 as each building is made — by the mission's loader, `bcreate`,
+  or a construction sphere's code 0 — and the insertion has the one caller, `0x1000e3ce`. In it the
+  new corners and faces go to `CLadnscape::Patch()` (`0x1001e580`, from `0x10014518`) and the cell's
+  draw order is rebuilt (`0x10064770`, from `0x10013f20`), once each, with no test of loading or
+  playing. So the drawing is cut and the footing laid under a building made in play as under a placed
+  one. The engine cut only the ground queries under a made building; it now lets the cut into the
+  drawn landscape and lays the footing as each one is made, and as a load brings buildings back, pinned
+  by an install test. The stand-in's "without a lightmap" was already wrong: node models carry their
+  page, `fr_b_plant_00.0` on the Large Factory's. What stays a stand-in, read since and in the
+  README's second table: the drawing cuts by a mask under its apron, and `bcreate`'s set-down is taken
+  over the landscape uncut (`35cef19`;
+  [03-terrain](docs/03-terrain.md#placing-a-building-cuts-the-landscape--read-in-outline-and-measured)).
+- [x] ~~[M14] What lights a building's footing~~ — closed 2026-12-17, read and measured against the
+  recording, and it **overturns the premise of 2026-12-13** that a footing corner's zero normal
+  leaves its band at the scene colour. The zero is a mark, which the basement builder writes and the
+  piece builder too (`0x1000c124`); once the faces are linked, the insertion walks its vertex list
+  (`0x100135e1`–`0x10013b94`), and a corner whose normal unpacks to exactly zero takes the sum of the
+  normals of every new face at it, made unit (`g_FastProc` slot 13, `0x10013b16`) and packed by 127
+  (`0x10013b3a`; the coordinator read the 127.0 at `0x1009a1ec`). Which faces share a corner is the
+  builder's matching: by place within 0.01, the UV words and the blend — **not the height**, as
+  docs/03 had it, corrected where it stands — and each face's UV is written from its own lowest whole
+  tile (`floor` at `0x1008e260`, `0x1000d346`–`0x1000d4fd`), so faces in different 15.15-unit tiles
+  keep their own normals where they meet. 0 of the 299,450 shipped landscape vertices carry a zero
+  normal, and bit `0x100` plays no part. On Tut_3's briefing at 54, 72 and 79 s the tile-aware read
+  comes within 3.46, 4.46 and 4.42 of the recording on the pixels the variants change, the old face
+  normal 3.27, 4.61 and 4.34, a footing lit smooth 3.77, 5.31 and 4.82: the measure rules smooth out
+  and does not part the other two. The engine now takes the tile-aware sums (`basement::band_facets`),
+  and its stand-in and README row are gone. What the uninitialised UV pair at `+0x18` holds is queued
+  (`35cef19`;
+  [03-terrain](docs/03-terrain.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
+- [x] ~~[M8] A material's start stamp, from which its track is played~~ — closed 2026-12-17, read and
+  measured, and **the setter was misnumbered**: it is slot 4, not slot 10 — the manager's vtable is
+  `World3D.dll:0x100209e4`, and `0x10003ae0` stands at `0x100209f4` alone (the coordinator read the
+  table). The stamp has two writers. The wear loader, slot 6 (`0x10003b10`), writes the game clock —
+  `timeGetTime` and a base, less the time paused — into every entry as it reads it (`0x10003dca`),
+  and `LoadMatManager` makes a manager per caller: every object `LoadAgent` makes loads its own
+  (`AniMesh.dll:0x1000329a`), and `Terrain.dll` three more, the landscape's, `CShade`'s and the
+  atmosphere's. Slot 4 has no caller: of the install's 1074 indirect calls at `+0x10`, the 85 with its
+  arity and every one in `World3D.dll`, `AniMesh.dll` and `Effect.dll` were read, and none is on a
+  manager; the control is the same searches for slots 3 and 5, which find `CShade`'s `0x100444fe`,
+  `0x10045521` and `0x100454e6`. Mode 3 jumps by `World3D.dll`'s own `rand()` (`0x1001749f`), from
+  seed 1; `DEFL_G`, the one mode-3 track, is named by `Material.lib` alone, where the same scan finds
+  `HLP_RAY_R` in `static.rlb`. Of the 73 animated materials the 439 wears name, 66 loop and 7
+  ping-pong, so the stamp shifts a phase and no more. `GetMaterialPhase`, slot 5, reads neither the
+  stamp nor the mode, so the effect sprite's half was right, and it cuts its time to whole
+  milliseconds (`0x10003748`–`0x10003753`), which the engine now does too. A model's track still
+  starts at the world clock's 0; that row is read and waits on the engine (`0d10197`, `2265244`;
+  [07-objects](docs/07-objects.md#the-start-stamp-is-the-objects-load--read-and-measured)).
+- [x] ~~[M9] The stage sets 1 and 7 a 2D sprite may pick (slot 30), and how the 2D layer samples its
+  pages~~ — closed 2026-12-17, read and measured, and the engine was wrong. Slot 30
+  (`Ngi32.dll:0x10008750`) applies a state block per set, recorded as the device is made from 20
+  candidate records at `0x10036a30` and nine filter triples at `0x10036da0`: set 1 is texture × diffuse
+  with the texture's alpha, set 7 the same with the vertex colour's alpha, both sampling linearly on
+  any card that filters — `MAXANISOTROPY` is never set, so the anisotropic option samples as linear
+  does — and set 8, the font's, point-wise; no set touches the address mode. Of the 221 calls to the
+  2D sprite draws, 220 pass set 1 and one, the satellite map's minimap (`0x1007494e`), set 7: all 53
+  minimap pages are opaque and all 15 in `ui.lib` carry alpha, so set 7 is what lets the minimap's
+  alpha slider work. The engine sampled nearest; it now samples linearly, held to the sprite's own cell
+  on the page as the game's half-texel start (`0x1008f830`) holds it, and all 100 interface pages
+  have one level, so no mip stand-in is left. The alpha was already the game's, every textured engine
+  sprite but the minimap passing a vertex alpha of 1 (`b43a8c0`;
+  [35-hud](docs/35-hud.md#the-stage-sets-and-how-a-page-is-sampled--read-and-measured)).
 
 ## Effects and sound
 
@@ -2433,6 +2614,42 @@ pods. The merged tree passed every check: 405 tests, 1160 of 1160 checks, 817 en
   dust's line under *Mission 04*: every unit runs its own controllers' load groups now, so the 31
   effects in mode 15 take the machine's speed and spin, and the row is gone
   ([11-effects](docs/11-effects.md#how-an-effect-runs--read), [13-control](docs/13-control.md#a-units-load-groups--read-measured-and-seen)).
+- [x] ~~The scale a stream particle's own matrix carries~~ — closed 2026-12-17, read and measured, and
+  **it corrects the read of 2026-10-03**, which took `g_FastProc`'s `+0x98` for a length alone: it
+  normalises its vector in place and returns the length it had (`Ngi32.dll:0x10024a50`, the SSE
+  builds `0x1001dfa0` and `0x1001df50`; called at `Effect.dll:0x10011de4`), as docs/30 already read it
+  for the camera, and the coordinator read its reciprocal square root. So the particle's matrix is
+  orthonormal — the way the effect moved, or the frame's first axis; the frame's third axis crossed
+  with that, made unit; and their cross — and carries neither the frame's 2.6 nor the instance's
+  scale: a stream draws its block's metres, which is what the Large Factory's recording shows. 47 of
+  the 237 streams are in the 45 effects whose header scale is not 1, and the 32 effects that share one
+  `NE_Plzm02_W` block byte for byte span header scales of 0.03 to 3. The engine multiplied a stream's
+  place and size by the instance's scale and took the frame's own axes; it now builds the game's
+  matrix, with no scale, and its streams lie along their way (`0ef4bf6`;
+  [11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
+- [x] ~~[M11] Which cell of its material an effect sprite samples~~ — closed 2026-12-17, read and
+  measured; the cell was right and the colour was not. `GetMaterialPhase`'s block carries key *i*'s
+  texture and cell (`World3D.dll:0x1000392f`–`0x10003960`), `CShade::RenderEffect` builds the item's
+  material from it with the mesh draw's routine (`Terrain.dll:0x10029aa0`, the cell to the item's
+  `+0xc0`), and `RenderVB` sets that cell for every textured item (`0x100301f6`): the key's cell, as
+  the engine drew it. The masked lerp it left out is drawn: 60 of the 165 animated materials effects
+  name carry the ambient's bit in their mask, every one with keys whose ambients differ (`SMOKE_ADD`,
+  `SMOKE_DARK`, `FIRE_SMOKE2`, …), and a sprite now carries the glided ambient as its colour over a
+  white copy of its key's look (`0d10197`;
+  [11-effects](docs/11-effects.md#how-an-effect-sprite-is-coloured--read-and-measured)).
+- [x] ~~[M4] Which record's word switches a point light's disc on over a landscape face~~ — closed
+  2026-12-17, read and measured, and the engine's gate was right. `CShade::StartMeshRender`
+  (`Terrain.dll:0x100437c0`) keeps the landscape's interface 1 at `+0xcac`, the sub-object at `+0x13c`
+  (QueryInterface `0x1001a120`, vtable `0x1009a3c4`), whose slot 4 (`0x1001a470`) answers its own
+  block; that block's `+0x3c` is the face record's first dword, copied at every ask
+  (`0x1001a52c`–`0x1001a531`). So the word is face field 0, as *derived*. `0x200` is set on all
+  275,882 faces of the 33 maps (173,827 at level 0); the control, the same count, finds `0x004` on
+  32,450, `0x008` on 3,630 and `0x2000` on 6,102. A footing face is written `0x300` (`0x1000d9d8`),
+  and no store in `Terrain.dll` clears the bit, where the same sweep finds the insertion's
+  `or ah,0x80` (`0x1000da02`) and `or ch,0x80` (`0x1000c8e7`). The engine now lays discs over the
+  footings' bands too, which an install test pins; that it takes a cut face whole or not by where its
+  centre falls is read since and waits on the engine (`0ef4bf6`;
+  [11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Motion, ground and controls
 

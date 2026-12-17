@@ -24,38 +24,30 @@ remainder a closed line names stays here as a line of its own.
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
 [07-objects](docs/07-objects.md), [06](docs/06-open-questions.md)
 
-- [ ] **[M10] How the recordings' machine draws a liquid**: C03 M01's lava, and the lake's
-  brightness with it. *Narrowed 2026-10-03 and 2026-12-05* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)).
-  The recording's lava is (208, 7, 4) and shows its own texture and the mirrored plant together
-  ("Let's Play - Parkan: Iron Strategy, Part 5", PfAg6zSe-yM, 1:25, briefing time 38 s); the
-  engine, on `REFLECTION_SHIFTED` as this install's ini has it, draws (142, 13, 18), (136, 17, 20)
-  before this round. Read since: a water face is filed in group 1 at layer 12 with
-  `UseReflections` on and `UseEMBMReflections` off and at layer 1 otherwise (`Terrain.dll:0x1004452f`,
-  `0x1004453b`); **the mirror camera never sets its under-water flag**, which is worked out only
-  while a camera's mode word is 0 (`0x10046658`–`0x1004666e`), so the mirror draws every face but
-  the beds, the liquid's own among them, wherever its eye stands — docs/03 had it drawing the beds
-  alone while that eye was under a liquid; a pass of type 5 is type 2's draw behind
-  `UseReflections` (`0x10032940`) and blends nothing of its own; and under `REFLECTION` the mirror's
-  water item has its depth test off (`0x10044984`). **So in neither mode does the read yet let a
-  mirrored image show through the liquid**, which both recordings show: drawn into the engine's
-  mirror as read, it covers what it mirrors, Tut_1's lake going from (46, 15, 28) to (35, 11, 23)
-  and the lava from (142, 13, 18) to (98, 3, 6), and the engine keeps the water out of its mirror,
-  a stand-in on the recordings' word. Left: the step between filing the mirror's water item and the
-  device that lets the image through; which mode the recording's machine ran — no device test
-  stands between `Iron_3D.ini` and the mode, and the compiled default is `REFLECTION`; the lava's lit
-  colour, the scene-colour floor over its ambient, (0.65, 0.19, 0.25), where `LAV00.0`'s mean
-  (174, 23, 0) gives (113, 4, 0) alone or (155, 1, 0) doubled through its twin's `LAV07.0`; and
-  the lake's (162, 248, 253) ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured),
-  [03-terrain](docs/03-terrain.md#not-established)).
-- [ ] [M10] What the water's mirror draws that the engine's does not. *Read 2026-12-05*, when the
-  reflection pass's flags closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): under
-  `REFLECTION_SHIFTED` the mirror camera's object mask takes classes 1, 3, 7 and 10 alone (`0x48a`,
-  `Terrain.dll:0x10081544`–`0x1008157f`), so it holds no robot and no round, and it draws the sky's
-  layers and clouds and the landscape's, the atmosphere's, the buildings' and the scenery's
-  sprites, where the engine's mirror draws the dome's gradient and no sprite. A sprite's level
-  there would be cut from the mirror's own 256-pixel viewport, which is not followed
-  ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured),
-  [11-effects](docs/11-effects.md#an-instances-level--read-and-measured)).
+- [ ] **[M10] Which reflection mode the recordings' machine ran**, and the lake's brightness with it.
+  *Narrowed 2026-10-03, 2026-12-05 and 2026-12-17* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)):
+  how a liquid is drawn is read — for the mirror's camera, in either mode, the cell draw sets the
+  liquid's item to an ambient alpha of 0.1 and blend mode 4 (`Terrain.dll:0x100447d9`, `0x100447e6`),
+  so the mirror holds nine tenths of what the liquid mirrors, and under `REFLECTION` the liquid also
+  takes its twin's microtexture doubled over it. What is left is which mode that machine ran: no
+  device test stands between `Iron_3D.ini` and the mode, and an ini with no `EMBM` line runs
+  `REFLECTION` (`iron3d.dll:0x10005513`, through `atol`). *Derived* from the engine's own mirror,
+  `REFLECTION` draws C03 M01's lava about (238, 4, 0) and (251, 5, 0) with `LAV07.0`'s cells plain,
+  and `REFLECTION_SHIFTED` (115, 5, 10) and (122, 5, 11) with no texture of the lava's own; the
+  recording has (208, 7, 4) ("Let's Play - Parkan: Iron Strategy, Part 5", PfAg6zSe-yM, 1:25). The
+  lava's numbers and cells and Mission 01's mirrored smoke favour `REFLECTION`, Mission 01's soft,
+  streaked image `REFLECTION_SHIFTED`. The lake's (162, 248, 253): under `REFLECTION` a channel comes
+  out brighter than the sky it mirrors wherever `WATER_M`'s texel by its lit colour is past 127
+  (*derived*), not computed for the recording's moment. The engine draws `REFLECTION_SHIFTED` alone,
+  as this install's ini has it ([03-terrain](docs/03-terrain.md#not-established),
+  [03-terrain](docs/03-terrain.md#what-the-recording-shows--measured)).
+- [ ] [M10] Whether the water's mirror ever shows a sprite that goes without the depth test. Left
+  2026-12-17, when what the mirror draws closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)):
+  under `REFLECTION_SHIFTED` the mirror files its sprites in layer 6, after the liquid in layer 1,
+  whose depth hides every depth-tested one, but a sprite carrying bit 8 skips the test while its
+  effect's tested point is in view (`Effect.dll:0x10009930`); whether the mirror's camera, under the
+  ground, ever sees such a point is not followed, and the engine draws no sprite in its mirror
+  ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured)).
 - [ ] **Whether a scaled object is lit as an unscaled one, against a frame.** Left 2026-10-31, when
   the stretched key's line narrowed to it ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)). It is a read — the
   scale is kept beside the frame's rotation (`Terrain.dll:0x10048f50`) — not set against a
@@ -95,40 +87,27 @@ remainder a closed line names stays here as a line of its own.
   every emblem into the arrow after a quick load, and whether to is the player's call. Not
   re-checked for a load before it: docs/07's own sighting of a captured warbot's arrow (Part 6,
   7:30) ([07-objects](docs/07-objects.md#in-a-network-game-and-after-a-load--read-and-seen)).
-- [ ] **[M2] A robot's shadow.** Read 2026-11-10, when the four rays of `CShade::EndDraw` closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): a robot lays a 2*r* square, square to
-  the light, down onto the landscape faces under its corners, faded by how far they drop. **The
-  engine casts no shadow**, which wants a render pass of its own. Left in the read: that the
-  direction comes from the object's lights, that the faces between the corners are filled in by a
-  walk not read, and that the cut is a clip to each face, all three *inferred*; and no recording's
-  shadow has been set against it
+- [ ] **[M2] A robot's shadow: how its cell is laid and blended.** *Narrowed 2026-12-17*
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)): the three parts the read had *inferred*
+  are read — the way and weight from the object's lights (`Terrain.dll:0x10051020`, called from
+  `CShade::BeginDraw` at `0x100518eb`: the sun's main light tipped down 0.3 for a building; for a
+  robot that and every point light on, not owner-only, of range 10 or more, that reaches its sphere),
+  the robot's own silhouette drawn black into a 64 or 32 texel cell of a 256 page
+  (`0x100520c0`, `0x100525f3`), and each corner carried down onto a face's plane and clipped by its
+  three edges (`0x10053d63`, the clipper at `0x100504a0`). **Left**: how the cell is laid on the
+  square and blended with the ground (the item at `0x100544b4`), what `RobShadowSmooth` does, and
+  which faces the walk between the corners lists; and no recording's shadow has been set against
+  the read. **The engine casts no shadow**, the pass left unbuilt while its blend is not read
   ([07-objects](docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured)).
 - [ ] The plant in C02 M03's briefing shot. *Seen 2026-10-31, not investigated*: at briefing time
   10 s (Part 4, Qqs8_i9IeUU, 0:42) the engine draws the plant at the middle of the frame pale white
   where the recording fogs it into the sky.
-- [ ] [M10] The microtexture on a liquid drawn without its reflection. Queued 2026-12-13 from the README's table. The face takes
-  it in passes of its own, within 260 units of the eye over the field of view, at an alpha of at most
-  0.3 (`Terrain.dll:0x1002b512` on, the 0.3 at `0x1004f065`); the passes were not followed, and the
-  engine draws none ([03-terrain](docs/03-terrain.md#not-established)).
-- [ ] [M8] A material's start stamp, from which its track is played. Queued 2026-12-13 from the README's table. It is the list
-  record's `+4`, set by slot 10 (`World3D.dll:0x10003ae0`), and who calls that with what is not read;
-  nor whose `rand()` a mode-3 track jumps by. The engine starts a mesh batch's at the world clock's 0
-  and a sprite's at the sprite's own birth
-  ([07-objects](docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured)).
-- [ ] [M12] How a building made in play is drawn, and whether the landscape's drawing is cut under
-  it. Queued 2026-12-13 from the README's table. The insertion that cuts the ground for a placed building is read, and whether
-  the run-time one draws any differently is not followed; the engine draws it from level 0 without a
-  lightmap, and cuts the ground queries under it and not the drawing
-  ([03-terrain](docs/03-terrain.md#for-an-engine)).
-- [ ] [M9] The stage sets 1 and 7 a 2D sprite may pick (slot 30), and how the 2D layer samples its
-  pages. Queued 2026-12-13 from the README's table. The engine samples nearest, every sprite the default
-  ([35-hud](docs/35-hud.md#how-the-radar-draws--read)).
-- [ ] [M14] What lights a building's footing. Raised 2026-12-13, when the read was set against a
-  recording and lost: every corner the insertion makes carries a zero normal
-  (`Terrain.dll:0x1000d106`), by which the band would stand at the scene colour, and on nine moments
-  of Tut_3's briefing it is lit facet by facet, as the engine draws it. What fills the normal in, or
-  has the draw take the face's, is not read; the bit `0x100`, which these faces alone carry, is the
-  place to look ([03-terrain](docs/03-terrain.md#what-a-basement-face-wears--read-and-measured)).
+- [ ] What a footing face's second UV pair holds. Left 2026-12-17, when what lights a footing closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): the basement builder matches
+  corners by place within 0.01, the UV words and the blend, and never initialises the pair at
+  `+0x18`; what it holds when the insertion fills the zero normals in, and whether it splits more
+  corners than the read's tiles do, is not established
+  ([03-terrain](docs/03-terrain.md#what-a-basement-face-wears--read-and-measured)).
 - [ ] The prologue's ground. *Seen 2026-12-13, not investigated*: in C01 M01's briefing at 72 to 75 s
   ("tricky tellus prologue and mission 1", GOg6Dy_K-F8, 76 to 79 s) the near ground is (20, 5, 0) to
   (47, 11, 0) in the recording and (63, 16, 0) to (156, 34, 0) in the engine, two to three times as
@@ -145,28 +124,23 @@ remainder a closed line names stays here as a line of its own.
 
 [11-effects](docs/11-effects.md#not-resolved)
 
-- [ ] [M4] A type-10 lump's remainders. *Narrowed 2026-11-10* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)):
-  the material a nameless block wears is read and in the engine, and every lump draws in blend mode
-  0 whatever its material says. **Left**: its lighting, which the game does once at its first draw,
-  vertex by vertex through the shade's lighter over the list its owner's draw gathered (shade slot
-  32, the shader's slot 3 at `Terrain.dll:0x1004c480`), where the engine shades a facet at a time;
-  its tumble, an angle and an axis each lump draws as it is made and turns by once a draw, at a
-  frame rate no file sets, which the engine takes at 60 draws a second; the fall's clock, which the
-  game adds as the group is drawn; that a part merged into a unit wears its chassis's list 0, which
-  is *inferred*; and no recording shows a 1 → 0 block, so that it holds whole to the end of its
-  window rests on the read ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
+- [ ] [M4] A type-10 lump's remainders. *Narrowed 2026-11-10 and 2026-12-17*
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)): its material and its lighting are read
+  and in the engine — every corner lit once, at its first draw, through the shade's lighter, by its
+  table vertex made unit (`Effect.dll:0x10009d10` and five more initialisers). **Left**: its tumble,
+  an angle a draw at a frame rate no file sets, which the engine takes at 60 a second; the fall's
+  clock, which the game steps at each draw, so a manager drawn twice between updates — the water's
+  mirror draws the landscape's, the buildings', the trees' and the stones' — runs a lump's fall and
+  spin ahead (*derived*, no recording checked); whose lights light it, the owner's interior and its
+  owner-only lights not followed, the engine's explosions being the world's; that a part merged into a
+  unit wears its chassis's list 0, *inferred*; and the 1 → 0 block, which no recording shows
+  ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
 - [ ] **Lasers, Tesla guns and flamers fired by any unit but the hero, and by towers, make no shot
   sound.** Raised 2026-12-13, from the code and the data and not by listening: 345 fitted guns hang
   theirs (`gun_las_01_sfx` and the like) with an action 3 in their load group, and the engine's
   `gun_part_effects` takes actions 4 and 10. The laser's and the Tesla's are in time mode 1, so
   making them at load as any other would also play each once as the mission opens, and whether the
   game does that is not established ([13-control](docs/13-control.md#a-units-load-groups--read-measured-and-seen)).
-- [ ] The scale a stream particle's own matrix carries. By the read the matrix is built from
-  the way the effect moved and the frame's third axis, and carries that axis's length on two
-  of its axes (`Effect.dll:0x10011daf`–`0x10011e73`), which would make a chimney's plume 2.6
-  times its block; the Large Factory's recording shows the block's own size, so the engine
-  keeps its stand-in and the read is *not established*
-  ([11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
 - [ ] [M4] *Seen*'s remainders, left 2026-10-31 when its read closed
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the engine tests an owner's agent sphere against the camera's
   planes and not its cell's box, and an object in no walked cell, which the game does not draw at
@@ -184,16 +158,6 @@ remainder a closed line names stays here as a line of its own.
   which is `tree_light_33b`'s 8–10 m sprites, and the beat was not measured again. Whether the
   engine's flame still differs is not looked at
   ([11-effects](docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen)).
-- [ ] [M11] Which cell of its material an effect sprite samples. Queued 2026-12-13 from the README's table. A mesh batch is read
-  to take the entry's; that the effect draw does too is assumed, and the masked colour lerp between
-  two keys is left out of it
-  ([07-objects](docs/07-objects.md#how-a-material-reaches-the-device--read-and-measured),
-  [11-effects](docs/11-effects.md#a-phase-is-where-its-materials-animation-stands--read-and-measured)).
-- [ ] [M4] Which record's word switches a point light's disc on over a landscape face. Queued 2026-12-13 from the README's table,
-  where it had a marker and no row. The gate is `0x200` on the `+0x3c` word of what the shade's face
-  source answers (`Terrain.dll:0x100444cb`–`0x10044507`), *derived* to be the face's field 0, which
-  carries it on every face, so nothing seen turns on it
-  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Motion, ground and controls
 
