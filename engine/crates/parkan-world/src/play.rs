@@ -698,6 +698,10 @@ fn aim_and_fire(
     let reach = victim.agent_sphere.0.distance(victim.position) + victim.agent_sphere.1;
     robot.target_point = Some(point);
     robot.fire_part = Some(part);
+    // STAND-IN: docs/29-weapons.md#the-lead-is-the-turrets-fastest-gun--read-and-measured -- the
+    // turret traces the point where the target stands; the game's takes, at `0x10028933`, the
+    // place where a target moving at its velocity meets a round at the turret's lead speed, its
+    // fastest gun's round speed.
     robot.aim_at(point);
     // DEPARTURE: docs/29-weapons.md#how-the-ai-fires--read -- the read's floor stands about 4°
     // under the lowest a turret's pitch channel looks, where the gap its channel cannot close
