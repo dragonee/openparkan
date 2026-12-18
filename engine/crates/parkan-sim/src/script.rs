@@ -110,25 +110,139 @@ impl Var {
         };
     }
 
-    /// A declaration's starting value.
+    /// A declaration's starting value, as the loader's setter makes it from the text
+    /// (`ai.dll:0x100137f0`, switching on the type at `0x10013a64`): a `DWORD` through
+    /// `strtoul` with base 0, an `int` through `atol`, a float through `atof` and stored as four
+    /// bytes, a `BOOL` from `TRUE` or `FALSE` (docs/15, "How a default becomes a value").
     ///
-    /// STAND-IN: docs/15-behaviour.md#the-vocabulary-varsetvar -- how the loader turns a
-    /// `DefValue` into a value is not read. An integer type takes hex after `0x`, a
-    /// decimal, or a float truncated; a float takes its decimal; an empty or unreadable
-    /// default is 0. Every shipped default reads either way.
+    /// STAND-IN: docs/15-behaviour.md#how-a-default-becomes-a-value--read -- a `BOOL` whose
+    /// text is neither `TRUE` nor `FALSE` is reported and left as the allocator gave its four
+    /// bytes (`0x10013938`); here it is 0. No shipped declaration is a `BOOL`.
     pub fn declared(ty: Type, default: &str) -> Var {
-        let text = default.trim();
-        let mut v = Var { ty, bits: 0 };
-        if ty == Type::Float {
-            v.set_float(text.parse().unwrap_or(0.0));
-        } else if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
-            v.set_dword(u32::from_str_radix(hex, 16).unwrap_or(0));
-        } else if let Ok(n) = text.parse::<i64>() {
-            v.set_dword(n as u32);
-        } else {
-            v.set_float(text.parse().unwrap_or(0.0));
+        let bits = match ty {
+            Type::Dword => crt::strtoul(default),
+            Type::Int => crt::atol(default) as u32,
+            Type::Float => (crt::atof(default) as f32).to_bits(),
+            Type::Bool => u32::from(default.trim() == "TRUE"),
+        };
+        Var { ty, bits }
+    }
+}
+
+/// The three conversions of the C runtime `ai.dll` links in that its loader and its formula
+/// parser lean on, in the C locale (docs/15, "How a default becomes a value").
+mod crt {
+    /// C's white space: the tab to the carriage return, and the space.
+    fn space(c: u8) -> bool {
+        c == b' ' || (0x09..=0x0d).contains(&c)
+    }
+
+    fn skip_space(text: &[u8]) -> &[u8] {
+        let n = text.iter().take_while(|&&c| space(c)).count();
+        &text[n..]
+    }
+
+    /// `strtoul(text, NULL, 0)` (`ai.dll:0x10020cb0` through `0x10020fe0`): white space, one
+    /// sign, then base 16 after `0x` or `0X`, base 8 after any other leading `0`, else base 10,
+    /// to the first character that is no digit of the base. No digit is 0; a value past 32
+    /// bits is `0xFFFFFFFF`; and a `-` negates the word, that one included.
+    pub fn strtoul(text: &str) -> u32 {
+        let mut b = skip_space(text.as_bytes());
+        let negative = b.first() == Some(&b'-');
+        if matches!(b.first(), Some(b'-' | b'+')) {
+            b = &b[1..];
         }
-        v
+        let base = match b {
+            [b'0', b'x' | b'X', ..] => {
+                b = &b[2..];
+                16
+            }
+            [b'0', ..] => 8,
+            _ => 10,
+        };
+        let (mut n, mut any, mut over) = (0_u32, false, false);
+        for &c in b {
+            let digit = match c {
+                b'0'..=b'9' => u32::from(c - b'0'),
+                b'a'..=b'z' => u32::from(c - b'a') + 10,
+                b'A'..=b'Z' => u32::from(c - b'A') + 10,
+                _ => break,
+            };
+            if digit >= base {
+                break;
+            }
+            any = true;
+            match n.checked_mul(base).and_then(|m| m.checked_add(digit)) {
+                Some(m) => n = m,
+                None => over = true,
+            }
+        }
+        if !any {
+            return 0;
+        }
+        if over {
+            n = u32::MAX;
+        }
+        if negative { n.wrapping_neg() } else { n }
+    }
+
+    /// `atol` (`ai.dll:0x10020b70`): white space, one sign, the decimal digits, the total taken
+    /// ten times over with no test of overflow.
+    pub fn atol(text: &str) -> i32 {
+        let mut b = skip_space(text.as_bytes());
+        let negative = b.first() == Some(&b'-');
+        if matches!(b.first(), Some(b'-' | b'+')) {
+            b = &b[1..];
+        }
+        let total = b
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .fold(0_i32, |t, &c| t.wrapping_mul(10).wrapping_add(i32::from(c - b'0')));
+        if negative { total.wrapping_neg() } else { total }
+    }
+
+    /// `atof` (`ai.dll:0x10020af0`): white space, then the runtime's decimal scanner
+    /// (`0x10030c60`) -- a sign, digits, a point, digits, and an exponent that `e`, `E`, `d` or
+    /// `D` begins (`0x100316ba`) -- and nothing after it; no digit is 0. No `inf`, no `nan`, no
+    /// hexadecimal. The scanner's own way to a double, through a 12-byte intermediate, is taken
+    /// as the correctly rounded one.
+    pub fn atof(text: &str) -> f64 {
+        let b = skip_space(text.as_bytes());
+        let mut i = 0;
+        let mut out = String::new();
+        if let Some(&c @ (b'-' | b'+')) = b.first() {
+            out.push(char::from(c));
+            i = 1;
+        }
+        let digits = |i: &mut usize, out: &mut String| {
+            let start = *i;
+            while let Some(&c) = b.get(*i).filter(|c| c.is_ascii_digit()) {
+                out.push(char::from(c));
+                *i += 1;
+            }
+            *i - start
+        };
+        let mut mantissa = digits(&mut i, &mut out);
+        if b.get(i) == Some(&b'.') {
+            out.push('.');
+            i += 1;
+            mantissa += digits(&mut i, &mut out);
+        }
+        if mantissa == 0 {
+            return 0.0;
+        }
+        if matches!(b.get(i), Some(b'e' | b'E' | b'd' | b'D')) {
+            let mut j = i + 1;
+            let mut exponent = String::from("e");
+            if let Some(&c @ (b'-' | b'+')) = b.get(j) {
+                exponent.push(char::from(c));
+                j += 1;
+            }
+            if digits(&mut j, &mut exponent) > 0 {
+                out.push_str(&exponent);
+            }
+        }
+        out.parse().unwrap_or(0.0)
     }
 }
 
@@ -968,5 +1082,39 @@ mod tests {
         // Priority: `^` above `*` and `/` above `+` and `-`.
         assert_eq!(value("1 + 2 * 3 ^ 2"), 19.0);
         assert_eq!(value("1 + ( 2 * 3 ) ^ 2"), 37.0);
+    }
+
+    /// A `varset.var` default as the loader's setter converts it: `strtoul` with base 0 for a
+    /// `DWORD`, `atol` for an `int`, `atof` for a float (docs/15, "How a default becomes a
+    /// value").
+    #[test]
+    fn a_default_is_converted_as_the_c_runtime_converts_it() {
+        let d = |text: &str| Var::declared(Type::Dword, text).bits;
+        assert_eq!(d("0xffffffff"), u32::MAX);
+        assert_eq!(d("0X10"), 16);
+        assert_eq!(d("010"), 8, "a leading zero is octal");
+        assert_eq!(d("08"), 0, "and stops at the 8");
+        assert_eq!(d("  12abc"), 12);
+        assert_eq!(d("1.5"), 1);
+        assert_eq!(d("-1"), u32::MAX);
+        assert_eq!(d("99999999999"), u32::MAX, "past 32 bits");
+        assert_eq!(d("-99999999999"), 1, "that negated");
+        assert_eq!(d("0x"), 0);
+        assert_eq!(d("x"), 0);
+        let i = |text: &str| Var::declared(Type::Int, text).bits as i32;
+        assert_eq!(i("-42"), -42);
+        assert_eq!(i("0x10"), 0, "decimal alone");
+        assert_eq!(i("4294967297"), 1, "the total wraps");
+        let f = |text: &str| Var::declared(Type::Float, text).float();
+        assert_eq!(f("0.5"), 0.5);
+        assert_eq!(f(" -1.25e2 "), -125.0);
+        assert_eq!(f("2d3"), 2000.0, "a d begins an exponent");
+        assert_eq!(f("1e"), 1.0);
+        assert_eq!(f(".5"), 0.5);
+        assert_eq!(f("0x10"), 0.0);
+        assert_eq!(f("inf"), 0.0);
+        assert_eq!(f("12abc"), 12.0);
+        assert_eq!(Var::declared(Type::Bool, "TRUE").bits, 1);
+        assert_eq!(Var::declared(Type::Bool, "FALSE").bits, 0);
     }
 }

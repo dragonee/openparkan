@@ -124,3 +124,40 @@ fn mission_01s_player_script_plays_its_messages_and_objectives_as_docs_34_reads_
     assert_eq!(run(&mut world, &|w| w.robots[2] = 0), [(objective, 2)]);
     assert_eq!(run(&mut world, &|_| {}), []);
 }
+
+/// Every shipped default reads the same through the C runtime's conversions as it did read by
+/// hand -- hexadecimal after `0x`, a decimal, a float's own decimal -- which is why the corpus
+/// could not tell the two apart: 100 hexadecimal `DWORD`s, 66 zeros, 34 decimals with no leading
+/// zero, 31 floats, no `BOOL` (docs/15, "How a default becomes a value").
+#[test]
+#[ignore = "needs the game install"]
+fn every_shipped_default_reads_the_same_through_the_c_runtime() {
+    use parkan_sim::script::{Type, Var};
+
+    let dir = scripts_dir();
+    let table = scr::parse_variables(&std::fs::read(dir.join(scr::VARSET)).unwrap(), scr::VARSET).unwrap();
+    assert_eq!(table.len(), 231);
+    let (mut hex, mut dwords, mut floats) = (0, 0, 0);
+    for v in &table {
+        let ty = Type::from_name(&v.type_name).expect("a known type");
+        let text = v.default.trim();
+        let by_hand = match ty {
+            Type::Dword => match text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+                Some(digits) => {
+                    hex += 1;
+                    u32::from_str_radix(digits, 16).unwrap()
+                }
+                None => {
+                    assert!(text == "0" || !text.starts_with('0'), "{}: {text}", v.name);
+                    text.parse().unwrap()
+                }
+            },
+            Type::Float => text.parse::<f32>().unwrap().to_bits(),
+            other => panic!("{}: a {other:?}", v.name),
+        };
+        dwords += usize::from(ty == Type::Dword);
+        floats += usize::from(ty == Type::Float);
+        assert_eq!(Var::declared(ty, &v.default).bits, by_hand, "{}: {text}", v.name);
+    }
+    assert_eq!((dwords, hex, floats), (200, 100, 31));
+}

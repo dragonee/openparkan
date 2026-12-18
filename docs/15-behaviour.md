@@ -159,6 +159,31 @@ value with `fld`, a type-5 one zero-extended with `fild qword`, and tests a
 type-2 one against zero. A variable is a 0x30-byte record with the tag at `+8`
 and its value behind the pointer at `+0x20` (`0x10002d30`).
 
+### How a default becomes a value — *read*
+
+The loader (`0x100174a0`) cuts a declaration into its fields and hands the default,
+the minimum and the maximum as text to one setter (`0x100137f0`, called from five
+places), which switches on the type (`0x10013a64`) and converts all three alike with the
+C runtime the module links in:
+
+| type | the call | what it reads |
+|---|---|---|
+| 5 `DWORD` | `strtoul(text, NULL, 0)`: the runtime's `strtoxl` (`0x10020cb0`, through `0x10020fe0` with base 0 and the unsigned flag) | white space; one `+` or `-`; then **base 16 after `0x` or `0X`, base 8 after any other leading `0`**, else base 10, to the first character that is not a digit of the base. No digit is 0; a value past 32 bits is `0xFFFFFFFF`; and a `-` negates the word, that one included |
+| 1 `int` | `atol` (`0x10020b70`, through `0x10020c70`) | white space, one sign, decimal digits, the total taken ten times over and wrapping with no test of overflow |
+| 3 `float` | `atof` (`0x10020af0`) into a double, stored as a 4-byte float | white space, then the runtime's decimal scanner (`0x10030c60`): a sign, digits, a point, digits, and an exponent that **`e`, `E`, `d` or `D`** begins (its character table at `0x100316ba`); no `inf`, no `nan`, no hexadecimal, and whatever follows the number ignored |
+| 2 `BOOL` | none: the text compared with `TRUE` and `FALSE` whole (`0x100138eb`, `0x10013917`) | 1 or 0; anything else is reported, *BOOL is neither TRUE nor FALSE :(*, and the four bytes behind the value's pointer are left as the allocator gave them (`0x10013938`) |
+| 4 `char*` | none | the bytes copied |
+
+Any other tag gets zeros. A default with no digit at its head is 0 as an integer and
+0.0 as a float, and a leading zero makes a `DWORD` octal: `010` is 8, and `08` is 0.
+
+*Measured*: none of the shipped defaults meets a difference. Of the 200 `DWORD`s, 100
+are hexadecimal after `0x`, 66 are `0` and 34 are decimals with no leading zero; of the
+31 floats, 21 are whole numbers and 10 carry a point, with no exponent and no sign; no
+declaration is a `BOOL`. The engine read hexadecimal after `0x`, a decimal or a float
+truncated for an integer type, and a float's own decimal, refusing anything else as 0;
+it now converts as the three calls above do, for any text.
+
 ### Which slot reads and which writes
 
 `head[1]` is the node's **destination**, and the corpus proves it rather than
