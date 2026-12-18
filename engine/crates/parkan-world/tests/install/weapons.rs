@@ -1347,6 +1347,11 @@ fn the_winged_missiles_and_two_shells_go_off_node_by_node_and_a_one_node_round_b
         assert!(k.nodes[1..].iter().all(|n| n.hit_points == 10.0), "{name}'s parts");
         assert!(k.nodes.iter().all(|n| n.blast.as_ref().is_some_and(|e| e.damage == 10.0)), "{name}");
         assert!((k.node_sphere.1 - 0.0583).abs() < 1e-3, "{name}'s root's own sphere: {:?}", k.node_sphere);
+        // The body hangs on the root and the parts on the body, each with a sphere of its own
+        // that a blast takes it by.
+        let parents: Vec<usize> = k.nodes.iter().map(|n| n.parent).collect();
+        assert_eq!(parents, vec![0, 1, 1, 1, 1, 1, 1], "{name}");
+        assert!(k.nodes.iter().all(|n| n.radius > 0.0), "{name}");
     }
     for (name, damage, radius) in [("bm_b_04", 20_000.0, 60.0), ("bm_m_04", 10_000.0, 45.0)] {
         let k = kind(name);
@@ -1359,6 +1364,7 @@ fn the_winged_missiles_and_two_shells_go_off_node_by_node_and_a_one_node_round_b
         let total: f32 = blasts.iter().map(|(hp, d, _)| hp + d).sum();
         assert_eq!(total, 4.0 * (damage + 5000.0), "{name}: the stat panel's figure");
         assert!(k.nodes.iter().all(|n| n.centre.length() > 0.05), "{name}'s wings stand off its centre");
+        assert!(k.nodes.iter().all(|n| n.parent == 0 && n.radius > 0.0), "{name}'s wings hang on node 0");
     }
     let hero_missile = kind("bm_h_01");
     assert!(hero_missile.nodes.is_empty());

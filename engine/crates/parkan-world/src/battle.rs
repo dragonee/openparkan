@@ -491,15 +491,30 @@ impl Battle {
             .unwrap_or_default();
         let node_sphere = node_spheres.first().copied().flatten().unwrap_or((Vec3::ZERO, radius));
         // The four rounds of more than one node: their others, each with its hit points, its
-        // blast and its own sphere's centre (docs/26, "What a blast reaches").
+        // blast, its own sphere and the node it hangs on (docs/26, "What a blast reaches").
+        let parents: Vec<usize> = find("msh")
+            .and_then(|m| assembly.mesh(&m))
+            .map(|m| {
+                m.mesh
+                    .nodes
+                    .iter()
+                    .map(|n| if n.parent == 0xFFFF { 0 } else { usize::from(n.parent) })
+                    .collect()
+            })
+            .unwrap_or_default();
         let round_nodes: Vec<parkan_sim::combat::RoundNode> = nodes
             .iter()
             .enumerate()
             .skip(1)
-            .map(|(n, row)| parkan_sim::combat::RoundNode {
-                hit_points: row.durability,
-                blast: explosion(assembly, &row.explosion),
-                centre: node_spheres.get(n).copied().flatten().map_or(Vec3::ZERO, |(c, _)| c),
+            .map(|(n, row)| {
+                let (centre, radius) = node_spheres.get(n).copied().flatten().unwrap_or((Vec3::ZERO, 0.0));
+                parkan_sim::combat::RoundNode {
+                    hit_points: row.durability,
+                    blast: explosion(assembly, &row.explosion),
+                    centre,
+                    radius,
+                    parent: parents.get(n).copied().unwrap_or(0),
+                }
             })
             .collect();
         let wear: std::rc::Rc<[String]> = find("msh")

@@ -96,7 +96,14 @@ pub struct RoundNode {
     pub hit_points: f32,
     pub blast: Option<Explosion>,
     pub centre: Vec3,
+    /// Its own sphere's radius, which a blast takes it by (interface `0x20` slot 3).
+    pub radius: f32,
+    /// The node it hangs on, numbered as the mesh numbers them: 0 for node 0.
+    pub parent: usize,
 }
+
+/// The most nodes a round has past its node 0: `ba_b_04`'s and `ba_b_05`'s seven.
+pub const ROUND_OTHER_NODES: usize = 7;
 
 impl RoundKind {
     /// Whether it thrusts: a command set at load, which the gun finds non-zero as the round
@@ -148,6 +155,11 @@ pub struct Round {
     owes: Option<Vec3>,
     /// Seconds left before a blown round is deleted.
     pub dying: Option<f32>,
+    /// What blasts have taken from each of its other nodes, by [`RoundKind::nodes`].
+    pub taken: [f32; ROUND_OTHER_NODES],
+    /// The other nodes a blast knocked off, or that hang on one it did, a bit each by
+    /// [`RoundKind::nodes`]: they never go off (docs/26, "What a blast reaches").
+    pub knocked: u8,
 }
 
 /// One mesh of a target, posed.
@@ -779,6 +791,8 @@ impl Combat {
             blown: false,
             owes: None,
             dying: None,
+            taken: [0.0; ROUND_OTHER_NODES],
+            knocked: 0,
         });
         Some(self.fired)
     }
@@ -1014,15 +1028,22 @@ impl Combat {
         }
         // The walk from node 0 of every round whose node 0 went off at the last step: its other
         // nodes go off, each its own blast about its own sphere (`0x10013136`, `0x10011130`).
+        // One a blast knocked off stays flying and never takes its stage (`0x10011306`), and the
+        // walk passes it over; a node a blast left standing goes for the life it has left.
         for (r, played) in std::mem::take(&mut self.walks) {
             let k = self.kinds[r.kind].clone();
             for (n, node) in k.nodes.iter().enumerate() {
+                if r.knocked & (1 << n) != 0 {
+                    continue;
+                }
                 let point = r.position + round_frame(&r) * node.centre;
                 if !played {
                     events.push(Event::NodeWent { round: r, node: n + 1, point });
                 }
                 if let Some(e) = &node.blast {
-                    let own = RoundKind { hit_points: node.hit_points, ..k.clone() };
+                    let lost =
+                        if r.ratio > 0.0 { r.taken.get(n).copied().unwrap_or(0.0) / r.ratio } else { 0.0 };
+                    let own = RoundKind { hit_points: node.hit_points - lost, ..k.clone() };
                     self.explode(e, &own, &r, point, Struck::Nothing, &mut events);
                 }
             }
@@ -1196,18 +1217,32 @@ impl Combat {
     /// landscape's child from its making (`World3D.dll:0x10007d56`, the parent the gun names,
     /// `Control.dll:0x1002a37f`), filed in the landscape's object grid as it moves
     /// (`Terrain.dll:0x1001f57d`), and the blast's mask `0x61c` carries its class 9, so the
-    /// gather takes every round whose sphere meets the blast's. Its node 0 then takes the falloff
-    /// by its own sphere ([`RoundKind::node_sphere`]), and one whose life that ends dies where it
-    /// is, in the blast's own queue walk: the life system's slot 8 runs the walk from node 0 once
-    /// a life has changed (`0x1000edba`-`0x1000edce`), so node 0's stage rises and its `.exp`
-    /// plays there and then, its hit queued on the round for its own next tick (`0x1000cf70`),
-    /// and every other node it has goes off with it in the same walk. Its death sets its death
-    /// time and takes it out of its collision manager (`0x100110b1`-`0x100110ee`); no block entry
-    /// runs. The round that was the blast is passed over.
+    /// gather takes every round whose sphere meets the blast's. Each of its nodes then takes the
+    /// falloff by its own sphere ([`RoundKind::node_sphere`], [`RoundNode::radius`]), in order,
+    /// passing over one destroyed or whose parent is (`0x10010052`-`0x1001008d`). The round that
+    /// was the blast is passed over.
     ///
-    /// STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- a round of more than one node
-    /// takes a blast on its node 0 alone: one of its other nodes a blast ends while node 0 stands
-    /// is not taken.
+    /// Node 0 whose life that ends dies where it is, in the blast's own queue walk: the life
+    /// system's slot 8 runs the walk from node 0 once a life has changed (`0x1000edba`-
+    /// `0x1000edce`), so node 0's stage rises and its `.exp` plays there and then, its hit queued
+    /// on the round for its own next tick (`0x1000cf70`), and every other node it has goes off
+    /// with it in the same walk. Its death sets its death time and takes it out of its collision
+    /// manager (`0x100110b1`-`0x100110ee`); no block entry runs.
+    ///
+    /// Another node whose life it ends is **knocked off** (`0x1000ed91`): a round's node has a
+    /// parent and the round is no building, and its push, the blast's damage × 0.08 over a mass
+    /// of at most 0.81 kg held to 1 (*measured*: density 1.0 on all 24 of the four rounds' nodes,
+    /// level-0 volumes summing to 0.81 at most), is never under the 1e-5 that keeps one on. But a
+    /// round's tick runs no flight update (`0x1000cbb0`; `0x10013180`'s one caller is the
+    /// controller tick, `0x1000c833`), so the flight never ends: the node stays flying, its stage
+    /// skipped (`0x10011306`), and every node under it is carried (`0x100111bd`) and skipped too.
+    /// None of them goes off, now or when node 0 does: the walk leaves a flying node's mark
+    /// (`0x100111ae`).
+    ///
+    /// STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- a knocked-off node of a round
+    /// is never hidden, so it is drawn on the round after node 0 has gone off (*derived*: its
+    /// pose is left to the round's own, `AniMesh.dll:0x1000a2c0`); here a blown round is hidden
+    /// whole.
     fn blast_rounds(&mut self, point: Vec3, radius: f32, damage: f32, from: Option<u64>) -> Vec<Event> {
         let mut events = Vec::new();
         for i in 0..self.rounds.len() {
@@ -1216,19 +1251,47 @@ impl Combat {
                 continue;
             }
             let Some(k) = self.kinds.get(r.kind) else { continue };
+            let frame = round_frame(&r);
             let (centre, size) = k.node_sphere;
-            let at = r.position + round_frame(&r) * centre;
-            let taken = blast(damage, radius, size, at.distance(point));
-            if taken <= 0.0 {
-                continue;
+            let at = r.position + frame * centre;
+            let mut r = r;
+            r.life -= blast(damage, radius, size, at.distance(point));
+            for (n, node) in k.nodes.iter().enumerate().take(ROUND_OTHER_NODES) {
+                let destroyed = |r: &Round, m: usize| match m {
+                    0 => r.life <= 0.0,
+                    m => k.nodes.get(m - 1).is_some_and(|x| r.taken[m - 1] >= x.hit_points * r.ratio),
+                };
+                if destroyed(&r, n + 1) || destroyed(&r, node.parent) {
+                    continue;
+                }
+                let taken =
+                    blast(damage, radius, node.radius, (r.position + frame * node.centre).distance(point));
+                if taken <= 0.0 {
+                    continue;
+                }
+                r.taken[n] += taken;
+                if destroyed(&r, n + 1) {
+                    // It and everything under it.
+                    r.knocked |= 1 << n;
+                    for (c, _) in k.nodes.iter().enumerate().take(ROUND_OTHER_NODES) {
+                        let mut up = k.nodes[c].parent;
+                        while up != 0 && up <= k.nodes.len() {
+                            if up == n + 1 {
+                                r.knocked |= 1 << c;
+                                break;
+                            }
+                            up = k.nodes[up - 1].parent;
+                        }
+                    }
+                }
             }
             let lasts = k.lasts_ms / 1000.0;
             let many = !k.nodes.is_empty();
-            let r = &mut self.rounds[i];
-            r.life -= taken;
+            self.rounds[i] = r;
             if r.life > 0.0 {
                 continue;
             }
+            let r = &mut self.rounds[i];
             r.blown = true;
             r.owes = Some(at);
             r.dying = Some(lasts);
@@ -1236,8 +1299,10 @@ impl Combat {
             if many {
                 let r = *r;
                 for (n, node) in self.kinds[r.kind].nodes.iter().enumerate() {
-                    let point = r.position + round_frame(&r) * node.centre;
-                    events.push(Event::NodeWent { round: r, node: n + 1, point });
+                    if r.knocked & (1 << n) == 0 {
+                        let point = r.position + round_frame(&r) * node.centre;
+                        events.push(Event::NodeWent { round: r, node: n + 1, point });
+                    }
                 }
                 self.walks.push((r, true));
             }
@@ -2126,6 +2191,8 @@ mod tests {
             hit_points: 5000.0,
             blast: Some(explosion(HIT_AREA, 20_000.0, 60.0)),
             centre: Vec3::new(x, 0.0, 0.0),
+            radius: 0.3,
+            parent: 0,
         };
         let missile = RoundKind {
             name: "bm_b_04".into(),
@@ -2153,6 +2220,80 @@ mod tests {
         assert_eq!(went, vec![1, 2, 3]);
         assert_eq!(damage_of(&second), vec![25_000.0; 3], "each wing its own");
         assert!(c.tick(1.0 / 60.0, &g).is_empty(), "and nothing more");
+    }
+
+    /// A blast takes a round's other nodes by their own spheres, in order, passing one whose parent
+    /// it has destroyed (`0x10010052`-`0x1001008d`, `0x100100ea`). One whose life it ends while
+    /// node 0 stands is knocked off, and a round's tick runs no flight update, so it and what
+    /// hangs on it never go off: not now, and not when node 0 does (`0x10011306`, `0x100111ae`).
+    #[test]
+    fn a_blast_that_ends_a_rounds_other_node_while_node_0_stands_knocks_it_off_for_good() {
+        let g = floor();
+        let node = |x: f32, parent: usize, hit_points: f32| RoundNode {
+            hit_points,
+            blast: Some(explosion(HIT_AREA, 10.0, 15.0)),
+            centre: Vec3::new(x, 0.0, 0.0),
+            radius: 0.2,
+            parent,
+        };
+        // `ba_b_04`'s shape: a root of 10 with a sphere 0.058 about its origin, a body of 690 under
+        // it, and parts of 10 under the body; here the body and two parts, one 1.5 m to its right.
+        let bomb = RoundKind {
+            name: "ba_b_04".into(),
+            top_speed: 6.0,
+            range: 1000.0,
+            radius: 2.0,
+            node_sphere: (Vec3::ZERO, 0.058),
+            hit_points: 10.0,
+            hit: Some(explosion(HIT_AREA, 10.0, 15.0)),
+            lasts_ms: 3000.0,
+            nodes: vec![node(0.0, 0, 690.0), node(1.5, 1, 10.0), node(-1.5, 1, 10.0)],
+            ..RoundKind::default()
+        };
+        // A blast of 5 in 1 m centred 2.2 m to the bomb's right: the right part's sphere, 0.7 m
+        // off, lies wholly in it; the root's and the body's, 2.2 m off, do not reach it.
+        let shell = RoundKind {
+            name: "shell".into(),
+            top_speed: 1200.0,
+            range: 20.0,
+            radius: 0.1,
+            hit_points: 4.0,
+            range_end: Some(explosion(HIT_AREA, 1.0, 1.0)),
+            ..RoundKind::default()
+        };
+        let mut c = Combat { kinds: vec![shell, bomb], ..Default::default() };
+        c.fire(1, None, Vec3::new(20.0, 20.0, 3.0), Vec3::Y, Vec3::ZERO, 1.0, None);
+        let at = c.rounds[0].position + round_frame(&c.rounds[0]) * Vec3::new(2.2, 0.0, 0.0);
+        let events = c.blast_rounds(at, 1.0, 5.0, None);
+        assert!(events.is_empty(), "node 0 stands: {events:?}");
+        let r = c.rounds[0];
+        assert_eq!((r.life, r.taken[0], r.taken[1], r.taken[2]), (10.0, 0.0, 5.0, 0.0));
+        let events = c.blast_rounds(at, 1.0, 5.0, None);
+        assert!(events.is_empty());
+        let r = c.rounds[0];
+        assert_eq!((r.taken[1], r.knocked), (10.0, 0b010), "the right part, knocked off");
+        // Node 0 dies at its next blast, the body passed over as its parent is gone: what was
+        // knocked off does not go off with it.
+        let root = c.rounds[0].position;
+        let events = c.blast_rounds(root, 0.5, 50.0, None);
+        let went: Vec<usize> = events
+            .iter()
+            .filter_map(|e| if let Event::NodeWent { node, .. } = e { Some(*node) } else { None })
+            .collect();
+        assert!(c.rounds[0].blown && c.rounds[0].taken[0] == 0.0);
+        assert_eq!(went, vec![1, 3], "the body and the left part go, the knocked-off right part not");
+        let next = c.tick(1.0 / 60.0, &g);
+        assert!(next.iter().all(|e| !matches!(e, Event::NodeWent { node: 2, .. })), "{next:?}");
+
+        // A blast that ends the body knocks it off, and the parts under it with it.
+        let mut c = Combat { kinds: c.kinds.clone(), ..Default::default() };
+        c.fire(1, None, Vec3::new(20.0, 20.0, 3.0), Vec3::Y, Vec3::ZERO, 1.0, None);
+        c.rounds[0].taken[0] = 689.0;
+        // 0.4 m over the middle, 0.3 m wide: the body's 0.2 m sphere takes 300 × (0.1 ÷ 0.6)³,
+        // 1.4, and the root's 0.058 m nothing.
+        let body = c.rounds[0].position + Vec3::new(0.0, 0.0, 0.4);
+        c.blast_rounds(body, 0.3, 300.0, None);
+        assert_eq!((c.rounds[0].life, c.rounds[0].knocked), (10.0, 0b111), "the body and both parts");
     }
 
     /// A node whose `.exp` is a blast goes off as one when its stage rises (`0x10011794`): its

@@ -900,11 +900,37 @@ So **a blast is stopped by nothing but distance**:
     missile **deals four blasts**, 4 × (20,000 + 5,000) = 100,000 at a ratio of 1 — the
     stat panel's sum ([29-weapons.md](29-weapons.md)) — and `ba_b_04` eight, 840 in all.
 
+  - **A blast that ends one of the others while node 0 stands knocks it off, for good**
+    (*read* 2026-12-18). Slot 8 takes each node of the round in turn by its own sphere, passing
+    one destroyed or whose parent is (`0x10010052`–`0x1001008d`), and then offers every destroyed
+    node to the knock-off (`0x1000ed83`–`0x1000edba`). A round's node has a parent and a round is
+    no building, and the push is never too small: the four rounds' 24 nodes all carry density 1.0,
+    their level-0 volumes summing to 0.81 at most (`bm_b_04`; `ba_b_04` 0.32), so the mass is held
+    to 1 and the push is the blast's damage × 0.08, against the `1e-5` that would keep a node on
+    (*measured*, [How a knocked-off part flies](#how-a-knocked-off-part-flies--read)). So the node
+    gets status `0x40` and a flight record. But **a round's tick runs no flight update**: the
+    update's one caller is the controller tick (`0x1000c833`, in `0x1000bcf0`), and the round's
+    own slot 22 (`0x1000cbb0`) calls none of it. The flight never ends, so the node stays
+    flying: its stage is skipped (`0x10011306`), and the walk that follows marks each node under
+    it carried (`0x100111bd`), skipped too. **None of them goes off** — no `.exp`, no hit — not
+    then, and not when node 0 later does, for the walk leaves a node marked `0x40` as it is
+    (`0x100111ae`). Nor is it hidden: its mesh flag 4 keeps the pose walk from marking it for a new
+    pose (`AniMesh.dll:0x1000a2c0`), so it stays drawn where it was on the round (*derived*), the
+    round flying on until its range ends or its `+92` is up, when `KillGameObject` takes the lot.
+    A node the blast leaves standing goes off with node 0 as before, for the life it has left
+    (its hit is `ratio × damage + ` its life at its last stage check, `0x10011794`). Node 0 is
+    taken first, so a blast that ends node 0 passes over every node whose parent node 0 is — a
+    winged missile's three wings — and they go off; `ba_b_04`'s body is passed over the same way,
+    but its six parts, whose parent is the body, take the falloff by their own spheres, and one of
+    10 hit points it ends is knocked off and never goes off.
+
   openparkan sets a blown round off where its node 0's sphere is, there and then, makes its
   hit at its next step, and flies it on hidden and out of the collision pass until its range
-  ends or its `+92` is up; it takes a round's blast by node 0's own sphere; and the four
-  rounds' other nodes go off a step after node 0. A blast is taken on node 0 alone: one that
-  ends another node while node 0 stands is not modelled.
+  ends or its `+92` is up; it takes a round's blast on each node by the node's own sphere, node 0
+  first, passing one whose parent is gone; a node the blast ends while node 0 stands is knocked
+  off with everything under it and never goes off; the others go off a step after node 0, for
+  the life they have left. A blown round is hidden whole, the nodes it carried knocked off with
+  it, which the game would leave drawn.
 - **Everything gathered is told who fired**, hurt or not: the message comes
   before the nodes, and the gather's sphere is the object's, not a node's.
 
@@ -2050,8 +2076,14 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   own slot sphere, the header's on all 63 rounds of one node; and `ba_b_04`, `ba_b_05`,
   `bm_b_04` and `bm_m_04`, whose other nodes go off with node 0, a winged missile dealing
   four blasts ([What a blast reaches](#what-a-blast-reaches--read)). The engine went off a
-  step late as a hit does and gave the four one life; it does as read now, but for a blast
-  that ends another node while node 0 stands.
+  step late as a hit does and gave the four one life; it does as read now, ~~but for a blast
+  that ends another node while node 0 stands~~ — **read** 2026-12-18: that node is knocked off
+  (every round node's push, the damage × 0.08 over a mass held to 1, clears the `1e-5`), and a
+  round's tick runs no flight update (`0x1000cbb0`; the update's one caller is `0x1000c833`), so
+  it stays flying, its stage skipped, and it and every node under it never go off, then or with
+  node 0; it stays drawn on the round (*derived*). The engine took a blast on node 0 alone; it
+  takes it on every node now, and knocks such a node off for good
+  ([What a blast reaches](#what-a-blast-reaches--read)).
 - ~~Whether vegetation and rock carry node life.~~ Answered: they do, through
   the same control system as a robot, and the placement's scale cubes it
   ([Vegetation and rock](#vegetation-and-rock-carry-node-life--read-and-measured)).
