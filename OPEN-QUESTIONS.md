@@ -110,51 +110,53 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] [M14] What holds a tushkan in its stand anchor, and whether the engine can then give the
-  walking animals the read's 45 to 95 m. *Narrowed 2026-12-15* by the twenty-first round
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): the read is whole at the
-  walker, all 11 placed walking animals being given the raised points (`Behavior.dll:0x10040f52` an
-  equality on the Type, which all 29 placed animals meet), and the climb never reaches the planner,
-  `0x3030` zeroing a walker's up axis. Nor is the height what holds C02 M03's tushkans: at the
-  stand-in's 15 they stand too, three over 600 s of the 14 missions against the read's two, and over
-  25 minutes at 252, 953 and 391 s. **Left**: whether a tushkan in its stand anchor with 6 to 18 m/s
-  written can take any moving state (`a_a_l1.ctl`'s run anchor 107, with no edge in the cost table),
-  a one-point leg out of a stop asking up to twice the walk's speed and a replan starting from the
-  last point's velocity (`Wizard.dll:0x10002d18`); and why, raised, C04 M01's hard fight leaves its
-  S-7f more than the neutral warbot and the hero take, and two quick loads on C03 M02 draw unlike
-  what was saved. *The Convoy*'s two small lobsters do not tell the read from the stand-in
+- [ ] [M14] Whether the engine can give the walking animals the read's 45 to 95 m, now that what holds
+  a tushkan is read. *Partly answered 2026-12-18* by the twenty-fifth round: it is the stand anchor
+  itself. Of `a_a_l1.ctl`'s 8 anchors among its 109 states, at 6 to 18 m/s written only run anchor 107's
+  box applies, and every cost to and from 107 is 1,000,000 or more, so no edge reaches it (the planner,
+  `Behavior.dll:0x100051c0`, `0x1000524c`, `0x10005275`, `0x10005288`); state 0 plays again until what
+  is written falls below 6. On the engine, its Wizard now timed by the state step, C02 M03's tushkan
+  writes 6.3 m/s 0.33 s into its first walk, before its 250 ms stand step comes round, and stands from
+  then on with 17.4 to 26 m/s written; C02 M02's two stand 149 and 23 s of 150. That the game's do the
+  same is *derived*: no recording shows a tushkan. **Left**: the heights stand-in, every walker's 15
+  where the read raises all 11 placed walking animals to 45 to 95 m (`Behavior.dll:0x10040f52`); and why,
+  raised, C04 M01's hard fight leaves its S-7f more than the neutral warbot and the hero take, and two
+  quick loads on C03 M02 draw unlike what was saved
   ([24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
-- [ ] [M8] The local path's own way about a contour, and the sub-areals' shapes and centres.
-  *Narrowed 2026-12-15*: the heading curve past a segment's end closed and is in the engine. Read
-  since: the obstacle run (`Behavior.dll:0x10022540`) returns a length, from a point along the
-  contour's edges corner by corner to a second point, 0.0 on a bad corner index; the outline's
-  version (`0x10022650`) is not read. The sub-areal tracer at `0x1000fe00` names itself
-  `GenerateSubAreal()` and walks trees of points; which vertices a traced polygon keeps is not read.
-  The engine still walks an areal's triangles where the game runs the contour. Read beside it and not
-  in the engine: the local path passes over any place within 3 m of where the last leg ended inside
-  one areal (`Behavior.dll:0x100390f0`, `0x1003a1f0`), where the engine passes over only a walk's last
-  place, and a follower at C02 M01's bridge foot creeps up to an exit's approach point 0.8 m off
+- [ ] [M8] The local path's own way about a contour: which of a step's two areals a waypoint and an
+  exit's approach carry, and the sub-areals' shapes and centres. *Narrowed 2026-12-18* by the
+  twenty-fifth round: the 3 m pass-over is not the small change it looked. A walker's head in another
+  areal than the start's is queued straight with no distance test (`Behavior.dll:0x10038ed7`–`0x10038f3c`);
+  only a head in the start's areal, or any head of a flyer's, is dropped within 3 m (`0x100390a3`,
+  `0x1003a207`–`0x1003a23f`), its rest mark handed on only after a clear line. Which of a step's two
+  areals a waypoint (`0x100371c4`) and an exit's approach (`0x1003852b`) carry is not read, so the
+  engine still passes over only a walk's last place. *Read*: the outline's run (`0x10022650`) is a
+  summed signed angle seen from a point, not a length, and the generator runs it both ways and keeps
+  the smaller (`0x100395cb`–`0x100395f9`); the obstacle run (`0x10022540`) is a length along the
+  contour's edges. Which vertices the sub-areal tracer (`0x1000fe00`, `GenerateSubAreal()`) keeps is not
+  read. The engine still walks an areal's triangles where the game runs the contour, and a follower at
+  C02 M01's bridge foot creeps up to an exit's approach point 0.8 m off
   ([24-motion](docs/24-motion.md#the-local-path--read)).
-- [ ] [M3] A mover's segment against a building through `CBuilding`'s own cell walk, in the engine.
-  *Read 2026-12-15* by the twenty-first round: the pair's face query is `CBuilding` slot 6
-  (`Terrain.dll:0x1005a6c0`), reached through interface `0x18`, and walks the exterior list outside
-  the sphere, inside it the rooms whose level-0 box plus 1.0 and whose mesh hold the segment's start,
-  and on through the portals it strikes, up to 200 times. The engine meets every shut face of a
-  building; its `Solid` carries no cell or portal
+- [ ] [M3] What holds a mover at a shut door the cell walk leaves out, and then `CBuilding`'s cell walk
+  in the pair. *Narrowed 2026-12-18* by the twenty-fifth round: the walk is written as read
+  (`parkan_sim::cells`; `Terrain.dll:0x1005a6c0`, its portal step `0x1005b164`–`0x1005b1bd`, 200 at
+  most `0x1005b012`) and measured, and the difference is one of behaviour, at the doors. Over the 21
+  shipped meshes with a cell, at rest, a segment run into each of the 37,901 faces a mover does not
+  pass, from 0.25, 1 and 3 m in front along its normal, meets none on 360, 757 and 2,729 of them; from
+  0.25 m 356 of the 360 are a door's. A door's node hangs under the room it closes, so the walk meets
+  all 478 door faces whose front is inside a room and 150 of the 506 whose front is in none. The engine
+  still meets every shut face, the walk not wired into the pair. What holds a mover at such a door in
+  the game is not read: the push-out over the agent's whole faces (interface `0x25`), or the conditional
+  `0x20` a shut portal batch carries (`AniMesh.dll:0x100135d4`)
   ([28-chassis](docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read)).
-- [ ] [M4] The life update and power tick on every tick for the unit the player looks out of.
-  *Read 2026-12-15*: they run every tick while the control's `+0xd4` counts down
-  (`Control.dll:0x1000c7ce`), which the unit's render sets to 100 each frame it draws it through its
-  own first-person view (`AniMesh.dll:0x1001505a`); the engine runs every object's every 218.75 to
-  281.25 ms. Also *not established*: that nothing but the renders sets either countdown
-  ([24-motion](docs/24-motion.md#water-and-lava-beds-kill--read-and-measured),
-  [28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
-- [ ] Whether the game's hull turns past the heading the Wizard asks for. *Noticed 2026-12-15*, not
-  followed: as read, the Wizard's spin is the angle over the frame's dt × the turn rate, held to ±1
-  (`Wizard.dll:0x100034c0`), and a state step turns the hull by spin × rate × the step's dt
-  (`Control.dll:0x10014b56`), so by the angle × step ÷ frame each step; the engine turns by the angle
-  itself, held to rate × step. Either the game overshoots or a piece of the read is missing
-  ([24-motion](docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured)).
+- [ ] [M4] Whether anything but the renders sets the countdown that runs the player's own unit's life
+  update and power tick every tick. Left 2026-12-18 when that update closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): only the control system's
+  setter stores its 100 (`Control.dll:0x1000472a`, `0x1000473c`), reached through `IControl` slot 8, but
+  of the 86 calls through `+0x20` that push two words, eight passing 0 or 1 and 38 passing a register
+  were not followed to their object; the other modules' 21 stores to `+0xd4` and 28 to `+0xd0` were taken
+  for other objects' and not each followed, nor 204 block copies
+  ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
 - [ ] **[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under it.**
   *Narrowed 2026-12-15* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
   all 234 `B_COMP_3G` faces are upright walls facing out of their ring, open above and below, and the
@@ -165,16 +167,20 @@ remainder a closed line names stays here as a line of its own.
   nothing outside could get through as read, so a recording of a Small Mine taken at its pod would
   settle this for every pod. Also not established: the canopy's way down, Part 4's red rising from
   the foot of the view at 21:46.3–21:47.4 and staying below the eye. The engine lets every mover
-  through those 234 faces ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in),
+  through those 234 faces. *Swept 2026-12-18*, bounded: three campaign missions place `smine01.dat`,
+  C02 M03's the enemy's and not in the let's play, C04 M02's the player's own from the start, and C03
+  M02's the neutral clan's at (1085, 1351). Read every 6 s over both Convoy recordings, 702 frames of
+  Part 6 and 410 of Part 6.5, the target panel names a *Small Mine* only in Part 6.5 at 3:54–4:06, the
+  player driving away from it at 150 to 230 m, and a *Medium Mine* only in Part 6 at 65:24–65:30: no
+  recording on hand takes a Small Mine at its pod
+  ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in),
   [27-ownership](docs/27-ownership.md)).
-- [ ] **What holds Mission 03's transport at its place before the transfer begins**, about 2 s of
-  the 3.9 by which its round (91.0 s place to place) outlasts the engine's (87.1). *Narrowed
-  2026-12-15* by the twenty-first round: tracked ten frames a second, the land crossings agree (13.5
-  and 14.6 s exit to exit against the engine's 12.2 to 14.5, a third with one 1.9 s stand 20 m short
-  of the storage's exit) and the hall ways agree to 0.3 s. The recording stands 1.4 to 1.8 s longer
-  at the storage, 0.8 to 1.0 s of it between the mark settling and the Ore bar starting, and 0.4 to
-  0.9 s longer at the mine; the engine's transport unloads within a frame of stopping. The read has
-  0.7 s of settling for the walker's last point and a takt timer
+- [ ] **What is left of Mission 03's transport round**, 3.4 s: 91.0 s place to place in the recording
+  against the engine's 87.6. Left 2026-12-18 when what holds the transport at its place closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): the transfer waits for the
+  task's takt as read, and the engine's Ore bar starts 1.0 and 1.3 s after the transport stops. The
+  recording's third crossing holds a 1.9 s stand 20 m short of the storage's exit (387.3–389.2 s) that
+  the engine's does not, and the rest of the 3.4 s is not placed
   ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 ## Turrets, weapons and camera
@@ -268,34 +274,14 @@ remainder a closed line names stays here as a line of its own.
 
 [34-progression](docs/34-progression.md#not-established)
 
-- [ ] What the behaviour does with the message 6 it sends itself.
-- [ ] [M6] What takes a dead unit off the route lists function 32 reads. Left 2026-12-05, when what
-  takes an object off its clan's count closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)):
-  only a unit's own report moves an id (`ArealMap.dll:0x1001fb40`), and a dead unit reports no more;
-  the engine takes a destroyed or deleted unit off every route's list at once
-  ([34-progression](docs/34-progression.md#who-stands-in-a-route--read)).
-- [ ] [M12] What `AddOrder`'s float test refuses (`Behavior.dll:0x10004aef`), the one refusal under
-  function 15's answer not followed when the answer closed 2026-12-05
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)); and the engine still hands the order over
-  after the handler's run, where the game hands it inside the call
-  ([34-progression](docs/34-progression.md#what-the-scripts-ask--read-and-measured-1)).
-- [ ] [M6] Which flag the ambient variations' day and night lists are picked by. Queued 2026-12-13 from the README's table. It is
-  slot 6 of interface 3 of the level's `+0xae4` object (`iron3d.dll:0x1008e7f7`–`0x1008e81a`); which
-  object that is was not followed. The engine calls it night when no celestial body is up
-  ([34-progression](docs/34-progression.md#ambient-sound--read-and-measured)).
-- [ ] [M6] The order the resource manager looks a sound's name up in, when two descriptors bind it.
-  Queued 2026-12-13 from the README's table. The engine takes the mission's own before `ui/game_resources.cfg`, and every training
-  message resolves so to the member its descriptor names
-  ([34-progression](docs/34-progression.md#messages--read-and-measured)).
-- [ ] [M10] Which keys do anything while a briefing plays, state 5, besides Esc. Queued 2026-12-13 from the README's table. In the
-  engine none does ([21-briefing](docs/21-briefing.md#not-established)).
-- [ ] [M20] The help screen's *Controls* page: where a command's key stands beside it, which the
-  page's own draw of a pair says, and what the list under *FREQUENTLY USED KEYS* holds, a set of
-  bindings handed in at `iron3d.dll:0x10068a7f`
-  ([35-hud](docs/35-hud.md#the-help-screen--read)).
-- [ ] [M20] How strings 6170 and 6223 are put together for a message heard before: one line or two,
-  and in which of the record's texts (`iron3d.dll:0x10095347`–`0x10095447`)
-  ([34-progression](docs/34-progression.md#messages--read-and-measured)).
+- [ ] [M10] What a mouse button does while a briefing plays, state 5. Left 2026-12-18 when the keys
+  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)): its two handlers
+  (`iron3d.dll:0x100714d0`, `0x100716b0`) ask the `CState` mode and the cursor, not the state word, and
+  were not read further. In the engine none acts ([21-briefing](docs/21-briefing.md#not-established)).
+- [ ] Whether the resource manager's match of a name ignores case. Left 2026-12-18 when the order it
+  looks a sound's name up in closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)):
+  the two lookups (`services.dll:0x1000a541`, `0x1000ec70`) were not read for it
+  ([20-resources](docs/20-resources.md#what-this-does-not-say)).
 
 ## Files and formats
 
@@ -355,32 +341,30 @@ Factory's masts (*Effects and sound*).
 
 **Seen in the recordings and not yet set against the engine**
 
-- [ ] **The second raid's warning in Part 6.5.** Part 6 shows I02 at 22:32; Part 6.5 never does. A
-  dead unit is given no order, so the line stays silent if unit 14, the LWW-3, is lost before its
-  timer; but no frame of Part 6.5 names an LWW-3 (the target panel's name bar, read every 2 s), so
-  whether it was lost first is not found.
-- [ ] **The Light Tower's shield under fire.** A large translucent green dome stands over the
-  tower's top while it is attacked (48:30–49:20). `mtow02` carries a shield generator, 11,000 × 6,
-  and the engine plays its flash, a type-9 dome whose pole now points at the hit. The two were not
-  set side by side: two tries at standing the hero before Enemy 2's tower (`--face mtow02.dat,90
-  --hold SCAN_LMOUSE`, seen with `--look`) showed no flash, and whether its shots were landing was
-  not checked ([26-damage](docs/26-damage.md#what-a-shield-hit-draws--read-and-measured)).
-- [ ] **The sparkles about a gun and what it hits.** White four-point stars about the muzzle and
-  the unit being shot (48:05, 48:40): the gun flashes' and hits' own sprites, `DUST.0`'s star
-  cells, worn by `splash5`, `plas_shoot`, `taser_shoot` and five explosions' sprites — not the
-  weather, as the first pass had it. Not set against the engine's
-  ([11-effects](docs/11-effects.md)).
+- [ ] **The second raid's warning in Part 6.5: whether unit 14 was dead or only held.** *Narrowed
+  2026-12-18* by the twenty-fifth round: it was due and not said. Part 6.5 says I01 at 13:19, saves at
+  13:36 and loads at 13:39; the second timer passes 72 takts later, at 7.3 to 7.65 s a takt between
+  22:08 and 22:33, and the message box, read every second, is empty from 20:52 to 23:21, the bunker
+  standing. The second raid tests each of its three orders `== 1`, and function 15 answers 5 where no
+  object answers the id (`ai.dll:0x10008376`), so it says nothing for a unit 14 that is gone, or that
+  lives and is refused for want of its leave to be ordered; the first raid tests `!= 0` and warns for a
+  raider already lost, as the engine now pins. Unit 14's post, (896.9, 128.5), is 320 m from Enemy 2's
+  Large Factory, the player's on the satellite map at 21:50 and not at 19:55: inside the 500 m within
+  which an idle unit takes up a hostile. No frame names an LWW-3
+  ([34-progression](docs/34-progression.md#the-convoys-two-raids--read-and-measured)).
+- [ ] **The sparkles about a gun and what it hits: an engine frame of `splash5`'s stars beside 48:05.**
+  *Narrowed 2026-12-18*: `DUST.0`'s six star cells are soft four-point starbursts, 32 texels square, as
+  the recording's stars are, and each of the six bullet hits draws them as one sprite facing the eye,
+  `splash5` cycling the six cells 50 ms apiece over the first 0.2 or 0.3 of its effect. The streaks
+  openparkan draws about the hero's own shots on the ground near it are not they: `exp_Hst_bul` and
+  `exp_Hst_las` throw 30 `splash6` sparks each, `EFFECT4.0` cells 14 to 19 lying along their flight. No
+  frame of the engine's stars was set beside the recording's
+  ([10-sky](docs/10-sky.md#snow--read-and-seen)).
 - [ ] **The effect light on the ground.** The recording's orange pool about a warbot as it is hit
   (11:14) was not rendered from the same place in the engine; the 100 to 200 m reach of a large
   blast's light is by the read, not by a frame ([11-effects](docs/11-effects.md)).
-- [ ] **The builder's upgrade from close by.** The dome's texture and shape match (33:32, 33:50);
-  an upgrade itself — the old building under its dome from 26 to 31 s in, and the new one coming
-  up under the dome played backward at 50 s — was not run in the engine beside 33:30–33:50
-  ([32-builder](docs/32-builder.md#upgrading-a-building--read)).
-- [ ] **Campaign 02's Outpost facade.** Bright yellow-green in the recording ("Let's Play -
-  Parkan: Iron Strategy, Part 3", UfyUzq8k2kY, 1:22) and a dim olive with an orange block in the
-  engine; its emblem matches. Not looked at again since the frame's colours were put right on
-  2026-10-01.
+  *Not advanced 2026-12-18*: the recording's 11:12–11:16 was looked at, and no engine frame
+  rendered from the same place.
 
 ## Not looked at at all
 

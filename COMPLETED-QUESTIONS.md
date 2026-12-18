@@ -1598,7 +1598,7 @@ nor `FALSE`, and a formula the game could not evaluate, which the engine refuses
 **Five premises were corrected**, each where it stands:
 - The twentieth round had the engine's L-2f stop about 100 m short of C02 M02's enemy; it is shot
   down there, 117.5 m short, by a `23tower`'s missile on a shield sector the patrol had emptied, as
-  the read would have it.
+  the read would have it. (The twenty-fifth round's Wizard dt moved the figure: 45.2 m short, at 17.3 s.)
 - The queue had `Enm2`'s store still unmarked at 900 s with no build after its research; that was
   the engine's factory copy of the design bytes, synced from the book only at a build order. In the
   game they are one record, and the clan builds the researched design once a mind is free.
@@ -1638,6 +1638,95 @@ M02's long run, won in 1148.6 s of play where it took 1 h 49 min; that the peak 
 round saw and did not follow grows with the play's length is *inferred* from it, and not followed. `rustfmt`, `ruff` and clippy 1.100 were clean,
 and clippy 1.98, the workspace's floor, with `-D warnings` in a container as the CI runs it. The
 branches took 56, 56, 60 and 60 minutes.
+
+The twenty-fifth round was worked on **2026-12-18** on every line of three sections, *Mission
+progression*, *Motion, ground and controls* and *C03 Mission 02, The Convoy*: 21, twelve of them
+stand-ins. Four branches, each owning whole docs:
+- the progression: message 6, a dead unit in its route, `AddOrder`'s float test, the ambient
+  variations' night, the order sound names are looked up in, and a message heard before
+  ([34-progression](docs/34-progression.md), [15-behaviour](docs/15-behaviour.md),
+  [20-resources](docs/20-resources.md));
+- how things walk: the tushkan in its stand anchor, the local path, the hull's turn and Mission 03's
+  transport at its places ([24-motion](docs/24-motion.md), [23-economy](docs/23-economy.md));
+- collision, the player's tick and two screens: `CBuilding`'s cell walk, a pod's canopy, the life
+  update of the unit the player looks out of, the keys in a briefing and the help screen's *Controls*
+  page ([28-chassis](docs/28-chassis.md), [13-control](docs/13-control.md),
+  [21-briefing](docs/21-briefing.md), [35-hud](docs/35-hud.md), and two sections of docs/24);
+- *The Convoy* set against Parts 6, 6.5 and 3: the second raid's warning, the Light Tower's shield, the
+  sparkles, the effect light, the builder's upgrade and Campaign 02's Outpost
+  ([26-damage](docs/26-damage.md), [32-builder](docs/32-builder.md), [10-sky](docs/10-sky.md),
+  [playthrough-feedback](playthrough-feedback/feedback.md)).
+
+**Fourteen closed and seven stayed**, rewritten to say what is left: the walking animals' heights,
+the local path's areals, what holds a mover at a door the cell walk leaves out, the canopy, whether
+*The Convoy*'s unit 14 was dead or only held, an engine frame of the stars about a shot, and the effect
+light, the one line not advanced. Four remainders are queued: the rest of Mission 03's transport
+round, the callers of `IControl` slot 8 not followed, what a mouse button does in a briefing, and
+whether the resource manager's match ignores case. The queue goes from 46 lines to 36.
+
+**Five negatives carry controls.** No script can see message 6: `dCurrentSender`'s value is read only
+in `Fort_Captured`, 23 calls in 14 scripts, each straight after its own write, against `c2m3e`'s three
+switches that take its index. No shipped sound name turns on the lookup order: the missions bind 415
+and none twice, against `ui/game_resources.cfg` and `ui/menu_resources.cfg`, which the same count finds
+binding 3 names both. Nothing in `ArealMap.dll` takes a dead unit out of a route but slot 18 at its
+deletion, against the sweep finding the report's own removal at `0x1001fbaa`. Nothing but the control
+system's setter stores the player's countdown at a shifted offset, against the same sweep finding the
+node table `+0x55c` at `+0x558` and `+0x54c`. And no recording on hand takes a Small Mine at its pod,
+against the panel OCR that finds a *Small Mine* in Part 6.5 at 3:54 and a *Medium Mine* in Part 6 at
+65:24.
+
+**The engine changed in ten places**: a shield's flash is loaded with the play, so it is drawn from
+the first hit; a dead unit stays in its route until it is deleted; a Tiny Tower is refused every order,
+and function 15's order is held at its unit's head from the call on; night for the ambient variations
+is the atmosphere's test, the moon up or the sun dim; `ui/game_resources.cfg` is asked first; a message
+heard before is a box with a footer, not a joined line; the Wizard's dt is the machine's last state
+step; a transport's task runs on its unit's takt; the unit the player looks out of runs its life update
+and power tick every tick; and the help screen's keys stand at x 265, under the three frequently used.
+It was right on five: message 6, the keys in a briefing, the builder's upgrade, the Outpost's colours,
+and the second raid falling silent for a lost raider, now pinned. The unknown stand-ins go from 16 to
+10: the dead unit's routes, the lookup order, the night flag, `AddOrder`'s float test, the help screen
+and the two strings leave, and the briefing's row comes down to a mouse button. *Read since* goes from
+55 to 58: `AddOrder`'s two refusals not built and the ambient picker's two words come over from the
+first table, and two new rows, the planner reading the step's turn as a rate where the game reads a
+fraction, which strands C02 M03's capturer 55 m short of its pod, and the help screen's four sets; the
+player's tick row leaves it. *Settled* stays at 17.
+
+**Six premises were corrected**, each where it stands:
+- The twenty-fourth round had Ballen's Crossing's L-2f shot down 117.5 m short at 14.0 s. The figure
+  was the engine's of that morning: with the Wizard's dt the machine's step, the same missile brings it
+  down 45.2 m short at 17.3 s. docs/34 and the three entries here carry both.
+- The queue had the engine playing the Light Tower's shield flash. It played it and drew nothing, ever:
+  the flash's effect was loaded at its first hit, after the frame's looks were resolved.
+- docs/34 had message 6 the behaviour sends itself; it goes to its clan's SuperAI and to `iron3d.dll`.
+- The queue and the engine had strings 6170 and 6223 joined on one line; they are a box's body and its
+  footer, under the message's own sender.
+- The hull-turn line offered two answers, an overshoot or a piece of the read missing; the piece was
+  the Wizard's dt, the machine's last step and not the frame.
+- docs/13 had the life update's jitter drawn once an update; it is drawn at every tick.
+
+The coordinator re-read property 101's push and the step's two `fst`s to `+0xf0`, which the index's
+field query had not listed (it lists no x87 store), `AddOrder`'s ask for value 2 and its `fcomp`
+against 0, the atmosphere's 1.1 (`Terrain.dll:0x10070747`), function 15's 5 for no object
+(`ai.dll:0x10008376`), the help pair's `add ecx, 0xfa` and the bindings' state-5 return.
+
+**The merged tree failed two `winnable::` missions**, both moved by the walking branch's step dt; the
+coordinator bisected each to it, passing at the progression branch's tip and failing at the walking
+branch's, and that agent went back once. Neither change is the engine's. In C05 M01's loss the monster,
+`51_alien`, turning at 0.31 rad/s, opens each walk from rest with a turn on the spot of 2A ÷ its rate,
+up to 20 s (`Behavior.dll:0x1003a989`), while its attack on a building picks a fresh point every 5 to
+14 s (`0x10027783`). Timed by the step it comes to rest at its points and is re-picked there, and the
+player's three transformers shot it down at about 240 s with the generator at 94%, where under the
+frame's dt it destroyed the generator 108 s after it was sent; that the game's would stall so is
+*derived*. The test has the player shut the transformers down as they are made now, and the generator
+falls some 72 s after the monster is sent. In C04 M01 on hard the last monster, `41_mons`, a flyer,
+keeps moving between its points 42 to 173 m up, and from 150 m the neutral warbot's fire took 26,000
+of its 75,000 in 40 rounds; the hunt on hard closes to 80 m.
+
+The merged tree passed every check: 406 tests and 1169 of 1169 checks, and the engine's 1244 tests in
+`quick`, run beside the other two tiers in 208 s, its 62 slow ones in 533 s at a 2.3 GB peak, and
+`winnable::`'s 13, run again once the two had changed, in 210 s at a 1.3 GB peak. `rustfmt`, `ruff` and
+clippy 1.100 were clean, and clippy 1.98 with `-D warnings` in a container as the CI runs it. The
+branches took 73, 79, 80 and 93 minutes, and the walking agent 32 more for the two missions.
 
 
 ## Sky and rendering
@@ -3689,6 +3778,51 @@ branches took 56, 56, 60 and 60 minutes.
   recording stands 1.4 to 1.8 s longer at the storage, 0.8 to 1.0 s of it between the mark settling
   and the Ore bar starting, and 0.4 to 0.9 s longer at the mine. The hall-way test now pins the land
   crossing at 12 to 15.5 s too ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
+- [x] ~~Whether the game's hull turns past the heading the Wizard asks for~~ — closed 2026-12-18, read,
+  **the engine wrong and fixed: the piece missing from the read was the Wizard's dt.** It is not the
+  frame. The Wizard's takt asks its control for property 101 (`Wizard.dll:0x10001d8c`–`0x10001da0`),
+  which answers with the control's own `+0xf0` (`Control.dll:0x1000e1d4`), the length of the state step
+  the machine last began: the step stores it (`0x100053d1`, `0x100058ae`) just before it turns the hull
+  (`0x100058c0`), and the constructor sets it to 1 (`0x10006d02`). The step turns the hull by spin × live
+  rate × its own dt (`0x10014b56`), its clamp passed over while a written velocity stands (`0x10014c0f`),
+  so a step as long as the last turns the hull by the angle and no further. It overshoots, by the angle
+  × (this step ÷ the last − 1), only when a step outlasts the one before or two run between takts; that
+  is *derived*, no recording being close enough to show it. `+0x1d4`, which the planner tests, is the
+  spin written, a fraction, never a rate. The engine now hands the Wizard the machine's last step, where
+  with the frame as dt the read's formula swung a flyer ±1 about its heading. Its planner, device
+  selectors and effect times still read the step's turn over its length, a rate, a stand-in read since:
+  the fraction strands C02 M03's capturer in the neutral mine's hall way 55 m short of its pod, which is
+  not followed. *Coordinator re-read*: property 101's push and its scale of 0.001, the answer's `add eax,
+  0xf0`, and the step's two stores, `fst`s that the index's field query does not list as writes
+  ([24-motion](docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured)).
+- [x] ~~**What holds Mission 03's transport at its place before the transfer begins**, about 2 s of
+  the 3.9 by which its round outlasts the engine's~~ — closed 2026-12-18, read and measured, **the
+  engine wrong and fixed: the task's takt**, the rest of the round queued. A transport's task runs only
+  when its unit's timer `+0x938` fires (`Behavior.dll:0x10005148`, the stack's takt at `0x10005228` and
+  `0x1000526d`), every 448 to 896 ms. The takt that finds the walker idle on the unloading vertex only
+  puts it to state 4 (`0x1003264e`; at the mine state 2, `0x1003252c`), and ore moves from the next, 100
+  a second of the time since the last (`+0x50`, `0x1003200e`–`0x1003202d`): 1.1 to 2.5 s from rest to
+  the Ore bar starting, as read, against the recording's 0.8 to 1.0 s from the mark settling on its last
+  pixel. The engine ran the round every frame and unloaded within a frame of stopping; on the unit's
+  takt its bar starts 1.0 and 1.3 s after the transport stops, it leaves 0.77 s after unloading ends,
+  and the round is 87.6 s, where it was 87.1, against the recording's 91.0
+  ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
+- [x] ~~[M4] The life update and power tick on every tick for the unit the player looks out of~~ —
+  closed 2026-12-18, read and measured, **the engine wrong and fixed**, what was not followed queued. Of
+  the install's 31 stores to `[reg+0xd4]` and 35 to `[reg+0xd0]`, three of each are the control system's
+  own: the setter's 100 (`Control.dll:0x1000472a`, `0x1000473c`), which the render's call through
+  `IControl` slot 8 reaches, the constructor's 0 (`0x10006cd2`, `0x10006ccc`) and the tick's count down
+  (`0x1000c843`, `0x1000c854`). None of the 66 functions in the two classes' other interface tables
+  stores at an offset shifted by its interface, against the same sweep finding the node table at
+  `+0x55c` as `+0x558` and `+0x54c` in four of them. And the jitter is drawn at every tick, before the
+  test (`0x1000c74a`–`0x1000c7b5`), so the wait an update meets is a fresh draw each tick; the engine
+  keeps one draw an update, as docs/13's row now says. The engine keeps the 100-tick countdown now and
+  sets it at each tick's end for the hero on foot, the driven bot, or the tower or bunker whose guns the
+  player sits at, and not through the outer camera, a command view, a briefing or the fallen hero's
+  camera. Looked out of, the hero in Tut_1's lake loses life on at least 23 of 24 ticks, where it lost
+  on 1, and through the outer camera on 1 or 2; the totals are unchanged and only the step is finer
+  ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen),
+  [24-motion](docs/24-motion.md#water-and-lava-beds-kill--read-and-measured)).
 
 ## Turrets, weapons and camera
 
@@ -4876,7 +5010,8 @@ branches took 56, 56, 60 and 60 minutes.
   Function 40, where the next mine goes, is queued.
 - [x] ~~Why the engine's L-2f on Ballen's Crossing stops about 100 m short of C02 Mission 02's enemy
   units on its Route~~ — closed 2026-12-18, *measured*: **it does not stop; it is shot down**, 117.5 m
-  short of the route's first point and 14.0 s after the order, its go walking every frame until
+  short of the route's first point and 14.0 s after the order (45.2 m and 17.3 s since the
+  twenty-fifth round handed the Wizard its machine's step as its dt), its go walking every frame until
   then. Clan 1's three patrol warbots (`bl_m_01`, 749 a shot) empty the shield sectors facing them
   and take 493 of node 0's 1,500, and the two `23tower`s, 100 and 101 m from the route's point with
   a 350 m radar and a homing `fm_h_01` of 2,500, fire at 266 and 278 m; the first missile lands on an
@@ -5033,6 +5168,96 @@ branches took 56, 56, 60 and 60 minutes.
   mind, a started build holding one until the next takt as function 49 counts minds live
   (`0x1000db7e`), and 0 for a task that will not take its target
   ([34-progression](docs/34-progression.md#what-the-scripts-ask--read-and-measured-1)).
+- [x] ~~What the behaviour does with the message 6 it sends itself~~ — closed 2026-12-18, read and
+  measured, **the engine right: no script can see it.** It is no message to itself. It goes through the
+  behaviour's notifier (slot 51, `Behavior.dll:0x1000d580`) to the clan's SuperAI (slot 18) and to
+  `iron3d.dll`'s callback 5 (`0x1007e730`). The SuperAI's dispatcher writes the unit's id into
+  `dCurrentSender` before anything else (`ai.dll:0x10005d7c`) and runs no handler for event 6 (its table
+  entry at `0x10005e34`); the callback acts only on 2 and `0x104`. *Measured* over the 58 scripts: the
+  variable's value is read only in `Fort_Captured`, 23 calls in 14 scripts, each straight after its own
+  write, and `c2m3e`'s three switches in `PBM_BASE_DEFENCE_Start` take its index, not its value. The
+  engine sends none and says why, and `openparkan verify` checks the readers
+  ([34-progression](docs/34-progression.md#what-message-6-does--read-and-measured)).
+- [x] ~~[M6] What takes a dead unit off the route lists function 32 reads~~ — closed 2026-12-18, read,
+  **the engine wrong and fixed: its deletion.** `DeleteGameObject` runs the object's delete
+  (`World3D.dll:0x1000888e`), whose destructor releases the behaviour (`AniMesh.dll:0x100011de`); the
+  release calls the system areal map's slot 16 (`Behavior.dll:0x100057fd`), and slot 16 calls slot 18
+  with no position (`ArealMap.dll:0x10020e3c`–`0x10020e42`), which takes the id out of every list and
+  adds it to none. Function 32 asks only whether the id is on the list, so a script finds a dead unit in
+  its route until it is deleted, its controller's 92 ms after its death. The control: of
+  `ArealMap.dll`'s 24 accesses to `+0x98`, those on the system areal map are its constructor, its
+  destructor, slots 29 to 33 and slot 18, and the sweep finds the report's own removal (`0x1001fbaa`).
+  The engine took a unit off at its destruction and now does at its deletion; that can move C03 M02
+  (`c3m2p`'s objective 2 on the neutral transformer in route 0), C03 M03 (`c3m3p`'s latch on the enemy
+  walkers) and Mission 04 (`tut4_pl2`)
+  ([34-progression](docs/34-progression.md#what-takes-a-dead-unit-off-a-route--read)).
+- [x] ~~[M12] What `AddOrder`'s float test refuses, and the engine handing function 15's order over
+  after the handler's run where the game hands it inside the call~~ — closed 2026-12-18, read and
+  measured, **the engine wrong and fixed**, two refusals read and not built. The test asks the unit's
+  device manager for value 2, its batteries' capacity, and refuses 0 or less
+  (`Behavior.dll:0x10004af8`–`0x10004b15`). Only a battery of capacity −1 gives that, so it refuses
+  **every Tiny Tower** from the start, 17 of the 374 robot designs, all on `R_B_06`, and 28 of the 267
+  placed robots; animals carry the same battery and are let through first (`0x10004ae8`). *Measured*: of
+  the 72 calls to function 15 in the scripts of the seven missions that place one, 54 name a literal id
+  and none a Tiny Tower's, and the other 18 are picks by functions 13 and 14 that cannot select one;
+  function 28's groups can hold them, in `c1m3e`, `c3m1e`, `c3m4e` and `c4m2e1`, and `openparkan verify`
+  now checks both. The engine refuses them at the call, and the progression holds an order that starts
+  at once at the head of its unit's list from the call on, so a second build to an idle factory in one
+  run is queued and answers 1 without a mind, where the engine answered 0 or took a second mind. Still
+  answering 1 where the game answers 0, read and not built: a unit without its leave to be ordered
+  (`0x800`), and a factory that refuses the design it draws. *Coordinator re-read*: the ask for value 2
+  and the `fcomp` against 0
+  ([34-progression](docs/34-progression.md#addorders-float-test-refuses-a-tiny-tower--read-and-measured)).
+- [x] ~~[M6] Which flag the ambient variations' day and night lists are picked by~~ — closed
+  2026-12-18, read and measured, **the engine wrong and fixed.** The level's `+0xae4` is the atmosphere,
+  class 7; its interface 3 is the `+0x130` sub-object, whose slot 6 (`Terrain.dll:0x10070710`) answers
+  night when no `SUN` body is up, or when the first body's main light colour (`+0x84`) is no longer
+  than 1.1, the lamps' own test. *Measured* over the 17 missions with `DAY_` and `NIGHT_` variations,
+  each second of one sky cycle: 69,583 of 107,640 s are night as read, against 58,662 by the engine's no
+  celestial body up; of the 10,921 between, 6,023 have the moon up and 4,898 a dim sun, and only C01 M01
+  never differs. The engine asks the read's test now. *Coordinator re-read*: the colour's length against
+  1.1 at `0x10070747` ([34-progression](docs/34-progression.md#ambient-sound--read-and-measured)).
+- [x] ~~[M6] The order the resource manager looks a sound's name up in, when two descriptors bind
+  it~~ — closed 2026-12-18, read, a **negative with its control**: the engine's order was the other way
+  about, and nothing shipped turns on it. Sound descriptors, types 4, 5 and 7, go on one list in the
+  order they are read (`services.dll:0x10009c1a`), and slot 6 (`0x1000a520`) takes the first that binds
+  the name; `ui/game_resources.cfg` is read (`iron3d.dll:0x1005c887`) before the mission's `mission.cfg`
+  (`0x1005f7fd`), so the game's own names are asked first. *Measured*: the missions' sound descriptors
+  bind 415 names, none of them bound by `ui/game_resources.cfg` too, nor twice in its own file; the
+  control, `ui/game_resources.cfg` and `ui/menu_resources.cfg` bind 3 names both, to the same members.
+  The engine asks `ui/game_resources.cfg` first now, and only the sound types. Whether a name's match
+  ignores case is queued ([20-resources](docs/20-resources.md#type--five-values-one-of-them-borrowed),
+  [34-progression](docs/34-progression.md#messages--read-and-measured)).
+- [x] ~~[M20] How strings 6170 and 6223 are put together for a message heard before~~ — closed
+  2026-12-18, read, **the engine wrong and fixed: they are not put together.** They are the history
+  record's two texts: 6170 is the box's body, and 6223 with the help key filled in (`0x1009541e`) its
+  white footer (`0x1007fb24`–`0x1007fb3b`), a box with a footer standing a line taller. The header is
+  the message's own, the training or information assistant (`0x10095510`), not the System, and the help
+  screen's history gets no line for it (`0x1007f314`). The engine's box has a footer now, and the repeat
+  carries its message's sender and is not kept in the history
+  ([34-progression](docs/34-progression.md#messages--read-and-measured)).
+- [x] ~~[M10] Which keys do anything while a briefing plays, state 5, besides Esc~~ — closed
+  2026-12-18, read, **the engine right**, what a mouse button does queued. No key reaches the hero's
+  table: `UpdateManualEventsList` is called only in view states 1, 3 and 6, and not under the pause byte
+  (`iron3d.dll:0x100a0e42`–`0x100a0e6a`, the import's one caller), and the bindings' lookup returns at
+  once in state 5 (`0x10071c21`). The game's key-down listener (`0x10070db0`) ends the briefing on Esc
+  (`0x10070e75`) and takes Pause and drops it (`0x1007109b`); its digits act only in view states 1 and 3,
+  and Scroll Lock only with `DEBUG_KEYS_ON`, which the install does not set. The character and Alt
+  handlers want a lost mission, a command view or `DEBUG_KEYS_ON`, and the other five listeners act only
+  while they are up. *Coordinator re-read*: the state word against 5 at `0x10071c21`
+  ([21-briefing](docs/21-briefing.md#when-it-runs--read)).
+- [x] ~~[M20] The help screen's *Controls* page: where a command's key stands beside it, and what the
+  list under *FREQUENTLY USED KEYS* holds~~ — closed 2026-12-18, read, **the engine wrong and fixed**,
+  but for the four sets. The pair's own draw (`iron3d.dll:0x1006c250`) puts the key 250 right of its
+  command (`0x1006c2c5`), at x 265, both a line and a pixel down the pair's 1.5 step
+  (`0x1006c27a`–`0x1006c2a6`). The list holds three pairs from `addition.man`
+  (`0x10068a34`–`0x10068a86`): 749 *Help screen on/off*, 748 *Game menu on/off* and 731 *Mission
+  objectives on/off*, on F1, F3 and F12, then three blanks, the 6210 line in `0xffe6e6e6` and four
+  blanks. The four sets list every binding of `ui_hero`, `ui_bots`, `ui_hq` and `ui_other.man` in file
+  order, each with its key alone, and four yellow blanks after. The engine stood its keys at x 330 under
+  the saving line alone; it has the read's now, but keeps its own *Customize controls* sets, a stand-in
+  read since. *Coordinator re-read*: the `add ecx, 0xfa` at `0x1006c2c5`
+  ([35-hud](docs/35-hud.md#the-help-screen--read)).
 
 ## Files and formats
 
@@ -6085,7 +6310,8 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   With C02 Mission 02's enemy units left in place, the engine's L-2f stops about 100 m short of them.
   That is not followed, and it is queued under *AI, scripts, packages and economy*; the test hands the
   units to the player, as the recording had fought them already. *Corrected 2026-12-18 by the
-  twenty-fourth round*: it does not stop, it is shot down, 117.5 m short of the route's first point, by a
+  twenty-fourth round*: it does not stop, it is shot down, 117.5 m short of the route's first point
+  (45.2 m since the twenty-fifth round's Wizard dt), by a
   `23tower`'s missile landing on a shield sector clan 1's patrol had emptied, as the read would have it
   ([AI, scripts, packages and economy](#ai-scripts-packages-and-economy),
   [34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
@@ -6131,6 +6357,37 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   drawn and named after a load is pixel for pixel what was as it was saved. The save is a file now,
   in the player's own folder and a format of the engine's own
   ([17-saves](docs/17-saves.md)).
+
+**Seen in the recordings and not yet set against the engine**
+
+- [x] ~~**The Light Tower's shield under fire.** A large translucent green dome over the tower's top
+  while it is attacked (48:30–49:20), not set beside the engine's~~ — closed 2026-12-18, seen and
+  measured, **the engine wrong and fixed: it drew no shield's flash at all.** The two tries had shown
+  none for reasons of their own: at `--face mtow02.dat,90` the hero stood 17 m from Enemy 2's unit 9 and
+  died 3.3 s in, its sight still the 24.4° up the game starts it at. With the sight levelled, from 262 m
+  south, the hero's laser hit the bubble 55 times in 10 s and still nothing was drawn: a shield's effect
+  was loaded only at its first hit, after the frame's materials were resolved, so its sprites had no
+  look and were passed over, every shield's in the engine. Every shield's effect is loaded with the play
+  now, and with each object made in it. Set side by side at the same 1.3 rad field on a 1280 px frame,
+  the translucent dome, `ENV_wave_G`'s ring, is 350 px across at 257 m against the recording's 360 at
+  262 m, the green ball on the hit about 100 px against 90 to 110, and each flash lasts 0.5 s, its
+  effect's length, against 0.4 to 0.6
+  ([26-damage](docs/26-damage.md#what-a-shield-hit-draws--read-and-measured)).
+- [x] ~~**The builder's upgrade from close by.** An upgrade itself not run in the engine beside
+  33:30–33:50~~ — closed 2026-12-18, read and seen, **the engine right.** `B_Sphere_Main`, flags `0x14`
+  without 2, is not deleted at its end: mode 1 holds *t* at 1 (`Effect.dll:0x1000830e`) and the window
+  test takes both ends in (`0x100105ff`–`0x10010618`), so the old building's dome stands whole until the
+  building goes at 50 s. The recording's dome is opaque from 33:30.5 to 33:35 and again from 33:48.4 to
+  33:50.4, violet and see-through over the new Medium Factory at 33:50.5–50.9 and gone at 33:51; the
+  engine's, run with a new `--upgrade` switch, is whole from 40 to 57 s, (40, 150, 218) against (33,
+  147, 224), the new building under a violet dome at 57.5 s and gone by 58
+  ([32-builder](docs/32-builder.md#upgrading-a-building--read)).
+- [x] ~~**Campaign 02's Outpost facade.** Bright yellow-green in the recording (Part 3, 1:22) and a dim
+  olive with an orange block in the engine~~ — closed 2026-12-18, seen, **already right.** Set beside
+  the recording again at briefing time 52.5 s, its yellow facade is (220, 220, 59) in the recording and
+  (232, 235, 66) in the engine, the panel beside its emblem (158, 220, 70) against (167, 232, 75), and
+  its shaded side and the ground before it within 2. The first pass saw the frame before the
+  2026-10-01 fixes ([10-sky](docs/10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)).
 
 ## Not looked at at all
 
