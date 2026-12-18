@@ -174,8 +174,29 @@ their round only, 12 fit neither** — 75 + 8 + 25 + 12 = 120.
   `bl_31`↔`bl_11`, `bl_32`↔`bl_12`, `bl_33`↔`bl_13`, `bl_34`↔`bl_14`,
   `bl_35`↔`bl_15` — and only `bc_29` differs. They carry `A4` or `A5`
   (`bl_35` `A2`, `fl_09` `A1`) where both readings say `A1`–`A3`. So they are
-  the built-in, ammunition-free versions of guns that already exist; **why
-  they are graded as they are is not established.**
+  the built-in, ammunition-free versions of guns that already exist, and
+  **nothing the install holds grades them** (below).
+
+**The twelve are graded by nothing in the data** — *measured*, a negative with
+its control. Each of the eleven twins is its clip-less gun in every file but
+one: the same `guns.rlb` mesh, textures and control points (`o_gun_ba_05` for
+`bc_25` and `bc_05`, and so on), every firing value of the controller but the
+magazine, which is −1 on all twelve, the same round on 10 of 11, and the same
+kind, sub-kind and size in all 29 research trees — and **all 11 carry another
+grade**, by +1 on seven, +2, +3 and +4 on `bl_33`, `bl_32` and `bl_34`. The six
+launchers `bl_30`–`35` have one damage table between them, 2000 on each of two
+nodes, under three grades, `A4`, `A5` and `A2`. Put as a test, a field grades a
+set when no two parts that agree on it differ in grade; over the twelve, **none
+of the size letter, the round's letter, the sub-kind, the mark, the barrel
+count or the tech level does** — the round's `m` takes both `A4` and `A5`,
+`MIS` three grades, nine barrels three — and no firing value, the interval, the
+capacitor, the shot's energy, or the round's damage, speed or range, rises or
+falls with the grade. The control is the same test on the rules already
+found: the round's letter grades the **40** other guns that fire a `t`, `l`,
+`m` or `b` round (the builders' beams aside), and the own letter the **275**
+parts that are not armament, with no pair against either. `openparkan
+verify` re-derives the six fields' side and the control. As the game never reads the token, nothing it
+does turns on it either.
 
 The control that the letters mean a size in this data at all is
 `verify.py`'s existing *a name's size letter is the model's size*, which
@@ -251,8 +272,14 @@ code that is itself a member and the rest naming it in words
   on 358 of 395 and **the size of the round it fires** on a weapon, which
   accounts for 25 of the 37 that differ; 8 more keep their own letter, seven
   of them because the round they fire is `f`-sized and no grade covers that.
-  The 12 clip-less built-in guns are still unexplained. The game never reads
-  any of it.
+  ~~The 12 clip-less built-in guns are still unexplained.~~ **Closed,
+  negatively**: nothing the install holds grades them. Eleven are their
+  clip-fed twin in every file but the magazine and carry another grade, the six
+  launchers share one damage table under three grades, and none of six fields
+  is a function onto the twelve grades, where the same test finds the round's
+  letter over the 40 other round-firing guns and the own letter over 275 parts
+  ([The closing `A<n>`](#the-closing-an-is-a-size-grade-and-on-a-weapon-it-is-the-rounds)).
+  The game never reads any of it.
 - ~~**What the `A` and `N` size letters stand for**~~ — **answered as far as
   the data can answer it**: `N` is an animal and `A` a fortification's
   fittings, both settled twice over above. The *words* are not recoverable —

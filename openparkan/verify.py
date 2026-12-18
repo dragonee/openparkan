@@ -22421,8 +22421,68 @@ def check_descriptions(check, game: Path) -> None:
           f"{cross[(False, True)]} only the round -- which is 25 of the 37 "
           f"exceptions -- and {cross[(False, False)]} fit neither.  All "
           f"{clipless} of those are clip-less built-in guns, magazine "
-          f"UNLIMITED and no clip slot, and why they are graded as they are is "
-          f"not established")
+          f"UNLIMITED and no clip slot")
+
+    # The twelve clip-less guns are graded by nothing the install holds: eleven are
+    # their clip-fed twin twenty marks down in every file but the magazine, and
+    # carry another grade; no field of theirs is a function onto their grades.
+    # Control: the same test finds both known rules where they hold.
+    clipless_guns = sorted(p.part for p in armament if (g := arm.gun(p.part)) is not None
+                           and g.magazine < 0 and not g.slot and not p.graded
+                           and descriptions.round_grade(g.round.member if g.round else "")
+                           != p.grade)
+
+    def functional(items, feature) -> bool:
+        seen: dict[object, str] = {}
+        return all(seen.setdefault(feature(k), parts[k].grade) == parts[k].grade
+                   for k in items)
+
+    def twin(name: str) -> str:
+        family, number = name.rsplit("_", 1)
+        return f"{family}_{int(number) - 20:02d}"
+
+    pairs = [(k, twin(k)) for k in clipless_guns if twin(k) in parts]
+    def same_but_magazine(a: str, b: str) -> bool:
+        ra, rb = arm.library.get(a), arm.library.get(b)
+        return ([ra.mesh, ra.textures, ra.slot_with_suffix("cpt")]
+                == [rb.mesh, rb.textures, rb.slot_with_suffix("cpt")]
+                and arm.values(a)[1:] == arm.values(b)[1:])
+    rounds = {k: arm.gun(k).round.member for k in clipless_guns}
+    same_round = sum(rounds[a] == arm.gun(b).round.member for a, b in pairs)
+    launchers = [k for k in clipless_guns if k.startswith("e_gun_bl_")]
+    tables = {tuple(r.durability for r in objects.parse_damage(
+        arm.read(arm.library.get(k).damage), k)) for k in launchers}
+    fields = {
+        "own letter": lambda k: parts[k].size,
+        "round letter": lambda k: descriptions.round_grade(arm.gun(k).round.member),
+        "sub-kind": lambda k: parts[k].sub,
+        "mark": lambda k: parts[k].mark,
+        "barrels": lambda k: arm.gun(k).barrels,
+        "level": lambda k: parts[k].level,
+    }
+    grading = [name for name, f in fields.items() if functional(clipless_guns, f)]
+    others = [p.part for p in armament if p.kind == "WPN" and p.part not in clipless_guns
+              and (g := arm.gun(p.part)) is not None and g.round
+              and descriptions.round_grade(g.round.member) in ("A0", "A1", "A2", "A3")
+              and not g.round.member.lower().startswith("bld_")]
+    control_ok = (functional(others, fields["round letter"])
+                  and functional([p.part for p in plain], fields["own letter"]))
+    check("descriptions: nothing the install holds grades the clip-less guns",
+          len(clipless_guns) == 12 and len(pairs) == 11
+          and all(same_but_magazine(a, b) for a, b in pairs)
+          and all(parts[a].grade != parts[b].grade for a, b in pairs)
+          and same_round == 10 and len(launchers) == 6 and len(tables) == 1
+          and len({parts[k].grade for k in launchers}) == 3
+          and not grading and control_ok and len(others) == 40,
+          f"{len(pairs)} of the {len(clipless_guns)} share their clip-fed twin's mesh, "
+          f"textures and control points and every firing value but the magazine, "
+          f"{same_round} its round, and every one carries another grade; the "
+          f"{len(launchers)} launchers' damage tables are one, under "
+          f"{len({parts[k].grade for k in launchers})} grades; none of "
+          + ", ".join(fields) + " is a function onto their grades, where the "
+          f"round's letter is over the {len(others)} other guns firing a t, l, m "
+          f"or b round, the builders' beams aside, and the own letter over the "
+          f"{len(plain)} parts that are not armament")
 
     # The A and N size letters, as referents: N an animal, A a fortification's
     # fittings.  The words themselves are in no shipped binary.

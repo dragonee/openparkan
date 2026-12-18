@@ -65,8 +65,10 @@ SIZES = {"B": "large", "M": "medium", "L": "small", "T": "tiny", "H": "huge"}
 #: neither ``WPN`` nor ``AMM``.  On a weapon it is instead **the size of the
 #: round it fires** -- which covers 25 of the 37 that differ.  Eight more keep
 #: their own letter, seven of them because the round they fire is ``f``-sized
-#: and no grade covers that; the 12 clip-less built-in guns are unexplained.
-#: See ``round_grade`` and ``docs/19-descriptions.md``.
+#: and no grade covers that; the 12 clip-less built-in guns are graded by
+#: nothing the install holds -- eleven are their clip-fed twin in every file but
+#: the magazine, under another grade.  See ``round_grade`` and
+#: ``docs/19-descriptions.md``.
 GRADES = {"T": "A0", "L": "A1", "N": "A1", "M": "A2", "B": "A3", "E": "A4",
           "A": "A5", "H": "A5"}
 
