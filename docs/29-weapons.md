@@ -1606,6 +1606,20 @@ sight is on the raider from 823 s on:
   and the view, and nothing else flashes.
 - **Before 823 s** the sight is elsewhere and the panel on an animal, so a launch from behind
   the rise is not excluded by this alone; the line does exclude it, which clears 423 m off.
+- **The raider swings as it tops the rise, and has come round by the launch** (*seen*
+  2026-12-18, 10 frames a second from 822.5 to 825.6 s). The target panel draws the raider as
+  the bunker sees it: its turret, which aims at the bunker, faces the panel in every frame, its
+  two gun pods level either side. Its hull does not. To 823.9 s it stands 40° to 60° across the
+  turret, three wheels of one side in view; between 823.9 and 824.3 s it swings round under it;
+  and from 824.3 s to 825.6 s it is nearly head-on, two front wheels either side of the turret.
+  Measured on the 4K frames at 824.3, 824.5 and 824.7 s, the middle of the two front wheels
+  stands 16, 8 and −8 px off the turret's middle against a half-spread of about 90 px; on
+  `R_M_03`, whose front wheels stand ±1.30 m across and 2.28 m ahead of the hull's origin, the
+  turret on its middle, that is a hull 6°, 3° and 3° off its aim, under 10° allowing for the
+  reading. The range readout agrees: 412 m at 824 s and 384 m at 826 s, 14 m/s, the most it
+  closes at in the 13 s. **So the pair leaves at 824.5 s with the hull within about 10° of its
+  aim**, 0.2 s after it came round, and openparkan's raider, 43° off as its first
+  leaves on the install test's draw, is late to come round, not wrong to swing.
 
 So the 365 to 390 m this page and the queue carried was *derived* from the strike with the
 raider's speed wrong and the missile's wrong, and the launch is 405 m. This is one raid. A scan
@@ -1660,8 +1674,14 @@ which no thrust takes off and the bleed only at 3 m/s a second. 2.5 s and 58 m o
 is 13 m left of the line it was aimed along, which cleared the rise by fractions of a metre, and
 meets the ground there; its 45 m blast ends the second a step later, 4 m off. The strike is then
 the second pair's. The one raid watched lost none, and its flight was 0.5 s shorter than the
-read's at the same range; whether the game's raider tops the rise swinging so, which turns on its
-path rather than its missile, is not established. The clamp this page once read sent every
+read's at the same range. ~~Whether the game's raider tops the rise swinging so, which turns on its
+path rather than its missile, is not established.~~ **It swings, and is round by the launch**
+(*seen* 2026-12-18): 40° to 60° across its turret to 823.9 s, within about 10° of its aim from
+824.3 s, and the pair leaves at 824.5 s
+([above](#the-line-every-gun-waits-on--read-and-measured)), so the game's first pair leaves with
+about a quarter of the speed across its axis that openparkan's does, or less. What makes
+openparkan's late — where its raider tops the rise against its launch, or how fast its hull
+comes round — is its path and its drive, not established. The clamp this page once read sent every
 missile off at 45 along its aim and lost the first pair on 3 of 32 draws; it was a misread
 ([The round's start](#the-rounds-start)).
 
@@ -1922,10 +1942,14 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     its shooter's velocity and thrusts to its top, and the first pair lands on 8 of 24 draws,
     the raider 270 to 289 m off on 7, and meets the rise on 16
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
-    Still open: **whether the game's raider tops the rise swinging off its aim**, as
-    openparkan's does on those 16 — the recording's one raid lost none, and its missile flew
-    405 m in 9.7 s where the read takes 10.2. Not the turret's doing: the angle routine
-    `0x10026e20`, read 2026-12-18, leaves every one of 24 draws as it was
+    ~~Still open: **whether the game's raider tops the rise swinging off its aim**, as
+    openparkan's does on those 16~~ — **it swings, and has come round by the launch** (*seen*
+    2026-12-18): on the bunker's target panel the raider's hull stands 40° to 60° across its
+    turret to 823.9 s and within about 10° of its aim from 824.3 s, and the pair leaves at 824.5 s.
+    Not the turret's doing: the angle routine `0x10026e20`, read 2026-12-18, leaves every one of
+    24 draws as it was. Still open: **why openparkan's raider is still 43° off as its first pair
+    leaves** — where it tops the rise against its launch, or how fast its hull comes round, its
+    path's and its drive's — and the recording's one raid is the only one found
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
 - ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
   it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,
