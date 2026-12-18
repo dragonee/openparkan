@@ -482,6 +482,11 @@ pub struct Play {
     /// ([`parkan_sim::cells::doorways`]), worked out at its first draw; made again after a load.
     #[serde(skip)]
     pub doorways: std::cell::RefCell<HashMap<usize, std::rc::Rc<Vec<Vec<usize>>>>>,
+    /// The lists each building's face query walks ([`parkan_sim::cells::Lists`]), worked out
+    /// at the first pair that asks, by the mesh they were worked out from; made again after a
+    /// load.
+    #[serde(skip)]
+    pub cell_lists: CellLists,
     /// What the buildings, their states and the trees stood at when the progression's lists of
     /// buildings to upgrade and lodes claimed were last counted ([`Play::refresh_building_lists`]);
     /// counted again after a load.
@@ -1197,8 +1202,10 @@ struct Sweep {
 ///
 /// A mover whose collision flags carry 8 is pushed by a building's floors too (`keeps_floors`,
 /// [`parkan_sim::machine::Machine::keeps_floors`]).
+#[allow(clippy::too_many_arguments)]
 fn collision_push(
     solids: &[Solid],
+    buildings: Buildings,
     agent: Sweep,
     pair: Sweep,
     mover: Option<usize>,
@@ -1228,10 +1235,48 @@ fn collision_push(
         {
             continue;
         }
-        total += solid::push(pair.from, pair.to + total, pair.radius, obstacle, keeps_floors)
+        let walk = buildings.walk(i);
+        let walk = walk.as_ref().map(|(lists, part)| (&**lists, *part));
+        total += solid::push(pair.from, pair.to + total, pair.radius, obstacle, keeps_floors, walk)
             * share(obstacle.mass, mover_mass);
     }
     total
+}
+
+/// Each building's lists of cells, by target, with the mesh they were worked out from.
+pub type CellLists = std::cell::RefCell<HashMap<usize, (usize, std::rc::Rc<parkan_sim::cells::Lists>)>>;
+
+/// What a pair needs of the buildings to walk their cells (docs/28, "A building's faces are met
+/// cell by cell"): the targets, whose part 0 is a building's own mesh as it stands, the units,
+/// which say which targets are buildings, and the lists worked out so far.
+#[derive(Clone, Copy)]
+struct Buildings<'a> {
+    targets: &'a [parkan_sim::combat::Target],
+    units: &'a [Unit],
+    lists: &'a CellLists,
+}
+
+impl<'a> Buildings<'a> {
+    /// Target `i`'s part 0 and its lists, where it is a building: its pair's segment is
+    /// `CBuilding`'s own face query, the cell walk.
+    fn walk(
+        &self,
+        i: usize,
+    ) -> Option<(std::rc::Rc<parkan_sim::cells::Lists>, &'a parkan_sim::combat::Part)> {
+        if self.units.get(i)?.kind != KIND_BUILDING {
+            return None;
+        }
+        let part = self.targets.get(i)?.parts.first()?;
+        let mesh = std::rc::Rc::as_ptr(&part.mesh) as usize;
+        let mut lists = self.lists.borrow_mut();
+        let entry = lists
+            .entry(i)
+            .or_insert_with(|| (mesh, std::rc::Rc::new(parkan_sim::cells::Lists::new(&part.mesh))));
+        if entry.0 != mesh {
+            *entry = (mesh, std::rc::Rc::new(parkan_sim::cells::Lists::new(&part.mesh)));
+        }
+        Some((entry.1.clone(), part))
+    }
 }
 
 /// What of a pair's push the mover takes: the obstacle's mass squared over the two squared,
@@ -1588,6 +1633,7 @@ impl Play {
             flight_seed: 0x9e37_79b9,
             grazing: std::cell::RefCell::default(),
             doorways: std::cell::RefCell::default(),
+            cell_lists: CellLists::default(),
             building_lists: None,
         };
         play.cut_areals();
@@ -5620,8 +5666,14 @@ impl Play {
             // helicopter takes the same hall-way vertices at the same times to the Large
             // Factory's pod with the floors and without them.
             let keeps_floors = robot.walker.keeps_floors();
+            let buildings = Buildings {
+                targets: &self.battle.combat.targets,
+                units: &self.units,
+                lists: &self.cell_lists,
+            };
             let push = collision_push(
                 &self.ground.solids,
+                buildings,
                 Sweep { from: from.0, to: robot.collision_centre(), radius: robot.collision.1 },
                 Sweep { from: from.1, to: robot.pair_centre(), radius: robot.pair.1 },
                 Some(*t),
@@ -5632,6 +5684,7 @@ impl Play {
             if push.length_squared() >= NO_CONTACT {
                 robot.walker.take_push(push);
             }
+            let target = &mut self.battle.combat.targets[*t];
             robot.contact(dt_ms, &self.ground);
             robot.turn_devices(|p, n| node_alive(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
             robot.relimit(|p, n| node_share(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
@@ -6120,8 +6173,11 @@ impl Play {
     fn collide(&mut self, from: (Vec3, Vec3)) {
         let lives = &self.hero.lives;
         let mass = self.hero.heft.mass(|p, n| node_share(lives.get(p).and_then(Option::as_ref), n));
+        let buildings =
+            Buildings { targets: &self.battle.combat.targets, units: &self.units, lists: &self.cell_lists };
         let push = collision_push(
             &self.ground.solids,
+            buildings,
             Sweep { from: from.0, to: self.hero.collision_centre(), radius: self.hero.collision.1 },
             Sweep { from: from.1, to: self.hero.pair_centre(), radius: self.hero.pair.1 },
             None,
@@ -7105,11 +7161,13 @@ mod tests {
     /// both jambs, 12.6 off, and what the pair pushes out reaches neither.
     #[test]
     fn a_pair_pushes_out_the_node_sphere_held_to_seven_and_a_half_not_the_agents() {
+        let lists = CellLists::default();
+        let none = Buildings { targets: &[], units: &[], lists: &lists };
         let solids = [doorway()];
         let at = Vec3::new(6.0, 0.0, 5.0);
         let sweep = |radius| Sweep { from: at, to: at, radius };
         let pushed =
-            |pair: f32| collision_push(&solids, sweep(13.72), sweep(pair), None, None, 40_000.0, false);
+            |pair: f32| collision_push(&solids, none, sweep(13.72), sweep(pair), None, None, 40_000.0, false);
         assert_eq!(solid::pair_radius(9.59, true), 7.5);
         assert_eq!(pushed(solid::pair_radius(9.59, true)), Vec3::ZERO, "the held node sphere passes");
         let agent = pushed(13.72);
@@ -7123,8 +7181,8 @@ mod tests {
         let far = Vec3::new(70.0, 0.0, 15.0);
         let clear = Sweep { from: far, to: far, radius: 13.72 };
         let inside = Sweep { from: Vec3::new(3.0, 20.0, 5.0), to: Vec3::new(3.0, 20.0, 5.0), radius: 7.5 };
-        assert_eq!(collision_push(&solids, clear, inside, None, None, 40_000.0, false), Vec3::ZERO);
-        assert!(collision_push(&solids, inside, inside, None, None, 40_000.0, false).x > 1.0);
+        assert_eq!(collision_push(&solids, none, clear, inside, None, None, 40_000.0, false), Vec3::ZERO);
+        assert!(collision_push(&solids, none, inside, inside, None, None, 40_000.0, false).x > 1.0);
     }
 
     /// `Control.dll:0x1001f585`, `0x1001c1da`-`0x1001c24f`: a mover standing on a building has
@@ -7134,6 +7192,8 @@ mod tests {
     /// the units it still meets, which that building's pass holds.
     #[test]
     fn a_mover_standing_on_a_building_is_paired_with_that_building_alone() {
+        let lists = CellLists::default();
+        let none = Buildings { targets: &[], units: &[], lists: &lists };
         // Two walls 2 apart, both facing the mover at x = 3: either pushes it out to x = 7.5.
         let (near, mut far) = (doorway(), doorway());
         far.faces.iter_mut().for_each(|f| {
@@ -7150,7 +7210,8 @@ mod tests {
         });
         let at = Vec3::new(3.0, 20.0, 5.0);
         let sweep = Sweep { from: at, to: at, radius: 7.5 };
-        let pushed = |solids: &[Solid], on| collision_push(solids, sweep, sweep, None, on, 40_000.0, false).x;
+        let pushed =
+            |solids: &[Solid], on| collision_push(solids, none, sweep, sweep, None, on, 40_000.0, false).x;
         let both = [near.clone(), far.clone()];
         // On the landscape it meets both: the farther wall has the last word, 4.5 + 2.
         assert!((pushed(&both, None) - 6.5).abs() < 1e-3, "{}", pushed(&both, None));

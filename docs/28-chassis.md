@@ -633,10 +633,35 @@ and 356 are not. From farther off the segment starts in a wall's thickness or an
 often as not, and the room cells' own faces take over the count (441 and 2419). So the
 difference is a **behaviour**, not a speed, and it is at the doors: a mover's segment from
 outside runs through a shut door's leaf, where only the push-out, which takes the agent's
-faces whole (interface `0x25`), could hold it. Whether it does, and what a shut door's
+faces whole (interface `0x25`), could hold it. ~~Whether it does, and what a shut door's
 portal batch carries for the query — the face source sets a conditional `0x20` on a portal
 batch (`AniMesh.dll:0x100135d4`–`0x10013647`), not read — is not established. The engine meets
-every shut face of a building, a stand-in.
+every shut face of a building, a stand-in.~~
+
+**The push-out holds it, and the doorway's `0x20` does nothing here** (*read* 2026-12-18, and
+*measured*). The walk goes through a struck face whose batch word carries 8 and tests nothing
+else of it (`Terrain.dll:0x1005b04e`, the one mask the routine applies to a face it is handed);
+the word it tests is the one the face source's slot 3 answers, `0x20` and all
+(`AniMesh.dll:0x100134d0`, `0x10013645`), so a shut doorway is gone through as an open one. Nor
+do the pair's filters leave it out: the batch words both exclude are 8 and, for a mover whose
+collision flags lack 4, `0x200` (`Control.dll:0x1001db1e`–`0x1001db48`), and the walk clears the
+8. The conditional `0x20` is the draw's alone. The push-out, the pair's second step, visits the
+agent's nodes whole, not cell by cell, and asks a door's node `IsDoorOpen` before it takes its
+faces (`AniMesh.dll:0x1000dd13`, `IBuilding` slot 17): a shut door's leaf pushes. *Measured* over
+the 21 meshes in their rest pose, at each of the 356 door faces the walk leaves out from a
+quarter metre, a sphere of the hero's 1.59 m walked at the face in quarter-metre steps from 2 m
+in front, each step pushed with the walk as the segment, never takes its centre through the
+face: 208 are walls, which hold a walker, and 148 the tops of leaves flagged floor (2), which a
+walker's push-out passes, the ground contact standing it on them
+([24-motion.md](24-motion.md#a-doors-leaf-is-ground-to-the-walk-face-query--read-and-measured)),
+and which hold a flyer, whose collision flags carry 8, as the walls do
+(`the_push_out_holds_a_mover_at_a_shut_door_the_cell_walk_leaves_out`).
+
+**The engine does as read** (2026-12-18): a pair against a building runs its segment through
+the cell walk, the building's part 0 as it stands and the lists worked out from its mesh, and
+the push-out holds the mover at a shut door as before. Against anything else the segment meets
+every shut face it crosses, as the mesh's own query does. A gun hung on a building, a later
+part, no list holds, so its faces stop no segment and only push.
 
 ### What stops a tower's mast at the top — *read*, and *seen*
 
@@ -1258,8 +1283,14 @@ is not a category but three state bits, which the loaded tree reads and writes
   ([A building's faces are met cell by cell](#a-buildings-faces-are-met-cell-by-cell--read)).
   The engine meets every shut face: a stand-in. *Narrowed* 2026-12-18: the walk leaves out a
   door's faces from outside its room, 356 of the 506 whose front stands in no room, met from a
-  quarter metre; what holds a mover at a shut door in the game then — the push-out, or the
-  portal batch's conditional `0x20` — is not read.
+  quarter metre; ~~what holds a mover at a shut door in the game then — the push-out, or the
+  portal batch's conditional `0x20` — is not read.~~ — **read** 2026-12-18: the push-out, which
+  visits the agent's nodes whole and a shut door's with them (`AniMesh.dll:0x1000dd13`); the
+  walk tests a face's batch word for 8 alone (`Terrain.dll:0x1005b04e`) and neither of the
+  pair's filters excludes `0x20`, so a shut doorway is gone through like any portal. At all 208
+  walls of the 356 door faces a sphere walked at them is held, and at the 148 leaf tops too for
+  a flyer. The engine now runs the walk in the pair, and the stand-in is gone
+  ([A building's faces are met cell by cell](#a-buildings-faces-are-met-cell-by-cell--read)).
 - ~~What stops a tower's gun mast at the top, its record's switch word being 9,
   open and bouncing~~ — answered: the tower's own behaviour. `MBehaviour`'s place
   set files class-29 items in a list of their own (`Behavior.dll:0x100187e1`) and

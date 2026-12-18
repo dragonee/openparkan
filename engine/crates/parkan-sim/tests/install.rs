@@ -476,3 +476,101 @@ fn the_cell_walk_leaves_out_a_doors_faces_from_outside_its_room() {
     assert_eq!(through, [(360, 356, 4), (757, 316, 441), (2729, 310, 2419)]);
     assert_eq!(doors, BTreeMap::from([((false, false), 356), ((false, true), 150), ((true, true), 478)]));
 }
+
+/// What holds a mover at a shut door the cell walk leaves out (docs/28, "A building's faces are
+/// met cell by cell"): the push-out, which visits the agent's nodes whole, a door's unless it
+/// stands open (`AniMesh.dll:0x1000dd13`). A shut doorway's conditional `0x20` does not: the walk
+/// goes through any face whose batch word carries 8 (`Terrain.dll:0x1005b04e`), and neither of the
+/// pair's filters excludes `0x20` (`Control.dll:0x1001db48`, 8 and `0x200`). So over the 21 meshes
+/// with a cell, in their rest pose, at each of the 356 door faces whose segment from a quarter
+/// metre in front the walk does not meet, a sphere of the hero's 1.59 m walked at it in quarter
+/// metre steps from 2 m in front, each step pushed as the pair pushes against a building, never
+/// takes its centre through the face: 208 are walls, which hold a walker, and 148 the tops of
+/// leaves flagged floor (2), which a walker's push-out passes and the ground contact stands it
+/// on, and which hold a flyer, whose collision flags carry 8, with the walls.
+#[test]
+#[ignore = "needs the game install"]
+fn the_push_out_holds_a_mover_at_a_shut_door_the_cell_walk_leaves_out() {
+    use parkan_formats::mesh::NODE_CELL;
+    use parkan_sim::cells::{BATCH_PORTAL, Lists, NODE_DOOR};
+    use parkan_sim::combat::Part;
+    use parkan_sim::solid::{FLOOR_FACE, Solid, SolidFace, push};
+    use std::collections::BTreeSet;
+    use std::rc::Rc;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let skip = |f: &SolidFace| {
+        let canopy =
+            f.triangle_flags & 0x20 != 0 && f.batch_flags & parkan_formats::mesh::BATCH_TWO_SIDED != 0;
+        f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0 || canopy
+    };
+    const RADIUS: f32 = 1.59;
+    let (mut left_out, mut floors, mut held) = (0, 0, [0, 0]);
+    let mut seen = BTreeSet::new();
+    for library in ["animals.rlb", "bases.rlb", "fortif.rlb", "static.rlb", "system.rlb", "weapon.rlb"] {
+        let archive = Archive::open(&gamedir::resolve(&game, library).unwrap()).unwrap();
+        for entry in archive.entries.iter().filter(|e| e.name.to_ascii_lowercase().ends_with(".msh")) {
+            let Ok(m) = mesh::parse(archive.read(entry).unwrap(), &entry.name) else { continue };
+            if !m.nodes.iter().any(|n| n.flags & NODE_CELL != 0)
+                || !seen.insert(entry.name.to_ascii_lowercase())
+            {
+                continue;
+            }
+            let lists = Lists::new(&m);
+            let mut portals = vec![false; m.triangles.len()];
+            for b in m.batches.iter().filter(|b| b.flags & BATCH_PORTAL != 0) {
+                let (first, count) = b.triangles();
+                portals.iter_mut().skip(first).take(count).for_each(|p| *p = true);
+            }
+            let rest = (0..m.nodes.len()).map(|n| m.world_pose(n)).collect();
+            let part = Part {
+                mesh: Rc::new(m),
+                nodes: rest,
+                scale: 1.0,
+                life: None,
+                host: None,
+                portals: Rc::new(portals),
+            };
+            let solid = Solid::from_parts(std::slice::from_ref(&part), Vec3::ZERO, 1.0e4, true, |_, _| None);
+            for sn in solid.nodes.iter().filter(|sn| part.mesh.nodes[sn.node].flags & NODE_DOOR != 0) {
+                for face in solid.faces[sn.faces.clone()].iter().filter(|f| !skip(f)) {
+                    let centre = (face.a + face.b + face.c) / 3.0;
+                    let met = lists.first_face(
+                        &solid,
+                        &part,
+                        centre + face.normal * 0.25,
+                        centre - face.normal * 0.05,
+                        skip,
+                    );
+                    if met.is_some() {
+                        continue;
+                    }
+                    let floor = face.triangle_flags & FLOOR_FACE != 0;
+                    left_out += 1;
+                    floors += usize::from(floor);
+                    // A walker's push-out passes a floor, which the ground contact stands it on
+                    // instead; a flyer's, whose collision flags carry 8, takes the floors too.
+                    for keeps_floors in [false, true] {
+                        if floor && !keeps_floors {
+                            continue;
+                        }
+                        let mut at = centre + face.normal * 2.0;
+                        let mut through = false;
+                        for _ in 0..16 {
+                            let to = at - face.normal * 0.25;
+                            let next = to + push(at, to, RADIUS, &solid, keeps_floors, Some((&lists, &part)));
+                            through |= parkan_sim::hit::plane_crossing(at, next, face.normal, face.a)
+                                .is_some_and(|q| {
+                                    parkan_sim::hit::inside(q, face.a, face.b, face.c, face.normal)
+                                });
+                            at = next;
+                        }
+                        held[usize::from(keeps_floors)] += usize::from(!through);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!((left_out, floors), (356, 148));
+    assert_eq!(held, [208, 356], "held at the door, a walker by its walls and a flyer by all of it");
+}

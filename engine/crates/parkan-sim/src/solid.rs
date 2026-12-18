@@ -548,7 +548,9 @@ fn passes(face: &SolidFace, keeps_floors: bool) -> bool {
 /// between the two. It is the push's own first step (`0x1001dd42`): a face the segment meets
 /// against its normal, the doors that stand open and the faces a mover passes left out. A walk
 /// planned over the areal map knows nothing of a building's walls (docs/24, "What the links
-/// cost"), so a walk into one asks this before it sets off.
+/// cost"), so a walk into one asks this before it sets off. It meets every shut face it crosses,
+/// as [`push`]'s first step does with no walk; against a building the pair's goes through its
+/// cells instead.
 pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
     // The segment's filter: the floors stop it, whoever moves (`0x1001dbad`).
     obstacle
@@ -585,30 +587,46 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// the mover's class 3 or more, and the hero's is taken as its size class, 2, so it never
 /// applies.
 ///
-/// STAND-IN: docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read -- against a
-/// building the segment of step 1, and [`blocked`]'s, meets every shut face; the game's goes
-/// through `CBuilding`'s own face query (`Terrain.dll:0x1005a6c0`), which meets the faces of
-/// the rooms the segment starts in, or the exterior's, and goes on through each portal it
-/// strikes into the room the portal names ([`crate::cells::Lists::first_face`]). Measured, the
-/// difference is at the doors: from outside its room the walk meets a door's faces only through
-/// a doorway, and 356 of 506 not at all from a quarter metre in front. What then holds a mover
-/// at a shut door in the game, the push-out or the portal batch's conditional `0x20`, is not
-/// read, so the walk is not the pair's here.
-pub fn push(start: Vec3, end: Vec3, radius: f32, obstacle: &Solid, keeps_floors: bool) -> Vec3 {
+/// Against a building, `walk` is its part 0 and the lists of its cells, and the segment of step
+/// 1 is `CBuilding`'s own face query (`Terrain.dll:0x1005a6c0`, [`crate::cells::Lists::first_face`]),
+/// which the pair reaches through the agent's collision object asking its `CBuilding` for
+/// interface `0x18`: it meets the faces of the rooms the segment starts in, or the exterior's,
+/// and goes on through each portal it strikes into the room the portal names, a shut doorway's
+/// too, whose conditional `0x20` neither the walk (`0x1005b04e`, the batch word's 8 alone) nor
+/// either filter of the pair's (`Control.dll:0x1001db48`, 8 and `0x200`) asks about. So from
+/// outside its room the segment meets a door's faces only through a doorway, and runs through
+/// 356 of the 506 faces whose front stands in no room from a quarter metre; what holds a mover
+/// at such a shut door is step 2, which visits the agent's nodes whole, a door's unless it
+/// stands open (`AniMesh.dll:0x1000dd13`). With no walk, an obstacle that is no building, the
+/// segment meets every shut face it crosses.
+pub fn push(
+    start: Vec3,
+    end: Vec3,
+    radius: f32,
+    obstacle: &Solid,
+    keeps_floors: bool,
+    walk: Option<(&crate::cells::Lists, &Part)>,
+) -> Vec3 {
     let mut end = end;
     let mut total = Vec3::ZERO;
     let move_ = end - start;
     if move_.length_squared() > 0.0 {
-        let shut = obstacle.nodes.iter().filter(|n| !n.open).flat_map(|n| n.faces.clone());
-        for face in shut.map(|f| &obstacle.faces[f]).filter(|f| !passes(f, true)) {
-            if move_.dot(face.normal) < 0.0
-                && let Some(q) = crate::hit::plane_crossing(start, end, face.normal, face.a)
-                && inside(q, face.a, face.b, face.c, face.normal)
-            {
-                total = start - end;
-                end = start;
-                break;
+        let stopped = match walk {
+            Some((lists, part)) => {
+                lists.first_face(obstacle, part, start, end, |f| passes(f, true)).is_some()
             }
+            None => {
+                let shut = obstacle.nodes.iter().filter(|n| !n.open).flat_map(|n| n.faces.clone());
+                shut.map(|f| &obstacle.faces[f]).filter(|f| !passes(f, true)).any(|face| {
+                    move_.dot(face.normal) < 0.0
+                        && crate::hit::plane_crossing(start, end, face.normal, face.a)
+                            .is_some_and(|q| inside(q, face.a, face.b, face.c, face.normal))
+                })
+            }
+        };
+        if stopped {
+            total = start - end;
+            end = start;
         }
     }
 
@@ -888,16 +906,16 @@ mod tests {
             }],
         };
         // Standing 1.5 in front of it with a radius of 2: pushed back by 0.5.
-        let p = push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &wall, false);
+        let p = push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &wall, false, None);
         assert!((p - Vec3::new(-0.5, 0.0, 0.0)).length() < 1e-4, "{p}");
         // Walking through it: the end goes back to the start.
-        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &wall, false);
+        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &wall, false, None);
         assert!((p.x - -4.0).abs() < 1e-4, "{p}");
         // Leaves pass.
         let mut leaves = wall.clone();
         leaves.faces.iter_mut().for_each(|f| f.triangle_flags = COLLISION_SKIPS_FACE);
         assert_eq!(
-            push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &leaves, false),
+            push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &leaves, false, None),
             Vec3::ZERO
         );
         // A see-through face does not: the pair's triangle mask is 4 where a round's is 0x24
@@ -905,38 +923,47 @@ mod tests {
         // bridge carries where its halves meet are walls to a mover that is paired with them.
         let mut glass = wall.clone();
         glass.faces.iter_mut().for_each(|f| f.triangle_flags = SEE_THROUGH_FACE);
-        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false);
+        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None);
         assert!((p.x - -4.0).abs() < 1e-4, "glass stops a mover as a wall does: {p}");
         assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass));
         // And only from its front: a mover behind the plane is neither stopped nor pushed
         // (`0x1001dd42`, `AniMesh.dll:0x1000e900`), which is how a half's own cap lets it by.
-        assert_eq!(push(Vec3::new(3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false), Vec3::ZERO);
+        assert_eq!(
+            push(Vec3::new(3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None),
+            Vec3::ZERO
+        );
         // The bridge's own batch word, 0x100, changes nothing; a control pod's canopy, the
         // two-sided 0x102, is the one glass that lets a mover by (a stand-in, see `passes`).
         glass.faces.iter_mut().for_each(|f| f.batch_flags = 0x100);
         assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass));
         glass.faces.iter_mut().for_each(|f| f.batch_flags = 0x102);
-        assert_eq!(push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false), Vec3::ZERO);
+        assert_eq!(
+            push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None),
+            Vec3::ZERO
+        );
         assert!(!blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass));
         assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &wall), "a wall still stops");
         // A doorway or portal quad is a wall whose batch word carries 8: every mover passes it.
         let mut portal = wall.clone();
         portal.faces.iter_mut().for_each(|f| f.batch_flags = 0x4108);
-        assert_eq!(push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &portal, true), Vec3::ZERO);
+        assert_eq!(
+            push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &portal, true, None),
+            Vec3::ZERO
+        );
         assert!(!blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &portal));
         // A floor pushes only a mover whose collision flags carry 8: a flyer, not a walker.
         let mut floor = wall.clone();
         floor.faces.iter_mut().for_each(|f| f.triangle_flags = FLOOR_FACE);
         assert_eq!(
-            push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &floor, false),
+            push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &floor, false, None),
             Vec3::ZERO
         );
-        let p = push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &floor, true);
+        let p = push(Vec3::new(-1.5, 0.0, 0.0), Vec3::new(-1.5, 0.0, 0.0), 2.0, &floor, true, None);
         assert!((p - Vec3::new(-0.5, 0.0, 0.0)).length() < 1e-4, "{p}");
         // But the segment's filter drops triangles flagged 4 alone (`0x1001dbad`): a centre that
         // would cross a floor against its normal is stopped whatever the mover's flags, and the
         // wall test a walk asks is the same segment.
-        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &floor, false);
+        let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &floor, false, None);
         assert!((p.x - -4.0).abs() < 1e-4, "a walker's centre does not cross a floor: {p}");
         assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &floor));
     }
