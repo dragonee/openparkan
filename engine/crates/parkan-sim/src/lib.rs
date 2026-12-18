@@ -32,6 +32,7 @@ pub mod progression;
 pub mod relations;
 pub mod research;
 pub mod script;
+pub mod shadow;
 pub mod shield;
 pub mod sky;
 pub mod solid;

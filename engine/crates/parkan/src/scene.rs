@@ -830,13 +830,9 @@ fn point_lights(play: &Play) -> Vec<parkan_render::frame::PointLight> {
 /// hand over this frame's effect sprites and point lights as seen from `eye`.
 ///
 /// `weather` is the camera the rain and the snow are kept about and drawn through, where the
-/// frame is drawn through one the game's weather would draw in.
-///
-/// STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
-/// -- no object casts a shadow. The game lays one under every robot (`CShade::BeginDraw`,
-/// `EndDraw`, `Terrain.dll:0x10051590`, `0x10052630`): a square twice its radius across, square
-/// to the light, dropped down it onto the landscape faces under its corners -- the four rays
-/// of `EndDraw` -- cut to those faces and faded as it rises.
+/// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
+/// robots' instances node by node, gives each robot the body its shadow is cast from
+/// ([`robot_shadows`]).
 #[allow(clippy::too_many_arguments)]
 pub fn sync(
     renderer: &mut parkan_render::Renderer,
@@ -847,7 +843,12 @@ pub fn sync(
     view_proj: glam::Mat4,
     eye: Vec3,
     weather: Option<&parkan_sim::weather::View>,
+    view: Option<&OwnView>,
 ) {
+    let shadows = match view {
+        Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
+        None => Vec::new(),
+    };
     let sprites = play.sprites_through(eye, view_proj);
     // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
     // lights that light everything.
@@ -941,6 +942,7 @@ pub fn sync(
         })
         .collect();
     let mut quads = quads;
+    quads.extend(shadows);
     // The effects' point lights on the landscape, each disc a fan from its first corner
     // (`Terrain.dll:0x1002afc3`), filed before the sprites.
     for disc in play.light_discs(eye, view_proj) {
@@ -1008,6 +1010,175 @@ pub fn sync(
     for (i, matrix, visible) in play.battle.round_instances() {
         renderer.set_instance(queue, i, matrix, visible);
     }
+}
+
+/// Every robot's shadow this frame as quads in group 1's layer 4 (docs/07-objects.md, "A robot
+/// casts a shadow on the ground under it"), each cell of the shadows' page that is due drawn
+/// again on the way. A robot is a unit drawn node by node and the hero on foot; a building
+/// casts none, `BldShadowsOn` being 0 (docs/10, "The render settings").
+///
+/// Each takes the sun's main light ([`parkan_sim::shadow::sun_way`]), and with a cell for it
+/// ([`parkan_sim::shadow::Cells::take`]) and its sphere in the camera's six planes with 100 to
+/// spare (`Terrain.dll:0x10050f10`) its silhouette is drawn into the cell when due, and the
+/// square laid on the landscape ([`parkan_sim::shadow::lay`]); every corner moved toward the
+/// eye by 16/65535 of the pass's depth ([`parkan_world::play::pass_nudge`]), and the pieces
+/// fanned from their first corner as the item's indices are (`0x10054309`–`0x10054334`).
+///
+/// STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
+/// -- a robot's sphere is taken as the one about the vertices it is drawn with, where the game
+/// asks the object (slot 9 with 2, `0x100516a7`); the twenty a frame are the nearest, where the
+/// game's are the first it draws; and the point lights a robot's way and weight take in beside
+/// the sun (`0x1005111c`–`0x1005155e`) are left out, so a lamp pushes no shadow.
+fn robot_shadows(
+    renderer: &mut parkan_render::Renderer,
+    queue: &wgpu::Queue,
+    play: &mut Play,
+    objects: &Objects,
+    view: &OwnView,
+    view_proj: glam::Mat4,
+    eye: Vec3,
+) -> Vec<parkan_render::sprites::Quad> {
+    use parkan_render::sprites::{Quad, SHADOWS_LAYER};
+    use parkan_sim::shadow;
+    let mut quads = Vec::new();
+    let Some(look) = renderer.shadow_look() else { return quads };
+    let main = renderer.lighting().lights[0];
+    let Some((way, weight)) = shadow::sun_way(main.direction, Vec3::from_array(main.colour)) else {
+        play.shadow_cells.end_frame();
+        return quads;
+    };
+    let planes = parkan_world::fx::Planes::of(view_proj);
+    let mut bodies = robot_bodies(play, objects, view);
+    let sphere = |tris: &[[Vec3; 3]]| {
+        let (lo, hi) =
+            tris.iter().flatten().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), &p| (lo.min(p), hi.max(p)));
+        let centre = (lo + hi) * 0.5;
+        let r = tris.iter().flatten().map(|p| p.distance(centre)).fold(0.0f32, f32::max);
+        (centre, r)
+    };
+    let mut spheres: Vec<(Vec3, f32)> = bodies.iter().map(|b| sphere(&b.1)).collect();
+    let mut order: Vec<usize> = (0..bodies.len()).collect();
+    order.sort_by(|&a, &b| spheres[a].0.distance(eye).total_cmp(&spheres[b].0.distance(eye)));
+    for i in order {
+        let (key, tris, axes) = std::mem::take(&mut bodies[i]);
+        let (centre, r) = std::mem::take(&mut spheres[i]);
+        if tris.is_empty() || r <= 0.0 || !planes.hold(centre, r + 100.0) {
+            continue;
+        }
+        let size = parkan_sim::effects::seen_size(play.lens, eye, (centre, r));
+        let Some(large) = shadow::large_cell(size) else { continue };
+        let Some(taken) = play.shadow_cells.take(key, large) else { continue };
+        let kept = play.shadow_cells.square(taken.cell);
+        let square = match kept {
+            Some(sq) if !taken.refresh => sq,
+            _ => {
+                let Some(sq) = shadow::Square::new(centre, r, way, axes) else { continue };
+                let (x, y, cell) = shadow::cell_rect(taken.cell);
+                let mut alpha = shadow::silhouette(&tris, &sq, cell);
+                shadow::smooth(&mut alpha, cell);
+                renderer.write_shadow_cell(queue, x, y, cell, &alpha);
+                play.shadow_cells.keep(taken.cell, sq);
+                sq
+            }
+        };
+        for piece in shadow::lay(&play.ground, &square, r, weight) {
+            let corners: Vec<(Vec3, [f32; 2])> = piece
+                .polygon
+                .iter()
+                .map(|&(q, uv)| {
+                    let w = (view_proj * q.extend(1.0)).w;
+                    (parkan_world::play::pass_nudge(eye, q, w, 16.0), shadow::page_uv(taken.cell, uv))
+                })
+                .collect();
+            let first = corners[0];
+            for pair in corners[1..].windows(2) {
+                let (b, c) = (pair[0], pair[1]);
+                quads.push(Quad {
+                    look,
+                    corners: [first.0, b.0, c.0, c.0],
+                    alpha: piece.alpha,
+                    overlay: false,
+                    uv: Some([first.1, b.1, c.1, c.1]),
+                    depth: first.0.distance(eye),
+                    layer: SHADOWS_LAYER,
+                    // The device material's self-light, the scene colour and (1, 1, 1), held
+                    // to white: the colour is the texel's, black.
+                    tint: [1.0, 1.0, 1.0, 1.0],
+                    one_fog: false,
+                    shaded: None,
+                });
+            }
+        }
+    }
+    play.shadow_cells.end_frame();
+    quads
+}
+
+/// Each robot as it is drawn this frame: the hero on foot, out of the world aboard a bot, by
+/// its nodes' level-0 slots; every living unit by its instances node by node. Each with its
+/// key in the shadows' cells, its triangles in the world and its own three axes.
+fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<(u64, Vec<[Vec3; 3]>, [Vec3; 3])> {
+    use glam::{Mat3, Mat4};
+    let triangles = |instance: usize, matrix: Mat4, out: &mut Vec<[Vec3; 3]>| {
+        let Some(model) = objects.instances.get(instance).and_then(|i| objects.models.get(i.model)) else {
+            return;
+        };
+        let at = |i: u32| matrix.transform_point3(Vec3::from_array(model.vertices[i as usize].position));
+        out.extend(model.indices.as_chunks::<3>().0.iter().map(|t| [at(t[0]), at(t[1]), at(t[2])]));
+    };
+    let mut bodies: Vec<(u64, Vec<[Vec3; 3]>, [Vec3; 3])> = Vec::new();
+    if !play.hero_away() && play.driving.is_none() {
+        let hero = &play.hero;
+        let t = hero.time_ms;
+        let (position, _) = hero.walker.drawn(t);
+        let turn = hero.walker.drawn_turn(t);
+        let unit = Mat4::from_translation(position) * Mat4::from_quat(turn);
+        let mount = hero.mount();
+        let mut tris = Vec::new();
+        for &(instance, part, node, variant) in &view.outside {
+            let index = match part {
+                Mount::Chassis => hero.chassis_part,
+                Mount::Turret => hero.turret_part,
+            };
+            let life = hero.lives.get(index).and_then(Option::as_ref).and_then(|l| l.nodes.get(node));
+            if !life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant) {
+                continue;
+            }
+            let pose = match part {
+                Mount::Chassis => hero.chassis_pose(node),
+                Mount::Turret => hero.turret_node(&mount, node),
+            };
+            triangles(instance, unit * models::pose_matrix(&pose), &mut tris);
+        }
+        let m = Mat3::from_quat(turn);
+        bodies.push((u64::MAX, tris, [m.x_axis, m.y_axis, m.z_axis]));
+    }
+    let mut by_target: std::collections::BTreeMap<usize, Vec<[Vec3; 3]>> = std::collections::BTreeMap::new();
+    for &(instance, t, p, node, variant) in &view.targets {
+        if play.machine(t).is_none() || play.deleted.get(t).copied().unwrap_or(false) || !play.shown(t) {
+            continue;
+        }
+        let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
+            continue;
+        };
+        let shown = match part.life.as_ref().and_then(|l| l.nodes.get(node)) {
+            Some(life) => !life.hidden() && life.block() == variant,
+            None => variant == 0,
+        };
+        if !shown {
+            continue;
+        }
+        let matrix = models::pose_matrix(&part.nodes[node]) * Mat4::from_scale(Vec3::splat(part.scale));
+        triangles(instance, matrix, by_target.entry(t).or_default());
+    }
+    for (t, tris) in by_target {
+        let Some(robot) = play.machine(t) else { continue };
+        let q = robot.placement().rotation;
+        let turn = glam::Quat::from_xyzw(q[1] as f32, q[2] as f32, q[3] as f32, q[0] as f32);
+        let m = Mat3::from_quat(turn.normalize());
+        bodies.push((t as u64, tris, [m.x_axis, m.y_axis, m.z_axis]));
+    }
+    bodies
 }
 
 /// Which of the hero's meshes a node of its own view belongs to.

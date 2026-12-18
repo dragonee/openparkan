@@ -1054,7 +1054,17 @@ fn screenshot(
         // The effects' levels are cut from their size in this picture's own pixels (docs/11,
         // "An instance's level").
         p.lens = parkan_sim::effects::Lens::new(width as f32, field);
-        scene::sync(&mut renderer, &gpu.device, &gpu.queue, p, &world.objects, view_proj, eye, weather);
+        scene::sync(
+            &mut renderer,
+            &gpu.device,
+            &gpu.queue,
+            p,
+            &world.objects,
+            view_proj,
+            eye,
+            weather,
+            view.as_ref(),
+        );
         if let Some(v) = &view {
             let outside = briefing.is_some() || p.view_mode().shows_cursor() || p.outer_shows();
             let cells = (!args.top_down).then_some((eye, field, briefing.is_none() && p.camera_on_a_unit()));
@@ -2414,6 +2424,7 @@ impl App {
                     view_proj,
                     eye.position,
                     (!play.in_a_room(eye.position)).then_some(&weather),
+                    self.view.as_ref(),
                 );
                 if let Some(v) = &self.view {
                     let outside = briefing.is_some() || play.view_mode().shows_cursor() || play.outer_shows();

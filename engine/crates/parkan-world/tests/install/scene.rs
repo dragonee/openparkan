@@ -1869,3 +1869,46 @@ fn a_building_made_in_play_cuts_the_drawn_landscape_and_lays_its_footing_as_a_pl
     assert!(!lit.is_empty(), "its lit batches");
     assert!(lit.iter().all(|&p| store.textures[p].name.eq_ignore_ascii_case("fr_b_plant_00.0")));
 }
+
+/// A robot's shadow is laid on the landscape down the light (docs/07, "A robot casts a shadow
+/// on the ground under it"): the hero's square on Mission 01, lit from the south and 30° up,
+/// comes down onto the faces under its four corners with every corner of every piece on its
+/// face's plane, its (u, v) within the cell's 0 to 0.99, north of where its upper corners
+/// hang and nowhere south of its lower; each piece as dark as 0.2 of the light's length, by
+/// the rays' fades and the root of the face's cosine to the light.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_01s_hero_lays_its_shadow_down_the_light_onto_the_ground() {
+    use parkan_sim::shadow::{self, Square};
+
+    let (play, _) = mission_01_play();
+    let centre = play.hero.walker.body.position;
+    let radius = 1.5;
+    let way = glam::Vec3::new(0.0, 30f32.to_radians().cos(), -30f32.to_radians().sin());
+    let (way, weight) = shadow::sun_way(way, glam::Vec3::splat(1.0)).unwrap();
+    let square = Square::new(centre, radius, way, [glam::Vec3::X, glam::Vec3::Y, glam::Vec3::Z]).unwrap();
+    let pieces = shadow::lay(&play.ground, &square, radius, weight);
+    assert!(!pieces.is_empty(), "the hero's shadow falls on Tut_1's ground");
+    let land = &play.ground.land;
+    let corners = square.corners();
+    let south = corners.iter().map(|c| c.y).fold(f32::MAX, f32::min);
+    for piece in &pieces {
+        assert!(piece.polygon.len() >= 3 && piece.polygon.len() <= 7, "a quad cut by three edges");
+        for &(p, uv) in &piece.polygon {
+            let top = play.ground.landscape_top(p.x, p.y).expect("over the landscape");
+            assert!((p.z - top).abs() < 0.05, "on the ground: {p} against {top}");
+            assert!((0.0..=0.99 + 1e-4).contains(&uv[0]) && (0.0..=0.99 + 1e-4).contains(&uv[1]), "{uv:?}");
+            assert!(p.y >= south - 4.0 * radius, "down the light, not up it: {p}");
+        }
+        let full = 0.2 * 3f32.sqrt();
+        assert!(piece.alpha > 0.0 && piece.alpha <= full, "{} against {full}", piece.alpha);
+    }
+    // Each corner's ray meets a face, and the faces listed hold every corner's.
+    let starts = corners.map(|c| c + square.toward * (shadow::RAY_START * radius));
+    let ends = corners.map(|c| c - square.toward * shadow::RAY_REACH);
+    let hits: Vec<_> =
+        (0..4).filter_map(|k| play.ground.segment_including_water(starts[k], ends[k])).collect();
+    assert_eq!(hits.len(), 4);
+    let listed = shadow::listed(land, std::array::from_fn(|k| hits.get(k).and_then(|h| h.triangle)));
+    assert!(hits.iter().all(|h| h.triangle.is_some_and(|f| listed.contains(&f))));
+}

@@ -2372,11 +2372,19 @@ light, about the object's middle.**
 256 × 256 texture for its shadows (`CTexture`, size `0x100` with the flags `0x20000000 | 0x100`,
 `0x10050b75`–`0x10050ca6`, kept at `+0xd24`, the constructor's `+0xd28` of the whole shade).
 `BeginDraw` first tests the sphere, its radius plus 100, against the camera's six planes and
-casts nothing outside them (`0x10050f10`); otherwise slot 6 of the same interface (`0x100482c0`,
-not followed) answers a size class from the sphere and the camera, which picks a cell of that
+casts nothing outside them (`0x10050f10`); otherwise slot 6 of the same interface (`0x100482c0`)
+answers a size class from the sphere and the camera, which picks a cell of that
 page (`0x100520c0`, from the table at `+0xd38`): cells 0 to 11 or 12 to 27, so twelve cells of 64
 texels and sixteen of 32, which fill the 256 square (*inferred* from the two ranges and the
-page's size). Every frame the refresh mask lets through — `RobShdwRefreshMask` 1 or
+page's size). ~~Slot 6 not followed~~ — **read** 2026-12-18: it is the level an object is drawn
+at ([11-effects.md](11-effects.md#an-instances-level--read-and-measured)), the sphere's size on
+the screen as the camera's pixels per radian times the angle its radius subtends; a robot under 4
+pixels is level 8 and casts nothing (`0x100516cf`), levels 0 and 1 look among the large cells
+first, with a cell six frames undrawn free to take, and then among the small ones with one a
+frame undrawn; levels 2 and 3 among the small, then among all 28 (`0x100516f2`–`0x100517ac`). A
+cell its owner held is found again; a new one is stamped with the runtime's `rand()`
+(`0x10052180`). Every cell ages a frame at the frame's end, and the count of shadows taken goes
+back to 0 (`0x10054970`, called from the shade's slot 31 at `0x10046b77`). Every frame the refresh mask lets through — `RobShdwRefreshMask` 1 or
 `BldShdwRefreshMask` 3 against the frame count, `0x100517e3`–`0x1005184b`
 ([10-sky.md](10-sky.md#the-render-settings)) — it selects and clears the cell (`+0xd24`'s slots
 7 and 10, `0x10052040`, `0x100520a9`) and the mesh's shadow pass hands it every node not
@@ -2408,8 +2416,18 @@ bounding sphere meets (its `ITerrain`, interface 5, slot 6, `0x100539f2`).
   `0x1009b464`): where it is the same face nothing more is listed (`0x1005301b`–
   `0x100530a7`); otherwise the world's slot 6 is asked with 4 for the face's neighbours
   (`0x1005319b`–`0x100531ab`) and each is matched against the next corner's
-  (`0x100531d0`, `0x1005327d`, `0x10053329`) — which fill in the faces between, *inferred*,
-  the walk past the first neighbour not being followed here.
+  (`0x100531d0`, `0x1005327d`, `0x10053329`). ~~The walk past the first neighbour not
+  followed~~ — **read** 2026-12-18: where none of the three is the next corner's face, the
+  shade walks round one of the first face's vertices at a time (`0x100533ba`–`0x10053913`).
+  From the face's edge *j* it steps to the neighbour across it, and goes on out of each face by
+  the edge before the one it came in by — the face record's back index at `+0x48`, through the
+  table {2, 0, 1} at `0x1009b3a4` — which turns it about the vertex edge *j* ends at; each face
+  it stands on goes into a list of its own at `+0x1608`, once. It stops on the first face again,
+  on a missing neighbour, or after 50 steps (`0x1005354b`). If it stopped on the next corner's
+  face, the faces it crossed — the first among them, the next not — are added to the shadow's
+  list and the walk is done (`0x1005386f`–`0x10053905`); otherwise it tries the next edge. So
+  **two corners whose faces share a vertex are joined by the fan about it**, and two whose
+  faces share none are not joined at all.
 - **How the square is cut to them** (*read* 2026-12-17, where it was *inferred*). For each
   listed face, each of the square's four corners is carried down its own segment along the
   light onto that face's plane (`g_FastProc`'s `+0xb4`, a segment against a plane,
@@ -2434,16 +2452,112 @@ So they are no lens test, no sun occlusion and no camera push: the sun's own cle
 another query ([10-sky.md](10-sky.md#the-lens-flare)), and these are a robot's shadow
 finding the ground.
 
-**The engine** casts no shadow at all, a stand-in. Drawing one is two passes of its own,
-and they are not built: each robot drawn black into a cell of a shared page from its light,
-every other frame, and that cell laid as the square down the light onto the faces under it,
-cut to each and faded by the corners' drop. The read is firm on the direction, the
-silhouette and the cut. Three things it leaves are what the drawing would be built on, and
-none is read: how the cell is laid on the square and blended with the ground (the item at
-`0x100544b4`, flags `0x10`, and its strength at `+0x15b4`, `0x10054094`–`0x100540a0`), what
-`RobShadowSmooth` does to the cell, and which faces the walk between the corners lists; and
-no recording's shadow has been set against any of it. A pass built before those would put
-a guess on every robot on the screen.
+#### How the cell is laid and blended — *read*
+
+~~How the cell is laid on the square and blended with the ground (the item at `0x100544b4`) is
+not read~~ — **read** 2026-12-18. For each listed face whose cut leaves a polygon, `EndDraw` takes a
+draw item from the shade's pool (`0x1005408e`) and fills it (`0x100540a0`–`0x100544ee`). The
+offsets are of the interface the two are entered on, `+4` into the shade, as above.
+
+- **Its material is the shade's own shadow block**, `+0x1594`, set once at the shade's
+  construction (`0x10050da8`–`0x10050eb0`, in the whole shade's coordinates `+0x1598` on): a
+  diffuse of (0, 0, 0), an ambient of (1, 1, 1), a specular of 0, the page's texture
+  (`CTexture +4`) and the cell picked for this robot (`+0x15e0`, written from `+0xd2c` at
+  `0x10054075`). The block is copied whole to the item's `+0x70` (`0x100540b9`, `0x10029aa0`).
+- **The strength is its ambient alpha.** `+0x15b4`, the block's `+0x20`, is written for each
+  face before the copy (`0x10054094`–`0x100540a0`): the shadow's strength, below, times the
+  **square root** of the cosine between the way back to the light and the face's normal
+  (`0x1005402e`–`0x10054063`, the CRT's `sqrt` at `0x1008e030`). A face turned from the light
+  would take a root of a negative.
+- **Its render phase is 2** where the device has it, else 1 (`+0x1924`, the whole shade's
+  `+0x1928`, which `ConfigureTextureAndAlphaBlendModes` sets to 2 where `IsPhaseSupported(2)`
+  and otherwise to its `+0x1924`, 1, `0x10041138`–`0x10041179`; into the item's `+0xc8` at
+  `0x100540d9`): one stage, colour and
+  alpha both the texture times the diffuse ([10-sky.md](10-sky.md#the-sun-and-the-moon-are-drawn)).
+- **Its blend mode is 4, `SRCALPHA`/`INVSRCALPHA`** (`+0xbf4`, the translate table's entry 1
+  that `0x10041347`–`0x10041357` stores at the whole shade's `+0xbf8`, into the item's `+0xcc` at
+  `0x100540fa`; the table in [03-terrain.md](03-terrain.md#the-ground-draws-opaque--read-and-measured)), with
+  the alpha test every mode but 0 carries.
+- **Its flags are `0x10`** (`0x100544b4`): Direct3D's lighting on, so the item gets a device
+  material ([How a material reaches the device](#how-a-material-reaches-the-device--read-and-measured)):
+  diffuse 0, its alpha the strength, and an emissive of the scene colour plus (1, 1, 1), which
+  the device holds at white. So the colour is the texel's and the alpha the texel's times the
+  strength. Without flag 4 the draw culls clockwise faces (`Ngi32.dll:0x100075e0`).
+- **The depth**: `ZENABLE` 1 and `ZWRITEENABLE` 0 (`+0x12c`, `+0x12d`, `0x1005449a`,
+  `0x100544a7`). Every corner is moved toward the eye so its depth falls by **16**/65535 of the
+  buffer (`0x1002ec90` with 16, `0x100543bc`; a light's disc takes 8), and the item's own fog
+  range (`+0xf0 + 0x28`, `+0x2c`) is the camera's less the first corner's shift
+  (`0x10054448`–`0x10054481`), so the fog is the one the unmoved point would have.
+- **It is filed in group 1, layer 4** (`0x100544d6`–`0x100544ee`, the queue's slot 2 with 1 and
+  4): after the lights' discs and before the see-through surfaces and the effects.
+- **Its vertices** are the clipper's 32-byte ones, a point, the face's normal packed in bytes
+  × 127 (`0x10053c90`–`0x10053cf1`) and the (u, v) — FVF `0x112`. The square's corners take
+  (0, 0), (0.99, 0), (0.99, 0.99) and (0, 0.99) (`0x10053b21`–`0x10053b6b`), the clipper carries
+  them along a cut, and the draw turns them into the cell's own by the page's table of cells
+  (`Ngi32.dll:0x100075e0`). The silhouette's draw puts a point through the inverse frame and
+  adds ½ (`Ngi32.dll:0x10010916`, `0x1001093f`), so the robot's picture and the square's
+  corners agree: the light, the robot and the ground are carried by one parallel projection,
+  and a foot on the ground has its shadow under it.
+- **The page is a 4444 surface** the shade writes in software (`Ngi32.dll`'s texture object
+  `0x10031818`, made by the render's slot 28 for the flag `0x20000000`): slot 10 fills the cell
+  with a colour (`0x10010a40`, `0` on each refresh at `0x100520a9`), and slot 9 fills the
+  robot's triangles with `0xff000000` through the frame (`0x10010820`), alpha 15 and black.
+
+So on a face **the ground keeps 1 − a × s of itself**, where *a* is the cell's alpha there,
+0 to 1, and *s* the strength on that face; the shadow adds no colour of its own, and the fog
+falls on what is left.
+
+**How strong.** For a robot under radius 10 the mean of the rays' fades, times 0.2 and the
+light's weight, held to 1 (`0x10053ae0`–`0x10053b1a`); none of the rays hitting leaves it 0. For
+one of radius 10 or more, which asks no ray, the mean is set to 1 first (`0x10053acf`): 0.2
+times the weight, held to 1. The weight is the light's colour's length, so it follows the sun:
+0.71 at the start of Mission 01, where `sky.wea` has the sun low and dim, and 3.36 at 221 s,
+when it is lifted to (2.04, 1.94, 1.82) — **a shadow 14% deep at dawn and 66% at mid-morning**,
+before the face's root cosine (*derived*, from the engine's own sky).
+
+#### What `RobShadowSmooth` does — *read*
+
+~~What `RobShadowSmooth` does to the cell is not read~~ — **read** 2026-12-18. On a frame that
+draws the cell again, `EndDraw` reads setting 13, `RobShadowSmooth`, for a robot or setting 19,
+`BldShadowSmooth`, for anything else (`0x1005267b`–`0x100526b1`), and where it is not 0 hands
+the page's slot 11 the setting less one (`0x100526c6`–`0x100526f4`). Slot 11
+(`Ngi32.dll:0x10010ae0`) calls the routine the CPU check put at `0x1003a368`, `0x10024510` or its
+MMX twin `0x10025d70`, over the cell's texels:
+
+- **one pass always**: every texel but the last column's and the last row's becomes the mean of
+  itself, the one to its right and the two below it, each 4-bit channel to the mean's floor,
+  worked in place from the first texel, so each reads neighbours not yet changed
+  (`0x10024529`–`0x1002457f`);
+- **a second pass back the other way when the argument is not 0** (`0x10024581`–`0x100245e7`),
+  which the default's 1 − 1 = 0 does not ask for.
+
+So the default softens the silhouette's edge by one texel of its 64 or 32: a covered texel
+beside a clear one reads 7 or 11 of 15, a corner's 3. `BldShadowSmooth`'s 0 leaves a building's
+cell hard, had a building one.
+
+#### Seen
+
+*Seen*, the hero's shadow, against the read: "training mission 1 line of fire" (9wNogdbFvec) at
+221.0 s, the hero from outside in its own skin on the island's grass, its shadow a soft-edged
+band from its feet. Mean colours over two pairs of windows, in and beside it: the grass keeps
+0.50 to 0.55 of itself in the band's middle — (61, 54, 21) against (116, 113, 49) above it and
+(105, 100, 37) below — and 0.37 nearer the feet — (48, 44, 12) against (130, 125, 60). The read
+gives 1 − 0.64 = 0.36 for full cover there, with the engine's sun at that time (3.36, the
+light's way 23° off the vertical). The grass's own mottle is as wide as the difference, so this
+says the shadow is as deep as the read's, and no more.
+
+**The engine** lays it as read (`parkan_sim::shadow`, `parkan::scene::robot_shadows`): every
+robot — each unit drawn node by node, and the hero on foot — takes a cell of a 256 page by its
+level, draws its silhouette there in software every other frame by its stamp and smooths it
+once, and lays the square down the sun's main light onto the faces its four rays find and the
+fans between them, cut to each, as quads in group 1's layer 4 blended `SRCALPHA`/`INVSRCALPHA`
+at the read's strength, moved 16/65535 toward the eye. Stand-ins are left where the read stops:
+the sphere is the one about the vertices the robot is drawn with, where the game asks the object
+(slot 9 with 2, not read); the twenty a frame are the nearest, where the game's are the first it
+draws; a lamp's push on the way is not built; a robot of radius 10 or more takes the dry faces of
+its sphere's box within its radius of the centre's plane, the landscape's slot 6 not being read;
+and the page's own table of cells, which changes no picture, is laid out in rows. That the hero
+in its own first-person view casts one is *inferred*: its draw is a robot's, bracketed as any.
 
 ### Winding is consistent, so culling is safe
 

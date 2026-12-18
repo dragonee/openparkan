@@ -72,6 +72,9 @@ pub struct Quad {
 /// its items in the order they were filed (`Terrain.dll:0x10031ca0`, `0x1003d990`); the
 /// effects' is type 3, sorted.
 pub const LIGHTS_LAYER: u8 = 3;
+/// A robot's shadow: group 1's layer 4 (`Terrain.dll:0x100544d6`), after the lights' and
+/// before the see-through surfaces' and the effects'. Of sort type 2, as filed.
+pub const SHADOWS_LAYER: u8 = 4;
 pub const EFFECTS_LAYER: u8 = 6;
 pub const WEATHER_LAYER: u8 = 8;
 /// A sprite's tint: its look's colour as it is.
@@ -307,11 +310,31 @@ pub fn alpha_tests(mode: u8) -> bool {
     mode != 0
 }
 
+/// The blend mode a robot's shadow is drawn in: 4, `SRCALPHA`/`INVSRCALPHA`.
+pub const SHADOW_BLEND_MODE: u8 = 4;
+
+/// The page the robots' shadows are drawn into, 256 texels square and clear.
+fn shadow_page(device: &wgpu::Device) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("shadow page"),
+        size: wgpu::Extent3d { width: 256, height: 256, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
 pub struct SpriteRenderer {
     camera: wgpu::Buffer,
     camera_group: wgpu::BindGroup,
     pipelines: Vec<wgpu::RenderPipeline>,
     looks: Vec<(u8, wgpu::BindGroup, [f32; 4])>,
+    /// The robots' shadows' page ([`SpriteRenderer::write_shadow_cell`]), drawn as the look
+    /// after the materials'.
+    shadow_page: wgpu::Texture,
     vertices: Option<wgpu::Buffer>,
     capacity: usize,
     /// This frame's draws: pipeline, look, first vertex, vertex count.
@@ -465,8 +488,78 @@ impl SpriteRenderer {
                 });
                 (l.blend_mode.min(5), group, l.cell)
             })
-            .collect();
-        Self { camera, camera_group, pipelines, looks, vertices: None, capacity: 0, draws: Vec::new() }
+            .collect::<Vec<_>>();
+        // The shadows' page (docs/07, "A robot casts a shadow on the ground under it"): 256
+        // texels square, cleared to 0 (`Terrain.dll:0x10050d82`), each robot drawn black into a
+        // cell of it. Its item builds a device material (flags `0x10`) of diffuse 0 and ambient
+        // (1, 1, 1), so the colour is the texel's, black, and the alpha the texel's times the
+        // ambient alpha the strength is written to (`0x10050da8`–`0x10050e85`, `0x100540a0`);
+        // its stage modulates both (phase 2, `0x100540c1`), and it blends by mode 4,
+        // `SRCALPHA`/`INVSRCALPHA` (the translate table's entry 1, `0x100540e2`).
+        let page = shadow_page(device);
+        let mut looks = looks;
+        let view = page.create_view(&Default::default());
+        let skin: [f32; 8] = {
+            let [fr, fg, fb, fw] = fog_override(SHADOW_BLEND_MODE);
+            [fr, fg, fb, fw, 1.0, 1.0, 1.0, 1.0]
+        };
+        let toward = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("shadow skin"),
+            contents: bytemuck::cast_slice(&skin),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("shadow skin"),
+            layout: &skin_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&bank.sampler) },
+                wgpu::BindGroupEntry { binding: 2, resource: toward.as_entire_binding() },
+            ],
+        });
+        looks.push((SHADOW_BLEND_MODE, group, [0.0, 0.0, 1.0, 1.0]));
+        Self {
+            camera,
+            camera_group,
+            pipelines,
+            looks,
+            shadow_page: page,
+            vertices: None,
+            capacity: 0,
+            draws: Vec::new(),
+        }
+    }
+
+    /// The look a robot's shadow is drawn with: the page, its (u, v) the page's own.
+    pub fn shadow_look(&self) -> usize {
+        self.looks.len() - 1
+    }
+
+    /// A cell of the shadows' page drawn again: `alpha`, `size` × `size` texels of 0 to 15 as
+    /// the page's 4-bit alpha holds them, at texel (`x`, `y`), black.
+    pub fn write_shadow_cell(&self, queue: &wgpu::Queue, x: usize, y: usize, size: usize, alpha: &[u8]) {
+        if alpha.len() != size * size {
+            return;
+        }
+        // Each row padded to 256 bytes, the copy alignment, whatever the cell's size.
+        let row = (4 * size).next_multiple_of(256);
+        let mut texels = vec![0u8; row * size];
+        for (y, line) in alpha.chunks_exact(size).enumerate() {
+            for (x, &a) in line.iter().enumerate() {
+                texels[y * row + 4 * x + 3] = a.min(15) * 17;
+            }
+        }
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.shadow_page,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x: x as u32, y: y as u32, z: 0 },
+                aspect: wgpu::TextureAspect::All,
+            },
+            &texels,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row as u32), rows_per_image: None },
+            wgpu::Extent3d { width: size as u32, height: size as u32, depth_or_array_layers: 1 },
+        );
     }
 
     /// Upload this frame's quads, far to near ([`draw_order`]), a run of one look drawn at once.

@@ -485,6 +485,19 @@ impl Renderer {
         self.text.as_ref().map(text::TextRenderer::font)
     }
 
+    /// The look a robot's shadow is drawn with, once the sprites' looks are set
+    /// ([`sprites::SpriteRenderer::shadow_look`]).
+    pub fn shadow_look(&self) -> Option<usize> {
+        self.sprites.as_ref().map(sprites::SpriteRenderer::shadow_look)
+    }
+
+    /// A cell of the robots' shadows' page drawn again ([`sprites::SpriteRenderer::write_shadow_cell`]).
+    pub fn write_shadow_cell(&self, queue: &wgpu::Queue, x: usize, y: usize, size: usize, alpha: &[u8]) {
+        if let Some(s) = self.sprites.as_ref() {
+            s.write_shadow_cell(queue, x, y, size, alpha);
+        }
+    }
+
     /// This frame's effect quads.
     pub fn set_sprites(
         &mut self,

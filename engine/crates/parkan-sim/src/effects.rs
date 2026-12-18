@@ -294,13 +294,28 @@ pub fn light_disc(tri: [Vec3; 3], light: Vec3, range: f32) -> Vec<(Vec3, [f32; 2
     let centre = light - n * d;
     let (u, v) = (edges[0].0 * r, edges[0].0.cross(n) * r);
     // The corners' (u, v) run 0 to 0.99 (`0x1002aacf`–`0x1002ab1f`).
-    let mut polygon = vec![
+    let polygon = vec![
         (centre + u + v, [0.0, 0.0]),
         (centre - u + v, [0.99, 0.0]),
         (centre - u - v, [0.99, 0.99]),
         (centre + u - v, [0.0, 0.99]),
     ];
-    // Sutherland–Hodgman against each edge plane, keeping its inside (`0x100504a0`).
+    clip_to_triangle(polygon, tri)
+}
+
+/// A polygon on a triangle's plane cut to the triangle (`Terrain.dll:0x100504a0`): Sutherland–
+/// Hodgman against the three planes that stand on its edges, each the edge across the face's
+/// normal made unit, through the edge's first corner, keeping the side the triangle is on and
+/// carrying each corner's (u, v) along the cut. A light's disc is cut so, and a robot's shadow.
+pub fn clip_to_triangle(mut polygon: Vec<(Vec3, [f32; 2])>, tri: [Vec3; 3]) -> Vec<(Vec3, [f32; 2])> {
+    let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+    if n == Vec3::ZERO {
+        return Vec::new();
+    }
+    let edges: [(Vec3, f32); 3] = std::array::from_fn(|k| {
+        let m = (tri[(k + 1) % 3] - tri[k]).cross(n).normalize_or_zero();
+        (m, -m.dot(tri[k]))
+    });
     for &(m, w) in &edges {
         let side = |p: Vec3| m.dot(p) + w;
         let mut kept = Vec::with_capacity(polygon.len() + 1);

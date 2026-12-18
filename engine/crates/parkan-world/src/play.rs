@@ -436,6 +436,11 @@ pub struct Play {
     /// its width in pixels and its pixels to the radian. The window sets it as it draws; with
     /// none it is 1024 across the game's 1.7 rad.
     pub lens: parkan_sim::effects::Lens,
+    /// Who holds which cell of the robots' shadows' page, and the square each was last drawn
+    /// with (docs/07, "A robot casts a shadow on the ground under it"). A drawing's, kept out
+    /// of a save: a loaded game draws every robot's again at once.
+    #[serde(skip)]
+    pub shadow_cells: parkan_sim::shadow::Cells,
     /// The bot the player drives, while the hero is aboard it.
     pub driving: Option<Driving>,
     /// Command mode's camera, kept between visits (docs/40).
@@ -586,9 +591,16 @@ pub const LIGHT_PASS: (f32, f32, f32, f32) = (0.5, 700.0, 0.1, 0.99);
 /// 8/65535 of the buffer (`Terrain.dll:0x1002ec90`): toward `eye` by s = K₁ ÷ (K₁ + K₂ z), where
 /// K₁ = 65535 n f (z₁ − z₀), K₂ = 8 (f − n) and z is the corner's depth from the eye, `w`.
 pub fn light_nudge(eye: Vec3, corner: Vec3, w: f32) -> Vec3 {
+    pass_nudge(eye, corner, w, 8.0)
+}
+
+/// A corner of an item in group 1's layers 1 to 4, whose pass is [`LIGHT_PASS`]'s, moved along
+/// the eye ray so its depth falls by `steps`/65535 of the buffer (`Terrain.dll:0x1002ec90`): 8
+/// for a light's disc, 16 for a robot's shadow (`0x100543bc`).
+pub fn pass_nudge(eye: Vec3, corner: Vec3, w: f32, steps: f32) -> Vec3 {
     let (n, f, z0, z1) = LIGHT_PASS;
     let k1 = 65535.0 * n * f * (z1 - z0);
-    let k2 = 8.0 * (f - n);
+    let k2 = steps * (f - n);
     let s = k1 / (k1 + k2 * w.max(0.0));
     eye + (corner - eye) * s
 }
@@ -1389,6 +1401,7 @@ impl Play {
             building_effects,
             gun_effects_made: false,
             lens: parkan_sim::effects::Lens::default(),
+            shadow_cells: parkan_sim::shadow::Cells::default(),
             driving: None,
             command: crate::command::Camera::default(),
             outer: crate::camera::Outer::default(),
