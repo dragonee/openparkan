@@ -1806,8 +1806,10 @@ impl App {
     /// A key or button went down or up: the hero's table takes it, and a press runs the
     /// game's command its chord binds (`ui_other.man`).
     fn scan(&mut self, scan: &'static str, pressed: bool) {
-        // STAND-IN: docs/21-briefing.md#not-established -- which keys act while a briefing
-        // plays is not read beyond Esc: none reaches the hero or the game's commands.
+        // In a briefing, state 5, no key reaches the hero's table or the game's commands
+        // (`iron3d.dll:0x100a0e58`, `0x10071c21`): Esc ends it, ahead of here, and Pause, the
+        // one other key the game's listener takes, it drops (`0x1007109b`). docs/21, "When it
+        // runs".
         if self.briefing.is_some() {
             return;
         }
@@ -2756,6 +2758,8 @@ impl App {
             WindowEvent::CursorEntered { .. } => self.cursor_in = true,
             WindowEvent::MouseInput { state, button, .. } => {
                 let pressed = state == ElementState::Pressed;
+                // STAND-IN: docs/21-briefing.md#not-established -- what a mouse button does while
+                // a briefing plays is not read: none acts.
                 if self.briefing.is_some() {
                     return;
                 }

@@ -187,6 +187,41 @@ time (`0x100a55c0`, the state-5 case) and the screen layer draws the briefing
 screen **and nothing else** (`0x1008d302`): no HUD, no message box, no
 objectives screen, no map.
 
+**Esc ends it, Pause is swallowed, and no other key does anything** (*read*
+2026-12-18). A window message takes three ways in, and state 5 shuts two of them:
+
+- **To the hero's table** (`World3D.dll`'s `UpdateManualEventsList`, the rows of
+  [14-controls.md](14-controls.md#a-row-that-stays-down--read)): the message routine
+  hands it on only in view states 1, 3 and 6, and not under the pause byte
+  (`iron3d.dll:0x100a0e42`–`0x100a0e6a`; the import's one caller). In state 5 no key and
+  no mouse move reaches the hero, though the hero alone is not paused.
+- **To the game's commands**: the bindings' lookup returns at once in state 5, as in the
+  attract-mode demo (`0x10071c21`, `0x10071c2e`), so no `.man` command runs — no F1, F3,
+  F7 or F8, no chat and no map.
+- **To the input listeners**, in every state but 0 (`0x100a0e71`), each asked in turn
+  until one takes it. The game's own key-down handler (`0x10070db0`) has four cases,
+  through its index at `0x10071168`:
+
+  | key | in state 5 |
+  |---|---|
+  | Esc (`0x1b`) | after the pause byte, the demo, a game not being played and the help screen, none of which a briefing can have, **sets the player's finished byte** (`0x10070e64`–`0x10070e75`) |
+  | Pause (`0x13`) | **taken and dropped**: the case answers 1 at once in state 5 (`0x10071094`–`0x1007109b`), so the briefing does not pause |
+  | the digits 1 to 9 | only in view states 1 and 3 (`0x100710fa`–`0x10071108`); not taken |
+  | Scroll Lock (`0x91`) | only with `DEBUG_KEYS_ON` (`0x1007105c`), which the install does not set ([40-command-mode.md](40-command-mode.md#the-other-debug-keys--read)) |
+
+  Its other handlers act no more: R and L as characters only once the mission is lost
+  (`0x100711f0`), D, I, O, P, W and `[` only with `DEBUG_KEYS_ON`; Alt with W, C, B, R or P
+  only in `CState` modes 3 and 4, a command view, and Alt+D and Alt+F only with
+  `DEBUG_KEYS_ON` (`0x10071710`). The other five listeners take a key only while they are
+  up: the warbot designer (`0x10055e80`, its `+0x2c`), the game menu's save page
+  (`0x10065be0`) and the help screen (`0x10067950`), each opened by a command or a building's
+  screen, neither of which state 5 has; and two edit fields the mission set-up makes
+  (vtable `0x100e5ec0`, `0x1005e3ac`, `0x1005e3ff`), while their `+0x40` is 1, whose setter
+  was not followed.
+
+What a mouse button does in state 5 is not read here: its handlers ask the `CState`
+mode and the cursor, not the state word (`0x100714d0`, `0x100716b0`).
+
 **Ending.** The player sets its finished byte (`+0x1a4`) when the last edge
 is done, and Esc sets it at any time (`0x10070e75`). The next game frame
 (`0x1005e7a4`):
@@ -652,7 +687,12 @@ both in the training campaign — 22 in `CAMPAIGN.00/Mission.03`, 100 in
 - **What the driven unit's record does with its `+0x50` object's slots 9 and
   10**, called as the briefing starts and ends, and what its `+0xa2` and
   `+0x9c` hold.
-- **Which keys do anything in state 5** besides Esc. ~~And whether the timer the
+- ~~**Which keys do anything in state 5** besides Esc~~ — **read** 2026-12-18: none
+  that the install lets act. Pause is taken and dropped, the hero's table and the
+  commands' bindings get nothing in state 5, and the rest of the game's own keys ask a
+  view state, a mode or `DEBUG_KEYS_ON` that a briefing does not have
+  ([When it runs](#when-it-runs--read)). What a mouse button does there is not read.
+  ~~And whether the timer the
   player reads (`ITimer` slot 2) stops when the game is paused~~ — **read**
   2026-12-13: it does, running on the game queue's clock
   ([35-hud.md](35-hud.md#not-established)).
