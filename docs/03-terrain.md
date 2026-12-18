@@ -1826,8 +1826,11 @@ are hidden by its depth: from the mirrored eye the liquid's plane is nearer
 than all it mirrors. A sprite whose depth test is off would not be — bit 8,
 while its effect's tested point is in view of the drawing camera
 ([11-effects.md](11-effects.md#bit-8-and-the-tested-point--read-and-measured))
-— and whether the mirror's camera, under the ground by construction, ever
-sees one is not followed. Under `REFLECTION` the mirror is drawn into the
+— ~~and whether the mirror's camera, under the ground by construction, ever
+sees one is not followed~~ — and the mirror's camera has one in view wherever
+its line meets the water plane off the water, so such a sprite shows by the
+shore ([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+Under `REFLECTION` the mirror is drawn into the
 frame and the scene leaves the liquid a hole, which shows nine tenths of the
 mirrored scene, sprites and all — their layer 6 comes before the liquid's 12
 — and a tenth of the liquid, and over that the liquid's microtexture doubled
@@ -1835,6 +1838,67 @@ mirrored scene, sprites and all — their layer 6 comes before the liquid's 12
 a liquid shows a mirrored image is what both recordings show
 ([below](#what-the-recording-shows--measured)), and it no longer stands
 against the read.
+
+#### A sprite that goes without the depth test — *read*, and *measured*
+
+**The answer is the instance's, for a tick, and the first camera to draw it gives it.** An
+instance's draw (`Effect.dll:0x10007d10`) goes on to its test only for an instance inside
+the six planes of the camera whose draw the shade last began (`0x10007e0a`–`0x10007e5c`,
+the shade's `+0x57c`, filled at each start, `Terrain.dll:0x1004648b`) and drawn at a level
+under 8 (`0x10007e6d`–`0x10007e7b`). It casts its ray from the eye its manager keeps at
+`+0xac` — taken from the camera the manager's draw was handed, once, under the manager's flag 4
+(`0x10004099`–`0x100040f0`), and let go with the instances' drawn bytes by `0x10004d50`, which
+the mesh's interface `0x18` slot 13 (`AniMesh.dll:0x10015290`) and the landscape's
+(`Terrain.dll:0x1001efd0`) call. It keeps the answer on the instance, `+0xa0` bit 3, which
+nothing else but the instance's making writes (`0x10007f8c`–`0x10007f92`), and asks again
+only once the manager's clock has passed the instance's next time (`0x10007ea1`–`0x10007eaf`),
+which the test sets to *now* ([11-effects.md](11-effects.md#how-often-the-point-is-tested-and-what-the-ray-meets--read)).
+So the camera that first draws an instance after each manager tick answers for every draw of
+it in that tick. Under `REFLECTION_SHIFTED` the reflection draw is a frame's first
+([When it draws](#when-it-draws--read)), so for an instance in a manager the mirror draws,
+inside its frustum and big enough at its level, **the mirrored eye answers, for the mirror and
+for the scene alike** (*derived*): a beacon whose point the mirrored eye sees across the water
+would draw nothing in the scene either. No recording was set against that.
+
+**From under the ground the ground is passed, and the water is not.** The landscape's
+segment test (`GetFirstIntersectedFace`, `0x100205c0`, its cell test `0x1001dbe0`) runs the one-sided
+plane test of [26-damage.md](26-damage.md#the-triangle-test-exactly--read-and-measured) on
+each face and, where the face's flags word carries `0x08`, runs it a second time with the
+segment's ends swapped (`Terrain.dll:0x1001dd56`–`0x1001ddd5`) — the swap a mesh batch
+flagged 2 takes. *Measured*: the bit is on **all 3630 water faces** of the 33 maps and on
+**none of the 266150 ground and 6102 bed faces** (`openparkan verify -k water`). The ray
+starts one unit out from the mirrored eye, which stands under the ground wherever the scene's
+eye stands over land, and climbs to the point. It leaves the ground by the back of its faces
+and meets nothing there; it meets the sheet from below wherever it crosses the water plane
+over a water face. So **a point whose line from the mirrored eye crosses the plane over the
+water is hidden, and one whose line crosses it off the water is in view**, unless a
+building's, a tree's or a rise's own front faces stand between.
+
+**Where it lands.** The mirror's window gives each point of the water plane a texel of its
+own ([When it draws](#when-it-draws--read)), and a sprite lands where its lines from the
+mirrored eye cross the plane; the scene's water reads the texture by its own place. A sprite
+whose tested point is seen across the water is depth-tested and hidden by the liquid. One whose
+point is seen across land is drawn whole over the liquid, and **shows on the lake where its
+quad reaches past the water's edge from there** (*derived*): a band at the shore, as wide as
+the sprite stands across the plane from the mirrored eye.
+
+**Which can** (*measured*). On the 11 missions with a liquid, the placed buildings, trees and
+stones start **1978** effects by their load groups and their damage entries 6 and 7, and **none**
+carries an emitter with bit 8; the control is the units on the same missions, whose **670**
+carry **141** — `dust_01` to `dust_04`, the animals' dust and the heroes' guns — and which the
+mirror's object mask leaves out ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
+A tree's own explosion does carry it: `exp_tree`'s flash `expl5` and its `fire_smoke` and
+`fire_add` (3 of its 7 emitters), `exp_tree_30`'s same three of 8 and `exp_leaf`'s of 6, each
+with its tested point at its own origin, (0, 0, 0), played on the tree's own manager, class 10, which the
+mask takes ([11-effects.md](11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
+So in the install's mirror the one shipped sprite that can show over the liquid is a shore
+tree's flash and fire as it falls. What the landscape's and the atmosphere's own managers hold
+in play is not enumerated here.
+
+openparkan draws no sprite in its mirror, a stand-in that now carries this read
+([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)); its ground
+strikes the water sheet from either side and the ground from in front, as read
+(`parkan_sim::ground`, `landmesh::FLAGS_TWO_SIDED_BIT`).
 
 **A sprite's level in the mirror** (*read*). The landscape's, the
 atmosphere's, a building's and a tree's effect managers are drawn by the

@@ -662,10 +662,13 @@ impl Renderer {
         // texture. The sprites the mirror files go to layer 6, after the liquid's layer 1, and
         // its depth hides every one whose depth test is on.
         //
-        // STAND-IN: docs/03-terrain.md#what-the-mirror-draws--read-and-measured -- a sprite
-        // carrying bit 8 is drawn without the depth test while its effect's tested point is in
-        // view (`Effect.dll:0x10009930`), and whether the mirror's camera, under the ground
-        // by construction, ever sees one is not followed; here no sprite.
+        // STAND-IN: docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured
+        // -- a sprite carrying bit 8 is drawn without the depth test while its effect's tested
+        // point is in view (`Effect.dll:0x10009930`), and from the mirror's eye it is wherever
+        // the point's line meets the water plane off the water, the ground being struck from
+        // in front only and the sheet from either side (`Terrain.dll:0x1001dd56`): such a
+        // sprite shows over the lake by the shore. In the install that is a tree's fall alone;
+        // here no sprite.
         if let (Some(terrain), Some(_)) = (&self.terrain, &reflection)
             && let Some((colour, depth)) = terrain.reflection_targets()
         {

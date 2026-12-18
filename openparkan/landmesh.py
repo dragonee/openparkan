@@ -182,6 +182,16 @@ SURFACE_NOT_LAVA_BIT = 0x10
 #: An independent corroboration of SURFACE_WATER_BIT.
 FLAGS_WATER = 1544
 
+#: Bit 3 of the face's flags word makes the landscape's segment test strike the
+#: face from either side: where it is set the one-sided plane test runs a
+#: second time with the segment's ends swapped (``Terrain.dll:0x1001dd56``-
+#: ``0x1001ddd5``), as a mesh batch flagged 2 is.  It is part of ``FLAGS_WATER``
+#: and on no other face: the 3630 water faces carry it and none of the 266150
+#: ground and 6102 bed faces.  So a sight or an effect's ray from under a lake
+#: stops on the sheet, and one from under the ground meets no ground face on
+#: its way out.
+FLAGS_TWO_SIDED_BIT = 0x0008
+
 #: The engine's UV unit: a ``uint16`` pair is that many to one turn of the
 #: texture (``Terrain.dll:0x10035070`` keeps 1/1024 at ``0x100a5c6c``, which
 #: every strided expansion scales a ``uint16`` UV by, and the landscape's own

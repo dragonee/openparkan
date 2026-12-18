@@ -25,6 +25,11 @@ pub const NO_TEXTURE: u8 = 0xFF;
 pub const UV_FIXED_POINT_SCALE: f32 = 1024.0;
 pub const SURFACE_WATER_BIT: u16 = 0x02;
 pub const FLAGS_LIQUID_BED_BIT: u16 = 0x2000;
+/// The flags word's `0x08`: the landscape's segment test strikes the face from either side,
+/// running the one-sided plane test a second time with the segment's ends swapped
+/// (`Terrain.dll:0x1001dd56`–`0x1001ddd5`), as a mesh batch flagged 2 is. It is on the 3630
+/// water faces of the 33 maps and on no other (docs/03, "What the mirror draws").
+pub const FLAGS_TWO_SIDED_BIT: u16 = 0x0008;
 /// A face record's adjacency word past the mesh's own edge.
 pub const NO_NEIGHBOUR: u16 = 0xFFFF;
 /// The two levels of detail a map is stored at.
@@ -55,6 +60,12 @@ pub struct Face {
 impl Face {
     pub fn is_water(&self) -> bool {
         self.surface & SURFACE_WATER_BIT != 0
+    }
+
+    /// Whether a segment strikes the face from behind as well as from in front
+    /// ([`FLAGS_TWO_SIDED_BIT`]).
+    pub fn two_sided(&self) -> bool {
+        self.flags & FLAGS_TWO_SIDED_BIT != 0
     }
 }
 

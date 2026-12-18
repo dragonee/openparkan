@@ -354,7 +354,10 @@ impl Ground {
 
     /// A segment through the ground (`Terrain.dll:0x100205c0`): the cells along its xy
     /// in order from `p0`, each cell's faces one-sided through the face normal, and
-    /// the nearest strike in the first cell that has one. The cells are the landscape's
+    /// the nearest strike in the first cell that has one. A face whose flags word carries
+    /// `0x08` is struck from either side (`0x1001dd56`–`0x1001ddd5`), which is the water sheet
+    /// alone, so a segment from under a lake meets its sheet and one from under the ground
+    /// meets no ground face on its way out. The cells are the landscape's
     /// own -- the map's extent over the grid its square stream carries, 49.90 to 311.28
     /// world units across the 33 shipped maps, and not a constant.
     ///
@@ -396,7 +399,9 @@ impl Ground {
                     let face = &self.land.faces[f as usize];
                     let [a, b, c] =
                         face.vertices.map(|v| Vec3::from_array(self.land.positions[usize::from(v)]));
-                    let Some(q) = crate::hit::plane_crossing(p0, p1, Vec3::from_array(face.normal), a) else {
+                    let normal = Vec3::from_array(face.normal);
+                    let Some(q) = crate::hit::plane_crossing_sided(p0, p1, normal, a, face.two_sided())
+                    else {
                         continue;
                     };
                     let d2 = (q - p0).length_squared();
@@ -843,7 +848,8 @@ pub(crate) mod tests {
             face([0, 2, 3], [0.0, 0.0, 1.0], 0),
             face([1, 4, 5], steep, 0),
             face([1, 5, 2], steep, 0),
-            face([6, 7, 8], [0.0, 0.0, 1.0], SURFACE_WATER_BIT),
+            // The install's water sheet carries flags `0x608` on all its 3630 faces.
+            Face { flags: 0x608, ..face([6, 7, 8], [0.0, 0.0, 1.0], SURFACE_WATER_BIT) },
         ];
         mesh(positions, faces)
     }
@@ -1390,6 +1396,23 @@ pub(crate) mod tests {
             g.segment(dry, down).unwrap().point.z,
             g.segment_including_water(dry, down).unwrap().point.z
         );
+    }
+
+    /// The landscape strikes a face from behind only where its flags word carries `0x08`
+    /// (`Terrain.dll:0x1001dd56`–`0x1001ddd5`), which is the water sheet and nothing else. So the
+    /// sight from a lake's bed to a point above the water stops on the sheet's underside, and a
+    /// segment leaving the ground from under it meets no ground face on its way out.
+    #[test]
+    fn the_water_sheet_is_struck_from_below_and_the_ground_is_not() {
+        let g = floor();
+        let (bed, above) = (Vec3::new(30.0, 5.0, 1.0), Vec3::new(30.0, 5.0, 20.0));
+        let s = g.segment_including_water(bed, above).expect("the sheet's underside");
+        assert!((s.point.z - 5.0).abs() < 1e-4, "{:?}", s.point);
+        assert!((s.d2 - 16.0).abs() < 1e-3, "measured from the segment's own start: {}", s.d2);
+        assert_eq!(g.segment(bed, above), None, "a round's test leaves the sheet out");
+        // Under the dry half of the floor, up through it: the floor faces up, and is passed.
+        let (under, over) = (Vec3::new(10.0, 30.0, -3.0), Vec3::new(10.0, 30.0, 20.0));
+        assert_eq!(g.segment_including_water(under, over), None);
     }
 
     #[test]

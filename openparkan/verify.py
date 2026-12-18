@@ -1676,6 +1676,7 @@ def check_water(check, game: Path) -> None:
     maps = gamedir.maps(game)
     by_bit = by_flags = flat = 0
     with_water = total_faces = 0
+    two_sided = two_sided_dry = 0
     for d in maps:
         m = landmesh.load(d / "Land.msh")
         by_name = {
@@ -1686,6 +1687,11 @@ def check_water(check, game: Path) -> None:
         by_flags += by_name == {
             i for i in range(m.face_count) if m.face_flags[i] == landmesh.FLAGS_WATER
         }
+        struck_both_ways = {
+            i for i in range(m.face_count) if m.face_flags[i] & landmesh.FLAGS_TWO_SIDED_BIT
+        }
+        two_sided += len(struck_both_ways & by_name)
+        two_sided_dry += len(struck_both_ways - by_name)
         if by_name:
             with_water += 1
             total_faces += len(by_name)
@@ -1694,6 +1700,11 @@ def check_water(check, game: Path) -> None:
           f"{by_bit}/{len(maps)} maps, {total_faces} water faces on {with_water} maps")
     check("Land.msh: face flags 1544 agree with the surface bit", by_flags == len(maps),
           f"{by_flags}/{len(maps)} maps -- an independent second marker")
+    check("Land.msh: the flags word's 0x8, struck from either side, is the water's alone",
+          two_sided == total_faces and two_sided_dry == 0,
+          f"{two_sided} of {total_faces} water faces, {two_sided_dry} others -- the landscape's "
+          f"segment test swaps the ends for it (Terrain.dll:0x1001dd56), so a ray from under "
+          f"a lake stops on the sheet and one from under the ground passes out of it")
     check("Land.msh: water is a single flat plane per map", flat == with_water,
           f"{flat}/{with_water} maps with water -- so no water surface is ever "
           f"behind another, which is what lets the viewer draw it see-through "
