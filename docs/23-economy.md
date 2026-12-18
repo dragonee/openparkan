@@ -1432,6 +1432,28 @@ kept): of its 24 walks to the storage, 12 of them from the mine, none comes to r
 stand is no corner a drawn way turns at. What holds the game's transport 26 m short of the exit,
 once in three crossings, is not established, and the round's other 1.4 to 1.5 s are still not placed.
 
+**Where the stand is, on the engine's map** (*measured* 2026-12-18). Carried onto the world by the
+two first exits, which put the map at 0.1927 px a metre across and 0.1790 down, the stand at
+(699.5, 319.5) is (681.9, 867.6), 26.3 m from the storage's exit at (661.1, 851.4), and the other
+mark's place at 388.6 s is (693.8, 811.7). The stand lies on a whole walkable areal, 597, a thin
+triangle between (678.4, 861.6), (690.1, 873.3) and (623.8, 873.3), beside areal 67, which the
+storage's ring breaks. The engine's three walks to the storage on the round's own draw pass it
+1.5 to 9.1 m off at 20 to 24 m/s: the first two turn onto their last straight into the exit's
+approach at about (693, 862), 34 m out, slowing from 24 to 22 m/s, and the third at about (680,
+865), 23 m out, beside the stand; none stands before the approach. So the stand is where the walk
+leaves the open land for the areals about the storage's ring, where the game's local path runs
+its contour and the engine walks the triangles
+([24-motion.md](24-motion.md#the-local-path--read)); that it is the contour's doing is
+*inferred*, not established.
+
+**Since 2026-12-18** the engine measures a broken areal's pieces from the corners the game traces
+them by ([24-motion.md](24-motion.md#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)),
+and the round's walks are 397.8 m to the mine and 397.1 m to the storage, where they were 401.7
+and 403.1, in 24.1 and 22.3 s: the round is **86.5 s** place to place and 66.3 s from one
+unloading's end to the next's start (`mission_03s_transport_round_takes_the_recordings_time`),
+4.5 s short of the recording's 91.0, where it was 3.4. The approaches are as they were, 2.5 and
+2.7 s within 4 m of each exit.
+
 ### The ore a place moves by itself — *read*
 
 Beside the transport's own task, the building's place tick
@@ -1808,6 +1830,13 @@ construction slows research.
   within 50 m, the nearest 56 m south and itself still; and twelve draws of the engine's
   search bring its transport to rest nowhere between 4 and 40 m of that exit. What holds it,
   and the other 1.5 s, are not established
+  ([A transport's round](#a-transports-round--read-and-seen)). *Narrowed again* 2026-12-18, placed but
+  not explained: on the engine's map the stand is (681.9, 867.6), on a whole areal beside the
+  one the storage's ring breaks, where the engine's walks pass it 1.5 to 9.1 m off at 20 to 24
+  m/s turning onto their last straight into the exit's approach, 23 to 34 m out: where the walk
+  leaves the open land for the areals about the ring, whose contour the game's local path runs
+  and the engine does not. That the contour holds it is *inferred*. With the sub-areals measured
+  as read the engine's round is 86.5 s, 4.5 s short
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13
