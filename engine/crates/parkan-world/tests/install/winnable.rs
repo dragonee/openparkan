@@ -657,6 +657,11 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// route. With all three awake `c4m1p`'s handler of the game's level sets them on one another, and
 /// on the hero once the others are gone. They fight it out until one is left, and the hero finishes
 /// that one from the neutral warbot near his landing.
+///
+/// On hard the one left is `41_mons`, a flyer, which the warbot hunts from 80 m. With its Wizard
+/// sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it keeps moving
+/// between its points as it circles the warbot, at heights of 42 to 173 m, and from 150 m the
+/// warbot's fire took 26,000 of its 75,000 in 40 rounds; from 80 m it comes down.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
@@ -678,7 +683,8 @@ fn brute_force(level: usize) {
     let warbot = p.by_id(11);
     assert!(p.enter(warbot) && p.play.mode() == Mode::Driving(warbot), "aboard the neutral warbot");
     let last = left(&p)[0];
-    assert!(p.hunt(last, 150.0, 40), "the last of them, at {}", p.at(last));
+    let near = if level == 2 { 80.0 } else { 150.0 };
+    assert!(p.hunt(last, near, 40), "the last of them, at {}", p.at(last));
     p.wait(15.0);
     p.say("the last destroyed");
     assert_eq!((p.objectives(), p.outcome()), (vec![1], Some(true)));
@@ -892,6 +898,14 @@ fn c05_m01_is_won_by_holding_the_generator_and_walking_down_into_the_ruin_to_its
 /// And lost as its script has it. With no capturer left the enemy draws off, its monster comes to
 /// stand over the middle of the map, and the three transformers `mission.cfg` makes for the player go
 /// to meet it; 150 s on it is ordered onto the generator, and with that destroyed the mission fails.
+///
+/// A player who means to lose keeps the transformers back: they are shut down as they are made. The
+/// monster, `51_alien`, turns at 0.31 rad/s live (0.2 authored), so a walk from rest facing away is
+/// a turn on the spot of 2A ÷ that rate, up to 20 s (`Behavior.dll:0x1003a989`), and its attack picks
+/// a fresh point every 5 to 14 s (docs/31, "Making a move"), each a new walk from rest. Since its
+/// Wizard samples a state step ahead, as read, it comes to rest at its points and is often re-picked
+/// so, and left to the transformers it stood 35 s of its first minute and was shot down at about 240 s
+/// with the generator at 94%.
 #[test]
 #[ignore = "needs the game install"]
 fn c05_m01_is_lost_with_its_generator_to_the_monster_the_enemy_sends_once_its_capturers_are_gone() {
@@ -903,6 +917,12 @@ fn c05_m01_is_lost_with_its_generator_to_the_monster_the_enemy_sends_once_its_ca
     });
     p.say("reinforced");
     assert!(made && (units..units + 3).all(|t| p.mine(t)), "three transformers");
+    let shutdown = Order { code: orders::SHUTDOWN, parameter: 0, target: Target::NotDefined };
+    for t in units..units + 3 {
+        let (_, robot) = p.play.robots.iter_mut().find(|(x, _)| *x == t).expect("a transformer");
+        robot.order = Some(shutdown);
+        robot.behaviour.order(&shutdown);
+    }
     let monster = p.by_id(25);
     let sent = (0..30).any(|_| {
         p.wait(2.0);
