@@ -1413,6 +1413,24 @@ map pixel's reach: the last 20 m before the mine's exit take 2.2 s, it is within
 the round's 3.4 s short of the recording, the stand short of the storage's exit is 1.9 and is not
 the place's.
 
+**The stand short of the storage is no unit in the way, and no way the engine's search draws**
+(*seen* and *measured* 2026-12-18). The map was read again ten frames a second from 380 to 393 s,
+every blob of the marks' colour that is not on the icons followed, five of them. The transport's
+comes from the mine at (730, 305) and stands on (699.5, 319.5) from 387.6 to 389.6 s, then on
+(695.5, 322.4), the exit, from 390.6 to 392.2: so it stands about 26 m short, 4 px across and
+2.9 down. The nearest other mark is 56 m south of it, at (701.8, 329.5), which comes down from the
+north-east ahead of the transport at about 5 m/s and is itself still from 388.6 s; the rest are
+more than 90 m off, two east of the mine moving north and one under the storage's icon. Nothing
+on the map comes within 50 m of the transport while it stands.
+
+On the engine, the round played with twelve draws of the walker's search
+(`walk_seed` set afresh after the mine stands, *measured* by a test of this round's that is not
+kept): of its 24 walks to the storage, 12 of them from the mine, none comes to rest for half a second or more between 4 and
+40 m of the storage's exit. Each stands only on leaving a place, 45 to 47 m from the exit, and
+0.5 to 1.0 s within 3.2 m of it, where it rests at the exit's approach, 3 m beyond it. So the
+stand is no corner a drawn way turns at. What holds the game's transport 26 m short of the exit,
+once in three crossings, is not established, and the round's other 1.5 s are still not placed.
+
 ### The ore a place moves by itself — *read*
 
 Beside the transport's own task, the building's place tick
@@ -1782,6 +1800,13 @@ construction slows research.
   engine ran the round every frame; it now runs it on the unit's full takt, and its bar starts
   1.0 and 1.3 s after its transport stops. Its round is 87.6 s against the recording's 91.0, the
   1.9 s stand short of the storage's exit still not seen
+  ([A transport's round](#a-transports-round--read-and-seen)). ~~Left 2026-12-18: what holds
+  the recording's transport in that stand, and where the other 1.5 s go.~~ *Narrowed*
+  2026-12-18: not another unit, nor a way the search draws. Read again ten frames a second,
+  the transport stands about 26 m short of the exit from 387.6 to 389.6 s with no other mark
+  within 50 m, the nearest 56 m south and itself still; and twelve draws of the engine's
+  search bring its transport to rest nowhere between 4 and 40 m of that exit. What holds it,
+  and the other 1.5 s, are not established
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13
