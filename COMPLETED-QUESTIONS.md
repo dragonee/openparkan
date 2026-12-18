@@ -1773,7 +1773,8 @@ turret is; the walker raises the walking animals' points 45 to 95 m; a mover's p
 building's cells and the push-out holds it at a shut door the walk leaves out; and a waypoint and an
 exit's approach carry the areal the walk leaves. It was right on four: the valley tower's repair, the
 countdown, the prologue's sky as read (wrong after all, the twenty-seventh round found: its layers
-slide), and the raider, whose swing is late and not wrong. The unknown
+slide), and the raider, whose swing is late and not wrong (neither, the twenty-eighth round found: it
+swings where the game's does, and its first pair leaves early). The unknown
 stand-ins go from 10 to 7: the shadow, the knocked-off node and the walkers' heights leave, the
 breath's row now rests on the player's account alone, and the animal's row comes down to what turns
 its body. *Read since* goes from 58 to 57, the door's row leaving and the mirror's growing; *Settled*
@@ -1839,7 +1840,8 @@ leaving the network protocol out: four of them rows of the README's unknown stan
 **Ten closed and six stayed**, rewritten to say what is left; one of the six, the sparkles, was not
 advanced, and the volcano's line now asks what lets the recording's glow stand on the peak. Three
 closed lines leave a remainder in their place: the sky's `+8` stamp, with the loading the game's
-clock counts and the engine's does not; what a pod does with a burnt-out shell, whose clan the engine
+clock was taken to count and the engine's does not (nothing writes the stamp, the twenty-eighth
+round found, and the slide's phase is the machine's); what a pod does with a burnt-out shell, whose clan the engine
 hands its taker; and `iron3d.dll`'s game-message callback, the one caller the animal's read did not
 follow. *Mission progression* has no line left. The queue goes from 31 lines to 24.
 
@@ -1896,6 +1898,96 @@ plays differently built for debug and for release, two of the three monsters dow
 at a 2.7 GB peak and its 1269 in `quick`; 407 tests and 1172 of 1172 checks passed, `rustfmt` and
 `ruff` were clean, and clippy 1.98 with `-D warnings` in a container as the CI runs it. The branches
 took 36, 42, 44 and 54 minutes.
+
+The twenty-eighth round was worked on **2026-12-18** on 16 lines from seven sections, the player
+leaving the network protocol out; four of them were rows of the README's table of unknowns (the
+type-10 lump, the local path, saves and the canopy). None was stale, though the oldest, what the three constructors read, was found
+written almost whole in the docs of the objects themselves. Four branches, each owning whole docs:
+- the sky and effects: the sky's `+8`, the lamp under the mirror, the type-10 lump and the volcano's
+  peak ([10-sky](docs/10-sky.md), [03-terrain](docs/03-terrain.md), [11-effects](docs/11-effects.md));
+- motion and turrets: the local path's sub-areals, the canopy, Mission 03's transport and the
+  Convoy's raider ([24-motion](docs/24-motion.md), [23-economy](docs/23-economy.md),
+  [29-weapons](docs/29-weapons.md));
+- ownership, the AI and progression: a pod in a shell, `iron3d.dll`'s game-message callback, C04
+  M02's capturer held at its landing and the Convoy's second raid
+  ([27-ownership](docs/27-ownership.md), [26-damage](docs/26-damage.md),
+  [34-progression](docs/34-progression.md), [31-packages](docs/31-packages.md));
+- files and formats: saves, the twelve clip-less guns, the three constructors and the text-out
+  callers ([17-saves](docs/17-saves.md), [19-descriptions](docs/19-descriptions.md),
+  [22-settings](docs/22-settings.md), [12-rsli](docs/12-rsli.md)).
+
+**Six closed and ten stayed**, rewritten to say what is left: the saves' line closed four of its five
+parts and stays for its chunks, and the volcano's now asks only where the recording stood. Four
+remainders are queued as lines of their own: which squares a building's patch lists, a new row of
+unknowns; what a burnt-out shell's turret and running parts do on their nodes of 0 hit points; what
+the landscape does with the managers its constructor makes; and which centred rows round across to
+even. The queue goes from 24 lines to 22.
+
+**Five negatives carry controls.** Nothing writes the sky's `+8`, none of `Terrain.dll`'s 1159 stores
+to `[reg + 8]` reaching it, against the constructor's `+0xc` the same search finds. The game-message
+callback turns no unit, against the Wizard's spin the same sweep finds. Nothing in the install grades
+the twelve clip-less guns, against the round's letter grading the 40 other guns that fire one and the
+own letter the 275 parts that are not armament. A mind list's ids are not world serials, 9 of 58
+matching as such, against 32 of 58 matching as the mission's logical ids. And no recording on hand
+drives a unit into a pod: the seven training and *Tricky Tellus* recordings place no Small Mine,
+against the same scan finding `smine01` on four missions.
+
+**The engine changed in five places.** A burnt-out building's pod fires and its taker gets the record
+and the emblem, the owner word staying `0xfffe` (`Play::shell_clans`), where the engine handed the
+shell its taker's clan. The water's mirror draws only after a frame whose scene met a liquid's face,
+on Mission 01 after 1222 of 2328 land views, and its lamps are asked from the scene's eye in the
+others (`Sight::meets_liquid`). The landscape is drawn square by square at the level the game's draw
+picks (`terrain::Levels`), and C03 M01's volcano comes to the point its recording shows. A sub-areal
+keeps every point its tracer passes and is measured from their mean, or from the first point drawn
+about it that lies inside, which moves 1041 of 1589 sub-areals a median 12 m and every search across
+a broken areal. And a row's words stand half its height less the font's height down, 6 units in
+every 19-high piece, where the engine took the cell's middle. It was right on the sky's clock, the
+callback, the second raider, which the engine's own play has alive and ordered on a standing bunker,
+and the canopy, which nothing lowers for a unit outside.
+
+**Seven premises were corrected**, each where it stands:
+- the twenty-seventh round's loading: the 3.5 to 4.0 s the prologue measured past the briefing's camera
+  was that run's phase on the machine's clock, nothing writing the `+8` it was measured from;
+- the twenty-sixth round's raider: its swing is neither late nor wrong, coming at its path's corner
+  within 5 m of the recording's, and its first pair leaves early, at 417.8–419.3 m where the game's
+  leaves at about 405 m;
+- the canopy's *small wheeled warrior of 5.84 m*: the engine's figure of 2026-10-10; `24swele1` stands
+  3.56 m today, and every tiny and small ground model the missions place stands 2.56 to 4.07 m, under
+  every canopy;
+- the AI state's *2000 bytes*: no state at all, 2020 bytes the writer allocates and never writes, the
+  debug heap's `0xCD` in all 20;
+- docs/26's *every node goes with node 0*: only every node with hit points, 221 of `fortif.rlb`'s 516
+  carrying none and never damaged;
+- the twenty-seventh round's volcano: the engine flattened nothing, its rounded top being level 0, and
+  the pointed summit the recording shows is level 1, seen from about 20° west of where the recording
+  was *inferred* to stand;
+- and, outside the queue, docs/35's yellow squares on the satellite map, a guess at *ore deposits*,
+  are the found lodes a save keeps, and docs/22's *what a shader component is* had been read in
+  docs/10 all along.
+
+The unknown stand-ins go from 4 to 5, the patch's squares joining and the lump's row coming down to
+whose lights light it; *Read since* from 58 to 59, with the lump's clocks stepped at each draw of its
+instance; *Settled* from 18 to 20, with the frame rate the lump turns at and the sky's slide's phase,
+both the machine's.
+
+The coordinator re-read the capture callback's compare with the record's `+0x24`, the life change's
+early return on an unchanged life, the AI state's two additions to its size, the loader's write of the
+clan word, the mirror's flag and its three writers, the sky's empty slot 2, the canopy's one switch
+and the sub-areal centre's caller, and moved two facts for docs the agents did not own: that a load is
+what calls the sky's `SetObjectState`, into docs/10, and the flip's read into the frame rate's
+*Settled* row.
+
+**The merged tree passed every check but two at first.** `winnable::` passed 12 of its 13 in 173 s:
+*Foggy Island*'s hero, hunting the generator's guard from 60 m, never brought warbot 19 down. Played
+in release before the motion branch, it passed, warbot 19 taking seven rounds of eight seconds from
+53.8 m where the first of the guard took two; with the sub-areals measured as read the hero's walk
+ends 12 m further round, at (1614.4, 2123.3), and twelve rounds bring nothing down. The test hunts
+the guard from 30 m now, the three down in 17 s, and the mission is won. And clippy 1.98 in its
+container refused the level-of-detail loop indexing by its counter, which clippy 1.100 had let by; it
+walks the cells level by level now, filing the same faces in the same order. The engine's 62 slow
+tests passed in 220 s and its 1282 in `quick`; 409 tests and 1178 of 1178 checks passed, `rustfmt`
+and `ruff` were clean, and clippy 1.98 with `-D warnings`. The branches took 39, 41, 45 and 57
+minutes.
 
 ## Sky and rendering
 
@@ -2916,8 +3008,10 @@ took 36, 42, 44 and 54 minutes.
   play's clock, which runs under the briefing and which Esc leaves where it stands, so
   `--skip-briefing --ticks N` is a briefing skipped at once; the read now sits in `App::sky_seconds`,
   and `the_cockpit_opens_on_the_sky_the_briefing_has_carried_on_to` holds five seconds of briefing on
-  the sky's clock past Esc. Its remainder, the mission's loading, which the game's clock counts and
-  the engine's does not, is queued with the sky's `+8`
+  the sky's clock past Esc. Its remainder, the mission's loading, which the game's clock was taken to
+  count and the engine's does not, was queued with the sky's `+8`; **corrected** 2026-12-18 by the
+  twenty-eighth round: nothing writes the `+8`, and the 3.5 to 4.0 s the prologue measured was that
+  run's phase on the machine's clock, not the loading
   ([10-sky](docs/10-sky.md#where-the-clock-starts)).
 - [x] ~~What turns the prologue's nebula~~ — closed 2026-12-18, read and measured, **and the
   twenty-sixth round's turn corrected**: nothing turns it; it slides. Every takt the sky's update
@@ -2940,6 +3034,21 @@ took 36, 42, 44 and 54 minutes.
   `camera.rs` ([10-sky](docs/10-sky.md#the-layers-drift--read-and-measured),
   [The stars ride the nebula's draw](docs/10-sky.md#the-stars-ride-the-nebulas-draw--read)).
   *Coordinator re-read*: `0x1007aba0`'s `div` by `0x493e0`, 300000.
+- [x] ~~What the sky's `+8` holds, the stamp the layers' slide is measured from~~ — closed
+  2026-12-18, **read, negatively, with a control, and the twenty-seventh round's loading
+  corrected**: nothing writes it. `CAtmosphere` makes the sky itself (`Terrain.dll:0x1006f1ba`),
+  whose 0x560 bytes come from `HeapAlloc` with flags 0 (`0x1008ea30`); the sky's constructor writes
+  its two tables and `+0xc` on (`0x10078180`), and its slot 2 stores nothing (`0x10079720`). None of
+  the module's 1159 stores to `[reg + 8]` reaches the object, where the same search finds the
+  constructor's `+0xc` (`0x10078224`), *the control*. The time it is taken from is `World3D.dll`'s
+  game time, `timeGetTime` less the pauses (`0x10006c11`–`0x10006c44`), whose offset only a network
+  time message writes, `SetGameTime` imported by no module; so where the layers stand in their slide
+  is the machine's uptime less four bytes the heap left, and the 3.5 to 4.0 s C01 M01's prologue
+  measured past the briefing's camera was that run's phase, not the mission's loading. A body's
+  `+0x28` is stamped with the game time less the whole seconds from its keyframe
+  (`0x1006ff6e`–`0x1006ffe1`), as the engine has it. The engine's `App::sky_seconds` is unchanged; a
+  STAND-IN in `scene::sky_layers` and a row in the README's *Settled* say the phase is the machine's
+  ([10-sky](docs/10-sky.md#where-the-clock-starts)).
 
 ## Effects and sound
 
@@ -4787,6 +4896,40 @@ took 36, 42, 44 and 54 minutes.
   remainder is queued: the engine hands a shell's clan to whoever takes its pod, where the game's
   word stays `0xfffe` ([27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
   *Coordinator re-read*: the setter's two compares with `0xfffe` at `0x1000f1f0`.
+- [x] ~~What a pod does with a shell~~ — closed 2026-12-18, read and measured, **and the engine
+  wrong**: it fires, and a taker gets its record and its emblem while its owner word stays `0xfffe`.
+  Nothing on the pod's way asks the building's life: `CBuilding`'s slot 13 hands every message 1 to
+  its `SendMsg` (`Terrain.dll:0x10057b30`), and the only owner word it asks is the occupant's
+  (`0x100574e0`); a building's death writes the word and stops (`Control.dll:0x100110ab`), so the
+  time driver and the pod item's update (`0x10020900`) run on, the update stopping only on its node's
+  life fraction at 0 (`0x10021820`). The pod's node carries 0 hit points on all 21 buildings with a
+  pod, and such a node is never damaged: every change of a node's life goes through `0x10010f30`,
+  which returns before the destroyed bit, the fraction and the stage when the clamped life equals the
+  old (`0x10010fbf`–`0x10010fca`). 221 of `fortif.rlb`'s 516 nodes carry 0 hit points and none of the
+  other archives' 1,399; the pod room's floor, the pod's parent on all 21, is of 0 hit points on 19
+  and never hidden on the other two, and all 715 floors under the 916 hall-way vertices stand in a
+  shell, where 1,476 of the 12,571 walkable faces lie on nodes a shell loses, *the control*. The
+  capture callback compares the taker with the record's `+0x24` (`iron3d.dll:0x100610ad`–`0x100610c2`),
+  which nothing sets to `0xfffe`, the module holding that value in its 37 compares alone: the shell's
+  old clan only opens it, and another clan takes the record, filed on its SuperAI's list with no owner
+  test (`ai.dll:0x10001880`), `Capture` run whole but for the word, which the setter refuses
+  (`Control.dll:0x1000f1f0`), *"Building is captured"* said and the taker's emblem shown
+  (`iron3d.dll:0x10033072`). The engine handed a shell its taker's clan, owner word and all, so a hero
+  at a burnt-out factory's pod made it his again; it now keeps a shell's record clan apart
+  (`Play::shell_clans`), and two Mission 02 tests that failed before pin it. Its remainder, what a
+  shell's turret and running parts do on their nodes of 0 hit points and the engine's handling of
+  such nodes, is queued
+  ([27-ownership](docs/27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured),
+  [26-damage](docs/26-damage.md#hit-points--read-and-measured)).
+- [x] ~~Whether `iron3d.dll`'s game-message callback (`0x1005fa50`) turns an animal's body~~ —
+  closed 2026-12-18, **read, negatively, with a control, and the engine right**: it turns no unit.
+  The callback, `0x1005fa50`–`0x100608f0`, switches on cases 0 to 14 and calls neither slot 4 nor
+  slot 18 of interface `0xa`: its five calls through `+0x48` go to `getNetManager`, three of its calls
+  through `+0x10` are a SuperAI's slot 4 (events 2 and 1) and the landscape's `AttachChild`, the 11
+  more a slot sweep charged to it lying in `0x100608f0`, the interface pass; and its one `0xa` query
+  (`0x100604c4`) sets a parentless unit's matrix through slots 12 and 8, keeping its rotation. The
+  same sweep finds the Wizard's spin (`Wizard.dll:0x10003883`), *the control*
+  ([34-progression](docs/34-progression.md#what-turns-an-animals-body--read-and-measured)).
 
 ## Damage, sensors and ownership
 
@@ -5833,6 +5976,66 @@ took 36, 42, 44 and 54 minutes.
   `GameFont::height()` is header word 1 now, each control adds its read constant, and the stand-in
   row is gone. The ten not followed, and the rows the engine still centres by the cell, are queued
   ([12-rsli](docs/12-rsli.md#where-a-caller-puts-the-next-line--read-and-measured)).
+- [x] ~~Saves: the clan word before each mind list; the 24-byte records; the AI state's layout, which
+  of its 2000 bytes are fixed; whether a mind list's ids are logical ids~~ — closed 2026-12-18, read
+  and measured over the install's saves, four of the line's five parts, **and the AI state's 2000
+  bytes found to be no state at all**. The clan word is how many units the clan has named, the
+  level's `+0x734 + 0x68 i` (written at `iron3d.dll:0x100a1767`, `0x100a1770`), which every unit
+  named raises and takes its number from (`0x10075eb2`) and the loader puts back
+  (`0x100a3101`): on all 20 clans it is at least the clan's placed units and its minds, on 17 exactly
+  the placed units and those joined since. A mind list holds logical ids: a claim writes the
+  behaviour's slot 12 (`ArealMap.dll:0x10015f1a`), and the load looks each up through slot 21 of the
+  level's `+0xae8` (`iron3d.dll:0x100a3135`); 32 of the 58 are ids the mission placed, 30 of them in
+  the same clan, where read as world serials 9 of 58 match a unit, *the control*. The 24-byte records
+  are the mineral lodes, written by the level's `+0x700` member (`0x10081990`): all 6 are their
+  mission's lodes by x, y and amount, z 0 and type `0x10001000`, and the 4 saves of missions without
+  lodes hold none. The AI state's writer adds `0x14 + 0x7d0` to the size it allocates
+  (`ai.dll:0x10002232`, `0x10002252`) and never writes those 2020 bytes; `ai.dll` links the debug
+  heap, which fills new memory with `0xCD` (`0x1001ecf1`), and all 2020 are `0xCD` in all 20 states.
+  The written part is four counts and the entries between them. `openparkan/save.py` reads the lodes
+  and the AI state, and five checks re-derive it; the fifth part, the chunks, is narrowed and stays
+  queued ([17-saves](docs/17-saves.md#the-clan-word-and-the-mind-lists--read-and-measured),
+  [17-saves](docs/17-saves.md#the-mineral-lodes--read-and-measured),
+  [17-saves](docs/17-saves.md#the-ai-state--read-and-measured)).
+- [x] ~~What the words behind `objects.dlb`'s `A` and `N` are, and why twelve clip-less guns carry `A4`
+  and `A5`~~ — closed 2026-12-18, **negatively, with a control**: nothing the install holds grades
+  them, the words having been found unrecoverable on 2026-09-18. Eleven of the twelve are their
+  clip-fed twin in every file but one, sharing `guns.rlb`'s mesh, textures and control points and
+  every firing value but the magazine, −1 on all twelve, ten of the eleven firing the same round; and
+  all eleven carry another grade than their twin, +1 on seven and +2, +3 and +4 on three. The six
+  launchers share one damage table under three grades. No property is a function onto the twelve
+  grades — the own size letter, the round's letter, the sub-kind, the mark, the barrels, the tech
+  level — and no firing or round figure rises or falls with the grade; the same test finds the
+  known rules, the round's letter grading the 40 other round-firing guns, builders aside, and the
+  own letter all 275 parts that are not armament, *the control*. The game never reads the token
+  ([19-descriptions](docs/19-descriptions.md#what-is-not-read-here)).
+- [x] ~~What the landscape, camera and atmosphere component constructors read~~ — closed 2026-12-18,
+  read, mostly where it already stood. `CLandscape` (`Terrain.dll:0x100166a0`) reads all nine of
+  `Land.msh`'s streams through the library's slot 8, panicking on its own when the microtexture's
+  `0x12` is missing (`0x1001742c`–`0x10017c98`), `1.wea` and `2.wea` as two wears and `Land.map`
+  through `CreateSystemArealMap` (`0x10017369`), and makes an effect manager; `CCamera`
+  (`0x100839c0`) reads no file, its mode being its name; `CAtmosphere` (`0x1006ec30`) reads
+  `sky.ske` and `sky.wea` and makes its own light, material and effect managers. 22-settings indexes
+  where each is written, and strikes its stale *what a shader component is*, which 10-sky reads. The
+  landscape's collision manager, its 3D sound and its own light manager (`0x10017253`) are queued
+  ([22-settings](docs/22-settings.md#what-the-three-constructors-read--read-and-where-it-is-written)).
+- [x] ~~The ten text-out callers not followed, and the rows that centre a line~~ — closed
+  2026-12-18, read, measured and *seen*, **and the engine wrong**. The ten are placed: of the 36
+  calls that ask the font's height and draw, 6 step their lines by the cell, 7 by the height and 2, 1
+  by 1.5 heights, 1 by a per-cent of the height, and 21 place one line or a box. Twelve centre a line
+  in a row by the font's height, half the row's height less the height truncated, times sy, rounded:
+  the text box's and the bar's pens (`iron3d.dll:0x1009a02e`, `0x1009a452`), the shell's seven row
+  draws, the designer's load row and name field, and a network game's score table. Every compound
+  piece is 19 high, 33 of 39 and the other six frame parts, which puts the words 6 units down at 640,
+  800 and 1024 alike, where the engine took the cell's middle, 5; training mission 1's frame at 150 s
+  puts the weapons list's ink on rows 10–19 and 38–47, which 6 fits and 5 and 7 do not. The engine
+  now stands every 19-high row's words by `Ink::piece_down` — the weapons list, the wingmen, the
+  commander, the factory, the research box, the map, the help tabs and the game menu — the
+  designer's load rows 7 down at x 320 less half the width truncated, its name field rounded to even,
+  the save slot's caret a cell high (`0x100661d0`), and the shell's `text_at` the game's figure where
+  its font is drawn at scale 1, 8 px at 1024 × 768 where it drew 10. Two tests that failed before pin
+  it. Its remainder, the text box rounding across to even where the engine truncates, is queued
+  ([12-rsli](docs/12-rsli.md#where-a-line-stands-in-a-row--read-measured-and-seen)).
 
 ## Mission 02, *The Constructor*
 
