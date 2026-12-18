@@ -114,8 +114,9 @@ Each node of a model has a life, built from its `.ndp` record
   2,464,001: under 492,800 it goes critical and **burns out** — its last part first, its one
   hit point of node 0 last — about ten seconds later, whatever its repair
   (*derived*; [27-ownership.md](27-ownership.md#teleport-in-0x8000--read) for what that does to
-  the teleport, still with no recording looked for). openparkan burns it so; the burn was not
-  modelled before 2026-12-05.
+  the teleport, ~~still with no recording looked for~~ *read*: it shuts it for good; no recording
+  on hand shows one burn out, *The Last Gate*'s, looked at every 5 s, keeping its generator).
+  openparkan burns it so; the burn was not modelled before 2026-12-05.
 - **Damage stages.** A node with *N* stages — its mesh blocks in a row that
   have a level-0 slot, block 0 included — is in stage
   `N − ceil(N × life / max)`; each step up plays the node's `.exp` explosion
@@ -1802,8 +1803,10 @@ anybody else" below).
     which leaves it 91.7% (*measured* 2026-12-18, the install test
     `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`). The
     panel's inner ring, which reddens over the same stretch, follows the distance (green at
-    330 m, red segment by segment from 184 m to 51 m), not the life. No recording was searched
-    for a burnt-out generator and its teleport.
+    330 m, red segment by segment from 184 m to 51 m), not the life. ~~No recording was searched
+    for a burnt-out generator and its teleport.~~ *The Last Gate* (Part 10) was searched, a frame
+    every 5 s, and its generator never burns
+    ([27-ownership.md](27-ownership.md#teleport-in-0x8000--read)).
 - **Running cost:** left on at full health it costs only its idle figure.
   Being a class-15 part, it draws on power channel 0, served second.
 - **No reach:** values 2–15 are zero on all 64 records (*measured*), so there

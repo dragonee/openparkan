@@ -207,6 +207,65 @@ fn mission_04s_teleport_arc_sends_the_hero_down_only_while_the_player_holds_it_a
     assert_eq!(fields(&mut play), [0, 0, 0], "and off again once the generator is lost");
 }
 
+/// A generator burnt out shuts its teleport for good (docs/27, "Teleport in"). Shot under a
+/// fifth of its life it burns its last part first and node 0 last, ten seconds on, and its owner
+/// word reads `0xfffe`; its shell stays in queue 3, and the in place's walk, which compares every
+/// generator's word with the hero's, ends at it: the arc sends nobody down and the in places'
+/// byte, the same walk, puts the fields out. The word is one-way, so the hero on the shell's pod
+/// gives it back to nobody.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_teleport_shuts_for_good_once_its_one_generator_has_burnt_out() {
+    let (mut play, m) = mission_04_play();
+    let t = object_target(&play, &m, "mtp_m_n1.dat");
+    let generator = object_target(&play, &m, "gener01.dat");
+    let player = play.player_clan;
+    assert_eq!(play.units[generator].clan, Some(player), "Mission 04's one generator");
+    play.units[t].clan = Some(player);
+    let fields = |play: &mut parkan_world::play::Play| -> Vec<u32> {
+        (2000..=2002)
+            .map(|id| play.fx.owned(parkan_world::fx::Owner::Building(t, id)).next().expect("a field").mode)
+            .collect()
+    };
+    tick_for(&mut play, 2.0);
+    assert_eq!(fields(&mut play), [2, 2, 2], "powered while the player holds the generator");
+
+    // Its parts shot down from the first, node 0 left, to 0.19 of the whole.
+    let (_, full) = play.battle.combat.targets[generator].life_totals();
+    let order = play.battle.combat.targets[generator].life_order();
+    let mut left = play.battle.combat.targets[generator].life_totals().0;
+    for &(p, n) in order.iter().skip(1) {
+        let life = play.battle.combat.targets[generator].parts[p].life.as_ref().unwrap().nodes[n].life;
+        let take = (left - 0.19 * full).min(life);
+        if take <= 0.0 {
+            continue;
+        }
+        play.battle.combat.targets[generator].parts[p].life.as_mut().unwrap().lose(n, take);
+        left -= take;
+    }
+    tick_for(&mut play, 12.0);
+    let shell = &play.battle.combat.targets[generator];
+    assert!(shell.alive && shell.marked(), "burnt out, a shell");
+    assert_eq!(play.units[generator].clan, None, "nobody's");
+    assert_eq!(fields(&mut play), [0, 0, 0], "the fields out");
+
+    // Under the arc nothing happens.
+    assert!(play.stand_at(1184.0, 1293.5, 0.84));
+    let (_, arrived, _, sent) =
+        walk_route(&mut play, &TELEPORT_ARC_ROUTE, 20, |p| p.hero.walker.body.position.z < 90.0);
+    assert!(arrived.is_some() && sent.is_none(), "{}", play.hero.walker.body.position);
+
+    // The hero on the shell's pod: still nobody's power, and still shut.
+    assert!(play.stand_on_pod(generator));
+    tick_for(&mut play, 5.0);
+    assert!(play.battle.combat.targets[generator].marked());
+    assert!(play.stand_at(1184.0, 1293.5, 0.84));
+    let (_, arrived, _, sent) =
+        walk_route(&mut play, &TELEPORT_ARC_ROUTE, 20, |p| p.hero.walker.body.position.z < 90.0);
+    assert!(arrived.is_some() && sent.is_none(), "for good: {}", play.hero.walker.body.position);
+    assert_eq!(fields(&mut play), [0, 0, 0]);
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn mission_04_is_won_once_as_the_hero_walks_up_the_teleports_chamber_to_its_field() {

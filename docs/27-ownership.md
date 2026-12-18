@@ -790,8 +790,25 @@ For each occupant, every tick (`0x10018c84`–`0x10019132`), these must all hold
     Nothing puts the burn out but life given back over the mark, and a building has no dock
     to give it and its own repair is switched off while it burns, so in single play only
     invulnerability spares it ([26-damage.md](26-damage.md#hit-points--read-and-measured)).
-    A generator shot that far burns out and shuts the teleport for good, whoever holds the
-    others (*derived*; no recording of it was looked for).
+    ~~A generator shot that far burns out and shuts the teleport for good, whoever holds the
+    others (*derived*; no recording of it was looked for).~~ **A generator shot that far burns
+    out and shuts the teleport for good, whoever holds the others** (*read* 2026-12-18, every
+    step). The walk asks each generator its owner word through `IGameObject` slot 17, which
+    answers the control system's word as it is, through `ILifeSystem` slot 11
+    (`Behavior.dll:0x10009290`, keeping its own copy at `+0xb00` only while the word is not
+    `0xfffe`), and compares the whole word with the hero's (`0x10018dce`–`0x10018dd5`), whose low
+    word the tick has just found not to be `0xfffe` (`0x10018d55`–`0x10018d66`): a burnt-out
+    generator matches no hero, and ends the walk. The in place's byte is the same walk with the
+    teleport's owner (`0x10018c47`–`0x10018c55`), so the arch's three fields go out with it. Nothing
+    brings the word back: the setter refuses to write over `0xfffe` (`Control.dll:0x1000f1f0`), and
+    `MBehaviour::Capture`, which a pod's firing calls ([Capture](#capture--read)), writes the word
+    through that setter, so whatever a hero on the shell's pod sets off, the walk still reads
+    `0xfffe`. *Seen*: no recording on hand shows a generator burn out. *The Last Gate* (Part 10),
+    the mission whose enemy sends its monster onto the generator and fails it with the
+    generator destroyed, was read a frame every 5 s from its start to the field at 18:20: the
+    generator stands with both its flames through the monster's fight beside it (16:40–17:35) and
+    after (17:45–17:55). **The engine** shuts the in place and the fields on a shell, a hero on its
+    pod or not (`mission_04s_teleport_shuts_for_good_once_its_one_generator_has_burnt_out`).
 - **Property `0x208` is 0: the hero is no network mirror** (*read*). `0x208` is the
   behaviour's `+0xa64` (the getter's table, `0x1000aa2c`, answered at `0x1000a7f0`), and
   **the binary names it: `bMirror`**. `Capture` logs *"Capture(): bEditorMode || bMirror"*
@@ -1332,6 +1349,13 @@ view comes back.
 
 ## Not established
 
+- **What a pod does with a shell** (queued 2026-12-18). Whether a burnt-out building's pod fires
+  and its capture callback takes it (`iron3d.dll:0x10061050`, which compares the taker's clan
+  with the record's) is not followed, nor what the record's cached `+0x24`, the taker's list and
+  *"Building is captured"* then make of it; the owner word keeps its `0xfffe` whatever happens, the
+  setter refusing (`Control.dll:0x1000f1f0`), so a teleport stays shut
+  ([Teleport in](#teleport-in-0x8000--read)). The engine hands the shell's clan to
+  its taker (`play.rs`, `pod_fired`), which the teleport's walk does not ask.
 - ~~What the game view's states 1, 3 and 6 show (`iron3d.dll:0x10062bc0`), and
   what `0x10033e40` refuses on a tower.~~ Answered: the eight modes and their 8 × 8
   handler table are [39-boarding.md](39-boarding.md#the-game-view-keeps-a-stack-of-modes--read)'s,
