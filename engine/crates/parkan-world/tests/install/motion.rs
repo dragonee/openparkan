@@ -1487,3 +1487,55 @@ fn a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by(
     eprintln!("{missions} missions, {total} sub-areals, {whole} whole, {drawn} drawn, {missed} missed");
     assert_eq!((missions, total, whole, drawn, missed), (28, 1589, 1041, 228, 1));
 }
+
+/// No unit the AI may send to take a building is too tall for a control pod's canopy. The capture
+/// order is refused above size class 2 (`Behavior.dll:0x100301a9`, docs/27, "Capture"), and every
+/// tiny and small robot the missions place on the ground, standing level, has the sphere the
+/// collision pair pushes out top out 2.56 to 4.07 m over the ground: under the lowest edge a
+/// waiting canopy hangs at, 5.48 m over its pad (docs/24, "A pod's canopy and a mover too tall
+/// for it"). So whether the canopy keeps a unit out turns on the player driving a medium or large
+/// one in, or on a way in that passes beside the hanging canopy, not on the AI's capturers.
+#[test]
+#[ignore = "needs the game install"]
+fn every_tiny_and_small_robot_on_the_ground_passes_under_a_waiting_canopy() {
+    use parkan_formats::mission;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let root = game.join("MISSIONS");
+    let with_data = |d: &std::path::Path| d.is_dir() && d.join("data.tma").exists();
+    let mut dirs: Vec<_> =
+        std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)).collect();
+    for campaign in std::fs::read_dir(root.join("CAMPAIGN")).unwrap().map(|e| e.unwrap().path()) {
+        if campaign.is_dir() {
+            dirs.extend(
+                std::fs::read_dir(&campaign).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)),
+            );
+        }
+    }
+    // Each model's tops, lowest and highest over its placements, a second into the mission.
+    let mut tops: std::collections::BTreeMap<String, (f32, f32)> = Default::default();
+    for dir in &dirs {
+        let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), &dir.display().to_string())
+            .unwrap();
+        let Some(mut play) = parkan_world::play::Play::load(&game, &m).unwrap() else { continue };
+        play_for(&mut play, 1.0, |_| {});
+        for (t, r) in &play.robots {
+            let path = m.objects[play.battle.objects[*t]].path.to_ascii_lowercase();
+            let ground_robot = !r.flyer && !path.contains("\\animal\\") && !path.contains("\\hero\\");
+            if r.size_class > 2 || !ground_robot {
+                continue;
+            }
+            let c = r.pair_centre();
+            let ground = play.ground.below(c.x, c.y, c.z + 50.0).expect("ground under it").point.z;
+            let top = c.z - ground + r.pair.1;
+            let e = tops.entry(path).or_insert((top, top));
+            (e.0, e.1) = (e.0.min(top), e.1.max(top));
+        }
+    }
+    let lowest = tops.values().map(|t| t.0).fold(f32::MAX, f32::min);
+    let highest = tops.values().map(|t| t.1).fold(f32::MIN, f32::max);
+    eprintln!("{} models, tops {lowest:.2} to {highest:.2} m", tops.len());
+    assert_eq!(tops.len(), 27);
+    assert!(highest < 4.2 && lowest > 2.5, "{tops:?}");
+    assert!(highest < 5.48, "under every waiting canopy");
+}

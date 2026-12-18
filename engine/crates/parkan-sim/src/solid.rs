@@ -531,11 +531,13 @@ pub const HIDDEN_EDGE: f32 = 1e-5;
 /// STAND-IN: docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in
 /// -- a face flagged `0x20` in a **two-sided** batch passes all the same: the 234 `B_COMP_3G`
 /// faces, batch word `0x102`, every one of them a control pod's glass canopy. Read, the canopy
-/// is a wall like the bridge's cap, and it hangs 5.5 to 5.8 m over the pod's floor while the
-/// pod waits; the hero, 3.77 m tall as the pair measures it, walks in under it, and a small
-/// wheeled warrior, 5.84 m, meets it coming down a Small Tower's ramp and is turned back.
-/// Whether the game keeps such a unit out of a pod is not established -- no recording looked
-/// at shows a warbot at one -- so the canopy lets every mover by.
+/// is a wall like the bridge's cap, and it hangs 5.48 to 5.80 m over the pod's floor while the
+/// pod waits, coming down only round an object already in its zone (`Terrain.dll:0x100577df`).
+/// Every tiny and small robot on the ground passes under it, topping out at 4.07 m at most
+/// standing level, and a small wheeled warrior met it coming down a Small Tower's ramp in
+/// 2026-10. Whether the game keeps a unit too tall out of a pod -- a medium or large one the
+/// player drives in -- is not established, no recording looked at showing one at a pod, so the
+/// canopy lets every mover by.
 fn passes(face: &SolidFace, keeps_floors: bool) -> bool {
     let floors = if keeps_floors { 0 } else { FLOOR_FACE };
     let canopy = face.triangle_flags & SEE_THROUGH_FACE != 0 && face.batch_flags & BATCH_TWO_SIDED != 0;

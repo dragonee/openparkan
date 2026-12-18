@@ -2014,7 +2014,11 @@ plays, and on the three factories on the node before it.
   and on the Small Tower the way down passes beside the hanging canopy. Played
   as read on the engine, the warrior sent to take C02 M04's plateau tower gets
   to 6.2 m from the pod, 7.6 m over its floor, is turned back by the canopy's
-  side and goes round again for good.
+  side and goes round again for good. (*Measured* 2026-10-10. Standing level on the engine
+  as it is on 2026-12-18, that warrior, `24swele1.dat`, has its pair's sphere 2.46 about a
+  centre 1.10 m up, topping out at 3.56, and C01 M03's hero 1.59 about 1.39, at 2.98:
+  [below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in). The way down
+  beside the hanging canopy was not measured again.)
 
 **What more the read and the meshes say** (2026-12-15):
 - **The canopy is a ring of walls facing out** (*measured*). All 234 faces stand
@@ -2083,8 +2087,61 @@ plays, and on the three factories on the node before it.
   the mine 150 m off and going away, to 230 m; *Medium Mine* only in Part 6 at
   65:24–65:30. So neither run takes the Small Mine, and the question stays where it was.
 
+**What lowers the canopy is the pod's own tick, for what already stands in its zone** (*read*
+2026-12-18). Computer 0's record, `0x6c` bytes at the building's `+0x68`, keeps a state at its
+`+0x50` that `CBuilding::SendMsg` (`Terrain.dll:0x10057550`) steps:
+
+- **0, waiting.** For each object standing on the building it asks the zone
+  (`0x10057795` → `0x10059d80`), keeps the one in it at `+0xb0`, and switches the computer's item
+  on through the building's item manager, its `+0x3c`, slot 6 with 1 (`0x100577bf`–`0x100577df`),
+  state 2;
+- **2, opening**, until the item's state word reads 0: then 1, and the capture callback if the
+  same object is still in the zone, else slot 4 below (`0x1005795d`–`0x10057a9c`);
+- **1, open**, while that object stays in the zone; when it leaves, slot 4 (`0x10057865`–
+  `0x100578a0`);
+- **3, closing**, until the item's state reads 0, then **4**, and 5,000 ms later 0 again
+  (`0x10057aa1`–`0x10057af7`).
+
+The building's start switches each door and computer off, slot 6 with 2 (`0x1005854f`,
+`0x100585be`), and `IBuilding` slot 4 (`0x1005b270`) switches computer i off and sets 3. Those,
+the door opener's (`0x1005b4ce`, a door at the building's `+0x5c`, with 1), the door tick's close
+(`0x1005768e`, with 2) and `0x100577df` are all the calls on the item manager in `CBuilding`'s
+code: of the 17 calls through `+0x18` between `0x10056000` and `0x1005e000` the rest are the
+constructor's file reads, two forwards to the agent at `+0x30`, the basement's, the render's
+through the joint mesh at `+0x38`, the face query's and the construction sphere's. The zone test
+reads the object's sphere centre alone, no size
+([27-ownership.md](27-ownership.md#capture--read)). So the canopy comes down only round an object
+already inside its zone, and nothing lowers it, or raises it further, for one outside: a unit too
+tall for the hanging canopy meets it as it waits.
+
+**No unit the AI may send is too tall for it** (*measured* 2026-12-18). The capture order is
+refused above size class 2 (`Behavior.dll:0x100301a9`). Every tiny and small robot the 29
+missions place on the ground, **27** models, flyers, animals and heroes left out, stands a second
+into its mission with its pair's sphere topping out **2.56 to 4.07 m** over the ground, under
+the 5.48 m the lowest waiting canopy hangs at
+(`every_tiny_and_small_robot_on_the_ground_passes_under_a_waiting_canopy`). Of the medium ground
+models measured the same way 27 of 34 top out above 5.48 m (5.35 to 6.58), and of the large all
+31 (6.32 and more). So a unit too tall reaches a pod's zone only driven by the player, or by a
+way in that runs beside the hanging canopy, or flying.
+
+**The training and *Tricky Tellus* recordings** (*seen*, as a sweep, 2026-12-18). The System
+line was read once a second with OCR over all seven, 3,302 frames of their lower right. *Building
+is captured* stands at 107 s of training mission 2, the hero's Large Factory; at 202 s and 392 s
+of *Tricky Tellus* mission 2, the hero on foot in a Small Bunker and a Small Factory; and at
+273–290, 636–653, 719, 777 and 805–817 s of mission 3, *Unstable Equilibrium*. The first of
+those was looked at, 200 to 274 s every 4 s: the player is on the command screen with the clan's
+SWW and SFW Warriors on *Search and capture*, and at 274 s the SWW-2 is *escaping*, as a unit is
+once it has taken a building. An SWW-X Warrior on `R_L_03`, `tut3_p2.dat`, tops out at 3.53 m on
+the engine, so that is a small unit under the canopy and settles nothing; the later ones were
+not looked at. None of the seven missions places a mine: the four training missions' buildings
+are bridges, generators, factories, a hangar, a bunker, a warehouse, an institute and a main
+teleport, and C01's three are bridges, generators, bunkers, factories and a main teleport, where
+the same scan of the missions finds `smine01.dat` on C02 M03, C03 M02, C04 M02 and `Single.01`.
+Part 2 of the let's play plays *Unstable Equilibrium* too and was not swept.
+
 **STAND-IN.** Whether the game keeps such a unit out of a pod is not established:
-no recording looked at shows a warbot at one, and the read stops at the faces.
+no recording looked at shows a warbot too tall for the canopy at one, and the read stops at the
+faces.
 The engine lets every mover through a face flagged `0x20` in a two-sided batch —
 the 234 canopy faces and nothing else — and holds the bridge's `0x100` cap to
 the read.
@@ -5852,6 +5909,17 @@ patrol runs past it.
   its rows from 21:46.6–21:46.9 until the view leaves the cockpit at 21:47.5, about 7°
   under the line of sight, where the canopy at either end of its channel as read could not
   stand; what is red is not established, nor the question
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  ~~The canopy's way down~~ — **read** 2026-12-18: only the pod's own tick switches its item on,
+  in its waiting state, for an object already in its zone (`Terrain.dll:0x100577df`), so nothing
+  lowers it for a unit outside. **Narrowed** the same day, *measured*: no unit the AI may send is
+  too tall for it, the 27 tiny and small ground robot models the missions place topping out 2.56
+  to 4.07 m standing level against its 5.48 m; the 5.84 m of a small wheeled warrior was the
+  engine's of 2026-10-10, and it is 3.56 now. And *seen*, as a sweep: over the seven training and
+  *Tricky Tellus* recordings, read once a second, buildings are taken by the hero on foot and in
+  *Unstable Equilibrium* by the clan's small warriors, none too tall, and no mission of the seven
+  places a mine. Left: a unit too tall, a medium or large one driven in by the player, or one on
+  a way in that runs beside the hanging canopy, at a pod in a recording
   ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
