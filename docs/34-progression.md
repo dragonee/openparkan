@@ -1612,7 +1612,11 @@ nowhere else, and is never flown.
   at 10.7 and 10.8 s, from 266 and 278 m, and the first missile lands at 14.0 s on an
   emptied sector, through it, and takes the 1,236 left in node 0
   (`ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_missile`).
-  Each step is the read's: a go answers 0 to an engagement, so the flyer does not turn on
+  Those figures are the engine's of 2026-12-18 before the twenty-fifth round. Since the
+  Wizard's dt is the state step its machine last began, as read
+  ([24-motion.md](24-motion.md#how-the-ai-drives-a-machine--read-and-measured)), the same
+  flyer, the same patrol and the same towers bring it down at 17.3 s, 45.2 m short; the
+  test holds it between 30 and 140 m. Each step is the read's: a go answers 0 to an engagement, so the flyer does not turn on
   them, while a stop, the towers', engages anything hostile within 1,000 and a patrol
   always ([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)). **So the game's, as
   read, would be shot down too.** Not seen: no recording on hand flies a unit past those
@@ -2492,7 +2496,8 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
 - ~~Why the engine's L-2f on *Ballen's Crossing* stops about 100 m short on its Route with
   C02 Mission 02's enemy units left in place, and whether the game's would~~ (seen
   2026-12-15 while timing Part 3's Route). **Measured** 2026-12-18: it does not stop, it is
-  shot down, 117.5 m short of the route's first point, 14.0 s after the order. Clan 1's
+  shot down, 117.5 m short of the route's first point, 14.0 s after the order (45.2 m
+  and 17.3 s since the twenty-fifth round's Wizard dt). Clan 1's
   patrol by the route's start empties the shield sectors that face it, and the first homing
   `fm_h_01`, 2,500, of the two `23tower`s that stand 100 m from that point lands on an
   emptied sector and takes the 1,236 left in node 0. A go answers 0 to an engagement and a
