@@ -1663,7 +1663,9 @@ asking its channels the bearing and the rise from its rest
 that stood in for `0x10026e20`, 24 draws of the raider's stream — stepped on by 0 to 23 before the
 raid — come out exactly as they did under the nudge, launch, loss and strike: the two put the
 raider's sight on the same line, the read within 0.09° of its point on each of the mission's
-eight turrets (its three animals' are still nudged, their two yaw points standing in one place).
+eight turrets (its three animals' were then still nudged; since 2026-12-18 they are traced as
+any turret is, and only the two spiders' yaw points stand in one place,
+[34-progression.md](34-progression.md#the-medusas--read-and-measured)).
 Which way the first pair goes is the raider's path's, not its aim's.
 
 **The first pair and the raider's swing** (*measured* 2026-12-05, on the install test's draw of that
