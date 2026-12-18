@@ -3123,3 +3123,75 @@ fn ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time() {
     assert!((leg - 17.1).abs() < 1.0, "the recording's 17.1 s: {leg}");
     assert!((middle - 9.0).abs() < 0.6, "the recording's 9.0 s: {middle}");
 }
+
+
+/// The same Route with C02 Mission 02's enemy left in place, as the twentieth round first flew
+/// it and saw the L-2f "stop" some 100 m short (docs/34, "Mission 04, Teleport, end to end"). It
+/// does not stop: it is shot down. Clan 1's three warbots on patrol by the route's start (`bl_m_01`,
+/// 749 a shot) empty the shield sectors that face them, and the two `23tower`s that stand 100 m
+/// from the route's first point, each with a 350 m radar and a homing `fm_h_01` of 2,500, fire as
+/// it comes into their radar; the first missile lands on an emptied sector and takes the 1,236
+/// left in node 0 at 14 s, 117.5 m short of the point. Its go walks to the end.
+#[test]
+#[ignore = "needs the game install"]
+fn ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_missile() {
+    use parkan_formats::mission::KIND_UNIT;
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{GO, Order, Target};
+
+    let mut play = campaign_play(gamedir::C02_MISSION_02);
+    let t = play.units.iter().position(|u| u.logical_id == 2 && u.kind == KIND_UNIT).expect("the L-2f");
+    let (start, goal) = (glam::Vec2::new(756.3, 1124.3), glam::Vec2::new(905.7, 1398.8));
+    let towers: Vec<usize> = (0..play.units.len())
+        .filter(|&u| play.commander.paths.get(u).is_some_and(|p| p.ends_with("23tower.dat")))
+        .collect();
+    assert_eq!(towers.len(), 2);
+    for &u in &towers {
+        assert_eq!(play.units[u].clan, Some(1));
+        let d = play.battle.combat.targets[u].position.truncate().distance(goal);
+        assert!((95.0..110.0).contains(&d), "a tower {d} m from the route's first point");
+    }
+    let r = play.robots.iter().position(|(rt, _)| *rt == t).unwrap();
+    let ground = |play: &parkan_world::play::Play, at: glam::Vec2| {
+        play.ground.below(at.x, at.y, 1.0e5).expect("ground").point.z
+    };
+    let hover = start.extend(ground(&play, start) + 10.0);
+    put(&mut play.robots[r].1.walker, &play.ground, hover);
+    play_for(&mut play, 2.0, |_| {});
+    play.select_unit_alone(t);
+    play.dispatch(Order {
+        code: GO,
+        parameter: 0,
+        target: Target::Place(goal.extend(ground(&play, goal)).to_array()),
+    });
+    let mut aimed: Vec<(u64, usize, String)> = Vec::new();
+    let mut down = None;
+    for tick in 1..=(30 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        if !play.battle.combat.targets[t].alive {
+            // The round that was on its way to it a tick ago and is gone now.
+            let left: Vec<u64> = play.battle.combat.rounds.iter().map(|x| x.id).collect();
+            let hit: Vec<_> = aimed.iter().filter(|(id, _, _)| !left.contains(id)).cloned().collect();
+            let p = play.robots[r].1.walker.body.position.truncate();
+            down = Some((tick as f32 / 60.0, p.distance(goal), hit));
+            break;
+        }
+        let task = play.robots[r].1.behaviour.task();
+        assert!(matches!(task, Task::Go { walking: true, .. }), "its go walks on: {task:?}");
+        aimed = play
+            .battle
+            .combat
+            .rounds
+            .iter()
+            .filter(|x| x.target == Some(t))
+            .map(|x| (x.id, x.owner.unwrap_or(usize::MAX), play.battle.combat.kinds[x.kind].name.clone()))
+            .collect();
+    }
+    let (at, short, hit) = down.expect("it is shot down on the way");
+    assert!((10.0..20.0).contains(&at), "{at} s after the order");
+    assert!((90.0..140.0).contains(&short), "{short} m short of the point");
+    assert!(
+        hit.iter().any(|(_, owner, name)| towers.contains(owner) && name == "fm_h_01"),
+        "a tower's missile: {hit:?}"
+    );
+}

@@ -1378,6 +1378,24 @@ nowhere else, and is never flown.
   (`ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time`). So a large
   flyer under its AI goes to a place at the recording's pace, and the engine's 56 s over
   690 m for Mission 04's, its design's 58 km/h, is that pace on another map.
+- **The same Route past the enemy: shot down, not stopped** (*measured* on openparkan's
+  engine, 2026-12-18, each piece the read's). The test above hands clan 1's units to the
+  player, as the recording's player had fought them by 18:06. Left in place, the L-2f's go
+  walks on every frame until, 14.0 s after the order, it is destroyed 117.5 m short of the
+  route's first point; it then stands where it died until it is deleted, which a trace of its
+  place reads as a stop. Three of clan 1's warbots, on a patrol that takes them past the
+  route's start (two `23mwhl1e` and a `23mwlk1e`, radars of 350, `bl_m_01` of 749 a shot),
+  empty the two shield sectors that face them while it hovers and climbs, and take 493 of
+  node 0's 1,500 some 7 s after the order. The route's first point stands 100 and 101 m from the mission's two
+  `23tower`s, each a radar of 350 and a homing `fm_h_01` of 2,500, range 700. They fire
+  at 10.7 and 10.8 s, from 266 and 278 m, and the first missile lands at 14.0 s on an
+  emptied sector, through it, and takes the 1,236 left in node 0
+  (`ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_missile`).
+  Each step is the read's: a go answers 0 to an engagement, so the flyer does not turn on
+  them, while a stop, the towers', engages anything hostile within 1,000 and a patrol
+  always ([31-packages.md](31-packages.md#between-orders--read)). **So the game's, as
+  read, would be shot down too.** Not seen: no recording on hand flies a unit past those
+  units unfought.
 - **Set down: on no plateau.** The own panel reads a flyer in 41 stretches in seven
   recordings (Part 2 9, Part 3 2, Part 4 4, Part 6 8, Part 6.5 16, Part 7 1, Mission 02 1).
   Twelve are followed within a minute by the panel reading the hero. Ten of those are the
@@ -2169,3 +2187,13 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   flyers come in at 0.8 of their live top speed along the ground + 15, 12.7 and
   14.2 m/s across it on the satellite map, and meet the defence some 275 m short
   of their place ([31-packages.md](31-packages.md#seen-in-a-recording)).
+- ~~Why the engine's L-2f on *Ballen's Crossing* stops about 100 m short on its Route with
+  C02 Mission 02's enemy units left in place, and whether the game's would~~ (seen
+  2026-12-15 while timing Part 3's Route). **Measured** 2026-12-18: it does not stop, it is
+  shot down, 117.5 m short of the route's first point, 14.0 s after the order. Clan 1's
+  patrol by the route's start empties the shield sectors that face it, and the first homing
+  `fm_h_01`, 2,500, of the two `23tower`s that stand 100 m from that point lands on an
+  emptied sector and takes the 1,236 left in node 0. A go answers 0 to an engagement and a
+  stop and a patrol answer 1, as read, so the game's would be shot down too; no recording
+  shows it, the recording's player having fought those units first
+  ([Mission 04, seen](#seen-in-a-recording-2)).
