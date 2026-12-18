@@ -44,6 +44,86 @@ fn mission_02s_factory_pod_captures_the_factory_and_opens_its_screen() {
     assert_eq!(p.progress.owner(0x8000_0001_u32 as i32), 0);
 }
 
+/// Mission 02's factory made a shell, its node 0 taken as the burn takes it last, and the hero
+/// then in its pod, ticked until the pod's opening takes it out of mode 0: the play, the factory,
+/// and what was said meanwhile.
+fn mission_02s_shell_entered(
+    owner: Option<i64>,
+) -> (parkan_world::play::Play, usize, Vec<parkan_world::progress::Say>) {
+    use parkan_world::play::Mode;
+
+    let (mut play, _) = mission_02_play();
+    let factory = play.buildings.iter().position(|b| b.doors.len() == 3).unwrap();
+    let t = play.buildings[factory].target;
+    if let Some(clan) = owner {
+        play.units[t].clan = Some(clan);
+    }
+    let life = play.battle.combat.targets[t].parts[0].life.as_mut().expect("it takes damage");
+    assert!(life.hit(0, 1.0e9), "node 0, of one hit point, taken");
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    assert!(play.shells.contains(&t) && play.units[t].clan.is_none(), "a shell, nobody's");
+    play.says.clear();
+    let w = &mut play.hero.walker;
+    w.put(glam::Vec3::new(391.28, 740.08, 146.0));
+    w.follow_ground(&play.ground);
+    w.from = (w.body.position, w.body.yaw);
+    let (mut tick, mut says) = (0, Vec::new());
+    while play.mode() == Mode::OnFoot && tick < 600 {
+        play.hero.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        says.append(&mut play.says);
+        tick += 1;
+    }
+    (play, t, says)
+}
+
+/// A burnt-out building's pod fires as a standing one's (docs/27, "What a pod does with a
+/// shell"): nothing on its way asks the building's life, and its node, of no hit points, is never
+/// destroyed. The callback compares the hero's clan with the building record's, which the death
+/// left as it was, so the hero takes the record: *"Building is captured"*, and the shell wears the
+/// player's sign. The owner word stays `0xfffe`, the setter refusing, so the shell stays
+/// nobody's: function 52 answers 65534 and the radar has it no more.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_shell_fires_its_pod_and_the_hero_takes_its_record_but_not_its_owner_word() {
+    use parkan_world::play::Mode;
+    use parkan_world::progress::{Say, Sender};
+
+    let (play, t, says) = mission_02s_shell_entered(None);
+    assert_eq!(play.mode(), Mode::Factory(t), "the plant's screen opens over the shell");
+    assert!(
+        says.iter().any(|s| matches!(s, Say::Text(Sender::System, text) if text == "Building is captured")),
+        "{says:?}"
+    );
+    assert_eq!(play.units[t].clan, None, "the owner word stays 0xfffe");
+    assert_eq!(play.shell_clans.get(&t), Some(&play.player_clan));
+    assert_eq!(play.insignia(t), play.player_clan as usize, "signed by its record's clan");
+    let id = play.units[t].logical_id;
+    assert_eq!(play.progression.as_ref().unwrap().progress.owner(id), 0xfffe, "function 52's answer");
+    assert!(!play.contacts()[t].alive);
+}
+
+/// The same pod with the shell the player's when it burnt out: the record's clan is the hero's,
+/// so the callback takes nothing (`iron3d.dll:0x100610c2`) and only opens it for the player.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_shell_of_the_players_own_opens_for_the_hero_and_is_not_taken() {
+    use parkan_world::play::Mode;
+    use parkan_world::progress::Say;
+
+    let (play, t, says) = {
+        let player = mission_02_play().0.player_clan;
+        mission_02s_shell_entered(Some(player))
+    };
+    assert_eq!(play.mode(), Mode::Factory(t));
+    assert!(
+        !says.iter().any(|s| matches!(s, Say::Text(_, text) if text == "Building is captured")),
+        "{says:?}"
+    );
+    assert_eq!(play.units[t].clan, None);
+    assert_eq!(play.shell_clans.get(&t), Some(&play.player_clan));
+}
+
 /// Mode 5 shows the cursor as command mode does, and in view state 1 the pick answers
 /// nothing, so it is `ARROW`, drawn last over the screen's text and over the designer's too.
 /// The designer's opening replaces the view's flag word, the infrared's `0x20` with it

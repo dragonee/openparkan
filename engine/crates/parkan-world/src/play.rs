@@ -317,6 +317,12 @@ pub struct Play {
     pub killed: Vec<usize>,
     /// Buildings whose node 0 has died, their owner word `0xfffe` (docs/26, "Hit points").
     pub shells: BTreeSet<usize>,
+    /// The clan each shell's `iron3d.dll` record still holds, its `+0x24` (docs/27, "What a pod
+    /// does with a shell"): the one it had when it died, or the last to take it at its pod since.
+    /// The owner word stays `0xfffe` whatever this says; the record's step signs the shell with it
+    /// every frame (`0x10033072`), and the pod's callback compares a taker's clan with it
+    /// (`0x100610c2`).
+    pub shell_clans: BTreeMap<usize, i64>,
     /// Sounds started and not yet played.
     #[serde(skip)]
     pub cues: Vec<Cue>,
@@ -1562,6 +1568,7 @@ impl Play {
             critical_turns: Vec::new(),
             killed: Vec::new(),
             shells: Default::default(),
+            shell_clans: Default::default(),
             cues: Vec::new(),
             units,
             hero_designation,
@@ -1690,9 +1697,15 @@ impl Play {
     /// save sets none, so there every clan keeps the 0 its record is made with (`0x10038c70`)
     /// and every emblem is the arrow, as a recording shows (docs/07, "In a network game, and
     /// after a load"). This keeps the clan's index across a load.
+    ///
+    /// A shell's record goes on stepping with the clan it holds, which its death leaves alone and
+    /// a taker at its pod replaces ([`Play::shell_clans`]), though its owner word reads `0xfffe`.
     pub fn insignia(&self, t: usize) -> usize {
-        let clan =
-            self.units.get(t).filter(|u| matches!(u.kind, KIND_UNIT | KIND_BUILDING)).and_then(|u| u.clan);
+        let clan = self
+            .units
+            .get(t)
+            .filter(|u| matches!(u.kind, KIND_UNIT | KIND_BUILDING))
+            .and_then(|u| u.clan.or_else(|| self.shell_clans.get(&t).copied()));
         clan.and_then(|c| usize::try_from(c).ok()).unwrap_or(0)
     }
 
@@ -1866,6 +1879,11 @@ impl Play {
                 continue;
             }
             self.shells.insert(t);
+            // The record keeps the clan it held: nothing in `iron3d.dll` writes `0xfffe` into its
+            // `+0x24` (docs/27, "What a pod does with a shell").
+            if let Some(clan) = self.units[t].clan {
+                self.shell_clans.insert(t, clan);
+            }
             self.units[t].clan = None;
             let id = self.units[t].logical_id;
             if let Some(p) = self.progression.as_mut() {
@@ -4490,6 +4508,13 @@ impl Play {
     /// A pod's firing (`iron3d.dll:0x10061050`): a building of another clan changes owner,
     /// with string 5039 and its voice (`0x100a48a0`); then, for the player's own unit, the
     /// building opens (`0x10062630`): selected, and its screen or its view.
+    ///
+    /// The clan compared is the building's record's, `+0x24` (`0x100610ad`), and a shell's still
+    /// holds the clan it had (docs/27, "What a pod does with a shell"): its pod fires as any
+    /// other, its old clan's own unit only opens it, and another's takes the record, signs and
+    /// files it and is told so, while `MBehaviour::Capture` writes the owner word through the
+    /// setter that refuses to write over `0xfffe` (`Behavior.dll:0x10008f7b`,
+    /// `Control.dll:0x1000f1f0`). So a shell stays nobody's to everything that reads the word.
     fn pod_fired(&mut self, fired: Fired) {
         let t = fired.target;
         let taker = match fired.child {
@@ -4497,9 +4522,14 @@ impl Play {
             Child::Robot(r) => self.units.get(r).and_then(|u| u.clan),
         };
         let Some(taker) = taker else { return };
-        let owner = self.units[t].clan;
+        let shell = self.shells.contains(&t);
+        let owner = if shell { self.shell_clans.get(&t).copied() } else { self.units[t].clan };
         if owner != Some(taker) {
-            self.units[t].clan = Some(taker);
+            if shell {
+                self.shell_clans.insert(t, taker);
+            } else {
+                self.units[t].clan = Some(taker);
+            }
             self.reskinned.push(t);
             // A plant stops what it was making for its old owner, who gets the mind its start
             // reserved back; `MBehaviour::Capture` empties the order list and the task stack

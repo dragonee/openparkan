@@ -60,6 +60,20 @@ Each node of a model has a life, built from its `.ndp` record
   node minus its life (`0x10011130`), and *measured*, **0 of the 30** building
   meshes with a damage table has a root but node 0, so every node goes with it,
   its guns and their turrets among them, and what stands is the never-hidden shell.
+  **Corrected again** 2026-12-18: every node *with hit points* goes with it. **A node of 0
+  hit points is never damaged** (*read*): every change of a node's life goes through
+  `0x10010f30` (12 callers, the hit, the blast, the burn, the kill and this walk among them),
+  which clamps the new life to 0…maximum and returns at once when it equals the old
+  (`0x10010fbf`–`0x10010fca`), before the destroyed bit, the fraction and the stage; and that
+  bit, `0x10`, has no other writer in `Control.dll` (`0x10011071`). So such a node keeps its
+  fraction at 1 and its stage at 0, is never hidden, and a destroyed parent's walk, which hands
+  each child minus its life, hands it 0 and goes no further down that branch. *Measured*: **221
+  of the 516** `fortif.rlb` nodes carry 0 hit points, in 22 of its 30 tables, and none of the
+  1,399 nodes of the other archives' 464 tables does; all 221 have level-0 geometry, and 58 of
+  them have nodes with hit points below them, which a node 0 shot dead leaves standing unless the
+  burn empties them (*derived*). What stands of a shell is its never-hidden nodes and its nodes of 0 hit points,
+  among them every pod and the floor of every pod room
+  ([27-ownership.md](27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured)).
   `iron3d.dll` compares with `0xfffe` in 37 places, and **all 37 are now
   enumerated and grouped**
   ([27-ownership.md](27-ownership.md#the-37-compares-in-iron3ddll--read)): the
@@ -2211,3 +2225,15 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   invulnerable object runs no update at all
   ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
   The engine had no burn and has it now.
+- **A node of 0 hit points, in openparkan** (queued 2026-12-18). The game never damages one
+  ([Hit points](#hit-points--read-and-measured)); the engine's `Life::lose` destroys any node a
+  positive hit reaches, one of 0 hit points included, and its takt destroys every child of a
+  destroyed node outright rather than handing it minus its life. A shell burnt out looks the
+  same in both: the burn empties every node with hit points, and the engine's walk marks the 221
+  destroyed but, their stage held at 0 for want of hit points, never hides them; and a pod fires
+  in both, the engine's pod item asking no node. What differs is that mark, which stops whatever
+  device stands on such a node in the engine, a round or a blast on one of the 58 that carry
+  nodes with hit points below them, which in the engine takes those nodes down with it, and a
+  building whose node 0 is shot dead without burning, whose nodes below its nodes of 0 hit
+  points the engine takes too. Not put in the engine this round: what a shell's turret and its
+  running parts then do there, while its node of 0 hit points holds them up, is not followed.

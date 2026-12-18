@@ -486,6 +486,82 @@ neutral's voice.
 The cursor over a building a selected capturer can take is
 `CAPTURE`, `ui/capture.ani` (`ui/cursor.cfg`, *measured*).
 
+### What a pod does with a shell — *read*, and *measured*
+
+**A burnt-out building's pod fires as a standing one's** (*read* 2026-12-18, every step).
+Nothing on the pod's way asks the building's life:
+
+- **The tick runs.** A shell's control system goes on, so its object goes on taking the world
+  frame's message 1, and `CBuilding`'s slot 13 hands every message 1 to its own `SendMsg`
+  after its agent (`Terrain.dll:0x10057b30`–`0x10057b80`). `SendMsg` and the zone test read
+  positions and the pod's state alone ([Capture](#capture--read)). The one owner word on the
+  way is the occupant's own: the pod fires only for an occupant whose word is not `0xfffe`
+  (`0x100574e0`, the compare at `0x1005752f`).
+- **The item opens.** A building's death writes the owner word and stops there
+  (`Control.dll:0x100110ab`), so its controller tick still runs the time driver
+  (`0x1000c745`) and the item's update (`0x10020900`). That update does nothing while its
+  node is destroyed, which component slot 2 (`0x10021820`) reads as the node's life fraction
+  at 0 ([28-chassis.md](28-chassis.md)).
+- **The pod's node is never destroyed** (*measured*). On all 21 buildings with a pod, the pod
+  component's node, the `.ctl` record's `+4`, carries **0 hit points** in the building's
+  `.ndp`: 221 of the 516 `fortif.rlb` nodes do, in 22 of its 30 tables, and no node of any
+  other archive does. A node of 0 hit points is never damaged
+  ([26-damage.md](26-damage.md#hit-points--read-and-measured)), so its fraction stays 1 and
+  its stage 0.
+- **The pod room's floor stands.** On all 21 that floor is the pod node's parent: of 0 hit
+  points on 19, and never hidden (mesh flag `0x100`) on the Outpost and the main teleport,
+  whose parents hold 40,000 and 500,000. Under 715 of the 916 hall-way vertices of the 21
+  there is a floor of the building within 4 m, and on all 715 it is a node of 0 hit points or a
+  never-hidden one; the other 201 stand over no floor of the building. The control is the
+  same count over every walkable face of the 21 meshes: 1,476 of 12,571 lie on nodes a shell
+  loses. So a hero walks a shell's hall way to its pod as he walks a standing building's.
+
+**The callback takes the record.** It compares the taker's word with the building record's
+cached `+0x24` (`iron3d.dll:0x100610ad`–`0x100610c2`), and a death leaves `+0x24` as it was.
+It is written by the record's bind from the object's word (`0x1007e52a`, called by the
+building record's set-up, `0x10032d69`), by the owner change (`0x10033012`) and by slot 2's
+plain setter (`0x100355a0`). `iron3d.dll` holds `0xfffe` in its 37 compares and nowhere else:
+it never pushes, moves or stores it. So a shell's record holds the clan the building had when
+it burnt out.
+
+- **That clan's own unit only opens it** (`0x10062630`): selected, a plant's screen, a research
+  centre's page, a bunker's view; a tower's guns are refused, its first test the dead word
+  ([below](#what-0x10033e40-refuses-on-a-tower--read-and-measured)). A bunker's view in view
+  state 2 is then rolled back at the frame's end by the same test
+  ([39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)).
+- **Another clan's unit takes it.** Slot 6 with (the taker's clan, 1): the taker's SuperAI
+  files the shell as slot 4's event 2, whose filing asks no owner word
+  (`ai.dll:0x10001880`, its record `0x10003d90`), steps its count of the type and works its
+  base radius out again; `MBehaviour::Capture` runs whole, refusing only a *new* clan of
+  `0xfffe` (`Behavior.dll:0x10008e8e`) and never the killed flag: it drops the task list, tells
+  the old SuperAI, *Fort_Captured* (`0x10008f97` → `0x1000d580`), moves the building from the
+  old clan's distributor to the new one's and takes the new SuperAI, its areal map and its
+  research tree; and its owner word goes through the setter, which refuses to write over
+  `0xfffe` (`0x10008f7b` → `Control.dll:0x1000f1f0`). `+0x24` becomes the taker's. Then
+  `0x100a48a0` sets the record again, shows *"Building is captured"* with the voice by the old
+  clan when the player gains it, gives a plant a factory record (`0x100875e0`) and a research
+  centre its place in the list, and opens it for the player's own unit.
+
+**What it makes of it** (*read*, and *derived*). The record's step signs the building with
+`+0x24` every frame (`0x10033072`), so the shell wears its taker's emblem from the next frame.
+Everything that reads the word still reads `0xfffe`: the lists, the HUD, the target list, the
+radar, function 52, the teleport's walk
+([Teleport in](#teleport-in-0x8000--read)). The behaviour's takt still returns at once for its
+killed flag, which only its constructor clears
+([26-damage.md](26-damage.md#hit-points--read-and-measured)). The taker's list counts the
+shell for functions 31 and 34 until the taker's next takt, which finds its word not the clan's
+and marks it lost
+([34-progression.md](34-progression.md#what-takes-an-object-off-the-clans-own-takt--read)),
+7 to 8 s at most (*derived*). No recording was looked at for a shell's pod.
+
+**The engine** compared the taker with the clan a shell no longer has and handed the shell its
+taker's clan, the owner word with it, so a hero at a burnt-out factory's pod made it the
+player's again (`play.rs`, `pod_fired`). Since 2026-12-18 it keeps each shell's record clan
+beside its word (`Play::shell_clans`): the shell signs with it and the pod compares with it,
+and the word stays nobody's
+(`mission_02s_shell_fires_its_pod_and_the_hero_takes_its_record_but_not_its_owner_word`,
+`mission_02s_shell_of_the_players_own_opens_for_the_hero_and_is_not_taken`).
+
 ### The zone's height is the pod node's parent's box — *read*, and *measured*
 
 **Computer 0 keeps two node references** (*read*). Each holds the building and
@@ -1349,13 +1425,20 @@ view comes back.
 
 ## Not established
 
-- **What a pod does with a shell** (queued 2026-12-18). Whether a burnt-out building's pod fires
+- ~~**What a pod does with a shell** (queued 2026-12-18). Whether a burnt-out building's pod fires
   and its capture callback takes it (`iron3d.dll:0x10061050`, which compares the taker's clan
   with the record's) is not followed, nor what the record's cached `+0x24`, the taker's list and
   *"Building is captured"* then make of it; the owner word keeps its `0xfffe` whatever happens, the
   setter refusing (`Control.dll:0x1000f1f0`), so a teleport stays shut
   ([Teleport in](#teleport-in-0x8000--read)). The engine hands the shell's clan to
-  its taker (`play.rs`, `pod_fired`), which the teleport's walk does not ask.
+  its taker (`play.rs`, `pod_fired`), which the teleport's walk does not ask.~~ — **read**
+  2026-12-18: it fires. Nothing on its way asks the building's life, and the pod's node carries
+  0 hit points on all 21, which no hit lowers; its floor stands on all 21. The callback compares
+  the taker with the record's `+0x24`, which nothing writes `0xfffe` into, so the shell's old
+  clan only opens it and another takes the record: filed with the taker until its next takt,
+  told *"Building is captured"*, signed with the taker's emblem, while the word stays `0xfffe`.
+  openparkan handed the shell the taker's clan and now keeps the record's apart
+  ([What a pod does with a shell](#what-a-pod-does-with-a-shell--read-and-measured)).
 - ~~What the game view's states 1, 3 and 6 show (`iron3d.dll:0x10062bc0`), and
   what `0x10033e40` refuses on a tower.~~ Answered: the eight modes and their 8 × 8
   handler table are [39-boarding.md](39-boarding.md#the-game-view-keeps-a-stack-of-modes--read)'s,
