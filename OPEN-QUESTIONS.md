@@ -103,13 +103,6 @@ remainder a closed line names stays here as a line of its own.
   `CBufferingCamera::GetFrustum()` (*derived* from the slot and the name), and its 1721 bytes are not
   read, so how far off the far corners stand is not known
   ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
-- [ ] [M14] Whether the hero's breath stays silent, which is the player's to say. Left 2026-12-18,
-  when what silences it was read to be nothing
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the game loops it 3 m under the
-  mouth, 3.2 m from the eye, at a third of whole (−10 dB), and the engine now places it so, but keeps
-  it silent on the player's account alone, an account made while the engine played it whole 0.6 m
-  from the eye. No recording can tell, effects reaching Mission 01's recording 6.6 dB under its
-  voices ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
 - [ ] **Why the engine's volcano glow is half as wide as the recording's.** *Narrowed 2026-12-18* by
   the twenty-sixth round, measured alike in both, 390 frames at 60 a second, the yellow (red over 200,
   green over 120) between its 3rd and 97th percentiles: Part 5 at 4:19.0–4:25.5 has the glow 33–49

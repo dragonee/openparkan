@@ -1815,6 +1815,9 @@ on a loaded machine did. 406 tests and 1169 of 1169 checks passed, `rustfmt` and
 and clippy 1.98 with `-D warnings` in a container as the CI runs it. The branches took 40, 48, 48 and
 62 minutes.
 
+Asked after the round, the player chose the read for the hero's breath: it sounds, 3 m under the
+mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at 6 and the queue at 31.
+
 
 ## Sky and rendering
 
@@ -3289,6 +3292,14 @@ and clippy 1.98 with `-D warnings` in a container as the CI runs it. The branche
   detectors or by one that follows the loop from start to start, 0.045 at the true phase against a
   mean of 0.046 over 590 others; at the voices' level that one finds it, 0.100 against at most 0.082
   elsewhere (*the control*). *Coordinator re-read*: the block's `+0x1c` less its `+0x10`
+  ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
+- [x] ~~[M14] Whether the hero's breath stays silent, which is the player's to say~~ — closed
+  2026-12-18, **decided by the player: it sounds as read.** The engine had kept it silent since
+  2026-09-15 for the report of an unneeded sound repeating with the hero selected, made while it
+  played whole 0.6 m from the eye; it now loops from the hero's first tick 3 m under the mouth at a
+  third of whole, and the stand-in and its row are gone. `the_heros_breath_loops_once_while_its_steps_are_heard`
+  and `mission_01s_heros_breath_stands_3_m_under_its_mouth_past_its_near_distance` hold it, and
+  Mission 01 with the hero in hand still starts nothing but the ping, the steps and that one loop
   ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
 
 ## Motion, ground and controls
