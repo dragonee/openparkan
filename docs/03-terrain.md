@@ -1410,6 +1410,31 @@ water — `ITerrain` slot 11 answers −1 (`0x10083e7d`) — or when no water fa
 was met in the frame before: the cell draw sets `CShade +0x1671` when it
 meets one (`0x10044488`), the end of each frame moves it to `+0x1670`
 (`0x10046b40`), and the draw asks for that (shade slot 25, `0x10042910`).
+
+**What "met" is** (*read* 2026-12-18). The byte is set only by a camera of mode 0, the
+scene's, with `UseReflections` on (`0x1004445e`–`0x10044483`): the mirror's own draw of the
+liquid never sets it. It is set for a face of the water bit, `0x20000` of the face record's
+first dword (`0x10043bed`–`0x10043bf9`), that the cell draw reaches: a cell the landscape's
+walk finds seen (`0x1001c1d6`), and the walk hands the cell draw the faces of its square's
+cell at the level it chose (`0x1001c2a8`–`0x1001c35f`), the bed faces passed over first
+(`0x10043c43`), and an eye under the liquid passing over the water's as well (`0x10043c5a`). And
+a cell not wholly inside the six planes — any corner of its box outside one of them, or the
+eye's own cell, which is not asked (`0x1001c0c0`–`0x1001c19f`) — has the shade's clip byte
+`+0xca8` set (`0x1001c2e8`–`0x1001c315`, slot 15), under which each face is put to
+`g_FastProc +0x60` first and passed over where its three corners all lie outside one plane
+(`0x100441c2`–`0x10044230`; the routine, `Ngi32.dll:0x10018c50`). The planes are those of
+group 0's layer 0, as the walk's (`0x10045fac`–`0x10046005`, the shade's `+0x770`, whose
+`+0x1f0` is its `+0x960`). So the mirror is drawn in a frame after one whose scene drew some of
+a liquid's surface in its view, and the frame's end clears the byte for the next
+(`0x10046b6d`); a mission's first frame has none (`0x100421f5`). *Measured*: on all 11 maps
+with water a square's level-0 and level-1 cells hold a liquid face alike, 2240 squares of
+2240, so the level does not matter to it; and on Mission 01, from 3 m over the ground on a
+100-unit lattice, 291 places that are not over the water, looking each of 8 ways with the hero's
+field on a 4:3 view, **1106 of the 2328 views meet no liquid** and draw no mirror after them.
+openparkan draws its mirror so (`parkan_world::fx::Sight::meets_liquid`), where it drew one in
+every frame of a map with water; the water's surface in a frame with no mirror shows the
+texture as the last mirror left it, as the game's `REFLECTION_SHIFTED` surface reads it
+whatever the mirror did (`0x10043af4`–`0x10043b39`).
 Otherwise, with *h* the water level and (*x*, *y*, *z*) the eye, it gives the
 reflection camera the scene camera's field of view and flags, and then:
 
@@ -1963,8 +1988,10 @@ and no unit's lamp changes. openparkan asks the mirror's eye for every instance 
 draws: a manager of the landscape, the atmosphere, a building, a tree or a stone, its owner in
 the mirror's planes, the instance's sphere inside them and short of its far plane of 700, and
 drawn at a level under 8 in its 256 pixels (`parkan_world::play::Play::sprites_after_mirror`);
-it mirrors in every frame of a map with water, where the game waits for a water face to have
-been met in the frame before.
+~~it mirrors in every frame of a map with water, where the game waits for a water face to have
+been met in the frame before~~ and, as the game, only in a frame after one whose scene met a
+liquid's face ([When it draws](#when-it-draws--read), 2026-12-18): in the others every lamp is
+asked from the scene's eye.
 
 **Set against a recording, and not separated.** Under `REFLECTION`, which both series ran, the
 mirror is drawn at the screen's size, so its levels are the scene's and every lamp whose

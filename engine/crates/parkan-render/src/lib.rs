@@ -150,6 +150,9 @@ pub struct Renderer {
     smooth: bool,
     /// `UseReflections` (docs/03, "The settings").
     reflections: bool,
+    /// Whether this frame's mirror is drawn: the scene's camera met a liquid's face in the frame
+    /// before (`Terrain.dll:0x10042910`, docs/03, "When it draws").
+    mirror_due: bool,
     /// The scene camera's field of view, which picks the landscape's levels with its eye.
     field: f32,
 }
@@ -251,6 +254,7 @@ impl Renderer {
             reflection_frame: None,
             smooth: false,
             reflections: true,
+            mirror_due: true,
             field: 1.0,
         }
     }
@@ -271,6 +275,14 @@ impl Renderer {
     /// Whether the water's reflection is drawn, `UseReflections`.
     pub fn reflections(&self) -> bool {
         self.reflections
+    }
+
+    /// Whether the frames from now on draw the water's mirror, `UseReflections` allowing: the
+    /// reflection draw does nothing unless the scene's camera met a liquid's face in the frame
+    /// before (`Terrain.dll:0x10083e20`, the shade's `+0x1670`, docs/03, "When it draws"), and
+    /// the water then shows the texture as the mirror last left it.
+    pub fn set_mirror_due(&mut self, due: bool) {
+        self.mirror_due = due;
     }
 
     /// The scene camera's field of view across, in radians: with the lighting's eye it picks the
@@ -643,11 +655,10 @@ impl Renderer {
             terrain.choose_levels(queue, self.lighting.eye, self.field);
             terrain.prepare(queue, view_proj, &self.lighting);
         }
-        let reflections = self.reflections;
-        let reflection = self
-            .terrain
-            .as_mut()
-            .and_then(|t| t.prepare_reflection(device, queue, &self.lighting, (width, height), reflections));
+        let (reflections, due) = (self.reflections, self.mirror_due);
+        let reflection = self.terrain.as_mut().and_then(|t| {
+            t.prepare_reflection(device, queue, &self.lighting, (width, height), reflections, due)
+        });
         if let Some((reflected, uniform)) = &reflection {
             if let Some((dome, _)) = &self.dome {
                 let [x, y, z, _] = uniform.eye;

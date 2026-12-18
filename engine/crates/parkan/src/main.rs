@@ -1117,7 +1117,11 @@ fn screenshot(
         // The effects' levels are cut from their size in this picture's own pixels (docs/11,
         // "An instance's level").
         p.lens = parkan_sim::effects::Lens::new(width as f32, field);
-        let mirror = scene::mirror(&world, renderer.reflections(), eye, field, (width, height));
+        // A picture stands for a frame whose frame before looked the same way: its mirror is
+        // drawn where this one meets a liquid's face (docs/03-terrain.md, "When it draws").
+        let due = scene::meets_liquid(&world, eye, view_proj, field);
+        renderer.set_mirror_due(due);
+        let mirror = scene::mirror(&world, renderer.reflections() && due, eye, field, (width, height));
         scene::sync(
             &mut renderer,
             &gpu.device,
@@ -1481,6 +1485,9 @@ struct App {
     away: Option<Instant>,
     view_proj: Option<glam::Mat4>,
     back: Option<Instant>,
+    /// Whether the last frame met a liquid's face, so this one draws the water's mirror
+    /// (docs/03-terrain.md, "When it draws"); the shade's is clear as it is made.
+    liquid_met: bool,
     /// The mission's directory, relative to the install, and the slots it is saved into.
     mission: String,
     slots: saves::Slots,
@@ -1643,6 +1650,7 @@ impl App {
             away: None,
             view_proj: None,
             back: None,
+            liquid_met: false,
             last_mode: None,
             counts: [0.0; 2],
             mouse: args.mouse,
@@ -2482,8 +2490,19 @@ impl App {
                 );
                 play.lens = parkan_sim::effects::Lens::new(r.config.width as f32, eye.fov_x);
                 let size = (r.config.width, r.config.height);
-                let mirror =
-                    scene::mirror(&self.world, r.renderer.reflections(), eye.position, eye.fov_x, size);
+                // The mirror is drawn where the frame before met a liquid's face.
+                let due = std::mem::replace(
+                    &mut self.liquid_met,
+                    scene::meets_liquid(&self.world, eye.position, view_proj, eye.fov_x),
+                );
+                r.renderer.set_mirror_due(due);
+                let mirror = scene::mirror(
+                    &self.world,
+                    r.renderer.reflections() && due,
+                    eye.position,
+                    eye.fov_x,
+                    size,
+                );
                 scene::sync(
                     &mut r.renderer,
                     &r.gpu.device,

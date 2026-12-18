@@ -329,10 +329,11 @@ the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
   second, every robot turret's dish once in two seconds, and the M-2f's wings
   and engines swing out above half its top speed.
 - Water reflects, the `REFLECTION_SHIFTED` way the install's `Iron_3D.ini`
-  picks: each frame the sky's nebula, gradient and clouds, the ground and the
-  objects above the water, then the liquid's own faces at a tenth of
-  themselves, are drawn from the eye mirrored in the water plane into a 256
-  texture covering the water's box, clipped half a unit below the water. A
+  picks: each frame after one whose view met a liquid's face, the sky's nebula,
+  gradient and clouds, the ground and the objects above the water, then the
+  liquid's own faces at a tenth of themselves, are drawn from the eye mirrored
+  in the water plane into a 256 texture covering the water's box, clipped half
+  a unit below the water. A
   water face shows that texture through the drifting environment bump map,
   times its lit colour; a lake's bed is not drawn from above. With reflections
   off a liquid is its material with its twin's microtexture doubled over it

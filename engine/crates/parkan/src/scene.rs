@@ -859,6 +859,20 @@ pub fn mirror(
     })
 }
 
+/// Whether a frame drawn from `eye` through `view_proj`, of field of view `field`, meets a
+/// liquid's face, which is what lets the next frame draw the water's mirror: the scene camera's
+/// cell draw marks the shade as it meets one (`Terrain.dll:0x10044488`), the frame's end keeps the
+/// mark for the next (`0x10046b40`), and the reflection draw does nothing without it
+/// (`0x10042910`, docs/03-terrain.md, "When it draws"). Each square is asked at the level it is
+/// drawn at. Only a map with water can.
+pub fn meets_liquid(world: &World, eye: Vec3, view_proj: glam::Mat4, field: f32) -> bool {
+    let (land, levels) = (&world.terrain.land, &world.terrain.levels);
+    let chosen = if levels.runs.is_empty() { Vec::new() } else { levels.choose([eye.x, eye.y], field) };
+    world.terrain.water.is_some()
+        && parkan_world::fx::Sight::through(parkan_world::fx::Grid::of(land), eye, view_proj)
+            .meets_liquid(land, &chosen)
+}
+
 /// Whether the water's mirror draws `owner`'s effect manager: its object mask takes classes 1,
 /// 3, 7 and 10 (`Terrain.dll:0x10081544`), so the landscape's manager, which its draw hands no
 /// class (`0x1001c921`), the atmosphere's, class 7, which the sky's `0x800` pass draws
@@ -1676,6 +1690,36 @@ mod tests {
                 now,
                 "from {eye}, after the mirror"
             );
+        }
+    }
+
+    /// The water's mirror is drawn only in a frame after one whose scene met a liquid's face
+    /// (`Terrain.dll:0x10044488`, `0x10046b40`, `0x10042910`; docs/03-terrain.md, "When it
+    /// draws"). On Mission 01, 3 m over the ground at (300, 300), the hero's field on a 4:3 view
+    /// meets none looking north, up the map's y, and the lake looking east; 3 m over the lake by
+    /// the bridges every heading meets it, the eye's own cell holding water. The engine mirrored
+    /// in every frame of a map with water before, so a lamp was asked from the mirrored eye
+    /// wherever the eye looked.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_mirror_waits_for_a_frame_that_met_the_water() {
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01 --skip-briefing";
+        let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
+        let loaded = load(&game, args.mission()).unwrap();
+        let world = world(&game, &loaded, &mut |_| {}).unwrap();
+        let land = &world.terrain.land;
+        let field_y = 2.0 * (0.65f32.tan() * 0.75).atan();
+        let looking = |x: f32, y: f32, toward: Vec3| {
+            let eye = Vec3::new(x, y, land.height_at(x, y).expect("on the map") + 3.0);
+            let view = glam::Mat4::look_at_rh(eye, eye + toward, Vec3::Z);
+            meets_liquid(&world, eye, glam::Mat4::perspective_rh(field_y, 4.0 / 3.0, 0.5, 700.0) * view, 1.3)
+        };
+        assert!(!looking(300.0, 300.0, Vec3::Y), "inland, looking north");
+        assert!(looking(300.0, 300.0, Vec3::X), "looking east over the lake");
+        for k in 0..8 {
+            let a = k as f32 * std::f32::consts::TAU / 8.0;
+            assert!(looking(825.0, 748.0, Vec3::new(a.cos(), a.sin(), 0.0)), "over the lake, heading {k}");
         }
     }
 

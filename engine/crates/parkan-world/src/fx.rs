@@ -142,6 +142,13 @@ pub struct Sight {
     to: [usize; 2],
     /// Whether each of them is seen, row by row.
     seen: Vec<bool>,
+    /// Whether each of them lies wholly inside the six planes: every corner of its box inside
+    /// every plane, and never the eye's own, which is seen without asking (`0x1001c0c0`–
+    /// `0x1001c19f`, the byte at `ebp − 0xe4`). The cell draw tests each face of any other
+    /// seen cell against the planes (`0x1001c2e8`–`0x1001c315`, `CShade +0xca8`).
+    inside: Vec<bool>,
+    /// The six planes, each facing in.
+    planes: Vec<(Vec3, f32)>,
 }
 
 impl Sight {
@@ -166,6 +173,7 @@ impl Sight {
         planes.push((forward, -forward.dot(eye + forward * SIGHT_NEAR)));
         let own = (grid.index(eye.x, 0), grid.index(eye.y, 1));
         let mut seen = Vec::new();
+        let mut inside = Vec::new();
         for y in from[1]..=to[1] {
             for x in from[0]..=to[0] {
                 let (lo, hi) = (
@@ -189,9 +197,52 @@ impl Sight {
                 };
                 let past = |&(n, d): &(Vec3, f32)| (0..8).all(|k| n.dot(corner(k)) + d < 0.0);
                 seen.push((x, y) == own || !planes.iter().any(past));
+                let within = |&(n, d): &(Vec3, f32)| (0..8).all(|k| n.dot(corner(k)) + d >= 0.0);
+                inside.push((x, y) != own && planes.iter().all(within));
             }
         }
-        Sight { grid, from, to, seen }
+        Sight { grid, from, to, seen, inside, planes }
+    }
+
+    /// Whether the landscape's cell draw, walking these cells through a scene camera, meets a
+    /// liquid's face (`Terrain.dll:0x10044488`): it sets `CShade +0x1671` for a face of the
+    /// water bit, `0x20000` of the face record's first dword (`0x10043bed`–`0x10043bf9`), that
+    /// it draws -- in a seen cell, and where the cell is not wholly inside the planes, a face
+    /// whose three corners do not all lie outside one of them (`0x100441c2`–`0x10044230`, the
+    /// test `Ngi32.dll`'s `g_FastProc +0x60` makes, `0x10018c50`). A liquid's bed is passed over
+    /// before it (`0x10043c43`). The frame's end moves the byte to `+0x1670` (`0x10046b40`), and
+    /// the next frame's mirror draws only where it is set (`0x10042910`, `0x10083e20`).
+    ///
+    /// Each square's cell is asked at the level `chosen` draws it at, level 0 where it says none
+    /// ([`crate::terrain::Levels::choose`]); on all 11 maps with water a square's two cells hold
+    /// a liquid face alike, 2240 squares of 2240. A square's level-0 cell is `cells[x × down +
+    /// y]` and its level-1 cell that plus the square count, as all 7488 shipped squares lie
+    /// (docs/03-terrain.md, "When it draws").
+    pub fn meets_liquid(&self, land: &parkan_formats::landmesh::LandMesh, chosen: &[u8]) -> bool {
+        let down = self.grid.size[1];
+        let squares = self.grid.size[0] * down;
+        let across = self.to[0] - self.from[0] + 1;
+        let corner = |v: u16| Vec3::from_array(land.positions[usize::from(v)]);
+        let outside = |f: &parkan_formats::landmesh::Face| {
+            self.planes.iter().any(|&(n, d)| f.vertices.iter().all(|&v| n.dot(corner(v)) + d < 0.0))
+        };
+        (self.from[1]..=self.to[1]).any(|y| {
+            (self.from[0]..=self.to[0]).any(|x| {
+                let k = (y - self.from[1]) * across + (x - self.from[0]);
+                let square = x * down + y;
+                let level = usize::from(chosen.get(square).copied().unwrap_or(0).min(1));
+                let Some(cell) = self.seen[k].then(|| land.cells.get(square + level * squares)).flatten()
+                else {
+                    return false;
+                };
+                let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
+                land.faces.get(run).unwrap_or_default().iter().any(|f| {
+                    f.is_water()
+                        && f.flags & parkan_formats::landmesh::FLAGS_LIQUID_BED_BIT == 0
+                        && (self.inside[k] || !outside(f))
+                })
+            })
+        })
     }
 
     /// The walk through a camera that draws with `view_proj`, its depth 0 to 1 as the
@@ -977,5 +1028,65 @@ mod tests {
             "behind, in the eye's own cell"
         );
         assert_eq!(sight.sphere(Vec3::new(780.0, 850.0, 40.0), 1.0), None, "behind, a cell further");
+    }
+
+    /// Two 100 m squares side by side along x, ground in the first and, in the second, a
+    /// water face over half of it, or only a sliver at its far edge.
+    fn two_squares(sliver: bool) -> parkan_formats::landmesh::LandMesh {
+        use parkan_formats::landmesh::{Cell, Face, LandMesh};
+        let mut positions = vec![[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [100.0, 100.0, 0.0], [0.0, 100.0, 0.0]];
+        positions.extend(match sliver {
+            false => [[100.0, 0.0, 0.0], [200.0, 100.0, 0.0], [100.0, 100.0, 0.0]],
+            true => [[180.0, 1.0, 0.0], [199.0, 1.0, 0.0], [199.0, 5.0, 0.0]],
+        });
+        let face = |vertices: [u16; 3], surface: u16| Face {
+            vertices,
+            adjacency: [0xFFFF; 3],
+            flags: 0,
+            surface,
+            tex1: 0,
+            tex2: 0xFF,
+            normal: [0.0, 0.0, 1.0],
+            edge_twins: 0,
+        };
+        let n = positions.len();
+        LandMesh {
+            normals: vec![[0.0, 0.0, 1.0]; n],
+            uv1: vec![[0.0; 2]; n],
+            uv2: vec![[0.0; 2]; n],
+            blend: vec![1.0; n],
+            positions,
+            faces: vec![face([0, 1, 2], 0), face([4, 5, 6], parkan_formats::landmesh::SURFACE_WATER_BIT)],
+            // Level 0's two cells, then level 1's, empty.
+            cells: vec![
+                Cell { first: 0, count: 1 },
+                Cell { first: 1, count: 1 },
+                Cell { first: 2, count: 0 },
+                Cell { first: 2, count: 0 },
+            ],
+            grid: [2, 1],
+            layer1: vec!["ground".into()],
+            layer2: vec![],
+        }
+    }
+
+    #[test]
+    fn the_mirror_is_due_where_the_scene_drew_a_liquids_face_in_the_frame_before() {
+        let grid = Grid { lo: [0.0, 0.0], cell: [100.0, 100.0], size: [2, 1] };
+        let looking = |land: &parkan_formats::landmesh::LandMesh, eye: Vec3, toward: Vec3| {
+            let view = Mat4::look_at_rh(eye, eye + toward, Vec3::Z);
+            let projection = Mat4::perspective_rh(std::f32::consts::FRAC_PI_2, 1.0, 0.5, 700.0);
+            Sight::through(grid, eye, projection * view).meets_liquid(land, &[])
+        };
+        let lake = two_squares(false);
+        let eye = Vec3::new(50.0, 50.0, 10.0);
+        assert!(looking(&lake, eye, Vec3::X), "the lake ahead");
+        assert!(!looking(&lake, eye, -Vec3::X), "the lake behind, its cell not walked");
+        // Looking along +y from near the first square's bottom edge, the second square's box
+        // reaches into the view and is seen, but the sliver of water at its far corner lies
+        // wholly past the right-hand plane: the cell draw's own test passes over it.
+        let edge = Vec3::new(50.0, 10.0, 5.0);
+        assert!(!looking(&two_squares(true), edge, Vec3::Y), "the sliver behind the right plane");
+        assert!(looking(&lake, edge, Vec3::Y), "the whole lake reaches into the view");
     }
 }

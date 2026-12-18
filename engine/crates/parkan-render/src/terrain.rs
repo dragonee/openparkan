@@ -648,6 +648,11 @@ impl TerrainRenderer {
     /// water's uniforms written. Returns the reflection camera's matrix and its lighting, clipped
     /// below the water, or none with the setting off, on a map without water or with the eye
     /// not above it.
+    ///
+    /// Unless the mirror is `due` -- the scene met a liquid's face in the frame before
+    /// (`Terrain.dll:0x10083e20`, `0x10042910`) -- none is drawn, and the water's surface still
+    /// reads the texture, as the last mirror drawn left it: the scene's water is the
+    /// `REFLECTION_SHIFTED` surface whatever the mirror did (`0x10043af4`-`0x10043b39`).
     pub fn prepare_reflection(
         &mut self,
         device: &wgpu::Device,
@@ -655,6 +660,7 @@ impl TerrainRenderer {
         lighting: &crate::frame::Lighting,
         (width, height): (u32, u32),
         reflections: bool,
+        due: bool,
     ) -> Option<(Mat4, FrameUniform)> {
         self.reflecting.set(false);
         self.reflections.set(reflections);
@@ -663,6 +669,11 @@ impl TerrainRenderer {
         }
         let water = self.water_box?;
         let view_proj = reflection_view_proj(lighting.eye, &water)?;
+        if !due {
+            self.write_water(queue, &water, lighting);
+            self.reflecting.set(self.reflection.is_some());
+            return None;
+        }
         let side = reflection_size(width, height);
         if self.reflection.as_ref().is_none_or(|r| r.side != side) {
             self.reflection = Some(self.make_reflection(device, side));
@@ -671,14 +682,19 @@ impl TerrainRenderer {
         let uniform = FrameUniform::new(view_proj, &crate::frame::Lighting { eye, ..*lighting })
             .clipped_below(water.level - CLIP_BELOW_WATER);
         queue.write_buffer(&self.reflection_frame, 0, bytemuck::bytes_of(&uniform));
+        self.write_water(queue, &water, lighting);
+        self.reflecting.set(true);
+        Some((view_proj, uniform))
+    }
+
+    /// The water's uniforms: its box, and the bump map's drift by the clock.
+    fn write_water(&self, queue: &wgpu::Queue, water: &WaterBox, lighting: &crate::frame::Lighting) {
         let drift = (lighting.clock_ms.rem_euclid(EMBM_BUMP_MOVE) / EMBM_BUMP_MOVE) as f32;
         let w = WaterUniform {
             box_: [water.min[0], water.min[1], water.max[0], water.max[1]],
             bump: [drift, EMBM_BUMP_TILE, EMBM_COEFF, EMBM_MAX_VAL],
         };
         queue.write_buffer(&self.water_uniform, 0, bytemuck::bytes_of(&w));
-        self.reflecting.set(true);
-        Some((view_proj, uniform))
     }
 
     fn make_reflection(&self, device: &wgpu::Device, side: u32) -> Reflection {
