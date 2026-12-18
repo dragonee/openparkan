@@ -568,9 +568,14 @@ walked in an order its hash would pick, which no two runs share.
   interface's `CState`, a 1 and the logical ids of the unit and the building of the
   mode stack's first mode-1 record (`0x10063130`, read back at `0x10063260`), which
   the load boards again ([Loading](#loading--read-and-seen)).
-- **The AI state's layout** beyond its size: which 2000 bytes are fixed and
-  what the 28- and 4-byte entries are. `ai.dll:0x100020f0` is the writer and
-  its slot 20, `0x10002400`, the reader.
+- **The AI state's layout** beyond its size: which 2000 bytes are fixed.
+  `ai.dll:0x100020f0` is the writer and its slot 20, `0x10002400`, the reader. ~~And
+  what the 28- and 4-byte entries are.~~ **Read** 2026-12-18: a 28-byte entry is a
+  problem the writer keeps, of code 14 alone (`PBM_BUILDING_INF_CAPTURE`, `0x1000214b`),
+  its seven words the code, the weight, the reload, the drain and *p1* to *p3*; a 4-byte
+  entry is a reserved unit's id, given its problem word `0xfffe` again at the load
+  (`0x10002552`–`0x10002568`), after the script's variables and the seconds clock
+  ([15-behaviour.md](15-behaviour.md#after-a-load-the-counts-start-again-from-what-stands--read)).
 - ~~**A quick save's own bytes.** The quick save goes through the one writer
   ([above](#saveslotscfg-and-the-seven-slots--read-and-measured)), so its file is
   a save like the other six; this installation has no `slot7.sav` to walk.~~

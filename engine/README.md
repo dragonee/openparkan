@@ -201,7 +201,8 @@ Sound plays each effect's sound emitters from `sounds.lib`, WAV and MS ADPCM
 through kira, as their effect time passes their trigger. A HUD showed a
 crosshair and the guns, until M9 drew the game's own.
 
-Not yet: lightmaps (no Mission 01 mesh has one) and levels of detail beyond 0.
+Not yet: lightmaps (no Mission 01 mesh has one) and levels of detail beyond 0, which the game
+draws from three squares off the eye's ([11](../docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
 
 **M6.** The mission moves on, and the hero picks its targets.
 
