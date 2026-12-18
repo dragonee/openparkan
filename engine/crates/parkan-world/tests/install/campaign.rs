@@ -1656,6 +1656,91 @@ fn c02_m04s_light_tower_rebuilds_its_turret_and_then_its_guns_one_by_one() {
     assert_eq!(broken(&play), 0, "and its guns fire again");
 }
 
+/// C02 M04's valley Light Tower, `mtow01`, weighed as the plateau's is (docs/26, "On C02 M04's
+/// valley Light Tower"): its turret's 3,506, two `e_gun_fc_08` flamers of 8,000 and the radar dish
+/// `e_gun_fs_14` of 8,000 hang on the turret's socket, 27,506 of the 329,509 the tower holds with
+/// its deflector, so with all of it shot off the tower keeps 91.7%, over the 90% under which a
+/// building's repair decision switches its repair on, and the tower does not repair; the
+/// plateau's `mtow02` keeps 92.8%. Its own repair, 80 a second against the plateau's 110, once on
+/// brings the turret back first and then the first flamer.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair() {
+    use parkan_formats::mission;
+    use parkan_world::play::Play;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let tick = |play: &mut Play| {
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    };
+    for _ in 0..(6 * 60) {
+        tick(&mut play);
+    }
+    let fraction = |play: &Play, t: usize| {
+        let (l, f) = play.battle.combat.targets[t]
+            .parts
+            .iter()
+            .filter_map(|p| p.life.as_ref())
+            .fold((0.0, 0.0), |(l, f), life| (l + life.total(), f + life.full()));
+        l / f
+    };
+    let mut kept = Vec::new();
+    for name in ["mtow01.dat", "mtow02.dat"] {
+        let tower = object_target(&play, &m, name);
+        let full: f32 = play.battle.combat.targets[tower]
+            .parts
+            .iter()
+            .filter_map(|p| p.life.as_ref())
+            .map(|l| l.full())
+            .sum();
+        let (turret, socket) = play.machine(tower).and_then(|r| r.turret_life()).expect("a turret");
+        play.battle.combat.targets[tower].parts[turret].life.as_mut().unwrap().lose(socket, 1.0e9);
+        for _ in 0..30 {
+            tick(&mut play);
+        }
+        kept.push((full, fraction(&play, tower)));
+        assert!(!play.economy.site(tower).unwrap().repairing, "{name}: over 90%, its repair stays off");
+    }
+    eprintln!("whole and kept: {kept:?}");
+    assert!((kept[0].0 - 329_509.0).abs() < 2.0 && (kept[0].1 - 0.9165).abs() < 0.001, "{kept:?}");
+    assert!((kept[1].0 - 325_509.0).abs() < 2.0 && (kept[1].1 - 0.9278).abs() < 0.001, "{kept:?}");
+
+    // Switched on, the valley tower's 80 a second bring the turret back in 44 s and the first
+    // flamer 100 s after.
+    let tower = object_target(&play, &m, "mtow01.dat");
+    let (turret, _) = play.machine(tower).and_then(|r| r.turret_life()).unwrap();
+    let whole = |play: &Play, p: usize| {
+        play.battle.combat.targets[tower].parts[p]
+            .life
+            .as_ref()
+            .unwrap()
+            .nodes
+            .iter()
+            .all(|n| n.life >= n.max)
+    };
+    play.economy.site_mut(tower).unwrap().repairing = true;
+    let (mut turret_s, mut gun_s) = (None, None);
+    for frame in 0..(150 * 60) {
+        tick(&mut play);
+        let t = f64::from(frame) / 60.0;
+        if turret_s.is_none() && whole(&play, turret) {
+            turret_s = Some(t);
+        }
+        if turret_s.is_some() && whole(&play, turret + 1) {
+            gun_s = Some(t);
+            break;
+        }
+    }
+    let (turret_s, gun_s) = (turret_s.expect("the turret back"), gun_s.expect("a flamer back"));
+    eprintln!("the turret whole at {turret_s:.1} s, the first flamer at {gun_s:.1} s");
+    assert!((38.0..50.0).contains(&turret_s), "3,506 at 80 a second: {turret_s:.1} s");
+    assert!((90.0..112.0).contains(&(gun_s - turret_s)), "8,000 at 80 a second: {:.1} s", gun_s - turret_s);
+}
+
 /// A wheeled chassis rights its hull along the ground (docs/24, "The hull leans and rights
 /// itself"): its states carry bits `0x30`, which stand the hull toward the averaged ground
 /// normal by triple 5's share each step, and its contact points are placed through that pitch

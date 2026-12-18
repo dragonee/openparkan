@@ -1762,34 +1762,48 @@ anybody else" below).
     order**, each whole before the next gets a point. The parts a socket
     carries come after the socket, so a turret comes back before the guns on
     it.
-- **On C02 M04's plateau Light Tower** — *measured*, then *derived*. `mtow02`'s
-  repair system gives 110 a second. Its turret carries 3,506 hit points, and
-  each of its two `e_gun_fc_01` cannons 6,000, against the 290,002 of its own 18
-  nodes. So the turret and its guns gone are about 5% of the tower, and a building's
-  repair decision wants it under 90% ([below](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)):
-  **shot off and nothing else, they stay off** until the rest of it has been shot down
-  by as much again. Once it is on it stays on. With the turret shot off and the system
-  on:
-  - the turret is whole again in 32 s;
-  - the first cannon at 86 s;
-  - the second at 141 s.
+- **On C02 M04's two Light Towers** — *measured*, then *derived*. Everything on a tower's
+  turret hangs on its socket, the turret's node 1 of 3,500, so the walk that follows its loss
+  takes the lot ([Children go with their parent](#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured)),
+  and a building's part is never knocked off (`0x100102a0`): the turret, 3,506 hit points over
+  its seven nodes; its two guns; and the radar dish `e_gun_fs_14` on its `Base_RDR`, a class-8
+  part filed as a gun, 8,000 over two nodes. The rest is the hull's 18 nodes, 290,002 on both, and
+  the deflector `u_tow_def_m_01`, 12,001.
+
+  | tower | repairs | guns | on the turret | of the whole | kept |
+  |---|---:|---|---:|---:|---:|
+  | the plateau's `mtow02` | 110 a second | two `e_gun_fc_01` cannons, 6,000 each | 23,506 | 325,509 | 92.8% |
+  | the valley's `mtow01` | 80 a second | two `e_gun_fc_08` flamers, 8,000 each | 27,506 | 329,509 | 91.7% |
+
+  A building's repair decision wants it under 90% ([below](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)),
+  so on both **a turret shot off and nothing else stays off** until the rest has been shot down
+  by about as much again. Once it is on it stays on. With the turret shot off and the system on:
+  - the plateau's turret is whole again in 32 s, its first cannon at 86 s, its second at 141 s
+    and its radar at 214 s;
+  - the valley's turret in 44 s, its first flamer at 144 s, its second at 244 s and its radar at
+    344 s.
   - This is how the player remembers it: "first the turret then one of the
     cannons, then another one" (reported from play, 2026-09-30).
   - The turret has life again within the first second, and the component
     test asks only that it has some
     ([27-ownership.md](27-ownership.md#what-0x10033e40-refuses-on-a-tower--read-and-measured)).
     So its pod opens the guns again almost at once.
+  - This page once had the turret and its guns at "about 5%" of `mtow02`, its radar dish left
+    out and the whole taken as the hull's 290,002 alone; the decision asks the life over the
+    whole control system ([below](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+    Neither changes which side of 90% a lost turret leaves either tower.
   - **Against the recording** (*seen* 2026-12-18, "Let's Play - Parkan: Iron Strategy,
     Part 4", the valley tower the hero then enters). The target panel, read every 2 s from
     1236 to 1312 s, draws the tower with its turret on its roof until 1294 s and without it
     from 1296 s to the hero's death at 1313.5 s, 17 s on; its teal arc stays full by eye
     throughout. A repair switched on would have given the turret life, and so a stage below its
     last that draws it again, within a second, so **for 17 s after its turret went the tower
-    was not repairing** — as the read has it for a part of about 5% shot off and nothing else.
-    The panel's inner ring, which reddens over the same stretch, follows the distance (green at
-    330 m, red segment by segment from 184 m to 51 m), not the life. The plateau tower's
-    figures above are `mtow02`'s; the valley tower's, `mtow01`'s, were not weighed. No recording
-    was searched for a burnt-out generator and its teleport.
+    was not repairing** — as the read has it for `mtow01`'s turret shot off and nothing else,
+    which leaves it 91.7% (*measured* 2026-12-18, the install test
+    `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`). The
+    panel's inner ring, which reddens over the same stretch, follows the distance (green at
+    330 m, red segment by segment from 184 m to 51 m), not the life. No recording was searched
+    for a burnt-out generator and its teleport.
 - **Running cost:** left on at full health it costs only its idle figure.
   Being a class-15 part, it draws on power channel 0, served second.
 - **No reach:** values 2–15 are zero on all 64 records (*measured*), so there
