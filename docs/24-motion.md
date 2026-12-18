@@ -2059,6 +2059,17 @@ plays, and on the three factories on the node before it.
   21:47.4, the walls and stairs above it untinted. A wall 5.6 m tall come down round
   the hero would cross the view from above and stand over the eye. So either what is
   red is not the canopy, or the canopy does not come down as its channel is read.
+- **No recording looked at shows a Small Mine at its pod** (*seen*, as a sweep,
+  2026-12-18). Three campaign missions place `smine01.dat`: *The Lost Key* (C02 M03),
+  the enemy's, which is not in the let's play; *The Dead City* (C04 M02), the player's
+  own from the start, so the player has none to take; and *The Convoy* (C03 M02), the neutral clan's,
+  at (1085, 1351), 105 m from the vacant LWW-2 Warrior the hero boards. The target
+  panel's name box was read off both of *The Convoy*'s recordings every 6 s with OCR,
+  702 frames of "Part 6" and 410 of "Part 6.5", which read the buildings the player
+  targets as legibly as its units (*Small Bunker*, *Small Generator*, *Small Factory*). *Small
+  Mine* is up only in Part 6.5 from 3:54 to 4:06, the player in the LWW-2 Warrior with
+  the mine 150 m off and going away, to 230 m; *Medium Mine* only in Part 6 at
+  65:24–65:30. So neither run takes the Small Mine, and the question stays where it was.
 
 **STAND-IN.** Whether the game keeps such a unit out of a pod is not established:
 no recording looked at shows a warbot at one, and the read stops at the faces.
@@ -5682,6 +5693,9 @@ patrol runs past it.
   down from the ceiling would not. The Small Mine's canopy, read, rings its pad as
   it waits, so a Small Mine taken at its pod in any recording would answer it
   ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  *Swept* 2026-12-18: no local recording has one. Of the three missions that place a Small
+  Mine only *The Convoy*'s is anyone's to take, and the target panel read every 6 s over
+  both its recordings names it once, at 150 to 230 m, the player driving away from it.
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
   2026-10-10: its **construction sphere**, in the world. Slot 12
