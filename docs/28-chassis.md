@@ -459,6 +459,61 @@ resource manager has just made (`services.dll:0x10007cc2`, `0x100099e9`); none o
 followed to its `QueryInterface`. 38 push a register or a field, the agent's render among them,
 and were not followed; the other 36 push some other constant.
 
+**Every call that could set `+0xd4`, followed** (*read* 2026-12-18, as a sweep). Only a mode of 0
+sets the countdown that runs the life update and the power tick, so the calls that matter are
+those that hand the slot 0 or a register. Counted by the pushes since the last call, jump or
+return, 80 of the 746 calls through `+0x20` push two words: 47 a constant as the mode, 33 a
+register. Each was followed to its receiver.
+
+- **The six that pass 0.** The building's (`Terrain.dll:0x10058e3f`); the flat-colour draw's,
+  on the camera it has just handed a viewport through its slot 30 (`iron3d.dll:0x1003606d`); the
+  wingman selector's two, on the driven unit's manual controller, interface `0x19`
+  (`0x1006dbee`, `0x1006dc25`,
+  [31-packages.md](31-packages.md#a-digit-reaches-the-table-whose-gun-selection-the-menu-shuts--read-and-seen));
+  and `services.dll`'s two, on the file its resource manager's slot 22 has just opened
+  (`0x10007cc2`, `0x100099e9`). One is an `IControl`.
+- **The 33 that pass a register.** Six hand the slot a constant where its object goes (`push 0`,
+  `1`, `7`, `0x7da`, `0x1817`: `iron3d.dll:0x10065d5f`, `0x100675da`, `0x10089b61`,
+  `Terrain.dll:0x1002bc96`, `0x1002bd28`, `0x1002c8fc`), which the setter, reading its object at
+  `[esp + 4]`, cannot be. Of the other 27, one is the agent's render on its `IControl`
+  (`AniMesh.dll:0x1001505a`), and 26 are on other objects: the camera the same render and
+  `CBuilding::Render` draw through (`AniMesh.dll:0x10015004`, `Terrain.dll:0x10059ba8`, each
+  handing it a viewport through slot 30 next); a clan's SuperAI asked a relation
+  (`iron3d.dll:0x1003944b`, `0x1003946b`, `0x1003948b`, `0x100760c2`, `0x100760d0`;
+  `Behavior.dll:0x1000d4c4`, `0x1000d554`); a list asked for its point i, the answer read as three
+  floats (`Behavior.dll:0x10007403`, `0x1000792f`, `0x1000794f`, `0x1000796f`); a clan's
+  distributor (`0x10008f71`, `0x1000ce6b`); the basement test (`0x1000c128`); an `ILifeSystem`,
+  asked for `0x16` just before (`Control.dll:0x10012fb4`, `0x10013178`); the collision pass's
+  message to its entries (`0x1001c318`); a method taking its object in `ecx` and two pointers to
+  locals (`0x10022007`); the mission's data (`iron3d.dll:0x100a261f`, `0x100a30ba`); a window
+  message's handler (`0x100a0f1f`); a file, just after `SetFilePointer` (`Ngi32.dll:0x10012aa1`);
+  a sound (`services.dll:0x10011a99`); and the material manager (`Terrain.dll:0x10045d8c`).
+- **The control.** The same count finds the two renders' calls known to set it, and with a push
+  counted across a jump it adds only four calls of the C runtime's stream code, which take their
+  object in `ecx` (`iron3d.dll:0x100ae9aa`, `0x100b2690`, `services.dll:0x1002acbb`,
+  `0x1002ea27`); the twelve one-word calls across a branch are deleting destructors and getters
+  with the object in `ecx` or alone. The setter sits in slot 8 of all three of the control
+  system's tables (`Control.dll:0x1003b600`, `0x1003b8ec`, `0x1003d2b8`) and nothing calls it
+  directly.
+
+**Nor does another module store to it.** Each of the 21 stores to `[reg + 0xd4]` outside
+`Control.dll` (the stack's left out) is on its own module's object: the landscape's face data,
+`CShade`, `CBuilding`'s own word beside its `+0xc8`, a 240-byte `.ske` keyframe copied, the sky's
+dome (`Terrain.dll:0x1002037a`, `0x100336c2`, `0x100586ea`, `0x10066fc8`, `0x1007930b`); the
+push-out's visitor (`AniMesh.dll:0x1000e205`); the designer's row and three panels
+(`iron3d.dll:0x100466a3`, `0x10046e0b`, `0x10046ffb`, `0x10049491`) and the unit record's
+constructor, slot 3, frame block and takt (`0x10074b4a`, `0x10074e21`, `0x10074fc3`,
+`0x1007575b`); a type-5 effect's sprites (`Effect.dll:0x10009b0b`); the SuperAI's constructor
+(`ai.dll:0x1000143b`); the behaviour's constants, two members `MBehaviour`'s constructor builds
+in place at `+0xb8` and `+0x220`, and the speed record a behaviour fills
+(`Behavior.dll:0x100163eb`, `0x1003636b`, `0x1001f392`, `0x1001f582`); and the Wizard's segment
+(`Wizard.dll:0x10002d02`).
+
+So of what this sweep can see, **only the renders set the countdown**, and the unit the player
+looks out of is the only one whose life update and power tick run every tick. What it cannot see
+is a block copy over the object inside `Control.dll`: of the module's 277, the 204 the last sweep
+left are still not each read.
+
 ### A wheel rides its contact's gap — *read*, and *measured*
 
 **What a byte 0 of 1 looks up** (*read*). The update (`0x10020c25`–`0x10020c81`) takes the
@@ -1170,6 +1225,14 @@ is not a category but three state bits, which the loaded tree reads and writes
     `+0xd4`, through the object's own view, and 1, `+0xd0`, through any other. Each runs
     100 ticks, so what is on the screen turns smoothly and what has been off it for 100
     frames moves only as each step starts
+    ([When the picture moves](#when-the-picture-moves-between-steps--read-and-seen)).
+    ~~Whether anything but the renders sets `+0xd4`, the one that runs the life update and the
+    power tick every tick: 8 calls passing 0 or 1 and 38 a register not followed, nor the other
+    modules' 21 stores to it.~~ — **read** 2026-12-18, as a sweep: nothing does, as far as calls
+    and stores go. Of the 80 calls through `+0x20` that push two words, the six passing 0 and the
+    33 passing a register were each followed to a receiver, and the only `IControl`s are the two
+    renders'; each of the other modules' 21 stores is on an object of its own. Still not read:
+    the 204 block copies inside `Control.dll` the last sweep left
     ([When the picture moves](#when-the-picture-moves-between-steps--read-and-seen));
   - ~~**what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
     list at `+0xc4` (count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), over
