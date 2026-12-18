@@ -586,9 +586,10 @@ fn c03_m02s_raids_come_at_622_and_1120_on_the_easy_level() {
 /// Function 15 answers 5 when no object answers the id (`ai.dll:0x10008376`). The first raid
 /// tests its answer `!= 0`, so it plays message 0, I01, for a unit 15 that is no longer there; the
 /// second tests each of its three `== 1`, so with unit 14 gone it stays silent (docs/34, "What the
-/// scripts ask"). That is the one way the script leaves I02 unsaid with the player's bunker
-/// standing: "Let's Play - Parkan: Iron Strategy, Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and
-/// nothing in the 22:08–22:33 its second timer falls in, where Part 6 says I02 at 22:32.
+/// scripts ask"). That, and a living unit 14 refused all three orders, function 15 answering 0, are
+/// the ways the script leaves I02 unsaid with the player's bunker standing: "Let's Play - Parkan:
+/// Iron Strategy, Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing in the 22:08–22:33 its
+/// second timer falls in, where Part 6 says I02 at 22:32.
 #[test]
 #[ignore = "needs the game install"]
 fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
@@ -615,6 +616,69 @@ fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
     }
     assert!(raids.is_empty(), "no order reaches a unit that is gone: {raids:?}");
     assert_eq!(messages, [0], "I01 plays all the same, and I02 does not");
+}
+
+/// C03 Mission 02 played whole to its second timer on the easy level, which Part 6.5 plays, the
+/// hero standing at his start and kept whole and the player's Small Bunker standing, as it stands
+/// in the recording (docs/34, "The Convoy's two raids"). Nothing comes near unit 14 at its post,
+/// 320 m from Enemy 2's factory: it lives, its live top speed never comes near the 0.5 m/s below
+/// which its unit takt takes its leave to be ordered (`Behavior.dll:0x10004b25`), and at the takt
+/// whose clock passes 1120 it is sent at the bunker, function 15 answering 1, so I02 is said.
+/// Part 6.5's silence at 22:08–22:33 then asks for something done to unit 14 by then: lost, where
+/// function 15 answers 5, or its drive brought under 0.5 m/s, where it answers 0.
+///
+/// Left wholly alone the engine's bunker falls to the first raid and Enemy 2's first timer takes
+/// the factory, and the second raid is silent a third way: none of its three `fn71` finds a target.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_warns() {
+    use parkan_sim::behaviour::Task;
+
+    let mut play = campaign_play_at(gamedir::C03_MISSION_02, Some(0));
+    let raider = play.units.iter().position(|u| u.logical_id == 14).expect("unit 14");
+    let bunker_id = i32::MIN | 1;
+    let bunker = play.units.iter().position(|u| u.logical_id == bunker_id).expect("the Small Bunker");
+    let enemy = play.progression.as_ref().unwrap().others.iter().position(|o| o.clan == 2).expect("Enm2");
+    let state = |play: &parkan_world::play::Play| {
+        let p = play.progression.as_ref().unwrap();
+        let script = &p.others[enemy].script;
+        (p.others[enemy].takt.clock(), script.dword("df1"), script.dword("dT6"), script.dword("dT1"))
+    };
+    let whole = |play: &mut parkan_world::play::Play| {
+        let kept = play.battle.combat.targets[bunker].parts.iter_mut().filter_map(|p| p.life.as_mut());
+        for l in play.hero.lives.iter_mut().flatten().chain(kept).filter(|l| !l.dead) {
+            for n in l.nodes.iter_mut() {
+                (n.life, n.max) = (1.0e9, 1.0e9);
+            }
+        }
+    };
+    let mut slowest = f32::MAX;
+    let mut seconds = 0.0;
+    while state(&play).1 != Some(1) {
+        whole(&mut play);
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        seconds += 1.0 / 60.0;
+        // Its contact's speed is reported from its first takts on.
+        let p = play.progression.as_ref().unwrap();
+        if let Some(c) = p.progress.contact(14).filter(|_| seconds > 30.0) {
+            slowest = slowest.min(c.speed);
+        }
+        assert!(seconds < 1_400.0, "the second timer passed by now: {:?}", state(&play));
+    }
+    let (clock, _, answered, target) = state(&play);
+    eprintln!(
+        "the second raid at {seconds:.1} s, clock {clock}; unit 14's slowest live top {slowest:.2} m/s"
+    );
+    assert_eq!(clock, 1127, "the takt whose clock passes 1120");
+    assert_eq!(target, Some(bunker_id as u32), "fn71 finds the bunker standing");
+    assert!(play.battle.combat.targets[raider].alive, "unit 14 lives");
+    assert!(slowest > 10.0, "its leave to be ordered never in doubt: {slowest} m/s");
+    assert_eq!(answered, Some(1), "function 15 answered 1, so I02 is said");
+    // The order reaches its tasks after the progression's tick: a tick on, it is at the bunker.
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let task = play.robots.iter().find(|(t, _)| *t == raider).map(|(_, r)| r.behaviour.task());
+    assert!(matches!(task, Some(Task::Attack { target: Some(id), .. }) if id == bunker_id), "{task:?}");
 }
 
 /// C03 Mission 02's bonus objective, the enemy's mobile forces destroyed: `c3m2p`'s `Mission`

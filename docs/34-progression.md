@@ -945,9 +945,31 @@ the recording below shows it happen.
   slot 7, `0x1000cad0`, only for a behaviour with bit `0x10` of `+0xa04`, `bMirror`); none at
   `+0x48`. Outside them the calls that may be on it are the player's input rows
   (`World3D.dll:0x1000fb40`), the gun's shot on the round it spawns (`Control.dll:0x1002a59a`),
-  set-up and draw code, and `iron3d.dll`'s game-message callback (`0x1005fa50`), which was not
-  followed. The turret lock, which brings a hull round under its turret, is a driven unit's
-  alone ([30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
+  set-up and draw code, and `iron3d.dll`'s game-message callback (`0x1005fa50`), ~~which was not
+  followed~~ which turns nothing (*read* 2026-12-18, below). The turret lock, which brings a
+  hull round under its turret, is a driven unit's alone
+  ([30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
+- **The game-message callback calls neither slot** (*read* 2026-12-18). `slotcalls.py` charges it
+  with 14 calls at `+0x10` and 5 at `+0x48`, because its coverage runs the routine on into the
+  next, which nothing calls directly. Read whole, `0x1005fa50`–`0x100608f0` switches on its second
+  argument, 0 to 14 (the table `0x10060804`), and its own calls at those offsets are:
+  - the five at `+0x48` (`0x1005fb1f`, `0x1005fb82`, `0x1005fde0`, `0x1005ff99`, `0x100600d5`),
+    each on what `services.dll`'s `getNetManager` answers (`0x100cd036`), in the network cases 4,
+    6, 7, 10 and 12;
+  - three at `+0x10`: the new owner's SuperAI's slot 4, event 2 for a building (`0x10060418`) and
+    event 1 for a unit (`0x1006058d`), and the landscape's `AttachChild` with −1 for a parentless
+    unit (`0x1006045a`), all in case 1, an object come into the world, which a load and the
+    world's own adds send (`World3D.dll:0x100082ed`, `0x100087c4`, `0x100094c3`, `0x1000974a`,
+    `0x1000a139`).
+
+  The other 11 at `+0x10` lie in `0x100608f0`, the interface pass, a callback the game pushes
+  for its draws: render-state reads and the GUI server's black box. The callback's one query for
+  interface `0xa` (`0x100604c4`) is that same parentless unit's, and it calls slots 12 and 8 on
+  it, the matrix with its rotation copied unchanged and 12 m over the surface under it
+  ([17-saves.md](17-saves.md)). Case 2, an object gone, drops records and strikes it off the target
+  lists, and case 14, the editor's select, hands a target to turrets through interface `0x202`
+  (`0x10091a80`): no case turns a body. The control is the same tool asked the same: it finds
+  the Wizard's spin at `+0x10` on the interface it keeps at `+0x5c` (`Wizard.dll:0x10003883`).
 - **Where an animal's attack walks** (`0x10027f80`). Against a unit, its target's place less the
   direction to it × 50 to 100 and up to 80 to either side, as any attacker's; but an animal
   (type bit `0x20000000`) draws first, and under 0.3 of `rand()` ÷ 32767 takes **the target's
@@ -1833,6 +1855,37 @@ and which is not seen. Its post, (896.9, 128.5), is 320 m from Enemy 2's Large F
 which Part 6.5's satellite map shows as the player's at 21:50 and does not show at 19:55:
 inside the 500 m an idle unit takes up a hostile from
 ([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)).
+
+**What refuses a living unit its order** (*read* 2026-12-18). Function 15 hands its packet to
+what the clan areal map's slot 7 answers for the id and writes 1 where that object's slot 3 takes
+it, 0 where it refuses, and 5 where no object answers (`ai.dll:0x100086d4`–`0x100086f0`,
+`0x10008376`). Slot 3 is `MBehaviour::AddOrder` (`Behavior.dll:0x10004a90`), which answers 0 for a
+unit that is not a building on two tests of its own, and otherwise what `MakeNewOrder` answers
+(`0x10004b5a`):
+
+- the float test: an animal excepted, batteries whose capacity, the device manager's id 2, reads
+  0 or less (`0x10004aef`–`0x10004b15`), which only the Tiny Towers carry;
+- the leave to be ordered, flag `0x800`, clear (`0x10004b25`), which the unit's takt clears once its
+  live forward top speed is under 0.5 m/s or not above its triple 2's;
+- `MakeNewOrder` refusing in the editor, for a network mirror, before the unit's init, or where its
+  task list will not insert or start the order (`0x10004312`–`0x10004345`, *"Incorrect Order
+  parameter"*).
+
+Unit 14, a Large Wheel Chs L-32 with four winged SSMs, is no Tiny Tower, and a single game is no
+editor and has no mirrors; so a living unit 14 is refused the bunker only with its drive brought
+under 0.5 m/s, its wheels shot away or its power gone, or if its task list will not start an
+attack on it, which nothing seen suggests (*derived*).
+
+**What the engine does** (*measured* 2026-12-18 on openparkan's engine, the easy level, the hero
+idle at his start). Left wholly alone, the second raid is silent a third way: unit 15's raid brings
+the bunker down and Enemy 2's first timer takes the factory, so none of the three `fn71` finds a
+target and no order is given. With the bunker kept standing, as Part 6.5 shows it, unit 14 lives to
+the takt whose clock passes 1120, 1,198 s in, within 70 m of its post; its live top speed reads 11.14
+m/s at its least; it is sent at the bunker, function 15 answers 1 and I02 is said
+(`c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_warns`). So the
+recording's silence asks for something done to unit 14 before 22:08: lost, or its drive under
+0.5 m/s. Which of the two is not seen; the engine would warn for the second, its function 15 still
+answering 1 for a unit without its leave (M12 in `engine/README.md`).
 
 ## The last six missions, and what wins each — *derived*, and played here
 
