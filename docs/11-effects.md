@@ -2447,6 +2447,37 @@ such a line; that is not measured against the engine. *Not measured*: a second
 ambient stream in another mission, and a gun's or a round's — the read hands them
 all one clock, and no recording was set against it for them.
 
+**The crater's glow, set against the engine's** — *measured* 2026-12-18, and it still differs.
+The same measure taken of both: in each frame the pixels with red over 200 and green over 120,
+the yellow of the glow, which the red sky and the dark smoke never reach; their width between
+the 3rd and 97th percentiles, and the green over 60 summed in a box about them, each over 390
+frames at 60 a second, the relative wobble taken about a half-second running mean.
+
+- **The recording**, "Part 5" (PfAg6zSe-yM) 4:19.0–4:25.5 at 3840 × 2160, the hero walking
+  toward `s_tree_33` from the base: the glow is **33 to 49 px** across (5th to 95th of the
+  frames) as the crater climbs from 490 to 716 px over the picture's middle, the sight's centre.
+  Taking the eye 128 m under the crater and the camera level, as above, that is **7.7 to 9.5 m,
+  8.7 m the median**, and 8.6 to 8.7 m in each third of the run, as the hero closes in. Its
+  brightness wobbles by 0.092 of its mean; 9 % of
+  its 2–30 Hz power lies in 12–13 Hz, and the width's line at **12.46 Hz** holds 38 % — so the
+  stream's 12.5 Hz *is* there, in the glow's size more than its brightness.
+- **openparkan**, the hero on C03 M01's start (1310, 900.6), 294 m from the crater, sight level,
+  2048 × 1536 (4.59 px to the metre there): the glow is **18 px, 3.9 m**, 8 s into the mission;
+  27 px, 5.9 m, at 70 s; and **21 px, 4.6 m**, at 280 s, when the sky's clock stands where the
+  recording's colours do (its horizon (192, 20, 0) at 08:00, fog to 700). Its brightness wobbles
+  by 0.19, 0.30 and **0.12**; its width puts 5 to 16 % of its power in 12–13 Hz.
+
+So the glow is **about half as wide** as the recording's, 4.6 m against 8.7, and its brightness
+wobbles **about 1.3 times** as much at a matched hour — not the three times the first note had — and neither
+has "almost nothing" at 12.5 Hz. What makes the width is not established. One difference shows
+in the frames: openparkan's glow is cut by the volcano's own top. `tree_light_33a` hangs on
+`Exp`, (0.5, −0.5, −0.371) on node 0, and `tree_light_33b` on `ExpB`, (0.5, −0.5, 0.05) on node
+1, which sits 0.421 under node 0; so both stand at −0.371, and at the placed scale of 3, 1.11 m
+under `s_tree_33`'s own place (159.62), at 158.50, where the landscape's peak under them is 158.80
+(*measured*, `Land.msh` of map 31). The depth test then hides every glow sprite's lower half.
+The recording's glow stands whole on the peak. Whether the game's object, its depth buffer
+or its sprite reaches higher is not read.
+
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
 position jitter +112..+120, z first, and adds it to the high end +100..+108
@@ -2986,7 +3017,13 @@ nothing at all.
 
 Not read: what clears the instances' drawn bytes between the reflection's draw and the scene's
 (manager slot 20, `Effect.dll:0x10004d50`); how an object comes to be in several cells' lists
-at the walk, which [26-damage.md](26-damage.md) reads for a sphere.
+at the walk, which [26-damage.md](26-damage.md) reads for a sphere; and **what the five points
+are**, which is what openparkan waits on to walk the cells as the game does. The landscape asks
+for them through slot 19 of the camera's interface (`call [eax + 0x4c]`, `Terrain.dll:0x1001b9ac`),
+and slot 19 of `CBufferingCamera`'s table (`0x1009c3b0`) is `0x10082180`, which names itself
+`CBufferingCamera::GetFrustum()` in its assertion (*derived*: the table is taken for the one the
+landscape's camera answers with, by the slot and the name); its 1721 bytes, and so the distance
+its far corners stand at, are not read (2026-12-18).
 
 ### Header flag `0x10000` has no reader — *read*, a controlled negative
 
