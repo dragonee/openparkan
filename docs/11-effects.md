@@ -756,9 +756,21 @@ of **309** records: 80 `STAT` trees and stones, 27 `BTLU` chassis and animals, 1
 its bark and leaves (`s_tree_31`'s one `TOK31`, `s_tree_04`'s `TF1` and `TF2`), a chassis's its
 paint (`r_l_01`: `R_NSS_PG`, then `R_ENG_PG` the last), and a round's its own skin, nothing but
 `R_PG30` and `R_PG31` on 16 of the 18. A part's
-nodes are merged into its unit's model, so its explosion plays on the unit's manager, and whose
+nodes are merged into its unit's model, so its explosion plays on the unit's manager, and ~~whose
 wear the unit's list 0 is — the first part the merge loads, taken to be the chassis — is
-*inferred*. `exp_aim_l` and `exp_m_wing_pizdec3` are named by no `.exp`.
+*inferred*~~ — **read** 2026-12-18: list 0 is **the agent's own model's wear**, the root part's,
+a robot's chassis. `LoadMatManager` (`World3D.dll:0x10002aa0`) makes the manager with no list
+(`+0x23c` 0, `0x10002ac3`) and loads the record's wear into it through its own slot 6
+(`0x10002b0b`), which the agent loader calls with its own record's wear (`AniMesh.dll:0x10003291`–
+`0x100032a4`); slot 6 (`0x10003b10`) hands the wear to slot 7 (`0x10003f80`), which appends it and
+answers the count less one (`0x100042e9`–`0x100042fa`), the new list's index. Each `EXTO` part's
+wear is then loaded into the same manager as the part is attached (`AniMesh.dll:0x10003925`–
+`0x10003936`), and the index that comes back is the merge record's `+0x48`
+(`0x100039a0`–`0x100039be`), which the merge shifts 16 up into the part's nodes' wear base
+(`0x1000a71e`–`0x1000a726`). So a turret's or a gun's faces wear lists 1 and on, and the nameless
+lumps of any of the unit's explosions wear the chassis's paint. The engine hands them its first
+part's wear (`Play::owner_materials`), which is that list. `exp_aim_l` and `exp_m_wing_pizdec3`
+are named by no `.exp`.
 
 **Each is its own stone.** Each vertex is the table's plus a displacement of ± half of itself
 on each axis, a fresh one every vertex — every 3 on a rod, so its four rings move whole, and
