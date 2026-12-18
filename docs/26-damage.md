@@ -1670,7 +1670,12 @@ reads `Decision_RepairOn`/`Off` was wrong.
   The next decision turns repair back on if it is needed. The
   manager remembers the last state it sent (`+0xaf`) and sends nothing when
   asked for the same again, so a switch the player flipped by key in between
-  is not seen by it.
+  is not seen by it, nor one the wreck's burn switched off: a unit that burned
+  repairs again only once a task has started, the start sending off and
+  clearing the latch for the next decision's on (*read* 2026-12-18; the latch
+  has no other writer than the sender and its constructor,
+  [13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
+  openparkan keeps the device's own state apart from the latch, as read.
 - **When the decision runs.**
   - A building runs it on its takt timer (`0x100054a0`).
   - A unit runs it on its takt (`0x10005110`) unless that tick sent it to a

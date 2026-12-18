@@ -1312,6 +1312,22 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
   on sends nothing more; the player's key toggles the device itself. So **a burning object's
   own repair never runs**, and once the burn has switched it off it stays off past a recovery
   until something sends it on again.
+  **What sends it on again** (*read* 2026-12-18): the manager, and only at a change. Its latch
+  `+0xaf` (the behaviour's `+0x47f`, the manager sitting at `+0x3d0`) is written in two places, its
+  constructor's 0 (`Behavior.dll:0x100037c8`) and the sender itself (`0x10019a9b`), and nothing
+  writes a word over it (`+0x47c`–`+0x47f`, 0 sites). The sender has three callers: the repair
+  decision's on and off (`0x10017cfc`, `0x10017d3e`), and **every task's start**, which sends off
+  (`0x10034976`, in `MTaskStack::StartTask`, with the camouflage's off beside it). So a unit's
+  repair stays off past its recovery until a task starts — an order, an attack or refit it gives
+  itself, or the task beneath one that ended (`0x10034b0f`) — and comes on at the first decision
+  after that which asks for it: life under half, its charge over 30%
+  ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+  Nothing else reaches it. Entry 7 switches effects off and nothing more — action 19 on all 42 of
+  its records in the 32 controllers that set it (*measured*, the control the same count's 42
+  action-18 records in entry 6) — and a dock's gain is property `0x31` on the life system
+  (`0x1001816a`), which no device sees. A unit a dock lifts over its mark, then, repairs again
+  only once its refit has ended and the task beneath it starts, by which time the dock has it over
+  98%; a building, with no dock to stand in, burns out.
 - **Recovering** — not critical, byte set: entry 7 runs (`+0x4f8`) and the byte is cleared
   (`0x10012b0a`–`0x10012b20`). With the mark moved, that is a gain back over the life it caught
   fire at. What can give it: a dock, 10% of the whole a second against the burn's at most 2%

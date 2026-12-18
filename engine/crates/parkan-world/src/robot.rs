@@ -436,6 +436,10 @@ pub struct Robot {
     /// `0x10075131`).
     pub sensors_taken: bool,
     pub behaviour: Behaviour,
+    /// Its repair systems' own state, class 15's property `0x600` (`Control.dll:0x10022c90`): what
+    /// its AI's device manager last sent them ([`Behaviour::take_repair`]), what the player's key
+    /// left them at, or off from the wreck's burn (`0x10012c4e`). Every one ships off.
+    pub repair_on: bool,
     /// When each gun may next fire on the AI's timer, and the target its guns were given.
     pub next_shot_ms: Vec<f64>,
     pub fire_target: Option<usize>,
@@ -924,6 +928,7 @@ impl Robot {
             auto_driver: 0,
             sensors_taken: false,
             behaviour: Behaviour::new((object as u32).wrapping_mul(2_654_435_761)),
+            repair_on: false,
             next_shot_ms: Vec::new(),
             fire_target: None,
             fire_part: None,

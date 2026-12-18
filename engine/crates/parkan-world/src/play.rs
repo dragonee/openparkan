@@ -1675,20 +1675,21 @@ impl Play {
     /// `0x10012c97`: property `0x600` sent 0, `CIS_SWITCHOFF`, to every class-15 device, through
     /// the class's own setter, `0x10022c90`). The hero's and a driven unit's switch is the device's
     /// own word, which the player's key toggles, so it reads off from here until the key is pressed
-    /// again. An AI unit's and a building's device is off while they burn ([`Play::tick_power`],
-    /// [`Play::tick_economy`]).
-    ///
-    /// STAND-IN: docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured
-    /// -- the AI's device manager sends a state only when it differs from the last it sent
-    /// (`Behavior.dll:0x10019a80`, `+0xaf`), so a unit or building the burn switched off stays off
-    /// after it recovers until its manager sends again; here its repair runs on its latch again
-    /// once it is critical no more.
+    /// again. An AI unit's device is its own word too: its device manager sends a state only when
+    /// it differs from the last it sent (`Behavior.dll:0x10019a80`, `+0xaf`), so once the unit
+    /// recovers its repair stays off until the manager sends again -- off at its next task's
+    /// start (`0x10034930`), and on at the first decision after that which asks for it. A
+    /// building's device is off while it burns ([`Play::tick_economy`]), and a building has no
+    /// dock to recover in.
     fn repair_switched_off(&mut self, t: usize) {
         if t == self.battle.combat.hero_index() {
             self.hero.pilot.switches.repair = false;
         }
         if let Some(d) = self.driving.as_mut().filter(|d| d.target == t) {
             d.pilot.switches.repair = false;
+        }
+        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+            robot.repair_on = false;
         }
     }
 
@@ -3543,10 +3544,12 @@ impl Play {
             crate::hero::drive_input(robot, &mut d.pilot, true, reach);
             robot.walker.body.command = [0.0; 3];
             robot.sensors_taken = false;
-            // Its detection shield keeps the state the player left it in.
+            // Its detection shield and its repair systems keep the state the player left them
+            // in, whatever its device manager last sent.
             if let Some(power) = robot.power.as_mut() {
                 power.camouflaged = d.pilot.switches.camouflage;
             }
+            robot.repair_on = d.pilot.switches.repair;
             let_go(robot);
             // Back to its fire control, which picks its own target; the hero's guns take the
             // player's again.
@@ -3575,7 +3578,7 @@ impl Play {
         let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t) else { return false };
         let chassis = self.robots[r].1.parts[self.robots[r].1.chassis_part].record.clone();
         let Ok(mut pilot) = crate::hero::Hero::pilot_for(&mut self.assembly, &chassis) else { return false };
-        pilot.switches.repair = self.robots[r].1.behaviour.repair;
+        pilot.switches.repair = self.robots[r].1.repair_on;
         pilot.switches.camouflage = self.robots[r].1.power.as_ref().is_some_and(|p| p.camouflaged);
         self.hero.release_keys();
         self.robots[r].1.trail.clear();
@@ -4923,16 +4926,16 @@ impl Play {
             {
                 let share = robot.engine_share();
                 // A bot the player drives spends on the player's switches; one left to itself
-                // spends on what its own repair decision last sent (docs/26, "What the AI does
-                // with the switch") and on its detection shield as it stands.
+                // spends on its repair systems' own state (docs/26, "What the AI does with the
+                // switch") and on its detection shield as it stands.
                 // While it burns, its every life update switches its repair system off
                 // (`Control.dll:0x10012c4e`), and its power tick, which follows at once, finds it
-                // off (`0x1000c7fd`): the latch the AI keeps sends nothing again ([`Play::repair_switched_off`]).
+                // off (`0x1000c7fd`) ([`Play::repair_switched_off`]).
                 let burning = target.life_update.burning();
                 let pilot = driving.as_mut().filter(|d| d.target == *t).map(|d| &mut d.pilot);
                 let mut switches = pilot.as_ref().map_or(
                     parkan_sim::input::Switches {
-                        repair: robot.behaviour.repair,
+                        repair: robot.repair_on,
                         camouflage: power.camouflaged,
                         infrared: false,
                     },
@@ -5328,27 +5331,24 @@ impl Play {
             let driven = self.driving.as_ref().is_some_and(|d| d.target == t);
             let reach = if driven { self.reach() } else { Reach::Nothing };
             if !self.paused && reach.ai_moves() && self.thinks(self.units[t].clan) {
-                let sent = self.robots[r].1.behaviour.repair;
                 self.behave(r, dt_ms, &seen, &world, reach.ai_fights());
-                // The repair decision runs in the unit's takt, which flag `0x10` lets run at
-                // levels 1 and 2 as for a unit nobody drives, and its device manager sends
-                // each class-15 component the state when it changes (`+0xaf`,
-                // `Behavior.dll:0x10019a80`), through no word of the Wizard's: the behaviour
-                // takes no component's bits (`0x100067c1` returns for any but -1). So the
-                // switch the player drives with turns under it too (docs/26, "What the AI does
-                // with the switch").
-                let decided = self.robots[r].1.behaviour.repair;
-                if driven
-                    && decided != sent
-                    && let Some(d) = self.driving.as_mut()
-                {
-                    d.pilot.switches.repair = decided;
+            }
+            // What its device manager sent the repair systems, by the repair decision or by a
+            // task's start (`Behavior.dll:0x10019a80`), turns their own state. The decision runs
+            // in the unit's takt, which flag `0x10` lets run at levels 1 and 2 as for a unit
+            // nobody drives, and it goes through no word of the Wizard's: the behaviour takes no
+            // component's bits (`0x100067c1` returns for any but -1). So the switch the player
+            // drives with turns under it too (docs/26, "What the AI does with the switch").
+            let (t, robot) = &mut self.robots[r];
+            if let Some(on) = robot.behaviour.take_repair() {
+                robot.repair_on = on;
+                if let Some(d) = self.driving.as_mut().filter(|d| d.target == *t) {
+                    d.pilot.switches.repair = on;
                 }
             }
             // What its device manager sent the detection shields, by the check or by a task's
             // start (`0x10019a10`), turns their own state, the player's switch on a unit driven
             // (docs/25, "When the AI wears it").
-            let (t, robot) = &mut self.robots[r];
             if let Some(on) = robot.behaviour.take_camouflage() {
                 if let Some(power) = robot.power.as_mut() {
                     power.camouflaged = on;

@@ -940,9 +940,14 @@ pub struct Behaviour {
     pub hurt_by: Option<i32>,
     /// When the interrupt gate next lets one through (`+0x5e0`).
     pub interrupt_ms: f64,
-    /// What the AI's repair decision last sent the device manager (`+0xaf`, `0x10017c70`):
-    /// its own repair system switched on. Starting any task turns it off (`0x10034930`).
+    /// What the AI's device manager last sent the unit's repair systems (`+0xaf`, `0x10019a80`):
+    /// on, from its repair decision (`0x10017c70`), or off, from the decision or from any task's
+    /// start (`0x10034930`). Asked for the same again it sends nothing, so what switched a system
+    /// off since -- the wreck's burn (`Control.dll:0x10012c4e`), the player's key -- stands until
+    /// it sends something else ([`Behaviour::take_repair`]).
     pub repair: bool,
+    /// What was sent since the unit last took it ([`Behaviour::take_repair`]).
+    repair_sent: Option<bool>,
     /// What it last had the device manager send the detection shields (`+0xae`, `0x10019a10`):
     /// their camouflage on (`0x1000`) or off (`0x2000`). Asked again it sends nothing, so what
     /// turned a shield's camouflage off since -- its own want of power, or the player -- stands.
@@ -970,6 +975,7 @@ impl Behaviour {
             hurt_by: None,
             interrupt_ms: 0.0,
             repair: false,
+            repair_sent: None,
             camouflage: false,
             camouflage_sent: None,
             fired_ms: 0.0,
@@ -1025,7 +1031,7 @@ impl Behaviour {
     /// if they are wanted.
     fn task_started(&mut self) {
         self.send_camouflage(false);
-        self.repair = false;
+        self.send_repair(false);
     }
 
     /// The task on top ended, however it did, and the one beneath it starts (`0x10034930`): a
@@ -1056,6 +1062,22 @@ impl Behaviour {
     /// The state the detection shields were last sent since this was last asked, if any was.
     pub fn take_camouflage(&mut self) -> Option<bool> {
         self.camouflage_sent.take()
+    }
+
+    /// The device manager's repair sender (`0x10019a80`): it sends every class-15 component
+    /// `CIS_SWITCHON` (`0x20`) or off only when that differs from what it last sent (`+0xaf`,
+    /// written nowhere else but its constructor's 0, `0x100037c8`).
+    fn send_repair(&mut self, on: bool) {
+        if self.repair != on {
+            self.repair = on;
+            self.repair_sent = Some(on);
+        }
+    }
+
+    /// The state the repair systems were last sent since this was last asked, if any was: what
+    /// each switches itself to.
+    pub fn take_repair(&mut self) -> Option<bool> {
+        self.repair_sent.take()
     }
 
     /// An order put in the list as `insert` says (`INSERT_ORDER_*`): replacing every task,
@@ -1272,7 +1294,7 @@ impl Behaviour {
 
     /// The AI's repair decision (`0x10017c70`, docs/26), as [`repair_switch`] makes it.
     fn repair_decision(&mut self, senses: &Senses) {
-        self.repair = repair_switch(self.repair, &senses.condition, senses.building);
+        self.send_repair(repair_switch(self.repair, &senses.condition, senses.building));
     }
 
     /// The interrupt gate's pause (step 7 of `0x100179c0`): whether it has run out, restarting
@@ -3224,6 +3246,37 @@ mod tests {
         b.order(&Order { code: orders::SEARCH, parameter: 0, target: Target::Any });
         b.takt(&Senses { condition: hurt, ..senses(&[], 0.0, Vec3::ZERO, true) });
         assert!(matches!(b.task(), Task::Search { .. }));
+    }
+
+    #[test]
+    fn a_repair_system_the_burn_switched_off_comes_on_again_only_after_the_next_task_starts() {
+        // `0x10019a80` sends only what differs from its latch `+0xaf`, which nothing but its
+        // constructor and itself writes; every task's start sends off (`0x10034930`).
+        let of = |life: f32| Senses {
+            condition: Condition { life, ..Condition::default() },
+            ..senses(&[], 0.0, Vec3::ZERO, true)
+        };
+        let mut b = Behaviour::new(3);
+        b.order(&Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined });
+        assert_eq!(b.take_repair(), None, "the latch starts off, and off is not sent again");
+        b.takt(&of(0.4));
+        assert_eq!(b.take_repair(), Some(true), "under half its life the decision sends on");
+        // The burn switches the device itself off; the decision still asks for on, which the
+        // latch holds already, so nothing is sent, however long the unit stays under half.
+        for _ in 0..5 {
+            b.takt(&of(0.4));
+            assert_eq!(b.take_repair(), None);
+        }
+        // A task's start sends off and clears the latch, and the next decision sends on.
+        b.order(&Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined });
+        assert_eq!(b.take_repair(), Some(false));
+        b.takt(&of(0.4));
+        assert_eq!(b.take_repair(), Some(true));
+        // Over half its life after a start, nothing asks for it: it stays off.
+        b.order(&Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined });
+        assert_eq!(b.take_repair(), Some(false));
+        b.takt(&of(0.9));
+        assert_eq!(b.take_repair(), None);
     }
 
     #[test]
