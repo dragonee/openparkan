@@ -1903,7 +1903,9 @@ it in that tick. Under `REFLECTION_SHIFTED` the reflection draw is a frame's fir
 ([When it draws](#when-it-draws--read)), so for an instance in a manager the mirror draws,
 inside its frustum and big enough at its level, **the mirrored eye answers, for the mirror and
 for the scene alike** (*derived*): a beacon whose point the mirrored eye sees across the water
-would draw nothing in the scene either. No recording was set against that.
+would draw nothing in the scene either. ~~No recording was set against that.~~ One was, and it
+does not separate the two ([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured),
+"Set against a recording").
 
 **What lets the scene draw after the mirror, and what it leaves** — *read* 2026-12-18, where
 the step above was *derived*. A mesh draws once until it is let go: its draw returns at once
@@ -1937,8 +1939,40 @@ mirror's answer does:
 
 So under the install's `REFLECTION_SHIFTED` a lamp on a building, a bridge's `f_signlight_g`
 among them, whose reflection falls on the water is not drawn in the scene while the frame mirrors
-(*derived*, from the read). No recording was set against it: both series ran `REFLECTION`, where
-the same goes for every class.
+(*derived*, from the read). ~~No recording was set against it: both series ran `REFLECTION`, where
+the same goes for every class.~~
+
+**How often that is** (*measured*, 2026-12-18). The mirror asks only what it draws, and its
+256 pixels over the scene's field are a quarter of a 1024-pixel screen's: a sign light's
+sphere, 1.74 m, is drawn there within 34 m of the mirrored eye, `f_smalllight_r`'s 0.87 m within
+17, a building's lamp being cut under 10 pixels
+([11-effects.md](11-effects.md#an-instances-level--read-and-measured)). The mirrored eye stands as
+far under the water as the eye over it, so a lamp high on a pylon never comes that near. Over
+2501 eyes 3 m above the lake, the ground or the deck about Mission 01's two bridges (x 740 to
+840, y 560 to 800, every 2.5 and 4 m), the mirror changes **560** of the beacons' answers, every
+one a red sign light's, the four at 6.3 m on the pylons: **27** lost, seen from the eye and not
+from the mirrored eye, whose line meets the sheet, and **533** gained, hidden from the eye by the
+bridge's deck or the ground and seen from below. No green sign light at 24.8 m, no small light
+and no unit's lamp changes. openparkan asks the mirror's eye for every instance the mirror
+draws: a manager of the landscape, the atmosphere, a building, a tree or a stone, its owner in
+the mirror's planes, the instance's sphere inside them and short of its far plane of 700, and
+drawn at a level under 8 in its 256 pixels (`parkan_world::play::Play::sprites_after_mirror`);
+it mirrors in every frame of a map with water, where the game waits for a water face to have
+been met in the frame before.
+
+**Set against a recording, and not separated.** Under `REFLECTION`, which both series ran, the
+mirror is drawn at the screen's size, so its levels are the scene's and every lamp whose
+reflection is in view is asked from the mirrored eye. Training mission 1's opening shot (the
+briefing at 0 to 8.8 s, the recording a second behind, its lamps lit until 47.6 s) looks over
+the lake from (768, 164.5, 118.9): the two `f_smalllight_r` on the bridges' middle, 528 and 531
+m off, are in view of that eye and hidden from the mirrored one, whose lines cross the water
+plane over land, at (775, 621) and (801, 623), and meet a face before the lamps. openparkan,
+asking from the eye, drew both, +17 and +18 in red over their 5 × 5 pixels; the recording shows +0 to +2. Its control is the first bridge's
+two green sign lights, which both eyes see: +40 to +66 in green in the recording, +86 and +197
+in openparkan. But the same frame of openparkan's coded by `x264` at a CRF of 28 loses the red
+lights as well, +1 and +2, where 18 and 23 keep +10, and the recording runs at 1.25 Mbit/s: its
+coding is enough to explain them away. The second bridge's two green lights, which only the
+eye sees, are past the fog in both.
 
 **From under the ground the ground is passed, and the water is not.** The landscape's
 segment test (`GetFirstIntersectedFace`, `0x100205c0`, its cell test `0x1001dbe0`) runs the one-sided

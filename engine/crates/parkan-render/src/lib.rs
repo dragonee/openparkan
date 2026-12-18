@@ -265,6 +265,11 @@ impl Renderer {
         self.reflections = reflections;
     }
 
+    /// Whether the water's reflection is drawn, `UseReflections`.
+    pub fn reflections(&self) -> bool {
+        self.reflections
+    }
+
     /// The format the frame is drawn in: the target's, read without sRGB decoding.
     pub fn display_format(&self) -> wgpu::TextureFormat {
         self.display

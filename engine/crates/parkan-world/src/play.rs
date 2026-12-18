@@ -6716,7 +6716,7 @@ impl Play {
             self.hero.time_ms,
             eye,
             self.lens,
-            |point| self.point_in_view(eye, point),
+            |_, _, point| self.point_in_view(eye, point),
             |_, _| Some(true),
         )
     }
@@ -6725,15 +6725,85 @@ impl Play {
     /// draws only while its owner is seen, and an owner in no cell the landscape's draw walks
     /// draws none (docs/11, "Which draw reaches a unit's own manager").
     pub fn sprites_through(&self, eye: Vec3, view_proj: glam::Mat4) -> Vec<(usize, Sprite)> {
+        self.sprites_after_mirror(eye, view_proj, None, |_| false)
+    }
+
+    /// [`Play::sprites_through`] in a frame the water's mirror draws first, as it does under
+    /// `REFLECTION_SHIFTED` (docs/03-terrain.md, "When it draws"). An instance keeps its test's
+    /// answer for the rest of its manager's tick, and the first camera to draw it after the
+    /// tick asks (`Effect.dll:0x10007ea1`–`0x10007f92`); between the two draws `sendEndOfRender`
+    /// lets the managers' eyes go and keeps the answers (`Terrain.dll:0x1008445c`,
+    /// `Effect.dll:0x10004d50`). So an instance the mirror draws is answered from the mirror's
+    /// eye, for the scene too: one in a manager whose owner `mirrors` -- the landscape's, the
+    /// atmosphere's, a building's, a tree's or a stone's, the classes 1, 3, 7 and 10 its object
+    /// mask takes (`0x10081544`) -- whose owner the mirror sees, which stands inside the
+    /// mirror's planes and is big enough there to draw (`0x10007e0a`–`0x10007e7b`). A beacon
+    /// whose line from the mirrored eye meets the water sheet is lost from both
+    /// (docs/03-terrain.md, "A sprite that goes without the depth test").
+    pub fn sprites_after_mirror(
+        &self,
+        eye: Vec3,
+        view_proj: glam::Mat4,
+        mirror: Option<&crate::fx::Mirror>,
+        mirrors: impl Fn(Owner) -> bool,
+    ) -> Vec<(usize, Sprite)> {
         let planes = crate::fx::Planes::of(view_proj);
         let sight = crate::fx::Sight::through(crate::fx::Grid::of(&self.ground.land), eye, view_proj);
         self.fx.sprites_seen(
             self.hero.time_ms,
             eye,
             self.lens,
-            |point| self.point_in_view(eye, point),
+            |owner, instance, point| self.point_seen(owner, instance, point, eye, mirror, &mirrors),
             |owner, instance| self.owner_seen(owner, instance, &planes, &sight),
         )
+    }
+
+    /// Whether `instance`'s tested `point` counts as in view in a frame drawn from `eye` after
+    /// `mirror` ([`Play::sprites_after_mirror`]): asked from the mirror's eye where the mirror
+    /// draws the instance, and from `eye` where it does not.
+    pub fn point_seen(
+        &self,
+        owner: Owner,
+        instance: &parkan_sim::effects::Instance,
+        point: Vec3,
+        eye: Vec3,
+        mirror: Option<&crate::fx::Mirror>,
+        mirrors: &impl Fn(Owner) -> bool,
+    ) -> bool {
+        let now = self.hero.time_ms;
+        let from = match mirror {
+            Some(m)
+                if mirrors(owner)
+                    && self.mirror_sees(owner, instance, &m.planes)
+                    && instance.sphere(now).is_some_and(|(centre, radius)| m.holds(centre, radius))
+                    && instance.level(now, m.eye, m.lens) < parkan_sim::effects::LEVEL_HIDDEN =>
+            {
+                m.eye
+            }
+            _ => eye,
+        };
+        self.point_in_view(from, point)
+    }
+
+    /// Whether the water's mirror hands `owner`'s manager a pass of 1 through its `planes`: the
+    /// landscape's and the atmosphere's always do, and a mesh's asks its agent's sphere
+    /// (`AniMesh.dll:0x10014c70`). The mirror's own walk of the landscape's cells is not taken.
+    fn mirror_sees(
+        &self,
+        owner: Owner,
+        instance: &parkan_sim::effects::Instance,
+        planes: &crate::fx::Planes,
+    ) -> bool {
+        match owner {
+            Owner::World | Owner::Lightning | Owner::Lode(_) | Owner::Turret(_) | Owner::Chassis(_) => true,
+            Owner::Round(..) => planes.hold(instance.frame.origin, 0.0),
+            Owner::Building(t, _) | Owner::Gun(t, _, _) | Owner::Shot(t, _) | Owner::Shield(t, _) => {
+                self.battle.combat.targets.get(t).is_none_or(|target| {
+                    let (centre, radius) = target.agent_sphere;
+                    planes.hold(centre, radius)
+                })
+            }
+        }
     }
 
     /// Whether an effect's tested point is in view from `eye`: the segment the sight ray's query

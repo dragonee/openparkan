@@ -223,6 +223,31 @@ impl Sight {
     }
 }
 
+/// The water's mirror under `REFLECTION_SHIFTED`, as an effect's test meets it: the frame's first
+/// camera, so the one whose answer an instance keeps for the rest of its manager's tick
+/// (docs/03-terrain.md, "A sprite that goes without the depth test").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Mirror {
+    /// The scene's eye mirrored in the water plane.
+    pub eye: Vec3,
+    /// The pyramid from that eye through the water box (`Terrain.dll:0x1008409c`,
+    /// `0x10081f90`), out to the camera's far plane.
+    pub planes: Planes,
+    /// Its texture's square over the scene camera's field (`0x1001ff65`, `0x10083ee5`).
+    pub lens: Lens,
+}
+
+impl Mirror {
+    /// The mirror's far plane: its buffering camera's projection passes 700 (`0x10081a76`),
+    /// and it looks straight up, so its depth is the height over its eye.
+    pub const FAR: f32 = 700.0;
+
+    /// Whether a sphere is inside the mirror's six planes, the far one with them.
+    pub fn holds(&self, centre: Vec3, radius: f32) -> bool {
+        self.planes.hold(centre, radius) && centre.z - self.eye.z < Self::FAR + radius
+    }
+}
+
 /// Whether `instance` draws, its owner seen or not. Only the instance's draw waits for the pass
 /// its header's `0x800` asks for (`Effect.dll:0x10007d44`): an owner that is not seen hands its
 /// manager a pass of 0 and the instance draws nothing. Its emitters are updated all the same,
@@ -762,7 +787,7 @@ impl Fx {
         now_ms: f64,
         eye: Vec3,
         lens: Lens,
-        in_view: impl Fn(Vec3) -> bool,
+        in_view: impl Fn(Owner, &Instance, Vec3) -> bool,
         owner_seen: impl Fn(Owner, &Instance) -> Option<bool>,
     ) -> Vec<(usize, Sprite)> {
         let mut out = Vec::new();
@@ -783,7 +808,7 @@ impl Fx {
                 continue;
             }
             buffer.clear();
-            let seen = instance.test_point().is_none_or(&in_view);
+            let seen = instance.test_point().is_none_or(|point| in_view(*owner, instance, point));
             instance.sprites_at(now_ms, Some(eye), seen, level, &mut buffer);
             out.extend(buffer.drain(..).filter_map(|s| self.looked(s)));
         }

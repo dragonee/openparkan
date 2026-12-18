@@ -835,8 +835,45 @@ fn point_lights(play: &Play) -> Vec<parkan_render::frame::PointLight> {
         .collect()
 }
 
+/// The water's mirror in a frame the renderer draws one, which under `REFLECTION_SHIFTED` is
+/// the frame's first camera (docs/03-terrain.md, "When it draws"): the eye mirrored in the
+/// water plane, the pyramid from it through the water box, and its texture's square over the
+/// scene camera's `field`.
+pub fn mirror(
+    world: &World,
+    reflections: bool,
+    eye: Vec3,
+    field: f32,
+    (width, height): (u32, u32),
+) -> Option<parkan_world::fx::Mirror> {
+    let water = world.terrain.water.filter(|_| reflections)?;
+    let view_proj = parkan_render::terrain::reflection_view_proj(eye, &water)?;
+    let side = parkan_render::terrain::reflection_size(width, height) as f32;
+    Some(parkan_world::fx::Mirror {
+        eye: Vec3::new(eye.x, eye.y, 2.0 * water.level - eye.z),
+        planes: parkan_world::fx::Planes::of(view_proj),
+        lens: parkan_sim::effects::Lens::new(side, field),
+    })
+}
+
+/// Whether the water's mirror draws `owner`'s effect manager: its object mask takes classes 1,
+/// 3, 7 and 10 (`Terrain.dll:0x10081544`), so the landscape's manager, which its draw hands no
+/// class (`0x1001c921`), the atmosphere's, class 7, which the sky's `0x800` pass draws
+/// (`0x10070cd5`), and a building's, a tree's or a stone's, and no unit's or round's.
+fn owner_in_mirror(play: &Play, owner: parkan_world::fx::Owner) -> bool {
+    use parkan_world::fx::Owner;
+    match owner {
+        Owner::World | Owner::Lightning => true,
+        Owner::Turret(_) | Owner::Chassis(_) | Owner::Round(..) | Owner::Lode(_) => false,
+        Owner::Building(t, _) | Owner::Gun(t, _, _) | Owner::Shot(t, _) | Owner::Shield(t, _) => {
+            target_in_mirror(play, t)
+        }
+    }
+}
+
 /// Bring the drawing up to date with the battle: hide what died, place the rounds, and
-/// hand over this frame's effect sprites and point lights as seen from `eye`.
+/// hand over this frame's effect sprites and point lights as seen from `eye`, or for the
+/// instances the water's `mirror` draws first, as it answered them.
 ///
 /// `weather` is the camera the rain and the snow are kept about and drawn through, where the
 /// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
@@ -853,12 +890,13 @@ pub fn sync(
     eye: Vec3,
     weather: Option<&parkan_sim::weather::View>,
     view: Option<&OwnView>,
+    mirror: Option<&parkan_world::fx::Mirror>,
 ) {
     let shadows = match view {
         Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
         None => Vec::new(),
     };
-    let sprites = play.sprites_through(eye, view_proj);
+    let sprites = play.sprites_after_mirror(eye, view_proj, mirror, |owner| owner_in_mirror(play, owner));
     // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
     // lights that light everything.
     let lighting = *renderer.lighting();
@@ -1584,6 +1622,59 @@ pub fn place_own_view(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Mission 01's second bridge, its lamps lit, the night not over. The water's mirror draws
+    /// first and its answer stands for the scene (docs/03-terrain.md, "A sprite that goes without
+    /// the depth test"); the mirror asks only what it draws, and a sign light's 1.74-m sphere
+    /// draws in its 256 pixels within 34 m of its eye. The red sign light on the bridge's east
+    /// pylon, at (809, 771, 6.3):
+    ///
+    /// - from 3 m over the lake south-east of it, at (825, 748), is in view, and the mirrored
+    ///   eye's line to it meets the water sheet: it is lost from the scene;
+    /// - from 3 m over the bridge's deck, at (800, 748), is under the deck, and the mirrored eye
+    ///   has it in view: it is drawn.
+    ///
+    /// The engine asked both from the scene's eye before. A sweep of 2501 such eyes about the two
+    /// bridges changes 560 answers, all four red sign lights' and no other lamp's.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_lamp_is_seen_in_the_scene_as_the_water_mirror_answered() {
+        use parkan_world::fx::Owner;
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01 --skip-briefing --ticks 5";
+        let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
+        let loaded = load(&game, args.mission()).unwrap();
+        let world = world(&game, &loaded, &mut |_| {}).unwrap();
+        let mut play = play(&game, &loaded, &args, &mut |_| {}).unwrap().unwrap();
+        crate::rehearse(&mut play, &loaded, &args);
+        let field = play.eye().fov_x;
+        let (owner, lamp) = play
+            .fx
+            .instances
+            .iter()
+            .find(|(_, i)| {
+                i.effect.name == "f_signlight_r" && i.test_point().is_some_and(|p| (p.x - 808.8).abs() < 1.0)
+            })
+            .map(|(o, i)| (*o, i))
+            .expect("the bridge's lamp");
+        let point = lamp.test_point().unwrap();
+        let mirrors = |owner: Owner| owner_in_mirror(&play, owner);
+        assert!(mirrors(owner), "a building's manager is in the mirror");
+        // Three metres over whatever is under the eye, the water or the bridge's deck.
+        let over = |x: f32, y: f32| {
+            let floor = play.ground.below(x, y, 200.0).map_or(f32::MIN, |h| h.point.z);
+            Vec3::new(x, y, floor.max(play.ground.water(x, y, 0.0).unwrap_or(f32::MIN)) + 3.0)
+        };
+        for (eye, before, now) in [(over(825.0, 748.0), true, false), (over(800.0, 748.0), false, true)] {
+            let mirror = mirror(&world, true, eye, field, (1024, 768)).expect("Tut_1 has water");
+            assert_eq!(play.point_seen(owner, lamp, point, eye, None, &mirrors), before, "from {eye}");
+            assert_eq!(
+                play.point_seen(owner, lamp, point, eye, Some(&mirror), &mirrors),
+                now,
+                "from {eye}, after the mirror"
+            );
+        }
+    }
 
     /// A lump is lit once, at its first draw, and keeps those colours whatever the lights do after
     /// (`Effect.dll:0x1000be08`–`0x1000bead`; docs/11, "Type 10 is a lump of geometry"): its corner
