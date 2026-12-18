@@ -227,6 +227,15 @@ fn facet(corners: [Vertex; 3]) -> Facet {
 /// packed at 1024 (`0x1000d46d`-`0x1000d4fd`). So two faces share a corner only where their
 /// lowest tiles are the same one, and a corner of a face whose tiles differ from its
 /// neighbours' takes that face's normal alone.
+///
+/// STAND-IN: docs/03-terrain.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured
+/// -- the match compares the corner's second UV pair too (`0x1000d5fe`), which the builder
+/// never writes: a first corner holds what the piece builder left on the stack, one value for
+/// the band, a second its own site's address and an apex its edge's (`0x10002df7`,
+/// `0x10002ef6`), so within a tile a corner shares only with the corners its own triangles
+/// hand the same place, and an apex with none. Which corner is which is the order of the
+/// game's quad-edge list, which [`crate::cdt`]'s triangulation does not keep; here a corner
+/// shares with every face of its tile.
 fn band_facets(faces: Vec<[Vertex; 3]>) -> Vec<Facet> {
     type Key = (u32, u32, i32, i32);
     let tile = |corners: &[Vertex; 3], axis: usize| {

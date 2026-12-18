@@ -696,11 +696,12 @@ CRT's `floor` at `0x1008e260`, whose control word `0x173f` rounds down), packed 
 meeting at a corner share its record only where their lowest tiles are the same one, 15.15
 world units a side. Within a tile the light runs smooth across the band and leans between
 two sides at a ring's corner; where a face reaches into a lower tile than its neighbour, the
-two keep their own normals along the edge they share, and the facets show. The second UV
+two keep their own normals along the edge they share, and the facets show. ~~The second UV
 pair, `+0x18`, the builder never writes: the three corner records are a local array whose
 elements nothing initialises (`0x1000d022`–`0x1000d05c`), so what it holds, and whether it
-splits more corners, is *not established*. A piece's corner, in the ground's UV, is not a
-footing face's (*derived*). Nothing of the landscape's own meets the test: **0 of the 299450**
+splits more corners, is *not established*.~~ — **read** 2026-12-18, below: it is stack
+residue, and it splits a place's corners three ways within a tile. A piece's corner, in the
+ground's UV, is not a footing face's (*derived*). Nothing of the landscape's own meets the test: **0 of the 299450**
 vertices of the 33 maps carry a zero normal, the shortest of them 0.987 long (*measured*),
 so a neighbour's corner the third pass adds afresh, which packs the landscape's own
 (`0x10012b5b`), keeps it.
@@ -723,9 +724,48 @@ within 5 levels of the recording's. The read and the face's own are 0.1 to 0.2 a
 the whole picture is 3.7 to 4.6 off, so this does not tell the two apart; it does put both
 nearer than a footing lit smooth, by 0.5 to 0.8.
 
-openparkan's footing does as read (`basement::band_facets`). It had each corner at its own
-face's normal, which the recording above told from the read's zero; the apron, which is the
-engine's own and buried, keeps its faces'.
+**The second UV pair is the stack's, and it splits a tile's corners by their place in their
+triangle** (*read*, 2026-12-18). The pair at `+0x18` is a corner's stream 18, the
+microtexture's: the insertion hands the landscape the list's `+0x18` as its second pair, with a
+stride of `0x1c` (`0x10014499`, into `CLadnscape::Patch()`), and the piece builder fills it from
+the corner's world x and y at 0.05. The basement builder leaves it as its stack finds it. Its
+three records are at its own `ebp − 0x8c`, `0x1c` apart (`0x1000d018`–`0x1000d062` is a
+constructor loop with no body), and the walk calls it from one depth every time, after four
+pushes (`0x10007f7d`, `0x10007fe7`); between two calls the walk calls only the face test
+(`0x10003510`), the orientation test it calls (`0x10002ef0`, then `0x10002df0`), and the mark
+(`0x10007e20`). At the depth of the builder's frame those leave:
+
+| corner | its pair, at the builder's | what lies there | written by |
+|---|---|---|---|
+| the third, the apex | `ebp − 0x3c` | the address of the quad-edge the walk hands the triangle over by | the orientation test's copy of its `edx` (`0x10002ef6`) |
+| the second | `ebp − 0x58` | the address of that edge's destination, **the corner's own site** | its callee's copy of its `edx` (`0x10002df7`) |
+| the first | `ebp − 0x74` | what the piece builder left there last: the y of the first corner of the last piece it made, one value for the whole band | `0x1000c0fb`, into the piece's record at its own `ebp − 0x78` |
+
+Nothing the walk calls reaches the first: the face test's chain stops `0x14` above it, at its
+callee's saved `esi`, and the mark's frame `0x50` above. The insertion calls the walk for both
+builders from one depth (`0x10011cc5`, `0x10011ce9`) and nothing between, so the piece
+builder's last frame is what the basement builder finds. The builder takes the triangle's
+corners from the edge it is handed round its left face (`0x1000d071`–`0x1000d340`): the edge's
+origin first, its destination second (`Lnext`), the apex third. The vertex list's add copies a
+record whole, seven dwords (`0x10015cef`); no store in the insertion lands on a corner's
+`+0x18`; and nothing draws a footing's stream 18, which only the microtexture's pass reads and
+a footing face, at `0x300`, does not take.
+
+So, within a tile, **a footing corner shares its record only with the corners its own
+triangles hand the same place**: every first corner at a place shares the band's one value,
+every second corner its site's address, and every apex keeps an edge's address of its own and
+is lit by its own face's normal alone. A float's bits and an address are not expected to meet
+(*inferred*). Which corner of a triangle is which is the order the triangulation's edge list
+holds: the walk hands a triangle over by the first of its edges it meets, in that list, whose
+left face it is (`0x10007f36`–`0x10007f7d`, an edge and then its reverse). The table above
+does not tell this from the tile's sharing or the face's own: it lies between the two.
+
+~~openparkan's footing does as read (`basement::band_facets`).~~ openparkan's footing shares
+a corner among every face of its tile (`basement::band_facets`), a stand-in: which corner takes
+which place is the game's edge list's order, which openparkan's triangulation, written from the
+description and not the routine, does not keep ([engine/README.md](../engine/README.md#stand-ins)).
+It had each corner at its own face's normal before, which the recording above told from the
+read's zero; the apron, which is the engine's own and buried, keeps its faces'.
 
 ### The pieces are triangles of a constrained Delaunay triangulation — *read*, and *measured*
 
@@ -989,7 +1029,9 @@ is cut and its footing laid under a building made in play too, as under a placed
 6. Give every new corner the sum of the normals of the new faces it is a corner
    of, made unit, a corner being one wherever faces share its place, its UV words
    and its blend — a footing face's UV counted from its own lowest whole tile, so
-   that faces in different tiles do not share; the landscape lights it by that
+   that faces in different tiles do not share, and its second pair the stack's, so
+   that within a tile only first corners share with first corners and second with
+   second, and an apex with nothing; the landscape lights it by that
    ([above](#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
 7. Do all of it whenever a building goes in: a building made in play, by a
    builder or the console, is let in by the same insertion as one the mission
@@ -1001,7 +1043,8 @@ openparkan's ground does 1 to 5 and 7 (`parkan_sim::insertion`), and its drawing
 building's outer contour, the mission's and those made in play as each goes in
 (`Terrain::catch_up`), lays the footing over the cut, and keeps an apron of its own, buried
 past the contour, over the mask's edge. That, and the set-down over the landscape uncut, is a
-stand-in ([engine/README.md](../engine/README.md#stand-ins)).
+stand-in ([engine/README.md](../engine/README.md#stand-ins)); and so is 6's split by a
+corner's place in its triangle, which it does not make: it shares by tile alone.
 
 ## What fparkan's notes add, and what they do not
 
