@@ -1642,17 +1642,9 @@ impl Play {
         for i in 0..play.turret_effects.len() {
             let e = play.turret_effects[i].clone();
             let frame = play.turret_frame(&e);
+            // The hero's breath among them, which sounds as read, 3 m under its mouth at a third
+            // of whole (docs/11, "How a sound is heard").
             play.fx.start(Owner::Turret(e.id), &e.name, frame, 1.0, 0.0, None);
-            // STAND-IN: docs/11-effects.md#how-a-sound-is-heard--read-and-measured -- the
-            // read plays the hero's breath, 3 m under its mouth at a third of whole, and nothing
-            // read silences it; Mission 01's recording cannot hear it at the gain its effects
-            // reach (the cannon's, 0.120). It is kept silent for the player's report of an
-            // unneeded sound repeating with the hero selected, made while it played whole: the
-            // hero's own turret effects flagged 0x800 (its breath; its helm light is a light)
-            // play no sound.
-            for instance in play.fx.owned(Owner::Turret(e.id)) {
-                instance.silent = instance.effect.header.flags & parkan_formats::fxid::FX_PASS_ONLY != 0;
-            }
         }
         for e in play.chassis_effects.clone() {
             let (at, y) = play.hero.chassis_point(e.node);

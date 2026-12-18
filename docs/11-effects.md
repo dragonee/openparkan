@@ -2315,10 +2315,11 @@ sound is head-relative, a buffer's mode never being set; and the effect's flag `
 a draw, which a sound has none of: its work is done in the manager's tick, seen or not
 ([below](#which-draw-reaches-a-units-own-manager--read-and-measured)).
 
-openparkan places every sound by its block now. It still keeps the hero's breath silent, for
-the player's report of an unneeded sound repeating with the hero selected, made while the
-breath played whole 0.6 m from the eye; whether the game's −10 dB is what the player remembers
-as silence is theirs to say (`engine/README.md`, M14).
+openparkan places every sound by its block now, and since 2026-12-18 lets the hero's breath
+sound as read. It had kept it silent from 2026-09-15 for the player's report of an unneeded sound
+repeating with the hero selected, a report made while the breath played whole 0.6 m from the eye;
+asked whether the game's −10 dB, 3 m under the mouth, was what they remembered, the player chose
+the read.
 
 ### Bolts, streams and fades — *read*, and *measured*
 

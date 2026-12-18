@@ -22,6 +22,7 @@
 - [x] Bots should play a sound "selected" when captured from neutral clan
 - [ ] There is additional unnecessary sound being played on repeat when hero is selected
   - 2026-12-13: most likely gone since 2026-09-15 (`1a302b5`), which silenced the hero's breath: a loop of `H_breath.wav` 0.6 m from the ear, there with the hero in hand and not aboard a bot. What still repeats in the hero's cockpit is the radar's ping every 1.5 s, which the recording has too, and is there aboard a bot as well. Not listened to since: standing still on Mission 01, is there anything but the ping, the music and an ambient sound every 10 to 19 s?
+  - 2026-12-18: the breath sounds again, as the game plays it: one loop 3 m under the mouth, 3.2 m from the ear, at a third of whole (−10 dB), where the silenced one had been whole at 0.6 m. Chosen over the silence; worth a listen on Mission 01.
 - [x] There is still no background music being played in the background
 - Warbot movement
   - [x] When turret rotates, the yaw axis should slowly turn towards the turret direction
