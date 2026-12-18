@@ -2997,6 +2997,51 @@ mod tests {
         assert!(app.scans.is_empty(), "as it is left");
     }
 
+    /// The picture `--screenshot` writes with `flags`: its width and its RGBA bytes.
+    fn screenshot_of(name: &str, flags: &str) -> (usize, Vec<u8>) {
+        let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let out = std::env::temp_dir().join(format!("openparkan-{name}-{}.png", std::process::id()));
+        let mut args = args(flags.split(' ').map(str::to_owned)).unwrap();
+        args.screenshot = Some(out.clone());
+        let loaded = scene::load(&game, args.mission()).unwrap();
+        screenshot(&loaded, &game, &args, None, &out).unwrap();
+        let mut reader = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(&out).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let frame = reader.next_frame(&mut pixels).unwrap();
+        std::fs::remove_file(&out).unwrap();
+        assert_eq!(frame.color_type, png::ColorType::Rgba);
+        (frame.width as usize, pixels)
+    }
+
+    /// C02 M03's briefing at 10 s looks 486 m across at the plant `s_tree_06` placed at
+    /// (1042.1, 1043.9) at scale 4, past the fog's end of 465: its leaf is the fog colour but for
+    /// a few units, as the recording's is ("Part 4", Qqs8_i9IeUU, 0:42), and a screenshot shows
+    /// it so. It used to keep the frame's alpha, the leaf's texels', and a viewer laid it over
+    /// white (docs/10-sky.md, "Fog").
+    #[test]
+    #[ignore = "needs the game install"]
+    fn c02_m03s_briefing_plant_is_fogged_into_the_sky_in_a_screenshot_too() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.02/Mission.03 --briefing-at 10 --size 1024x768";
+        let (width, pixels) = screenshot_of("plant", flags);
+        assert!(pixels.chunks_exact(4).all(|p| p[3] == u8::MAX), "the window's picture has no alpha");
+        let mean = |x0: usize, y0: usize, x1: usize, y1: usize| {
+            let mut sum = [0.0f32; 3];
+            for (x, y) in (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))) {
+                let at = (y * width + x) * 4;
+                (0..3).for_each(|c| sum[c] += f32::from(pixels[at + c]));
+            }
+            sum.map(|s| s / ((x1 - x0) * (y1 - y0)) as f32)
+        };
+        // The leaf, and the fog beside it: the recording's are (106, 146, 36) and (108, 152, 38).
+        let (leaf, fog) = (mean(462, 255, 508, 305), mean(560, 255, 620, 305));
+        for c in 0..3 {
+            assert!(leaf[c] <= fog[c] && fog[c] - leaf[c] < 10.0, "{leaf:?} against {fog:?}");
+        }
+        assert!(fog[1] - leaf[1] > 2.0, "the leaf shows, faintly: {leaf:?} against {fog:?}");
+    }
+
     #[test]
     #[ignore = "needs the game install"]
     fn a_briefing_whose_window_is_left_says_none_of_it_to_nobody() {

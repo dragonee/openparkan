@@ -941,7 +941,20 @@ pub fn capture(
         let start = (y * padded) as usize;
         out.extend_from_slice(&mapped[start..start + row as usize]);
     }
+    opaque(&mut out);
     Ok(out)
+}
+
+/// A picture as the screen shows it: every alpha 255. The window's surface is opaque -- wgpu's
+/// `Auto` takes `Opaque` wherever the surface offers it, and Metal's offers it first -- and so
+/// was the game's, so the alpha a draw leaves in the frame reaches no screen. An opaque batch
+/// writes its texel's alpha there all the same, and a picture that kept it showed C02 M03's
+/// plant, fogged into the sky, pale white in a viewer that lays a picture over white
+/// (docs/10-sky.md, "Fog").
+fn opaque(rgba: &mut [u8]) {
+    for pixel in rgba.chunks_exact_mut(4) {
+        pixel[3] = u8::MAX;
+    }
 }
 
 fn push_box(out: &mut Vec<Vertex>, m: &Marker) {
@@ -997,6 +1010,14 @@ fn push_grid(out: &mut Vec<Vertex>, scene: &SceneData) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_keeps_its_colours_and_shows_no_alpha() {
+        // A pixel of C02 M03's plant past the fog's end: the fog colour, its texel's alpha.
+        let mut rgba = vec![100, 138, 34, 35, 110, 153, 38, 255];
+        opaque(&mut rgba);
+        assert_eq!(rgba, [100, 138, 34, 255, 110, 153, 38, 255]);
+    }
 
     #[test]
     fn a_marker_is_a_closed_box_standing_on_its_position() {

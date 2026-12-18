@@ -2001,6 +2001,27 @@ a floor of 57. The engine's linear fog gave (94, 142, 21) on the same
 patches, and with the squares it gives (70, 84, 18), (61, 70, 17) and
 (64, 83, 18).
 
+**C02 M03's plant is fogged into the sky, and so was the engine's** — *seen* 2026-12-18. At
+briefing time 10 s ("Part 4", Qqs8_i9IeUU, 0:42) the middle of the frame holds one tall leaf,
+a few units darker than the sky. It is the `s_tree_06` placed at (1042.1, 1043.9) at scale 4,
+486 m from the eye, past the fog's end, 465 by then. An earlier round saw openparkan draw it pale
+white. Its colour was the fog's all along: the screenshot wrote the frame's alpha into the
+picture, and an opaque batch leaves its texels' alpha there, the leaves' 130 of 255 on the
+mean. A viewer lays such a picture over white. The window's surface is opaque
+(wgpu's `Auto` takes `Opaque` where it is offered, and Metal offers it first), so the window
+never showed it. Over the leaf and the sky to its right, the engine's picture of the same
+moment in 1024 × 768:
+
+| | recording | openparkan's colours | the picture as a viewer showed it |
+|---|---|---|---|
+| the leaf | (106, 146, 36) | (106, 147, 36) | (180, 200, 143) |
+| the sky beside it | (108, 152, 38) | (110, 153, 38) | (110, 153, 38) |
+
+A picture is now written opaque, as the screen shows it (`parkan_render::capture`). The other
+plants the earlier picture showed white at the right edge, 587 to 1133 m off, vanish into the
+sky with the rest. The tree in front of them, 70 m off, is the one
+[above](#a-scaled-tree-against-a-frame--seen).
+
 **Its colour follows the camera's heading** (`0x10079730`):
 
 - the camera's slot 28 (`0x100850f0`) returns three angles of its matrix *m*:
@@ -3028,3 +3049,8 @@ which is what the game does.
   `0x1000b5c9`), which the search lists. The recording's dimming is in nothing read up to the
   lighter. The one link not followed is the device's stage after it. openparkan keeps the
   read ([The scene colour is a floor](#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
+- ~~**The plant in C02 M03's briefing shot**, drawn pale white where the recording fogs it into
+  the sky (Part 4, 0:42).~~ It is `s_tree_06` at scale 4, 486 m off, past the fog's end, and
+  openparkan fogged it as the game does. Its screenshot wrote the frame's alpha, the leaves'
+  texels', and a viewer laid the picture over white. Pictures are written opaque now
+  ([Fog](#fog)).
