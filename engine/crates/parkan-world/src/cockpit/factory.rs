@@ -167,8 +167,7 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
         }
     }
     let blink_on = (now_ms / BLINK_MS).floor() as i64 % 2 == 0;
-    let top = ink.font.line_height.round();
-    let text_down = ((ROW_HEIGHT - top) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
 
     // The resource rows, right to left from x 640 (`0x1006d6cc`).
     ink.painter.pin = Pin::TOP_RIGHT;
@@ -219,7 +218,7 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
 
 /// The page header from (51, 0) (`0x10083aa8`): its title `title` and the exit button.
 pub fn header(cockpit: &mut Cockpit, ink: &mut Ink, title: u32) {
-    let text_down = ((ROW_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     // The page header from (51, 0) (`0x10083aa8`).
     ink.painter.pin = Pin::TOP_LEFT;
     let skin = &cockpit.skin;
@@ -271,7 +270,7 @@ pub fn panel(
     let Some(f) = play.factories.iter().find(|f| f.target == target) else { return previews };
     ink.painter.pin = Pin::TOP_LEFT;
     let blink_on = (now_ms / BLINK_MS).floor() as i64 % 2 == 0;
-    let text_down = ((ROW_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     // The panel's box, framed and filled (`0x100975f0`).
     let [x0, y0, x1, y1] = BOX;
     ink.painter.fill(Blend::Alpha, [x0 + 5.0, y0 + 5.0, x1 - x0 - 10.0, y1 - y0 - 10.0], argb(BOX_FILL));

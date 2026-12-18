@@ -147,7 +147,7 @@ fn title_bar(cockpit: &Cockpit, ink: &mut Ink) {
     let box_left = x + ENDING;
     put(ink, "ccres_body_text", [box_left, y, box_left + TITLE_BOX, bottom], super::WHITE);
     let title = cockpit.string(5074).to_owned();
-    let down = ((PIECE_TALL - ink.font.line_height.round()) / 2.0).floor();
+    let down = ink.piece_down(PIECE_TALL);
     ink.centred(&title, box_left, TITLE_BOX, y + down, TITLE_COLOUR);
     // Direction 1: the pen moves 5 on, and the end runs back from it, mirrored.
     let pen = box_left + TITLE_BOX + ENDING;
@@ -242,7 +242,7 @@ fn line_under(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
             ink.painter.sprite_to(Blend::Alpha, p, source, [pen + 2.0, y + 2.0, inner, inner], argb(colour));
         }
     };
-    let text_down = ((PIECE_TALL - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(PIECE_TALL);
     let what = pointed(play, cockpit.map.pointed);
     let mut pen = x;
     put(cockpit, ink, "ccres_ending_text", [pen, y, pen + ENDING, bottom], white);

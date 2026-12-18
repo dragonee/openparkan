@@ -54,7 +54,7 @@ fn step(cockpit: &Cockpit, ink: &mut Ink, name: &str, pen: &mut f32, y: f32, wid
 pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
     let Some(panel) = play.panel() else { return };
     let pin = std::mem::replace(&mut ink.painter.pin, Pin::TOP_LEFT);
-    let text_down = ((LINE_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(LINE_HEIGHT);
     for (i, &(number, t, chosen)) in panel.wingmen.iter().enumerate() {
         let y = LINE_HEIGHT * i as f32;
         let (lamp, emitter, dim, text) = look(chosen, panel.picking);

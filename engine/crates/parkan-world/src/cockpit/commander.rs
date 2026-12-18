@@ -857,7 +857,7 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
         }
     }
     let list = play.own_units_within(mask);
-    let text_down = ((ROW_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     for (i, &t) in list.iter().enumerate() {
         let y = UNIT_ROWS_TOP + ROW_STEP * i as f32;
         let lit = selected.contains(&t);
@@ -1035,7 +1035,7 @@ pub(super) fn building_icon(type_word: u32) -> Option<(&'static str, [f32; 2])> 
 }
 
 fn building_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, top: f32) {
-    let text_down = ((ROW_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     for (i, t) in buildings_of(play, mask).into_iter().enumerate() {
         let y = top + ROW_STEP * i as f32;
         let lit = play.selected.contains(&t);

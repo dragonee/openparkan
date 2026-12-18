@@ -316,7 +316,7 @@ pub fn panel(
     put(cockpit, ink, "ccres_ending_stub", [369.0, y, 364.0, y + ROW_HEIGHT], WHITE);
 
     // The rows (`0x100885f0`).
-    let text_down = ((ROW_HEIGHT - ink.font.line_height.round()) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     for (k, &item) in panel.rows.iter().skip(panel.first).take(ROWS_SHOWN).enumerate() {
         let y = row_y(k);
         let selected = panel.selected == Some(item);

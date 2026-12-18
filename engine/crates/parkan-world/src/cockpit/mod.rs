@@ -81,6 +81,17 @@ impl Ink<'_> {
     pub fn line_step(&self) -> f32 {
         (self.font.height() + 2.0).round()
     }
+
+    /// How far down a compound piece `tall` high its words start, as the two pen primitives
+    /// that put words in one place them: the text box (`iron3d.dll:0x1009a02e`–`0x1009a0b0`)
+    /// and the bar (`0x1009a452`–`0x1009a4cb`) take half of the piece's height less the font's
+    /// height — slot `+0x0c`'s answer, one less than the cell — truncated, times the vertical
+    /// scale and rounded. On the 19-high pieces of `ui/compaund.cfg` that is 6 at each screen
+    /// size the game has a font for: (19 − 7) ÷ 2 on `gf_640`, and 5 × 1.25 and 4 × 1.6
+    /// rounded on `gf_800` and `gf_1024` (docs/12, "Where a caller puts the next line").
+    pub fn piece_down(&self, tall: f32) -> f32 {
+        ((tall - self.font.height()) / 2.0).trunc()
+    }
 }
 
 /// What the cockpit draws this frame.

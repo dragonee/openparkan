@@ -425,15 +425,17 @@ control: the search tells a 1 from a 2. By what they do with the height:
 
 | stacks lines by | callers |
 |---|---|
-| height + 1, the cell | 5: the briefing's subtitles (`0x10031763`); the research panel's descendants (`0x10089213`); the designer's three-line hint (`0x1004fb8b`); a pair of lines (`0x1006c27a`) and a text wrapped 640 wide by the message box's wrap (`0x1006c327`, `0x10093140`), whose screens are not named here |
+| height + 1, the cell | 6: the briefing's subtitles (`0x10031763`); the research panel's descendants (`0x10089213`); the designer's three-line hint (`0x1004fb8b`); a pair of lines (`0x1006c27a`) and a text wrapped 640 wide by the message box's wrap (`0x1006c327`, `0x10093140`), whose screens are not named here; the debug console, from the height its constructor keeps at its `+0x58` (`0x10059754`, stepped at `0x10059afa`) |
 | height + 2 | 7: the message box (`0x1007ff32`); the unit lines, from height + 3 below their name (`0x1006fc74`, [37](37-designer.md)); the factory panel's two lines (`0x10097a47`); the outcome panel (`0x1009fab7`, [34](34-progression.md)); the designer's part-box rows (`0x1006fa09`); a list of up to 17 lines from y 460 up (`0x1006a0a5`); the debug overlay, in pixels (`0x1005a4c6`) |
 | 1.5 × the height | 1: a `MENU_FONT` list from y 180 (`0x100114d3`, the 1.5 at `0x100e4cd0`) |
-| one line, or a box | 13: a label at height + 1 or + 2 above something (`0x10074695`, `0x10078216`, `0x10034ce5`), the map's label box (`0x1007476f`), a tooltip box and its like at height + 8 (`0x1009b9b6`, `0x10014630`), and seven that centre a line in a box (`0x10015130`–`0x1001f9cb`) |
-| not followed | 10 (`0x10015264`, `0x10045658`, `0x10046006`, `0x10059754` — which keeps the height in a control's `+0x58` — `0x100661d0`, `0x10069d97`, `0x1006b4e7`, `0x1006bbb7`, `0x1009a02e`, `0x1009a452`) |
+| the height × a per-cent of the line's own | 1: the help screen's list (`0x1006bbb7` in `0x1006bb10`): a line of words steps the height × its per-cent ÷ 100, truncated, 100 or 150 (`0x1006bea0`) |
+| one line, or a box | 21: a label at height + 1 or + 2 above something (`0x10074695`, `0x10078216`, `0x10034ce5`), the map's label box (`0x1007476f`), a tooltip box and its like at height + 8 (`0x1009b9b6`, `0x10014630`); the loading screen's *Loading...*, height + 7 over the centre line (`0x10069d97`, [43](43-shell.md#the-loading-screen--read-and-seen)); a caret, the save slot's the cell high (`0x100661d0`) and the menus' edit box's from 0.63 of the height down to it (`0x10015264`); and **twelve that centre a line in a row** — the menus' seven row draws (`0x10015130`–`0x1001f9cb`), the two pen primitives every compound piece's words go through (`0x1009a02e`, `0x1009a452`), the designer's name field and load row (`0x10045658`, `0x10046006`) and a network game's score table (`0x1006b4e7`), [below](#where-a-line-stands-in-a-row--read-measured-and-seen) |
 
 Two controls step by a figure that is not the font's at all: the objectives
 screen by 20 ([35](35-hud.md)) and the wingman panel by 19. **So the cell is
-the step of 5 of the 13 that stack by the height, and height + 2 of 7.**
+the step of 6 of the 15 that stack by the height, and height + 2 of 7.** Every
+one of the 36 is followed; the ten a first pass left are in the table's rows
+above.
 
 *Seen*, twice, at 1024 × 768, where `gf_1024`'s height is 11 and the scale 1.6:
 the message box's lines are 8 apart ([35](35-hud.md#the-message-box--read-and-measured))
@@ -441,6 +443,68 @@ and the unit box's 8 ([41](41-commander.md#the-box)), round(13 ÷ 1.6); the
 cell's 12 would set them 9 apart. The engine had read "the font's height" in
 these places as the cell, and set every one of its stacked lines a pixel too far
 apart; its controls ask for the height now, and add their own constant.
+
+### Where a line stands in a row — *read*, *measured* and *seen*
+
+**A row centres its words by the font's height too, not by the cell.** Twelve of
+the 36 put one line in a row, and every one takes half of the row's height less
+the font's:
+
+- **The two pen primitives** that put words in a compound piece — the text box
+  (`0x10099f60`) and the bar (`0x1009a380`), through which go the weapons list, the
+  wingman lines and their order rows, the commander's unit and building rows and its
+  order menu, the factory's header, resource rows and panel, the research rows, the
+  satellite map's title and the line under it, the help screen's tabs and the game
+  menu's title, buttons and save slots — take the piece's height from its sprite's
+  `+0x88` (`0x1008f867`, the `height` of `ui/compaund.cfg`), less the font's height,
+  halve it with a signed shift, multiply it by the vertical scale and round it
+  (`0x1009a02e`–`0x1009a0b0`; `0x1009a452`–`0x1009a4cb`). The result is added to the
+  row's top, in the GUI server's units, which the server scales again
+  (`services.dll:0x10001da9`). *Measured*: **33 of the file's 39 pieces are 19
+  high**, the other six the frame's corners and edges, so the words stand
+  trunc((19 − 7) ÷ 2) = **6** down on `gf_640`; `gf_800`'s height of 9 and
+  `gf_1024`'s of 11 give 5 × 1.25 and 4 × 1.6, which round to 6 as well.
+- **The menus' rows** (the seven at `0x10015130`–`0x1001f9cb`: the title, the
+  button, the choice and the volume, the switch, a command's row and the edit box,
+  [43](43-shell.md#how-a-row-is-built--read-and-seen)) do the same over a row 25
+  high in `MENU_FONT`: round(sy × trunc((25 − h) ÷ 2)). That is 6 at 640 × 480,
+  (25 − 12) ÷ 2, and 5 at 1024 × 768, `mf_1024`'s 19 leaving 3, which the scale
+  makes 4.8.
+- **The designer's two** do it in their own code. A load row puts its label
+  trunc((21 − h) ÷ 2) down, **7**, and 320 less half its width, truncated
+  (`0x10046006`–`0x10046069`); the name field puts its text half of its 20 less h ÷
+  sy down and half of its 100 less the text's width across, each **rounded to
+  even** (`0x10045658`–`0x10045711`), and its caret trunc((20 − h) ÷ 2) in from
+  the field's top and foot (`0x10045742`–`0x100457e6`).
+- **A network game's score table** (`0x1006b470`, drawn in the objectives
+  screen's place while the game object's `+0xe4` is set) puts its names
+  trunc((32 − round(h ÷ sy)) ÷ 2) down rows 32 high (`0x1006b4e7`–`0x1006b61c`).
+
+The one that is not a centring is a caret: the save slot's is the cell high,
+round((h + 1) ÷ sy) (`0x100661d0`–`0x100661fe`), from the text's top, and the GUI
+server's filled rectangle takes its corners as they are (`0x10001c67`).
+
+That mixes units — a height in the font's pixels taken from a row in the page's,
+and the difference scaled twice — so it is not the cell's middle at any size in
+general. On the 19-high pieces the 6 units are half a unit under the middle of
+`gf_640`'s cell of 8, 5.5, and at 1024 × 768 9.6 pixels where `gf_1024`'s cell of
+12 has its middle at 9.2. On the menus' rows of 25 the two agree at 640 × 480, 6,
+and part at 1024 × 768: 8 pixels against 10.
+
+*Seen* at 1024 × 768, in a frame of training mission 1's recording at 150 s
+(960 × 720, 0.9375 of the game's pixels): `gf_1024`'s capitals and figures are
+white on rows 1 to 10 of their 12-row cell, so 6 units down puts the weapons
+list's first row's ink on the game's pixels 11 to 20 and the second's on 41 to 50,
+which are the frame's rows 10 to 19 and 38 to 47 — and those are the rows its ink
+is on. The engine's figure until now, the cell's middle truncated to 5 units,
+puts them on 8 to 17 and 36 to 45, and 7 units on 11 to 20; the frame has no ink
+on rows 8, 9, 36 or 37, and a strong row on 10.
+
+The engine had centred the cell in every one of these: its cockpit's words stood
+a unit too high in each 19-high piece, the designer's load rows a unit too high,
+and the save slot's caret a unit too tall. They take the height now; the menus'
+rows take the game's figure where the words are drawn at a size of the game's
+own, and keep the cell in the middle where they grow with the page.
 
 ## Not resolved
 
@@ -454,6 +518,16 @@ apart; its controls ask for the height now, and add their own constant.
   cell, 7 at height + 2 and 1 at 1.5 × the height, 13 place one line or a box,
   and 10 are not followed
   ([Where a caller puts the next line](#where-a-caller-puts-the-next-line--read-and-measured)).
+- ~~**The ten callers not followed, and the rows that centre a line.** Of the 36,
+  ten were not followed, and the engine centred a line in a row by the cell where
+  the game's centring reads take the height.~~ **Read, measured and seen**: the ten
+  are the two pen primitives, the designer's field and load row, the save slot's
+  and the menus' edit box's carets, the debug console, the loading screen, a
+  network game's score table and the help screen's list. Every row takes half its
+  height less the font's height, truncated and scaled: 6 units on the 19-high
+  pieces at each of the three screen sizes, 7 on the designer's load rows; a frame
+  of training mission 1 shows the weapons list's names 6 down
+  ([Where a line stands in a row](#where-a-line-stands-in-a-row--read-measured-and-seen)).
 - **The fixed-pitch and justified modes.** Text-out takes a cell width and a
   flag (`0x10010e63`–`0x10010eae`, `[esp+0x13]`) and will centre each glyph in a
   cell of at least header word 0; which callers pass them is not read.

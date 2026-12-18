@@ -333,7 +333,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink) {
     let lit = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .is_ok_and(|t| (t.as_millis() / BLINK_MS).is_multiple_of(2));
-    let down = ((TALL - ink.font.line_height.round()) / 2.0).floor();
+    let down = ink.piece_down(TALL);
 
     for (n, (string, x)) in TABS.into_iter().enumerate() {
         let y = tab(n)[1];

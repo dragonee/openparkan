@@ -208,15 +208,28 @@ impl Pen<'_> {
         self.text_at(text, (x0 + x1) / 2.0, Align::Centre, y, colour);
     }
 
-    /// `text` in the row at `y`, its middle or its left end at `x`.
+    /// `text` in the row at `y`, its middle or its left end at `x`. A row puts its words down
+    /// from its top by half the row's height less the font's, truncated, times the vertical
+    /// scale and rounded, in the page's units (`iron3d.dll:0x10015eb9`–`0x10015ee5`, and the same
+    /// in the other rows' draws, docs/12, "Where a caller puts the next line"): the height its
+    /// slot `+0x0c` answers, in the font's own pixels. On a 640 × 480 screen that is the cell's
+    /// middle; on the others it is up to 2.4 pixels above it. Where the words are drawn at a
+    /// scale of their own, smaller than the smallest font or growing with the page above 1440
+    /// pixels high (docs/43, "The video options"), sizes the game draws no font at, their cell
+    /// keeps the row's middle.
     fn text_at(&mut self, text: &str, x: f32, align: Align, y: f32, colour: u32) {
-        let cell = (self.font.height() + 1.0) * self.scale;
-        let [x, middle] = self.fit.pixel([x, y + ROW_HEIGHT / 2.0]);
+        let [_, sy] = self.fit.space.scales();
+        let down = if self.scale == 1.0 {
+            (sy * ((ROW_HEIGHT - self.font.height()) / 2.0).trunc()).round()
+        } else {
+            (ROW_HEIGHT - (self.font.height() + 1.0) * self.scale / sy) / 2.0
+        };
+        let [x, top] = self.fit.pixel([x, y + down]);
         self.words.push(TextRun {
             colour: argb(colour),
             scale: self.scale,
             align,
-            ..TextRun::new(text, self.fit.ndc([x.round(), (middle - cell / 2.0).round()]))
+            ..TextRun::new(text, self.fit.ndc([x.round(), top.round()]))
         });
     }
 

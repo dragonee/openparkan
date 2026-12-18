@@ -1440,7 +1440,7 @@ fn draw_session(
     let pulse = 150.0 + 200.0 * ((now_ms % 250.0) / 1000.0) as f32;
     let circuit = 0xff00_0000 | ((pulse.min(255.0) as u32) << 8);
     let angle = s.turn(now_ms);
-    let text_height = ink.font.line_height;
+    let text_height = ink.font.height();
 
     // The panels' frames and part boxes (`0x10049ef0`).
     for side in [Side::Source, Side::Destination] {
@@ -1677,20 +1677,24 @@ fn draw_session(
         row_art(ink, FIELD[1]);
         let [x0, y0, x1, y1] = FIELD;
         let w = ink.font.advance(&field.text);
-        let a = ((y1 - y0 - text_height) / 2.0).floor();
-        let x = x0 + ((x1 - x0 - w) / 2.0).floor();
+        // The text by the font's height, halves rounded to even (`0x10045658`-`0x10045711`);
+        // the caret by the same height, its halves truncated (`0x10045742`-`0x100457e6`).
+        let x = x0 + ((x1 - x0 - w) / 2.0).round_ties_even();
+        let down = ((y1 - y0 - text_height) / 2.0).round_ties_even();
+        let a = ((y1 - y0 - text_height) / 2.0).trunc();
         // STAND-IN: docs/37-designer.md#the-rows--read-and-seen -- idle, the field's text is
         // a gradient from `0xff323264` through `0xffc8c8ff` halfway; a text run takes the
         // middle.
         let colour = if field.active { FIELD_ACTIVE } else { FIELD_IDLE };
-        ink.text(&field.text, [x, y0 + a], colour);
+        ink.text(&field.text, [x, y0 + down], colour);
         if field.active && (now_ms - field.stamp_ms).rem_euclid(1000.0) < 500.0 {
             let end = x0 + ((x1 - x0) / 2.0).floor() + (w / 2.0).floor();
             ink.painter.fill(Blend::Alpha, [end + 1.0, y0 + a, 5.0, y1 - y0 - 2.0 * a], argb(CARET));
         }
     } else if let Some(list) = &s.list {
         // The load list (`0x100503a0`–`0x10050404`): the shown rows, each name centred on
-        // x 320, and the scroll control (`0x100464c0`).
+        // x 320, less half its width truncated, and down half the row's height less the
+        // font's, truncated (`0x10046006`-`0x10046069`); and the scroll control (`0x100464c0`).
         for k in 0..list.shown() {
             let [_, y0, _, y1] = LoadList::row(k);
             row_art(ink, y0);
@@ -1698,7 +1702,7 @@ fn draw_session(
             let w = ink.font.advance(name);
             ink.text(
                 name,
-                [(320.0 - w / 2.0).floor(), y0 + ((y1 - y0 - text_height) / 2.0).floor()],
+                [320.0 - (w / 2.0).trunc(), y0 + ((y1 - y0 - text_height) / 2.0).trunc()],
                 LIST_TEXT,
             );
         }

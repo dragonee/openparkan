@@ -608,6 +608,68 @@ fn the_interfaces_line_steps_are_the_fonts_height_and_a_constant_of_their_own() 
     assert_eq!(((tft.height as f32 + 1.0 + 2.0) / sy).round(), 9.0, "the cell would set them 9 apart");
 }
 
+/// A compound piece's words stand down half its height less the font's height, not the cell's:
+/// the text box and the bar pen primitives (`0x1009a02e`, `0x1009a452`) truncate half of the
+/// piece's height less slot `+0x0c`'s answer and scale it by sy, rounded (docs/12, "Where a
+/// caller puts the next line"). Every compound piece but the six frame parts is 19 high, so on
+/// `gf_640` the words of the weapons list, the factory's and commander's rows, the map's, the
+/// wingmen's, the research box's, the help tabs' and the game menu's stand 6 down where the cell
+/// set them 5, and `gf_800`'s and `gf_1024`'s heights give the same 6 after the scale — as a
+/// frame of training mission 1 at 1024 × 768 shows the weapons list's names. The designer's load
+/// rows, 21 high, go 7 down by the same truncation (`0x10046006`), and the game menu's caret is
+/// the cell high, the height and 1 (`0x100661d0`).
+#[test]
+#[ignore = "needs the game install"]
+fn a_pieces_words_stand_down_half_its_height_less_the_fonts() {
+    use parkan_world::cockpit::Ink;
+    use parkan_world::hud::{Pages, Painter, Skin, Space};
+    use parkan_world::text::GameFont;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let pages = Pages::open(&game).unwrap();
+    let skin = Skin::open_files(&game, &pages, &["ui/compaund.cfg"]).unwrap();
+    let (frames, pieces): (Vec<_>, Vec<_>) =
+        skin.pieces.iter().filter(|(n, _)| n.starts_with("ccres_")).partition(|(n, _)| n.contains("frame"));
+    assert_eq!((pieces.len(), frames.len()), (33, 6));
+    assert!(pieces.iter().all(|(_, p)| p.size()[1] == 19.0), "every piece but the frame's is 19 high");
+
+    let font = GameFont::ui(&game, "GAME_FONT").unwrap();
+    let ink = Ink {
+        painter: Painter::new(Space::new(640.0, 480.0)),
+        text: Vec::new(),
+        font: &font,
+        menu_runs: Vec::new(),
+        menu: &font,
+    };
+    assert_eq!(ink.piece_down(19.0), 6.0, "(19 - 7) / 2 on gf_640");
+    assert_eq!(((19.0 - font.line_height) / 2.0).floor(), 5.0, "the cell would set them 5 down");
+    assert_eq!(((21.0 - font.height()) / 2.0).trunc(), 7.0, "a load row of the designer's");
+    assert_eq!((font.height() + 1.0).round(), font.line_height, "the save slot's caret is the cell high");
+
+    // The other two sizes the game has a font for: their heights over their scales come to 6 too.
+    for (size, sy, height) in [((800, 600), 1.25, 9.0), ((1024, 768), 1.6, 11.0)] {
+        let font = GameFont::ui_at(&game, "GAME_FONT", size).unwrap();
+        assert_eq!(font.height(), height, "{size:?}");
+        let down = (sy * ((19.0 - font.height()) / 2.0).trunc()).round();
+        assert_eq!(down, 6.0, "{size:?}");
+    }
+
+    // As drawn: the hero's weapons list on Mission 01, a row 19 high a gun from the top right,
+    // its key's number 6 down each row.
+    let (play, _) = mission_01_play();
+    let mut cockpit = parkan_world::cockpit::Cockpit::open(&game, &pages, &play).unwrap();
+    let menu = GameFont::ui(&game, "MENU_FONT").unwrap();
+    let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, glam::Mat4::IDENTITY);
+    let guns = play.driven().guns.len();
+    assert_eq!(guns, 4, "the hero's four guns");
+    for k in 0..guns {
+        let key = (k + 1).to_string();
+        let run = drawn.text.iter().find(|r| r.text == key).unwrap_or_else(|| panic!("no key {key}"));
+        let y = (1.0 - run.anchor[1]) * 240.0;
+        assert!((y - (19.0 * k as f32 + 6.0)).abs() < 1e-3, "row {k}'s key at {y}");
+    }
+}
+
 /// A game command as its key runs it, from the unit's own view.
 fn press_command(play: &mut parkan_world::play::Play, command: &str) {
     let eye = play.own_eye();

@@ -255,3 +255,33 @@ fn a_notice_covers_no_row_of_any_screen() {
         }
     }
 }
+
+/// A row's words stand down from its top half the row's height less the font's height, truncated,
+/// times the vertical scale and rounded, in the page's units (`iron3d.dll:0x10015eb9`, docs/12,
+/// "Where a caller puts the next line"): 6 on `mf_640`, (25 − 12) ÷ 2, where the cell's middle is
+/// also 6; but 5 at 1024 × 768, `mf_1024`'s 19 leaving 3 that the scale makes 4.8, which is 8
+/// pixels where the cell's middle is 10.
+#[test]
+#[ignore = "needs the game install"]
+fn a_rows_words_stand_down_half_its_height_less_the_fonts() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (art, _) = Art::open(&game).unwrap();
+    let missions = Missions::open(&game, Wins::default());
+    let mut menus = opened(game_strings(&game).unwrap(), missions);
+    menus.go(Screen::Main);
+    for ((width, height), down, pixels) in [((640.0, 480.0), 6.0, 6.0), ((1024.0, 768.0), 5.0, 8.0)] {
+        let fit = Fit::new(width, height, false);
+        let font = GameFont::ui_at(&game, "MENU_FONT", fit.font().0).unwrap();
+        assert_eq!(fit.font().1, 1.0, "drawn as it is");
+        let page = menus.page();
+        let drawn = shell(&menus, &art, &font, fit, None);
+        for row in &page.rows {
+            let run = drawn.menu.iter().find(|r| r.text == row.text).unwrap();
+            let y = (1.0 - run.anchor[1]) / 2.0 * height;
+            let top = fit.pixel([0.0, row.y])[1];
+            let at = fit.pixel([0.0, row.y + down])[1].round();
+            assert!((y - at).abs() < 1e-3, "{} at {width}: {y} for {at}", row.text);
+            assert!((y - top - pixels).abs() <= 0.5, "{}: {} below its top", row.text, y - top);
+        }
+    }
+}

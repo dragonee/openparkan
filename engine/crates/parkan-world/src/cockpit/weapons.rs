@@ -184,8 +184,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static s
     let guns = &play.driven().guns;
     let mut voices = Vec::new();
     cockpit.weapons.latches.resize(guns.len(), [false; 3]);
-    let top = (ink.font.line_height).round();
-    let text_down = ((ROW_HEIGHT - top) / 2.0).floor();
+    let text_down = ink.piece_down(ROW_HEIGHT);
     for (i, gun) in guns.iter().enumerate() {
         let y = ROW_HEIGHT * i as f32;
         let report = gun.lamp_report();

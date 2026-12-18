@@ -89,8 +89,10 @@ pub const CANCEL: (u32, [f32; 4]) = (6213, [210.0, 385.0, 430.0, 410.0]);
 pub const NAME_LETTERS: usize = 16;
 /// Where a name being typed stands in its field, 15 in and 4 down (`0x10066212`, `0x10066216`),
 /// and its caret: a block from one past the name's width to six past it, from the name's top to the
-/// font's height and one more below it, `0x80149614`, green at half strength with its alpha kept
-/// (the GUI server's filled rectangle, `0x10066276`–`0x1006630b`).
+/// font's height and one more below it (`0x100661d0`–`0x100661fe`: slot `+0x0c`'s answer and 1
+/// over the vertical scale, rounded — the glyph cell), `0x80149614`, green at half strength with
+/// its alpha kept (the GUI server's filled rectangle, `0x10066276`–`0x1006630b`, whose corners are
+/// the quad's own).
 const NAME_IN: [f32; 2] = [15.0, 4.0];
 const CARET: [f32; 2] = [1.0, 6.0];
 const CARET_COLOUR: u32 = 0x8014_9614;
@@ -241,9 +243,9 @@ fn put(cockpit: &Cockpit, ink: &mut Ink, name: &str, rect: [f32; 4]) {
     }
 }
 
-/// How far down a text's pen starts to stand in the middle of a piece.
+/// How far down a text's pen starts in a piece, as the text box primitive puts it.
 fn down(ink: &Ink) -> f32 {
-    ((PIECE_TALL - ink.font.line_height.round()) / 2.0).floor()
+    ink.piece_down(PIECE_TALL)
 }
 
 /// A text box [`TITLE_BOX`] wide between its ends, its text in the middle: the title bar, and a
@@ -272,7 +274,7 @@ fn field(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str, colour:
         let x = at[0] + ink.font.advance(text) + CARET[0];
         ink.painter.fill(
             Blend::Alpha,
-            [x, at[1], CARET[1] - CARET[0], ink.font.line_height.round() + 1.0],
+            [x, at[1], CARET[1] - CARET[0], (ink.font.height() + 1.0).round()],
             argb(CARET_COLOUR),
         );
     }
