@@ -36,35 +36,44 @@ remainder a closed line names stays here as a line of its own.
   neither found in a frame. The engine's camouflaged hero was not set against the patch:
   `--tap 2:SCAN_H` turns camouflage on headless, as the pod room's panel figure was drawn
   ([07-objects](docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
-- [ ] **[M2] A robot's shadow: its four remainders.** Left 2026-12-18, when the shadow was read and
-  built ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): which sphere the object
-  answers the shade (slot 9 with 2, `Terrain.dll:0x100516a7`), where the engine takes the sphere about
-  the vertices it draws; in what order a frame's twenty are taken (`MaxShadowsQty`, the order the
-  objects are drawn in), where the engine takes the nearest; which faces the landscape's `ITerrain`
-  slot 6 hands a robot of radius 10 or more (`0x100539f2`), where the engine takes the dry faces of the
-  sphere's box within its radius of the centre's plane; and where the page's own table puts each cell
-  (`0x100507e3`), where the engine lays them in rows, twelve of 64 over sixteen of 32. No recording's
-  shadow but training mission 1's at 221 s has been measured
-  ([07-objects](docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured)).
-- [ ] **[M10] The lake's brightness under `REFLECTION`.** Left 2026-12-18, when the recordings' mode
-  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): both series' machines ran
-  `REFLECTION`, so Mission 01's lake, (162, 248, 253), is the liquid's own texture, `WATER0.0`, mean
-  (181.5, 180.6, 183.2), by its lit colour over nine tenths of its mirror. The recording's green of
-  248 needs the lights to sum to about 1.4, and red then comes to about 120 against 162 (*derived*),
-  not computed for the recording's moment. The engine draws this install's `REFLECTION_SHIFTED`, and
-  no switch draws the other mode ([03-terrain](docs/03-terrain.md#not-established)).
-- [ ] [M10] What the mirror's answer to a bit-8 sprite's in-view test does to the scene's own draw.
-  Left 2026-12-18, when the mirror's bit-8 sprites closed: the answer is the instance's for a manager
-  tick, and the first camera to draw it answers for every draw of that tick (`Effect.dll:0x10007f92`),
-  under `REFLECTION_SHIFTED` the mirror's, from under the ground; so a bit-8 sprite whose line from
-  the mirrored eye meets the water sheet would be drawn in neither the mirror nor the scene
-  (*derived*), and no recording was set against it. The engine tests the scene's sprites from the
-  scene's eye ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured),
-  [11-effects](docs/11-effects.md#bit-8-and-the-tested-point--read-and-measured)).
-- [ ] The prologue's sky. Left 2026-12-18, when the prologue's ground closed on its sun
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): in C01 M01's briefing at 73.5 s
-  the sky is (135, 49, 139) in the recording ("tricky tellus prologue and mission 1", GOg6Dy_K-F8,
-  77.5 s) and (99, 8, 59) in the engine, which the wrapped stamps did not move.
+  *Not advanced 2026-12-18* by the twenty-sixth round: training mission 1 at 218.6–220.3 s shows
+  the patch a dark grey, glossy panel with a white streak on the upper torso beside the launcher's
+  tube; the shield's two ways were listed again and neither chosen, the set-state slot 3
+  (`Control.dll:0x10026570`) handing a state without a `0xf000` bit to `0x10021f30` and the power
+  test being slot 6 (`0x10026510`) of the table at `0x1003ca20`; the headless `--outer` frames never
+  left the cockpit, so the engine's camouflaged hero is still not set against the patch.
+- [ ] **[M10] The lake's red under `REFLECTION`.** *Narrowed 2026-12-18* by the twenty-sixth round,
+  computed for the recording's moment: the sky's clock at 150 s with the briefing counted, the
+  cockpit opening at 99.3 s, its fog (173, 167, 215) against the recording's horizon of (174, 167,
+  215) as the control. The main light is then (1.831, 1.695, 1.587), 41.8° off the vertical, over a
+  floor of 0.157, and `WATER_M`'s lit colour on the level sheet comes to (0.530, 1, 1), all ten
+  `WATER*` sharing its mean; so the read gives Mission 01's lake (123–134, 228–255, 255) against the
+  recording's (157, 242, 252) and (156, 248, 253). Green and blue agree. Red falls short, the read
+  keeping about 0.7 of the sky's where the recording keeps about 0.9; what makes the difference is
+  not established. The engine draws this install's `REFLECTION_SHIFTED`, and no switch draws the
+  other mode ([03-terrain](docs/03-terrain.md#not-established)).
+- [ ] [M10] Whether a lamp whose reflection falls on the water goes unlit in the scene. Left
+  2026-12-18, when what the mirror's in-view answer does to the scene's draw was read
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): the answer stands for the rest
+  of the manager's tick, and the mirror answers for the instances in its own frustum, so under the
+  install's `REFLECTION_SHIFTED` a `0x400` beacon the mirrored eye cannot see is lost from the scene
+  as well (*derived*). No recording was set against it, and the engine still asks from the scene's
+  eye ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+- [ ] What turns the prologue's nebula. *Narrowed 2026-12-18* by the twenty-sixth round: the
+  difference in C01 M01's briefing at 73.5 s (the recording's (135, 49, 139) against the engine's
+  (99, 8, 59)) is where the nebula sits, not its colour. The sky there is `NEBULA_1.0` alone, `TOK51`
+  at alpha 0 and the gradient clear looking south. Sampled at the (u, v) a throwaway build wrote for
+  each pixel, the engine's frame stands 4.1–6.0 levels from `NEBULA_1` (*the control*) and the
+  recording 32.6–45.0; the recording fits the nebula turned 19–23° round the cap's axis and drawn in
+  to 0.85–0.90 of its radius, at 11.6–15.0 levels (16° and 0.9 at 35 s), the other three nebulae no
+  closer than 17.1, the hills' skyline agreeing within 1–2 px. The cap, its UVs, indices, parameters
+  and matrix are read as the engine builds them; what turns the game's nebula is not read
+  ([10-sky](docs/10-sky.md#not-resolved)).
+- [ ] Whether the engine's cockpit carries the briefing's seconds on the sky's clock. Raised
+  2026-12-18 by the twenty-sixth round, not checked: the recordings put the sky's clock at the
+  mission's load, the briefing counted, training mission 1's cockpit opening at the clock's 99 s,
+  where `--skip-briefing --ticks N` gives the engine's sky N ÷ 60 s
+  ([03-terrain](docs/03-terrain.md#not-established)).
 
 ## Effects and sound
 
@@ -81,28 +90,37 @@ remainder a closed line names stays here as a line of its own.
   owner-only lights not followed, the engine's explosions being the world's; that a part merged into a
   unit wears its chassis's list 0, *inferred*; and the 1 → 0 block, which no recording shows
   ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
-- [ ] **Lasers, Tesla guns and flamers fired by any unit but the hero, and by towers, make no shot
-  sound.** Raised 2026-12-13, from the code and the data and not by listening: 345 fitted guns hang
-  theirs (`gun_las_01_sfx` and the like) with an action 3 in their load group, and the engine's
-  `gun_part_effects` takes actions 4 and 10. The laser's and the Tesla's are in time mode 1, so
-  making them at load as any other would also play each once as the mission opens, and whether the
-  game does that is not established ([13-control](docs/13-control.md#a-units-load-groups--read-measured-and-seen)).
+  *Not advanced 2026-12-18*; the next read for a merged part's list: wears are loaded by
+  `World3D.dll`'s material manager, slot 6 (`0x10003b10`, its table at `0x100209e4`).
 - [ ] [M4] *Seen*'s remainders, left 2026-10-31 when its read closed
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the engine tests an owner's agent sphere against the camera's
   planes and not its cell's box, and an object in no walked cell, which the game does not draw at
   all, keeps its non-`0x800` effects here. The camera's own unit's sprites stay filed with the
   world's where the game puts them in layer 7, under the cockpit ([M3], waiting on the cockpit's own
-  pass) ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
-- [ ] [M14] What silences the hero's breath in its own view. Not a head-relative mode — no
-  buffer's mode is ever set — and, since 2026-10-31, not its flag `0x800` either, which withholds a
-  draw and no sound. Queued 2026-10-03 from the doc's own list
-  ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
-- [ ] The volcano's flame. The feedback's line — the crater's flame about twice as large in
-  the recording, its brightness varying a third as much, beating at 5.3 Hz with almost nothing
-  at the interval's 12.5 Hz (Part 5, 4:19–4:24) — was queued with the stream's pace, which
-  closed 2026-10-03 without it: the recording's bright glow measures 39–46 px, about 8–9 m,
-  which is `tree_light_33b`'s 8–10 m sprites, and the beat was not measured again. Whether the
-  engine's flame still differs is not looked at
+  pass). *Narrowed 2026-12-18*: walking the cells as the game does needs the camera's five points,
+  which the landscape takes through the camera's slot 19 (`Terrain.dll:0x1001b9ac`); in
+  `CBufferingCamera`'s table (`0x1009c3b0`) that is `0x10082180`, which names itself
+  `CBufferingCamera::GetFrustum()` (*derived* from the slot and the name), and its 1721 bytes are not
+  read, so how far off the far corners stand is not known
+  ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
+- [ ] [M14] Whether the hero's breath stays silent, which is the player's to say. Left 2026-12-18,
+  when what silences it was read to be nothing
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the game loops it 3 m under the
+  mouth, 3.2 m from the eye, at a third of whole (−10 dB), and the engine now places it so, but keeps
+  it silent on the player's account alone, an account made while the engine played it whole 0.6 m
+  from the eye. No recording can tell, effects reaching Mission 01's recording 6.6 dB under its
+  voices ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
+- [ ] **Why the engine's volcano glow is half as wide as the recording's.** *Narrowed 2026-12-18* by
+  the twenty-sixth round, measured alike in both, 390 frames at 60 a second, the yellow (red over 200,
+  green over 120) between its 3rd and 97th percentiles: Part 5 at 4:19.0–4:25.5 has the glow 33–49
+  px, 7.7–9.5 m, a median of **8.7 m**, its brightness wobbling by 0.092; C03 M01 294 m from the
+  crater has it 3.9, 5.9 and **4.6 m** at 8, 70 and 280 s, the last the matched hour (08:00, fog to
+  700 m), wobbling by 0.19, 0.30 and **0.12**. So half as wide and 1.3 times as unsteady, not three
+  times; and the first note's "almost nothing at 12.5 Hz" does not hold, the recording carrying a
+  line at 12.46 Hz with 38 % of its width's power and 9 % of its brightness's. A candidate, *seen* in
+  the engine's frames and not read in the game's: both effects hang 1.11 m under `s_tree_33`'s
+  place, at 158.50, under the landscape's peak of 158.80, so the depth test takes every glow
+  sprite's lower half, where the recording's glow stands whole on the peak
   ([11-effects](docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen)).
 
 ## Motion, ground and controls
@@ -110,52 +128,30 @@ remainder a closed line names stays here as a line of its own.
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] [M14] Whether the engine can give the walking animals the read's 45 to 95 m, now that what holds
-  a tushkan is read. *Partly answered 2026-12-18* by the twenty-fifth round: it is the stand anchor
-  itself. Of `a_a_l1.ctl`'s 8 anchors among its 109 states, at 6 to 18 m/s written only run anchor 107's
-  box applies, and every cost to and from 107 is 1,000,000 or more, so no edge reaches it (the planner,
-  `Behavior.dll:0x100051c0`, `0x1000524c`, `0x10005275`, `0x10005288`); state 0 plays again until what
-  is written falls below 6. On the engine, its Wizard now timed by the state step, C02 M03's tushkan
-  writes 6.3 m/s 0.33 s into its first walk, before its 250 ms stand step comes round, and stands from
-  then on with 17.4 to 26 m/s written; C02 M02's two stand 149 and 23 s of 150. That the game's do the
-  same is *derived*: no recording shows a tushkan. **Left**: the heights stand-in, every walker's 15
-  where the read raises all 11 placed walking animals to 45 to 95 m (`Behavior.dll:0x10040f52`); and why,
-  raised, C04 M01's hard fight leaves its S-7f more than the neutral warbot and the hero take, and two
-  quick loads on C03 M02 draw unlike what was saved
-  ([24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured)).
-- [ ] [M8] The local path's own way about a contour: which of a step's two areals a waypoint and an
-  exit's approach carry, and the sub-areals' shapes and centres. *Narrowed 2026-12-18* by the
-  twenty-fifth round: the 3 m pass-over is not the small change it looked. A walker's head in another
-  areal than the start's is queued straight with no distance test (`Behavior.dll:0x10038ed7`–`0x10038f3c`);
-  only a head in the start's areal, or any head of a flyer's, is dropped within 3 m (`0x100390a3`,
-  `0x1003a207`–`0x1003a23f`), its rest mark handed on only after a clear line. Which of a step's two
-  areals a waypoint (`0x100371c4`) and an exit's approach (`0x1003852b`) carry is not read, so the
-  engine still passes over only a walk's last place. *Read*: the outline's run (`0x10022650`) is a
-  summed signed angle seen from a point, not a length, and the generator runs it both ways and keeps
-  the smaller (`0x100395cb`–`0x100395f9`); the obstacle run (`0x10022540`) is a length along the
-  contour's edges. Which vertices the sub-areal tracer (`0x1000fe00`, `GenerateSubAreal()`) keeps is not
-  read. The engine still walks an areal's triangles where the game runs the contour, and a follower at
-  C02 M01's bridge foot creeps up to an exit's approach point 0.8 m off
+- [ ] [M8] The local path's own way about a contour: the goal's areal, the contour's walk and the
+  sub-areals' shapes and centres. *Narrowed again 2026-12-18* by the twenty-sixth round: a waypoint
+  and an exit's approach carry the step's **first** areal, the one the walk is in on its way to them.
+  The global path's loop hands the node before on at its end, its type word and id
+  (`Behavior.dll:0x10038ae7`–`0x10038af9`); a waypoint keeps that id for a type of 1, 2, 4, 5, 8, 9
+  or 10, else −1 (`0x100369fd`–`0x10036a2f`), into its `+0xc` (`0x100371c4`), and an exit step does
+  the same (`0x100381fe`–`0x1003822c`), the word its approach is queued with (`0x100384f1`). The
+  engine's places carry the areal now, and a walker passes over one within 3 m when the areal map
+  finds the last leg's end in it, a flyer over any. **Left**: the goal is the caller's own record
+  (`0x10038d1a`) and its areal is not read, so the engine still passes over a walk's last place
+  regardless; the engine walks an areal's triangles where the game runs the contour; and which
+  vertices the sub-areal tracer (`0x1000fe00`, `GenerateSubAreal()`) keeps is not read
   ([24-motion](docs/24-motion.md#the-local-path--read)).
-- [ ] [M3] What holds a mover at a shut door the cell walk leaves out, and then `CBuilding`'s cell walk
-  in the pair. *Narrowed 2026-12-18* by the twenty-fifth round: the walk is written as read
-  (`parkan_sim::cells`; `Terrain.dll:0x1005a6c0`, its portal step `0x1005b164`–`0x1005b1bd`, 200 at
-  most `0x1005b012`) and measured, and the difference is one of behaviour, at the doors. Over the 21
-  shipped meshes with a cell, at rest, a segment run into each of the 37,901 faces a mover does not
-  pass, from 0.25, 1 and 3 m in front along its normal, meets none on 360, 757 and 2,729 of them; from
-  0.25 m 356 of the 360 are a door's. A door's node hangs under the room it closes, so the walk meets
-  all 478 door faces whose front is inside a room and 150 of the 506 whose front is in none. The engine
-  still meets every shut face, the walk not wired into the pair. What holds a mover at such a door in
-  the game is not read: the push-out over the agent's whole faces (interface `0x25`), or the conditional
-  `0x20` a shut portal batch carries (`AniMesh.dll:0x100135d4`)
-  ([28-chassis](docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read)).
-- [ ] [M4] Whether anything but the renders sets the countdown that runs the player's own unit's life
-  update and power tick every tick. Left 2026-12-18 when that update closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): only the control system's
-  setter stores its 100 (`Control.dll:0x1000472a`, `0x1000473c`), reached through `IControl` slot 8, but
-  of the 86 calls through `+0x20` that push two words, eight passing 0 or 1 and 38 passing a register
-  were not followed to their object; the other modules' 21 stores to `+0xd4` and 28 to `+0xd0` were taken
-  for other objects' and not each followed, nor 204 block copies
+- [ ] [M4] Whether a block copy inside `Control.dll` sets the countdown that runs the player's own
+  unit's life update and power tick every tick. *Narrowed 2026-12-18* by the twenty-sixth round: of
+  the two-word calls through `+0x20`, 80 by a count of the pushes since the last call, jump or
+  return (the twenty-fifth round's 86 were counted otherwise), every one was followed to its
+  receiver, and the only `IControl`s among them are the two renders'; the other five passing 0 are
+  the flat-colour draw's camera, the wingman selector's two on the manual controller (interface
+  `0x19`) and two in `services.dll`, and the 26 passing a register and the six passing a constant
+  each reach a camera, a SuperAI, a point list, a distributor, an `ILifeSystem`, the mission's data,
+  a file, a sound or the like. Each of the 21 stores to `+0xd4` outside `Control.dll` is to its own
+  module's object. **Left**: the 204 block copies inside `Control.dll`. The engine runs the countdown
+  from the renders alone, as read
   ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
 - [ ] **[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under it.**
   *Narrowed 2026-12-15* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
@@ -175,12 +171,18 @@ remainder a closed line names stays here as a line of its own.
   recording on hand takes a Small Mine at its pod
   ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in),
   [27-ownership](docs/27-ownership.md)).
-- [ ] **What is left of Mission 03's transport round**, 3.4 s: 91.0 s place to place in the recording
-  against the engine's 87.6. Left 2026-12-18 when what holds the transport at its place closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): the transfer waits for the
-  task's takt as read, and the engine's Ore bar starts 1.0 and 1.3 s after the transport stops. The
-  recording's third crossing holds a 1.9 s stand 20 m short of the storage's exit (387.3–389.2 s) that
-  the engine's does not, and the rest of the 3.4 s is not placed
+  *Narrowed 2026-12-18*, the Part 4 lead followed frame by frame (21:45.8–21:47.6): the red rises
+  from the foot of the view, reaches its rows by 21:46.6–21:46.9 and holds them until 21:47.5, when
+  the view leaves the cockpit, its top at rest about 7° under the line of sight, where the canopy at
+  either end of its channel as read could not stand. What is red, and the question, stay open.
+- [ ] **What holds Mission 03's transport 26 m short of the storage's exit, and the round's other
+  1.4 to 1.5 s.** *Narrowed 2026-12-18* by the twenty-sixth round: the map read again ten frames a
+  second puts the third crossing's stand at (699.5, 319.5) from 387.6 to 389.6 s, about 26 m short of
+  the exit (the first reading had 1.9 s, 20 m and 387.3–389.2 s), and nothing on the map within 50 m
+  of it while it stands, the nearest mark 56 m south and itself standing. Over twelve draws of the
+  engine's search, 24 walks to the storage, none comes to rest between 4 and 40 m of the exit, so the
+  stand is neither a unit in the way nor a corner of a drawn way. Its cause, and the rest of the 3.4 s
+  (91.0 s place to place against the engine's 87.6), are not placed
   ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 ## Turrets, weapons and camera
@@ -188,45 +190,42 @@ remainder a closed line names stays here as a line of its own.
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-- [ ] [M8] **Whether the game's raider tops the rise swinging across its aim**, as the engine's does.
-  Left 2026-12-18, when the fire line's angle routine and report codes closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): a trace aims from the
-  turret's rest, and over the raider's 24 draws the read trace gives the nudge's outcomes exactly,
-  so a pair falls short on the raider's path and not its aim. On the merged tree of that day the
-  first pair lands on 8 draws, the raider 270–289 m off on 7 of them, Part 6's about 290 at their
-  end, and loses one to the rise on 16. The one raid watched, Part 6 at 824.5–834.2 s, shows none
-  fall short, and no second raid was found. And a turret taken in the middle of a trace hands the
-  lead frac(lead + 0.5 − world x), so the hull swings: *derived*, no recording shows it ([29-weapons](docs/29-weapons.md#not-established),
+- [ ] [M8] **Why the engine's raider comes round under its turret late.** *Narrowed 2026-12-18* by
+  the twenty-sixth round, *seen*: the game's raider does top the rise swinging across its aim, and
+  has come round before its first pair leaves. On the bunker's target panel in Part 6, 822.5–825.6 s
+  at ten frames a second, its turret faces the panel throughout and its hull stands 40–60° across it
+  until 823.9 s, swinging round by 824.3 s; on the 4K frames at 824.3, 824.5 and 824.7 s its front
+  wheels' middle stands 16, 8 and −8 px off the turret against a half-spread of about 90, on
+  `R_M_03`'s wheels 6°, 3° and 3°, so the pair leaves at 824.5 s within about 10° of its aim, the
+  range falling 412 to 384 m in 824–826 s. The engine's raider is still 43° off at its launch: its
+  swing is late, not wrong, and what makes it late, where it tops the rise or how fast its hull
+  turns, is its path's and its drive's. A turret taken in the middle of a trace swinging its hull,
+  *derived*, no recording shows, and no second raid was found
+  ([29-weapons](docs/29-weapons.md#not-established),
   [30-turrets](docs/30-turrets.md#a-turret-handed-to-the-player-looks-ahead--read-and-seen)).
-- [ ] **Whether a building's damage reads as the player remembers it**, *partly answered*
-  2026-12-18 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): Part 4's
-  valley Light Tower draws its turret on the target panel until 1294 s and none from 1296 s to the
-  hero's death 17 s later, so it was not repairing, as the read has it for a small loss. Left: the
-  5% is `mtow02`'s and the valley tower is `mtow01`, which is not weighed; and *a burnt-out
-  generator shuts the teleport for good* is *derived*, no recording looked for
-  ([26-damage](docs/26-damage.md#not-established), [27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
-- [ ] **Which round killed the hero in C02 M04's valley Light Tower.** *Narrowed again
-  2026-12-18* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): no unit's
-  round bursting outside reaches the pod room, every gun on the mission's 12 armed designs having a
-  blast of 3.5 m or less, and at 1313.3 s of Part 4 one white flash covers the floor before the
-  hero, whose figure stays whole on its panel to the last frame, and the mission fails at 1313.5 s:
-  one round that burst or struck inside. Which is not established, and the towers' own guns are not
-  weighed ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
-- [ ] [M14] How an animal's gun aims. Left 2026-12-18, when the pose closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): its turret hands the
-  guns the pitch channel's point as the sight (`Control.dll:0x10028130`), −1 on all five animals, so
-  a shot does not converge and the round leaves along its barrel point's own direction
-  (`0x1002a316`–`0x1002a34c`) on the `GP` node the pitch channel tilts. What the trace asks of the
-  channels is not followed: the angle routine has no line to measure the yaw from, its two points
-  standing in one place, and the pitch channel has no point (`0x10027826`–`0x10027933`). The engine
-  fires straight at the traced point and asks the channels by a nudge
+- [ ] **Whether a burnt-out generator shuts its teleport for good**, *derived*. Left 2026-12-18 when
+  the valley Light Tower's half of *whether a building's damage reads as the player remembers it*
+  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)); no recording was
+  searched for it ([27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
+- [ ] **Which round killed the hero in C02 M04's valley Light Tower**, a rocket or a laser through
+  the door. *Narrowed a third time 2026-12-18*
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): no building's gun did.
+  The valley tower's own two flamers (`bf_f_01`, 790 in a 6 m blast to 250 m), the only blast in
+  reach wider than 3.5 m, hang under its turret's socket, lost at 1290.75 s, and each child of a
+  destroyed node is handed a hit of minus its life (`Control.dll:0x100111df`–`0x100111ed`), a
+  building's part never knocked off (`0x100102a0`), so both were dead 22.75 s before; the plateau
+  tower's cannons stand 1,018 m off against a reach of 500, and the Small Bunker's flamers 539 m off
+  against 250. One hit is enough at any life: `hero24` has 17 vital nodes (9 of `R_H_02`'s 10, 8 of
+  `o_tur_ha_02`'s 36) of 200 to 380 of its about 7,350, and ending one kills the hero with its arcs
+  near 95 % and its figure never drawn hurt, as the panel shows. At 20 frames a second over
+  1312.0–1313.6 s nothing crosses the pod room before the white rises from the foot of the view at
+  1313.1 s ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [ ] [M14] What turns an animal's body to its target while it fights. Left 2026-12-18, when how its
+  gun aims was read and put in the engine
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): the engine's animals
+  face 99 to 121° away from the hero while they attack it, so the three with no sight still fire
+  straight at the traced point, and what brings the body round is not read
   ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
-- [ ] [M19] Whether a round's node a blast knocked off stays drawn on the round once its node 0 has
-  gone off. Left 2026-12-18, when the blast on a round's other nodes closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): a round's tick never
-  flies the node, and its pose is left to the round's (`AniMesh.dll:0x1000a2c0`), so it is never
-  hidden, *derived*; the engine hides a blown round whole
-  ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
 
 ## AI, scripts, packages and economy
 
@@ -365,6 +364,8 @@ Factory's masts (*Effects and sound*).
   blast's light is by the read, not by a frame ([11-effects](docs/11-effects.md)).
   *Not advanced 2026-12-18*: the recording's 11:12–11:16 was looked at, and no engine frame
   rendered from the same place.
+  *Not advanced again* by the twenty-sixth round: Part 6's 11:12–11:16 is a fight seen from a moving
+  flyer's cockpit, and the struck warbot's round and place were not made out.
 
 ## Not looked at at all
 
