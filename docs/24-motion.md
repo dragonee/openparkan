@@ -2059,6 +2059,18 @@ plays, and on the three factories on the node before it.
   21:47.4, the walls and stairs above it untinted. A wall 5.6 m tall come down round
   the hero would cross the view from above and stand over the eye. So either what is
   red is not the canopy, or the canopy does not come down as its channel is read.
+- **The red comes to rest under the eye** (*seen* 2026-12-18, bounded to this one
+  lead). Read again ten frames a second from 21:45.8 to 21:47.6, the topmost red row of
+  each column of the view: the red rises from the foot of the view from 21:46.3, its
+  top edge reaches its place by 21:46.6 to 21:46.9 and holds it, row for row, until the
+  view leaves the cockpit at 21:47.5. At rest that edge stands 55 to 60 rows of the
+  view's 540 under its middle in the middle columns, about 7° under the line of sight at
+  the cockpit's 1.3 rad across, and slants lower toward the sides. So what is red, once
+  still, reaches from the foot of the view to under the eye and no higher. The canopy
+  at either end of its channel as read could not look so: hanging 5.6 m over the pad it
+  is not in view at the foot at all, and standing on the pad it is a ring 5.5 m and more
+  tall round an eye lower than the 3.77 m the hero's sphere tops out at, over the eye on
+  every side. What is red was not looked for further.
 - **No recording looked at shows a Small Mine at its pod** (*seen*, as a sweep,
   2026-12-18). Three campaign missions place `smine01.dat`: *The Lost Key* (C02 M03),
   the enemy's, which is not in the let's play; *The Dead City* (C04 M02), the player's
@@ -5724,6 +5736,12 @@ patrol runs past it.
   *Swept* 2026-12-18: no local recording has one. Of the three missions that place a Small
   Mine only *The Convoy*'s is anyone's to take, and the target panel read every 6 s over
   both its recordings names it once, at 150 to 230 m, the player driving away from it.
+  ~~Why Part 4's red rises from the foot of the view and stays below the eye.~~ *Seen*
+  2026-12-18, as far as one bounded look goes: it comes to rest there. Its top edge holds
+  its rows from 21:46.6–21:46.9 until the view leaves the cockpit at 21:47.5, about 7°
+  under the line of sight, where the canopy at either end of its channel as read could not
+  stand; what is red is not established, nor the question
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
   2026-10-10: its **construction sphere**, in the world. Slot 12
