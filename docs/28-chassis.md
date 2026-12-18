@@ -422,6 +422,43 @@ describes: `Terrain.dll` is not optimised, its constructor makes the field's add
 `+0x2c`, the control. The receivers of the other 79 were not each followed, so that nothing
 else sets a countdown is *not established*; what is read is that these two do, every frame.
 
+**Nothing stores to either field but the setter, the constructor and the tick** (*read*
+2026-12-18, as a sweep). Every store to `[reg + 0xd4]` and `[reg + 0xd0]` in the install's
+modules is 31 and 35. Three of each are the control system's own — the setter's 100
+(`Control.dll:0x1000472a`, `0x1000473c`), the constructor's zero (`0x10006cd2`, `0x10006ccc`)
+and the tick's count down (`0x1000c843`, `0x1000c854`); none of the 19 and 10 accesses to the
+two offsets in `Control.dll` adds to or takes from one in place. The module's other seven and four stores are constructors of other classes, the camera's,
+the turret's, the gun's and the fight shield's (`0x100233d0`, `0x10027050`, `0x10027110`,
+`0x100294c0`, `0x10025460`) and the camera's shake (`0x10023ab0`), and the other modules' 21 and
+28 are on objects of their own, which no module but `Control.dll` lays out (*inferred*: they were
+not each followed). The fields are also met in the coordinates
+[09-method.md](09-method.md#searches-that-do-not-discriminate-so-nobody-repeats-them) warns of:
+the control system is entered through eight interfaces, at `+0`, `+4`, `+8`, `+0xc`, `+0x10`,
+`+0x14`, `+0x54` and `+0xc0` (`0x10006bf0`, and the two derived constructors `0x10007330`,
+`0x10031490`), and a method entered at `+k` would store them at `0xd4 − k` and `0xd0 − k`. None
+of the 66 functions in the two classes' twelve tables past `+0` does. The control is the node
+table at `+0x55c`, which the same sweep finds at `+0x558` in two of the `+4` table's
+(`0x1000dc40`, `0x1000ebc0`) and at `+0x54c` in two of the `+0x10` table's (`0x10017400`,
+`0x10017750`). A block copy over the object was not ruled out: of `Control.dll`'s 277 `rep movs`
+and `rep stos`, the 73 whose destination and count are set in the dozen instructions before
+read as 13 that cover the two offsets, ten into a stack frame and three into another class's
+object, the fight shield's and a gun's (`0x10025479`, `0x10025488`, `0x100297af`); 204 were not
+read.
+
+So a countdown is set only through slot 8. **Of the calls to it that could set one** (*read*,
+as a narrowing): of the 746 calls through `+0x20`, 86 push two words, and the slot takes its
+mode second (`0x10004710` reads it at `[esp + 8]`, `ret 8`). 12 of the 86 push 0 or 1 as the
+mode: the building's two; two whose receiver is the constant `0x99000000` (`iron3d.dll:0x100658e7`,
+`0x1008d8a7`), no object; and eight in places a control system is not looked for — the
+landscape's constructor on its `+0x7c28`, its answer tested against −1 before *Unable to open
+file* (`Terrain.dll:0x1001788d`), a part's mesh as a model merges it, its answer an index × 64
+(`AniMesh.dll:0x1000a6f9`), the flat-colour draw of an object (`iron3d.dll:0x1003606d`), the
+ini's `RENDER_QUALITY` setter, which hands the same receiver 1, 2 or 3 (`0x10061705`), the
+wingman selector on the game's `+0x50` (`0x1006dbee`, `0x1006dc25`), and a resource the
+resource manager has just made (`services.dll:0x10007cc2`, `0x100099e9`); none of the eight was
+followed to its `QueryInterface`. 38 push a register or a field, the agent's render among them,
+and were not followed; the other 36 push some other constant.
+
 ### A wheel rides its contact's gap — *read*, and *measured*
 
 **What a byte 0 of 1 looks up** (*read*). The update (`0x10020c25`–`0x10020c81`) takes the

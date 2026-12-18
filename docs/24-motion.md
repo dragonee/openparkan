@@ -1071,7 +1071,12 @@ player's own hero is never given the difficulty ratio
   cadence kills on the **third** update in the lake, 2500 each: 0.5–0.75 s after
   the feet are wet. With the read's 218.75–281.25 ms the third update kills when
   its three intervals reach 0.74 s and the fourth otherwise, so the span is about
-  0.45–1.0 s.
+  0.45–1.0 s. That is the hero through the outer camera, and any unit nobody looks
+  out of. **The hero the player looks out of** updates at every tick, each charging the
+  tick since the one before, so it dies on the tick that brings its time on the bed to
+  0.74 s; at 60 frames a second, the 45th. *Measured* in the engine, which runs it so
+  (2026-12-18): in Tut_1's lake the hero on foot loses life on at least 23 of the 24 ticks
+  after its first loss, and through the outer camera on one or two.
 - **Wading** (*derived*). A bed reads wet once the water surface is less than
   r = 2.18 below the sphere's centre. Where the engine puts the hero's sphere,
   that is feet within about 0.9 of the water line. Walking onto a lake's bed is

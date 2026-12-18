@@ -450,6 +450,65 @@ fn a_lake_bed_kills_the_hero_and_a_warbot_within_a_second() {
     assert_eq!(play.eye(), eye, "and the camera over it holds still");
 }
 
+/// The unit the player looks out of runs its life update and its power tick at every tick
+/// (`Control.dll:0x1000c7ce`): its render sets the control's `+0xd4` to 100 each frame it draws
+/// it through its own first-person view (`AniMesh.dll:0x1001505a`), and the tick counts it down.
+/// So in Tut_1's lake the hero on foot loses life at every tick. Through the outer camera it is
+/// drawn at a level of the shade's, never 4, and 100 ticks on it is back on the 218.75 to
+/// 281.25 ms every other object keeps.
+#[test]
+#[ignore = "needs the game install"]
+fn the_hero_looked_out_of_loses_life_in_a_lake_at_every_tick_and_through_the_outer_camera_does_not() {
+    use glam::Vec3;
+    use parkan_formats::controls::CMD_JAMES_OUTER_CAMERA;
+    use parkan_sim::damage::Life;
+    use parkan_world::play::Play;
+
+    let tick = 1000.0 / 60.0;
+    let hero = |play: &Play| -> f32 { play.hero.lives.iter().flatten().map(Life::total).sum() };
+    // The ticks of the 24 after the hero's first loss in the lake on which it lost life.
+    let wade = |outer: bool| -> usize {
+        let (mut play, _) = mission_01_play();
+        if outer {
+            let eye = play.eye();
+            let view = parkan_world::play::View {
+                eye: eye.position,
+                look: eye.forward,
+                view_proj: glam::Mat4::IDENTITY,
+                shift: false,
+            };
+            assert!(play.command(CMD_JAMES_OUTER_CAMERA, &view));
+        }
+        for _ in 0..120 {
+            play.tick(tick, [0.0; 2]);
+        }
+        assert_eq!(play.outer_shows(), outer);
+        let hero_target = play.battle.combat.hero_index();
+        assert_eq!(play.looked_out_of(), (!outer).then_some(hero_target));
+        put(&mut play.hero.robot.walker, &play.ground, Vec3::new(682.0, 667.0, 20.0));
+        let full = hero(&play);
+        for _ in 0..60 {
+            play.tick(tick, [0.0; 2]);
+            if hero(&play) < full {
+                break;
+            }
+        }
+        assert!(hero(&play) < full, "the bed is read");
+        let (mut was, mut lost) = (hero(&play), 0);
+        for _ in 0..24 {
+            play.tick(tick, [0.0; 2]);
+            lost += usize::from(hero(&play) < was);
+            was = hero(&play);
+        }
+        assert!(!play.hero.dead());
+        lost
+    };
+    let looking = wade(false);
+    assert!(looking >= 23, "looked out of, the hero loses at every tick: {looking} of 24");
+    let outer = wade(true);
+    assert!((1..=2).contains(&outer), "through the outer camera, every quarter second: {outer} of 24");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn mission_01s_buoys_hold_the_hero_off_their_cones() {

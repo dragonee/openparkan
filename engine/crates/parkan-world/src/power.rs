@@ -143,9 +143,11 @@ impl Power {
     }
 
     /// The seconds since the last power tick when one is due at `now`, the next set `jitter`
-    /// ms either side of 250 on (`Control.dll:0x1000c756`).
-    pub fn due(&mut self, now: f64, jitter: f64) -> Option<f32> {
-        if now < self.next_ms {
+    /// ms either side of 250 on (`Control.dll:0x1000c756`). With `every_tick`, while the
+    /// control's `+0xd4` counts down, it is due at every tick: the life update's test, which the
+    /// power tick follows (`0x1000c7ce`, `0x1000c7fd`; [`parkan_sim::critical::LifeUpdate::every_tick`]).
+    pub fn due(&mut self, now: f64, jitter: f64, every_tick: bool) -> Option<f32> {
+        if now < self.next_ms && !every_tick {
             return None;
         }
         let dt = ((now - self.last_ms) / 1000.0) as f32;

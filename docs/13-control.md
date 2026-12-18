@@ -1262,6 +1262,15 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
   reads for the power tick, which **is** this tick: the power tick is called straight after the
   life update with the same seconds (`0x1000c7fd`). ([24-motion.md](24-motion.md#water-and-lava-beds-kill--read-and-measured)'s
   "250 plus a 16-bit random times 250/65536, less 125" takes the 0.25 for 1.)
+  **The draw is made at every tick, before the test** (*read* 2026-12-18): the register is
+  stepped and the wait computed at `0x1000c74a`–`0x1000c7b5`, which every tick that gets past
+  its sub-steps reaches (`0x1000c722`, and `0x1000c298` for kind 10), whether the update then
+  runs or not. So the wait an update meets is a fresh draw at each tick, the register steps
+  once a tick for every control system in the process, and an update runs at the first tick
+  whose draw the time since the last has passed — sooner, on the whole, than one draw held from
+  the last update would have it. The counter `+0xd4` is set only through `IControl` slot 8
+  ([28-chassis.md](28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)): the
+  unit the player looks out of runs both at every tick.
 - **Not a round's.** `LoadControlSystem` makes an agent of kind 9 a control system of the base
   class (`0x10032290` → `0x10007330`, 0x668 bytes) and every other kind the derived one
   (`0x10031490`, [15-behaviour.md](15-behaviour.md)). The message-1 tick is slot 22 of each:

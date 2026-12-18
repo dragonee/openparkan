@@ -3047,6 +3047,7 @@ impl Play {
         self.follow_gun_effects(now);
         self.follow_shield_flashes();
         self.tick_views();
+        self.look_out();
         // Flight effects follow their rounds. A round whose flight is over stays where it
         // stopped until its `+92` is up, and its effects go with it. Time modes 5–15 read the
         // round's speed over its top speed: the plasma bolt's and the missile's trails. Every
@@ -4947,7 +4948,8 @@ impl Play {
     ///
     /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured -- the
     /// game runs a control system's life update and its power tick one after the other on one clock
-    /// (`Control.dll:0x1000c7f5`, `0x1000c7fd`); here each keeps a clock of its own at the same pace.
+    /// (`Control.dll:0x1000c7f5`, `0x1000c7fd`); here each keeps a clock of its own at the same pace,
+    /// and both run at every tick for the unit the player looks out of ([`Play::look_out`]).
     fn life_updates(&mut self, now: f64) -> Vec<Event> {
         let hero = self.battle.combat.hero_index();
         let mut rates = vec![0.0f32; hero + 1];
@@ -4963,6 +4965,34 @@ impl Play {
         let ground = |t: usize| rates.get(t).copied().unwrap_or(0.0);
         let invulnerable = |t: usize| still.get(t).copied().unwrap_or(false);
         self.battle.combat.life_updates(now, self.paused, &ground, &invulnerable)
+    }
+
+    /// The unit the world is drawn through the first-person view of: the hero on foot, the bot
+    /// the player drives or rides in telepresence, or the tower or bunker at whose guns they sit
+    /// (mode 6), whose camera is one of the building's own. None through the outer camera, a
+    /// command view, a building's screen, the briefing's camera or the one over a fallen hero
+    /// (docs/28, "When the picture moves between steps").
+    pub fn looked_out_of(&self) -> Option<usize> {
+        if self.paused || self.fallen.is_some() || self.outer_shows() {
+            return None;
+        }
+        match self.view_mode() {
+            Mode::OnFoot => (!self.hero.dead() && !self.hero_away()).then(|| self.battle.combat.hero_index()),
+            Mode::Driving(t) | Mode::Manual(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// The frame's draw through that view: the unit's render sets its control's `+0xd4` to 100
+    /// (`AniMesh.dll:0x1001505a`; a building's, `Terrain.dll:0x10058e3f`), so its life update and
+    /// its power tick run at every tick from the next on, and for 100 ticks after the view
+    /// leaves it ([`parkan_sim::critical::LifeUpdate::looked_out_of`]). The draw follows the
+    /// game frame's tick, so it is done here at the tick's end.
+    fn look_out(&mut self) {
+        let Some(t) = self.looked_out_of() else { return };
+        if let Some(target) = self.battle.combat.target_mut(t) {
+            target.life_update.looked_out_of();
+        }
     }
 
     /// The loss of the player's clan's hero fails the mission (`iron3d.dll:0x10075619`), and
@@ -5055,15 +5085,17 @@ impl Play {
     /// through the same code, priced by part"): the hero's, with its own switches, and each
     /// robot's, with the switches of the player driving it. A tick whose power no longer covers
     /// the detection shield's plain draw turns its camouflage off, on the player's switch too
-    /// ([`crate::power::Power::tick`]).
+    /// ([`crate::power::Power::tick`]). The unit the player looks out of has one at every tick,
+    /// as its life update does ([`Play::look_out`]).
     fn tick_power(&mut self) {
         let jitter = |p: &mut Play| p.economy.power_jitter();
         // A paused world, a dead hero and a hero out of the world keep their tick's clock moving
         // and spend nothing, so no tick afterwards pays for the gap.
         let hero_runs = !self.paused && !self.hero.dead() && !self.hero_away();
         let j = jitter(self);
+        let hero_every = self.battle.combat.hero.as_ref().is_some_and(|h| h.life_update.every_tick());
         if let Some(mut power) = self.hero.robot.power.take() {
-            if let Some(dt) = power.due(self.hero.robot.time_ms, j)
+            if let Some(dt) = power.due(self.hero.robot.time_ms, j, hero_every)
                 && hero_runs
             {
                 let share = self.hero.robot.engine_share();
@@ -5086,7 +5118,8 @@ impl Play {
             let Play { robots, battle, driving, paused, .. } = self;
             let (t, robot) = &mut robots[r];
             let Some(mut power) = robot.power.take() else { continue };
-            if let Some(dt) = power.due(robot.time_ms, j)
+            let every = battle.combat.targets.get(*t).is_some_and(|x| x.life_update.every_tick());
+            if let Some(dt) = power.due(robot.time_ms, j, every)
                 && !*paused
                 && let Some(target) = battle.combat.targets.get_mut(*t).filter(|x| x.alive)
             {
