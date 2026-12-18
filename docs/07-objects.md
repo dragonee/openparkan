@@ -1895,15 +1895,45 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   242 to 245 s, both on a MK1
   ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
 - *Not seen*: a camouflaged machine from outside on a floor or a bridge, and
-  any enemy in the ground's texture. *Not established*: what the dark patch
-  with a white highlight is, where the hero's backpack lights sit, in every
-  camouflaged frame of training mission 1; and what puts it out in Part 1
-  between 13:32 and 13:36, at the bunker's pod.
+  any enemy in the ground's texture (not looked for again this round). *Not
+  established*: what the dark patch with a white highlight is, where the
+  hero's backpack lights sit, in every camouflaged frame of training mission 1.
+  ~~And what puts it out in Part 1 between 13:32 and 13:36, at the bunker's
+  pod~~ — **narrowed** 2026-12-18 (below): not the pod, nor the capture.
 - *Measured*, for that patch: the training hero (`tut1_p`: `r_h_02` and
   `o_tur_ha_02`) draws 164 batches, **none** with a lightmap byte, so no baked
   light stays over the ground's material; **37** of the turret's 133 carry
   `0x100` in their word, 36 of them `NH_GLS`, and the swap leaves a batch's
-  word as it is. Whether the patch is one of those is not established.
+  word as it is. ~~Whether the patch is one of those is not established~~ —
+  **measured** 2026-12-18, **it is not**. The model faces +y (its feet reach
+  0.33 forward and 0.27 back). The 18 of the 37 on the turret's level-0 upper
+  body (`B_Up_m1o1`, batches 8 to 25) are the canopy's glass, their centres
+  at y −0.06 or more and every normal's y +0.16 or more: none faces back, the
+  ones at the sides turned out by |x| 0.5 to 0.88; the Eye's one `DEFAULT` faces up; the other
+  18 are the same glass in the lower levels. The patch is on the hero's back,
+  seen from behind at 3:38–3:40, and what the turret has there is the radar's
+  `NH_RADR1` (batch 28, 4 triangles, centre y −0.39, z 0.97, normal
+  (0, −0.70, 0.46)) and the deflector's `NH_DEFL1` (batch 26, 8, y −0.42,
+  z 0.46), neither flagged, their (u, v) spanning their textures as the
+  hull's do. What draws them dark under the ground's material is not read.
+- **What puts it out at the bunker** — *measured*, narrowed 2026-12-18, Part 1
+  (9_rcJkRzgZQ) sampled ten times a second. The third lamp's mean over its icon
+  falls from 96 to 63 between 13:35.0 and 13:35.5 while the repair lamp, the
+  control, holds at 121 to 122, and the gun bar takes its own cyan and white in
+  the same frames (13:35.2): it is the shield's state, not the look alone. The
+  hero has come down through the bunker's roof into a dark shaft (13:32.5) — the
+  altitude and the speed above the lamps read 0 from 13:34 — and is rising into
+  the pod room as it goes out. The bunker is taken 15 s later (the assistant's
+  *"Excellent, captain…"* at 13:50), so **neither the pod nor the capture puts it
+  out**. The control is "Tricky Tellus mission 2": the hero walks into the Small
+  Generator and takes it at its pod, 7:27 to 7:32, with the lamp lit throughout
+  (89 to 90 against the repair lamp's 122 to 123) until the HUD goes at 7:34.
+- *Read*, for the same: besides the key's toggle (`0x4000`) and the AI's device
+  manager, what moves the shield off `0x1000` is its own power test
+  (`Control.dll:0x10026510`), whose `push 0x2000` at `0x10026561` is the only one of
+  the install's 29 that is not `MEM_RESERVE` handed to `VirtualAlloc` in a module's
+  runtime heap; and a state below `0x1000` goes to the generic component setter
+  (`0x10021f30`). Which of the two the shaft sets off is not established.
 
 The earlier line here, that no recording shows camouflage on, had not looked:
 the indicator is lit on 279 of 299 cockpit samples of that one recording.
