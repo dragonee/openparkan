@@ -1139,6 +1139,12 @@ item it builds (slot 9, `0x1004570f`). On 2 it takes the camera's colour
   anyway (`0x10045792`);
 - the diffuse, the specular, the power and the blend mode stay the material's.
 
+  Under camouflage that material is the floor's, every batch's
+  ([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)), so the
+  own panel's figure takes the lights by the floor's diffuse. In training mission 4 it goes
+  flat on the pod room's `B_COMP_4G`, whose diffuse is black, and dims on the Teleport's other
+  floors (*seen*, [10-sky.md](10-sky.md#the-pod-rooms-figure-is-the-camouflages--seen-and-measured)).
+
 **The shade's lighter then colours each vertex**, as it does every lit batch
 (`CShade::ShadeIndexedStrided`, `0x1004df70`,
 [11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)):

@@ -3042,6 +3042,39 @@ mod tests {
         assert!(fog[1] - leaf[1] > 2.0, "the leaf shows, faintly: {leaf:?} against {fog:?}");
     }
 
+    /// Mission 04's hero on its Teleport's pod room floor: camouflaged, it wears the floor's
+    /// `B_COMP_4G`, whose diffuse is black, and its own panel's figure is its green, 127, held up
+    /// to the scene colour and nothing more -- flat, as the recording's is at 409 s ("training
+    /// mission 4 teleport", xoPlGMdKVSY), its camouflage lamp lit. In its own skin it is lit
+    /// (docs/10-sky.md, "The scene colour is a floor under every lit vertex").
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_camouflaged_hero_on_the_pod_rooms_glowing_floor_is_a_flat_figure_on_its_panel() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.04 --skip-briefing \
+                     --at 1178.3,1238.9,0.74,104 --ticks 20 --size 640x480";
+        let figure = |camouflage: &str| {
+            let (width, pixels) = screenshot_of("pod", &format!("{flags}{camouflage}"));
+            // The figure's pixels in the own panel, (503, 315)-(631, 443), apart from the dial's.
+            let mut channels = [Vec::new(), Vec::new(), Vec::new()];
+            for (x, y) in (330..440).flat_map(|y| (520..615).map(move |x| (x, y))) {
+                let p = &pixels[(y * width + x) * 4..][..3];
+                if p[0] > 70 && p[1] > 100 {
+                    (0..3).for_each(|c| channels[c].push(p[c]));
+                }
+            }
+            channels.map(|mut v| {
+                v.sort_unstable();
+                [v[v.len() / 2], v[v.len() * 95 / 100]]
+            })
+        };
+        let [r, g, b] = figure(" --tap 2:SCAN_H");
+        // At the clock's start, 01:30, the scene colour is (104, 57, 86).
+        assert!(g[0].abs_diff(127) <= 2 && g[1].abs_diff(127) <= 3, "flat green: {g:?}");
+        assert!(r[0].abs_diff(104) <= 2 && b[0].abs_diff(86) <= 3, "the scene's red and blue: {r:?} {b:?}");
+        let [_, g, _] = figure("");
+        assert!(g[0] > 150, "in its own skin its lights reach it: {g:?}");
+    }
+
     #[test]
     #[ignore = "needs the game install"]
     fn a_briefing_whose_window_is_left_says_none_of_it_to_nobody() {

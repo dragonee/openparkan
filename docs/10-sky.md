@@ -2142,8 +2142,9 @@ The recording's spread is the narrower one, its compression's.
 same colour on all 48 keyframes (*measured*), (104, 57, 65) at 02:40 of the day, (40, 40, 40)
 from 03:40 to 11:00 and (104, 57, 65) again at 12:00.
 
-**And that is not what dims the hero's panel in the pod room** (*measured*, and not
-explained). In that recording the sky's clock puts the scene colour at (104, 57, 71) at
+**And that is not what dims the hero's panel in the pod room** (*measured*; it is the
+hero's camouflage, [below](#the-pod-rooms-figure-is-the-camouflages--seen-and-measured)).
+In that recording the sky's clock puts the scene colour at (104, 57, 71) at
 408 s and (104, 57, 72) at 411 s. Ten frames a second over the panel's figure:
 
 | seconds | where the hero stands | the figure |
@@ -2160,10 +2161,10 @@ in the open, the same over the whole figure, changing in steps as the hero chang
 The target panel beside it does not move. The colours fit the **diffuse of the floor's
 material**: the pod room's glowing floor is `B_COMP_4G`, whose diffuse is black; the
 chamber's and the arch's `B_MTP_02L`, (180, 180, 180), 0.71; and `B_MTP_01`, (221, 104, 121),
-is the reddest on the way. It is a fit, and nothing read takes a floor's material to the two
-lights a panel's figure is lit by
-([35-hud.md](35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)); openparkan
-lights the figure the same everywhere.
+is the reddest on the way. ~~It is a fit, and nothing read takes a floor's material to the two
+lights a panel's figure is lit by; openparkan lights the figure the same everywhere.~~ The
+floor's material is the figure's own: the hero wears it
+([below](#the-pod-rooms-figure-is-the-camouflages--seen-and-measured)).
 
 **It is a colour, and the shade does not take it** (*read* 2026-12-15, narrowed). The steps are
 not one factor on all three channels: the stair's is × 0.83, 0.48 and 0.61. So it cannot come
@@ -2255,13 +2256,57 @@ two pairs change only at their set-up.
 The control for the call search is the two calls `analysis/slotcalls.py 0xe 3` missed,
 `0x10005a7a` and `0x1000b5c9`, which this search lists.
 
-**So the records give the figure the same light on every floor**, and the recording's step
-comes from something this read does not reach. The list the gather fills is no older store:
+**So the records give the figure the same light on every floor**. ~~The recording's step
+comes from something this read does not reach.~~ The list the gather fills is no older store:
 the shade's slot 13 takes the next entry of a pool for each draw (`0x1004aa70` at
 `0x100478d0`, the pool at `+0x18f8` growing a chunk at a time), and the gather appends the
-records it copies to that entry alone (`0x1004ae90`). What was not followed is the device's
-stage after the lighter. Nothing read hands it a floor. openparkan lights the figure as
-read, the same everywhere.
+records it copies to that entry alone (`0x1004ae90`). ~~What was not followed is the device's
+stage after the lighter.~~ The step is in the batch, the other half of "a colour has to reach
+the lights or the batch".
+
+<a id="the-pod-rooms-figure-is-the-camouflages--seen-and-measured"></a>
+
+**The pod room's figure is the camouflage's** — *seen*, and *measured* 2026-12-18. The hero is
+camouflaged through the whole of it. The HUD's slot-2 lamp is lit at 360, 400, 409 and 418 s,
+its icon at 205 to 211 where the infrared's beside it reads 130
+([35-hud.md](35-hud.md#the-indicators--read-and-seen)). A camouflaged machine's draw puts the
+material of the face its contact holds into every batch's descriptor (`AniMesh.dll:0x10013595`–
+`0x100135b2`, [07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
+The panel's draw takes it as the world's does. Mode 2 then writes the self-light and the
+textures over the item's copy and leaves the diffuse (`Terrain.dll:0x1004574c`–`0x10045788`).
+So the two lights fall on the floor's diffuse:
+- `B_COMP_4G`'s black in the pod room;
+- `B_MTP_02L`'s 0.71 under the arch and in the chamber;
+- `B_MTP_01`'s (0.87, 0.41, 0.47) on the stair.
+
+That is the fit above, and it is read now.
+
+What the earlier table could not show is where the step falls. Over the figure, the pixels
+whose red is over 85 (the dial's is under it), by percentile:
+
+| seconds | where | red, 5th / 50th / 95th | green | blue |
+|---|---|---|---|---|
+| 400 | the open | 94 / 134 / 187 | 157 / 219 / 255 | 75 / 123 / 181 |
+| 407.8 | a step of the stair | 94 / 118 / 156 | 142 / 171 / 207 | 59 / 80 / 111 |
+| 408.0 | between two floors | 92 / 134 / 176 | 167 / 219 / 255 | 73 / 116 / 166 |
+| 409.5 | the pod room | 90 / 101 / 106 | 125 / 129 / 135 | 61 / 71 / 75 |
+| 411.4 | between two floors | 94 / 142 / 192 | 153 / 216 / 255 | 81 / 133 / 179 |
+| 418 | the chamber | 90 / 113 / 144 | 152 / 199 / 242 | 72 / 100 / 138 |
+
+- **The step is in the light, not after the lighter.** From the open to the chamber the 95th
+  percentiles of red and blue fall by 0.77 and the 5th hold. What drops is the lights' share,
+  which the lighter adds before it takes the floor. A factor after the lighter would take
+  the 5th percentiles down too.
+- **It is no fog.** Every horizon of Mission 04 at this hour carries more red than green
+  (minutes 90 to 160), and the pod room's figure has green over red.
+- **Between floors it is lit as in the open**, for one sample at each end of the pod room.
+
+**openparkan had it right.** It dresses the hero's outside instances in the floor's material
+while the camouflage is on (`scene::wear_camouflage`), and its mode 2 keeps the look's diffuse.
+Stood on the pod room's floor with the camouflage on, its own panel's figure is a flat
+(104, 128, 86): its green under the scene colour of the clock's start, 01:30,
+(104, 57, 86). In its own skin the figure's median green is 172. A render with the camouflage
+off lights the figure the same on every floor, which is what these pages said of openparkan.
 
 ### The render settings
 
@@ -3046,9 +3091,15 @@ which is what the game does.
   reach only lights they made. The four asks for interface `0xe` in the install are those
   three and the gather's. Neither the room flag `0x200` nor anything per floor reaches the
   gather. The control is the two colour calls `analysis/slotcalls.py` missed (`0x10005a7a`,
-  `0x1000b5c9`), which the search lists. The recording's dimming is in nothing read up to the
-  lighter. The one link not followed is the device's stage after it. openparkan keeps the
-  read ([The scene colour is a floor](#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
+  `0x1000b5c9`), which the search lists. ~~The recording's dimming is in nothing read up to the
+  lighter. The one link not followed is the device's stage after it.~~ **Read** 2026-12-18:
+  **it is the hero's camouflage**. Its lamp is lit through the whole of it, and a camouflaged
+  draw puts the floor face's material in every batch (`AniMesh.dll:0x10013595`). Mode 2
+  keeps that material's diffuse, which the two lights fall on: `B_COMP_4G`'s black in the pod
+  room. The figure's 5th percentiles hold where its 95th drop by 0.77, so the step is in the
+  light and no stage after the lighter. openparkan had it right: with the camouflage on, its
+  pod-room figure is the same flat green held up to the scene colour
+  ([The pod room's figure is the camouflage's](#the-pod-rooms-figure-is-the-camouflages--seen-and-measured)).
 - ~~**The plant in C02 M03's briefing shot**, drawn pale white where the recording fogs it into
   the sky (Part 4, 0:42).~~ It is `s_tree_06` at scale 4, 486 m off, past the fog's end, and
   openparkan fogged it as the game does. Its screenshot wrote the frame's alpha, the leaves'
