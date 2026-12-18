@@ -1161,8 +1161,10 @@ pub const DEBRIS_SPIN: f32 = std::f32::consts::FRAC_PI_4;
 /// How many draws a second a lump's spin is reckoned at.
 ///
 /// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
-/// game turns a lump once per draw, not per second, so its tumbling follows the frame rate;
-/// the recordings run at 60 a second.
+/// game turns a lump once per draw, not per second, so its tumbling follows the frame rate,
+/// which it leaves to the machine: full-screen a frame is flipped on the display's vertical
+/// blank, windowed it is not held at all (`Ngi32.dll:0x10006e1b`, `0x10006e38`); the
+/// recordings run at 60 a second.
 pub const DEBRIS_DRAWS_A_SECOND: f32 = 60.0;
 
 /// What a block that names no material draws with where its owner has no materials of its own.
@@ -1457,6 +1459,11 @@ impl Instance {
     /// **A burst's** groups count the seconds they have been out, for their fall
     /// ([`BURST_FALL_AT`]). The game adds the update's step to a group's clock as it draws it
     /// (`0x10001525`); here the update does, whether or not the burst is in view.
+    ///
+    /// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
+    /// game's draw steps it only for an instance inside the drawing camera's planes and under
+    /// level 8 (`Effect.dll:0x10007e0a`–`0x10007e7b`), and twice in a frame the water's mirror
+    /// draws it too.
     pub fn update(&mut self, now_ms: f64) {
         if !self.on || self.hidden {
             return;

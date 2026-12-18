@@ -179,11 +179,12 @@ the interface's pause byte set (`0x1008d85c`). The briefing's start
 answers at once ([21-briefing.md](21-briefing.md#when-it-runs--read)). So the
 briefing's seconds count on the sky, as the recordings' skies show
 ([21-briefing.md](21-briefing.md#the-world-meanwhile--read-and-derived)), and so
-does the loading before its camera's first frame: the prologue's nebula puts the
-sky's clock 3.5 to 4.0 s past the camera's at four instants from 35 to 74.5 s
-([The layers drift](#the-layers-drift--read-and-measured)), and Mission 04's
-colours put it 2.2 to 2.6 s past
+does the loading before its camera's first frame: Mission 04's colours put the
+sky's clock 2.2 to 2.6 s past the camera's
 ([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)).
+~~The prologue's nebula puts it 3.5 to 4.0 s past at four instants from 35 to
+74.5 s~~ — the nebula's slide is not on this clock but on the machine's
+([The layers drift](#the-layers-drift--read-and-measured)).
 openparkan's sky reads the play's clock, which runs under the briefing with the
 units paused and the hero not, and Esc leaves it where it stands: its cockpit
 opens on the sky the briefing has carried on to, as the game's does, and
@@ -338,7 +339,13 @@ has it (`× 1000` at `+0x2c`) is **pace the body across the sky**: the fraction
 of it that has run is θ along the arc
 ([below](#the-body-travels-that-matrixs-arc--read)). The clock it measures
 against is `this+0x28`, stamped by the object's slot 2 from the time its caller
-hands it (`0x1007d168`); which time that is, is not traced.
+hands it (`0x1007d168`). ~~Which time that is, is not traced.~~ It is **the game time
+at which the keyframe fell** (*read* 2026-12-18): the handler that makes an object asks
+`CAtmData`'s slot 6, `GetTimeDiffInSec`, for the whole seconds from the event's keyframe to the
+clock's position now, and hands the new object's slot 2 the game time less that × 1000
+(`0x1006ff6e`–`0x1006ffe1`). So a body the first takt makes for a keyframe before the clock's
+start is as far along its arc as its keyframe puts it, as openparkan has it
+(`parkan_sim::sky::bodies_aloft`).
 
 ## The sibling `sky.wea` — the slot index is the role
 
@@ -1464,10 +1471,29 @@ offset of its own (`0x1007b96a`–`0x1007bbab`):
 | the stars', `+0x40` | 15 | (Δ mod 100000) × 1/100000, on both (`0x1007abe0`, `0x1009bf2c`) | 100 s |
 | the clouds', `+0x44` | 3 | (Δ mod 50000) × 1/50000, on the first alone (`0x1007ac20`, `0x1009bf30`) | 50 s |
 
-Δ is that time less the sky's `+8`, whose writer is not traced. So the nebula
+Δ is that time less the sky's `+8` (`0x1007abaf`, `0x1007abef`, `0x1007ac2f`). So the nebula
 slides along the diagonal, a whole tile — the cap's radius, 34142 units — every
 five minutes; the stars slide the same way, a fifteenth of that every 100 s; and
 the clouds blow along +*x*, a third of it every 50 s.
+
+**Where the slide starts is the machine's** (*read* 2026-12-18). Nothing writes the sky's `+8`.
+`CAtmosphere`'s constructor makes the sky itself, through the five-way factory with a 1
+(`0x1006f1ba`), and the sky's constructor (`0x10078180`) installs its two vtables at `+0` and
+`+4` and writes `+0xc` on, never `+8`. Of `Terrain.dll`'s 1159 stores to `[reg + 8]`, none in
+the sky's routines reaches the object: those in its constructor, its takt and its update fill
+material blocks, vertex arrays and the stack (`0x100782ae`–`0x100784fc`, `0x1007a20d`–
+`0x1007aacf`, `0x1007bd29`), and no slot of either vtable writes it, slot 2 of the first being a
+bare `ret 4` (`0x10079720`) and the second's slots stubs and the property setter, whose 17 cases
+store at `+0x500` and up and `+0x5c` (`0x1007bd70`). No block copy in the atmosphere's routines
+lands on it. The control is the same search for `+0xc`, which returns the constructor's store
+(`0x10078224`). The object comes from `operator new` (`0x1008dc40`), which for its 0x560 bytes,
+over the small-block heap's 0x3f8, is `HeapAlloc` with no flags (`0x1008ea28`–`0x1008ea30`): the
+field holds what the heap left there. And the time it is taken from is `World3D.dll`'s game
+time, `timeGetTime` less the time spent paused (`0x10006c11`–`0x10006c44`), whose offset only a
+network session's time message writes (`0x1000727c`, `0x10007507`) and whose setter,
+`SetGameTime`, no module imports. So the layers' phase at any moment is the machine's uptime
+less its pauses and less four bytes nobody wrote: no file and no mission sets it, and another
+run shows another sky. The prologue's fit below is one run's phase.
 
 **This is what moved the prologue's nebula** (*measured*). C01 M01's briefing
 looks south over the stacks under `NEBULA_1.0` alone. A throwaway build wrote
@@ -1480,9 +1506,10 @@ behind it) fits the cap's (*u*, *v*) with **one offset added to both**: 0.130 at
 over 16671 to 64537 sky pixels, where the cap as laid out stands 24.5 to 47.6
 off. Searched free in both coordinates, the offset lands on the diagonal, (0.12,
 0.12) at 35 s and (0.26, 0.26) at the other three. 300 s times it is the
-briefing's time plus 3.5 to 4.0 s, the same at all four instants: the sky's
-clock with the mission's loading counted
-([Where the clock starts](#where-the-clock-starts)). The turn of 19° to 23° at
+briefing's time plus 3.5 to 4.0 s, the same at all four instants, as one run's
+constant phase is: ~~the sky's clock with the mission's loading counted~~ that
+run's phase, the machine's uptime less a field nobody writes (above), which
+stood a few seconds ahead of the briefing's camera there. The turn of 19° to 23° at
 0.85 to 0.90 of the radius an earlier round fitted is this slide seen through
 the thin arc of sky over the horizon, where a shift and a turn about the apex
 look alike; it fits at 11.6 to 15.0. openparkan slides the three sets on its
@@ -1491,8 +1518,11 @@ the sky both hold (37.9 without the slide); the boxes (260–360, 118–132),
 (600–760, 118–140) and (780–950, 118–140) read (169, 81, 174), (125, 43, 125)
 and (92, 6, 59) against the recording's (168, 84, 171), (132, 46, 135) and (93,
 7, 61), where the unslid cap put (141, 62, 147), (101, 10, 66) and (119, 32, 92).
-What is left is the loading's few seconds, which openparkan's clock does not
-count.
+~~What is left is the loading's few seconds, which openparkan's clock does not
+count.~~ What is left is a phase no file holds: openparkan starts the slide at its
+sky's clock, the briefing's camera at 0, a stand-in that stays
+([engine/README.md](../engine/README.md#settled)); the recording's run stood 3.5 to
+4.0 s further on, and another run would stand elsewhere.
 
 ### The clouds are lit, and fogged on a range of their own — *read*, and *measured*
 
@@ -3047,9 +3077,12 @@ which is what the game does.
 - ~~What `CSun` does with the lifetime~~ — it is the span of the body's
   crossing: the fraction of it that has run is θ along the arc
   ([The body travels that matrix's arc](#the-body-travels-that-matrixs-arc--read)).
-  Whether a body started before the clock's start keeps its full lifetime from
+  ~~Whether a body started before the clock's start keeps its full lifetime from
   its own keyframe or from creation still turns on what stamps `this+0x28`
-  (`0x1007d168`), which is not traced.
+  (`0x1007d168`), which is not traced.~~ **From its own keyframe** (*read*
+  2026-12-18): the handler hands slot 2 the game time less the whole seconds from
+  the keyframe to the clock now (`0x1006ff6e`–`0x1006ffe1`), as openparkan has it
+  ([A body's lifetime](#a-bodys-lifetime)).
 - ~~How the 34142-radius dome escapes the far plane and a fog ending by 700~~ —
   it is drawn in a pass of its own. `CShade`'s render setup gives both prim
   buffers `SetPasses(4, 0x100a6060, 14, 0x100a1d68)` (`0x1004217a`,
@@ -3214,11 +3247,19 @@ which is what the game does.
 - ~~Whether the engine's cockpit carries the briefing's seconds on the sky's clock~~ —
   **it does, as the game's does** (*read* 2026-12-18): the sky's clock is `World3D.dll`'s game
   time, which nothing in the briefing pauses (`iron3d.dll:0x1005f620` and its five callers), and
-  openparkan's is the play's, which runs under the briefing; the prologue's nebula puts the
-  game's 3.5 to 4.0 s past the briefing's camera, the loading counted, which openparkan's does
+  openparkan's is the play's, which runs under the briefing; Mission 04's colours put the
+  game's 2.2 to 2.6 s past the briefing's camera, the loading counted, which openparkan's does
   not count ([Where the clock starts](#where-the-clock-starts)).
-- What the sky's `+8` holds, the stamp the layers' slide is measured from: no write of it is
-  traced. *Measured*, it puts the slide at the sky's clock, the mission's loading counted
+- ~~What the sky's `+8` holds, the stamp the layers' slide is measured from: no write of it is
+  traced. *Measured*, it puts the slide at the sky's clock, the mission's loading counted.~~
+  **Read** 2026-12-18: **nothing writes it**, and it holds what `HeapAlloc` left in the sky's
+  0x560 bytes. The sky is made by `CAtmosphere`'s constructor (`0x1006f1ba`), its own constructor
+  writes `+0xc` on and its two vtables (`0x10078180`), its first vtable's slot 2 is a bare
+  `ret 4` (`0x10079720`), and none of `Terrain.dll`'s 1159 stores to `[reg + 8]` reaches it; the
+  same search finds the constructor's `+0xc`. The time it is taken from is `World3D.dll`'s game
+  time, `timeGetTime` less the pauses (`0x10006c11`–`0x10006c44`), set otherwise only by a network
+  session's time message. So the layers' phase is the machine's, and the prologue's 3.5 to 4.0 s
+  is that one run's: openparkan keeps its own clock's 0 for it
   ([The layers drift](#the-layers-drift--read-and-measured)).
 - ~~**The prologue's sky.**~~ In C01 M01's briefing at 73.5 s ("tricky tellus prologue and
   mission 1", GOg6Dy_K-F8, 77.5 s) the sky above the stacks is (135, 49, 139) in the recording
@@ -3251,7 +3292,7 @@ which is what the game does.
   once every five minutes; the stars do the same every 100 s and the clouds along *x* every 50 s.
   The recording fits the cap with one offset on both coordinates, 0.130, 0.252, 0.258 and 0.260
   at 35, 72, 73.5 and 74.5 s, at 1.9 to 2.1 levels where the turn fitted at 11.6 to 15.0; 300 s
-  times it is the briefing's time plus 3.5 to 4.0 s, the loading counted. openparkan slides the
+  times it is the briefing's time plus 3.5 to 4.0 s, that run's phase, which no file sets. openparkan slides the
   layers now, and its frame at 73.5 s stands 8.3 levels from the recording's over the sky both
   hold, where it stood 37.9 ([The layers drift](#the-layers-drift--read-and-measured)).
 - ~~Which field carries the opcode~~ — the word ahead of slot 0; the three

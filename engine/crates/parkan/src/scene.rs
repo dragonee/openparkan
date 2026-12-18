@@ -234,7 +234,10 @@ pub fn lighting(
 /// The stars ride the nebula's draw.
 pub fn sky_layers(world: &World, seconds: f64) -> parkan_render::dome::Layers {
     let mut layers = world.sky_layers;
-    // The layers slide on the sky's clock (docs/10-sky.md, "The layers drift").
+    // The layers slide by the time since the sky's `+8` (docs/10-sky.md, "The layers drift").
+    // STAND-IN: docs/10-sky.md#the-layers-drift--read-and-measured -- the game's time is
+    // `timeGetTime` less the pauses and the field is never written, so its phase is the
+    // machine's; here the slide starts at the sky's clock's 0.
     let clock_ms = seconds * 1000.0;
     layers.nebula_drift = parkan_sim::sky::layer_drift(clock_ms, parkan_sim::sky::NEBULA_DRIFT_MS);
     layers.stars_drift = parkan_sim::sky::layer_drift(clock_ms, parkan_sim::sky::STARS_DRIFT_MS);

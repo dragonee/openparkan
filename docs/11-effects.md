@@ -785,7 +785,27 @@ each draw, however long that draw took: a cube up to 22.5°, about one axis. The
 axis are the lump's own, drawn once as it is made; no constant of the module sets a rate. Its
 tumbling follows the frame rate, and the mission loop is not capped
 ([14-controls.md](14-controls.md#a-row-that-stays-down--read)), so how many draws a second the
-game made is the machine's and in no file of the game's.
+game made is the machine's and in no file of the game's. **What bounds it is the display's**
+(*read* 2026-12-18): the render device's end of frame (`Ngi32.dll:0x10006d00`) blits the frame to
+the window's client rectangle with `DDBLT_WAIT`, which waits for the blitter alone
+(`0x10006df8`–`0x10006e1b`), where the mode it was set to carries `0x10`, a window's (`+0x114`,
+set from it at `0x100084c7` and `0x1000858a`–`0x100085a2`), and otherwise flips, `Flip(NULL, DDFLIP_WAIT)` (`0x10006e31`–
+`0x10006e38`), without the `DDFLIP_NOVSYNC` that would let DirectDraw flip off the vertical
+blank. So full-screen the game draws at most once a refresh of the display, and in a window as
+fast as the machine can; the recordings run at 60 frames a second.
+
+**And only where the instance is drawn** (*read* 2026-12-18). The spin is multiplied in, and a
+group's fall clock stepped (`0x10001525`), by the type-7/10 draw, slot 3 of the emitter
+(`0x10001300`), which the instance's draw calls for each emitter at its end (`0x100080e9`–
+`0x100080f8`). It gets there only for an instance whose sphere is not wholly outside one of the six
+planes of the camera whose draw the shade last began (`0x10007e0a`–`0x10007e4f`) and which is
+drawn at a level under 8 (`0x10007e6d`–`0x10007e7b`); otherwise it returns before any emitter
+(`0x10008106`). So a lump out of view neither turns nor falls, and one in a manager the water's
+mirror draws as well — the landscape's, a building's, a tree's or a stone's, inside the mirror's
+planes and big enough in its 256 pixels, in a frame after one whose scene met a liquid's face
+([03-terrain.md](03-terrain.md#when-it-draws--read)) — turns twice and falls two steps that frame.
+openparkan steps the clock at each update, seen or not, and reckons the spin from it at 60 draws
+a second.
 
 **It is lit once.** On its first draw it copies the material's four colours and asks the
 shade for its colours through slot 32 (`0x100290a0`, `0x1000be08`), and keeps them
@@ -3723,7 +3743,11 @@ Read one slot either way, none of the seven name witnesses agrees.
   and the one recording measured for it drew at least 60 a second: a Large Factory's chimney
   lights, redrawn on every pass, change on every one of the Part 6 recording's 60 frames a
   second ([A light's jitter is five draws an update](#a-lights-jitter-is-five-draws-an-update--read-and-measured));
-  whether a group's fall
+  **read** 2026-12-18: full-screen the frame is flipped with `DDFLIP_WAIT` alone, on the display's
+  vertical blank (`Ngi32.dll:0x10006e31`–`0x10006e38`), and windowed it is blitted with nothing
+  waited for (`0x10006e1b`), so the rate is the display's refresh or the machine's, and the
+  engine's 60 stays ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen));
+  ~~whether a group's fall
   clock, stepped at each draw by the last update's step, ever runs ahead of the update's own —
   *narrowed* 2026-12-17: it does wherever a manager is drawn twice between two updates, and the
   install's water mirror is such a draw (*derived*). The mirror's camera, `REFLECTION_SHIFTED`,
@@ -3732,8 +3756,16 @@ Read one slot either way, none of the seven name witnesses agrees.
   ([03-terrain.md](03-terrain.md#what-the-mirror-draws--read-and-measured)); a tree's or a
   stone's explosion plays on its own manager (above); so near water in view its lumps' clock,
   and their spin with it, would run at twice the update's while the mirror runs. No recording was
-  set against that. And no recording shows a block whose fade runs 1 → 0, so that it holds whole
-  to the end rests on the read.
+  set against that.~~ **Read** 2026-12-18, the derivation's every step: the clock and the spin are
+  stepped by the emitter's draw, which the instance's draw reaches only inside the drawing
+  camera's six planes and under level 8 (`Effect.dll:0x10007e0a`–`0x10007e7b`, `0x100080f8`), and
+  the mirror is drawn only after a frame whose scene met a liquid's face
+  ([03-terrain.md](03-terrain.md#when-it-draws--read)). So a lump in a manager the mirror takes,
+  inside its planes and big enough in its 256 pixels, turns twice and falls two steps a frame; and
+  one out of every view stands still. The engine steps both at each update, seen or not, which
+  stays a stand-in ([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)).
+  Not followed: whose lights a lump inside its owner's interior takes. And no recording shows a
+  block whose fade runs 1 → 0, so that it holds whole to the end rests on the read.
   ~~How a lump's vertices take the lighter's colours.~~ Answered: by **the table's normals, each
   the undisplaced table vertex made unit**, all 60 of the six shapes', so a lump is lit as a
   rounded stone; openparkan lights each corner so once, at its first draw, and keeps the colours
