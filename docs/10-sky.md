@@ -3096,6 +3096,31 @@ which is what the game does.
   ([The sky's first draw is a screen-wide quad](#the-skys-first-draw-is-a-screen-wide-quad--read)).
 - **What flag bit 0 of a material's blend byte does.** It is set on `ENV_STARS`
   and on nothing else in the game, and it does not change the blend mode.
+- **The prologue's sky.** In C01 M01's briefing at 73.5 s ("tricky tellus prologue and
+  mission 1", GOg6Dy_K-F8, 77.5 s) the sky above the stacks is (135, 49, 139) in the recording
+  and (99, 8, 59) in the engine. *Narrowed* 2026-12-18 (*measured*): **it is not a colour but
+  a place.** The mission's `sky.wea` names `ENV_NEBULA_1` and, for the clouds, `TOK51`, whose
+  alpha is 0 throughout, so no cloud is drawn; and looking south, as the camera does from 72 to
+  74.5 s, the gradient's south carries alpha 0 at rings 2 and 3 and at the horizon, its east and
+  west 0 at rings 2 and 3 and 128 at the horizon. So the sky there is `NEBULA_1.0` as the cap
+  maps it ([The three layers](#the-three-layers-and-their-texture-coordinates--read)). Over
+  broad boxes the two frames agree: (166, 81, 168) against (143, 66, 150) over the left of the
+  sky (x 230–380, y 115–140), (112, 26, 97) against (111, 22, 79) over the right (580–960,
+  115–150). The engine's frame at 72.0, 73.5 and 74.5 s drawn with each pixel's (*u*, *v*) in
+  place of its texel gives, over the 1526 to 2089 sky pixels both frames hold, `NEBULA_1.0`
+  sampled there 4.1 to 6.0 levels from the engine's own frame, the control, and 32.6 to 45.0
+  from the recording's at 76.0, 77.5 and 78.5 s. Turned about the cap's axis and scaled, the
+  recording fits at **19° to 23° round and 0.85 to 0.90 of the radius**, 11.6 to 15.0 levels:
+  at each heading it shows what the read's cap puts about 21° anticlockwise of it seen from
+  above, nearer the apex. At 35 s (recording 39 s) it fits at 16° and 0.9, 13.4 levels; the
+  other three nebulae fit no closer than 17.1. The hills' skyline on the left of the frame lies
+  within 1 to 2 pixels in both, so the camera looks the same way. The cap is read as the engine
+  builds it: a vertex at (sin θ sin φ, sin θ cos φ) times *R* on the sphere (`Terrain.dll:0x10078d2c`
+  –`0x10078de3`), its (*u*, *v*) its *x* and *y* over *R* (`0x10078eea`–`0x10079093`), the index
+  list over the same segment-major order (`0x100790bd`–`0x100792b6`), the parameters {10000, π/4,
+  1.0, 16, 5} (`0x1006f1ba`), the height scale 1.0 among them (`0x10078c27`), and the matrix the
+  identity with the camera's place in it (`0x1007a0c8`–`0x1007a1a0`). What turns the recording's
+  nebula and draws it in is not read; the engine draws the read's cap.
 - ~~Which field carries the opcode~~ — the word ahead of slot 0; the three
   dead candidates were one keyframe out.
 - ~~What selects between a file's two day cycles~~ — nothing: they play in
