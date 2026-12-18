@@ -340,8 +340,9 @@ the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
   does ask to be blended draw opaque for the same reason.
 
 Not yet: the view from under the water, which draws only the beds. The lake
-comes out bluer than the recording's, whose water is brighter than the sky it
-reflects (not established).
+comes out bluer than the recordings', whose machines ran the other mode,
+`REFLECTION`, with the liquid's microtexture doubled over its mirror (docs/03,
+"What the recording shows"); no switch draws that mode yet.
 
 **M11.** Mission 02, *The Constructor*: buildings taken and entered, a factory
 that builds what the warbot designer draws, and a warbot the hero boards.

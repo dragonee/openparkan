@@ -1317,7 +1317,9 @@ simplifier had not touched and kept every one that flickered.
 A lake is not drawn with its own texture, and not with a fixed environment
 map or the dome's colours. **It is the scene drawn a second time, through a camera
 standing at the eye mirrored in the water plane** (`Terrain.dll`). There are
-two ways of doing that, and the shipped `Iron_3D.ini` picks the second:
+two ways of doing that, and the shipped `Iron_3D.ini` picks the second; the
+machines both recording series were made on ran the first
+([below](#what-the-recording-shows--measured)):
 
 - **`REFLECTION`**: the mirrored scene is drawn into the frame, and the
   scene's camera leaves the water faces out, so the lake is a hole in the
@@ -1993,8 +1995,14 @@ Mission 01's recording (960 × 720):
   cliff's image, blurred and displaced.
 - In the briefing at 1:31 the lake before the island is a greenish, darker
   image of its hillside.
+- **From 146 to 152 s the hero's rounds burst on the island's shore, and the
+  bursts mirror in the water.** At 148.3 s, down x 476–480, two dark bursts
+  stand over the far shore from y 330 to 390, above its sand (390–415) and its
+  edge (420); the water under the edge is (26, 31, 60) from 425 to 440, where
+  the open water at 445 is (137, 220, 241). The autocannon's count falls from
+  482 to 467 over those seconds with the sight on a target at the shore.
 
-A planar mirror, soft and wavering: what a 256 texture over a 1095 × 1276
+~~A planar mirror, soft and wavering: what a 256 texture over a 1095 × 1276
 box, displaced by the bump map, would give (*derived*). The colours are not
 yet reproduced (below). The two halves of that pull apart on the mode. The
 smoke column's image is one the read gives under `REFLECTION` alone: under
@@ -2003,7 +2011,42 @@ mirror ([What the mirror draws](#what-the-mirror-draws--read-and-measured)).
 The softness and the streaks are what `REFLECTION_SHIFTED`'s texture and bump
 would give, where `REFLECTION` draws its mirror at the screen's own size and
 displaces nothing; the microtexture doubled over it is the one thing that
-could streak it there, not checked.
+could streak it there, not checked.~~ — the mode is settled below, and not by
+the softness.
+
+**So that machine ran `REFLECTION`** (*measured*, 2026-12-18). The bursts are a
+target's or a round's: the targets on the island are units (Mission 01's
+`M_targ` and `l_targ`, mission kind 1), a round's hit plays on the round's own
+manager and a target's end on its own
+([11-effects.md](11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)),
+classes 9 and 4. `REFLECTION_SHIFTED`'s mirror, type 2, draws classes 1, 3, 7
+and 10 alone (`Terrain.dll:0x10081544`–`0x1008157f`), and a mesh draws nothing,
+its effects among it, whose class that mask leaves out (`AniMesh.dll:0x10014ccc`);
+`REFLECTION`'s, type 1, takes the full mask of every class
+(`0x10081518`–`0x10081542`, [10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)).
+A unit's or a round's burst in the lake is the type-1 mask's. The control is
+what both masks hold, which the same recording shows mirrored too: the island's
+cliff at 240 s, the landscape, class 1. The 150-s smoke column is the same kind
+of burst, and its image is the type-1 mirror's sprites in layer 6 under the
+liquid's tenth in layer 12. What read here as softness is the bursts' and the
+cliff's own; whether the streaks are the cliff's texture or `WATER_M`'s
+microtexture doubled over the mirror is not separated.
+
+The Let's Play series is another machine's, and it ran `REFLECTION` too
+(*measured*). C03 M01's briefing ("Let's Play - Parkan: Iron Strategy, Part 5",
+PfAg6zSe-yM, 3840 × 2160) at 86 s shows the lava's own texture, its cells plain
+and bright — (232, 13, 4) and (225, 11, 5) along row 1760 at x 1120 and 1400 —
+and in it the mirrored stem of the plant beside it, (157, 0, 1) to (104, 0, 3)
+between. A liquid's own texture whole over its mirror is the path the read has
+under `REFLECTION` alone, its microtexture doubled over the frame's mirror;
+`REFLECTION_SHIFTED` keeps it at a tenth, in its 256 texture
+([How a water face draws](#how-a-water-face-draws--read)). And its red is past
+what `REFLECTION_SHIFTED` can give: the lit colour's red is
+0.65 there, and the engine's mirror over it is about 180 to 190 (below), so at
+most about 124 the specular aside, where `REFLECTION` gives 238 to 251
+(*derived*, below). The
+plant is a building, in both masks; no unit or round was found mirrored in that
+series, which would be the same discrimination as Mission 01's.
 
 ### Not established
 
@@ -2022,6 +2065,15 @@ could streak it there, not checked.
   channel comes out brighter than the sky it mirrors wherever `WATER_M`'s
   texel by its lit colour, (99, 212, 255) by the lights, is past 127, which
   favours green and blue (*derived*). Not computed for the recording's moment.
+  *Narrowed* 2026-12-18: that machine ran `REFLECTION`
+  ([What the recording shows](#what-the-recording-shows--measured)), so the
+  phase-10 bound does not apply. `WATER_M`'s texture is `WATER0.0`, 64 × 64,
+  its mean (181.5, 180.6, 183.2) (*measured*): over a mirrored sky of the
+  recording's (174, 167, 215), the lake's green 248 wants the microtexture's
+  lit green at about 0.8, which is 0.71 by `WATER_M`'s 212 at lights summing to
+  about 1.4, and red then comes to about 120 against the recording's 162
+  (*derived*). The lights at that moment were not computed, and the engine
+  draws no `REFLECTION` to compute them through.
 - ~~**How the recordings' machine draws a liquid**~~ — *read*, and *narrowed*
   to which mode that machine ran (**Read**, at the end). C03 M01's lava
   at briefing time 38 s ("Let's Play - Parkan: Iron Strategy, Part 5",
@@ -2073,13 +2125,23 @@ could streak it there, not checked.
   `LAV07.0`'s mean by `ENV_NLAVA_M`'s lit (1, 1, 0.25) — `REFLECTION` gives
   about (238, 4, 0) and (251, 5, 0) with `LAV07.0`'s cells plain in it, where
   `REFLECTION_SHIFTED` gives (115, 5, 10) and (122, 5, 11) and no texture of
-  the lava's own at all; the recording has (208, 7, 4). Left: which mode that
+  the lava's own at all; the recording has (208, 7, 4). ~~Left: which mode that
   machine ran. The lava's numbers and cells and Mission 01's mirrored smoke
   favour `REFLECTION`, and Mission 01's soft, streaked image
   `REFLECTION_SHIFTED`
   ([What the recording shows](#what-the-recording-shows--measured)); *not
-  established*. The engine draws `REFLECTION_SHIFTED` alone, as this install's
-  ini has it.
+  established*.~~ **Measured** 2026-12-18: `REFLECTION`, on both series'
+  machines. Mission 01's recording mirrors the hero's rounds bursting on a
+  target at the shore (148.3 s), which are a round's and a unit's, classes 9
+  and 4, that `REFLECTION_SHIFTED`'s mirror leaves out and `REFLECTION`'s takes
+  (`Terrain.dll:0x10081544`–`0x1008157f`, `0x10081518`–`0x10081542`), the
+  island's cliff, which both take, its control; and the Let's Play's C03 M01
+  shows the lava's own texture and its mirror in one frame, at a red past what
+  `REFLECTION_SHIFTED` can give
+  ([What the recording shows](#what-the-recording-shows--measured)). So those
+  machines' `Iron_3D.ini` sent `EMBM` as 0, or had no `EMBM` line. The engine
+  draws `REFLECTION_SHIFTED` alone, as this install's ini has it; drawing
+  `REFLECTION` as well, behind a switch a player sets, is not done.
 - ~~**The microtexture on a liquid drawn without its reflection.** A water face
   skips the one-pass second stage (`0x1002b49d`) and takes the microtexture
   in passes of their own, within 260 units of the eye over the field of view
