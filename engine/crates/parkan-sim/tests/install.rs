@@ -388,3 +388,91 @@ fn a_feet_load_height_is_frame_zeros_which_is_every_shipped_nodes_rest() {
     }
     assert_eq!((graphs, contacts, planted), (98, 2633, 1546));
 }
+
+/// Whether the cell walk changes what a mover's segment meets (docs/28, "A building's faces are
+/// met cell by cell"): over every shipped mesh with a cell, in its rest pose, each face a mover's
+/// segment does not pass is run into from 0.25, 1 and 3 m in front of it, along its normal. The
+/// engine's segment meets every shut face it crosses from the front, so it stops at every one;
+/// `CBuilding`'s query ([`parkan_sim::cells::Lists::first_face`]) stops it only where the walk
+/// from the segment's start, through any portal it strikes, meets that face or one before it.
+/// From a quarter metre the difference is a door's, met from outside its room: a door's node
+/// hangs under the room it closes, so from the exterior its faces are met only through a
+/// doorway struck from its front.
+#[test]
+#[ignore = "needs the game install"]
+fn the_cell_walk_leaves_out_a_doors_faces_from_outside_its_room() {
+    use parkan_formats::mesh::{BATCH_TWO_SIDED, NODE_CELL, NODE_INTERIOR};
+    use parkan_sim::cells::{BATCH_PORTAL, Lists, NODE_DOOR};
+    use parkan_sim::combat::Part;
+    use parkan_sim::solid::{Solid, SolidFace};
+    use std::collections::{BTreeMap, BTreeSet};
+    use std::rc::Rc;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let skip = |f: &SolidFace| {
+        let canopy = f.triangle_flags & 0x20 != 0 && f.batch_flags & BATCH_TWO_SIDED != 0;
+        f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0 || canopy
+    };
+    let (mut meshes, mut faces, mut two_sided) = (0, 0, 0);
+    // By the distance run from: the faces not met, and of them a door's and a room cell's own.
+    let mut through = [(0usize, 0usize, 0usize); 3];
+    // A door's faces by whether their front stands in a room, and whether they are met.
+    let mut doors = BTreeMap::<(bool, bool), usize>::new();
+    let mut seen = BTreeSet::new();
+    for library in ["animals.rlb", "bases.rlb", "fortif.rlb", "static.rlb", "system.rlb", "weapon.rlb"] {
+        let archive = Archive::open(&gamedir::resolve(&game, library).unwrap()).unwrap();
+        for entry in archive.entries.iter().filter(|e| e.name.to_ascii_lowercase().ends_with(".msh")) {
+            let Ok(m) = mesh::parse(archive.read(entry).unwrap(), &entry.name) else { continue };
+            if !m.nodes.iter().any(|n| n.flags & NODE_CELL != 0)
+                || !seen.insert(entry.name.to_ascii_lowercase())
+            {
+                continue;
+            }
+            meshes += 1;
+            let lists = Lists::new(&m);
+            let mut portals = vec![false; m.triangles.len()];
+            for b in m.batches.iter().filter(|b| b.flags & BATCH_PORTAL != 0) {
+                let (first, count) = b.triangles();
+                portals.iter_mut().skip(first).take(count).for_each(|p| *p = true);
+            }
+            let rest = (0..m.nodes.len()).map(|n| m.world_pose(n)).collect();
+            let part = Part {
+                mesh: Rc::new(m),
+                nodes: rest,
+                scale: 1.0,
+                life: None,
+                host: None,
+                portals: Rc::new(portals),
+            };
+            let solid = Solid::from_parts(std::slice::from_ref(&part), Vec3::ZERO, 1.0e4, true, |_, _| None);
+            for sn in &solid.nodes {
+                let flags = part.mesh.nodes[sn.node].flags;
+                let door = flags & NODE_DOOR != 0;
+                let room = flags & (NODE_CELL | NODE_INTERIOR) == NODE_CELL | NODE_INTERIOR;
+                for face in solid.faces[sn.faces.clone()].iter().filter(|f| !skip(f)) {
+                    faces += 1;
+                    two_sided += usize::from(face.batch_flags & BATCH_TWO_SIDED != 0);
+                    let centre = (face.a + face.b + face.c) / 3.0;
+                    for (k, d) in [0.25, 1.0, 3.0].into_iter().enumerate() {
+                        let from = centre + face.normal * d;
+                        let met = lists
+                            .first_face(&solid, &part, from, centre - face.normal * 0.05, skip)
+                            .is_some();
+                        if !met {
+                            through[k].0 += 1;
+                            through[k].1 += usize::from(door);
+                            through[k].2 += usize::from(room);
+                        }
+                        if door && k == 0 {
+                            let in_room = lists.start(&part, from, true) != lists.exterior;
+                            *doors.entry((in_room, met)).or_default() += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!((meshes, faces, two_sided), (21, 37901, 0));
+    assert_eq!(through, [(360, 356, 4), (757, 316, 441), (2729, 310, 2419)]);
+    assert_eq!(doors, BTreeMap::from([((false, false), 356), ((false, true), 150), ((true, true), 478)]));
+}

@@ -564,8 +564,24 @@ list (`0x100581e0`–`0x100581f0`), so no building does.
 **What it changes** (*derived*). A mover outside meets the exterior's faces, and a room's
 only through the portal it enters by; a mover in a room meets that room's faces, and the
 next room's through a doorway. A room's face that stands outside the exterior is not met from
-outside, nor the exterior's from inside a room. How many such faces the shipped buildings
-have is not measured. The engine meets every shut face of a building, a stand-in.
+outside, nor the exterior's from inside a room.
+
+**Measured** (2026-12-18, the walk as read in `parkan_sim::cells::Lists::first_face`, over the
+21 shipped meshes with a cell, in their rest pose, by an install test). Each of their 37901
+faces a mover's segment does not pass, none of them two-sided, was run into along its normal
+from 0.25, 1 and 3 m in front of it. A segment that meets every shut face stops at all of
+them; the walk meets none on 360, 757 and 2729. From a quarter metre, **356 of the 360 are a
+door's**, and 4 a room cell's own. A door's node hangs under the room it closes, so the walk
+meets its faces from inside that room, all 478 whose front stands in one, and from outside only
+through a doorway struck from its front: of the 506 whose front stands in no room, 150 are met
+and 356 are not. From farther off the segment starts in a wall's thickness or another room as
+often as not, and the room cells' own faces take over the count (441 and 2419). So the
+difference is a **behaviour**, not a speed, and it is at the doors: a mover's segment from
+outside runs through a shut door's leaf, where only the push-out, which takes the agent's
+faces whole (interface `0x25`), could hold it. Whether it does, and what a shut door's
+portal batch carries for the query — the face source sets a conditional `0x20` on a portal
+batch (`AniMesh.dll:0x100135d4`–`0x10013647`), not read — is not established. The engine meets
+every shut face of a building, a stand-in.
 
 ### What stops a tower's mast at the top — *read*, and *seen*
 
@@ -1177,7 +1193,10 @@ is not a category but three state bits, which the loaded tree reads and writes
   mover's segment meets the building's faces through that slot, which walks the cells the
   segment starts in and goes on through the portals it strikes, to 200
   ([A building's faces are met cell by cell](#a-buildings-faces-are-met-cell-by-cell--read)).
-  The engine meets every shut face: a stand-in.
+  The engine meets every shut face: a stand-in. *Narrowed* 2026-12-18: the walk leaves out a
+  door's faces from outside its room, 356 of the 506 whose front stands in no room, met from a
+  quarter metre; what holds a mover at a shut door in the game then — the push-out, or the
+  portal batch's conditional `0x20` — is not read.
 - ~~What stops a tower's gun mast at the top, its record's switch word being 9,
   open and bouncing~~ — answered: the tower's own behaviour. `MBehaviour`'s place
   set files class-29 items in a list of their own (`Behavior.dll:0x100187e1`) and

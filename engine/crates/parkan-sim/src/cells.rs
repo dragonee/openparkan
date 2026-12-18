@@ -90,6 +90,139 @@ pub fn doorways(mesh: &Mesh) -> Vec<Vec<usize>> {
     out
 }
 
+/// The two lists `CBuilding`'s face query walks (docs/28, "A building's faces are met cell by
+/// cell"): the exterior list, node 0 and every cell that is not a room (`Terrain.dll:0x100581e0`
+/// -`0x100581f0`), and the rooms, the cells past node 0 whose flags carry the interior's 1, in
+/// their order; and for each node, the nodes a walk from it meets the faces of (`IJointMesh`
+/// slot 10, `AniMesh.dll:0x10010a50`): itself, and every node under it that is not a cell, none
+/// under one that carries [`NODE_LAST`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lists {
+    pub exterior: Vec<usize>,
+    pub rooms: Vec<usize>,
+    pub reach: Vec<Vec<usize>>,
+}
+
+impl Lists {
+    pub fn new(mesh: &Mesh) -> Lists {
+        let n = mesh.nodes.len();
+        let flags = |i: usize| mesh.nodes[i].flags;
+        let cell = |i: usize| flags(i) & NODE_CELL != 0;
+        let rooms =
+            (1..n).filter(|&i| flags(i) & (NODE_CELL | NODE_INTERIOR) == NODE_CELL | NODE_INTERIOR).collect();
+        let exterior =
+            (0..n).filter(|&i| i == 0 || flags(i) & (NODE_CELL | NODE_INTERIOR) == NODE_CELL).collect();
+        let mut children = vec![Vec::new(); n];
+        for (i, node) in mesh.nodes.iter().enumerate() {
+            if node.parent != NO_PARENT && usize::from(node.parent) < i {
+                children[usize::from(node.parent)].push(i);
+            }
+        }
+        let reach = (0..n)
+            .map(|start| {
+                let (mut out, mut stack) = (Vec::new(), vec![start]);
+                while let Some(i) = stack.pop() {
+                    out.push(i);
+                    if flags(i) & NODE_LAST == 0 {
+                        stack.extend(children[i].iter().rev().filter(|&&c| !cell(c)));
+                    }
+                }
+                out
+            })
+            .collect();
+        Lists { exterior, rooms, reach }
+    }
+
+    /// Where a segment starting at `p` begins its walk (`Terrain.dll:0x1005a919`-`0x1005ad16`):
+    /// every room whose level-0 box grown by [`ROOM_SLACK`] holds `p` and whose mesh holds it
+    /// too, or the exterior list with none, as it is outside the agent's sphere.
+    pub fn start(&self, part: &Part, p: Vec3, in_sphere: bool) -> Vec<usize> {
+        let held: Vec<usize> = if in_sphere {
+            self.rooms
+                .iter()
+                .copied()
+                .filter(|&i| in_room_box(part, i, p, ROOM_SLACK) && crate::solid::room_mesh_holds(part, i, p))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        if held.is_empty() { self.exterior.clone() } else { held }
+    }
+
+    /// Whether a walk from `entries` meets node `node`'s faces.
+    pub fn meets(&self, entries: &[usize], node: usize) -> bool {
+        entries.iter().any(|&e| self.reach.get(e).is_some_and(|r| r.contains(&node)))
+    }
+
+    /// `CBuilding::GetFirstIntersectedFace` (`Terrain.dll:0x1005a6c0`) for a segment from `start`
+    /// to `end` over the faces of `solid` whose part 0 is `part`: the first face of the walk from
+    /// where the segment starts ([`Lists::start`]) that it strikes from the front, or from either
+    /// side in a two-sided batch, and that `skip` does not pass. A portal's face is struck
+    /// whatever `skip` says (`0x1005ae07`-`0x1005ae13`), and the walk goes on through it from the
+    /// point struck in the node the portal names, to the same end (`0x1005b164`-`0x1005b1bd`), up
+    /// to 200 times (`0x1005b012`). The face, and its distance from `start`. The faces of a node
+    /// whose door stands open are not met (`IBuilding` slot 17), nor those of a later part, a
+    /// gun hung on the building, which no list holds.
+    pub fn first_face(
+        &self,
+        solid: &crate::solid::Solid,
+        part: &Part,
+        start: Vec3,
+        end: Vec3,
+        skip: impl Fn(&crate::solid::SolidFace) -> bool,
+    ) -> Option<(usize, f32)> {
+        let in_sphere = start.distance_squared(solid.centre) <= solid.radius * solid.radius;
+        let mut entries = self.start(part, start, in_sphere);
+        let mut from = start;
+        for _ in 0..PORTAL_HOPS {
+            let mut best: Option<(f32, usize, Vec3)> = None;
+            for sn in solid.nodes.iter().filter(|n| n.part == 0 && !n.open && self.meets(&entries, n.node)) {
+                for f in sn.faces.clone() {
+                    let face = &solid.faces[f];
+                    let portal = face.batch_flags & BATCH_PORTAL != 0;
+                    if !portal && skip(face) {
+                        continue;
+                    }
+                    let two_sided = face.batch_flags & parkan_formats::mesh::BATCH_TWO_SIDED != 0;
+                    let Some(q) = crate::hit::plane_crossing_sided(from, end, face.normal, face.a, two_sided)
+                    else {
+                        continue;
+                    };
+                    if !crate::hit::inside(q, face.a, face.b, face.c, face.normal) {
+                        continue;
+                    }
+                    let d = q.distance_squared(from);
+                    if best.is_none_or(|(b, ..)| d < b) {
+                        best = Some((d, f, q));
+                    }
+                }
+            }
+            let (_, f, q) = best?;
+            let face = &solid.faces[f];
+            if face.batch_flags & BATCH_PORTAL == 0 {
+                return Some((f, q.distance(start)));
+            }
+            let named = solid.nodes.iter().find(|n| n.faces.contains(&f)).and_then(|n| {
+                let slot = part.mesh.slots.get(usize::from(part.slot(n.node)?))?;
+                let t = usize::from(slot.first_triangle) + (f - n.faces.start);
+                part.mesh.batches.iter().find(|b| {
+                    let (first, count) = b.triangles();
+                    (first..first + count).contains(&t)
+                })
+            });
+            let named =
+                named.map(|b| b.room).filter(|&r| r != NO_ROOM && usize::from(r) < self.reach.len())?;
+            entries = vec![usize::from(named)];
+            from = q;
+        }
+        None
+    }
+}
+
+/// How many portals one face query goes through before it gives up, with *"Eternal loop"*
+/// (`Terrain.dll:0x1005b012`).
+pub const PORTAL_HOPS: usize = 200;
+
 fn world(pose: &Pose, p: [f32; 3]) -> Vec3 {
     vec3(pose.apply(p.map(f64::from)))
 }

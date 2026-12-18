@@ -112,7 +112,13 @@ pub fn in_room_box(part: &Part, i: usize, p: Vec3, slack: f32) -> bool {
 /// so by the count of its level-0 triangles over and under the point along the node's own z
 /// (`AniMesh.dll:0x10010550`).
 pub fn room_holds(part: &Part, i: usize, p: Vec3) -> bool {
-    let Some((local, slot)) = in_box(part, i, p, 0.0) else { return false };
+    in_box(part, i, p, 0.0).is_some() && room_mesh_holds(part, i, p)
+}
+
+/// Whether node `i`'s mesh holds `p`, its box not asked: the count of its level-0 triangles over
+/// and under the point along the node's own z (`AniMesh.dll:0x10010550`), odd on either side.
+pub fn room_mesh_holds(part: &Part, i: usize, p: Vec3) -> bool {
+    let Some((local, slot)) = in_box(part, i, p, f32::INFINITY) else { return false };
     let mesh = &part.mesh;
     let first = usize::from(slot.first_triangle).min(mesh.triangles.len());
     let last = (first + usize::from(slot.triangle_count)).min(mesh.triangles.len());
@@ -583,7 +589,11 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// building the segment of step 1, and [`blocked`]'s, meets every shut face; the game's goes
 /// through `CBuilding`'s own face query (`Terrain.dll:0x1005a6c0`), which meets the faces of
 /// the rooms the segment starts in, or the exterior's, and goes on through each portal it
-/// strikes into the room the portal names.
+/// strikes into the room the portal names ([`crate::cells::Lists::first_face`]). Measured, the
+/// difference is at the doors: from outside its room the walk meets a door's faces only through
+/// a doorway, and 356 of 506 not at all from a quarter metre in front. What then holds a mover
+/// at a shut door in the game, the push-out or the portal batch's conditional `0x20`, is not
+/// read, so the walk is not the pair's here.
 pub fn push(start: Vec3, end: Vec3, radius: f32, obstacle: &Solid, keeps_floors: bool) -> Vec3 {
     let mut end = end;
     let mut total = Vec3::ZERO;
