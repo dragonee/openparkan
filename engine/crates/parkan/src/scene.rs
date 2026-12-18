@@ -94,8 +94,8 @@ pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result
     let body_textures = looks.each_ref().map(|l| l.as_ref().and_then(|l| l.still.texture));
     let body_cells = looks.each_ref().map(|l| l.as_ref().map_or([0.0, 0.0, 1.0, 1.0], |l| l.still.cell));
     // The rest of the sky's own slots, resolved the same way and at the same moment. The
-    // stars, slot 1, are deliberately not among them: the game builds them and draws them
-    // nowhere (`docs/10-sky.md`, "The stars are built and never drawn").
+    // stars, slot 1, ride the nebula's draw as its second texture (`docs/10-sky.md`, "The stars
+    // ride the nebula's draw").
     let mut role = |role: &str| {
         atmosphere
             .as_ref()
@@ -106,7 +106,11 @@ pub fn world(game: &Path, loaded: &Loaded, tell: &mut dyn FnMut(Step)) -> Result
     let sky_layers = parkan_render::dome::Layers {
         nebula: role("nebula").and_then(|l| l.still.texture),
         clouds: role("clouds").and_then(|l| l.still.texture),
+        stars: role("stars").and_then(|l| l.still.texture),
         cloud_colour: [1.0; 3],
+        nebula_drift: 0.0,
+        stars_drift: 0.0,
+        cloud_drift: 0.0,
     };
     let flare_looks = ["flare", "flare2"].map(|r| {
         role(r).map_or_else(Default::default, |l| parkan_render::flare::Look {
@@ -227,9 +231,14 @@ pub fn lighting(
 /// The sky's textured layers this frame: the mission's own nebula and clouds, the clouds'
 /// material wearing slot 18 as its diffuse colour (`docs/10-sky.md`, "The clouds are lit, and
 /// fogged on a range of their own"); the slot's alpha is not read.
-/// The stars are not among them -- the game does not draw those.
+/// The stars ride the nebula's draw.
 pub fn sky_layers(world: &World, seconds: f64) -> parkan_render::dome::Layers {
     let mut layers = world.sky_layers;
+    // The layers slide on the sky's clock (docs/10-sky.md, "The layers drift").
+    let clock_ms = seconds * 1000.0;
+    layers.nebula_drift = parkan_sim::sky::layer_drift(clock_ms, parkan_sim::sky::NEBULA_DRIFT_MS);
+    layers.stars_drift = parkan_sim::sky::layer_drift(clock_ms, parkan_sim::sky::STARS_DRIFT_MS);
+    layers.cloud_drift = parkan_sim::sky::layer_drift(clock_ms, parkan_sim::sky::CLOUD_DRIFT_MS);
     layers.cloud_colour = world
         .atmosphere
         .as_ref()

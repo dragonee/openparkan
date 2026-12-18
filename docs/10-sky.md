@@ -166,6 +166,30 @@ Because the last event position starts at *(0, 0)*, the first takt fires every
 event stamped before the start — the sun's start at 00:30 included — so the
 bodies and weather due by then exist as the mission begins.
 
+**The briefing does not stop it** — *read*, and *measured*. The clock is
+`World3D.dll`'s game time less the epoch: message 6's subcode 1 carries the game
+time, and the atmosphere's takt measures from its `+0x144` (`0x100700b1`). That
+time stands still only through `World3D`'s `PauseGameTime`, which `iron3d.dll`
+calls, with `ResumeGameTime`, from one routine (`0x1005f620`; the imports' only
+calls are its two thunks) with five callers:
+the game menu (`0x100656d3`), the help screen opening and closing (`0x10067895`,
+`0x10067935`), the Pause key (`0x100710e9`, through `0x1008d830`) and Esc with
+the interface's pause byte set (`0x1008d85c`). The briefing's start
+(`0x10031130`) calls none of them, and in its state 5 the Pause key's case
+answers at once ([21-briefing.md](21-briefing.md#when-it-runs--read)). So the
+briefing's seconds count on the sky, as the recordings' skies show
+([21-briefing.md](21-briefing.md#the-world-meanwhile--read-and-derived)), and so
+does the loading before its camera's first frame: the prologue's nebula puts the
+sky's clock 3.5 to 4.0 s past the camera's at four instants from 35 to 74.5 s
+([The layers drift](#the-layers-drift--read-and-measured)), and Mission 04's
+colours put it 2.2 to 2.6 s past
+([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)).
+openparkan's sky reads the play's clock, which runs under the briefing with the
+units paused and the hero not, and Esc leaves it where it stands: its cockpit
+opens on the sky the briefing has carried on to, as the game's does, and
+`--skip-briefing --ticks N` is a briefing skipped at once. Its clock starts with
+the camera's, without the loading.
+
 Two other ways to move the clock are in the code and neither is traced
 further: `CAtmosphere::SetObjectState` (`0x10070520`) writes `+0x14c` from a
 four-byte state record, and the interface at `+0x130` has a slot 9
@@ -1137,6 +1161,15 @@ and because its whole output lands at 1.0 it fills only the pixels the scene
 left — group 1 runs after group 0. The fifth slots are in
 [07-objects.md](07-objects.md#the-fifth-slot-is-what-the-units-own-view-draws).
 
+**Nothing of the world past 700 is drawn** — *read*, and *seen*. Every pass of group 0 and
+every one of group 1 but the sky's carries a far plane of 700 (the table above), so ground
+standing more than 700 along the view is clipped and the sky's layers show where it would be.
+*Seen* on C01 M01's briefing at 35 s ("tricky tellus prologue and mission 1", GOg6Dy_K-F8,
+39 s): over the right of the frame the recording shows the nebula where the ground under
+(700, 190) and (800, 195) lies 794 and 822 along the view; the fog ends by 700 on every
+mission ([Fog](#fog)), so a frame that drew that ground would show the fog colour there, and
+openparkan's, whose projection has no far plane, does.
+
 **The descriptor an earlier round found unread is a duplicate.** The static
 initialiser at `0x1007c450` fills the same fourteen descriptors at
 `0x100a3828`, in the same order and with the same values, and four more at
@@ -1416,6 +1449,51 @@ on its alpha, and an opaque quad over the viewport.
 So **the nebula is drawn first and the coloured dome over it**, which is what
 makes the dome's alpha matter.
 
+### The layers drift — *read*, and *measured*
+
+The coordinates the builder lays out are not the ones drawn. Every takt the
+atmosphere hands each object the game time in milliseconds (`0x10070b21`–
+`0x10070b3f`, the message's own time, pushed at `0x100702d8`), and the sky's
+update — slot 3 of `CSky`'s vtable `0x1009c020`, `0x1007ac60` — writes all three
+sets afresh, every vertex's (*K x* / *R* + *o*, *K y* / *R* + *o*), each with an
+offset of its own (`0x1007b96a`–`0x1007bbab`):
+
+| set | *K* | *o* | one tile every |
+|---|---:|---|---:|
+| the nebula's, `+0x48` | 1 | (Δ mod 300000) × 1/300000, on both coordinates (`0x1007aba0`, the factor at `0x1009bf28`) | **300 s** |
+| the stars', `+0x40` | 15 | (Δ mod 100000) × 1/100000, on both (`0x1007abe0`, `0x1009bf2c`) | 100 s |
+| the clouds', `+0x44` | 3 | (Δ mod 50000) × 1/50000, on the first alone (`0x1007ac20`, `0x1009bf30`) | 50 s |
+
+Δ is that time less the sky's `+8`, whose writer is not traced. So the nebula
+slides along the diagonal, a whole tile — the cap's radius, 34142 units — every
+five minutes; the stars slide the same way, a fifteenth of that every 100 s; and
+the clouds blow along +*x*, a third of it every 50 s.
+
+**This is what moved the prologue's nebula** (*measured*). C01 M01's briefing
+looks south over the stacks under `NEBULA_1.0` alone. A throwaway build wrote
+each sky pixel's (*u*, *v*) in sixteen bits, and two more the gradient's
+colour and alpha over a black and a white nebula; composed again with the
+texture, they give the engine's own frame within 0.3 levels, the control. The
+recording ("tricky tellus prologue and mission 1", GOg6Dy_K-F8, the briefing 4 s
+behind it) fits the cap's (*u*, *v*) with **one offset added to both**: 0.130 at
+35 s, 0.252 at 72 s, 0.258 at 73.5 s and 0.260 at 74.5 s, at 1.9 to 2.1 levels
+over 16671 to 64537 sky pixels, where the cap as laid out stands 24.5 to 47.6
+off. Searched free in both coordinates, the offset lands on the diagonal, (0.12,
+0.12) at 35 s and (0.26, 0.26) at the other three. 300 s times it is the
+briefing's time plus 3.5 to 4.0 s, the same at all four instants: the sky's
+clock with the mission's loading counted
+([Where the clock starts](#where-the-clock-starts)). The turn of 19° to 23° at
+0.85 to 0.90 of the radius an earlier round fitted is this slide seen through
+the thin arc of sky over the horizon, where a shift and a turn about the apex
+look alike; it fits at 11.6 to 15.0. openparkan slides the three sets on its
+sky's clock, and its frame at 73.5 s stands 8.3 levels from the recording's over
+the sky both hold (37.9 without the slide); the boxes (260–360, 118–132),
+(600–760, 118–140) and (780–950, 118–140) read (169, 81, 174), (125, 43, 125)
+and (92, 6, 59) against the recording's (168, 84, 171), (132, 46, 135) and (93,
+7, 61), where the unslid cap put (141, 62, 147), (101, 10, 66) and (119, 32, 92).
+What is left is the loading's few seconds, which openparkan's clock does not
+count.
+
 ### The clouds are lit, and fogged on a range of their own — *read*, and *measured*
 
 The cloud layer is the one sky draw filed **lit** — item flags `0x14`
@@ -1511,23 +1589,48 @@ what the four `ENV_NEBULA_*` sheets are for; and the four are **256-pixel
 dome is a backdrop, not a wash. `CAMPAIGN.01/Mission.01` keeps its apex at 0
 on every one of its five keyframes, so its nebula is up the whole mission.
 
-### The stars are built and never drawn — *read*, and *measured*
+### The stars ride the nebula's draw — *read*
 
 Slot 1 is `ENV_STARS` on all 29 missions, its material is copied into the
 sky's `+0x284`, and the cap carries a third set of texture coordinates at
-*K* 15 in the block at `+0x74`. Nothing draws either of them. `0x284` as a
-32-bit immediate appears in `Terrain.dll`'s code at exactly one site inside
-the sky, the setup at `0x1007828c`; the controls are the other two slots'
-blocks, which the same search finds at both their setup **and** their draw
-(`+0x384` at `0x10078496` and `0x1007a3e5`, `+0x304` at `0x1007838e` and
-`0x1007ab2c`). `AtmStarsOn` agrees: it is one of the four settings
-[nothing reads](#nobody-reads-forceswfog--read-and-measured), while
-`AtmCloudsOn` gates the cloud draw (`0x1007a4cd`), `AtmSkyDetail` the segment
-count (`0x1007ac8f`) and `LensFlareOn` the flare (`0x1007d523`).
+*K* 15 in the block at `+0x74`. ~~Nothing draws either of them.~~ **The
+nebula's draw carries both**, as its second texture and its second set of
+coordinates, on a device with render phase 4. The constructor asks the render
+device for that phase (render slot 31 with 4, `0x1007861e`–`0x10078633`) and
+keeps the answer at `+0x540` (`0x10078639`); nothing else writes the field.
+Where it is set, the cap's builder gives the nebula's material block `+0x384`
+the stars' texture and cell as its second ones — `+0x3d0` from the stars'
+block's `+0x2cc`, `+0x3d8` from its `+0x2d4` — and phase 4 in its phase word
+`+0x3dc`, and the nebula's vertex stream the *K* 15 set in its second slot,
+`+0x1bc` from `+0x94` (`0x100795e4`–`0x10079657`). The layout is the block's
+own: the gradient's, `+0x404`, is zeroed at `+0x44c`, `+0x450` and `+0x45c`,
+its two textures and its phase (`0x1007857e`–`0x10078598`). Phase 4 is
+lerp(texture 0, texture 1, texture 1's alpha) × the vertex colour
+([05-engine.md](05-engine.md#the-render-phase-table)): its record takes stage
+1's colour as `BLENDTEXTUREALPHA` of the stage's own texture over the current,
+and stage 2's alpha as the vertex's. So wherever `STAR0.0`'s alpha is not 0 a
+star stands over the nebula, fifteen tiles of them to the cap's radius, and the
+gradient hides them by day as it hides the nebula
+([The dome's alpha](#the-domes-alpha-shows-the-nebula-through--read-and-measured)).
 
-`STAR0.0` is drawn and shipped — 256 pixels square, `ARGB8888`, alpha 0 on
-65441 of its 65536 pixels, a sparse star field. It just never reaches the
-screen.
+An earlier reading here searched for the block's `+0x284` as an immediate and
+found it at its setup alone, the other two blocks at their setup and their draw.
+The draw names the stars' texture through the nebula's block, at `+0x2cc`, and
+the search could not see it. The read agrees with what `World3D.dll` makes of
+the material: its directory bit 0, which `ENV_STARS` alone carries, loads
+`STAR0.0` with flag `0x200000`, and that creates its surface for **texture stage
+1** ([02-texm.md](02-texm.md#load-flag-0x200000-is-the-texture-stage--read-and-measured)),
+the stage phase 4 binds the second texture to. `AtmStarsOn` is still one of the
+four settings [nothing reads](#nobody-reads-forceswfog--read-and-measured), while
+`AtmCloudsOn` gates the cloud draw (`0x1007a4cd`), `AtmSkyDetail` the segment
+count (`0x1007ac8f`) and `LensFlareOn` the flare (`0x1007d523`): what draws the
+stars is the device's phase, not the setting.
+
+`STAR0.0` is 256 pixels square, `ARGB8888`, alpha 0 on 65441 of its 65536
+pixels, a sparse star field. openparkan draws it so, over the nebula by its own
+alpha. *Not seen*: no recording looks high enough into a night sky to show a
+star, and near the horizon fifteen tiles to the radius shrink one below a pixel;
+over C01 M01's prologue they move the frame by less than a level.
 
 ### What each sky material blends with — *measured*
 
@@ -2658,8 +2761,15 @@ none of them: `exp_Hst_bul` and `exp_Hst_las` throw 30 `splash6` sparks each, `E
 cells 14 to 19 lying along their flight, 0.12 to 0.15 m across and 0.37 to 0.46 long,
 and one `splash1`. So the streaks openparkan draws about the hero's own shots on the
 ground near it (C03 M02, the hero under the Light Tower's fire) are those sparks, not
-the recording's stars, and a frame of the engine's `splash5` stars was not set beside
-48:05.
+the recording's stars, ~~and a frame of the engine's `splash5` stars was not set beside
+48:05~~. *Tried* 2026-12-18, and *not separated*. At 48:05 the
+player drives a warrior whose bullets strike the one 12 m ahead, and the recording's stars
+there, its game view brought to 1440 × 1080, are white to 251–255 at the core and 29 to 39
+pixels across their level arms, 22 to 28 up them (*measured*, the six about the struck
+unit). openparkan drew six `exp_b_be` 12 m ahead of the hero on C03 M02's opening night, 17
+to 84 ms into them: its stars are four-point bursts too, but the same frames hold the hits'
+`L22` lumps and `expl1` flash, over a snow field as bright as they are, and no measure of
+those frames picked the stars out of them.
 
 ### Rain — *read*
 
@@ -2848,9 +2958,9 @@ on and goes off by degrees**; on lightning's 96 it is 1.0 on 90 and 0.6 to
   "this sky at this hour". The game's dome carries four compass horizons and
   two rings between; the viewer keeps one of each.
 - The **stars** over it, additive, fading in as the day's light drops. This one
-  is the viewer's own invention: the game
-  [never draws them](#the-stars-are-built-and-never-drawn--read-and-measured),
-  and their material is not additive either.
+  is the viewer's own: the game draws them
+  [as the nebula's second texture](#the-stars-ride-the-nebulas-draw--read), laid
+  over it by their own alpha and not added.
 - The **clouds** over that, tiled four times and tinted by their own colour,
   slot 18. The game tiles them **three** times, and over a cap dropped 5000.
 - The **sun** and **moon** as billboards, each at its own fixed place, and
@@ -3094,9 +3204,23 @@ which is what the game does.
   `0x10007e6e`); and for the mirror's camera the landscape's own slot 14,
   with the argument it was handed itself (`Terrain.dll:0x1001ff0e`)
   ([The sky's first draw is a screen-wide quad](#the-skys-first-draw-is-a-screen-wide-quad--read)).
-- **What flag bit 0 of a material's blend byte does.** It is set on `ENV_STARS`
-  and on nothing else in the game, and it does not change the blend mode.
-- **The prologue's sky.** In C01 M01's briefing at 73.5 s ("tricky tellus prologue and
+- ~~**What flag bit 0 of a material's blend byte does.** It is set on `ENV_STARS`
+  and on nothing else in the game, and it does not change the blend mode.~~ **Read**
+  2026-12-18: it puts the stars on the stage they are drawn in. `World3D.dll` loads the
+  material's texture with flag `0x200000` for it, which creates `STAR0.0`'s surface for
+  texture stage 1 ([02-texm.md](02-texm.md#load-flag-0x200000-is-the-texture-stage--read-and-measured)),
+  and the stars are drawn as the second texture of the nebula's draw, render phase 4, whose
+  stage 1 takes them ([The stars ride the nebula's draw](#the-stars-ride-the-nebulas-draw--read)).
+- ~~Whether the engine's cockpit carries the briefing's seconds on the sky's clock~~ —
+  **it does, as the game's does** (*read* 2026-12-18): the sky's clock is `World3D.dll`'s game
+  time, which nothing in the briefing pauses (`iron3d.dll:0x1005f620` and its five callers), and
+  openparkan's is the play's, which runs under the briefing; the prologue's nebula puts the
+  game's 3.5 to 4.0 s past the briefing's camera, the loading counted, which openparkan's does
+  not count ([Where the clock starts](#where-the-clock-starts)).
+- What the sky's `+8` holds, the stamp the layers' slide is measured from: no write of it is
+  traced. *Measured*, it puts the slide at the sky's clock, the mission's loading counted
+  ([The layers drift](#the-layers-drift--read-and-measured)).
+- ~~**The prologue's sky.**~~ In C01 M01's briefing at 73.5 s ("tricky tellus prologue and
   mission 1", GOg6Dy_K-F8, 77.5 s) the sky above the stacks is (135, 49, 139) in the recording
   and (99, 8, 59) in the engine. *Narrowed* 2026-12-18 (*measured*): **it is not a colour but
   a place.** The mission's `sky.wea` names `ENV_NEBULA_1` and, for the clouds, `TOK51`, whose
@@ -3119,8 +3243,17 @@ which is what the game does.
   –`0x10078de3`), its (*u*, *v*) its *x* and *y* over *R* (`0x10078eea`–`0x10079093`), the index
   list over the same segment-major order (`0x100790bd`–`0x100792b6`), the parameters {10000, π/4,
   1.0, 16, 5} (`0x1006f1ba`), the height scale 1.0 among them (`0x10078c27`), and the matrix the
-  identity with the camera's place in it (`0x1007a0c8`–`0x1007a1a0`). What turns the recording's
-  nebula and draws it in is not read; the engine draws the read's cap.
+  identity with the camera's place in it (`0x1007a0c8`–`0x1007a1a0`). ~~What turns the recording's
+  nebula and draws it in is not read; the engine draws the read's cap.~~ **Read** 2026-12-18, and
+  *measured*: **nothing turns it; it slides.** Every takt the sky's update writes the cap's
+  coordinates afresh with (Δ mod 300 s) ÷ 300 s added to both of the nebula's
+  (`Terrain.dll:0x1007b96a`–`0x1007ba40`, `0x1007aba0`), so it crosses the sky along the diagonal
+  once every five minutes; the stars do the same every 100 s and the clouds along *x* every 50 s.
+  The recording fits the cap with one offset on both coordinates, 0.130, 0.252, 0.258 and 0.260
+  at 35, 72, 73.5 and 74.5 s, at 1.9 to 2.1 levels where the turn fitted at 11.6 to 15.0; 300 s
+  times it is the briefing's time plus 3.5 to 4.0 s, the loading counted. openparkan slides the
+  layers now, and its frame at 73.5 s stands 8.3 levels from the recording's over the sky both
+  hold, where it stood 37.9 ([The layers drift](#the-layers-drift--read-and-measured)).
 - ~~Which field carries the opcode~~ — the word ahead of slot 0; the three
   dead candidates were one keyframe out.
 - ~~What selects between a file's two day cycles~~ — nothing: they play in

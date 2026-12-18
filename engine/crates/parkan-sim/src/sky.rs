@@ -48,14 +48,28 @@ pub const CLOUD_FOG_END: f32 = DOME_RADIUS / 3.0;
 /// coordinates").
 pub const NEBULA_UV_SCALE: f32 = 1.0;
 pub const CLOUD_UV_SCALE: f32 = 3.0;
-/// The stars' -- **built and never drawn**. `Terrain.dll` loads their material into the
-/// sky's fourth material block and lays out this third set of texture coordinates for
-/// them, and then draws them nowhere: the block (`+0x284`) is named at its one setup site
-/// and at no draw, where the nebula's (`+0x384`) and the clouds' (`+0x304`) are each named
-/// at theirs, and `AtmStarsOn` is one of the four settings the module never reads
-/// (`docs/10-sky.md`, "The render settings"). So this engine does not draw them either,
-/// and the scale is kept for what it says about the layout.
+/// The stars', which the nebula's own draw carries as its second texture on a device with
+/// render phase 4 (`Terrain.dll:0x100795e4`–`0x10079657`, `docs/10-sky.md`, "The stars ride
+/// the nebula's draw").
 pub const STARS_UV_SCALE: f32 = 15.0;
+
+/// How long each layer takes to slide one whole tile of its texture. The sky's update
+/// writes every vertex's three coordinate sets afresh each takt as `(K x / R + o, K y / R + o)`
+/// with `o` the update's time since the sky's stamp, in milliseconds, modulo a period and
+/// times its reciprocal (`Terrain.dll:0x1007b96a`–`0x1007bbab`; the offsets `0x1007aba0`,
+/// `0x1007abe0`, `0x1007ac20`, their factors at `0x1009bf28`–`0x1009bf30`): the nebula
+/// slides along both of its coordinates once every five minutes, the stars along both every
+/// 100 s, and the clouds along their first alone every 50 s (`docs/10-sky.md`, "The layers
+/// drift").
+pub const NEBULA_DRIFT_MS: f64 = 300_000.0;
+pub const STARS_DRIFT_MS: f64 = 100_000.0;
+pub const CLOUD_DRIFT_MS: f64 = 50_000.0;
+
+/// A layer's offset at the sky's clock `clock_ms`, for a layer that slides one tile every
+/// `period_ms`: the fraction of the period the clock stands into.
+pub fn layer_drift(clock_ms: f64, period_ms: f64) -> f32 {
+    (clock_ms.rem_euclid(period_ms) / period_ms) as f32
+}
 
 /// Where the sun and the moon stand **at the top of their arc**: `CSun`'s constant
 /// azimuth and tilt as a direction, `(sin A sin B, −cos A sin B, cos B)`
@@ -1324,8 +1338,22 @@ mod tests {
         }
         assert_eq!(layer_uv(dome[0], CLOUD_UV_SCALE), [0.0, 0.0], "the apex is the middle of every set");
         // The three scales are 1, 3 and 15, so the clouds tile three times over the cap
-        // and the stars fifteen -- the set nothing draws.
+        // and the stars fifteen.
         assert_eq!([NEBULA_UV_SCALE, CLOUD_UV_SCALE, STARS_UV_SCALE], [1.0, 3.0, 15.0]);
+    }
+
+    /// C01 M01's briefing at 73.5 s: the recording's nebula stands where the cap's coordinates
+    /// put it with 0.258 added to both, the clock 77.4 s in -- 3.9 s of loading before the
+    /// camera's first frame -- and at 35 s with 0.130 (docs/10-sky.md, "The layers drift").
+    #[test]
+    fn the_layers_slide_a_tile_each_period_and_start_again() {
+        assert_eq!(layer_drift(0.0, NEBULA_DRIFT_MS), 0.0);
+        assert!((layer_drift(77_400.0, NEBULA_DRIFT_MS) - 0.258).abs() < 1e-3);
+        assert!((layer_drift(39_000.0, NEBULA_DRIFT_MS) - 0.130).abs() < 1e-3);
+        // A whole period is a whole tile, which wraps to where it began.
+        assert!((layer_drift(300_000.0 + 15_000.0, NEBULA_DRIFT_MS) - 0.05).abs() < 1e-6);
+        assert!((layer_drift(25_000.0, CLOUD_DRIFT_MS) - 0.5).abs() < 1e-6);
+        assert!((layer_drift(125_000.0, STARS_DRIFT_MS) - 0.25).abs() < 1e-6);
     }
 
     #[test]

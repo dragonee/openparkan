@@ -1937,6 +1937,14 @@ impl App {
         self.won() && (self.leave || !self.args.play_on)
     }
 
+    /// The sky's clock, in seconds: the play's, which runs from the mission's start and through
+    /// its briefing, as `World3D.dll`'s game time does -- nothing the briefing does pauses it
+    /// (docs/10-sky.md, "Where the clock starts") -- so the cockpit opens on the sky the
+    /// briefing's seconds have carried on to. With no play, the window's own seconds.
+    fn sky_seconds(&self) -> f64 {
+        self.play.as_ref().map_or_else(|| self.started.elapsed().as_secs_f64(), |p| p.hero.time_ms / 1000.0)
+    }
+
     /// How the mission stands and how long it has been played, for the log.
     fn standing(&self) -> String {
         let lost = |p: &scene::Play| p.progression.as_ref().and_then(|p| p.progress.outcome) == Some(false);
@@ -2427,20 +2435,15 @@ impl App {
                 a.play_now(&sound);
             }
         }
+        let seconds = self.sky_seconds();
         let Some(r) = self.running.as_mut() else { return };
         let aspect = r.config.width as f32 / r.config.height.max(1) as f32;
-        let (eye, forward, field, far, seconds) = match &self.play {
+        let (eye, forward, field, far) = match &self.play {
             Some(p) => {
                 let e = self.briefing.as_ref().map_or_else(|| p.eye(), |b| b.eye());
-                (e.position, e.forward, e.fov_x, e.far, p.hero.time_ms / 1000.0)
+                (e.position, e.forward, e.fov_x, e.far)
             }
-            None => (
-                self.camera.position,
-                self.camera.forward(),
-                camera::debug_field(aspect),
-                camera::FAR,
-                self.started.elapsed().as_secs_f64(),
-            ),
+            None => (self.camera.position, self.camera.forward(), camera::debug_field(aspect), camera::FAR),
         };
         let infrared = self.briefing.is_none() && self.play.as_ref().is_some_and(|p| p.infrared());
         let line_clear = scene::sun_line_clear(&self.world, self.play.as_ref(), seconds, eye, far);
@@ -3120,6 +3123,39 @@ mod tests {
         assert!(fog[1] - leaf[1] > 2.0, "the leaf shows, faintly: {leaf:?} against {fog:?}");
     }
 
+    /// C01 M01's briefing at 73.5 s looks south over the stacks, where the sky is `NEBULA_1.0`
+    /// alone. The sky's update slides its coordinates by (*t* mod 300 s) ÷ 300 along both axes
+    /// (docs/10-sky.md, "The layers drift"), and three boxes of that sky come within 12 levels
+    /// of the recording's at 77.5 s ("tricky tellus prologue and mission 1", GOg6Dy_K-F8),
+    /// (168, 84, 171), (132, 46, 135) and (93, 7, 61), where the unslid cap put (141, 62, 147),
+    /// (101, 10, 66) and (119, 32, 92).
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_prologues_nebula_has_slid_a_quarter_of_its_tile_by_73_s() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01 --briefing-at 73.5 --size 960x720";
+        let (width, pixels) = screenshot_of("nebula", flags);
+        let mean = |x0: usize, y0: usize, x1: usize, y1: usize| {
+            let mut sum = [0.0f32; 3];
+            for (x, y) in (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))) {
+                let at = (y * width + x) * 4;
+                (0..3).for_each(|c| sum[c] += f32::from(pixels[at + c]));
+            }
+            sum.map(|s| s / ((x1 - x0) * (y1 - y0)) as f32)
+        };
+        let boxes = [
+            ((260, 118, 360, 132), [168.0, 84.0, 171.0]),
+            ((600, 118, 760, 140), [132.0, 46.0, 135.0]),
+            ((780, 118, 950, 140), [93.0, 7.0, 61.0]),
+        ];
+        for ((x0, y0, x1, y1), seen) in boxes {
+            let drawn = mean(x0, y0, x1, y1);
+            assert!(
+                (0..3).all(|c| (drawn[c] - seen[c]).abs() < 12.0),
+                "{drawn:?} against the recording's {seen:?}"
+            );
+        }
+    }
+
     /// Mission 04's hero on its Teleport's pod room floor: camouflaged, it wears the floor's
     /// `B_COMP_4G`, whose diffuse is black, and its own panel's figure is its green, 127, held up
     /// to the scene colour and nothing more -- flat, as the recording's is at 409 s ("training
@@ -3151,6 +3187,30 @@ mod tests {
         assert!(r[0].abs_diff(104) <= 2 && b[0].abs_diff(86) <= 3, "the scene's red and blue: {r:?} {b:?}");
         let [_, g, _] = figure("");
         assert!(g[0] > 150, "in its own skin its lights reach it: {g:?}");
+    }
+
+    /// Five seconds of Mission 01's briefing, then Esc: the cockpit's sky stands five seconds on,
+    /// as the game's does, whose clock is `World3D.dll`'s game time and which nothing in the
+    /// briefing pauses (docs/10-sky.md, "Where the clock starts"). The recording's prologue
+    /// puts its sky 3.5 to 4.0 s past the briefing's camera, its loading counted.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_cockpit_opens_on_the_sky_the_briefing_has_carried_on_to() {
+        let mut app = opened("--silent --mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01");
+        let frame = std::time::Duration::from_millis(200);
+        for _ in 0..25 {
+            app.last -= frame;
+            if let Some(clock) = app.briefing_clock.as_mut() {
+                *clock -= frame;
+            }
+            app.window_event(WindowEvent::RedrawRequested);
+        }
+        assert!(app.briefing.is_some(), "its 98 s are not over");
+        app.briefing.as_mut().unwrap().flythrough.skip();
+        app.window_event(WindowEvent::RedrawRequested);
+        assert!(app.briefing.is_none(), "Esc ends it");
+        let seconds = app.sky_seconds();
+        assert!((seconds - 5.0).abs() < 0.3, "the sky's clock at {seconds} s");
     }
 
     #[test]

@@ -5,8 +5,12 @@
 //! The sky puts three draws of the same cap into the frame, in this order: the **nebula**
 //! on it (material block `+0x384`, from `sky.wea` slot 0), the **gradient** over that in
 //! vertex colours alone (`+0x404`, untextured), and the **clouds** last (`+0x304`, slot 2)
-//! on the same cap with its origin [`CLOUD_DROP`] below the camera. A fourth layer, the
-//! stars, is loaded and laid out and never drawn.
+//! on the same cap with its origin [`CLOUD_DROP`] below the camera. The nebula's draw carries
+//! the **stars** as its second texture, as the game's does on a device with render phase 4
+//! (`Terrain.dll:0x100795e4`–`0x10079657`): `STAR0.0` at fifteen times the nebula's scale,
+//! laid over it by its own alpha. Each takt the sky slides the nebula's coordinates and the
+//! stars' along both axes and the clouds' along their first
+//! ([`parkan_sim::sky::layer_drift`]).
 //!
 //! The first two are unlit items whose vertices carry a specular of `0xff000000`, so the fog
 //! leaves them alone. The clouds are a **lit** item with a fog of their own: the shade lights
@@ -18,7 +22,8 @@
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3};
 use parkan_sim::sky::{
-    CLOUD_DROP, CLOUD_FOG_END, CLOUD_FOG_START, CLOUD_UV_SCALE, NEBULA_UV_SCALE, dome_normal, layer_uv,
+    CLOUD_DROP, CLOUD_FOG_END, CLOUD_FOG_START, CLOUD_UV_SCALE, NEBULA_UV_SCALE, STARS_UV_SCALE, dome_normal,
+    layer_uv,
 };
 use wgpu::util::DeviceExt;
 
@@ -85,7 +90,11 @@ struct Uniform {
     uv_scale: f32,
     /// [`GRADIENT`], [`TEXTURED`] or [`CLOUDS`].
     mode: u32,
-    _pad: [f32; 2],
+    /// What the sky's update adds to the layer's coordinates this takt.
+    uv_offset: [f32; 2],
+    /// The stars the nebula's draw lays over it: their scale, their offset on both
+    /// coordinates, and 1 where they are drawn.
+    stars: [f32; 4],
 }
 
 /// Vertex colours, alpha and all: the dome's gradient over the nebula.
@@ -124,6 +133,15 @@ pub struct Layers {
     pub clouds: Option<usize>,
     /// The clouds' material's diffuse colour: the keyframe's slot 18, as the file gives it.
     pub cloud_colour: [f32; 3],
+    /// Slot 1's texture, `STAR0.0` on all 29 missions, which the nebula's draw carries as its
+    /// second texture (phase 4, `lerp(nebula, star, star alpha)`).
+    pub stars: Option<usize>,
+    /// What the sky's update adds to both of the nebula's coordinates this takt, to both of the
+    /// stars', and to the clouds' first: [`parkan_sim::sky::layer_drift`]
+    /// (`Terrain.dll:0x1007b98e`, `0x1007ba45`, `0x1007bb06`).
+    pub nebula_drift: f32,
+    pub stars_drift: f32,
+    pub cloud_drift: f32,
 }
 
 /// One layer's uniform and its bind group.
@@ -190,7 +208,7 @@ impl DomeRenderer {
         };
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("dome"),
-            bind_group_layouts: &[Some(&layout), Some(&skin_layout)],
+            bind_group_layouts: &[Some(&layout), Some(&skin_layout), Some(&skin_layout)],
             immediate_size: 0,
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -275,7 +293,14 @@ impl DomeRenderer {
 
     /// This frame's camera and lights, and the dome's colours, one a vertex.
     pub fn prepare(&self, queue: &wgpu::Queue, view_proj: Mat4, lighting: &Lighting, colours: &[[f32; 4]]) {
-        Self::place([&self.nebula, &self.gradient, &self.clouds], queue, view_proj, lighting.eye, lighting);
+        Self::place(
+            [&self.nebula, &self.gradient, &self.clouds],
+            queue,
+            view_proj,
+            lighting.eye,
+            lighting,
+            &self.layers,
+        );
         let vertices: Vec<GpuVertex> = self
             .positions
             .iter()
@@ -301,30 +326,45 @@ impl DomeRenderer {
 
     /// The three layers' uniforms for a camera at `eye`: the cap at the camera, the clouds' cap
     /// lowered below it.
-    fn place(passes: [&Pass; 3], queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, lighting: &Lighting) {
+    fn place(
+        passes: [&Pass; 3],
+        queue: &wgpu::Queue,
+        view_proj: Mat4,
+        eye: Vec3,
+        lighting: &Lighting,
+        layers: &Layers,
+    ) {
         let [nebula, gradient, clouds] = passes;
         let placed = view_proj * Mat4::from_translation(eye);
-        let write = |pass: &Pass, matrix: Mat4, tint: [f32; 4], uv_scale: f32, mode: u32| {
-            let u = Uniform { view_proj: matrix.to_cols_array(), tint, uv_scale, mode, _pad: [0.0; 2] };
-            queue.write_buffer(&pass.uniform, 0, bytemuck::bytes_of(&u));
-        };
+        let write =
+            |pass: &Pass, matrix: Mat4, tint: [f32; 4], uv_scale: f32, mode: u32, uv_offset: [f32; 2]| {
+                let stars = match (mode, layers.stars) {
+                    (TEXTURED, Some(_)) => [STARS_UV_SCALE, layers.stars_drift, 1.0, 0.0],
+                    _ => [0.0; 4],
+                };
+                let u = Uniform { view_proj: matrix.to_cols_array(), tint, uv_scale, mode, uv_offset, stars };
+                queue.write_buffer(&pass.uniform, 0, bytemuck::bytes_of(&u));
+            };
         // The nebula's vertices carry the sky's one constant colour: white, and 0xff00ff00
-        // while the camera's infrared is on (`0x100797a8`).
+        // while the camera's infrared is on (`0x100797a8`). Its coordinates slide along both
+        // axes at once (`0x1007b9e2`, `0x1007ba00`).
         let constant = if lighting.infrared { [0.0, 1.0, 0.0, 1.0] } else { [1.0; 4] };
-        write(nebula, placed, constant, NEBULA_UV_SCALE, TEXTURED);
-        write(gradient, placed, [1.0; 4], 1.0, GRADIENT);
+        let drift = layers.nebula_drift;
+        write(nebula, placed, constant, NEBULA_UV_SCALE, TEXTURED, [drift, drift]);
+        write(gradient, placed, [1.0; 4], 1.0, GRADIENT, [0.0; 2]);
         // The clouds ride the same cap with its origin 5000 below the camera (`0x1007a08e`),
-        // fogged toward the frame's fog colour.
+        // fogged toward the frame's fog colour, and slide along their first coordinate alone
+        // (`0x1007bb6b`).
         let lowered = view_proj * Mat4::from_translation(eye - Vec3::Z * CLOUD_DROP);
         let [fr, fg, fb] = lighting.fog_colour;
-        write(clouds, lowered, [fr, fg, fb, 1.0], CLOUD_UV_SCALE, CLOUDS);
+        write(clouds, lowered, [fr, fg, fb, 1.0], CLOUD_UV_SCALE, CLOUDS, [layers.cloud_drift, 0.0]);
     }
 
     /// The reflection camera, at its own eye, for [`DomeRenderer::draw_reflection`]. The
     /// clouds' vertices are the scene's: the shade lights and fogs the cap about its own origin.
     pub fn prepare_reflection(&self, queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, lighting: &Lighting) {
         let [nebula, gradient, clouds] = &self.mirrored;
-        Self::place([nebula, gradient, clouds], queue, view_proj, eye, lighting);
+        Self::place([nebula, gradient, clouds], queue, view_proj, eye, lighting, &self.layers);
     }
 
     fn skin(&self, texture: Option<usize>) -> &wgpu::BindGroup {
@@ -345,6 +385,7 @@ impl DomeRenderer {
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &uniform.group, &[]);
         pass.set_bind_group(1, self.skin(texture), &[]);
+        pass.set_bind_group(2, self.skin(self.layers.stars), &[]);
         pass.set_vertex_buffer(0, vertices.slice(..));
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
         pass.draw_indexed(0..self.count, 0, 0..1);

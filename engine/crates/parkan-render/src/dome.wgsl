@@ -10,11 +10,19 @@ struct Layer {
     uv_scale: f32,
     // 0 the gradient, 1 a texture as it is, 3 the clouds.
     mode: u32,
+    // What the sky's update adds to the layer's coordinates this takt: the nebula slides along
+    // both, the clouds along their first (`Terrain.dll:0x1007b96a`-`0x1007bbab`).
+    uv_offset: vec2<f32>,
+    // The stars the nebula's draw lays over it (render phase 4, `Terrain.dll:0x100795e4`):
+    // their scale, their offset on both coordinates, and 1 where they are drawn.
+    stars: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> layer: Layer;
 @group(1) @binding(0) var skin: texture_2d<f32>;
 @group(1) @binding(1) var skin_sampler: sampler;
+@group(2) @binding(0) var star_skin: texture_2d<f32>;
+@group(2) @binding(1) var star_sampler: sampler;
 
 struct VertexIn {
     @location(0) position: vec3<f32>,
@@ -30,13 +38,15 @@ struct VertexOut {
     @location(0) uv: vec2<f32>,
     @location(1) colour: vec4<f32>,
     @location(2) spill: vec4<f32>,
+    @location(3) star_uv: vec2<f32>,
 };
 
 @vertex
 fn vs_main(v: VertexIn) -> VertexOut {
     var out: VertexOut;
     out.clip = layer.view_proj * vec4<f32>(v.position, 1.0);
-    out.uv = v.uv * layer.uv_scale;
+    out.uv = v.uv * layer.uv_scale + layer.uv_offset;
+    out.star_uv = v.uv * layer.stars.x + vec2<f32>(layer.stars.y, layer.stars.y);
     out.colour = v.colour;
     out.spill = v.spill;
     return out;
@@ -48,6 +58,7 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
         return v.colour;
     }
     let texel = textureSample(skin, skin_sampler, v.uv);
+    let star = textureSample(star_skin, star_sampler, v.star_uv);
     if layer.mode == 3u {
         // The clouds are a lit item (flags 0x14, `Terrain.dll:0x1007aaf1`): the texture by the
         // vertex's diffuse colour, its specular added, and the layer's own fog taken from the
@@ -59,5 +70,8 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     // The nebula's vertices carry one constant colour and a specular of 0xff000000
     // (`0x100792bc`): its texture by that colour, and no fog. The colour is white
     // (`0x100792f5`), and 0xff00ff00 while the camera's infrared is on (`0x100797a8`).
-    return texel * layer.tint;
+    // Phase 4's second stage blends the star over the nebula by the star's own alpha
+    // (`D3DTOP_BLENDTEXTUREALPHA`), and its third multiplies by the vertex colour.
+    let starred = mix(texel.rgb, star.rgb, star.a * layer.stars.z);
+    return vec4<f32>(starred, texel.a) * layer.tint;
 }

@@ -57,6 +57,10 @@ pub fn debug_field(aspect: f32) -> f32 {
 
 /// The view through the hero's eye. Its field of view is horizontal: the camera
 /// keeps tan of half its angle and scales y by it × height ÷ width (docs/30).
+///
+/// STAND-IN: docs/10-sky.md#the-dome -- the game's world passes carry a far plane of 700, so
+/// ground past it is not drawn and the sky shows there (C01 M01's briefing at 35 s); here the
+/// projection has no far plane, and that ground is drawn in the fog colour.
 pub fn first_person(eye: &Eye, aspect: f32) -> Mat4 {
     let fov_y = 2.0 * ((eye.fov_x / 2.0).tan() / aspect).atan();
     let view = Mat4::look_to_rh(eye.position, eye.forward, eye.up);
