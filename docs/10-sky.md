@@ -191,11 +191,14 @@ opens on the sky the briefing has carried on to, as the game's does, and
 `--skip-briefing --ticks N` is a briefing skipped at once. Its clock starts with
 the camera's, without the loading.
 
-Two other ways to move the clock are in the code and neither is traced
-further: `CAtmosphere::SetObjectState` (`0x10070520`) writes `+0x14c` from a
-four-byte state record, and the interface at `+0x130` has a slot 9
-(`0x100705a0`) that jumps the clock to a given *(section, seconds)* and runs a
-takt. Who calls either is not established.
+Two other ways to move the clock are in the code. `CAtmosphere::SetObjectState`
+(`0x10070520`) writes `+0x14c` from a four-byte state record, and **a load is
+what calls it** (*read* 2026-12-18): the world's load hands each object its saved
+state through slot 18 (`World3D.dll:0x1000a0a6`), and the sky's is its place in
+its day cycle in milliseconds, written by slot 17 (`0x10070480`), so a load puts
+the sky back where it stood ([17-saves](17-saves.md)). The interface at `+0x130`
+has a slot 9 (`0x100705a0`) that jumps the clock to a given *(section, seconds)*
+and runs a takt; who calls it is not established.
 
 ## Events — *read*, and *measured*
 
