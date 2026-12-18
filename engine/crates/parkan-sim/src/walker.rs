@@ -297,8 +297,10 @@ impl Trail {
             None => {
                 let near = (place.position - from.point.position).truncate().length() <= NEAR_PLACE;
                 // STAND-IN: docs/24-motion.md#the-local-path--read -- the areals a place and the
-                // last leg's end carry are not kept, and the game passes over a place so near only
-                // inside one areal: here the walk's last place alone is.
+                // last leg's end carry are not kept. The game passes over a walker's place so near
+                // where the areal map finds the last leg's end in the place's own areal, and any of
+                // a flyer's (`0x10038ed7`, `0x100390f0`); which of a step's two areals a waypoint
+                // and an exit's approach carry is not read. Here the walk's last place alone is.
                 if !(near && self.places.len() == 1) {
                     self.open_leg(&from, &place, end, machine.turn_rate, flyer, ways);
                 }

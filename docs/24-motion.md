@@ -5351,8 +5351,18 @@ an obstacle contour (`0x10039365`, `0x10039337`).
    2026-12-15) is a length: from a point to the corner it starts at, along the
    contour's edges corner by corner, one way or the other round it, to the corner it
    ends at, and on to a second point (`0x10022540`–`0x10022636`); a corner out of the
-   contour's range gives 0. The outline's (`0x10022650`) is longer and is
-   not read.
+   contour's range gives 0. ~~The outline's (`0x10022650`) is longer and is
+   not read.~~ The outline's (`0x10022650`, *read* 2026-12-18) is **an angle, not a
+   length**: seen from the point it is handed, it sums the signed angle each edge
+   subtends, corner by corner one way or the other from the corner it starts at to
+   the one it ends at, and then the angle from that corner to a second point
+   (`0x100226a7`–`0x100228c4`). Each angle is the arc-cosine of the two directions'
+   normalised product (`0x1004cfd0`), π where it is −1 or less, 0 where it is 1 or
+   more or either direction is shorter than 10⁻⁶, signed by `0x10021270`; a corner out
+   of the outline's range gives 0 (`0x1002265e`–`0x10022682`). The generator runs it
+   both ways (`0x1003959a`, `0x100395c6`) and keeps the way whose sum is the smaller
+   in size (`0x100395cb`–`0x100395f9`). So about its outline the generator goes the way
+   that sweeps the smaller angle about that point, and about an obstacle the shorter way.
 4. **The new finish stands off that corner by the sum of the unit normals of its two
    edges** (`0x100397b4`–`0x1003986c`), √2 at a right angle, less on a shallow corner. It
    is logged, not moved, if that falls out of the outline or into an obstacle
@@ -5360,6 +5370,29 @@ an obstacle contour (`0x10039365`, `0x10039337`).
 5. It ends when the start is within 3 of the global finish across the ground
    (`0x1003a1f0`), and after 100 passes logs *"Infinite Cycle detected in LocalPath
    generator"* and queues the finish straight (`0x1003a27f`).
+
+**Which place it passes over** (*read* 2026-12-18). The takt runs the generator only when the
+leg cutter (`0x1003a480`) finds nothing left in the local queue (`0x1003d6b7`–`0x1003d719`). It
+hands it, for its start, the trajectory's last record with the areal the areal map finds under it
+(slot `0xc0`, `0x1003d540`–`0x1003d63f`); the finish is the global queue's head, `+0xf4`, copied
+whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
+
+- **A head or a start on a hall way** goes to the hall-way leg (`0x10038ebf`, `0x10038ece`).
+- **A walker's head in another areal than the start's** is queued locally as it is, with no
+  outline and no test of distance (`0x10038ed7`–`0x10038f3c`, walker `+0x28` clear).
+- **Otherwise**, a walker's head in the start's areal and any head of a flyer's, the first test
+  is the 3 m one (`0x100390a3`–`0x100390fd`): within 3 m of the start across the ground, the
+  head is dropped from the global queue and nothing is queued for it (`0x1003a207`–`0x1003a23f`).
+  Its rest mark, `+0x18`, goes onto the last local place, which here is none, the local queue
+  being empty; only the same test after a clear line (`0x1003a1f0`), on the head that follows the
+  one just queued, hands the mark on.
+- **What areal a head carries.** A waypoint's is the search's node at the step, `[esp+0x64]`
+  (`0x100371c4`); an exit's approach and the exit are one record queued twice, with the rest mark
+  and one areal, `[esp+0x2c]` at the step (`0x100384f1`, `0x1003852b`, `0x10038570`). Which of a
+  step's two areals each of those is, is not read.
+
+So a walker passes over a waypoint or an approach in its own areal within 3 m, and walks a short
+leg to one in the next; the engine passes over only a walk's last place, as before (a stand-in).
 
 **The size of the unit plays no part**: the routine's only calls on the behaviour are for
 the areal map, and no read of `+0x960`, of a radius or of a sphere stands in it. A big unit
