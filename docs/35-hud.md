@@ -834,6 +834,29 @@ between, on their way round — and **none in the middle**. The 35 without one
 are not the cockpit, and one more found a green patch 234 pixels across, not a
 dot. Which strafe key sent it to which side is not seen.
 
+**`A` sends the dot left and `D` right** (*derived* 2026-12-18, from read links and
+measured frames alone). The side wants only the camera's look across its unit, and every
+step from the key to it is read: `A` hands `SetStrafeAngle` + f × π/2 and `D` − f × π/2, f
+being 1 standing, ½ walking forward and −½ backing up (`World3D.dll:0x10020b60`,
+`0x10020b58`, [24-motion.md](24-motion.md#from-input-to-motion--read-and-measured)); the
+control takt hands the turret −(that angle) and the turret keeps it ÷ its yaw span, negated
+when hung (`Control.dll:0x10005ab8`, `0x10028990`); the yaw channel adds it before it inverts
+(`0x10021bd0`); and a yaw frame fraction of 0.75 faces the unit's +x on all 55 robot
+turrets (*measured*, [30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)),
+and on the hero's as openparkan poses its keys. So standing on `A` the upright hero's
+channel plays 0.5 − 0.25, its frame fraction is 0.75, the camera looks along the unit's +x,
+and the dot stands level to the left of the middle, 24 × the cosine of the sight's pitch from
+it. Walking forward the angle is π/4: `W` with `A` puts the dot up and to the
+left at 45°, `W` with `D` up and to the right. Backing up mirrors it: `S` with `A` puts the
+dot up and to the right, `S` with `D` up and to the left. None of this turns on which way a
+turn shows on the screen — the dot is drawn by the camera's look in its unit, not in the
+world — so the only figures it rests on that are not read are the turret's measured frames.
+openparkan's motion model puts it there by the same links, and its install test
+(`the_reticles_dot_stands_above_the_middle_and_goes_round_toward_a_strafe`) pins W and A at
+−45° and W and D at +45°. Part 1's split, 37 up-left against 6 up-right, then says the player
+walked forward on `A` far more than on `D`, or backed on `D`; the recording has no keys to
+tell those two apart.
+
 ### Not established
 
 - ~~What the camera's property 0 holds, so what the reticle's dot shows.~~
