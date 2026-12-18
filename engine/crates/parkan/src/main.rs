@@ -3036,7 +3036,10 @@ mod tests {
     fn c02_m03s_briefing_plant_is_fogged_into_the_sky_in_a_screenshot_too() {
         let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.02/Mission.03 --briefing-at 10 --size 1024x768";
         let (width, pixels) = screenshot_of("plant", flags);
-        assert!(pixels.chunks_exact(4).all(|p| p[3] == u8::MAX), "the window's picture has no alpha");
+        assert!(
+            pixels.as_chunks::<4>().0.iter().all(|p| p[3] == u8::MAX),
+            "the window's picture has no alpha"
+        );
         let mean = |x0: usize, y0: usize, x1: usize, y1: usize| {
             let mut sum = [0.0f32; 3];
             for (x, y) in (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))) {

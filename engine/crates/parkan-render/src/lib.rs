@@ -968,7 +968,7 @@ pub fn capture(
 /// plant, fogged into the sky, pale white in a viewer that lays a picture over white
 /// (docs/10-sky.md, "Fog").
 fn opaque(rgba: &mut [u8]) {
-    for pixel in rgba.chunks_exact_mut(4) {
+    for pixel in rgba.as_chunks_mut::<4>().0 {
         pixel[3] = u8::MAX;
     }
 }
