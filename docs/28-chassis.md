@@ -442,8 +442,8 @@ table at `+0x55c`, which the same sweep finds at `+0x558` in two of the `+4` tab
 `0x10017750`). A block copy over the object was not ruled out: of `Control.dll`'s 277 `rep movs`
 and `rep stos`, the 73 whose destination and count are set in the dozen instructions before
 read as 13 that cover the two offsets, ten into a stack frame and three into another class's
-object, the fight shield's and a gun's (`0x10025479`, `0x10025488`, `0x100297af`); 204 were not
-read.
+object, the fight shield's and a gun's (`0x10025479`, `0x10025488`, `0x100297af`); ~~204 were not
+read~~ — the other 204 are read below, and none reaches it either.
 
 So a countdown is set only through slot 8. **Of the calls to it that could set one** (*read*,
 as a narrowing): of the 746 calls through `+0x20`, 86 push two words, and the slot takes its
@@ -510,9 +510,35 @@ in place at `+0xb8` and `+0x220`, and the speed record a behaviour fills
 (`Wizard.dll:0x10002d02`).
 
 So of what this sweep can see, **only the renders set the countdown**, and the unit the player
-looks out of is the only one whose life update and power tick run every tick. What it cannot see
+looks out of is the only one whose life update and power tick run every tick. ~~What it cannot see
 is a block copy over the object inside `Control.dll`: of the module's 277, the 204 the last sweep
-left are still not each read.
+left are still not each read.~~
+
+**Nor does a block copy** (*read* 2026-12-18, as a sweep). Each of `Control.dll`'s 277 `rep movs`
+and `rep stos` was followed back to where its destination and its count are made, across the
+function and, where the destination is handed in, to the callers. A copy can reach a control
+system's countdowns only by landing on `+0xd0`–`+0xd7` of it, or on that less the offset of the
+interface a method is entered on (`+0x10`–`+0x17` at the furthest, through `+0xc0`); none does:
+
+| copies | where they land |
+|---:|---|
+| 23 | inside the C runtime's own routines, its `memcpy`, `memmove` and `memset` and four more (`0x10032e00`, `0x10037900`, `0x100365e0`, `0x10035ffd`, `0x10038f0f`, `0x10039125`, `0x1003914e`) |
+| 82 | a stack frame: 75 the function's own; seven its caller's, two matrix builders' (`0x10003ef0`, `0x10004070`) and a third's (`0x1002b0f0`), whose five callers hand them a frame (`0x10002ccd`, `0x10002d49`, `0x1001181a`, `0x10023769`, `0x1002a363`), an aligned matrix's copy whose two callers do too (`0x10016000`), and the deflector's six sector fills into the buffer its caller passes (`0x1002c4e4`), which each of the push-free calls at its offset that passes an address passes on its own stack |
+| 71 | a block `operator new` has just made (`0x10032ded`), as a list grows: 45, and the 26 byte tails that follow them |
+| 16 | an element of a list's buffer, after the list has grown |
+| 41 | a module static: 39 static initialisers, no function's callees, each filling a 16-byte-aligned identity matrix, and two zeroings of six words at `0x10043390` and `0x100486cc` |
+| 29 | the control system's own fields from `+0x100` on: its matrices at `+0x264`, `+0x2a4` and `+0x2e4` (`IControl` slot 12, `0x10004690`; the motion body's constructor, which sits at `+0x1b4`, `0x10014260`), its 40 words at `+0x100`, 27 at `+0x470`, eight at `+0x634`, and `+0x294` and `+0x2d4` |
+| 15 | another class's object: the fight shield's six (its constructor, and its names at `+0xdc` and `+0xfc`, slot 9), the gun's five (`+0x9c`, and its names at `+0x130` and `+0x150`), the collision object's three (`+0x38` and its second record) and a 160-byte object's one (`+0x4c`, `0x10030a2f`) |
+
+The control: nine copies cover the window in the coordinates of the pointer they write through,
+and each is placed by reading where that pointer points — the gun's 27 words at its `+0x9c`, the
+motion body's matrix at its `+0xb0`, which is the control system's `+0x264`, a 160-byte object's
+`+0x4c`, a list element, and five into a frame or a caller's buffer. The game's code also
+calls the runtime's `memcpy` 25 times: 18 shift a list's elements as one leaves or enters, and the
+rest copy a state record's condition bytes, into a stream's own buffer or the module's static one,
+over a device's `+0x54` from its record (`0x10021d93`, `0x100220b9`), into a block just made, and
+into a buffer a call has just returned; `memset` is called from the runtime alone. **So the
+renders alone set the countdown**, and the engine, which runs it from them, is right.
 
 ### A wheel rides its contact's gap — *read*, and *measured*
 
@@ -1256,8 +1282,11 @@ is not a category but three state bits, which the loaded tree reads and writes
     modules' 21 stores to it.~~ — **read** 2026-12-18, as a sweep: nothing does, as far as calls
     and stores go. Of the 80 calls through `+0x20` that push two words, the six passing 0 and the
     33 passing a register were each followed to a receiver, and the only `IControl`s are the two
-    renders'; each of the other modules' 21 stores is on an object of its own. Still not read:
-    the 204 block copies inside `Control.dll` the last sweep left
+    renders'; each of the other modules' 21 stores is on an object of its own. ~~Still not read:
+    the 204 block copies inside `Control.dll` the last sweep left~~ — **read** 2026-12-18: none of
+    the module's 277 lands on either countdown. They copy into stack frames (82), blocks just
+    made (71), statics (41), the control system's own fields from `+0x100` on (29), list
+    elements (16) and other classes' objects (15), or are the C runtime's own (23)
     ([When the picture moves](#when-the-picture-moves-between-steps--read-and-seen));
   - ~~**what a byte 0 of 1 adds**: the float `0x10020c25` finds in the machine's
     list at `+0xc4` (count `+0x38c`, 0x5c-byte entries keyed at `+0x24`), over
