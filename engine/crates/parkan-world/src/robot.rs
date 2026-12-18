@@ -793,11 +793,9 @@ impl Robot {
             }
         }
         // An animal carries no turret part: its one controller holds the turret and the gun,
-        // on its own mesh (docs/34, "The medusas").
-        //
-        // STAND-IN: docs/34-progression.md#the-medusas--read-and-measured -- how a turret component on the chassis's
-        // own controller poses its nodes against the chassis's frames is not read: the turret
-        // channels pose the mesh as a turret part's would, about the chassis's root.
+        // on its own mesh (docs/34, "The medusas"). Its channels pose that mesh as a turret
+        // part's do theirs: each channel's node on its own segment, the rest of the body
+        // playing its states ([`Robot::chassis_pose`]).
         let turret = turret.or_else(|| {
             chassis_ctl
                 .components
@@ -1486,12 +1484,19 @@ impl Robot {
     /// the eye, the sight and the barrels swing with it. With [`Robot::steady`] node 0 keeps
     /// only the part of its turn that is not about its up axis, so all of them hold the
     /// cycle's mean heading, which is the heading the body moves along.
+    ///
+    /// A turret component on the chassis's own controller, an animal's, is that controller's
+    /// like any other: the part load gives each channel not flagged 4 its node's own segment
+    /// (`Control.dll:0x1000903c` → `0x10009950`), which plays the channel's frame whatever
+    /// state the rest of the body is in (docs/07, "A node can have its own segment").
     pub fn chassis_pose(&self, node: usize) -> Pose {
         let f = self.walker.frames(self.time_ms);
         let chassis = &self.chassis.mesh;
         let (a, b, w) = (f64::from(f.a), f64::from(f.b), f64::from(f.weight));
+        let own = self.turret_part == self.chassis_part;
         let pose = chassis.world_pose_by(node, |n| {
-            if let Some(frame) = self.device_frame(n) {
+            if let Some(frame) = self.device_frame(n).or_else(|| own.then(|| self.rig.frame_of(n)).flatten())
+            {
                 return chassis.pose_at(n, f64::from(frame));
             }
             let pose = chassis.walk_pose(n, a, b, w);
@@ -1566,8 +1571,13 @@ impl Robot {
         }
     }
 
-    /// A turret node's pose in the unit's frame.
+    /// A turret node's pose in the unit's frame. A turret component on the chassis's own
+    /// controller poses the chassis itself, its channels' nodes on their own segments and every
+    /// other node playing the body's state ([`Robot::chassis_pose`]).
     pub fn turret_node(&self, mount: &Pose, node: usize) -> Pose {
+        if self.turret_part == self.chassis_part {
+            return self.chassis_pose(node);
+        }
         let mesh = &self.turret.mesh;
         let local = |n: usize| match self.rig.frame_of(n) {
             Some(frame) => mesh.pose_at(n, f64::from(frame)),

@@ -718,6 +718,44 @@ follows the read**: shown the recording's heights and this, the player chose on
 2026-12-15 that a medusa off its pasture flies there unprovoked, as the migrate task
 sends it, over the 2026-09-22 memory of medusas staying in one place.
 
+**Its turret is its chassis's own** (*read*, and *measured*). An animal carries no turret
+part: `a_a_l3.ctl` holds the turret component, entries 1 and 2, beside the states. So do the
+other four animals' and one chassis no unit file uses, `r_l_06`: 6 of the 63 `BTLU`
+records in `objects.rlb` (*measured*). Their channels pose the mesh as any controller's do. The part load
+runs the channel init over every part's controller (`Control.dll:0x1000903c` →
+`0x10009950`), which gives each channel not flagged 4 its node's own segment, frames A = −1
+and B its first and last, and the node plays first + v × (last − first) whatever state the
+rest of the body plays ([07-objects.md](07-objects.md#how-the-engine-plays-it--read)).
+
+| animal | yaw channel | pitch channel | its point | the gun's barrel point |
+|---|---|---|---|---|
+| `a_l_01`, the tushkan | node 1, frames −1, flags 5 | node 7 `GP`, frames 1–3, from 0.275, 1.919 rad | none | `Dir` on `GP` |
+| `a_l_02`, the bird | node 0, frames −1, flags 5 | node 18 `GP`, the same | none | `Gun_Y` on `GP` |
+| `a_l_03`, the medusa | node 0, frames −1, flags 5 | node 12 `GP`, the same | none | `Gun_Y` on `GP`, 2.55 ahead |
+| `a_l_04` and `a_l_05`, the spiders | node 0, frames −1, flags 5 | node 7 or 9, frames 43–45, from 0.5, 2.442 rad, a follower (8) | `GunM_Y`, `GunB_Y` | the same, on it |
+
+So the yaw channel, flagged 4, poses nothing on any of the five: the body turns, not a
+turret. The pitch channel tilts a `GP` node that carries no geometry (all its slots `0xffff`),
+and on the medusa and the bird `GP` hangs straight off node 0. On the spiders the bite's
+barrel channel and the three that take its value (`0x40`) play the fangs, frames 46 to 48.
+
+**How its gun aims** (*read*, and narrowed). The turret hands each gun the yaw channel's
+second point and the pitch channel's point as its sight (`0x10028130`: `+0x114` and
+`+0x110`). The shot converges on what the sight meets only where neither is −1
+(`0x1002a316`–`0x1002a32b`); otherwise the round leaves its barrel's control point along that
+point's own direction (`0x1002a302`–`0x1002a310`). On the tushkan, the bird and the medusa the
+pitch channel names no point, so the round goes where `GP`, tilted by the pitch channel's
+value, points it, and across the ground where the body faces. What the turret's trace asks of
+a pitch channel with no point is not followed: in `CIS_POINTTRACE` the only control points it
+fetches are the yaw channel's two (`0x10027545`, `0x1002755a`), and the pitch's angle
+(`0x10027826`–`0x10027933`) works from those.
+
+**The engine** poses an animal's channels so since 2026-12-18
+(`c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_their_states`);
+it had played the chassis's states on every node, and posed the gun's points through a turret
+part's chain at rest, which put the tushkan's and the spiders' a head's or a neck's sway off.
+Its animals still fire straight at the point the fire control traces.
+
 **Destroying both** empties `Anml`'s count, which completes the bonus
 objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt
 after it dies, its owner word then 65534
@@ -2197,3 +2235,15 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   stop and a patrol answer 1, as read, so the game's would be shot down too; no recording
   shows it, the recording's player having fought those units first
   ([Mission 04, seen](#seen-in-a-recording-2)).
+- ~~How a turret component on a chassis's own controller poses its nodes against the chassis's
+  frames~~ (queued 2026-12-13 from the engine's stand-ins). **Read** 2026-12-18: as any
+  controller's channels do. The part load gives each channel not flagged 4 its node's own
+  segment (`Control.dll:0x1000903c` → `0x10009950`), and the rest of the body plays its
+  state. On the five animals the yaw channel is flagged 4 and poses nothing, and the pitch
+  channel tilts a `GP` node with no geometry; the engine poses them so now
+  ([The medusas](#the-medusas--read-and-measured)). ~~And how an animal's gun aims, its pitch
+  channel having no point~~ — **narrowed**: with no pitch point the gun has no sight and does
+  not converge, and its round leaves along its barrel point's own direction, on the `GP` the
+  pitch channel tilts (`0x10028130`, `0x1002a316`–`0x1002a34c`). Left: what the trace asks of
+  that pitch channel (`0x10027826`–`0x10027933`), so the engine still fires an animal's gun
+  straight at the traced point.

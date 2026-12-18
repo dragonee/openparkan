@@ -3328,3 +3328,53 @@ fn ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_m
         "a tower's missile: {hit:?}"
     );
 }
+
+/// An animal's turret component is its chassis controller's own, and its channels pose that
+/// mesh as any controller's do (docs/34, "The medusas"; docs/07, "A node can have its own
+/// segment"): the part load gives each channel not flagged 4 its node's own segment
+/// (`Control.dll:0x1000903c` → `0x10009950`), and the rest of the body plays its state. On C03
+/// M01's small spiders, `a_l_04`, the bite's channel and the three it leads play the fangs
+/// `Lfng1`, `Rfng1` and `Bfang` on frames 46 to 48 whatever the legs do, and the gun's point
+/// `GunM_Y` rides `GPM` through `GPmn` and `Neck` as the state poses them.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_their_states() {
+    let mut play = campaign_play(gamedir::C03_MISSION_01);
+    let r = play
+        .robots
+        .iter()
+        .position(|(t, _)| play.commander.paths[*t].to_ascii_lowercase().ends_with("s_arah.dat"))
+        .expect("a small spider");
+    play_for(&mut play, 2.0, |_| {});
+    let robot = &mut play.robots[r].1;
+    assert_eq!(robot.turret_part, robot.chassis_part, "its turret is its chassis's own");
+    // The bite's barrel channel half way through its stroke, and the three that take its value.
+    let bite = robot.rig.channels.iter().position(|c| c.node == 8 && c.first == 46.0).expect("the bite");
+    for value in &mut robot.rig.values[bite..bite + 4] {
+        *value = 0.5;
+    }
+    let robot = &play.robots[r].1;
+    let mesh = &robot.chassis.mesh;
+    let close = |a: &parkan_formats::pose::Pose, b: &parkan_formats::pose::Pose| {
+        let p = a.apply([0.3, 0.7, 0.2]);
+        let q = b.apply([0.3, 0.7, 0.2]);
+        (0..3).all(|i| (p[i] - q[i]).abs() < 1e-4)
+    };
+    let f = robot.walker.frames(robot.time_ms);
+    let (a, b, w) = (f64::from(f.a), f64::from(f.b), f64::from(f.weight));
+    let mut moved = 0;
+    for fang in [1, 2, 3] {
+        let own = robot.chassis_pose(0).compose(&mesh.pose_at(fang, 47.0));
+        assert!(close(&robot.chassis_pose(fang), &own), "fang {fang} on frame 47");
+        let state = robot.chassis_pose(0).compose(&mesh.walk_pose(fang, a, b, w));
+        moved += usize::from(!close(&own, &state));
+    }
+    assert!(moved > 0, "the state's frames would have posed the fangs elsewhere");
+    // The gun's point through the body as the state poses it, `GPM` on its channel's frame.
+    let gun = robot.points.iter().position(|p| p.name == "GunM_Y").expect("GunM_Y");
+    let (at, _) = robot.point(gun).unwrap();
+    let pose = robot.placement().compose(&robot.chassis_pose(7));
+    let p = robot.points[gun].position.map(f64::from);
+    let want = pose.apply(p);
+    assert!((0..3).all(|i| (f64::from(at.to_array()[i]) - want[i]).abs() < 1e-3), "{at} against {want:?}");
+}
