@@ -517,7 +517,7 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
     use glam::{Mat4, Vec3};
     use parkan_sim::guns::LOCK_DRAWN;
     use parkan_world::cockpit::Cockpit;
-    use parkan_world::cockpit::weapons::{TARGET_READY, TARGET_ZOOM, draws_lock, lock_edges};
+    use parkan_world::cockpit::weapons::{TARGET_READY, TARGET_ZOOM, draws_lock, lock_edges, lock_point};
     use parkan_world::hud::{Pages, Space};
     use parkan_world::text::GameFont;
 
@@ -560,6 +560,12 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
         }
     }
     assert!(play.targets.current.is_some(), "the dummy is the target");
+    // The corners close on the target record's `+4`, the object's origin, which the dummy's
+    // sphere stands well above (`iron3d.dll:0x1009ce47`, `0x10075742`).
+    let dummy = &play.battle.combat.targets[play.targets.current.unwrap()];
+    let origin = Vec3::from_array(m.objects[object].position);
+    assert!(lock_point(dummy).distance(origin) < 1e-3, "{:?} against {origin:?}", lock_point(dummy));
+    assert!(dummy.centre.z - origin.z > 1.0, "the sphere's centre {:?}", dummy.centre);
     let drawn: Vec<_> = shares.iter().filter(|s| s.3).collect();
     let first = drawn.first().expect("the lock is drawn");
     assert_eq!(first.1, 1, "locking first");

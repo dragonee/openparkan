@@ -265,6 +265,22 @@ the satellite map is open.
   (x, y) is divided by the display's two scales, so it lies on the 640 × 480
   layout.
 
+**The point is the target's origin** (*read*, 2026-12-18). The list's `+4` is the
+current target's record, and the lock hands the camera that record's `+4`, `+8` and
+`+0xc` (`0x1009ce47`–`0x1009ce77`). A unit record fills those three from the object's
+world matrix, `IGameObject` slot 8 asked with 2: the translation column, `+0xc`, `+0x1c`
+and `+0x2c` of the matrix, as it binds (`0x10074e08`–`0x10074e5a`) and again on every one
+of its takts (`0x10075742`–`0x1007579a`), which the game loop runs through the unit list
+(`0x1005eaae` → `0x1007d6e0`); the same takt keeps the matrix's second column, the unit's
+forward axis, at `+0xd8`. A building record copies the translation once, as it is set up
+(`0x10032e58`–`0x10032e82`). So the corners close on the object's own origin, and not on
+the sphere the target panel's frame is sized by
+([below](#the-frame-around-the-target-in-the-world--read)). The radar's contacts are placed
+by the same `+4`, `+8` ([The radar](#the-radar--read-and-seen)).
+
+openparkan closed the corners on the target's sphere centre, 2.19 m above a Mission 01
+dummy's origin, and now takes the origin.
+
 **Where the corners go.** Each corner is 9 × 9. With *f* from 0 to 1, each edge
 is rounded to the nearest pixel (`fistp`):
 

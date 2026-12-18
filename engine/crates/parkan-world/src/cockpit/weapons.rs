@@ -2,7 +2,8 @@
 //! laid right to left from x 640 out of `ui/compaund.cfg`'s pieces. See `docs/35-hud.md`,
 //! "The weapons list".
 
-use glam::Mat4;
+use glam::{Mat4, Vec3};
+use parkan_sim::combat::Target;
 use parkan_sim::guns::{GATE_NO_TARGET, GATE_OFF_BARREL, GATE_OUT_OF_RANGE, Gun, LOCK_DRAWN, UNLIMITED};
 use parkan_sim::orders::State;
 
@@ -124,19 +125,26 @@ pub fn draws_lock(gun: &Gun, report: i32) -> bool {
         && gun.lock_share != 0.0
 }
 
-/// The guided locks of the driven unit's guns, in list order, about the target's projection
-/// through `view_proj`, and the beeps they play (docs/35-hud.md, "The guided lock"). They are
-/// drawn while the satellite map is open too.
-///
-/// STAND-IN: docs/35-hud.md#the-guided-lock--read -- the target's point the lock projects
-/// (the list's `+4`) is not read: its sphere's centre, as the target panel's frame takes it.
+/// The point of the target a lock closes on (`iron3d.dll:0x1009ce47`–`0x1009ce77`): the target
+/// record's `+4`, `+8`, `+0xc`, which is the translation of the object's world matrix — copied
+/// from `IGameObject` slot 8 by a unit record as it binds and on each of its takts
+/// (`0x10074e08`–`0x10074e5a`, `0x10075742`–`0x1007579a`) and once by a building record as it
+/// is set up (`0x10032e58`–`0x10032e82`). So the corners close on the object's origin, not on
+/// its sphere's centre (docs/35-hud.md, "The guided lock").
+pub fn lock_point(target: &Target) -> Vec3 {
+    target.position
+}
+
+/// The guided locks of the driven unit's guns, in list order, about the projection of the
+/// target's origin through `view_proj` ([`lock_point`]), and the beeps they play
+/// (docs/35-hud.md, "The guided lock"). They are drawn while the satellite map is open too.
 /// The beeps are timed by `getTimer`, which runs on the game's clock.
 pub fn locks(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4) -> Vec<&'static str> {
     let now_ms = play.hero.time_ms;
     let mut sounds = Vec::new();
     let (Some(t), Some(&page)) = (play.targets.current, cockpit.pages.get("page9")) else { return sounds };
     let Some(target) = play.battle.combat.targets.get(t) else { return sounds };
-    let clip = view_proj * target.centre.extend(1.0);
+    let clip = view_proj * lock_point(target).extend(1.0);
     if clip.w <= 1e-6 {
         return sounds;
     }

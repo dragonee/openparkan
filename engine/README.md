@@ -645,11 +645,12 @@ goes through, 318 s in.
 - A selected guided gun draws its lock (docs/35, "The guided lock"). While its report is
   locking or locked, its round is one of the 20 with a seeker (frame `+116` of 16), it has
   rounds and its share is not 0, four 9 × 9 corners of `page9` close from the HUD's (30, 30)
-  and (630, 450) onto 20 about the target's projection, each lock after the first 4 further
-  out. The share is 1 − the lock left ÷ value 9, kept every tick and held once locked; the
-  corners' green runs from 205 to 255 with it. `TARGET_ZOOM` beeps past 0.35 s since the last
-  beep while locking, and `TARGET_READY` past 0.2 s once locked. The locks draw while the
-  satellite map is open too. On Mission 01 the missiles, 60 m off a dummy, lock in 4 s.
+  and (630, 450) onto 20 about the projection of the target's origin, each lock after the first
+  4 further out. The share is 1 − the lock left ÷ value 9, kept every tick and held once
+  locked; the corners' green runs from 205 to 255 with it. `TARGET_ZOOM` beeps past 0.35 s
+  since the last beep while locking, and `TARGET_READY` past 0.2 s once locked. The locks draw
+  while the satellite map is open too. On Mission 01 the missiles, 60 m off a dummy, lock in
+  4 s.
 - The wingman panel as the game draws it (docs/31, "The wingman menu from first person"),
   in place of lines of text. Whenever the driven unit has a wingman, with the selector off
   too, a line per wingman stands at (0, 19 i) out of the compound-control pieces: its number
@@ -1805,7 +1806,6 @@ to one of the other two, or takes it out if the engine already does as read.
 | M12 | A save's own bytes, most of whose chunks are not read | the engine's saves are files of its own format in the player's folder, which the game cannot load, and it loads none of the game's | [17](../docs/17-saves.md#the-engines-own-saves) |
 | M12 | Function 15's order lands inside the call and its answer is the unit's `AddOrder` (`ai.dll:0x100086d4`): it refuses a unit without its leave to be ordered (flag `0x800`) or failing a float test not followed, and an order that starts at once whose start fails | the order is handed to the unit after the handler's run; the answer is 5 for no object, 0 for an idle factory's build with no free mind (which then holds one), a task that will not take its target, or any order but 18 to a building whose construction sphere runs, and 1 otherwise | [34](../docs/34-progression.md#what-the-scripts-ask--read-and-measured-1) |
 | M13 | A repair system the wreck's burn switched off, once its object recovers: the AI's device manager sends a state only when it differs from the last it sent (`Behavior.dll:0x10019a80`, `+0xaf`), so the device stays off until its manager sends again (`Control.dll:0x10012c4e`) | an AI unit's and a building's repair runs on its latch again once it is critical no more; the hero's and a driven unit's switch is cleared, as read | [13](../docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured), [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured) |
-| M14 | The target point the guided lock projects (the target list's `+4`) | the target's sphere centre, as the target panel's frame takes it | [35](../docs/35-hud.md#the-guided-lock--read) |
 | M14 | What silences the hero's breath in its own view: its effect is read to run, its loop inside its near distance, and the recording has none of it | the hero's own turret effects flagged `0x800` (`hero_breath`; `hero_helm_light` is a light) play no sound | [11](../docs/11-effects.md#how-a-sound-is-heard--read-and-measured) |
 | M14 | How an animal's gun aims, its pitch channel having no point: it has no sight and does not converge, and its round leaves along its barrel point's own direction on the `GP` node the pitch channel tilts (`Control.dll:0x10028130`, `0x1002a316`-`0x1002a34c`); what the trace asks of that pitch channel is not followed (`0x10027826`-`0x10027933`) | an AI gun with no sight fires straight at the point its fire control traces | [34](../docs/34-progression.md#the-medusas--read-and-measured) |
 | M14 | What a refitted unit's walk off takes (`0x1002ee9b`-`0x1002efcb`) | the first point of the two squares about it on a usable areal, as the follower's spot is tested; the game's go takes one only once `SetTarget` finds the global path to it (`0x1003bfdf`) | [27](../docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured) |
