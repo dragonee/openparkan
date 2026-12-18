@@ -2338,10 +2338,76 @@ And it rewrites operator 1 into operator 7 — binary `-` into Sign change — w
 a state word it carries is zero (`0x1001541e`–`0x10015429`), which is how the
 unary minus is recognised.
 
-**What is still not read** is the parser above the arms: the flagged four take
+~~**What is still not read** is the parser above the arms: the flagged four take
 a branch of their own (`0x1001543b`) instead of going through the precedence
 stack, which is what priority 100 says, and how that branch differs in detail
-was not followed.
+was not followed.~~ **The parser is read** ([below](#the-parser-a-shunting-yard-and-four-functions--read)):
+the flagged four are functions of one bracketed argument.
+
+### The parser: a shunting-yard, and four functions — *read*
+
+**The tokens** (`0x100160a0`). Bytes at or below a space are skipped before and
+after a token, and so is every byte from `0x80` up, the compare being signed. A
+token that starts with a digit is a **number**: digits, one point, an `e` or `E`
+after which a point may come again, and a `+` or `-` only straight after the `e`.
+One that starts with a point takes nothing -- the point counts as already seen
+(`0x100160cf`) -- so `.5` is an empty token, and the parse fails on it; `0.5` reads.
+A byte from `!` to `/`, a `^` or a `|` is a token of its own. Anything else starts a
+**name**, which runs over `A` to `z` -- the run takes in `[`, `\`, `]`, `^`, `_` and the
+backquote -- the digits and `_`, so `x^2` is one name; a name that starts with any
+other byte is empty, and the parse fails.
+
+**The order** (`0x100152a0`) is a shunting-yard into a list of 20-byte tokens, and
+each token is asked, in this order:
+
+1. **an operator**, when it is one character long and that character is an
+   operator's symbol: the first record whose symbol it is, so `-` is Subtraction,
+   made Sign change when no operand stands before it -- at the start, after an
+   operator or after `(` (`0x1001541e`; the state word is set by an operand and by
+   `)`, and cleared by an operator and by `(`). So `N`, `S`, `B` and `A` alone are
+   always operators, and a variable of one of those names can never be read;
+2. **a variable**, by its name in `varset.var`: `TRUE` and `FALSE` are the table's
+   own, 1 and 0;
+3. **`(`**, pushed, and **`)`**, which pops operators to the output down to the
+   `(` and drops it; with no `(` beneath, the parse fails;
+4. a name holding `TRUE` or `FALSE` anywhere, by a substring search
+   (`0x1001cd10`), the literal 1.0 or 0.0 (`0x10015972`–`0x100159ca`);
+5. **a number**, `atof`'s value stored as a 4-byte float (`0x100159f0`);
+6. else the parse fails.
+
+**The branch at `0x1001543b`** is the four flagged operators': each is pushed
+onto the operator stack as it comes, popping nothing, and a flag is set that the
+next token must be `(` (`0x10015349`); anything else fails the parse. So `N`, `S`,
+`B` and `A` are **functions of one bracketed argument** -- `N(x)`, never `N x` --
+and their priority of 100 makes the first operator after their bracket closes pop
+them to the output: `N(x)*2` is `N(x)`, doubled.
+
+**Every other operator** -- the unary `-` and `!` among them -- first pops to the
+output every operator on the stack whose priority is **at least** its own
+(`0x100154c4`–`0x100155f8`), and then goes on it: so equals run left to right,
+`2 ^ 3 ^ 2` is `(2 ^ 3) ^ 2`. A unary operator is popped the same way, so one that
+follows a binary operator of its priority or above pops that operator before its
+own operand is read: `2 * -3` and `2 * !x` hand the `*` a single operand. At the end
+every operator left goes to the output (`0x10015ab5`), an unclosed `(` with them,
+which the evaluator passes over.
+
+**The evaluator** (`0x10015b30`) keeps a stack of 50 four-byte floats (`0xc8` bytes,
+`0x10015b62`), and every arm stores its result there as a float. An operator that
+finds the stack short pops what is there and takes the rest from whatever its
+operand locals last held (`0x10015d1e`, `0x10015d77`); and only a run that ends
+with **one** value on the stack answers it (`0x10016025`): otherwise the routine
+answers 0 and writes nothing, and the statement sets its destination from a local
+of its caller's the evaluator was to fill (`0x1001235f`).
+
+*Measured*: none of the 1379 shipped formulas meets a difference. They hold no
+unary operator and no flagged one ([below](#what-the-corpus-uses--measured)), no
+number led by a point and none with an exponent, no byte from `0x80` up; and all 1379
+parse under the game's rules and leave one value (the engine's load of the 58 scripts). The engine parsed by the table's priorities with a recursive descent,
+took a flagged operator without its bracket and a unary minus after `*` as
+`2 * (-3)`, and evaluated in doubles; it now parses as above into the same postfix,
+evaluates it in 4-byte floats arm by arm, and refuses at load a formula the game's
+parse refuses, or one whose postfix leaves its evaluator short or with more than one
+value, whose value would be memory the game never wrote.
 
 ### What the corpus uses — *measured*
 
@@ -2563,9 +2629,13 @@ capturer — which is why the table stops one call deep.
   code](#five-labels-are-dead-code-and-one-is-not--measured)).
 - ~~**`.fml` operators the corpus never uses** — beyond their names and
   arities.~~ All thirteen arms are now read ([The `.fml`
-  operators](#the-fml-operators--read-and-measured)). What is still not
+  operators](#the-fml-operators--read-and-measured)). ~~What is still not
   followed is the **parser** above them: the branch at `0x1001543b` that the
-  four priority-100 operators take instead of the precedence stack.
+  four priority-100 operators take instead of the precedence stack.~~ **Read**:
+  the four are functions that must be followed by `(`, pushed without popping;
+  the rest is a shunting-yard in which the unary `-` and `!` pop like binary
+  operators, so `2 * -3` hands the `*` one operand; the stack is of 4-byte floats
+  ([The parser](#the-parser-a-shunting-yard-and-four-functions--read)).
 - ~~**What a strength written into a `DWORD` looks like**: the result slot is
   four bytes and a `DWORD` destination takes them as they stand, so either the
   handler leaves a whole number or the script reads a float's bit pattern.~~

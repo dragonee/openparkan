@@ -318,216 +318,283 @@ pub trait Host {
     fn call(&mut self, function: i32, args: &mut Args<'_>) -> u32;
 }
 
-/// A formula, parsed.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-enum Expr {
-    Number(f64),
+/// One of the evaluator's thirteen operators (`ai.dll:0x10047c70`, 13 records the count at
+/// `0x10047c68` gives, `0x110` bytes each): its symbol, how many operands it takes, whether it
+/// is one of the four functions that must be followed by a bracket, and its priority.
+struct Operator {
+    symbol: u8,
+    arity: u8,
+    function: bool,
+    priority: u8,
+}
+
+const OPERATORS: [Operator; 13] = [
+    Operator { symbol: b'+', arity: 2, function: false, priority: 1 },
+    Operator { symbol: b'-', arity: 2, function: false, priority: 1 },
+    Operator { symbol: b'*', arity: 2, function: false, priority: 2 },
+    Operator { symbol: b'/', arity: 2, function: false, priority: 2 },
+    Operator { symbol: b'^', arity: 2, function: false, priority: 3 },
+    Operator { symbol: b'&', arity: 2, function: false, priority: 2 },
+    Operator { symbol: b'|', arity: 2, function: false, priority: 1 },
+    Operator { symbol: b'-', arity: 1, function: false, priority: 1 },
+    Operator { symbol: b'!', arity: 1, function: false, priority: 1 },
+    Operator { symbol: b'N', arity: 1, function: true, priority: 100 },
+    Operator { symbol: b'S', arity: 1, function: true, priority: 100 },
+    Operator { symbol: b'B', arity: 1, function: true, priority: 100 },
+    Operator { symbol: b'A', arity: 1, function: true, priority: 100 },
+];
+
+/// Subtraction, and the Sign change the parser makes of it where no operand stands before it.
+const SUBTRACTION: usize = 1;
+const SIGN_CHANGE: usize = 7;
+
+/// A step of a parsed formula, the postfix the evaluator runs (`ai.dll:0x10015b30`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+enum Step {
+    /// A literal, kept as the parser stores `atof`'s double, in four bytes (`0x100159f0`).
+    Number(f32),
     Var(usize),
-    Unary(char, Box<Expr>),
-    Binary(char, Box<Expr>, Box<Expr>),
+    /// An operator, by its index in [`OPERATORS`].
+    Op(usize),
 }
 
-/// A binary operator's priority, by the evaluator's own operator table
-/// (`ai.dll:0x10047c70`, 13 records the count at `0x10047c68` gives): `+ - |` 1,
-/// `* / &` 2, `^` 3.
-fn binary_priority(op: char) -> Option<u8> {
-    match op {
-        '+' | '-' | '|' => Some(1),
-        '*' | '/' | '&' => Some(2),
-        '^' => Some(3),
-        _ => None,
-    }
-}
-
-/// The unary operators and their priorities: `-` and `!` 1; the one-letter `N`, `S`,
-/// `B` and `A` 100.
-fn unary_priority(op: char) -> Option<u8> {
-    match op {
-        '-' | '!' => Some(1),
-        'N' | 'S' | 'B' | 'A' => Some(100),
-        _ => None,
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-enum Token {
-    Number(f64),
-    Name(String),
-    Op(char),
+/// What waits on the parser's operator stack.
+#[derive(Clone, Copy, PartialEq)]
+enum Pending {
+    Op(usize),
     Open,
-    Close,
 }
 
-fn tokens(text: &str) -> Option<Vec<Token>> {
-    let mut out = Vec::new();
-    let chars: Vec<char> = text.chars().collect();
+/// The byte compares of the tokeniser are signed, so every byte from `0x80` up is at or below
+/// a space with the rest.
+fn blank(c: u8) -> bool {
+    (c as i8) <= 0x20
+}
+
+/// The next token of `b` from `i`, and where the one after it starts (`ai.dll:0x100160a0`).
+/// Blanks are skipped before and after it. A number starts with a digit and runs over digits,
+/// one point, an `e` or `E` after which a point may come again, and a sign only straight after
+/// the `e`; one that starts with a point takes nothing, the point counting as already seen. A
+/// byte from `!` to `/`, a `^` or a `|` is a token of its own. Anything else starts a name,
+/// which runs over `A` to `z` -- `[`, `\`, `]`, `^`, `_` and the backquote among them -- and the
+/// digits; one that starts with any other byte takes nothing.
+fn token(b: &[u8], mut i: usize) -> (&[u8], usize) {
+    while b.get(i).is_some_and(|&c| blank(c)) {
+        i += 1;
+    }
+    let start = i;
+    match b.get(i).copied().unwrap_or(0) {
+        c if c.is_ascii_digit() || c == b'.' => {
+            let (mut point, mut after_e) = (c == b'.', false);
+            while let Some(&c) = b.get(i).filter(|&&c| !blank(c)) {
+                if c.is_ascii_digit() {
+                    after_e = false;
+                } else if c == b'.' && !point {
+                    (point, after_e) = (true, false);
+                } else if c == b'e' || c == b'E' {
+                    (point, after_e) = (false, true);
+                } else if (c == b'+' || c == b'-') && after_e {
+                    after_e = false;
+                } else {
+                    break;
+                }
+                i += 1;
+            }
+        }
+        c if (!blank(c) && c < b'0') || c == b'^' || c == b'|' => i += 1,
+        _ => {
+            while b.get(i).is_some_and(|&c| (b'A'..=b'z').contains(&c) || c.is_ascii_digit()) {
+                i += 1;
+            }
+        }
+    }
+    let end = i;
+    while b.get(i).is_some_and(|&c| blank(c)) {
+        i += 1;
+    }
+    (&b[start..end], i)
+}
+
+/// A formula parsed as `ai.dll:0x100152a0` parses it: a shunting-yard into postfix. Each token
+/// is asked, in order, whether it is an operator -- one character, the first record whose
+/// symbol it is, Subtraction made Sign change where no operand stands before it (`0x1001541e`)
+/// -- a variable of `varset.var`, `(` or `)`, a name holding `TRUE` or `FALSE` anywhere, or a
+/// number; else the parse fails, as it does on a `)` with no `(` beneath it.
+///
+/// The four functions, `N`, `S`, `B` and `A`, go on the operator stack as they come, popping
+/// nothing, and the next token must be `(` (`0x1001543b`, `0x10015349`). Every other operator,
+/// the unary two among them, first pops every operator on the stack whose priority is at least
+/// its own (`0x100154c4`-`0x100155f8`). What is left goes to the output at the end, an unclosed
+/// `(` passed over by the evaluator.
+///
+/// STAND-IN: docs/15-behaviour.md#the-parser-a-shunting-yard-and-four-functions--read -- a
+/// formula the parse refuses, or one whose postfix leaves the evaluator short of an operand or
+/// with other than one value, is refused here, where the game's value is memory it never
+/// wrote (`0x10015d1e`, `0x10016025`, `0x1001235f`). A name is matched as written.
+fn parse_formula(text: &str, names: &[String]) -> Option<Vec<Step>> {
+    let b = text.split('\0').next().unwrap_or_default().as_bytes();
+    let (mut out, mut stack) = (Vec::new(), Vec::new());
+    let (mut after_operand, mut want_open) = (false, false);
     let mut i = 0;
-    while i < chars.len() {
-        let c = chars[i];
-        if c.is_whitespace() {
-            i += 1;
-        } else if c.is_ascii_digit() || c == '.' {
-            let start = i;
-            while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
-                i += 1;
+    while i < b.len() {
+        let (t, next) = token(b, i);
+        i = next;
+        if want_open {
+            if t != b"(" {
+                return None;
             }
-            out.push(Token::Number(chars[start..i].iter().collect::<String>().parse().ok()?));
-        } else if c.is_ascii_alphabetic() || c == '_' {
-            let start = i;
-            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
-                i += 1;
+            (want_open, after_operand) = (false, false);
+            stack.push(Pending::Open);
+            continue;
+        }
+        let symbol = match t {
+            [c] => OPERATORS.iter().position(|o| o.symbol == *c),
+            _ => None,
+        };
+        if let Some(mut op) = symbol {
+            if op == SUBTRACTION && !after_operand {
+                op = SIGN_CHANGE;
             }
-            out.push(Token::Name(chars[start..i].iter().collect()));
-        } else if c == '(' {
-            out.push(Token::Open);
-            i += 1;
-        } else if c == ')' {
-            out.push(Token::Close);
-            i += 1;
-        } else if "+-*/^&|!".contains(c) {
-            out.push(Token::Op(c));
-            i += 1;
+            if OPERATORS[op].function {
+                want_open = true;
+            } else {
+                while let Some(&Pending::Op(top)) = stack.last() {
+                    if OPERATORS[top].priority < OPERATORS[op].priority {
+                        break;
+                    }
+                    out.push(Step::Op(top));
+                    stack.pop();
+                }
+            }
+            stack.push(Pending::Op(op));
+            after_operand = false;
+            continue;
+        }
+        let holds = |word: &[u8]| t.windows(word.len()).any(|w| w == word);
+        if let Some(v) = names.iter().position(|n| n.as_bytes() == t) {
+            out.push(Step::Var(v));
+        } else if t == b"(" {
+            stack.push(Pending::Open);
+            after_operand = false;
+            continue;
+        } else if t == b")" {
+            loop {
+                match stack.pop() {
+                    Some(Pending::Op(op)) => out.push(Step::Op(op)),
+                    Some(Pending::Open) => break,
+                    None => return None,
+                }
+            }
+        } else if holds(b"TRUE") {
+            out.push(Step::Number(1.0));
+        } else if holds(b"FALSE") {
+            out.push(Step::Number(0.0));
+        } else if t.first().is_some_and(u8::is_ascii_digit) {
+            out.push(Step::Number(crt::atof(std::str::from_utf8(t).ok()?) as f32));
         } else {
             return None;
         }
+        after_operand = true;
     }
-    Some(out)
-}
-
-struct Parser<'a> {
-    tokens: Vec<Token>,
-    at: usize,
-    names: &'a [String],
-}
-
-impl Parser<'_> {
-    fn expression(&mut self, least: u8) -> Option<Expr> {
-        let mut left = self.operand()?;
-        while let Some(Token::Op(op)) = self.tokens.get(self.at).cloned() {
-            let Some(priority) = binary_priority(op).filter(|&p| p >= least) else { break };
-            self.at += 1;
-            let right = self.expression(priority + 1)?;
-            left = Expr::Binary(op, Box::new(left), Box::new(right));
-        }
-        Some(left)
+    out.extend(stack.into_iter().rev().filter_map(|p| match p {
+        Pending::Op(op) => Some(Step::Op(op)),
+        Pending::Open => None,
+    }));
+    // The evaluator's stack, counted through: never short, one value at the end.
+    let mut depth = 0_usize;
+    for step in &out {
+        depth = match *step {
+            Step::Number(_) | Step::Var(_) => depth + 1,
+            Step::Op(op) => depth.checked_sub(usize::from(OPERATORS[op].arity))? + 1,
+        };
     }
-
-    fn operand(&mut self) -> Option<Expr> {
-        let token = self.tokens.get(self.at).cloned()?;
-        self.at += 1;
-        match token {
-            Token::Number(n) => Some(Expr::Number(n)),
-            Token::Open => {
-                let inner = self.expression(0)?;
-                (self.tokens.get(self.at) == Some(&Token::Close)).then(|| self.at += 1)?;
-                Some(inner)
-            }
-            Token::Op(op) => {
-                let priority = unary_priority(op)?;
-                Some(Expr::Unary(op, Box::new(self.expression(priority + 1)?)))
-            }
-            Token::Name(name) if name.len() == 1 && unary_priority(name.chars().next()?).is_some() => {
-                let op = name.chars().next()?;
-                Some(Expr::Unary(op, Box::new(self.expression(unary_priority(op)? + 1)?)))
-            }
-            // The tokeniser knows these two without the symbol table (`0x10015973`,
-            // `0x100159a6`); `varset.var` declares them 1 and 0 as well.
-            Token::Name(name) if name == "TRUE" => Some(Expr::Number(1.0)),
-            Token::Name(name) if name == "FALSE" => Some(Expr::Number(0.0)),
-            Token::Name(name) => self.names.iter().position(|n| *n == name).map(Expr::Var),
-            Token::Close => None,
-        }
-    }
-}
-
-/// STAND-IN: docs/15-behaviour.md#the-fml-operators--read-and-measured -- the thirteen
-/// arms of the evaluator are read and [`evaluate`] follows them, but the parser above
-/// them is not: the tokeniser hands the four flagged operators (`N`, `S`, `B`, `A`,
-/// priority 100) to a branch of its own rather than to the precedence stack
-/// (`0x1001543b`), and what that branch does differently is not followed. Here
-/// everything parses off the table's
-/// priorities, left to right among equals, and evaluates in doubles where the engine
-/// keeps its stack in 4-byte floats. A name that is neither an operator, `TRUE`,
-/// `FALSE` nor a variable is refused. The shipped formulas use numbers, variables,
-/// `+ - *` and brackets alone, so only those three arms are exercised in play.
-fn parse_formula(text: &str, names: &[String]) -> Option<Expr> {
-    let mut parser = Parser { tokens: tokens(text)?, at: 0, names };
-    let expr = parser.expression(0)?;
-    (parser.at == parser.tokens.len()).then_some(expr)
+    (depth == 1).then_some(out)
 }
 
 /// What the three arms that fold a value down to a flag test (`0x10015e53`,
 /// `0x10015e82`, `0x10015eb1`, all *read*): the value through `_ftol` first, so
 /// anything that truncates to zero -- 0.5, -0.9 -- is false.
-fn truthy(v: f64) -> bool {
-    truncate(v) != 0
+fn truthy(v: f32) -> bool {
+    ftol(v) != 0
 }
 
-fn flag(held: bool) -> f64 {
+fn flag(held: bool) -> f32 {
     if held { 1.0 } else { 0.0 }
 }
 
-/// One expression, arm for arm as the evaluator's 13-entry jump table runs them
-/// (`ai.dll:0x10016064`, *read*). Every comparison below is the x87's, so a NaN is
-/// unordered and falls to the arm's else.
-fn evaluate(expr: &Expr, vars: &[Var]) -> f64 {
-    match expr {
-        Expr::Number(n) => *n,
-        Expr::Var(i) => vars.get(*i).map_or(0.0, |v| f64::from(v.float())),
-        Expr::Unary(op, a) => {
-            let a = evaluate(a, vars);
-            match op {
-                // 7 Sign change: `fchs`.
-                '-' => -a,
-                // 8 Not.
-                '!' => flag(!truthy(a)),
-                // 9 Normalisator: 0 below -1, the ramp (x + 1)/2 between, 1 above 1.
-                'N' => {
-                    if a > 1.0 {
-                        1.0
-                    } else if a >= -1.0 {
-                        (a + 1.0) * 0.5
-                    } else {
-                        0.0
-                    }
-                }
-                // 10 Significator: the value itself, but only where it is positive.
-                'S' => {
-                    if a > 0.0 {
-                        a
-                    } else {
-                        0.0
-                    }
-                }
-                // 11 Booleanisator: positive, not merely non-zero.
-                'B' => flag(a > 0.0),
-                // 12 Absolute.
-                _ => a.abs(),
+/// One operator's arm (`ai.dll:0x10016064`, a 13-entry jump table, *read*), its operands
+/// fetched from the evaluator's stack of 4-byte floats and its result stored back as one.
+/// Every comparison is the x87's, so a NaN is unordered and falls to the arm's else.
+fn apply(op: usize, l: f32, r: f32) -> f32 {
+    match op {
+        0 => l + r,
+        1 => l - r,
+        2 => l * r,
+        // 3 Division tests the divisor against 0 first and answers 0 rather than dividing
+        // (`0x10015e1f`), so no formula can raise an exception.
+        3 => {
+            if r == 0.0 || r.is_nan() {
+                0.0
+            } else {
+                l / r
             }
         }
-        Expr::Binary(op, a, b) => {
-            let (a, b) = (evaluate(a, vars), evaluate(b, vars));
-            match op {
-                '+' => a + b,
-                '-' => a - b,
-                '*' => a * b,
-                // 3 Division tests the divisor against 0 first and answers 0 rather
-                // than dividing (`0x10015e1f`), so no formula can raise an exception.
-                '/' => {
-                    if b == 0.0 || b.is_nan() {
-                        0.0
-                    } else {
-                        a / b
-                    }
-                }
-                // 4 Power, through the CRT's `pow` (`0x10021030`).
-                '^' => a.powf(b),
-                // 5 And, 6 Or.
-                '&' => flag(truthy(a) && truthy(b)),
-                _ => flag(truthy(a) || truthy(b)),
+        // 4 Power, through the CRT's `pow` (`0x10021030`), in doubles.
+        4 => f64::from(l).powf(f64::from(r)) as f32,
+        // 5 And, 6 Or.
+        5 => flag(truthy(l) && truthy(r)),
+        6 => flag(truthy(l) || truthy(r)),
+        // 7 Sign change: `fchs`.
+        7 => -l,
+        // 8 Not.
+        8 => flag(!truthy(l)),
+        // 9 Normalisator: 0 below -1, the ramp (x + 1)/2 between, 1 above 1.
+        9 => {
+            if l > 1.0 {
+                1.0
+            } else if l >= -1.0 {
+                (l + 1.0) * 0.5
+            } else {
+                0.0
             }
         }
+        // 10 Significator: the value itself, but only where it is positive.
+        10 => {
+            if l > 0.0 {
+                l
+            } else {
+                0.0
+            }
+        }
+        // 11 Booleanisator: positive, not merely non-zero.
+        11 => flag(l > 0.0),
+        // 12 Absolute.
+        _ => l.abs(),
     }
+}
+
+/// A parsed formula run as the evaluator runs it (`ai.dll:0x10015b30`): a literal or a
+/// variable pushed as a float, an operator taking its operands off the stack and leaving its
+/// result, and the one value left at the end the formula's.
+fn evaluate(formula: &[Step], vars: &[Var]) -> f32 {
+    let mut stack: Vec<f32> = Vec::new();
+    for step in formula {
+        let value = match *step {
+            Step::Number(n) => n,
+            Step::Var(i) => vars.get(i).map_or(0.0, Var::float),
+            Step::Op(op) => {
+                let r = stack.pop().unwrap_or(0.0);
+                if OPERATORS[op].arity == 2 {
+                    let l = stack.pop().unwrap_or(0.0);
+                    apply(op, l, r)
+                } else {
+                    apply(op, r, 0.0)
+                }
+            }
+        };
+        stack.push(value);
+    }
+    stack.pop().unwrap_or(0.0)
 }
 
 /// How an `if` compares (`0x1001203f`): 0 `<`, 1 `==`, 2 `>`, 3 `<=`, 4 `>=`, 5 `!=`.
@@ -572,7 +639,7 @@ pub struct Interpreter {
     pub script: Script,
     names: Vec<String>,
     vars: Vec<Var>,
-    formulas: Vec<Expr>,
+    formulas: Vec<Vec<Step>>,
     /// The condition bytes of the open blocks, innermost last (`+0x4c`).
     conditions: Vec<bool>,
     /// The running handler (`+0x40`).
@@ -795,7 +862,7 @@ impl Interpreter {
                 *self.var_mut(n.destination()).expect("checked") = source;
             }
         } else if let Some(expr) = usize::try_from(n.trailer).ok().and_then(|i| self.formulas.get(i)) {
-            let value = evaluate(expr, &self.vars) as f32;
+            let value = evaluate(expr, &self.vars);
             if let Some(v) = self.var_mut(n.destination()) {
                 v.set_float(value);
             }
@@ -1046,12 +1113,12 @@ mod tests {
         assert_eq!(calls.0.iter().map(|c| c.0).collect::<Vec<_>>(), [30]);
     }
 
-    /// The thirteen operators, as their arms compute them. Ten are never reached by a
-    /// shipped formula, so only `+`, `-` and `*` are exercised in play.
+    /// The thirteen operators, as their arms compute them, over the game's parse. Ten are never
+    /// reached by a shipped formula, so only `+`, `-` and `*` are exercised in play.
     #[test]
     fn the_operators_are_the_evaluators() {
         let names: Vec<String> = table().iter().map(|v| v.name.clone()).collect();
-        let value = |text: &str| evaluate(&parse_formula(text, &names).expect("parses"), &[]);
+        let value = |text: &str| evaluate(&parse_formula(text, &names).expect(text), &[]);
         assert_eq!(value("3 + 4"), 7.0);
         assert_eq!(value("3 - 4"), -1.0);
         assert_eq!(value("3 * 4"), 12.0);
@@ -1067,21 +1134,46 @@ mod tests {
         assert_eq!(value("0.5 | 1"), 1.0);
         assert_eq!(value("!0.5"), 1.0);
         assert_eq!(value("!1"), 0.0);
-        // Sign change, and the four flagged ones.
-        assert_eq!(value("0 - -4"), 4.0);
-        assert_eq!(value("N 2"), 1.0);
-        assert_eq!(value("N 0"), 0.5);
+        // The four functions, each of one bracketed argument.
+        assert_eq!(value("N(2)"), 1.0);
+        assert_eq!(value("N(0)"), 0.5);
         assert_eq!(value("N(0 - 2)"), 0.0);
-        assert_eq!(value("S 3"), 3.0);
+        assert_eq!(value("S(3)"), 3.0);
         assert_eq!(value("S(0 - 3)"), 0.0);
-        assert_eq!(value("B 3"), 1.0);
+        assert_eq!(value("B(3)"), 1.0);
         assert_eq!(value("B(0 - 3)"), 0.0);
         assert_eq!(value("A(0 - 3)"), 3.0);
-        // The tokeniser's own two literals.
+        // They bind tightest once their bracket closes.
+        assert_eq!(value("N(0)*4 + 1"), 3.0);
+        // The tokeniser's own two literals, and any name holding one.
         assert_eq!(value("TRUE + FALSE"), 1.0);
-        // Priority: `^` above `*` and `/` above `+` and `-`.
+        assert_eq!(value("aTRUEb + 1"), 2.0);
+        // Priority, and left to right among equals: `^` above `*` and `/` above `+` and `-`.
         assert_eq!(value("1 + 2 * 3 ^ 2"), 19.0);
         assert_eq!(value("1 + ( 2 * 3 ) ^ 2"), 37.0);
+        assert_eq!(value("2 ^ 3 ^ 2"), 64.0);
+        // A leading minus pops like a binary operator: it takes what follows at its priority.
+        assert_eq!(value("-3 * 2"), -6.0);
+        assert_eq!(value("-3 + 2"), -1.0);
+        // The stack holds 4-byte floats: 2^24 + 1 is 2^24.
+        assert_eq!(value("16777216 + 1"), 16_777_216.0);
+    }
+
+    /// What the game's parse refuses, and what its evaluator would run short on (docs/15, "The
+    /// parser"): a function without its bracket, a unary minus or not after a binary operator
+    /// of its priority or above, which pops the binary one before its operand, a number led by
+    /// a point, a name running into `^`, a `)` with no `(`, two values left, and an empty
+    /// formula.
+    #[test]
+    fn a_formula_the_game_could_not_evaluate_is_refused() {
+        let names: Vec<String> = table().iter().map(|v| v.name.clone()).collect();
+        for text in ["N 2", "N", "2 * -3", "2 * !1", "0 - -4", ".5", "fT^2", "", "1 + 2 )", "3 4"] {
+            assert_eq!(parse_formula(text, &names), None, "{text:?}");
+        }
+        // An unclosed bracket goes to the output and the evaluator passes it over; `fT ^ 2` is a
+        // power.
+        assert_eq!(parse_formula("(( 1 + 2) * 3", &names).map(|f| evaluate(&f, &[])), Some(9.0));
+        assert!(parse_formula("fT ^ 2", &names).is_some());
     }
 
     /// A `varset.var` default as the loader's setter converts it: `strtoul` with base 0 for a
