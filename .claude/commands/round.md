@@ -133,6 +133,11 @@ findings, the stand-in's current wording, the doc's own "next place to look").
 > the engine, run `python3 engine/suite.py --threads 4 changed`: the unit tests, and every
 > install test under 5 s, of each crate your change reaches (about 40 s). For a slow test of
 > what you changed, which that skips, add `python3 engine/suite.py --threads 4 slow <module>::`.
+> **Do not run the `winnable::` tests** — not by `suite.py winnable` or `full`, nor by a
+> whole `cargo test -- --ignored`. They play missions to their end, one of them for eight
+> minutes, and the coordinator runs them once, after all four branches have landed; none of
+> the tiers above reaches them. If your change could move how a mission ends — an order, a
+> capture, a weapon, a trigger — name the missions in your report.
 > Report what passed. The full suites are the coordinator's.
 > **Give cargo its own target dir** (`CARGO_TARGET_DIR=$PWD/engine/target`):
 > sharing one across worktrees has served agents another worktree's build —
@@ -163,22 +168,30 @@ Rebasing in completion order keeps each conflict small. Agents that touched the
 same table (`engine/README.md`, `openparkan/verify.py`) usually merge textually;
 resolve by keeping both rows.
 
+Do not run `winnable::` as a branch lands, nor while any agent is still working: it plays
+against a tree that is still moving, beside agents that need the memory. It runs once, in
+section 5.
+
 ## 5. Verify the combined tree
 
 Once all four are in, run the whole thing — the agents each verified their own
 branch, not the merge:
 
 ```
-python3 engine/suite.py slow &       # the install tests over 5 s: ~9 min, one of them 7.5
+python3 engine/suite.py winnable &   # the missions played to their end: ~8 min, 4.9 GB
+python3 engine/suite.py slow &       # the other install tests over 5 s: ~2.5 min, 2.3 GB
 uv run pytest -q
 uv run ruff check openparkan/
 uv run openparkan verify             # every check, four processes, ~45 s
 python3 engine/suite.py quick        # unit tests and the install tests under 5 s, ~20 s
+wait
 ```
 
-Start `slow` first and write up the queue while it runs: it is bound by one test,
-`winnable::c04_m02_…`, which plays an hour and fifty minutes of the mission. The tiers come
-from measured times in the main checkout's `.cache/test-times.tsv`;
+This is the first and only run of `winnable::` in the round. Start it first and write up the
+queue while it runs: it is bound by one test, `winnable::c04_m02_…`, which plays an hour and
+fifty minutes of the mission in 460 s. If a mission fails, the reports name the branches that
+could move it; `python3 engine/suite.py winnable <name>` plays that one again on its own. The
+tiers come from measured times in the main checkout's `.cache/test-times.tsv`;
 `python3 engine/suite.py time` measures them again after tests are added.
 
 ## 6. Write up the queue

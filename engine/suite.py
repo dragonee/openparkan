@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The engine's tests in tiers, by what each test costs.
 
-    python3 engine/suite.py quick   [FILTER...]   unit tests, and every install test under 5 s
-    python3 engine/suite.py changed [FILTER...]   quick, over the crates a change since main reaches
-    python3 engine/suite.py slow    [FILTER...]   the install tests quick leaves out
-    python3 engine/suite.py full    [FILTER...]   all of it, `-- --include-ignored`
+    python3 engine/suite.py quick    [FILTER...]  unit tests, and every install test under 5 s
+    python3 engine/suite.py changed  [FILTER...]  quick, over the crates a change since main reaches
+    python3 engine/suite.py slow     [FILTER...]  the install tests over 5 s, but the winnable ones
+    python3 engine/suite.py winnable [NAME...]    the missions played to their end, winnable::
+    python3 engine/suite.py full     [FILTER...]  all of it, `-- --include-ignored`
     python3 engine/suite.py time                  every test with its time, kept for quick and slow
 
 Options, before the tier: `--threads N` for libtest's `--test-threads`; `--over S` moves the
@@ -16,6 +17,12 @@ runs every test binary with libtest's own clock and writes the main checkout's
 `.cache/test-times.tsv`, which git ignores, as the times are this machine's.  Until it has run,
 the modules that play whole missions -- saves::, smoke:: and winnable:: -- stand in for the
 list; they held 51 of the 73 tests over 5 s and three quarters of the time when it was made.
+
+`winnable::` is a tier of its own, which no other tier but `full` runs, whatever its filter:
+it plays missions to their end, one of them for an hour and fifty minutes of game time, and
+is run once on a tree that has stopped moving -- in a round, by the coordinator, after every
+branch has landed.  quick, slow and winnable together are full.  Its NAME narrows it to the
+tests whose names start so: `winnable c04_m01` runs the three `winnable::c04_m01_...`.
 
 `changed` reads the crates as cargo does: a change under a crate tests it and every crate that
 depends on it, a change to the workspace's Cargo files tests them all, and a change elsewhere
@@ -37,6 +44,7 @@ from pathlib import Path
 ENGINE = Path(__file__).resolve().parent
 ROOT = ENGINE.parent
 PLAYING = ("saves::", "smoke::", "winnable::")
+WINNABLE = "winnable::"  # its own tier: see the docstring
 
 
 def git(*args: str) -> str:
@@ -123,8 +131,10 @@ def cargo_test(label: str, packages: list[str], libtest: list[str], threads: int
 
 def skips(over: float) -> tuple[list[str], str]:
     slow, measured = slow_tests(over)
-    args = [a for name in slow for a in ("--skip", name)]
-    what = (f"{len(slow)} tests over {over:g} s skipped, from {TIMES}" if measured else
+    slow = [n for n in slow if WINNABLE not in n]
+    args = [a for name in [*slow, WINNABLE] for a in ("--skip", name)]
+    what = (f"{WINNABLE} and {len(slow)} other tests over {over:g} s skipped, from {TIMES}"
+            if measured else
             f"skipping {', '.join(PLAYING)} (no {TIMES} yet: `suite.py time` measures it)")
     return args, what
 
@@ -149,11 +159,21 @@ def tier_slow(a) -> int:
     slow, measured = slow_tests(a.over)
     if a.filter:
         slow = [n for n in slow if any(f in n for f in a.filter)] if measured else a.filter
+    slow = [n for n in slow if WINNABLE not in n]
     if not slow:
-        print("suite slow: none of the slow tests matches")
+        print("suite slow: none of the slow tests matches"
+              + (f" ({WINNABLE} is a tier of its own: suite.py winnable)"
+                 if any(WINNABLE.startswith(f) or f.startswith(WINNABLE) for f in a.filter)
+                 else ""))
         return 0
-    return cargo_test("slow", [], ["--ignored", *slow], a.threads,
-                      f"--ignored [{len(slow)} slow tests]")
+    return cargo_test("slow", [], ["--ignored", *slow, "--skip", WINNABLE], a.threads,
+                      f"--ignored [{len(slow)} slow tests] --skip {WINNABLE}")
+
+
+def tier_winnable(a) -> int:
+    names = [f if f.startswith(WINNABLE) else WINNABLE + f for f in a.filter] or [WINNABLE]
+    return cargo_test("winnable", [], ["--ignored", *names], a.threads,
+                      " ".join(["--ignored", *names]))
 
 
 def tier_full(a) -> int:
@@ -221,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--threads", type=int, help="libtest's --test-threads")
     ap.add_argument("--over", type=float, default=5.0, help="seconds that make a test slow (5)")
     ap.add_argument("--since", default="main", help="what `changed` compares with (main)")
-    ap.add_argument("tier", choices=("quick", "changed", "slow", "full", "time"))
+    ap.add_argument("tier", choices=("quick", "changed", "slow", "winnable", "full", "time"))
     ap.add_argument("filter", nargs="*", help="libtest name filters, as cargo test takes them")
     a = ap.parse_args(argv)
     return globals()[f"tier_{a.tier}"](a)
