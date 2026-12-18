@@ -1024,11 +1024,17 @@ pub fn sync(
 /// eye by 16/65535 of the pass's depth ([`parkan_world::play::pass_nudge`]), and the pieces
 /// fanned from their first corner as the item's indices are (`0x10054309`–`0x10054334`).
 ///
+/// A robot's sphere is the agent's, its parts' header spheres joined, which `BeginDraw` asks
+/// of the interface `0x18` the mesh's draw hands it (`0x100516a7`, `AniMesh.dll:0x1001506c`,
+/// `0x10014580`): [`parkan_world::robot::Robot::collision`] about where the robot is drawn. A
+/// building's guns are its own, class 3, and cast nothing (`0x10051609`).
+///
 /// STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
-/// -- a robot's sphere is taken as the one about the vertices it is drawn with, where the game
-/// asks the object (slot 9 with 2, `0x100516a7`); the twenty a frame are the nearest, where the
-/// game's are the first it draws; and the point lights a robot's way and weight take in beside
-/// the sun (`0x1005111c`–`0x1005155e`) are left out, so a lamp pushes no shadow.
+/// -- the twenty a frame are the nearest, where the game's are the first its landscape draws,
+/// in the order of their interface `0x18`'s address in memory (`Terrain.dll:0x1001c593`,
+/// `0x10024660`, `0x1001c7d2`), which the allocator sets; and the point lights a robot's way
+/// and weight take in beside the sun (`0x1005111c`–`0x1005155e`) are left out, so a lamp
+/// pushes no shadow.
 fn robot_shadows(
     renderer: &mut parkan_render::Renderer,
     queue: &wgpu::Queue,
@@ -1049,19 +1055,10 @@ fn robot_shadows(
     };
     let planes = parkan_world::fx::Planes::of(view_proj);
     let mut bodies = robot_bodies(play, objects, view);
-    let sphere = |tris: &[[Vec3; 3]]| {
-        let (lo, hi) =
-            tris.iter().flatten().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), &p| (lo.min(p), hi.max(p)));
-        let centre = (lo + hi) * 0.5;
-        let r = tris.iter().flatten().map(|p| p.distance(centre)).fold(0.0f32, f32::max);
-        (centre, r)
-    };
-    let mut spheres: Vec<(Vec3, f32)> = bodies.iter().map(|b| sphere(&b.1)).collect();
     let mut order: Vec<usize> = (0..bodies.len()).collect();
-    order.sort_by(|&a, &b| spheres[a].0.distance(eye).total_cmp(&spheres[b].0.distance(eye)));
+    order.sort_by(|&a, &b| bodies[a].3.0.distance(eye).total_cmp(&bodies[b].3.0.distance(eye)));
     for i in order {
-        let (key, tris, axes) = std::mem::take(&mut bodies[i]);
-        let (centre, r) = std::mem::take(&mut spheres[i]);
+        let (key, tris, axes, (centre, r)) = std::mem::take(&mut bodies[i]);
         if tris.is_empty() || r <= 0.0 || !planes.hold(centre, r + 100.0) {
             continue;
         }
@@ -1114,10 +1111,14 @@ fn robot_shadows(
     quads
 }
 
+/// What a robot's shadow is drawn from: its key in the shadows' cells, its triangles in the
+/// world, its own three axes and its sphere in the world.
+type Body = (u64, Vec<[Vec3; 3]>, [Vec3; 3], (Vec3, f32));
+
 /// Each robot as it is drawn this frame: the hero on foot, out of the world aboard a bot, by
-/// its nodes' level-0 slots; every living unit by its instances node by node. Each with its
-/// key in the shadows' cells, its triangles in the world and its own three axes.
-fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<(u64, Vec<[Vec3; 3]>, [Vec3; 3])> {
+/// its nodes' level-0 slots; every living unit that is a robot by its instances node by node,
+/// and no building's guns. Each with its agent's sphere ([`robot_shadows`]).
+fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<Body> {
     use glam::{Mat3, Mat4};
     let triangles = |instance: usize, matrix: Mat4, out: &mut Vec<[Vec3; 3]>| {
         let Some(model) = objects.instances.get(instance).and_then(|i| objects.models.get(i.model)) else {
@@ -1126,7 +1127,7 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<(u64, Vec
         let at = |i: u32| matrix.transform_point3(Vec3::from_array(model.vertices[i as usize].position));
         out.extend(model.indices.as_chunks::<3>().0.iter().map(|t| [at(t[0]), at(t[1]), at(t[2])]));
     };
-    let mut bodies: Vec<(u64, Vec<[Vec3; 3]>, [Vec3; 3])> = Vec::new();
+    let mut bodies: Vec<Body> = Vec::new();
     if !play.hero_away() && play.driving.is_none() {
         let hero = &play.hero;
         let t = hero.time_ms;
@@ -1151,11 +1152,13 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<(u64, Vec
             triangles(instance, unit * models::pose_matrix(&pose), &mut tris);
         }
         let m = Mat3::from_quat(turn);
-        bodies.push((u64::MAX, tris, [m.x_axis, m.y_axis, m.z_axis]));
+        let sphere = (hero.robot.collision_centre(), hero.robot.collision.1);
+        bodies.push((u64::MAX, tris, [m.x_axis, m.y_axis, m.z_axis], sphere));
     }
     let mut by_target: std::collections::BTreeMap<usize, Vec<[Vec3; 3]>> = std::collections::BTreeMap::new();
+    let robot = |t: usize| play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r);
     for &(instance, t, p, node, variant) in &view.targets {
-        if play.machine(t).is_none() || play.deleted.get(t).copied().unwrap_or(false) || !play.shown(t) {
+        if robot(t).is_none() || play.deleted.get(t).copied().unwrap_or(false) || !play.shown(t) {
             continue;
         }
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
@@ -1172,11 +1175,12 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<(u64, Vec
         triangles(instance, matrix, by_target.entry(t).or_default());
     }
     for (t, tris) in by_target {
-        let Some(robot) = play.machine(t) else { continue };
+        let Some(robot) = robot(t) else { continue };
         let q = robot.placement().rotation;
         let turn = glam::Quat::from_xyzw(q[1] as f32, q[2] as f32, q[3] as f32, q[0] as f32);
         let m = Mat3::from_quat(turn.normalize());
-        bodies.push((t as u64, tris, [m.x_axis, m.y_axis, m.z_axis]));
+        let sphere = (robot.collision_centre(), robot.collision.1);
+        bodies.push((t as u64, tris, [m.x_axis, m.y_axis, m.z_axis], sphere));
     }
     bodies
 }

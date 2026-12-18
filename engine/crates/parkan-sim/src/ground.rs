@@ -468,6 +468,33 @@ impl Ground {
         faces
     }
 
+    /// What the landscape's `ITerrain` slot 6 (`Terrain.dll:0x1001b100`) hands for a box `lo`..
+    /// `hi` under a filter that shuts out the liquid beds, as a robot's shadow asks it
+    /// (`0x100539a7`-`0x100539f2`): every face of the fine level in each square the box reaches,
+    /// whatever its height, the water's sheet among them, and none an insertion took out, whose
+    /// pointer it passes over (`0x1001b32b`, `0x1001b4db`). The box is the square's on x and y
+    /// (`0x1001b10b`-`0x1001b258`). The faces an insertion laid in a square, which it hands
+    /// too (`+0x7a30`), are not landscape faces here and are left out.
+    pub fn terrain_faces_in(&self, lo: [f32; 2], hi: [f32; 2]) -> Vec<usize> {
+        let cell = |p: f32, a: usize| {
+            (((p - self.lo[a]) / self.cell[a]).floor().max(0.0) as usize).min(self.size[a] - 1)
+        };
+        let mut faces: Vec<usize> = Vec::new();
+        for y in cell(lo[1], 1)..=cell(hi[1], 1) {
+            for x in cell(lo[0], 0)..=cell(hi[0], 0) {
+                let i = y * self.size[0] + x;
+                faces.extend(self.cells[i].iter().chain(&self.water[i]).map(|&f| f as usize));
+            }
+        }
+        faces.sort_unstable();
+        faces.dedup();
+        faces.retain(|&f| {
+            self.land.faces[f].flags & parkan_formats::landmesh::FLAGS_LIQUID_BED_BIT == 0
+                && !self.overlay.is_gone(f)
+        });
+        faces
+    }
+
     pub fn cut(&self, x: f32, y: f32) -> bool {
         self.cuts.iter().any(|c| c.holds(x, y))
     }

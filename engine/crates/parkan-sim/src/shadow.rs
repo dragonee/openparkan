@@ -287,8 +287,10 @@ pub struct Piece {
 /// the light to the faces under them, from [`RAY_START`] r above each to [`RAY_REACH`] below,
 /// against the landscape and a liquid's sheet and nothing standing on them (the filter
 /// `{2, 0, 0, 0, 0, 0x8008, 0, 0}`, `0x10052cc7`); for a robot of radius [`RAYS_UNDER`] or more
-/// no ray, and every face its sphere meets. Each listed face takes the square cut to it, at
-/// the [`strength`] the rays' fades give, [`on_face`].
+/// no ray, and every face but a bed in the squares its sphere's box on the ground reaches
+/// ([`Ground::terrain_faces_in`], the landscape's `ITerrain` slot 6, `0x100539f2`). Each listed
+/// face takes the square cut to it, where all four corners' segments cross its plane, at the
+/// [`strength`] the rays' fades give, [`on_face`].
 pub fn lay(ground: &Ground, square: &Square, radius: f32, weight: f32) -> Vec<Piece> {
     let corners = square.corners();
     let starts = corners.map(|c| c + square.toward * (RAY_START * radius));
@@ -299,20 +301,11 @@ pub fn lay(ground: &Ground, square: &Square, radius: f32, weight: f32) -> Vec<Pi
         let fades: Vec<f32> = hits.iter().flatten().map(|h| fade(h.d2)).collect();
         (listed(land, hits.map(|h| h.and_then(|h| h.triangle))), strength(Some(&fades), weight))
     } else {
-        // STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
-        // -- the landscape's `ITerrain` slot 6 (`0x100539f2`) hands a large robot every face
-        // its sphere meets; here every dry face in the sphere's box within its radius of the
-        // centre's plane.
+        // The filter's six words are {2, 0, 0, 0, 0, 0x2000}: the landscape alone, nothing
+        // required and its own mask's 0x2000, a liquid's bed, shut out, which slot 6 tests
+        // against each face's flags and surface as they stand (`0x1001b352`-`0x1001b37a`).
         let c = square.centre;
-        let faces = ground
-            .faces_in([c.x - radius, c.y - radius], [c.x + radius, c.y + radius])
-            .into_iter()
-            .filter(|&f| {
-                let face = &land.faces[f];
-                let a = Vec3::from_array(land.positions[usize::from(face.vertices[0])]);
-                Vec3::from_array(face.normal).dot(c - a).abs() <= radius
-            })
-            .collect();
+        let faces = ground.terrain_faces_in([c.x - radius, c.y - radius], [c.x + radius, c.y + radius]);
         (faces, self::strength(None, weight))
     };
     faces
@@ -427,20 +420,49 @@ impl Cells {
     }
 }
 
-/// A cell's place on the page, `(x, y, size)` in texels: the twelve of 64 in three rows of
-/// four across the top, the sixteen of 32 in two rows of eight below them, which fills the
-/// page.
-///
-/// STAND-IN: docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured
-/// -- the page's own table of cells (`0x100507e3`, a `Page` record of 28) was not read; the
-/// layout changes no picture.
+/// The page's own table of cells, each its corner `(x, y)` in texels: the `Page` record the
+/// shade hands the render's slot 28 with the page (`0x100507e3`-`0x10050b32`, `0x10050ca6`),
+/// 28 of a texture's own `Page` chunk's `x, width, y, height`, which `Ngi32.dll`'s page setup
+/// turns into the cells' rectangles (`0x1000ff60`, by way of `0x10010310` and `0x1000f480`;
+/// docs/02, "The `Page` chunk"). The twelve of 64 fill three quarters of the page, a quarter
+/// at a time, and the sixteen of 32 the fourth, a 64 square at a time; each square's four go
+/// down, across and back up.
+const PAGE_CELLS: [(u16, u16); CELLS] = [
+    (0, 0),
+    (0, 64),
+    (64, 64),
+    (64, 0),
+    (0, 128),
+    (0, 192),
+    (64, 192),
+    (64, 128),
+    (128, 0),
+    (128, 64),
+    (192, 64),
+    (192, 0),
+    (128, 128),
+    (128, 160),
+    (160, 160),
+    (160, 128),
+    (128, 192),
+    (128, 224),
+    (160, 224),
+    (160, 192),
+    (192, 192),
+    (192, 224),
+    (224, 224),
+    (224, 192),
+    (192, 128),
+    (192, 160),
+    (224, 160),
+    (224, 128),
+];
+
+/// A cell's place on the page, `(x, y, size)` in texels, by the page's own table
+/// ([`PAGE_CELLS`]).
 pub fn cell_rect(cell: usize) -> (usize, usize, usize) {
-    if cell < LARGE_CELLS {
-        (LARGE * (cell % 4), LARGE * (cell / 4), LARGE)
-    } else {
-        let j = cell - LARGE_CELLS;
-        (SMALL * (j % 8), LARGE * 3 + SMALL * (j / 8), SMALL)
-    }
+    let (x, y) = PAGE_CELLS[cell.min(CELLS - 1)];
+    (usize::from(x), usize::from(y), if cell < LARGE_CELLS { LARGE } else { SMALL })
 }
 
 /// A corner's (u, v) across its cell carried onto the page, as the draw rewrites a stage's
@@ -595,9 +617,32 @@ mod tests {
             assert!(cells.take(owner, false).is_some());
         }
         assert_eq!(cells.take(200, false), None, "twenty a frame");
-        assert_eq!(cell_rect(11), (192, 128, 64));
-        assert_eq!(cell_rect(27), (224, 224, 32));
         assert_eq!(page_uv(0, [0.99, 0.0]), [0.99 * 64.0 / 256.0, 0.0]);
+    }
+
+    /// The page's table of cells as the shade writes it (`0x100507e3`): each 2 × 2 goes down,
+    /// across and back up, the large cells in three quarters of the page and the small in the
+    /// fourth, and together they cover the page once.
+    #[test]
+    fn the_cells_lie_where_the_pages_table_puts_them() {
+        assert_eq!(cell_rect(1), (0, 64, 64));
+        assert_eq!(cell_rect(3), (64, 0, 64));
+        assert_eq!(cell_rect(5), (0, 192, 64));
+        assert_eq!(cell_rect(11), (192, 0, 64));
+        assert_eq!(cell_rect(12), (128, 128, 32));
+        assert_eq!(cell_rect(13), (128, 160, 32));
+        assert_eq!(cell_rect(23), (224, 192, 32));
+        assert_eq!(cell_rect(27), (224, 128, 32));
+        let mut covered = vec![0u8; PAGE * PAGE];
+        for cell in 0..CELLS {
+            let (x, y, size) = cell_rect(cell);
+            for v in y..y + size {
+                for u in x..x + size {
+                    covered[v * PAGE + u] += 1;
+                }
+            }
+        }
+        assert!(covered.iter().all(|&c| c == 1), "the 28 cells tile the page");
     }
 
     /// The faces between two corners' faces that are not neighbours are the fan about one of
@@ -645,6 +690,60 @@ mod tests {
         assert_eq!(listed(&land, [Some(0), Some(0), Some(3), Some(3)]), vec![0, 1, 2, 3, 4, 5]);
         // Neighbours list nothing between them, and a corner the ray missed lists nothing.
         assert_eq!(listed(&land, [Some(0), Some(1), Some(1), None]), vec![0, 1]);
+    }
+
+    /// A robot of radius 10 or more asks no ray: the landscape hands it every face in the
+    /// squares its box reaches but a liquid's bed, the water's sheet among them and whatever
+    /// its height (`0x1001b100`, the filter's 0x2000), and the square lies on those its four
+    /// segments all cross.
+    #[test]
+    fn a_large_robot_takes_every_face_of_its_squares_but_a_bed() {
+        use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, Face, NO_TEXTURE, SURFACE_WATER_BIT};
+        // Four faces over one square: the ground at 0, the water's sheet at 1, a bed at -3, and
+        // a ledge 70 up, all wide enough to hold the square's middle.
+        let levels = [0.0f32, 1.0, -3.0, 70.0];
+        let positions: Vec<[f32; 3]> =
+            levels.iter().flat_map(|&z| [[-100.0, -100.0, z], [100.0, -100.0, z], [0.0, 100.0, z]]).collect();
+        let words = [(0, 0), (0, SURFACE_WATER_BIT), (FLAGS_LIQUID_BED_BIT, 0), (0, 0)];
+        let faces: Vec<Face> = words
+            .iter()
+            .enumerate()
+            .map(|(i, &(flags, surface))| {
+                let v = 3 * i as u16;
+                Face {
+                    vertices: [v, v + 1, v + 2],
+                    adjacency: [NO_NEIGHBOUR; 3],
+                    flags,
+                    surface,
+                    tex1: 0,
+                    tex2: NO_TEXTURE,
+                    normal: [0.0, 0.0, 1.0],
+                    edge_twins: 0,
+                }
+            })
+            .collect();
+        let land = LandMesh {
+            normals: vec![[0.0, 0.0, 1.0]; positions.len()],
+            uv1: vec![[0.0; 2]; positions.len()],
+            uv2: vec![[0.0; 2]; positions.len()],
+            blend: vec![1.0; positions.len()],
+            positions,
+            faces,
+            cells: Vec::new(),
+            grid: [1, 1],
+            layer1: Vec::new(),
+            layer2: Vec::new(),
+        };
+        let ground = Ground::new(land);
+        assert_eq!(ground.terrain_faces_in([-12.0, -12.0], [12.0, 12.0]), vec![0, 1, 3]);
+        // Lit from straight above, a robot of radius 12 standing on the ground: its segments run
+        // from 48 over each corner to 100 under, so the ledge, 70 up, is over their starts.
+        let sq =
+            Square::new(Vec3::new(0.0, 0.0, 12.0), 12.0, Vec3::NEG_Z, [Vec3::X, Vec3::Y, Vec3::Z]).unwrap();
+        let laid = lay(&ground, &sq, 12.0, 1.0);
+        let heights: Vec<f32> = laid.iter().map(|p| p.polygon[0].0.z).collect();
+        assert_eq!(heights, vec![0.0, 1.0], "the ground and the water's sheet");
+        assert!(laid.iter().all(|p| (p.alpha - 0.2).abs() < 1e-6), "no ray: 0.2 × the weight");
     }
 
     /// A robot's level from its size on the screen: nothing under 4 pixels, a small cell

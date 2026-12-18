@@ -2337,8 +2337,30 @@ a building does not**. *Seen* in the recordings already cited: a hovering bot's 
 ground under it ([39-boarding.md](39-boarding.md)), and a bot's own shadow across the sand
 ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)).
 
+**Which twenty.** The count `MaxShadowsQty` is held against goes up once a robot has passed
+the frustum and its level and been given a cell (`0x10051885`–`0x10051891`), and goes back to 0
+at the frame's end, so a frame's twenty are **the first twenty its draw reaches** — *read*
+2026-12-18. The landscape's draw reaches its objects in a set it fills every frame and empties
+first (a function-static `std::set` at `Terrain.dll:0x100a5980`, emptied at `0x1001bdcb`): each
+object of the squares it walks is asked for its interface `0x18`, which is the key
+(`0x1001c56f`–`0x1001c598`, the lookup `0x10024660` comparing node `+0xc` with `<`, unsigned),
+and the set is drawn from its first node on (`0x1001c7d2`–`0x1001c900`), a seen object with the
+draw's flags and one of a square out of view with 1 added. So robots are drawn, and take their
+shadows, **in the order of their interface's address in memory**, the mesh object's `+4`,
+which the allocator sets and no file does.
+
 **Its square.** `BeginDraw` asks the object for its bounding sphere (slot 9 with 2, into
-`+0x15e4`, the radius *r* at `+0x15f0`) and asks `0x10051020` for a direction and a weight
+`+0x15e4`, the radius *r* at `+0x15f0`) — ~~which sphere is not read~~ **read** 2026-12-18:
+the object is the one the mesh's draw hands it as its third argument, its own `+0x20`
+(`AniMesh.dll:0x1001506c`–`0x1001507b`), which the mesh's message 4 fills with the aggregate's
+interface `0x18` (`0x10007006`–`0x10007013`; `BeginDraw` asks that for interface 6 to read the
+class, `0x100515c7`). Its slot 9 is `0x10014580`: **the agent's sphere**, its parts' stream-2
+header spheres joined (`0x10009510`), its centre through the world matrix `+0x160`, the radius
+as it is ([26-damage.md](26-damage.md#the-hit-test--read-and-measured)) — not the sphere about the
+vertices drawn, and without the reach a posed node adds to the draw's own copy
+(`0x10014b8e`–`0x10014ba9`). The hero's is 2.18; of the 296 units the 29 missions place, 54 have
+one of 10 or more (30 designs, the HQs, Mission 01's `M_targ` at 15.45 and the monsters among
+them), *measured*. `BeginDraw` asks `0x10051020` for a direction and a weight
 (into `+0x158c`, `0x100518eb`), which it makes of the lights in the list the shade holds for
 the object (its own slot 24, `0x10051048`), each a 0x5c-byte `CLightSrc` record
 ([10-sky.md](10-sky.md#where-the-two-lights-point--read)) — *read* 2026-12-17, where it was
@@ -2375,8 +2397,16 @@ light, about the object's middle.**
 casts nothing outside them (`0x10050f10`); otherwise slot 6 of the same interface (`0x100482c0`)
 answers a size class from the sphere and the camera, which picks a cell of that
 page (`0x100520c0`, from the table at `+0xd38`): cells 0 to 11 or 12 to 27, so twelve cells of 64
-texels and sixteen of 32, which fill the 256 square (*inferred* from the two ranges and the
-page's size). ~~Slot 6 not followed~~ — **read** 2026-12-18: it is the level an object is drawn
+texels and sixteen of 32, which fill the 256 square. ~~*Inferred* from the two ranges and the
+page's size~~ — **read** 2026-12-18: the shade hands the render's slot 28 a `Page` record with
+the page (`0x100507e3`–`0x10050b32`, `0x10050ca6`), a tag, 28, and 28 cells of four words, which
+`Ngi32.dll` turns into the cells' rectangles as it does a texture's own `Page` chunk, *x*,
+width, *y*, height (`0x1000ff60`, reached through `0x10010310` and `0x1000f480`;
+[02-texm.md](02-texm.md#the-page-chunk--a-textures-own-sub-images)). The 64s fill three quarters
+of the page a quarter at a time, at (0, 0), (0, 128) and (128, 0), and the 32s the fourth at
+(128, 128) a 64 square at a time, each four going down, across and back up: cell 1 at (0, 64),
+2 at (64, 64), 3 at (64, 0), 12 at (128, 128) and 27 at (224, 128). It changes no picture.
+~~Slot 6 not followed~~ — **read** 2026-12-18: it is the level an object is drawn
 at ([11-effects.md](11-effects.md#an-instances-level--read-and-measured)), the sphere's size on
 the screen as the camera's pixels per radian times the angle its radius subtends; a robot under 4
 pixels is level 8 and casts nothing (`0x100516cf`), levels 0 and 1 look among the large cells
@@ -2406,8 +2436,20 @@ control is the same scan over the same two words, which finds the surface word's
 the water, on 3630, and the flags word's `0x2000`, the bed under it, on 6102 (*measured*,
 `openparkan verify`). So a ray asks for the first face of the ground under its corner, a
 liquid's sheet included, and sees nothing standing on it. A robot whose *r* is 10 or more,
-and any building with the switch on, asks no ray: the landscape hands it every face its
-bounding sphere meets (its `ITerrain`, interface 5, slot 6, `0x100539f2`).
+and any building with the switch on, asks no ray: ~~the landscape hands it every face its
+bounding sphere meets~~ the landscape's `ITerrain`, interface 5, slot 6 (`0x100539f2`), hands it
+— *read* 2026-12-18 — **every face of the fine level in each square the sphere's box reaches
+on the ground, whatever its height, but a liquid's bed**. Slot 6 (`0x1001b100`) takes the
+squares under *x* ± *r* and *y* ± *r* (`0x1001b10b`–`0x1001b258`), and from each the run of its
+first cell, the fine one ([03-terrain.md](03-terrain.md#stream-1-the-square-table)), and the
+faces an insertion laid there (`+0x7a30`), once each, passing over a face an insertion took out
+(`0x1001b32b`, `0x1001b4db`). It tests each face's flags and surface, as one word, against the
+filter's fifth and sixth words as they stand (`0x1001b352`–`0x1001b37a`): here {2, 0, 0, 0, 0,
+`0x2000`} (`0x10053979`–`0x100539ba`), nothing required and the landscape's `0x2000`, the bed,
+shut out. So **the water's sheet is among them, and a bed is not**. What stands between a face
+and the light is the cut's own test: a face takes the square only where all four corners'
+segments, from 4*r* up the light to 100 down it, cross its plane (below), which is the same
+pair of ends the rays run (`0x10052b67`–`0x10052c8d`, built before the two branch).
 
 **What the hits feed.** Three things:
 
@@ -2551,13 +2593,15 @@ robot — each unit drawn node by node, and the hero on foot — takes a cell of
 level, draws its silhouette there in software every other frame by its stamp and smooths it
 once, and lays the square down the sun's main light onto the faces its four rays find and the
 fans between them, cut to each, as quads in group 1's layer 4 blended `SRCALPHA`/`INVSRCALPHA`
-at the read's strength, moved 16/65535 toward the eye. Stand-ins are left where the read stops:
-the sphere is the one about the vertices the robot is drawn with, where the game asks the object
-(slot 9 with 2, not read); the twenty a frame are the nearest, where the game's are the first it
-draws; a lamp's push on the way is not built; a robot of radius 10 or more takes the dry faces of
-its sphere's box within its radius of the centre's plane, the landscape's slot 6 not being read;
-and the page's own table of cells, which changes no picture, is laid out in rows. That the hero
-in its own first-person view casts one is *inferred*: its draw is a robot's, bracketed as any.
+at the read's strength, moved 16/65535 toward the eye. Since 2026-12-18 the sphere is the
+agent's (`Robot::collision`), a robot of radius 10 or more takes every face but a bed of the
+squares its box reaches (`Ground::terrain_faces_in`), the cells lie where the page's table puts
+them, and a building's guns, class 3, cast nothing, where the engine had taken the sphere about
+the vertices drawn, the dry faces within *r* of the centre's plane, cells in rows, and an
+emplacement for a robot. Two stand-ins are left: the twenty a frame are the nearest, where the
+game's are the first in the order of their address, which no file sets; and a lamp's push on
+the way is not built. Faces an insertion laid in a square are not laid upon. That the hero in its
+own first-person view casts one is *inferred*: its draw is a robot's, bracketed as any.
 
 ### Winding is consistent, so culling is safe
 
