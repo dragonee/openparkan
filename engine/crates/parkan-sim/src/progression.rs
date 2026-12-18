@@ -96,6 +96,14 @@ impl Areals {
 
     /// Slot 18's report (`ArealMap.dll:0x1001fb40`): `id` leaves every areal's list, then
     /// joins the list of each areal whose outline holds it.
+    ///
+    /// The behaviour then tells its notifier, message 6, once for each areal it stands in
+    /// (`Behavior.dll:0x1000b0cf`-`0x1000b0f1`, slot 51 at `0x1000d580`): its clan's SuperAI
+    /// writes the id into `dCurrentSender` and runs no handler for an event 6
+    /// (`ai.dll:0x10005d7c`, the table `0x10005e34`), and the game's callback acts on 2 and
+    /// `0x104` alone (`iron3d.dll:0x1007e776`-`0x1007e79e`). The scripts read `dCurrentSender`
+    /// only in `Fort_Captured`, which the dispatcher runs straight after writing it, so the
+    /// engine sends nothing (docs/34, "Who stands in a route").
     pub fn report(&mut self, id: i32, at: Vec3) {
         self.leave(id);
         for (outline, list) in self.outlines.iter().zip(&mut self.lists) {
@@ -185,11 +193,24 @@ pub struct Contact {
     pub speed: f32,
     /// The order it is running, which function 50 looks for.
     pub order: Option<i32>,
+    /// Whether its device manager answers id 2, the batteries' capacity, with 0 or less, which
+    /// only a battery of negative capacity makes it do (`Control.dll:0x1002b519`): a robot on
+    /// the Small Tower chassis `R_B_06`, a *Tiny Tower*. `MBehaviour::AddOrder` refuses such a
+    /// unit every order (`Behavior.dll:0x10004aef`-`0x10004b15`).
+    #[serde(default)]
+    pub negative_battery: bool,
 }
 
 impl Default for Contact {
     fn default() -> Self {
-        Self { strength: UNPRICED, full: UNPRICED, size_class: 0, speed: 0.0, order: None }
+        Self {
+            strength: UNPRICED,
+            full: UNPRICED,
+            size_class: 0,
+            speed: 0.0,
+            order: None,
+            negative_battery: false,
+        }
     }
 }
 
@@ -565,6 +586,24 @@ impl Progress {
         self.contacts().find(|c| c.id == id)
     }
 
+    /// Whether the unit of logical id `id` carries a battery of negative capacity
+    /// ([`Contact::negative_battery`]).
+    pub fn negative_battery(&self, id: i32) -> bool {
+        self.units.iter().any(|u| u.id == id && u.contact.negative_battery)
+    }
+
+    /// The order now at the head of the list of the object of logical id `id`: an order that
+    /// starts at once is its head from the call that gave it (`MBehaviour::MakeNewOrder`,
+    /// `Behavior.dll:0x10004280`), before the play next refreshes the contact.
+    pub fn set_order(&mut self, id: i32, order: i32) {
+        for u in self.units.iter_mut().filter(|u| u.id == id) {
+            u.contact.order = Some(order);
+        }
+        for b in self.buildings.iter_mut().filter(|b| b.id == id) {
+            b.contact.order = Some(order);
+        }
+    }
+
     /// The strength standing within `radius` of (x, y): `ai.dll:0x10006130` sums it over the
     /// objects the areal map holds inside that circle, and asked for no clan in particular it
     /// counts the enemy's alone — how strongly a place is held against the clan asking.
@@ -641,6 +680,13 @@ impl Progress {
     /// (`World3D.dll!KillGameObject`, docs/26, "A dead unit is deleted"): no object answers its
     /// id any more, and function 52 gives `ERROR`. A building is never deleted; its shell
     /// stays, and its owner word reads 65534.
+    ///
+    /// The deletion is what takes it off the route lists (docs/34, "Who stands in a route"):
+    /// `DeleteGameObject` ends in the object's `delete` (`World3D.dll:0x1000888e`), whose
+    /// destructor releases the behaviour (`AniMesh.dll:0x100011de`), and the release hands the
+    /// logical id to the system areal map's slot 16 (`Behavior.dll:0x100057fd`), which reports
+    /// it through slot 18 with no position -- out of every tactical areal's list and into none
+    /// (`ArealMap.dll:0x10020e3c`-`0x10020e42`, `0x1001fc15`) -- and drops the id.
     pub fn deleted(&mut self, id: i32) {
         self.units.retain(|u| u.id != id);
         self.areals.leave(id);
@@ -649,10 +695,9 @@ impl Progress {
     /// A unit or building destroyed: its owner word reads 65534 from now on, so its clan's next
     /// takt finds it lost ([`Progress::walk`]); until then functions 31 and 34 count it.
     ///
-    /// STAND-IN: docs/34-progression.md#who-stands-in-a-route--read -- what takes a dead unit
-    /// off a route's list is not read: only its own report moves an id
-    /// (`ArealMap.dll:0x1001fb40`), and a dead unit reports no more. The engine takes it off
-    /// every route's list at once.
+    /// It stays on every route list it was last reported on until it is deleted
+    /// ([`Progress::deleted`]): it reports no more, and nothing on the death path asks the areal
+    /// map (`Behavior.dll:0x10004d65`-`0x10004df4`).
     pub fn destroyed(&mut self, id: i32) {
         for u in self.units.iter_mut().filter(|u| u.id == id) {
             u.alive = false;
@@ -660,7 +705,6 @@ impl Progress {
         for b in self.buildings.iter_mut().filter(|b| b.id == id) {
             b.alive = false;
         }
-        self.areals.leave(id);
     }
 
     /// A unit or building captured into `clan`: its owner word is the taker's, and the taker's
@@ -896,6 +940,22 @@ mod tests {
         a.report(7, Vec3::new(105.0, 5.0, 0.0));
         assert!(!a.holds(0, 7) && a.holds(1, 7));
         assert!(!a.holds(2, 7) && !a.holds(-1, 7));
+    }
+
+    /// A dead unit reports no more and stays on the list it was last reported on, so function 32
+    /// still finds it there, until its deletion reports it through slot 18 with no position
+    /// (docs/34, "Who stands in a route").
+    #[test]
+    fn a_dead_unit_stays_in_its_route_until_it_is_deleted() {
+        let mut p = Progress::new(&[square(0, 0.0, 0.0, 10.0)], &[], []);
+        p.join(4, 3, 0x0108_0000, Vec3::new(-20.0, 5.0, 0.0), 0.0);
+        p.takt(0.0, |_| Some(Vec3::new(5.0, 5.0, 0.0)));
+        assert!(p.areals.holds(0, 4));
+        p.destroyed(4);
+        p.takt(100_000.0, |_| Some(Vec3::new(50.0, 50.0, 0.0)));
+        assert!(p.areals.holds(0, 4), "dead, it neither reports nor leaves");
+        p.deleted(4);
+        assert!(!p.areals.holds(0, 4), "deleted, it leaves every list");
     }
 
     #[test]

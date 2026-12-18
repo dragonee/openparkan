@@ -2415,14 +2415,9 @@ impl App {
         // test stands between the pause and the state word alone (`0x1005eb49`).
         if let Some(amb) = self.ambience.as_mut() {
             let seconds = self.play.as_ref().map_or(0.0, |p| p.hero.time_ms / 1000.0);
-            // STAND-IN: docs/34-progression.md#ambient-sound--read-and-measured -- which
-            // flag of the level's `+0xae4` object the picker reads for night is not
-            // followed: night is when no celestial body is up.
-            let night = self
-                .world
-                .atmosphere
-                .as_ref()
-                .is_some_and(|a| parkan_sim::sky::bodies_up(a, seconds).is_empty());
+            // The atmosphere's interface 3, slot 6: no body up, or the main light's colour not
+            // over 1.1 (`Terrain.dll:0x10070710`).
+            let night = self.world.atmosphere.as_ref().is_some_and(|a| parkan_sim::sky::night(a, seconds));
             let now = seconds * 1000.0;
             if let Some(sound) = amb.frame(now, night).cloned()
                 && let Some(a) = self.audio.as_mut()

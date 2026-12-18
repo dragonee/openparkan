@@ -66,8 +66,13 @@ fn descriptors_in(path: Option<PathBuf>) -> Result<Vec<Descriptor>> {
     }
 }
 
-/// The names a mission can play a sound by: its own `mission.cfg`'s descriptors, then
-/// the game's `ui/game_resources.cfg`.
+/// The descriptor types the resource manager files on its sound list, the one a sound's name
+/// is looked up on: 4, 5 and 7 (the loader's third switch, `services.dll:0x1000a1b4`, all three
+/// to `0x10009c1a`); types 1, 2 and 3 go to lists of their own.
+pub const SOUND_TYPES: [i64; 3] = [4, 5, 7];
+
+/// The names a mission can play a sound by: the game's `ui/game_resources.cfg`'s
+/// descriptors, then its own `mission.cfg`'s, in the order the game loads them.
 #[derive(Clone)]
 pub struct Sounds {
     pub game: PathBuf,
@@ -75,9 +80,13 @@ pub struct Sounds {
 }
 
 impl Sounds {
+    /// The game's set-up (`iron3d.dll:0x1005c6c0`) hands the resource manager
+    /// `ui/game_resources.cfg` (`0x1005c887`) before the mission's set-up hands it the
+    /// mission's `mission.cfg` (`0x1005f7fd`, called at `0x1005e091`), and the manager appends
+    /// each descriptor to its list as it reads it (`services.dll:0x10009c1a`).
     pub fn open(game: &Path, mission_dir: &Path) -> Result<Self> {
-        let mut descriptors = descriptors_in(gamedir::resolve(mission_dir, "mission.cfg"))?;
-        descriptors.extend(descriptors_in(gamedir::resolve(game, GAME_RESOURCES))?);
+        let mut descriptors = descriptors_in(gamedir::resolve(game, GAME_RESOURCES))?;
+        descriptors.extend(descriptors_in(gamedir::resolve(mission_dir, "mission.cfg"))?);
         Ok(Self { game: game.to_path_buf(), descriptors })
     }
 
@@ -87,14 +96,16 @@ impl Sounds {
         Ok(Self { game: game.to_path_buf(), descriptors })
     }
 
-    /// The sound `name` is bound to.
-    ///
-    /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- the resource
-    /// manager's lookup order is not read: the first descriptor that binds the name
-    /// wins, the mission's in file order before the game's. Every training message
-    /// resolves this way to the member the briefing or tutorial descriptor names.
+    /// The sound `name` is bound to: the resource manager's slot 6 (`services.dll:0x1000a520`)
+    /// walks its sound list from the head and takes the first descriptor that binds the name
+    /// (docs/34, "Messages"). No name the shipped missions bind is bound by
+    /// `ui/game_resources.cfg` too, so the order decides nothing in the install.
     pub fn get(&self, name: &str) -> Option<Sound> {
-        let (d, member) = formats::bound(&self.descriptors, name)?;
+        let (d, member) = self
+            .descriptors
+            .iter()
+            .filter(|d| d.type_id.is_some_and(|t| SOUND_TYPES.contains(&t)))
+            .find_map(|d| d.get(name).map(|member| (d, member)))?;
         Some(Sound { library: locate(&self.game, &d.library)?, member: member.to_owned() })
     }
 }

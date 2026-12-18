@@ -239,6 +239,10 @@ pub const ORDER_NO_UNIT: u32 = 5;
 pub const ORDER_TAKEN: u32 = 1;
 pub const ORDER_REFUSED: u32 = 0;
 
+/// An animal's Type, `CLASS_ANIMAL`, which `AddOrder`'s float test lets through whole
+/// (`Behavior.dll:0x10004ae8`): the seven animals carry a battery of capacity −1 too.
+pub const TYPE_ANIMAL: u32 = 0x2000_0000;
+
 /// An order a script gave through function 15: the unit's logical id, the order, and where
 /// it goes in the unit's list (`INSERT_ORDER_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -549,20 +553,53 @@ impl Answers<'_> {
     /// unit's `AddOrder` answers (`ai.dll:0x100086d4`–`0x100086f0`, `Behavior.dll:0x10004a90`):
     /// 1 when it takes the order, 0 when it refuses it.
     ///
-    /// STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the game
-    /// gives the order inside the call, and an order that starts at once is started there; the
-    /// engine hands it to the unit after the handler's run, and judges here only the refusals
-    /// it can see from the progression: a build an idle factory cannot start for want of a
-    /// mind, a task that will not take its target, and any order but 18 to a building whose
-    /// construction sphere runs, as its contact last read it. A unit without its leave to be ordered
-    /// (behaviour flag `0x800`) and a factory's refusal of the design it draws answer 1.
+    /// The game gives the order inside the call, and an order that starts at once is started
+    /// there. The engine hands it to the unit's tasks after the progression's tick, nothing in
+    /// the world moving between, and from the call on its progression holds the order at the
+    /// head of the unit's list as `MakeNewOrder` leaves it: so a second order to the same unit
+    /// in the same run is judged against the first, as the game judges it, and function 50 sees
+    /// it.
+    ///
+    /// STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the
+    /// engine judges here only the refusals it can see from the progression: `AddOrder`'s float
+    /// test, a build an idle factory cannot start for want of a mind, a task that will not take
+    /// its target, and any order but 18 to a building whose construction sphere runs, as its
+    /// contact last read it. A unit without its leave to be ordered (behaviour flag `0x800`) and
+    /// a factory's refusal of the design it draws answer 1.
     fn give(&mut self, id: i32, order: Order, insert: u32) -> u32 {
         if !self.progress.knows(id) {
             return ORDER_NO_UNIT;
         }
+        if self.float_test_refuses(id) {
+            return ORDER_REFUSED;
+        }
+        let head = self.progress.contact(id).and_then(|c| c.order);
         let taken = self.takes(id, &order, insert);
         self.orders.push(ScriptOrder { id, order, insert });
-        if taken { ORDER_TAKEN } else { ORDER_REFUSED }
+        if !taken {
+            return ORDER_REFUSED;
+        }
+        // One that replaces the list, goes to its start, or is its only entry is started in the
+        // call (`0x10017948`), and heads the list from then on; one queued behind leaves it.
+        if insert != orders::INSERT_TO_END || head.is_none() {
+            self.progress.set_order(id, order.code);
+        }
+        ORDER_TAKEN
+    }
+
+    /// `AddOrder`'s float test (`Behavior.dll:0x10004aef`–`0x10004b15`), made before the leave
+    /// to be ordered and before `MakeNewOrder` is reached: a unit that is not a building nor an
+    /// animal (`0x10004aa7`, `0x10004ae8`), whose device manager answers its id 2, the batteries'
+    /// capacity, with 0 or less, is refused, and the order goes nowhere. Id 2 answers a negative
+    /// capacity as soon as it meets one and otherwise only a sum above 0 (`Control.dll:0x1002b519`,
+    /// `0x1002b541`), so the units refused are those carrying a battery of capacity −1: the
+    /// *Tiny Towers*, 17 of the 374 robot designs, every one on the Small Tower chassis `R_B_06`,
+    /// and 28 of the 267 robots the missions place (docs/34, "What the scripts ask").
+    fn float_test_refuses(&self, id: i32) -> bool {
+        let Some(c) = self.progress.contact(id) else { return false };
+        c.type_word & parkan_sim::behaviour::BUILDING_BIT == 0
+            && c.type_word != TYPE_ANIMAL
+            && self.progress.negative_battery(id)
     }
 
     /// Whether the object of logical id `id` takes `order`, as far as the progression can
@@ -1758,7 +1795,7 @@ impl Progression {
     /// mission").
     ///
     /// The outcome's title is the panel's, not a message ([`Progression::panel`]).
-    /// A repeated message says string 6170, which the cockpit ends with the key that shows it
+    /// A repeated message says string 6170, to which the cockpit's box adds 6223 as its footer
     /// ([`crate::cockpit::Cockpit::say`]).
     pub fn say(&self, notice: &Notice) -> Vec<Say> {
         let mut out = Vec::new();
@@ -1770,7 +1807,14 @@ impl Progression {
                     out.extend(m.voice.clone().map(Say::Voice));
                 }
             }
-            Notice::Message { first: false, .. } => out.extend(self.string(STRING_IN_HISTORY)),
+            // Heard before: string 6170 and no voice, under the message's own header, kind 3, or
+            // 4 with `info_system`, the same as its first time (`iron3d.dll:0x10095510`).
+            Notice::Message { id, first: false } => {
+                if let (Some(m), Some(text)) = (self.messages.get(id), self.strings.get(&STRING_IN_HISTORY)) {
+                    let sender = if m.info_system { Sender::Information } else { Sender::Training };
+                    out.push(Say::Text(sender, text.clone()));
+                }
+            }
             Notice::ObjectiveComplete { .. } => {
                 out.extend(self.string(STRING_OBJECTIVE_COMPLETE));
                 out.extend(self.sound(VOICE_OBJ_COMPLETE).map(Say::Voice));
@@ -2000,10 +2044,12 @@ mod tests {
         let (s, _, orders) = run(&mut p, 0, vec![build("dT")]);
         assert_eq!(s.dword("dT"), Some(ORDER_REFUSED));
         assert_eq!(orders.len(), 1, "the order is still handed on, its draw made");
-        // With one, it starts and holds the mind, so the clan has none for the rest of the run.
-        let (s, left, _) = run(&mut p, 1, vec![build("dT"), call(49, "dFree", &[]), build("dTemp3")]);
-        assert_eq!((s.dword("dT"), s.dword("dFree"), s.dword("dTemp3")), (Some(1), Some(0), Some(0)));
-        assert_eq!(left, 0);
+        // With one, it starts and holds the mind, so the clan has none for the rest of the run;
+        // and it is under way from the call, so a second build in the same run is queued behind
+        // it and answers 1 without one.
+        let (s, left, orders) = run(&mut p, 1, vec![build("dT"), call(49, "dFree", &[]), build("dTemp3")]);
+        assert_eq!((s.dword("dT"), s.dword("dFree"), s.dword("dTemp3")), (Some(1), Some(0), Some(1)));
+        assert_eq!((left, orders.len()), (0, 2));
         // Under way, a build to the end of the list is queued: 1, mind or no mind.
         p.refresh(plant, Contact { order: Some(orders::CONSTRUCT), ..Contact::default() });
         let (s, _, _) = run(&mut p, 0, vec![build("dT")]);
@@ -2016,6 +2062,49 @@ mod tests {
         // And no object answers an id nobody has: 5.
         let (s, _, _) = run(&mut p, 1, vec![call(15, "dT", &["dX", "ORDER_BUILDING_CONSTRUCT"])]);
         assert_eq!(s.dword("dT"), Some(ORDER_NO_UNIT));
+    }
+
+    /// `AddOrder`'s float test (`Behavior.dll:0x10004aef`-`0x10004b15`): a robot whose device
+    /// manager answers its id 2 with 0 or less, a *Tiny Tower* with its battery of −1, is
+    /// refused before `MakeNewOrder` and no order goes to it. An animal carries the same battery
+    /// and is let through, and a warbot without one takes the order and runs it from the call.
+    #[test]
+    fn function_15_is_refused_by_a_tiny_tower_and_hands_it_nothing() {
+        let go = |id: &str| {
+            call(
+                15,
+                "dT",
+                &[
+                    id,
+                    "d2",
+                    "INSERT_ORDER_REPLACE",
+                    "d0",
+                    "f0",
+                    "f0",
+                    "f0",
+                    "f0",
+                    "TARGET_BY_PLACE",
+                    "dX",
+                    "dY",
+                ],
+            )
+        };
+        let mut p = Progress::new(&[], &[], []);
+        let (tower, warbot, animal) = (1, 2, 100);
+        let battery = Contact { negative_battery: true, ..Contact::default() };
+        p.join(tower, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.refresh(tower, battery);
+        p.join(warbot, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.join(animal, 4, TYPE_ANIMAL, Vec3::ZERO, 0.0);
+        p.refresh(animal, battery);
+        let (s, _, orders) = run(&mut p, 0, vec![go("d1")]);
+        assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_REFUSED), 0), "the Tiny Tower");
+        assert_eq!(p.contact(tower).and_then(|c| c.order), None);
+        let (s, _, orders) = run(&mut p, 0, vec![go("d2")]);
+        assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_TAKEN), 1), "the warbot");
+        assert_eq!(p.contact(warbot).and_then(|c| c.order), Some(orders::GO), "its head from the call");
+        let (s, _, orders) = run(&mut p, 0, vec![go("dX")]);
+        assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_TAKEN), 1), "the animal");
     }
 
     const TOWER_MEDIUM: u32 = 0x8010_0000;

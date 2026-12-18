@@ -53,8 +53,10 @@ logical ids per tactical areal.
     from tactical areal …"). It then adds the id to the list of each areal
     whose outline holds the unit's x and y ("… has been inserted to tactical
     areal …").
-  - After the report, the behaviour sends itself message 6 for each areal
-    it stands in (not followed).
+  - After the report, the behaviour tells **message 6** once for each areal
+    whose outline holds it: a record whose first word is 6, then the unit's x,
+    y and z and the areal's index (`0x1000b0cf`–`0x1000b0f1`). See
+    [What message 6 does](#what-message-6-does--read-and-measured).
 - **When it runs.**
   - Once, as soon as the id is attached (`0x10005f91`).
   - After that, on `MBehaviour` message 1, the object takt (`0x100059f5`,
@@ -92,14 +94,101 @@ logical ids per tactical areal.
   - A unit is re-placed at most every 2 to 5 s, and only once it has moved
     5 m or crossed into another areal.
   - A unit that stops stays on the list where it was last reported.
-  - A dead unit reports no more. What takes it off a route's list, if anything
-    does, is not read: the one removal that logs itself is the report's own
-    (`ArealMap.dll:0x1001fbd6`).
+  - A dead unit reports no more, and **stays on the list until it is
+    deleted**, its controller's `+92` ms after it died
+    ([What takes a dead unit off](#what-takes-a-dead-unit-off-a-route--read)).
 - **The player's hero reports too** (*derived*). Taking a unit over clears
   only the AI's flags `0x10`, `0x20` and `0x40`
   ([29-weapons.md](29-weapons.md#who-may-drive-a-units-guns--read)), not
   flag 2. And 32 of the 36 route tests the scripts make name the hero, which
   the player drives the whole mission (below).
+
+### What message 6 does — *read*, and *measured*
+
+**It is a notice, not a message to itself.** The send is through the
+behaviour's own vtable (`0x10059250`), slot 51 (`0x1000d580`), which every
+event of a behaviour goes through — an order done (3), a capture (7), a build
+refused (`0x102`) or failed (`0x103`), an upgrade's place not found (`0x101`).
+It hands the record on twice:
+
+1. to its clan's SuperAI, `+0x4c`, slot 18 (`0x1000d59a`, *"SuperAI
+   notified"*), with the unit's logical id;
+2. to the game's callback number 5, `+0xa60` (`0x1000d5c7`, *"GamePlay
+   notified"*), which `iron3d.dll` files on every unit's and building's record
+   (`0x1007e730`, [27-ownership.md](27-ownership.md#teleport-out-0x4000--read)).
+
+**Neither does anything with a 6.**
+
+- **The SuperAI.** Slot 18 (`ai.dll:0x100020a0`) hands the event to the
+  dispatcher `0x10005d70`, whose first act is to write the id into
+  `dCurrentSender` (`0x10005d7c`), before it tests whether a handler runs
+  (`+0x78`) — whatever the event. Then a unit's id runs a handler for events 1,
+  2, 3 and 8 alone: event 6 is the table's sixth entry (`0x10005e34`), the
+  return at `0x10005e2c`. A building's id runs one for 3 and 7 alone
+  (`0x10005da6`–`0x10005dae`).
+- **The callback** reads the record's first word and acts on 2, *mine found*,
+  and `0x104`, *low resources*, alone (`iron3d.dll:0x1007e776`–`0x1007e79e`).
+
+So a unit standing in a route leaves its id in its clan's `dCurrentSender`,
+every report, and nothing else. *Measured*, over the 58 scripts: the variable's
+**value** is read in `Fort_Captured` alone — 23 calls in 14 scripts — and
+the dispatcher runs that handler straight after writing the captured
+building's id into it, with no report in between. The control is the same sweep
+asking for the variable as an operand of any kind: it finds those 23 and the
+three switches of `c2m3e`'s `PBM_BASE_DEFENCE_Start`, which take the
+variable's **index**, 21, as a handler, never its value
+([15-behaviour.md](15-behaviour.md#the-jumps--read-and-measured)). Nothing a
+script reads sees message 6, and the engine sends none.
+
+### What takes a dead unit off a route — *read*
+
+**Its deletion.** A dead unit is deleted its controller's `+92` ms after it
+died, through `KillGameObject`
+([26-damage.md](26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured)),
+and the chain from there reaches the route lists:
+
+1. `DeleteGameObject` ends in the object's slot 1 (`World3D.dll:0x1000888e`;
+   one asked for while the world's frame steps its objects is queued, and done
+   straight after the step in the same frame, `0x10013a56`–`0x10013b00`);
+2. that is `AniMesh.dll`'s `delete this` (`0x10017500`), slot 22, whose
+   destructor (`0x100011b0`) releases the behaviour, its slot 1
+   (`0x100011de`);
+3. the release (`Behavior.dll:0x100057d0`), for a behaviour with a logical id,
+   hands the id to the system areal map's **slot 16** (`0x100057fd`);
+4. slot 16 (`ArealMap.dll:0x10020e30`) reports the id through **slot 18 with no
+   position** (`0x10020e3c`–`0x10020e42`) and then drops it from the
+   logical-id map (`0x1002b660`).
+
+Slot 18 with no position takes the id out of every tactical areal's list as a
+report does, puts it in none (the test at `0x1001fc15`–`0x1001fc1d`), and
+clears where the map keeps it (`0x1001fd28`–`0x1001fd33`). So a dead unit
+**stays in the routes it was last reported in** from its death to its
+deletion: 2,000 ms on 20 of the 24 chassis, 0 to 11,000 over every controller,
+and longer while a part it shed is still in the air
+([26-damage.md](26-damage.md#how-a-knocked-off-part-flies--read)). A building's
+shell is never deleted, and stays where it reported.
+
+**The search that says nothing else does.** The tactical areals sit at the
+system areal map's `+0x98`, `0x2c` bytes apart. `ArealMap.dll` reaches that
+displacement at 24 places; those on the system areal map are its constructor
+(`0x1001d07a`) and destructor (`0x1001d7a3`), slots 29 to 33 — the count, the
+outlines, and slot 33, which hands function 32 the list by value — and **slot
+18**, the one that moves an id; the rest are other records' own `+0x98`, such
+as an areal node's 16-byte links (`0x100238b3`). The control is the report's
+own removal, which the same sweep finds in slot 18 (`0x1001fbaa`). Slot 18 has three callers: the report
+(`Behavior.dll:0x1000b02a`) and the behaviour's slot 11 (`0x100086ba`), both
+with a position, and slot 16, without. The death itself asks the areal map
+nothing: the behaviour's takt sets its killed flag and clears its tasks and
+walker (`0x10004d65`–`0x10004df4`).
+
+Function 32 asks for no object: it scans the list slot 33 hands it for the id
+(`ai.dll:0x1000c4e3`–`0x1000c51e`). So **a script finds a dead unit in its
+route until it is deleted**. Four of the 36 route tests name a unit other than
+the hero, any of which can die there: `tut4_pl2`'s second unit, `c3m2p`'s
+neutral transformer — whose presence in route 0 completes objective 2 — and
+`c3m3p`'s two enemy walkers ([Function 32](#function-32-is-a-unit-in-a-route--read-and-measured)).
+The engine took a dead unit off at once; it now keeps it there until its
+deletion, as read.
 
 ## Function 32: is a unit in a route — *read*, and *measured*
 
@@ -352,8 +441,27 @@ message and plays it (`0x100952d0`).
 - **Any later time**, nothing is voiced. The history gets `iron3d.dll`'s
   strings 6170 and 6223 instead: *"Recieved message is already in history"*
   and *"Press %s to see it."* (spelling the binary's), the key being the one
-  bound to `CMD_HELP`, 749, F1 (`0x10095374`, *read* 2026-12-13). How the two are
-  put together is not followed.
+  bound to `CMD_HELP`, 749, F1 (`0x10095374`, *read* 2026-12-13).
+  - **They are not joined: they are the record's two texts** (*read*). A
+    history record carries two (`+0x10` and `+0x1c`, filled at
+    `0x1009553c` and `0x10095554`). A message's first time gives it its text
+    and the empty string at `0x1010a08c`. Heard again, the first is string 6170
+    as it stands (`0x1009536f`), and the second is 6223 put through the
+    game's `sprintf` into a 256-byte buffer (`0x100c25b0`) with the key's name
+    for its `%s` (`0x1009541e`), so *"Press F1 to see it."*.
+  - **The box** wraps the first text into its lines and copies the second into
+    its footer (`0x1007fb24`–`0x1007fb3b`), where a text cut at six lines puts
+    6208, *Press %s to see more*, instead; a box with a footer is a line taller
+    (`0x1007ff74`, [35-hud.md](35-hud.md#the-message-box--read-and-measured)). So
+    the line is the box's body and *Press F1 to see it.* its white footer,
+    1.5 lines under it.
+  - **The header** is the message's own: the record's kind is 3, or 4 with
+    `info_system`, on both ways through (`0x10095510`), so *from: Training
+    assistant* or *from: Information assistant*, never *from: System*.
+  - **The help screen's history** is given no line for it. The record goes on
+    the list the box is made from, and the page's line (`0x10068480`) is added
+    only while the first-time flag handed in `dl` is set (`0x10095559`,
+    `0x1007f314`–`0x1007f31a`).
 
 **Voices queue** (`services.dll`, `ISoundServer`, vtable `0x1003a4a4`):
 
@@ -365,6 +473,28 @@ message and plays it (`0x100952d0`).
 - **Slot 2** (`0x10011bb0`) plays at once, past the queue.
 - So two messages asked for in one handler run play one after the other,
   never over each other.
+
+**Which descriptor answers a name** — *read*. `services.dll`'s resource
+manager files each descriptor it reads on one of four lists by its `type`
+(the loader's third switch, `0x1000a1b4`): 1 at `+4`, 2 at `+0x10`, 3 at
+`+0x28`, and **4, 5 and 7 together on the sound list at `+0x1c`**, appended in
+the order they are read (`0x10009c1a`). Its slot 6 (`0x1000a520`), which slot 4
+above asks, walks that list from its head and asks each descriptor whether it
+binds the name (its slot 1); the **first** that does answers with its sound,
+and no later one is asked. The game's set-up (`iron3d.dll:0x1005c6c0`) reads
+`ui/game_resources.cfg` (`0x1005c887`) before it runs the mission's set-up,
+which reads the mission's `mission.cfg` (`0x1005f7fd`, called at `0x1005e091`):
+**the game's own descriptors are asked first**, the mission's after them. The
+shell reads `ui/menu_resources.cfg` (`0x10007a48`) and its teardown empties
+every list (IShell slot 2, `0x100091e0`, the manager's slot 1 at `0x1000926d`).
+
+*Measured*, the control that the order matters or not: the 29 missions' sound
+descriptors bind 415 names, a name written twice in one descriptor taken once,
+and **none** is bound by `ui/game_resources.cfg`'s 56 or twice in its own
+`mission.cfg`. The two interface files bind three names both —
+`button_click`, `checkbox` and `hilight` — and bind them alike. So no sound
+name in the install resolves differently either way round. The engine asked the
+mission's first; it now asks as the game does, the sound list alone.
 
 **Where the voice comes from** (*measured*). The name resolves through the
 mission's own resource descriptors ([20-resources.md](20-resources.md)). All
@@ -979,8 +1109,8 @@ handler calls `AddOrder` and reads its answer before it returns. `AddOrder`
 refuses a unit that is not a building and has lost its leave to be ordered,
 behaviour flag `0x800` (`0x10004b1f`–`0x10004b48`,
 [24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)),
-and before that a non-building whose float test at `0x10004aef`–`0x10004b15`
-comes out at 0 or below (not followed). Otherwise it hands the order to
+and before that a **Tiny Tower**, whatever its flag
+([below](#addorders-float-test-refuses-a-tiny-tower--read-and-measured)). Otherwise it hands the order to
 `MBehaviour::MakeNewOrder` (slot 28, `0x10004b5a`) and returns its answer. An
 order that replaces the list, goes to its start, or is its only entry is
 started there and then, so a start that fails — a factory's build with no free
@@ -1007,11 +1137,64 @@ So 5, *no such unit*, reads as a refusal everywhere but two places: `c1m3e`'s
 warning, message 0, for a raider that is no longer there
 ([The Convoy's two raids](#the-convoys-two-raids--read-and-measured)).
 
-The engine answers 5 and the gate as read, and judges two refusals at the call:
-an idle factory's build with no free mind, which then holds one, and a task that
-will not take its target. It hands the order to the unit after the handler's
-run, and a unit without its leave, or a factory refusing the design it draws,
-still answers 1 ([engine/README](../engine/README.md)).
+#### `AddOrder`'s float test refuses a Tiny Tower — *read*, and *measured*
+
+`AddOrder` (`Behavior.dll:0x10004a90`) makes three tests before the leave to be
+ordered, and a unit that fails the third is refused there, `AddOrder`
+answering 0 without reaching `MakeNewOrder`:
+
+1. a building, its Type carrying `0x80000000` through slot 14, skips the float
+   test (`0x10004aa7`–`0x10004ab1`), and the leave's test lets it by on the same
+   Type (`0x10004b37`);
+2. the behaviour's item manager, `+0x68`, is asked for interface `0x204`, the
+   device manager (`0x10004ac3`–`0x10004ad9`), and an animal, Type exactly
+   `0x20000000` (`0x10004ae8`), skips the test;
+3. the device manager's slot 4, the figure getter, is asked for **id 2, the
+   batteries' capacity** (`0x10004aef`–`0x10004b04`), and an answer of **0 or
+   less** refuses the order (`0x10004b06`–`0x10004b1c`: `test ah, 0x41` takes
+   below and equal alike; an unordered answer passes).
+
+Id 2 answers a capacity below 0 the moment its walk meets one, and otherwise
+the sum only when it is above 0 (`Control.dll:0x1002b519`, `0x1002b541`), so
+the test refuses **a unit carrying a battery of negative capacity** — every
+one shipped is −1, the battery a generator's and a bunker's are never drained
+by ([23-economy.md](23-economy.md#a-battery-no-capacity-holds--read-and-measured)).
+The animals carry it too, which is what step 2 lets through. Among robots that
+is the **Tiny Tower**: *measured*, 17 of the 374 robot designs under `UNITS`,
+every one on the Small Tower chassis `R_B_06`, and **28 of the 267 robots the
+missions place** — 2 on C01 M03, 2 on C02 M02, 4 on C03 M01, 3 on C03 M03, 7
+on C03 M04, 4 on C04 M02 and 6 on Multi.05, each its mission's enemy's or, on
+Multi.05, the neutral clan's ([35-hud.md](35-hud.md#name-and-status--read-and-seen)).
+
+`R_B_06` is one of the three chassis that can never carry the leave to be
+ordered ([24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)),
+so the flag would refuse a Tiny Tower too — but only once its first unit takt has
+cleared the bit its constructor sets (`0x10003c95`, `0xff8`). The float test
+refuses it from the start, `Init`'s orders included.
+
+*Measured*, against the scripts that could reach one: of the 72 calls of
+function 15 in the clans' scripts of the seven missions that place a Tiny
+Tower, **54 name a literal logical id, and none is a Tiny Tower's**; the other
+18 name what functions 13 and 14 pick — a factory, a transport, a builder, or a
+capturer of size class 1 or 2, where a Tiny Tower is 4. What does reach them is
+function 28: a group function 25 fills with battle units, Type `0x1008000`, which
+a Tiny Tower is, in `c1m3e`, `c3m1e`, `c3m4e` and `c4m2e1` (8, 9, 2 and 4
+calls). There each Tiny Tower refuses and stays where it stands, and function
+28 answers 0, which none of its 85 calls keeps.
+
+The engine judges the float test at the call, and hands a refused order
+nowhere. From the call on it holds the order at the head of the unit's list as
+`MakeNewOrder` leaves it — replacing, at the start, or into an empty list —
+so a second order to the same unit in the same run is judged against the first:
+a second build to an idle factory is queued behind the first and answers 1
+without a mind, as the game's does, where the engine had answered it as a
+second start. It still hands the order to the unit's tasks after the
+progression's tick, nothing in the world moving between, so no script can tell.
+It answers 5 and the gate as read, and judges at the call an idle factory's build
+with no free mind, which then holds one, a task that will not take its target,
+and any order but 18 to a building whose sphere runs; a unit that has lost its
+leave, or a factory refusing the design it draws, still answers 1
+([engine/README](../engine/README.md)).
 
 **`tut3_en`'s `Init`** calls function 0, a stub that leaves 1
 (`0x10008049`). It then gives ids 3, 4 and 5 `ORDER_ROBOT_SHUTDOWN`,
@@ -1985,9 +2168,31 @@ briefing as well.
 
 - **The list** is chosen by the part of the day (`0x1008e760`). When the
   mission gathered no `DAY_` and no `NIGHT_` name, it is the `DEFAULT_` list.
-  Otherwise the level's `+0xae4` is asked for its object of type 3 and that
-  object for a flag (its slot 6); the flag picks the `NIGHT_` list and its
-  absence the `DAY_` one. Which flag that is was not followed.
+  Otherwise the level's `+0xae4` is asked for its interface 3 and that
+  interface for a flag (its slot 6); the flag picks the `NIGHT_` list and its
+  absence the `DAY_` one. With no object there, or no interface, it is the
+  `DEFAULT_` list again (`0x1008e82e`), which no mission meets.
+- **The flag is the atmosphere's night** — *read*. The level's `+0xae4` is what
+  the mission load's `AddNewObjectToGame` of class 7 answers
+  (`0x100a24b5`–`0x100a24c3`), the atmosphere
+  ([35-hud.md](35-hud.md#the-sky-is-the-one-object-of-kind-7--read)), which no
+  outer object aggregates: its loader is handed 0 for one
+  ([22-settings.md](22-settings.md#what-the-loaders-do-and-who-asks-for-them--read)).
+  Every interface's `QueryInterface` comes to one (`0x1006f870`), which gives id 3 the sub-object at `+0x130` (`Terrain.dll:0x1006f9c8`,
+  the byte table at `0x1006fa71`), whose slot 6 (`0x10070710`):
+  1. asks the `+0x134` interface's slot 1 (`0x100709b0`) for the first object on
+     the atmosphere's list whose type, its slot 5, is 0 — a `SUN`, the sun's or the
+     moon's body ([10-sky.md](10-sky.md#the-ten-opcodes)) — and copies that
+     body's `+0x84`, or three zeros when no body is up (`0x100709f3`);
+  2. answers **night while the length of those three is not over 1.1**
+     (`0x1009bb48`, `test ah, 0x41`).
+
+  `+0x84` is properties 0–2 the atmosphere hands every body of the type alike,
+  slot 19's colour ÷ 255 × the third float: the main light's colour before the
+  flare lifts it ([10-sky.md](10-sky.md#what-the-sun-does-with-its-seven-values)).
+  It is the same length against the same 1.1 the sun's draw tells the lamps by
+  ([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)),
+  with **no body up counted as night**.
 - **The pick.** An empty list plays nothing; a list of one always plays it.
   With more, two 16-bit words at the object's `+0x10` and `+0x12` step as
   `s0 ← (s0 << 1) ⊕ s1`, `s1 ← (s1 >> 1) ⊕ s0`, and the index is `s1 mod n`,
@@ -2047,6 +2252,16 @@ type 7's `0x200` is for is not read, and no shipped descriptor uses it
   (`atm_c1_lp.wav` on 8, `atm_c2_lp.wav` on 15, `atm_c3_lp.wav` on 6), and the
   variations are the same handful of `atm_bird*`, `atm_frog*`, `atm_bees`,
   `atm_c2_*` and `atm_c3_*` members of `sounds.lib`.
+
+*Measured*, the night against the engine's stand-in, *no celestial body is up*,
+over the 17 missions that gather `DAY_` and `NIGHT_` names, each second of one
+whole cycle of each sky: **69,583 of 107,640 seconds are night** as read, where
+the stand-in had 58,662. The 10,921 between, on 16 of the 17, are **6,023 with
+the moon up** — a moonlit night, which the stand-in filled from the `DAY_`
+list — and 4,898 with the sun up and its light not yet, or no longer, over
+1.1. Only C01 M01's sky never differs. The read is never day where the stand-in
+was night: no body up is night both ways. The engine now asks the read
+(`parkan_sim::sky::night`).
 
 ## Music: the CD's tracks — *read*, and *measured*
 
@@ -2140,8 +2355,14 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   by-name build with no design. 21 of the 236 calls keep the answer and all 21
   test it, in 9 scripts
   ([Mission 03, what the scripts ask](#what-the-scripts-ask--read-and-measured-1)).
-  Not followed: the float test `AddOrder` makes of a non-building before the
-  leave to be ordered (`Behavior.dll:0x10004aef`–`0x10004b15`).
+  ~~Not followed: the float test `AddOrder` makes of a non-building before the
+  leave to be ordered (`Behavior.dll:0x10004aef`–`0x10004b15`).~~ **Read**
+  2026-12-18: it asks the device manager for id 2, the batteries' capacity, and
+  refuses an answer of 0 or less, which only a battery of capacity −1 gives —
+  so it refuses every order to a *Tiny Tower*, 28 of the 267 placed robots,
+  from the start; animals, which carry the same battery, are let through. No
+  function 15 of the shipped scripts names one; function 28's groups can hold
+  them ([The float test](#addorders-float-test-refuses-a-tiny-tower--read-and-measured)).
 - ~~Where a message's text is drawn and for how long.~~ Answered: in the
   message box at the top, for 20 seconds
   ([35-hud.md](35-hud.md#the-message-box--read-and-measured)).
@@ -2201,21 +2422,54 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   anchors, and both go to the pasture as read
   ([The medusas](#the-medusas--read-and-measured)). Still open: what the game's
   medusa off its pasture does — no recording on hand shows one.
-- What the behaviour does with the message 6 it sends itself for each tactical
-  areal it is in.
-- What takes a dead unit off the route lists function 32 reads, if anything
+- ~~What the behaviour does with the message 6 it sends itself for each tactical
+  areal it is in.~~ **Read** 2026-12-18: it is no message to itself but the
+  behaviour's notice, slot 51 (`Behavior.dll:0x1000d580`), to its clan's SuperAI
+  and the game's callback 5. The SuperAI's dispatcher writes the unit's id into
+  `dCurrentSender` and runs no handler for an event 6 (`ai.dll:0x10005d7c`, the
+  table `0x10005e34`); the callback acts on 2 and `0x104` alone. The scripts read
+  that variable's value only in `Fort_Captured`, 23 calls in 14 scripts, which
+  the dispatcher runs straight after writing it, so nothing a script reads sees
+  it ([What message 6 does](#what-message-6-does--read-and-measured)).
+- ~~What takes a dead unit off the route lists function 32 reads, if anything
   does: only its own report moves an id, and it reports no more
   ([Who stands in a route](#who-stands-in-a-route--read)). It was folded into
-  the question of the SuperAI list until that one was read.
+  the question of the SuperAI list until that one was read.~~ **Read**
+  2026-12-18: its deletion, its controller's `+92` ms after it died.
+  `DeleteGameObject`'s `delete` releases the behaviour, whose release hands the
+  id to the system areal map's slot 16 (`Behavior.dll:0x100057fd`,
+  `ArealMap.dll:0x10020e30`), which reports it through slot 18 with no position:
+  out of every list and into none. Until then a script finds the dead unit in
+  its route. The control is the report's own removal, which the sweep of the
+  tactical areals' `+0x98` finds in slot 18 beside the constructor, the
+  destructor and slots 29 to 33
+  ([What takes a dead unit off](#what-takes-a-dead-unit-off-a-route--read)).
+- ~~How strings 6170 and 6223 are put together for a message heard before.~~
+  **Read** 2026-12-18: not at all. They are the history record's two texts,
+  6170 its lines and 6223, `sprintf`ed with the help key, its box's footer; the
+  header is the message's own, and the help screen's history takes no line for
+  it ([Messages](#messages--read-and-measured)).
+- ~~The order the resource manager looks a sound's name up in, when two
+  descriptors bind it.~~ **Read** 2026-12-18: from the head of its one sound
+  list, in load order, `ui/game_resources.cfg` before the mission's
+  `mission.cfg`; the first that binds the name answers
+  (`services.dll:0x1000a520`). No name in the install is bound twice but three the
+  two interface files bind alike, so nothing resolves differently
+  ([Messages](#messages--read-and-measured)).
 - ~~The ambient variations' schedule.~~ Answered: one every 10 + `rand()` % 10
   seconds from the first frame on, picked from the part of the day's list by a
   two-word generator that never repeats the last
   ([Ambient sound](#ambient-sound--read-and-measured)). ~~And whether a type-5
   descriptor loops its sound~~: it does, through the flag its binding case hands
-  the sound (2, `DSBPLAY_LOOPING`) where type 4 hands 0. Still open there: which
+  the sound (2, `DSBPLAY_LOOPING`) where type 4 hands 0. Still open there: ~~which
   flag of the level's `+0xae4` object the day/night branch reads (its interface 3,
-  slot 6, `0x1008e7f7`–`0x1008e81a`), and what type 7's `0x200` is for. ~~Where the
-  picker's two words start~~ — **read**: the processor's clock.
+  slot 6, `0x1008e7f7`–`0x1008e81a`)~~ — **read** 2026-12-18: the atmosphere's
+  night, no `SUN` body up or the main light's colour not over 1.1, the lamps'
+  own test (`Terrain.dll:0x10070710`); against the engine's *no body up* it is
+  night on 10,921 more of 107,640 seconds over the 17 skies, 6,023 of them
+  moonlit ([Ambient sound](#ambient-sound--read-and-measured)) — and what type
+  7's `0x200` is for. ~~Where the picker's two words start~~ — **read**: the
+  processor's clock.
 - ~~A failure on the hero's death.~~ The game fails the mission itself when the
   player's clan's hero is lost (`iron3d.dll:0x10075619`,
   [After the outcome](#after-the-outcome--read-and-measured)), though

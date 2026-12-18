@@ -6175,6 +6175,7 @@ impl Play {
                         .or_else(|| robot.and_then(|(_, r)| r.order.map(|o| o.code)))
                         .or_else(|| factory.filter(|f| !f.idle()).map(|_| orders::CONSTRUCT))
                         .or_else(|| self.centre_order(t)),
+                    negative_battery: unit.designation.negative_battery,
                 },
             ));
         }

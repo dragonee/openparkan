@@ -256,6 +256,22 @@ fn mission_01s_cockpit_names_its_units_lists_its_guns_and_frames_its_target_as_r
         assert!(texts.contains(&want), "{want:?} in {texts:?}");
     }
     assert_eq!(texts.iter().filter(|t| t.starts_with("word")).count(), 6, "six lines at most");
+    // A message heard before (docs/34, "Messages"): string 6170 is the box's lines, under the
+    // message's own header, and 6223 with the help key its footer, in place of a cut text's
+    // 6208; the help screen's history is given no line for it.
+    let heard = cockpit.string(6170).to_owned();
+    let said = cockpit.help.said().len();
+    cockpit.say(Sender::Training, heard.clone(), now);
+    let again = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+    let lines: Vec<&str> = again.text.iter().map(|r| r.text.as_str()).collect();
+    for want in ["from: Training assistant", "Press F1 to see it."] {
+        assert!(lines.contains(&want), "{want:?} in {lines:?}");
+    }
+    assert!(!lines.contains(&"Press F1 to see more"), "{lines:?}");
+    let body: Vec<&str> = heard.split(' ').collect();
+    assert!(lines.iter().any(|l| l.starts_with(body[0])), "{heard:?} in {lines:?}");
+    assert_eq!(cockpit.help.said().len(), said, "no line in the history");
+    cockpit.messages.show(Sender::Information, "word ".repeat(80), now);
     assert!(texts.iter().any(|t| t.ends_with(" m") && t.len() <= 5), "the distance: {texts:?}");
     assert_eq!(drawn.views.len(), 2);
     assert_eq!((drawn.views[0].unit, drawn.views[1].unit), (Some(helic), None));

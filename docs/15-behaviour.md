@@ -1752,6 +1752,16 @@ running problem. So the three handlers that switch on `dCurrentSender`
 `0x10001da4` by skipping `ebp`-based operands, and would have published one
 writer where there are two.
 
+**Every event writes it, one that runs no handler too** (*read* 2026-12-18): the
+dispatcher stores the id before it tests anything. A unit's report that finds
+it in a route sends its clan an event 6 for each such route, which runs nothing
+and leaves the unit's id in `dCurrentSender`
+([34-progression.md](34-progression.md#what-message-6-does--read-and-measured)).
+*Measured*, over the 58 scripts: the variable's value is an operand in
+`Fort_Captured` alone, in 23 calls in 14 scripts, which runs straight after its own
+event's write; the three switches in `c2m3e`'s `PBM_BASE_DEFENCE_Start` take its
+index, 21, as a handler ([The jumps](#the-jumps--read-and-measured)).
+
 **A raise names its own handlers** (*read*). `fn2` (`0x10009610`) reads its
 seven operands and hands them to `0x100059f0` together with **the name of the
 variable its first operand is**, `0x1000f6d0` — so `fn2(PBM_BASE_DEFENCE, …)`

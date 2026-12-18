@@ -20382,6 +20382,47 @@ def check_behaviour_flow(check, game: Path, scripts, table) -> None:
     check_behaviour_builds(check, game, scripts, table)
     check_behaviour_raises(check, game, scripts, table)
     check_behaviour_strength(check, game, scripts, table)
+    check_behaviour_sender(check, game, scripts, table)
+
+
+def check_behaviour_sender(check, game: Path, scripts, table) -> None:
+    """Where a script reads ``dCurrentSender`` (docs/34, "What message 6 does").
+
+    The event dispatcher writes it from every event, a unit's report's event 6 among
+    them, which runs no handler (``ai.dll:0x10005d7c``, table ``0x10005e34``). Its value
+    is an operand in ``Fort_Captured`` alone, which runs straight after its own write;
+    the switches that name it take its index as a handler.
+    """
+    B = behaviour
+    names = [v.name for v in table]
+    sender = names.index("dCurrentSender")
+    handlers: Counter[str] = Counter()
+    users: set[str] = set()
+    switches: Counter[str] = Counter()
+    for s in scripts:
+        for h in s.handlers:
+            for n in h.nodes:
+                if not n.calls and n.kind in (B.GOTO, B.SWITCH):
+                    if n.operands and n.operands[0] == sender:
+                        switches[f"{s.source.stem}:{h.name}"] += 1
+                    continue
+                if sender in n.operands or n.reference == sender:
+                    handlers[h.name] += 1
+                    users.add(s.source.stem)
+    ai = game / "ai.dll"
+    table_ok = True
+    if ai.exists():
+        at = _image_at(ai.read_bytes())
+        # The unit events' table: 1, 2 and 3 run base + 0..2, 8 base + 3, 4 to 7 return.
+        entries = struct.unpack("<8I", at(0x10005E34, 32))
+        table_ok = (entries[:3] == (0x10005DE2, 0x10005DF4, 0x10005E07)
+                    and entries[3:7] == (0x10005E2C,) * 4 and entries[7] == 0x10005E1C
+                    and at(0x10005D7C, 12) == bytes.fromhex("8b8e6c08000057e8e8d90000"))
+    check("ai.dll: an event 6 writes dCurrentSender and runs nothing; only Fort_Captured reads it",
+          table_ok and dict(handlers) == {"Fort_Captured": 23} and len(users) == 14
+          and switches == Counter({"c2m3e:PBM_BASE_DEFENCE_Start": 3}),
+          f"the dispatcher's write and table (event 6 returns): {table_ok}; the value read in "
+          f"{dict(handlers)} over {len(users)} scripts; switches on its index {dict(switches)}")
 
 
 def _has_formulas(source) -> bool:
@@ -28641,6 +28682,66 @@ def _check_tiny_towers(check, game: Path, at) -> None:
           f"{sum(answers.values())} robot designs, {dict(answers)}, the below all on "
           f"{dict(roots)} and all walking warriors; of the {sum(placed.values())} placed "
           f"robots {placed['tiny']} are Tiny Towers")
+    _check_tiny_towers_ordered(check, game, set(towers))
+
+
+def _check_tiny_towers_ordered(check, game: Path, towers: set[str]) -> None:
+    """``AddOrder``'s float test refuses a Tiny Tower (docs/34, "What the scripts ask"):
+    which of function 15's calls could reach one.
+
+    ``Behavior.dll:0x10004aef``-``0x10004b15`` asks the device manager for id 2 and
+    refuses 0 or less, a building (``0x10004aa7``) and an animal (``0x10004ae8``) let by.
+    Over the scripts the clans of a mission placing a Tiny Tower run: the literal
+    logical ids function 15 is handed, and the rest, which functions 13 and 14 pick.
+    """
+    beh = game / "Behavior.dll"
+    if not beh.exists():
+        return
+    at = _image_at(beh.read_bytes())
+    test = (at(0x10004AE8, 7) == bytes.fromhex("3d000000207430")
+            and at(0x10004AF8, 5) == bytes.fromhex("ba02000000")
+            and at(0x10004AFF, 3) == bytes.fromhex("ff5010")
+            and at(0x10004B12, 5) == bytes.fromhex("f6c4417a08"))
+    B = behaviour
+    table = B.variables(game)
+    names = [v.name for v in table]
+    scripts = {p.stem.lower(): B.read(p) for p in B.scripts(game)}
+    by_value = {v.name: v.default for v in table}
+    calls = literal = hits = 0
+    picked: Counter[str] = Counter()
+    for d in gamedir.missions(game):
+        m = mission.load(d / "data.tma")
+        tiny = {o.logical_id for o in m.objects if o.kind == mission.KIND_UNIT
+                and o.path.replace("\\", "/").split("/")[-1].lower() in towers}
+        if not tiny:
+            continue
+        for clan in m.clans:
+            s = scripts.get(clan.ai_script.replace("\\", "/").split("/")[-1].lower())
+            if s is None:
+                continue
+            for h in s.handlers:
+                for n, last in _last_writers(h, table, []):
+                    if not n.calls or n.function != 15 or not n.operands:
+                        continue
+                    calls += 1
+                    op = n.operands[0]
+                    w = last.get(op)
+                    if w is None and names[op].startswith("d") and names[op][1:].isdigit():
+                        value = int(names[op][1:])
+                    elif w and w.startswith("literal "):
+                        value = int(w.split()[1])
+                    elif w and w.startswith("copy ") and w[5:6] == "d" and w[6:].isdigit():
+                        value = int(w[6:])
+                    else:
+                        picked[w or str(by_value.get(names[op]))] += 1
+                        continue
+                    literal += 1
+                    hits += value in tiny
+    check("Behavior.dll: AddOrder's float test refuses a Tiny Tower, and no function 15 names one",
+          test and (calls, literal, hits) == (72, 54, 0) and set(picked) == {"fn13", "fn14"},
+          f"id 2 (edx 2, slot 4) at 0 or less refused, an animal 0x20000000 let by: {test}; "
+          f"{calls} calls of function 15 in the scripts of the seven missions placing one, "
+          f"{literal} on a literal id, {hits} a Tiny Tower's; the rest {dict(picked)}")
 
 
 #: tut4_pl.trf's starting categories: out of the tree, granted, open.

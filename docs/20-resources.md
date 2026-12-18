@@ -97,6 +97,20 @@ names and `atm_bees.wav` never plays there (*measured*; across the 29 missions,
 For the DLL the number is not the game's own. **6 is Win32 `RT_STRING`**, so a
 descriptor over a PE states the Win32 resource type directly.
 
+**Two descriptors that bind one name: the first read answers** — *read*. The
+loader files each descriptor on one of four lists by `type` (its third switch,
+`services.dll:0x1000a1b4`): 1 at the manager's `+4`, 2 at `+0x10`, 3 at
+`+0x28`, and 4, 5 and 7 together at `+0x1c`, appended as they are read
+(`0x10009c1a`); 6 goes on none. A sound's name is looked up on the `+0x1c` list
+from its head (slot 6, `0x1000a520`), and the first descriptor that binds it
+answers. The game reads `ui/game_resources.cfg` before a mission's
+`mission.cfg` (`iron3d.dll:0x1005c887`, `0x1005f7fd`), so the game's own
+names are asked first. *Measured*: it decides nothing in the install. The 29
+missions' sound descriptors bind 415 names and none is bound by
+`ui/game_resources.cfg` or twice in its own file; the two `ui/` files bind
+three names both, alike
+([34-progression.md](34-progression.md#messages--read-and-measured)).
+
 ## `TextRes.dll` — the game's script is a string table
 
 `DATA/TextRes.dll` is a resource-only PE. Its string table holds **173
@@ -144,5 +158,11 @@ $ uv run openparkan resources --text ISFINAL
   and no library carries both, so nothing here says the engine prefers one.
 - **The other Win32 resource types.** `TextRes.dll` carries only
   `RT_STRING`; no other DLL in the installation was searched for resources.
+- ~~**Which of two descriptors binding a name the game takes.**~~ **Read**
+  2026-12-18: the first on its type's list, in the order the files are read,
+  `ui/game_resources.cfg` before `mission.cfg`; no shipped name turns on it
+  ([above](#type--five-values-one-of-them-borrowed)).
+- **Whether a name's match ignores case.** The two lookups
+  (`services.dll:0x1000a541`, `0x1000ec70`) were not read for it.
 
 Everything above is re-derived by `uv run openparkan verify`.

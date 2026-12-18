@@ -198,14 +198,19 @@ impl Cockpit {
 
     /// The game says `text`: the box at the top has it, and the help screen's history.
     ///
-    /// A message heard before is 6170 and then 6223, with the key bound to 749 (`0x10095347`).
-    /// STAND-IN: docs/34-progression.md#messages--read-and-measured -- how the two are put
-    /// together is not followed: here one after the other, with a space.
-    pub fn say(&mut self, sender: crate::progress::Sender, mut text: String, now_ms: f64) {
-        if text == self.string(crate::progress::STRING_IN_HISTORY)
-            && let Some(key) = self.key_of(parkan_formats::controls::CMD_HELP)
-        {
-            text = format!("{text} {}", self.string(6223).replace("%s", key));
+    /// A message heard before is a record of two texts (`iron3d.dll:0x10095347`-`0x10095447`):
+    /// 6170 as it stands, the box's lines, and 6223 put through `sprintf` with the name of the
+    /// key bound to 749 (`0x1009541e`), which the box takes as its footer (`0x1007fb24`). It is
+    /// filed for the box alone: the help screen's history is given a line only for a message's
+    /// first time (`0x10095559`, `0x1007f314`).
+    pub fn say(&mut self, sender: crate::progress::Sender, text: String, now_ms: f64) {
+        if text == self.string(crate::progress::STRING_IN_HISTORY) {
+            let footer = self
+                .key_of(parkan_formats::controls::CMD_HELP)
+                .map(|key| self.string(messages::STRING_SEE_IT).replace("%s", key))
+                .unwrap_or_default();
+            self.messages.show_with_footer(sender, text, footer, now_ms);
+            return;
         }
         self.remember(sender, &text);
         self.messages.show(sender, text, now_ms);

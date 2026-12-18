@@ -411,6 +411,20 @@ pub fn bodies_aloft(atmosphere: &Atmosphere, elapsed: f64) -> Vec<(Body, f32)> {
         .collect()
 }
 
+/// Whether the atmosphere calls it night `elapsed` real seconds after the mission loads, which
+/// picks the ambient variations' `NIGHT_` list over the `DAY_` one (`iron3d.dll:0x1008e7f7`-
+/// `0x1008e81a`, docs/34, "Ambient sound"). The level's `+0xae4` is the atmosphere, the one
+/// object of class 7 the mission load adds (`0x100a24b5`-`0x100a24c3`); its interface 3 is its
+/// `+0x130` (`Terrain.dll:0x1006f9c8`), whose slot 6 (`0x10070710`) takes the first `SUN` body
+/// on its list (`0x100708d0`), the sun's or the moon's, and its `+0x84` -- the main light's
+/// colour every body of the type is handed, slot 19 × the third float -- or nothing when no body
+/// is up (`0x100709f3`), and answers night while that colour's length is not over 1.1
+/// (`0x1009bb48`). That is the lamps' own test ([`Sky::by_day`]), with no body up counted night.
+pub fn night(atmosphere: &Atmosphere, elapsed: f64) -> bool {
+    bodies_up(atmosphere, elapsed).is_empty()
+        || !at(atmosphere, position(atmosphere, elapsed)).is_some_and(|s| s.by_day())
+}
+
 /// The keyframe that started the `kind` of weather running `elapsed` real seconds after the
 /// mission loads, or `None` while none runs: the last of its events the clock has passed is
 /// a start. The clock's first takt fires every event stamped before its start

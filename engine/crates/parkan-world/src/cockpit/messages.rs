@@ -19,6 +19,8 @@ pub const MOST_LINES: usize = 6;
 pub const TRUNCATED_SHARE: f32 = 0.95;
 pub const ELLIPSIS: &str = "...";
 pub const STRING_SEE_MORE: u32 = 6208;
+/// *Press %s to see it.*, the footer of a message heard before (`iron3d.dll:0x100953cc`).
+pub const STRING_SEE_IT: u32 = 6223;
 pub const FILL: u32 = 0x8000_8000;
 pub const LINE_COLOUR: u32 = 0xffdc_dcdc;
 /// The frame's pieces: its corners 8 square, its edges 5 thick, and the fill 5 in.
@@ -29,6 +31,9 @@ pub const EDGE: f32 = 5.0;
 struct Shown {
     sender: Sender,
     text: String,
+    /// The record's second text, the box's footer (`+0x48`, copied at `0x1007fb3b`): empty but
+    /// for a message heard before.
+    footer: String,
     made_ms: f64,
 }
 
@@ -42,7 +47,12 @@ pub struct MessageBox {
 impl MessageBox {
     /// A new message replaces the box at once (`0x1007ed50`).
     pub fn show(&mut self, sender: Sender, text: String, now_ms: f64) {
-        self.shown = Some(Shown { sender, text, made_ms: now_ms });
+        self.show_with_footer(sender, text, String::new(), now_ms);
+    }
+
+    /// The same, with the record's second text for the box's footer.
+    pub fn show_with_footer(&mut self, sender: Sender, text: String, footer: String, now_ms: f64) {
+        self.shown = Some(Shown { sender, text, footer, made_ms: now_ms });
         self.hidden = false;
     }
 
@@ -94,8 +104,19 @@ pub fn draw_at(cockpit: &mut Cockpit, ink: &mut Ink, now_ms: f64, left: f32, top
     }
     let Some(shown) = cockpit.messages.shown.as_ref().filter(|_| !cockpit.messages.hidden) else { return };
     let (lines, cut) = wrap(ink.font, &shown.text, width - TEXT_MARGIN);
+    // The footer is the record's second text, which a cut text's 6208 takes the place of
+    // (`0x1007fb24`-`0x1007fb62`), with the key bound to 749, F1 in `addition.man`; without one
+    // there is none to press. A box has one more line for a footer (`0x1007ff74`).
+    let footer = if cut {
+        cockpit
+            .key_of(parkan_formats::controls::CMD_HELP)
+            .map(|key| cockpit.string(STRING_SEE_MORE).replace("%s", key))
+            .unwrap_or_default()
+    } else {
+        shown.footer.clone()
+    };
     let l = ink.line_step();
-    let k = if cut { 2.0 } else { 1.0 };
+    let k = if footer.is_empty() { 1.0 } else { 2.0 };
     let n = lines.len() as f32;
     let height = (n + k) * l + (k * l / 2.0).floor() + 16.0;
     let (x0, y0, x1, y1) = (left, top, left + width, top + height);
@@ -115,9 +136,7 @@ pub fn draw_at(cockpit: &mut Cockpit, ink: &mut Ink, now_ms: f64, left: f32, top
         }
         ink.text(line, [x0 + 8.0, y], LINE_COLOUR);
     }
-    // The key bound to 749, F1 in `addition.man`; without one there is none to press.
-    if cut && let Some(key) = cockpit.key_of(parkan_formats::controls::CMD_HELP) {
-        let footer = cockpit.string(STRING_SEE_MORE).replace("%s", key);
+    if !footer.is_empty() {
         ink.text(&footer, [x0 + 8.0, y + 1.5 * l], WHITE);
     }
 }

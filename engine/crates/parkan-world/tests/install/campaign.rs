@@ -2064,11 +2064,14 @@ fn c03_m02s_enemy_1s_robot_problem_ends_with_its_factory_idle_and_a_heavier_want
     let (plant, generator) = (0x8000_0014_u32 as i32, 0x8000_0004_u32 as i32);
     assert_eq!((p.progress.owner(plant), p.progress.owner(generator)), (1, 1), "both Enm1's");
     let mut now = 0.0;
+    // The play refreshes every contact before each tick (`Play::refresh_contacts`); with nothing
+    // building here the factory reads idle again, whatever build the last run started in it.
     let mut takt = |p: &mut Progression| {
         p.swept.clear();
         p.orders.clear();
         while !p.swept.contains(&enm1) {
             now += 100.0;
+            p.progress.refresh(plant, parkan_sim::progression::Contact::default());
             p.tick(now, |_| None);
         }
     };
