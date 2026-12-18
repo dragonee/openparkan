@@ -4702,18 +4702,21 @@ not established.~~ — **dropped** 2026-12-18.
 
 **The engine does as read** (2026-12-18). The walker raises every point of a unit whose Type is
 `0x20000000` and nothing else, walking or flying, 30 and up to 50 more over its 15
-(`c02_m03s_tushkans_and_c03_m02s_lobsters_walk_to_points_45_to_95_m_up`: over their first minute
-C02 M03's three tushkans are handed 111 to 141 points each and C03 M02's two small lobsters 141 and
-144, every one 45.3 to 94.5 m over the ground the behaviour finds under it; the large lobster is
-handed none in that minute). Neither thing that kept the stand-in comes back on today's engine,
-whose Wizard is timed by the state step:
+(`c02_m03s_tushkans_and_c03_m02s_lobsters_walk_to_points_45_to_95_m_up`: every point the Wizards
+of C02 M03's three tushkans and of C03 M02's two small lobsters hold, looked at every half second
+over their first minute, stands 45.3 to 94.5 m over the ground the behaviour finds under it; the
+large lobster is given no walk in that minute). Neither thing that kept the stand-in comes back
+on today's engine, whose Wizard is timed by the state step:
 
 - ***Brute Force*'s fight.** The large lobster, `l_arah`, is one of its three monsters. Raised, and
   played as its install test plays it (*measured* on openparkan's engine, by a test of this round's
-  that is not kept), the lobster is the first to go on all three levels, `41_mons` the last, and
-  the neutral warbot hunts it down and the mission is won: on hard the lobster is gone by 108 s,
+  that is not kept), `41_mons` is the last left on all three levels, the lobster gone before
+  `41_trans` on easy and hard and within the same ten seconds on medium, and the neutral warbot
+  hunts `41_mons` down and the mission is won: on hard the lobster is gone by 108 s,
   `41_trans` by 278 s, and the warbot ends `41_mons` from 80 m. At the stand-in's 15 the hard fight
-  ends the same way sooner, the lobster gone by 98 s and `41_trans` by 208 s.
+  ends the same way sooner, the lobster gone by 98 s and `41_trans` by 208 s. The pass-over by
+  areal that came after the same day moves the medium hunt
+  ([The local path](#the-local-path--read)).
 - **The quick loads.** All seven of the program's save tests pass raised, the three quick loads on
   C03 M02 among them, and so do the install's save tests that play C03 M02 on after a load and the
   sweeps of campaigns 2 to 5.
@@ -5459,6 +5462,13 @@ finds it in the next. The engine does so since 2026-12-18, and a flyer passes ov
 passes over the walk's last place within 3 m whatever its areal, as before (a stand-in, the
 goal's areal not read).
 
+*Measured on openparkan's engine*, played as *Brute Force*'s install test plays it on the medium
+level: with the pass-over the neutral warbot's hunt of `41_mons` from 150 m takes 2.6 to 6.2
+thousand of its life a round and its guns run dry after the 26th round with 182,499 of 245,462
+left, from 80 m 176,273; before it the same hunt took about 4.7 thousand a round and one blow in
+the 16th took the last 172,074. Easy and hard are won either way. So the medium win rested on
+that blow, and the pass-over changes the fight's course enough to lose it.
+
 **The size of the unit plays no part**: the routine's only calls on the behaviour are for
 the areal map, and no read of `+0x960`, of a radius or of a sphere stands in it. A big unit
 rounds a corner the same 1.4 m off as a small one, and the collision pass answers for the
@@ -5696,8 +5706,8 @@ patrol runs past it.
   stand-in, which *The Convoy*'s small lobsters do not, and why, raised, C04 M01's hard fight and
   two quick loads on C03 M02 go as they do~~ — **done** 2026-12-18: the engine gives all 11 the
   read's heights, and the stand-in is gone. Raised on today's engine, whose Wizard is timed by the
-  state step, *Brute Force* is won on all three levels as its install test plays it, the large
-  lobster the first of its monsters to go, and all seven of the program's save tests pass, the
+  state step, *Brute Force* is won on all three levels as its install test plays it, `41_mons`
+  the last of its monsters left, and all seven of the program's save tests pass, the
   three quick loads on C03 M02 among them; what made both go otherwise on 2026-12-15, before that
   timing was read, is not followed. No recording tells a raised walk from a level one, and none
   needs to: the read stands without the stand-in
