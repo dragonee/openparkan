@@ -2771,6 +2771,71 @@ fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free
     assert!(ranked[..2].contains(&started), "{started} of the hard level's two: {ranked:?}");
 }
 
+/// *The Dead City*'s capturer that stays *landing* (docs/31, "Each tick"): once the hero has
+/// taken clan 2's generator from its pod, the clan sends a flyer after it on a capture search; it
+/// lands, sets its landing flag and walks in for the pod. With the hero standing on the pod the
+/// walk never ends, and the read's search has nothing to stop it: slot 7 goes on while the walker
+/// is busy, and plans the same walk in again while it is idle with the flag set, until the
+/// building is its clan's or gone, or a walk in is refused. So it stays *landing* by the pod
+/// for as long as the hero does, the hero kept whole as the long run keeps him.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_capturer_stays_landing_by_the_generators_pod_while_the_hero_stands_on_it() {
+    use parkan_sim::behaviour::{Search, Task};
+
+    let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(1));
+    let generator = play.units.iter().position(|u| u.logical_id == i32::MIN | 14).expect("generator 14");
+    assert_eq!(play.units[generator].clan, Some(2));
+    let whole = |play: &mut parkan_world::play::Play| {
+        for l in play.hero.lives.iter_mut().flatten().filter(|l| !l.dead) {
+            for n in l.nodes.iter_mut() {
+                (n.life, n.max) = (1.0e9, 1.0e9);
+            }
+        }
+    };
+    let tick = |play: &mut parkan_world::play::Play| {
+        whole(play);
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    };
+    assert!(play.stand_on_pod(generator));
+    for _ in 0..(10 * 60) {
+        tick(&mut play);
+        if play.units[generator].clan == Some(play.player_clan) {
+            break;
+        }
+    }
+    assert_eq!(play.units[generator].clan, Some(play.player_clan), "taken from its pod");
+    let id = play.units[generator].logical_id;
+    let at = play.battle.combat.targets[generator].position;
+    let landing = |play: &parkan_world::play::Play| {
+        play.robots
+            .iter()
+            .find(|(_, r)| {
+                matches!(r.behaviour.task(), Task::Search { search: Search::Building(b), landing: true, .. } if b == id)
+            })
+            .map(|(t, r)| (*t, r.flyer, r.walk_done))
+    };
+    let mut first = None;
+    for step in 0..(120 * 60) {
+        tick(&mut play);
+        if let Some(found) = landing(&play) {
+            first = Some((step as f32 / 60.0, found));
+            break;
+        }
+    }
+    let (_, (flyer, is_flyer, _)) = first.expect("a capturer sent after it, landed and walking in");
+    assert!(is_flyer, "a flyer: {}", play.commander.paths[flyer]);
+    // Five minutes on it still walks in, by the pod, and the generator is still the player's.
+    for _ in 0..(300 * 60) {
+        tick(&mut play);
+    }
+    assert_eq!(landing(&play).map(|(t, _, done)| (t, done)), Some((flyer, false)), "still landing");
+    let near = play.battle.combat.targets[flyer].position.truncate().distance(at.truncate());
+    assert!(near < 20.0, "pushing at the hero on the pod, {near} m from the generator's centre");
+    assert_eq!(play.units[generator].clan, Some(play.player_clan));
+}
+
 /// What a unit told to move and going nowhere looks like, and that none does (`standing_units`).
 /// A building cuts no areal, so the walker's way may run straight across one, and planned again
 /// from the wall it runs into it is the same way: before the way round the contour, C02 M03's

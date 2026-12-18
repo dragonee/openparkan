@@ -941,6 +941,19 @@ the **landing flag** `+0x7c`. The flag is 0 when the chassis profile has
    So a unit waiting on the pod for it to open plans again each tick, and each
    plan hands the walker the pod again.
 
+**Nothing times a walk in out** (*read*, and *measured* on openparkan's engine
+2026-12-18). Of the five steps only a capture, the building's loss and a refused walk end
+the landing (`0x10030362`, `0x1003098b`); a walk that does not get there leaves the unit
+in step 3 while its walker is busy and back in step 5's plan while it is idle. So a unit
+whose way onto the pod is stood in keeps its landing flag for as long as it is stood in.
+On *The Dead City* on medium, the hero taken generator 14 from its pod at 102 s and left
+standing on it, clan 2 sends a `speed_c4` SFW-X Warrior after it on a single building's
+search; it lands, walks in and stops 5 to 7 m from the generator's centre against him, and
+is still *landing*, its walk going, at 630 s, the generator still the player's
+(`c04_m02s_capturer_stays_landing_by_the_generators_pod_while_the_hero_stands_on_it`).
+With the hero stood off the pod after each take, the same flyer walks in and takes it back
+each time: the hero took it 42 times from 102 to 1,601 s, 29 to 104 s apart.
+
 ### What fires it, and what follows — *read*, and *derived*
 
 - **The pod.** The building's computer fires when the unit's bounding-sphere
@@ -2402,3 +2415,13 @@ captures by logic id 34 times.
   building patrol moves on by.
 - What the factory's object slot 47 does with a new bot's logic id
   (`0x1002ab02`).
+- ~~A flyer on C04 M02 that stays *landing* 66 m from the generator for about ten minutes,
+  seen 2026-12-13 as a test brought the mission to its win~~. **Narrowed** 2026-12-18. The
+  flyer is clan 2's capturer, a `speed_c4` sent after generator 14 on a single building's
+  search. Its landing ends only on a capture, the building's loss or a refused walk in, and
+  nothing times out a walk that does not get there, so it stays *landing* as long as its way
+  in is stood in: with the hero standing on the generator's pod, for 510 s and on, 5 to 7 m
+  from its centre ([Nothing times a walk in out](#each-tick-slot-7-0x10030300--read)). The
+  engine follows the read. Left: what stood in its way 66 m out, at the corner of the
+  generator's contour where a flyer lands before it walks in; three probes of 900 to 1,500 s
+  on the current engine, whose run C04 M02 re-rolled twice since, did not bring it back.
