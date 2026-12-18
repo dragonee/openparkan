@@ -968,6 +968,20 @@ seen him on the pod. Stood on it only straight after a clan 2 takt and off it be
 next, he takes it 8 times from 1 to 274 s, 30 to 54 s apart, clan 2's flyer taking it back
 between, and not again to 1,601 s, a base defence against him standing for 226 s of the run.
 
+**Sixty-six metres out is a landing corner** (*measured* 2026-12-18 on openparkan's engine).
+Generator 14's contour is its `.bas` outer ring, twelve corners, every one on a usable areal: they
+stand **58.1 to 62.7 m** across the ground from the generator's centre and 52.9 to 70.1 from its
+pod. So a capturer held 66 m out was at the corner it lands at, its walk in not begun or not
+getting anywhere, and not part way in. The walk in is no refusal from any of them: on the hard
+level, 150 s in, two of clan 2's SFW Warriors set at each corner 15 m over the ground find a way
+into the generator's hall way from all twelve, of 17 to 23 places. The mission played again as the
+run that saw it plays it, on medium (the research centre from the bunker's view, the hero to the
+ruins and the generator, clan 2's capturers hunted down after each take until the arc puts him
+down, won 1,543 s in), and every capture search's landing timed tick by tick: four landings, of
+25 s (the player's own flyer on the research centre), 48 s (clan 2's, on generator 14), one under
+20 s and one 5 s old at the win; none stood landing longer. With the three earlier probes of 900
+to 1,500 s, none has brought the stall back on an engine since the base radius was read.
+
 ### What fires it, and what follows — *read*, and *derived*
 
 - **The pod.** The building's computer fires when the unit's bounding-sphere
@@ -2436,6 +2450,12 @@ captures by logic id 34 times.
   nothing times out a walk that does not get there, so it stays *landing* as long as its way
   in is stood in ([Nothing times a walk in out](#each-tick-slot-7-0x10030300--read)). The
   engine follows the read. Since the base radius was read, the hero on the generator's pod
-  is inside clan 2's base defence, and it sends a warbot at him rather than a capturer. Left: what stood in its way 66 m out, at the corner of the
-  generator's contour where a flyer lands before it walks in; three probes of 900 to 1,500 s
-  on the current engine, whose run C04 M02 re-rolled twice since, did not bring it back.
+  is inside clan 2's base defence, and it sends a warbot at him rather than a capturer. ~~Left:
+  what stood in its way 66 m out, at the corner of the generator's contour where a flyer lands
+  before it walks in; three probes of 900 to 1,500 s on the current engine, whose run C04 M02
+  re-rolled twice since, did not bring it back.~~ **Narrowed again** 2026-12-18: 66 m is where
+  its landing corners stand, 58.1 to 62.7 m across from the generator's centre, so it was held at
+  the corner before any walk in, and a search in from each of the twelve finds a way; a fourth
+  probe, the run that saw it played again to its win with every landing timed, held none longer
+  than 48 s ([Sixty-six metres out](#each-tick-slot-7-0x10030300--read)). Left: what kept a
+  flyer at its corner on the engine of 2026-12-13, which no engine since has shown.
