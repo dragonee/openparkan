@@ -496,6 +496,41 @@ fn c03_m02s_raids_come_at_622_and_1120_on_the_easy_level() {
     assert_eq!(play.level, Some(0));
 }
 
+/// A raider lost before its timer gives no order, and the two raids answer that differently.
+/// Function 15 answers 5 when no object answers the id (`ai.dll:0x10008376`). The first raid
+/// tests its answer `!= 0`, so it plays message 0, I01, for a unit 15 that is no longer there; the
+/// second tests each of its three `== 1`, so with unit 14 gone it stays silent (docs/34, "What the
+/// scripts ask"). That is the one way the script leaves I02 unsaid with the player's bunker
+/// standing: "Let's Play - Parkan: Iron Strategy, Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and
+/// nothing in the 22:08–22:33 its second timer falls in, where Part 6 says I02 at 22:32.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
+    use parkan_sim::progression::Notice;
+
+    let (mut p, _) = campaign_progression_at(gamedir::C03_MISSION_02, 0);
+    p.orders.clear();
+    // Both raiders lost in the first minute, long before either timer.
+    for id in [14, 15] {
+        assert_eq!(p.progress.owner(id), 2, "unit {id} is Enemy 2's");
+        p.progress.destroyed(id);
+    }
+    let (mut messages, mut raids) = (Vec::new(), Vec::new());
+    let mut now = 0.0;
+    while now < 1_400_000.0 {
+        now += 100.0;
+        for notice in p.tick(now, |_| None) {
+            if let Notice::Message { id, first: true } = notice {
+                messages.push(id);
+            }
+        }
+        let given = std::mem::take(&mut p.orders);
+        raids.extend(given.iter().filter(|o| o.order.code == parkan_sim::orders::ATTACK).map(|o| o.id));
+    }
+    assert!(raids.is_empty(), "no order reaches a unit that is gone: {raids:?}");
+    assert_eq!(messages, [0], "I01 plays all the same, and I02 does not");
+}
+
 /// C03 Mission 02's bonus objective, the enemy's mobile forces destroyed: `c3m2p`'s `Mission`
 /// completes it once `fn31(1, CLASS_ROBOT)` and `fn31(2, CLASS_ROBOT)` are both 0, and reopens
 /// it with `OBJECTIVE_PROGRESS` when clan 1 has a robot again -- its node 60 asks Enemy 1's

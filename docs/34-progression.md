@@ -1431,7 +1431,7 @@ nowhere else, and is never flown.
   (`ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_missile`).
   Each step is the read's: a go answers 0 to an engagement, so the flyer does not turn on
   them, while a stop, the towers', engages anything hostile within 1,000 and a patrol
-  always ([31-packages.md](31-packages.md#between-orders--read)). **So the game's, as
+  always ([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)). **So the game's, as
   read, would be shot down too.** Not seen: no recording on hand flies a unit past those
   units unfought.
 - **Set down: on no plateau.** The own panel reads a flyer in 41 stretches in seven
@@ -1557,7 +1557,17 @@ raiders are the enemy's, and the winged SSMs each raider carries.
 With `fDifficulty` at `varset.var`'s own 0.5 the timers stand at 472 and 920 s,
 and a clock stepping 7 s every 7 to 8 s passes them at 476 and 924 — 68 and 132
 takts in, about 8 and 15 minutes of play (*derived*). Each latch (`df0`, `df1`)
-holds after its raid, so each runs once.
+holds after its raid, so each runs once. A raider lost before its timer is ordered
+nothing, and only the second raid falls silent for it: function 15 answers 5 for a unit
+no object answers, which the first raid's `!= 0` takes for an order given and the
+second's `== 1` does not. "Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing in the
+22:08–22:33 its second timer falls in, 72 takts later at 7.3 to 7.65 s a takt, with
+its bunker standing; so by then unit 14 was gone, or had lost its leave to be ordered
+([24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)),
+and which is not seen. Its post, (896.9, 128.5), is 320 m from Enemy 2's Large Factory,
+which Part 6.5's satellite map shows as the player's at 21:50 and does not show at 19:55:
+inside the 500 m an idle unit takes up a hostile from
+([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)).
 
 ## The last six missions, and what wins each — *derived*, and played here
 
