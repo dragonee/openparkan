@@ -244,18 +244,23 @@ impl Play {
         let (t, at) = (*t, robot.walker.body.position);
         let (top, low) =
             (robot.walker.limits.top_speed[1].abs(), robot.walker.controller.triples[1][1].abs());
-        let straight = |goal: Vec3, level: bool| vec![Place { level, ..Place::at(goal) }];
+        // A goal carries the areal under itself (`0x1003bd8a`-`0x1003bdd7`).
+        let straight =
+            |goal: Vec3, level: bool, areal: Option<usize>| vec![Place { level, areal, ..Place::at(goal) }];
         let (found, share) = match walk {
             Walk::Keep | Walk::Clear => return,
             Walk::To(goal, share) | Walk::Level(goal, share) => {
                 let level = matches!(walk, Walk::Level(..));
-                let found = self.walker_search(t, at, goal).unwrap_or_else(|| Ok(straight(goal, level)));
+                let areal = self.graph.as_ref().and_then(|g| g.areal_at(goal.x, goal.y));
+                let found =
+                    self.walker_search(t, at, goal).unwrap_or_else(|| Ok(straight(goal, level, areal)));
                 (found, share)
             }
             Walk::Inside(id, goal, share) => {
+                let areal = self.graph.as_ref().and_then(|g| g.areal_at(goal.x, goal.y));
                 let b = self.units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING);
                 let found = b.and_then(|b| self.search_in(t, b, at, goal));
-                (found.unwrap_or_else(|| Ok(straight(goal, true))), share)
+                (found.unwrap_or_else(|| Ok(straight(goal, true, areal))), share)
             }
         };
         let robot = &mut self.robots[r].1;
@@ -318,8 +323,9 @@ impl Play {
             return false;
         }
         let Some((out, speed)) = self.walk_out_of(t, at, refusal) else { return false };
+        let areal = self.graph.as_ref().and_then(|g| g.areal_at(out.x, out.y));
         let robot = &mut self.robots[r].1;
-        robot.trail.set([Place::at(out)], speed);
+        robot.trail.set([Place { areal, ..Place::at(out) }], speed);
         robot.walking_out = true;
         true
     }

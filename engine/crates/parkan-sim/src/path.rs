@@ -796,7 +796,10 @@ impl Graph {
             .map(|t| Node::Piece(self.piece_of[t]))
             .ok_or(Refusal::NoWay)?;
         let (nodes, _) = self.search(start, end, ways, size, random).ok_or(Refusal::NoWay)?;
-        Ok(self.walk(&nodes, from, Place::at(goal), ways, clearance))
+        // The goal carries the areal the areal map finds under it, as `MWalker::SetTarget` files
+        // it (`Behavior.dll:0x1003bd8a`-`0x1003bdd7`), which the local path's 3 m test asks.
+        let goal = Place { areal: Some(areal), ..Place::at(goal) };
+        Ok(self.walk(&nodes, from, goal, ways, clearance))
     }
 
     /// What the search's way from `from` to vertex `vertex` of way `way` costs, as a refit's

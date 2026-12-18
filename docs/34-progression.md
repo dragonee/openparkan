@@ -965,8 +965,9 @@ and it spits where its body faces. The tushkan, the bird and the medusa aim noth
 ground but by walking.
 
 *Measured on openparkan's engine* since 2026-12-18: C01 M02's medusa, shot from 60 m and
-attacking the hero for 30 s, spits nine times, every round within 0.01° of its barrel, across the
-ground a median 76° off the hero, 5° to 137°
+attacking the hero for 30 s, spits eight times, every round within 0.01° of its barrel, across the
+ground a median 97° off the hero, 1° to 130° (nine times, a median 76°, before the goal's areal
+was put in, [24-motion.md](24-motion.md#the-local-path--read))
 (`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`).
 
 ### Seen in a recording

@@ -5451,16 +5451,26 @@ whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
   second's in `[esp+0x68]` (`0x100369fd`–`0x10036a5d`); the waypoint takes the first into its
   `+0xc` (`0x100371a0`–`0x100371c4`). A step onto a hall-way exit, type 3, stores the first's id the same
   way at `[esp+0x10]` (`0x100381fe`–`0x1003822c`), which is the `[esp+0x2c]` the approach is
-  queued with, read under the 28 bytes pushed for the call (`0x10038497`–`0x100384a8`). The goal
+  queued with, read under the 28 bytes pushed for the call (`0x10038497`–`0x100384a8`). ~~The goal
   is queued as the caller's record (`0x10038d1a`), with whatever areal the task gave it, which is
-  not read; a goal in a sub-areal has a point queued before it (`0x10038cb1`–`0x10038d15`).
+  not read;~~ **The goal carries the areal under itself** (*read* 2026-12-18). The record queued at
+  `0x10038d1a` is the walker's own goal, `+0xb8` (`[esp+0x78]`, made at `0x100367d4`–`0x100367eb`),
+  and its `+0xc`, the walker's `+0xc4`, is written by `MWalker::SetTarget` and `AppendTarget` from
+  the areal map's slot `0xc0` asked of the goal point itself: the areal's id for a node type of 1,
+  2, 4, 5, 8, 9 or 10, else −1 (`0x1003bd8a`–`0x1003bdd7`, `0x1003c215`–`0x1003c259`), and its
+  `+0x10` the sub-areal's index for a type of 2 or 5, else −1 (`0x1003bdd3`–`0x1003bdf3`,
+  `0x1003c275`). The task's own record is copied in with its `+0xc` first and then overwritten;
+  the walk helper every task walks through hands −1 there anyway (`0x10001960`). A goal in a
+  sub-areal has a point queued before it (`0x10038cb1`–`0x10038d15`).
 
 So a walker passes over a waypoint or an approach within 3 m where the areal map finds the last
 leg's end in the areal the walk was in on its way there, and walks a short leg to one where it
-finds it in the next. The engine does so since 2026-12-18, and a flyer passes over any so near
-(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_flyer_any`); it
+finds it in the next. The goal is passed over so near only where the areal map finds the last
+leg's end in the goal's own areal. The engine does so since 2026-12-18, and a flyer passes over any so near
+(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_flyer_any`); ~~it
 passes over the walk's last place within 3 m whatever its areal, as before (a stand-in, the
-goal's areal not read).
+goal's areal not read)~~ and since the same day its goal carries the areal under it, so a walker
+walks a short leg to a goal within 3 m in another areal than its last leg's end.
 
 *Measured on openparkan's engine*, played as *Brute Force*'s install test plays it on the medium
 level: with the pass-over the neutral warbot's hunt of `41_mons` from 150 m takes 2.6 to 6.2
@@ -5548,7 +5558,12 @@ patrol runs past it.
   edges' unit normals, √2 at a right angle; it reads nothing of the unit
   ([The local path](#the-local-path--read)). The engine walks an areal's triangles
   pulled straight, a stand-in, and keeps √2 off a corner where it kept the unit's
-  radius.
+  radius. ~~Which areal the goal carries into the local path's 3 m test~~ — **read**
+  2026-12-18: the one under the goal itself, which `MWalker::SetTarget` and `AppendTarget` ask the
+  areal map for (`Behavior.dll:0x1003bd8a`–`0x1003bdd7`); the engine's goal carries it now
+  ([Which place it passes over](#the-local-path--read)). Still open: the contour walk itself,
+  which the engine does not follow, and which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
+  keeps, and so where a sub-areal's centre falls.
   ~~How a walker in a hole walks out of it, and what it does with a goal in
   one~~ — **read**: from the nearest corner, 5 along the two edges' outward normals
   at 7 m/s, once idle; a goal in one is no node of the search, which fails

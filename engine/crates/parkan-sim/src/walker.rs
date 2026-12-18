@@ -307,17 +307,14 @@ impl Trail {
                 // areal, and any of a flyer's, is passed over within 3 m of it across the ground,
                 // nothing queued for it (`0x100390a3`-`0x100390fd`, `0x1003a207`-`0x1003a23f`).
                 // A waypoint and an exit's approach carry the areal the walk is in on its way to
-                // them, the step's first, so a walker passes over one so near in its own areal.
-                //
-                // STAND-IN: docs/24-motion.md#the-local-path--read -- the goal's areal is the
-                // caller's record's (`0x10038d1a`), which no task's is read for; the walk's last
-                // place is passed over within 3 m whatever its areal, as before.
+                // them, the step's first, so a walker passes over one so near in its own areal;
+                // the goal carries the areal under itself, which `MWalker::SetTarget` and
+                // `AppendTarget` ask the areal map for (`0x1003bd8a`-`0x1003bdd7`,
+                // `0x1003c215`-`0x1003c259`), so a walker passes over its last place so near only
+                // where the last leg ends in the same areal.
                 let near = (place.position - from.point.position).truncate().length() <= NEAR_PLACE;
-                let last = self.places.len() == 1;
                 let passed = near
-                    && (flyer
-                        || last
-                        || place.areal.is_some() && ways.areal(from.point.position) == place.areal);
+                    && (flyer || place.areal.is_some() && ways.areal(from.point.position) == place.areal);
                 if !passed {
                     self.open_leg(&from, &place, end, machine.turn_rate, flyer, ways);
                 }
@@ -609,11 +606,15 @@ mod tests {
             let at_near = points.iter().any(|p| p.position.truncate() == glam::Vec2::new(0.0, 2.0));
             assert_eq!(at_near, kept, "areal {areal}, flyer {flyer}: {points:?}");
         }
-        // The walk's last place within 3 m is passed over whatever it carries.
-        let mut w = Trail::default();
-        w.set([near(1)], 10.0);
-        let points = cut(&mut w, &from, false, &mut World::default());
-        assert!(points.iter().all(|p| p.position.truncate() != glam::Vec2::new(0.0, 2.0)), "{points:?}");
+        // The walk's last place, the goal, carries the areal under itself: within 3 m it is passed
+        // over in the areal the machine stands in, and walked to in another.
+        for (areal, kept) in [(0, false), (1, true)] {
+            let mut w = Trail::default();
+            w.set([near(areal)], 10.0);
+            let points = cut(&mut w, &from, false, &mut World::default());
+            let at_near = points.iter().any(|p| p.position.truncate() == glam::Vec2::new(0.0, 2.0));
+            assert_eq!(at_near, kept, "the goal in areal {areal}: {points:?}");
+        }
     }
 
     /// Building 7's vertices 0 to 3, 10 apart up +y.
