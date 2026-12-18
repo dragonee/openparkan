@@ -658,10 +658,12 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// on the hero once the others are gone. They fight it out until one is left, and the hero finishes
 /// that one from the neutral warbot near his landing.
 ///
-/// On hard the one left is `41_mons`, a flyer, which the warbot hunts from 80 m. With its Wizard
-/// sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it keeps moving
-/// between its points as it circles the warbot, at heights of 42 to 173 m, and from 150 m the
-/// warbot's fire took 26,000 of its 75,000 in 40 rounds; from 80 m it comes down.
+/// Where the one left is `41_mons`, a flyer, the warbot hunts it from 80 m: on hard always, and on
+/// easy since a walk's goal carries its areal (2026-12-18), which moved the fight before it. With
+/// its Wizard sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it
+/// keeps moving between its points as it circles the warbot, at heights of 42 to 173 m, and from
+/// 150 m the warbot's fire took 26,000 of its 75,000 in 40 rounds on hard, and on easy did not
+/// bring it down in 40; from 80 m it comes down.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
@@ -683,7 +685,7 @@ fn brute_force(level: usize) {
     let warbot = p.by_id(11);
     assert!(p.enter(warbot) && p.play.mode() == Mode::Driving(warbot), "aboard the neutral warbot");
     let last = left(&p)[0];
-    let near = if level == 2 { 80.0 } else { 150.0 };
+    let near = if p.play.names[last] == "41_mons" { 80.0 } else { 150.0 };
     assert!(p.hunt(last, near, 40), "the last of them, at {}", p.at(last));
     p.wait(15.0);
     p.say("the last destroyed");
