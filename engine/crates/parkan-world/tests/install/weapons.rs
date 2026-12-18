@@ -687,24 +687,42 @@ fn a_dummys_part_is_damaged_at_half_knocked_off_at_nothing_and_its_base_takes_th
     assert_eq!(life(&play).nodes[1].block(), 1);
     assert!(play.fx.instances.len() > sprites, "explode_aim_S plays");
 
-    // Nothing left: knocked off, it drops, drawn, until it meets the ground, then explodes
-    // and goes.
-    let before = play.battle.combat.targets[t].parts[0].nodes[1].translation;
-    let events = hit(&mut play, 1, 400.0);
+    // Nothing left: a light bullet's 150 from 2 m before it knocks it off (docs/26, "How a
+    // knocked-off part flies"). It leaves along the way from the hit to its box's middle at the
+    // hit × 0.08 over its mass, at most 30 m/s; it flies, drawn, until its sphere meets the
+    // ground or its three seconds are up, then explodes and goes.
+    let (centre, _) = play.battle.combat.targets[t].slot_sphere((0, 1)).unwrap();
+    let blow = parkan_sim::damage::Blow {
+        at: (centre - glam::Vec3::Y * 2.0).to_array(),
+        along: Some([0.0, 1.0, 0.0]),
+        damage: 150.0,
+    };
+    let mass = life(&play).masses[1];
+    assert!(mass > 0.0, "the weigh laid its mass in: {mass}");
+    play.battle.combat.targets[t].parts[0].life.as_mut().unwrap().strike(1, 400.0, blow);
+    let events = play.tick(tick, [0.0; 2]);
     assert!(has(&events, &|e| matches!(e, Event::KnockedOff { target, node: 1, .. } if *target == t)));
-    let (mut gone_at, mut dropped) = (None, 0.0);
+    let flight = play.flights.iter().find(|f| f.target == t && f.node == 1).expect("in the air").clone();
+    // 840 kg: 0.0143 m/ms, 14 m/s, along +y; the hit's own axis lies along the same way, so it
+    // does not turn.
+    let speed = (150.0 * 0.08 / mass.max(1.0)).min(0.03);
+    assert!(
+        (flight.velocity.length() - speed).abs() < 1e-6,
+        "{} m/ms, not {speed}",
+        flight.velocity.length()
+    );
+    assert!(flight.velocity.y > 0.99 * speed, "it leaves away from the hit: {}", flight.velocity);
+    assert!(!flight.turning);
+    let mut gone_at = None;
     for k in 1..=200 {
         let events = play.tick(tick, [0.0; 2]);
         if has(&events, &|e| matches!(e, Event::Hidden { target, node: 1, .. } if *target == t)) {
             gone_at = Some(k);
             break;
         }
-        let now = play.battle.combat.targets[t].parts[0].nodes[1].translation;
-        dropped = before[2] - now[2];
     }
     let seconds = gone_at.map(|k| k as f32 / 60.0);
-    assert!(seconds.is_some_and(|s| (0.1..=1.5).contains(&s)), "gone once it lands: {seconds:?}");
-    assert!(dropped > 0.2, "it fell {dropped} before it went");
+    assert!(seconds.is_some_and(|s| s <= 3.05), "gone once it lands, or its time is up: {seconds:?}");
     assert!(life(&play).nodes[1].hidden());
     assert!(play.battle.combat.targets[t].alive, "the rest stands");
     assert!(!play.ground.solids[t].faces.is_empty());

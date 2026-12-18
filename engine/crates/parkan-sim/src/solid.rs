@@ -354,6 +354,12 @@ impl Solid {
         self.nearest_face(p, up, GROUND_SKIPS_BATCH, GROUND_SKIPS_FACE)
     }
 
+    /// [`Solid::walk_face`] as a knocked-off part's flight end asks it: passing a batch flagged
+    /// [`COLLISION_SKIPS_BATCH`], the query's one excluded world flag (`Control.dll:0x10013481`).
+    pub fn flight_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
+        self.nearest_face(p, up, COLLISION_SKIPS_BATCH, 0)
+    }
+
     fn nearest_face(&self, p: Vec3, up: bool, skip_batch: u32, skip_face: u16) -> Option<(usize, f32)> {
         let mut best: Option<(usize, f32)> = None;
         for node in &self.nodes {

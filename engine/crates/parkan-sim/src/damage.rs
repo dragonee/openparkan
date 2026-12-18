@@ -56,6 +56,55 @@ pub const STATUS_DOWN: u32 = 0x100;
 pub const KNOCK_OFF_BARS: u32 = 0x1ce;
 /// How long a knocked-off part flies (`Control.dll:0x100424a4`, set by `0x10006350`).
 pub const FLIGHT_MS: f64 = 3000.0;
+/// The knock-off's push: the hit's damage × this over the mass it sends flying, in m/ms
+/// (`Control.dll:0x10010405`, the 0.08 at `0x1003bc94`).
+pub const KNOCK_OFF_PUSH: f32 = 0.08;
+/// The fastest a part leaves, m/ms (`0x10010566`, the 0.03 at `0x1003bc90`): 30 m/s.
+pub const KNOCK_OFF_TOP_SPEED: f32 = 0.03;
+/// The fastest it turns, rad/ms (`0x10010595`, the 0.01 at `0x1003b370`): 10 rad/s.
+pub const KNOCK_OFF_TOP_SPIN: f32 = 0.01;
+/// Under this push and this turn, both, a destroyed node is not knocked off at all
+/// (`0x100105aa`-`0x100105cc`, the 1e-5 at `0x1003bb4c`).
+pub const KNOCK_OFF_LEAST: f32 = 1e-5;
+/// A part turning at no more than this does not turn (`0x100105d2`, the 1e-4 at `0x1003bc8c`).
+pub const KNOCK_OFF_SPINS: f32 = 1e-4;
+
+/// The hit a destroyed node is offered to the knock-off with (`Control.dll:0x100102a0`, its
+/// second argument, the hit record): every hit offers the nodes it reaches that are destroyed
+/// once it has been dealt -- a direct one the node it struck (`0x1000ee3f`), a blast every
+/// destroyed node of each object it reaches (`0x1000ed91`) and of the object that went off
+/// (`0x10012fce`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Blow {
+    /// The hit's centre (`+0x1c`): the sphere centre of the node whose stage made it.
+    pub at: [f32; 3],
+    /// A direct hit's own axis (`+0x28`), which its `.exp`'s placement picks: the struck face's
+    /// vector for the 63 that sit at the impact (placement 7). `None` for a blast, whose push
+    /// runs from its centre to the node's origin instead (`0x10010477`-`0x100104cf`).
+    pub along: Option<[f32; 3]>,
+    /// Its damage (`+0x34`), the whole of it, whatever share of a blast reached the node.
+    pub damage: f32,
+}
+
+impl Blow {
+    /// The push it gives a part of `mass` kg, m/ms, before the top speed holds it: the damage ×
+    /// [`KNOCK_OFF_PUSH`] over the mass, a mass under 1 counting as 1 (`0x10010398`-`0x1001041d`).
+    pub fn push(&self, mass: f32) -> f32 {
+        self.damage * KNOCK_OFF_PUSH / mass.max(1.0)
+    }
+}
+
+/// What the knock-off took for a node it sent flying (`0x100102a0`): the hit, and the node with
+/// the nodes under it that still stood (`0x10010760`, which walks only a child without status
+/// `0x10`), the mass of all of them summed.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Launch {
+    pub node: usize,
+    pub blow: Blow,
+    pub mass: f32,
+    /// The node first, then the standing nodes under it, each before its children.
+    pub standing: Vec<usize>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct NodeLife {
@@ -135,6 +184,15 @@ pub struct Life {
     pub dead: bool,
     /// Each flying part and when its flight ends, ms.
     pub flights: Vec<(usize, f64)>,
+    /// What each node's life record holds at `+0x20`, kg (`Control.dll:0x1000fac0`): its density
+    /// × level-0 volume, armour's weight over its area and the mass of the devices on it. The
+    /// world sets it from the object's weigh; a node it does not name weighs 0.
+    pub masses: Vec<f32>,
+    /// The destroyed nodes the hits since the last takt offered the knock-off, each with its
+    /// hit, in the order they came: the first to send a node flying bars the rest.
+    pub offers: Vec<(usize, Blow)>,
+    /// The parts the last takt knocked off, for the world to send flying.
+    pub launches: Vec<Launch>,
 }
 
 impl Life {
@@ -172,6 +230,9 @@ impl Life {
             marked: false,
             dead: false,
             flights: Vec::new(),
+            masses: Vec::new(),
+            offers: Vec::new(),
+            launches: Vec::new(),
         }
     }
 
@@ -198,6 +259,45 @@ impl Life {
     pub fn hit(&mut self, node: usize, damage: f32) -> bool {
         let damage = self.armour.map_or(damage, |(l, s)| armour(damage, l, s));
         self.lose(node, damage)
+    }
+
+    /// A direct hit on `node` ([`Life::hit`]) that offers the node to the knock-off with `blow`
+    /// once it is destroyed, by this hit or before it (`0x1000ee2e`-`0x1000ee4e`). Returns
+    /// whether this hit destroyed it.
+    pub fn strike(&mut self, node: usize, damage: f32, blow: Blow) -> bool {
+        let destroyed = self.hit(node, damage);
+        self.offer(node, blow);
+        destroyed
+    }
+
+    /// `node` offered to the knock-off with `blow`, if it is destroyed.
+    pub fn offer(&mut self, node: usize, blow: Blow) {
+        if self.nodes.get(node).is_some_and(|n| n.destroyed) {
+            self.offers.push((node, blow));
+        }
+    }
+
+    /// Every destroyed node offered to the knock-off with `blow`, as a blast's life system does
+    /// after the falloff (`0x1000ed83`-`0x1000edba`).
+    pub fn offer_destroyed(&mut self, blow: Blow) {
+        for node in 0..self.nodes.len() {
+            self.offer(node, blow);
+        }
+    }
+
+    /// `node` and, under it, each node that still stands, with nothing under one that does not
+    /// (`0x10010760`): the part the knock-off sends flying, its mass summed from them.
+    fn standing_under(&self, node: usize) -> Vec<usize> {
+        let mut out = vec![node];
+        let mut k = 0;
+        while k < out.len() {
+            let n = out[k];
+            out.extend(
+                (0..self.nodes.len()).filter(|&c| self.parents[c] == Some(n) && !self.nodes[c].destroyed),
+            );
+            k += 1;
+        }
+        out
     }
 
     /// `0x10010f30` past the armour: `damage` off one node, as [`Life::hit`] takes it.
@@ -260,8 +360,13 @@ impl Life {
     /// `0x100131da`):
     ///
     /// 1. **Flights end** once their time is up: flying turns to down (`0x10013568`).
-    /// 2. **Destroyed parts are knocked off**: a destroyed node with a parent, on an object
-    ///    that is not a building, with none of the bars, flies for three seconds.
+    /// 2. **Destroyed parts are knocked off**: a destroyed node a hit offered ([`Life::offer`]),
+    ///    with a parent, on an object that is not a building, with none of the bars, flies for
+    ///    three seconds -- unless the hit's push on it and what stands under it is under
+    ///    [`KNOCK_OFF_LEAST`], when it is not knocked off and takes its last stage where it is.
+    ///    The turn the knock-off gives is never more than the push ([`Blow`]), so the two fall
+    ///    short together. A node destroyed by no hit -- the burn's, the ground's -- is offered
+    ///    nothing.
     /// 3. **The walk** from the roots down: a node that is not destroyed and was knocked off,
     ///    carried or brought down with its parent is put back on it (`0x100112e8`); a node not
     ///    flying takes its stage; a rise plays its explosion, and the last stage hides it
@@ -276,13 +381,21 @@ impl Life {
             let status = &mut self.nodes[n].status;
             *status = (*status & !STATUS_FLYING) | STATUS_DOWN;
         }
-        for i in 0..self.nodes.len() {
+        self.launches.clear();
+        for (i, blow) in std::mem::take(&mut self.offers) {
             let n = self.nodes[i];
-            if n.destroyed && self.parents[i].is_some() && !self.building && n.status & KNOCK_OFF_BARS == 0 {
-                self.nodes[i].status |= STATUS_FLYING;
-                self.flights.push((i, now_ms + FLIGHT_MS));
-                changes.push(Change::KnockedOff(i));
+            if !n.destroyed || self.parents[i].is_none() || self.building || n.status & KNOCK_OFF_BARS != 0 {
+                continue;
             }
+            let standing = self.standing_under(i);
+            let mass = standing.iter().map(|&k| self.masses.get(k).copied().unwrap_or(0.0)).sum();
+            if blow.push(mass) < KNOCK_OFF_LEAST {
+                continue;
+            }
+            self.nodes[i].status |= STATUS_FLYING;
+            self.flights.push((i, now_ms + FLIGHT_MS));
+            changes.push(Change::KnockedOff(i));
+            self.launches.push(Launch { node: i, blow, mass, standing });
         }
         for i in self.walk_order() {
             let mut rose = false;
@@ -510,6 +623,11 @@ mod tests {
         assert_eq!(round_hit(0.7, 149.0, 1.0), 105.0);
     }
 
+    /// A blast of `damage` from the origin, as a part's knock-off is offered it.
+    fn blow(damage: f32) -> Blow {
+        Blow { at: [0.0; 3], along: None, damage }
+    }
+
     /// The small target dummy `r_h_01`: a base, two parts on it and a third on the second,
     /// the parts with a damaged block (docs/26, "What the shipped files give").
     fn dummy() -> Life {
@@ -529,13 +647,52 @@ mod tests {
             "half its life: the damaged block, and its .exp"
         );
         assert_eq!((life.nodes[1].stage, life.nodes[1].block()), (1, 1));
-        assert!(life.hit(1, 400.0) && !life.dead);
+        assert!(life.strike(1, 400.0, blow(400.0)) && !life.dead);
         assert_eq!(life.takt(20.0), vec![Change::KnockedOff(1)]);
         assert!(life.nodes[1].flying() && !life.nodes[1].hidden(), "it flies, drawn");
         assert!(life.takt(3000.0).is_empty(), "its stage waits while it flies");
         assert_eq!(life.takt(3020.0), vec![Change::Staged(1), Change::Hidden(1)], "then explodes and goes");
         assert!(life.nodes[1].status & STATUS_DOWN != 0);
         assert!(life.takt(4000.0).is_empty(), "once");
+    }
+
+    /// The knock-off (`Control.dll:0x100102a0`) takes only a node a hit offered, and only when
+    /// the hit's push on it and what still stands under it reaches 1e-5 m/ms: damage × 0.08 over
+    /// the mass summed (`0x10010760`), a mass under 1 counting as 1.
+    #[test]
+    fn a_part_is_knocked_off_only_by_a_hit_that_pushes_it_and_what_stands_under_it() {
+        // Not by the burn, which offers nothing: it takes its last stage where it stands.
+        let mut life = dummy();
+        assert!(life.lose(1, 800.0));
+        assert_eq!(life.takt(0.0), vec![Change::Staged(1), Change::Hidden(1)]);
+
+        // `ASd2` and `ASd3` under it, 600 kg and 400 kg: a 100-point hit pushes them at
+        // 100 × 0.08 ÷ 1000 = 0.008 m/ms, 8 m/s.
+        let mut life = dummy();
+        life.masses = vec![2000.0, 300.0, 600.0, 400.0];
+        assert!(life.strike(2, 800.0, blow(100.0)));
+        assert_eq!(life.takt(0.0), vec![Change::KnockedOff(2)]);
+        let launch = &life.launches[0];
+        assert_eq!((launch.node, launch.mass, launch.standing.clone()), (2, 1000.0, vec![2, 3]));
+        assert!((launch.blow.push(launch.mass) - 0.008).abs() < 1e-7);
+
+        // A child already destroyed weighs nothing in it, and a hit too small to move the rest
+        // leaves the node where it is: 0.05 × 0.08 ÷ 600 = 6.7e-6, where 400 kg more would have
+        // made it 4e-6 and the 600 alone with a 0.1-point hit 1.3e-5.
+        let mut life = dummy();
+        life.masses = vec![2000.0, 300.0, 600.0, 400.0];
+        assert!(life.strike(3, 600.0, blow(0.01)));
+        assert_eq!(life.takt(0.0), vec![Change::Staged(3), Change::Hidden(3)], "2e-6 m/ms: it stays");
+        assert!(life.strike(2, 800.0, blow(0.05)));
+        assert_eq!(life.takt(10.0), vec![Change::Staged(2), Change::Hidden(2)], "6.7e-6 m/ms: it stays");
+        assert!(life.launches.is_empty() && !life.nodes[2].flying());
+
+        // A node offered twice in a tick flies by the first hit that sends it.
+        let mut life = dummy();
+        life.strike(1, 800.0, blow(5.0));
+        life.offer(1, blow(9.0));
+        assert_eq!(life.takt(0.0), vec![Change::KnockedOff(1)]);
+        assert_eq!(life.launches.iter().map(|l| l.blow.damage).collect::<Vec<_>>(), vec![5.0]);
     }
 
     /// The life record's `+0xc` is the life as the stage routine last ran (`0x100118ea`), and a
@@ -551,7 +708,7 @@ mod tests {
         assert_eq!((life.nodes[1].lost, life.nodes[1].checked), (450.0, 350.0));
         life.takt(20.0);
         assert_eq!(life.nodes[1].lost, 0.0, "nothing since");
-        life.hit(1, 350.0);
+        life.strike(1, 350.0, blow(350.0));
         assert_eq!(life.takt(30.0), vec![Change::KnockedOff(1)]);
         assert_eq!(life.nodes[1].checked, 350.0, "a flying node's check waits");
     }
@@ -565,7 +722,7 @@ mod tests {
         assert!(life.takt(10.0).is_empty(), "a node taken down is not knocked off");
 
         let mut life = dummy();
-        life.hit(2, 800.0);
+        life.strike(2, 800.0, blow(800.0));
         assert_eq!(life.takt(0.0), vec![Change::KnockedOff(2)]);
         assert!(
             life.nodes[3].destroyed && life.nodes[3].flying() && !life.nodes[3].hidden(),
@@ -606,7 +763,7 @@ mod tests {
     #[test]
     fn node_zero_dying_kills_the_object_and_hides_every_part_still_standing() {
         let mut life = dummy();
-        life.hit(1, 800.0);
+        life.strike(1, 800.0, blow(800.0));
         life.takt(0.0);
         assert!(life.hit(0, 500.0) && life.dead && life.marked);
         let changes = life.takt(10.0);
@@ -627,7 +784,7 @@ mod tests {
 
         // The leaf, flagged 0x10 and nothing the loader reads, is knocked off and flies.
         let mut life = Life::new(&table(&[380.0, 350.0, 300.0]), parents.clone(), vital.clone(), 1.0, 1.0);
-        assert!(life.hit(2, 300.0) && !life.marked && !life.dead);
+        assert!(life.strike(2, 300.0, blow(300.0)) && !life.marked && !life.dead);
         assert_eq!(life.takt(0.0), vec![Change::KnockedOff(2)]);
 
         // The leg segment above it marks and kills the machine instead; node 0 then takes
@@ -807,7 +964,7 @@ mod tests {
         let mut chassis = Life::new(&table(&[881.0, 2000.0]), vec![None, Some(0)], vec![false; 2], 1.0, 1.0)
             .staged(&[2, 2], &[false; 2]);
         let mut turret = Life::new(&table(&[4000.0, 474.0]), vec![None, None], vec![false; 2], 1.0, 1.0);
-        chassis.hit(1, 2000.0);
+        chassis.strike(1, 2000.0, blow(2000.0));
         chassis.takt(0.0);
         assert!(chassis.nodes[1].destroyed && chassis.nodes[1].flying() && !chassis.flights.is_empty());
         let full = chassis.full() + turret.full();

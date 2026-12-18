@@ -666,6 +666,50 @@ impl Ground {
         best
     }
 
+    /// The height a knocked-off part's flight ends on (`Control.dll:0x100134c1`): `IWorld` slot 8
+    /// (`Terrain.dll:0x10025b40`) asked along z with no direction bit from `p`, the part's sphere
+    /// centre, with a query of classes 1 and 3 -- the landscape and the buildings -- that shuts
+    /// out world flag 8 alone (`{0xa, 0, 0, 0, 0, 8}`, `Control.dll:0x10013449`-`0x10013481`): on
+    /// the landscape its `0x20`, which no shipped face carries, and on a building the batches
+    /// whose word carries 8, its doorways and portals. The nearest answer above or below wins
+    /// (`Terrain.dll:0x10025c3b`). The landscape, neither asked for its liquids nor shutting them
+    /// out, answers twice and keeps the nearer, as for [`Ground::strike_floor`]: over a lake the
+    /// sheet from above it.
+    pub fn flight_floor(&self, p: Vec3) -> Option<f32> {
+        let gap = |z: f32| (z - p.z) * (z - p.z);
+        let nearer = |best: Option<f32>, z: f32| match best {
+            Some(b) if gap(z) >= gap(b) => Some(b),
+            _ => Some(z),
+        };
+        let cut = self.cut(p.x, p.y);
+        let bed = |f: usize| self.land.faces[f].flags & FLAGS_LIQUID_BED_BIT != 0;
+        let first = |skip: &dyn Fn(usize) -> bool| {
+            self.holding_in(&self.cells, p.x, p.y)
+                .chain(self.holding_in(&self.water, p.x, p.y))
+                .filter(|&(f, _)| !cut && !self.overlay.is_gone(f) && !skip(f))
+                .min_by_key(|&(f, _)| f)
+                .map(|(_, z)| z)
+        };
+        let mut best = first(&|f| self.land.faces[f].is_water());
+        if let Some(z) = first(&bed) {
+            best = nearer(best, z);
+        }
+        for h in self.laid_at(p.x, p.y).chain(self.footing_faces(p.x, p.y)) {
+            best = nearer(best, h.point.z);
+        }
+        for s in self.solids.iter().filter(|s| s.present && s.ground) {
+            if s.centre.truncate().distance(p.truncate()) > s.radius + crate::solid::WALK_MARGIN {
+                continue;
+            }
+            for up in [true, false] {
+                if let Some((_, z)) = s.flight_face(p, up) {
+                    best = nearer(best, z);
+                }
+            }
+        }
+        best
+    }
+
     /// The top face at `(x, y)` of the solids `keep` names, as a ray from above the world meets
     /// it: a face the ray reaches from its front, its normal up, or any face of a batch flagged
     /// 2, which is struck from either side ([`crate::hit`]); a batch flagged `0x400` is passed,
@@ -1343,6 +1387,71 @@ pub(crate) mod tests {
             Some(2.0),
             "a face 2 from the floor, under ground 6 from it"
         );
+    }
+
+    /// A knocked-off part's flight end asks the same vertical query from the part's own sphere
+    /// centre, of the landscape and the buildings, passing a building's doorway batches
+    /// (`Control.dll:0x100134c1`): the nearest face above or below wins, and over a lake the
+    /// sheet is nearer than the bed from above it.
+    #[test]
+    fn a_flying_part_meets_the_nearest_face_over_or_under_it_and_a_lakes_sheet_from_above() {
+        let mut g = quads(&[
+            [[0.0, 0.0, 2.0], [20.0, 0.0, 2.0], [20.0, 40.0, 2.0], [0.0, 40.0, 2.0]],
+            [[0.0, 0.0, 5.0], [20.0, 0.0, 5.0], [20.0, 40.0, 5.0], [0.0, 40.0, 5.0]],
+            [[20.0, 0.0, 3.0], [40.0, 0.0, 3.0], [40.0, 40.0, 3.0], [20.0, 40.0, 3.0]],
+        ]);
+        let mut land = g.land.clone();
+        for f in 0..2 {
+            land.faces[f].flags |= FLAGS_LIQUID_BED_BIT;
+            land.faces[f + 2].surface |= SURFACE_WATER_BIT;
+        }
+        g = Ground::new(land);
+        assert_eq!(g.flight_floor(Vec3::new(10.0, 10.0, 9.0)), Some(5.0), "the sheet, from above it");
+        assert_eq!(g.flight_floor(Vec3::new(10.0, 10.0, 2.5)), Some(2.0), "the bed, from under the sheet");
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 9.0)), Some(3.0));
+        // A roof at 8 over dry ground at 3: from 7 the roof is the nearer, from 5 the ground.
+        use crate::solid::{SolidFace, SolidNode};
+        let roof = |batch_flags: u32| {
+            let [a, b, c, d] =
+                [[20.0, 0.0], [40.0, 0.0], [40.0, 20.0], [20.0, 20.0]].map(|[x, y]| Vec3::new(x, y, 8.0));
+            let face = |a, b, c| SolidFace {
+                a,
+                b,
+                c,
+                normal: Vec3::Z,
+                triangle_flags: 0,
+                batch_flags,
+                surface: None,
+                damage_rate: 0.0,
+                skin: None,
+                links: [crate::solid::NO_LINK; 3],
+            };
+            let centre = Vec3::new(30.0, 10.0, 8.0);
+            Solid {
+                centre,
+                radius: 15.0,
+                ground: true,
+                present: true,
+                mass: 0.0,
+                faces: vec![face(a, b, c), face(a, c, d)],
+                nodes: vec![SolidNode {
+                    centre,
+                    radius: 15.0,
+                    faces: 0..2,
+                    part: 0,
+                    node: 0,
+                    open: false,
+                    pose: None,
+                }],
+            }
+        };
+        g.solids.push(roof(0));
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(8.0), "the roof, a metre over it");
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 5.0)), Some(3.0), "the ground, two under it");
+        g.solids[0] = roof(crate::solid::COLLISION_SKIPS_BATCH);
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(3.0), "a doorway batch is passed");
+        g.solids[0] = Solid { ground: false, ..roof(0) };
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(3.0), "a unit's faces are not asked");
     }
 
     #[test]

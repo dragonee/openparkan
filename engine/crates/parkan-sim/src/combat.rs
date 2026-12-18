@@ -13,7 +13,7 @@ use parkan_formats::mesh::Mesh;
 use parkan_formats::pose::Pose;
 use serde::{Deserialize, Serialize};
 
-use crate::damage::{Change, Life, blast, round_hit, share_loss};
+use crate::damage::{Blow, Change, Life, blast, round_hit, share_loss};
 use crate::ground::Ground;
 use crate::hit::{ROUND_SKIPS_FACE, SIGHT_SKIPS_FACE, Strike, map_edge, swept_spheres};
 use crate::shield::Shield;
@@ -429,12 +429,12 @@ impl Target {
     }
 }
 
-/// What a round's explosion names (`0x10011479`, `0x1000d23f`): a node it struck, a shield
-/// sector of the object whose bubble stopped it, or nothing.
+/// What a round's explosion names (`0x10011479`, `0x1000d23f`): a node it struck, with the
+/// struck face's normal, a shield sector of the object whose bubble stopped it, or nothing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Struck {
     Nothing,
-    Node(usize, usize, usize),
+    Node(usize, usize, usize, Vec3),
     Bubble(usize, usize),
 }
 
@@ -1168,7 +1168,7 @@ impl Combat {
                     if let Some(e) = &k.hit {
                         let direct = target
                             .zip(strike.node)
-                            .map_or(Struck::Nothing, |(t, n)| Struck::Node(t, part, n));
+                            .map_or(Struck::Nothing, |(t, n)| Struck::Node(t, part, n, strike.normal));
                         self.explode(e, &k, &r, strike.point, direct, &mut events);
                     }
                     if !k.nodes.is_empty() {
@@ -1313,6 +1313,15 @@ impl Combat {
                 self.damage(t, p, n, d, events);
             }
         }
+        // Then every destroyed node is offered to the knock-off with the hit, the blast's whole
+        // damage about its centre (`0x1000ed83`-`0x1000edba`; the queue walk's own,
+        // `0x10012fce`).
+        let blow = Blow { at: point.to_array(), along: None, damage };
+        if let Some(target) = self.target_mut(t) {
+            for life in target.parts.iter_mut().filter_map(|p| p.life.as_mut()) {
+                life.offer_destroyed(blow);
+            }
+        }
     }
 
     /// A blast on every target in reach but `skip`, the object that went off (`0x1000ebc0` on
@@ -1437,10 +1446,21 @@ impl Combat {
         let hurt = |t: usize| Event::Hurt { target: t, owner: round.owner };
         match e.kind {
             HIT_DIRECT => match struck {
-                Struck::Node(t, p, n) => {
+                Struck::Node(t, p, n, normal) => {
                     events.push(hurt(t));
                     if t != firer {
+                        // The hit's own axis is what its `.exp`'s placement picks off the round's
+                        // node (`0x100115e3`): its second axis, the round's flight, for placement
+                        // 0, and the struck face's vector for 7, which the engine takes for the
+                        // face's normal. *Measured*: 25 and 29 of the 54 kind-2 `.exp`, and no
+                        // other placement.
+                        let along = if e.placement == 7 { normal } else { round.forward };
+                        let blow = Blow { at: point.to_array(), along: Some(along.to_array()), damage };
                         self.damage(t, p, n, damage, events);
+                        if let Some(life) = self.target_mut(t).and_then(|x| x.parts.get_mut(p)?.life.as_mut())
+                        {
+                            life.offer(n, blow);
+                        }
                     }
                 }
                 Struck::Bubble(t, s) => {

@@ -23,14 +23,14 @@ use parkan_formats::mesh::{NO_SLOT, SLOTS_PER_VARIANT};
 use parkan_formats::mission::{
     self, Clan, KIND_BUILDING, KIND_ROCK, KIND_UNIT, KIND_VEGETATION, Mission, Value,
 };
-use parkan_formats::pose::Pose;
+use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir, landmesh};
 use parkan_sim::behaviour::{
     Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth,
     distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, RoundEnd, Target};
-use parkan_sim::damage::FLIGHT_MS;
+use parkan_sim::damage::{FLIGHT_MS, KNOCK_OFF_SPINS, KNOCK_OFF_TOP_SPEED, KNOCK_OFF_TOP_SPIN};
 use parkan_sim::damage::{Life, touching};
 use parkan_sim::effects::{Cue, Frame, Sprite};
 use parkan_sim::ground::Ground;
@@ -925,28 +925,157 @@ fn launches(
         .collect()
 }
 
-/// How a knocked-off part leaves, stand-ins for the unread flight model (see
-/// [`Play::knock_off`]): its speed away from the unit and up, m/s, and its turn, rad/s.
-pub const FLIGHT_SPEED_OUT: f32 = 2.0;
-pub const FLIGHT_SPEED_UP: f32 = 0.0;
-pub const FLIGHT_SPIN: f32 = 3.0;
-
-/// A knocked-off part in flight: the node knocked off, and it and the nodes it carries at
-/// their poses when it left; the point it turns about, how fast it left, and the level axis
-/// it turns about.
+/// A knocked-off part in flight (`Control.dll:0x100102a0`, its 0x88-byte record in the list at
+/// `+0x568`): the node knocked off, and it and the nodes it carries at their poses when it left;
+/// when it left, when it was last moved and when its flight ends; the turn the knock-off gave it,
+/// about an axis through a point off the node's origin, and how far it has turned; its velocity
+/// and how far it has moved.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Flight {
     pub target: usize,
     pub part: usize,
     pub node: usize,
     pub start_ms: f64,
-    pub centre: Vec3,
-    pub velocity: Vec3,
+    /// The record's `+0`, the time it was last moved, and `+0x6c`, its end.
+    pub last_ms: f64,
+    pub end_ms: f64,
+    /// The node's pose as it left (`+0x24`), which every pose of the flight is made from.
+    pub origin: Pose,
+    /// `+0x18`: the middle of the box round it and what stood under it, less the node's origin,
+    /// in the world as the knock-off measured it and turned about in the node's own frame.
+    pub pivot: Vec3,
+    /// `+0xc`, `+8`, `+0x68` and `+4`: the axis, rad/ms, whether it turns at all, and the angle.
     pub axis: Vec3,
-    /// Its sphere's radius, and whether it has met the ground.
-    pub radius: f32,
+    pub spin: f32,
+    pub turning: bool,
+    pub angle: f32,
+    /// `+0x7c` and `+0x70`: m/ms, and the world's metres.
+    pub velocity: Vec3,
+    pub moved: Vec3,
+    /// Whether the flight is over: its time, or the ground under its sphere.
     pub landed: bool,
     pub base: Vec<(usize, Pose)>,
+}
+
+impl Flight {
+    /// The flight the knock-off gives node `node` of `part` of `target`, posed at `origin` and
+    /// measured by the box whose middle is `centre`, as `launch` took it (docs/26, "How a
+    /// knocked-off part flies"; [`Play::knock_off`]). It carries nothing until its nodes are put in.
+    pub fn launched(
+        target: usize,
+        part: usize,
+        node: usize,
+        now: f64,
+        origin: Pose,
+        centre: Vec3,
+        launch: &parkan_sim::damage::Launch,
+    ) -> Self {
+        let at = Vec3::from_array(origin.translation.map(|v| v as f32));
+        let hit = Vec3::from_array(launch.blow.at);
+        let away = (centre - hit).normalize_or_zero();
+        let push = launch.blow.push(launch.mass);
+        let along = launch.blow.along.map_or((at - hit).normalize_or_zero(), Vec3::from_array);
+        let turn = (along * push).cross(away);
+        let spin = turn.length().min(KNOCK_OFF_TOP_SPIN);
+        Flight {
+            target,
+            part,
+            node,
+            start_ms: now,
+            last_ms: now,
+            end_ms: now + FLIGHT_MS,
+            origin,
+            pivot: centre - at,
+            axis: turn.normalize_or_zero(),
+            spin,
+            turning: spin > KNOCK_OFF_SPINS,
+            angle: 0.0,
+            velocity: away * push.min(KNOCK_OFF_TOP_SPEED),
+            moved: Vec3::ZERO,
+            landed: false,
+            base: Vec::new(),
+        }
+    }
+
+    /// The flight moved to `now` (`Control.dll:0x1001320e`-`0x100133fe`), and the node's pose
+    /// there: turned by its spin × the milliseconds since it was last moved, its velocity's z
+    /// lowered by the world's gravity × those milliseconds × 1e-6 and then added to how far it has
+    /// moved, the pose it left with turned about the pivot in its own frame and moved in the
+    /// world's.
+    pub fn advance(&mut self, now: f64) -> Pose {
+        let dt = (now - self.last_ms).max(0.0) as f32;
+        self.last_ms = now;
+        if self.turning {
+            self.angle += self.spin * dt;
+        }
+        self.velocity.z -= GRAVITY * dt * 1e-6;
+        self.moved += self.velocity * dt;
+        self.pose()
+    }
+
+    /// The node's pose as the flight has it now. The game turns by the matrix `g_FastProc`'s
+    /// `+0x38` makes of (cos, sin × axis) of half the angle (`0x100141c0`), which is the transpose
+    /// of the right-handed one: the same four numbers turn the other way here (docs/07, "Node
+    /// poses").
+    pub fn pose(&self) -> Pose {
+        let half = f64::from(-self.angle) / 2.0;
+        let (sin, cos) = (half.sin(), half.cos());
+        let [x, y, z] = self.axis.to_array().map(|v| f64::from(v) * sin);
+        let turn = Pose { translation: [0.0; 3], rotation: [cos, x, y, z] };
+        let pivot = self.pivot.to_array().map(f64::from);
+        let about = Pose { translation: pivot, rotation: IDENTITY.rotation }
+            .compose(&turn)
+            .compose(&Pose { translation: pivot.map(|v| -v), rotation: IDENTITY.rotation });
+        let moved = Pose { translation: self.moved.to_array().map(f64::from), rotation: IDENTITY.rotation };
+        moved.compose(&self.origin).compose(&about)
+    }
+}
+
+/// The middle of the box the knock-off measures a part by (`Control.dll:0x10010760`): its node's
+/// level-0 slot box in its current variant, through the node's pose (interface `0x20` slot 4,
+/// `AniMesh.dll:0x1000f760`), grown by the boxes of the nodes under it that still stood, each
+/// grown in turn by its own. A node with none keeps its own eight corners, so the middle is its
+/// box's; one with some starts from two opposite corners of its own and takes in all eight of each
+/// box under it, the box round them then standing for its eight. A node with no such slot is its
+/// origin.
+fn flight_box_centre(part: &parkan_sim::combat::Part, standing: &[usize], parents: &[Option<usize>]) -> Vec3 {
+    fn corners(part: &parkan_sim::combat::Part, node: usize) -> [Vec3; 8] {
+        let pose = part.nodes.get(node).copied().unwrap_or(IDENTITY);
+        let Some(slot) = part.slot(node).and_then(|s| part.mesh.slots.get(usize::from(s))) else {
+            return [Vec3::from_array(pose.translation.map(|v| v as f32)); 8];
+        };
+        let (lo, hi) = (slot.aabb_min, slot.aabb_max);
+        std::array::from_fn(|i| {
+            let pick = |a: usize| if i >> a & 1 == 0 { lo[a] } else { hi[a] };
+            let c = pose.apply([0, 1, 2].map(|a| f64::from(pick(a) * part.scale)));
+            Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32)
+        })
+    }
+    fn grown(
+        part: &parkan_sim::combat::Part,
+        node: usize,
+        standing: &[usize],
+        parents: &[Option<usize>],
+    ) -> [Vec3; 8] {
+        let own = corners(part, node);
+        let under: Vec<usize> =
+            standing.iter().copied().filter(|&c| parents.get(c) == Some(&Some(node))).collect();
+        if under.is_empty() {
+            return own;
+        }
+        let (mut lo, mut hi) = (own[0], own[7]);
+        for c in under {
+            for corner in grown(part, c, standing, parents) {
+                (lo, hi) = (lo.min(corner), hi.max(corner));
+            }
+        }
+        std::array::from_fn(|i| {
+            Vec3::new([lo.x, hi.x][i & 1], [lo.y, hi.y][i >> 1 & 1], [lo.z, hi.z][i >> 2 & 1])
+        })
+    }
+    let Some(&node) = standing.first() else { return Vec3::ZERO };
+    let box_ = grown(part, node, standing, parents);
+    (box_[0] + box_[7]) * 0.5
 }
 
 /// A round's own frame: y along its flight, z up, x to its side.
@@ -2794,6 +2923,7 @@ impl Play {
         self.launch(launches, now);
         self.tick_power();
         self.power_shields();
+        self.weigh_lives();
         self.lend_hero_lives(true);
         events.extend(self.life_updates(now));
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
@@ -2951,19 +3081,24 @@ impl Play {
         events
     }
 
-    /// A destroyed part knocked off (docs/26): it and the nodes it carries fly from where
-    /// they stand.
+    /// A destroyed part knocked off (docs/26, "How a knocked-off part flies"): it and the nodes
+    /// it carries fly from where they stand, as the knock-off launches them
+    /// (`Control.dll:0x100102a0`):
     ///
-    /// STAND-IN: docs/26-damage.md#not-established -- the flight model (`0x100131da`) is read
-    /// to move the part, lower its velocity's z each tick and hand the mesh its matrix, and a
-    /// world query to end the flight early, but none of it is transcribed: the part drops
-    /// off at 2 m/s away from the unit's centre, falls under gravity turning at 3 rad/s
-    /// about a level axis across its path, and its flight ends when its sphere meets the
-    /// ground. The player remembers a destroyed part falling for about half a second.
+    /// - the **push**, `s` = the hit's damage × 0.08 over the mass of the node and what still
+    ///   stood under it, held to 1 or more (`0x10010760`, `0x10010405`), m/ms;
+    /// - the **velocity**, `s` held to 0.03 along the way from the hit's centre to the middle of
+    ///   the box round the node and what stood under it (`0x100103eb`, `0x10010655`);
+    /// - the **turn**, about the cross of `u` with that way, `u` the push along the hit's own
+    ///   axis for a direct hit and along the way from the hit's centre to the node's origin for a
+    ///   blast (`0x1001044c`-`0x100104cf`), its length held to 0.01 rad/ms (`0x100104f5`-
+    ///   `0x10010595`); under 1e-4 it does not turn (`0x100105d2`);
+    /// - the **pivot**, the box's middle less the node's origin (`0x10010433`).
     fn knock_off(&mut self, target: usize, part: usize, node: usize, now: f64) {
         let Some(t) = self.battle.combat.targets.get(target) else { return };
         let Some(p) = t.parts.get(part) else { return };
         let Some(life) = p.life.as_ref() else { return };
+        let Some(launch) = life.launches.iter().find(|l| l.node == node) else { return };
         let mut carried = vec![node];
         let mut k = 0;
         while k < carried.len() {
@@ -2971,54 +3106,27 @@ impl Play {
             carried.extend((0..life.parents.len()).filter(|&c| life.parents[c] == Some(n)));
             k += 1;
         }
-        let at = p.nodes[node].translation.map(|v| v as f32);
-        let centre =
-            p.mesh.nodes.get(node).and_then(|n| p.mesh.slots.get(usize::from(n.slot_index[0]))).map_or(
-                Vec3::from_array(at),
-                |s| {
-                    let c = p.nodes[node]
-                        .apply([s.sphere[0], s.sphere[1], s.sphere[2]].map(|v| f64::from(v * p.scale)));
-                    Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32)
-                },
-            );
-        let away = (centre - t.centre).with_z(0.0).normalize_or(Vec3::X);
-        self.flights.push(Flight {
-            target,
-            part,
-            node,
-            start_ms: now,
-            centre,
-            velocity: away * FLIGHT_SPEED_OUT + Vec3::Z * FLIGHT_SPEED_UP,
-            axis: Vec3::new(-away.y, away.x, 0.0),
-            radius: p
-                .mesh
-                .nodes
-                .get(node)
-                .and_then(|n| p.mesh.slots.get(usize::from(n.slot_index[0])))
-                .map_or(0.0, |s| s.sphere[3] * p.scale),
-            landed: false,
-            base: carried.into_iter().map(|n| (n, p.nodes[n])).collect(),
-        });
+        let centre = flight_box_centre(p, &launch.standing, &life.parents);
+        let base = carried.into_iter().map(|n| (n, p.nodes[n])).collect();
+        let flight = Flight::launched(target, part, node, now, p.nodes[node], centre, launch);
+        self.flights.push(Flight { base, ..flight });
     }
 
-    /// Every flying part where its flight has it at `now`.
+    /// Every flying part moved to `now` (`Control.dll:0x100131da`-`0x100135b6`), the
+    /// controller's tick of the unit it came off: it turns by its spin × the milliseconds since it
+    /// was last moved; its velocity's z loses the world's gravity × those milliseconds × 1e-6
+    /// (`0x100133a2`), and it moves by the velocity so lowered (`0x10013a10`). Its matrix is
+    /// the one it left with, turned about the pivot in its own frame and moved in the world's
+    /// (`0x10013298`-`0x100133f5`), and the nodes it carries hang off it. Its flight ends at its
+    /// end time (`0x10013494`) or once the bottom of its own sphere at its new place is under the
+    /// ground [`Ground::flight_floor`] finds (`0x100134c1`-`0x100134d9`). While the unit it came
+    /// off is dead, its deletion waits for the last of its parts in the air to come down, and
+    /// its controller's `+92` after that (`0x100135bb`-`0x10013607`).
     fn fly(&mut self, now: f64) {
-        self.flights.retain(|f| now - f.start_ms <= FLIGHT_MS + 1000.0 && !f.landed);
+        self.flights.retain(|f| !f.landed);
         for f in &mut self.flights {
-            let t = ((now - f.start_ms).min(FLIGHT_MS) / 1000.0) as f32;
-            let mut at = f.centre + f.velocity * t - Vec3::Z * (GRAVITY / 2.0 * t * t);
-            let floor = self.ground.below(at.x, at.y, at.z + 1000.0).map(|h| h.point.z);
-            if let Some(z) = floor.filter(|&z| at.z - f.radius <= z) {
-                at.z = at.z.max(z);
-                f.landed = true;
-            }
-            let half = f64::from(FLIGHT_SPIN * t) / 2.0;
-            let (sin, cos) = (half.sin(), half.cos());
-            let rotation =
-                [cos, f64::from(f.axis.x) * sin, f64::from(f.axis.y) * sin, f64::from(f.axis.z) * sin];
-            let turned = parkan_formats::pose::rotate(rotation, f.centre.to_array().map(f64::from));
-            let moved = at.to_array().map(f64::from);
-            let flight = Pose { translation: [0, 1, 2].map(|i| moved[i] - turned[i]), rotation };
+            let posed = f.advance(now);
+            let flight = posed.compose(&f.origin.invert());
             let Some(part) =
                 self.battle.combat.targets.get_mut(f.target).and_then(|t| t.parts.get_mut(f.part))
             else {
@@ -3029,10 +3137,31 @@ impl Play {
                     *pose = flight.compose(base);
                 }
             }
-            if f.landed
-                && let Some(life) = part.life.as_mut()
-            {
-                life.end_flight(f.node, now);
+            let sphere = part.slot(f.node).and_then(|s| part.mesh.slots.get(usize::from(s))).map(|s| {
+                let c =
+                    posed.apply([s.sphere[0], s.sphere[1], s.sphere[2]].map(|v| f64::from(v * part.scale)));
+                (Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32), s.sphere[3] * part.scale)
+            });
+            let (centre, radius) =
+                sphere.unwrap_or((Vec3::from_array(posed.translation.map(|v| v as f32)), 0.0));
+            let grounded = self.ground.flight_floor(centre).is_some_and(|z| centre.z - radius < z);
+            if now >= f.end_ms || grounded {
+                f.landed = true;
+                if let Some(life) = part.life.as_mut() {
+                    life.end_flight(f.node, now);
+                }
+            }
+        }
+        for (target, at) in &mut self.deaths {
+            let delay = self.battle.death_ms.get(*target).copied().unwrap_or(0.0);
+            let last = self
+                .flights
+                .iter()
+                .filter(|f| f.target == *target && !f.landed)
+                .map(|f| f.end_ms)
+                .reduce(f64::max);
+            if let Some(end) = last {
+                *at = at.max(end + delay);
             }
         }
     }
@@ -5152,6 +5281,29 @@ impl Play {
 
     /// The hero's lives handed to its target for the battle's frame (`to_battle`), or taken
     /// back after it.
+    /// Every life's node masses laid in from its object's weigh where they are not yet: a robot's
+    /// and a gunned building's from the machine's, any other building's and a dummy's from what it
+    /// weighs, the hero's from its own (docs/24, "What a node's last stage takes out of the load").
+    /// The knock-off sums them (docs/26, "How a knocked-off part flies").
+    fn weigh_lives(&mut self) {
+        let Play { robots, emplacements, weights, battle, hero, .. } = self;
+        fn lives(parts: &mut [parkan_sim::combat::Part]) -> impl Iterator<Item = (usize, &mut Life)> {
+            parts.iter_mut().enumerate().filter_map(|(p, part)| Some((p, part.life.as_mut()?)))
+        }
+        for (t, robot) in robots.iter().chain(emplacements.iter()) {
+            if let Some(target) = battle.combat.targets.get_mut(*t) {
+                robot.heft.weigh_lives(lives(&mut target.parts));
+            }
+        }
+        for (t, heft) in weights.iter() {
+            if let Some(target) = battle.combat.targets.get_mut(*t) {
+                heft.weigh_lives(lives(&mut target.parts));
+            }
+        }
+        let heft = &hero.robot.heft;
+        heft.weigh_lives(hero.lives.iter_mut().enumerate().filter_map(|(p, l)| Some((p, l.as_mut()?))));
+    }
+
     fn lend_hero_lives(&mut self, to_battle: bool) {
         let Some(target) = self.battle.combat.hero.as_mut() else { return };
         for (part, life) in target.parts.iter_mut().zip(self.hero.lives.iter_mut()) {
@@ -6552,6 +6704,86 @@ mod tests {
         }
     }
 
+    /// The knock-off's launch (`Control.dll:0x100102a0`) and the flight update
+    /// (`0x100131da`-`0x100133fe`), docs/26, "How a knocked-off part flies".
+    #[test]
+    fn a_knocked_off_part_leaves_at_the_hits_push_over_its_mass_and_turns_about_its_boxs_middle() {
+        use parkan_sim::damage::{Blow, Launch};
+        let launch = |at: [f32; 3], damage: f32, mass: f32| Launch {
+            node: 1,
+            blow: Blow { at, along: None, damage },
+            mass,
+            standing: vec![1],
+        };
+        let origin = Pose { translation: [10.0, 0.0, 5.0], rotation: IDENTITY.rotation };
+        // A blast 4 m under and 3 m back of a 500 kg part whose box's middle stands 1 m off its
+        // origin: 2,000 × 0.08 ÷ 500 = 0.32 m/ms, held to 0.03, from the blast to the middle.
+        let centre = Vec3::new(11.0, 0.0, 5.0);
+        let f = Flight::launched(0, 0, 1, 100.0, origin, centre, &launch([8.0, 0.0, 1.0], 2000.0, 500.0));
+        let away = (centre - Vec3::new(8.0, 0.0, 1.0)).normalize();
+        assert!((f.velocity - away * 0.03).length() < 1e-7, "{}", f.velocity);
+        assert_eq!((f.pivot, f.end_ms), (Vec3::new(1.0, 0.0, 0.0), 3100.0));
+        // The turn: the push along the blast-to-origin way crossed with the blast-to-middle way,
+        // 0.32 × sin of the angle between them, held to 0.01 rad/ms.
+        let u = (Vec3::new(10.0, 0.0, 5.0) - Vec3::new(8.0, 0.0, 1.0)).normalize() * 0.32;
+        let turn = u.cross(away);
+        assert!(f.turning && (f.spin - turn.length().min(0.01)).abs() < 1e-7, "{}", f.spin);
+        assert!((f.axis - turn.normalize()).length() < 1e-6 && f.axis.y.abs() > 0.99);
+
+        // A light hit on a heavy part: 150 × 0.08 ÷ 6,000 = 0.002 m/ms, 2 m/s, and a hit straight
+        // through the middle's way gives no turn at all.
+        let f = Flight::launched(
+            0,
+            0,
+            1,
+            0.0,
+            origin,
+            Vec3::new(10.0, 0.0, 5.0),
+            &launch([10.0, -3.0, 5.0], 150.0, 6000.0),
+        );
+        assert!((f.velocity - Vec3::new(0.0, 0.002, 0.0)).length() < 1e-7);
+        assert!(!f.turning && f.spin < 1e-9);
+
+        // Each update: the velocity's z loses g × dt × 1e-6, then it moves by the velocity, so
+        // after a second of 60 steps it has fallen 10 × (1 + 2 + ... + 60) × (1/60)² m.
+        let mut f = f;
+        let step = 1000.0 / 60.0;
+        for k in 1..=60 {
+            f.advance(f64::from(k) * step);
+        }
+        let fallen = 10.0 * (60.0 * 61.0 / 2.0) * (step as f32 / 1000.0).powi(2);
+        assert!((f.velocity.z + 0.01).abs() < 1e-6, "10 m/s down after a second: {}", f.velocity.z);
+        assert!((f.moved.z + fallen).abs() < 1e-3 && (f.moved.y - 2.0).abs() < 1e-3, "{}", f.moved);
+        let p = f.pose().translation;
+        assert!((p[1] - 2.0).abs() < 1e-3 && (p[2] - 5.0 + f64::from(fallen)).abs() < 1e-3, "{p:?}");
+
+        // Turning with no velocity, the pivot stands still and the origin goes round it.
+        let mut f = Flight::launched(
+            0,
+            0,
+            1,
+            0.0,
+            origin,
+            Vec3::new(11.0, 0.0, 5.0),
+            &launch([8.0, 0.0, 1.0], 2000.0, 500.0),
+        );
+        f.velocity = Vec3::ZERO;
+        let quarter = std::f32::consts::FRAC_PI_2 / f.spin;
+        f.velocity.z = GRAVITY * quarter * 1e-6;
+        f.advance(f64::from(quarter));
+        let pose = f.pose();
+        let pivot = pose.apply([1.0, 0.0, 0.0]);
+        assert!(
+            (Vec3::from_array(pivot.map(|v| v as f32)) - Vec3::new(11.0, 0.0, 5.0)).length() < 1e-3,
+            "{pivot:?}"
+        );
+        let o = Vec3::from_array(pose.translation.map(|v| v as f32));
+        assert!(
+            (o.distance(Vec3::new(11.0, 0.0, 5.0)) - 1.0).abs() < 1e-3 && (o.x - 11.0).abs() < 1e-3,
+            "{o}"
+        );
+    }
+
     /// `0x100118cd`-`0x100118e2`: only the last stage's hiding takes a node out of the load, so a
     /// part still flying off and a building's shell, both at 0 life, keep their weight.
     #[test]
@@ -6565,7 +6797,8 @@ mod tests {
         }
         assert_eq!(node_share(Some(&life), 1), (1.0, false));
         // At 0 life it is knocked off, and flies for three seconds.
-        life.lose(1, 100.0);
+        let blow = parkan_sim::damage::Blow { at: [0.0; 3], along: None, damage: 100.0 };
+        life.strike(1, 100.0, blow);
         life.takt(0.0);
         assert_eq!(node_share(Some(&life), 1), (0.0, false), "in the air");
         life.takt(1.0e9);

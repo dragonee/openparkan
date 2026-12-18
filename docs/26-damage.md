@@ -238,7 +238,8 @@ matrix is its parent's times its own,
 record goes and the part's status turns `0x40` into `0x100`
 (`0x10013568`–`0x1001357c`). The walk from node 0 then runs (`0x100135b6`): the
 part reaches stage *N*, **its `.exp` plays and it is hidden**, and its
-children with it.
+children with it. What the push, the turn and the query are is read
+[below](#how-a-knocked-off-part-flies--read).
 
 **A dead unit is deleted** (*read*). When node 0 or a vital node is destroyed
 and the agent is not a building (`0x100110ab`) nor carries `+0x104` bit
@@ -325,6 +326,90 @@ building is only marked, and its never-hidden nodes stay as the shell
 - The base, node 0, reaching 0 hides it and every part still standing, each
   with its explosion. The unit is deleted three seconds later on `l_targ`,
   five on `M_targ`.
+
+### How a knocked-off part flies — *read*
+
+*Read* 2026-12-18, the knock-off (`0x100102a0`), the box it measures by (`0x10010760`) and the
+flight update (`0x10013180`).
+
+**Which hit sends it.** The knock-off is handed a node and the **hit record** that offered it.
+A direct hit offers the node it struck once it is destroyed (`0x1000ee2e`–`0x1000ee4e`), a blast
+every destroyed node of each object it reaches (`0x1000ed83`–`0x1000edba`) and of the object that
+went off (`0x10012fce`), each after the hit is dealt. A node destroyed by no hit — the burn, the
+ground's loss — is offered nothing and takes its last stage where it stands; one a parent's walk
+takes is marked `0x80` or `0x100`, which bar it.
+
+**What it weighs, and the box.** `0x10010760` sums the life record's `+0x20` — density ×
+volume, armour, the devices on it ([24-motion.md](24-motion.md#what-a-nodes-last-stage-takes-out-of-the-load--read-and-measured))
+— of the node and, down from it, of every child without status `0x10` (`0x100107ec`), and takes
+the box of each: interface `0x20` slot 4, the eight corners of its level-0 slot box in its
+current variant through its matrix (`AniMesh.dll:0x1000f760`). A node with no standing child keeps
+its own eight; one with some starts from two opposite corners of its own and takes in all eight of
+each child's, the box round them standing for its eight (`0x100121a0`, `0x10012310`).
+
+**The launch**, the hit's damage `D` (`+0x34`, the whole of it), its centre `h` (`+0x1c`), the
+mass `M`, the box's middle `c` and the node's origin `p`:
+
+| | | |
+|---|---|---|
+| push | `s = D × 0.08 ÷ max(M, 1)`, m/ms | `0x10010398`–`0x1001041d` |
+| its way | `d = (c − h)` made unit | `0x100103b9`–`0x100103fa` |
+| velocity | `d × min(s, 0.03)` — at most 30 m/s | `0x10010562`, `0x10010655` |
+| turn | `u × d`, `u` = `s` along the hit's own axis `+0x28` for a direct hit, along `(p − h)` made unit for a blast | `0x1001044c`–`0x10010558` |
+| its rate | `min(|u × d|, 0.01)` rad/ms — at most 10 rad/s; under `1e-4` no turn at all (the byte `+0x68`) | `0x10010595`, `0x100105d2` |
+| pivot | `c − p` | `0x10010433` |
+
+A direct hit's own axis is what its `.exp`'s placement picks off the round
+([11-effects.md](11-effects.md)): the round's second axis, its flight, on 25 of the 54 kind-2
+`.exp` (placement 0), and the struck face's vector on the other 29 (placement 7) (*measured*).
+**Under a push and a turn of `1e-5` both, nothing is knocked off** (`0x100105aa`–`0x100105cc`):
+`|u × d|` is never more than `s`, so that is a hit under 1/8,000 of the mass it would move, which
+then takes its last stage where it is. The record (0x88 bytes) keeps the time it was last moved
+(`+0`), the angle (`+4`), the rate (`+8`), the axis (`+0xc`), the pivot (`+0x18`), the node's
+matrix as it left (`+0x24`, `IAnimation` slot 4 in frame 2), the node (`+0x64`), the turn byte,
+the end, now + 3,000 (`+0x6c`), how far it has moved (`+0x70`) and the velocity (`+0x7c`).
+
+**The update** runs from the controller tick alone (`0x1000c833`, its one caller), every record
+from the last:
+
+1. `dt` = now − `+0`, and `+0` = now.
+2. Turning, the angle grows by the rate × `dt` (`0x10013243`), and the matrix is the one it left
+   with times a turn about the pivot: `M₀ · T(r) · R · T(−r)` (`0x10013298`–`0x10013346`; `M₀ · R`
+   for a pivot under `1e-6`), `R` the matrix `g_FastProc`'s `+0x38` makes of (cos, sin × axis) of
+   half the angle (`0x100141c0`). Otherwise `M₀` (`0x10013367`).
+3. The velocity's z loses the world's gravity × `dt` × `1e-6` (`0x100133a2`, gravity from the
+   world's slot 4 at `0x100131d1`), and `+0x70` gains the velocity × `dt` (`0x100133ae`) — the
+   velocity first.
+4. The matrix's translation gains `+0x70` (`0x100133bb`–`0x100133f5`), and `IAnimation` slot 5
+   takes it (`0x100133fe`).
+5. **It ends** once its end time has passed (`0x10013494`), or when `IWorld` slot 8
+   (`Terrain.dll:0x10025b40`), asked along z in both directions (register 2) from the centre of the
+   node's own sphere at its new matrix (interface `0x20` slot 3 with the request at `0x10043918`,
+   whose fourth word its initialiser sets to 1, `0x10013ed5`), finds a face whose point stands
+   above the sphere's bottom, centre z − r (`0x100134c8`–`0x100134d9`). The query is
+   `{0xa, 0, 0, 0, 0, 8}` (`0x10013449`–`0x10013481`): the landscape and the buildings, world flag 8
+   shut out — the landscape's `0x20`, on no shipped face, and a building's doorway batches — and
+   the nearest face above or below wins (`Terrain.dll:0x10025c3b`). Over a lake the landscape
+   answers twice and the sheet is the nearer from above it
+   ([10-sky.md](10-sky.md#lightning--read-measured-and-seen), the lightning's query),
+   so a part falling into water ends on its sheet.
+6. A dead object's death time becomes at least the latest end among the flights still going plus
+   its controller's `+92` (`0x100135bb`–`0x10013607`): **a unit is not deleted while a part of it
+   is in the air**, nor for its `+92` after the last one ends.
+
+So the push and the spin are measured in the world, the hit's centre and the box's middle being
+the world's, and turned about in the node's own frame (`M₀ · T(r) · R`): for a unit facing as its
+model does the two agree; for one turned, its part spins about an axis and a pivot turned with it
+(*derived*). And **a round's part never flies**: a round's tick (`0x1000cbb0`) calls no flight
+update ([What a blast reaches](#what-a-blast-reaches--read)).
+
+*Measured on openparkan's engine*: Mission 01's `l_targ` side panel `ASd1` weighs 840 kg, and a
+light bullet's 150 from 2 m before it sends it off at 0.0143 m/ms, 14 m/s, along the line, with no
+turn; it lands 1.32 s on. **openparkan** offers, launches, flies and ends a part as read, and holds
+a dead unit's deletion for its parts in the air; the box's corners are taken in the binary order,
+its first and last the slot box's lowest and highest through the pose, which the read assumes and
+does not settle (*inferred*). The hero's parts, which openparkan poses afresh each frame, do not
+fly.
 
 ## Vegetation and rock carry node life — *read*, and *measured*
 
@@ -1912,10 +1997,18 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   blast and none a kind 2 or 4, and 0 of the 458 designs carries either turret
   on it. The engine deals the hit now
   ([Whose hit it is](#whose-hit-it-is-and-whom-it-spares--read-and-measured)).
-- How a knocked-off part flies: the push and spin it is given (`0x100102a0`,
+- ~~How a knocked-off part flies: the push and spin it is given (`0x100102a0`,
   its subtree's box and mass from `0x10010760`),
   how its update integrates them, and what the world query at `0x100134c1`
-  asks before it ends the flight.
+  asks before it ends the flight.~~ — **read** 2026-12-18: the hit's damage × 0.08 over the mass of
+  the node and what still stands under it, at most 30 m/s, from the hit's centre through the middle
+  of their box; a turn of the push along the hit's axis (a blast's: to the node's origin) crossed
+  with that way, at most 10 rad/s, about the box's middle; under `1e-5` m/ms nothing flies. The
+  update turns, lowers the velocity's z by gravity, then moves, and the flight ends at 3 s or once
+  the world's vertical walk-face query, of the landscape and the buildings from the node's own
+  sphere centre, finds a face over the sphere's bottom; a dead unit's deletion waits for its parts
+  in the air ([How a knocked-off part flies](#how-a-knocked-off-part-flies--read)). The engine
+  dropped a part at 2 m/s turning at 3 rad/s until it met the ground; it does as read now.
 - ~~What `+0x104` bit `0x10000000` is, which spares an object the death timer,
   and what message `0x15` with 7 does at the object it is sent to.~~ — **read**
   2026-12-05, the second whole and the first as far as the data goes. Message `0x15`

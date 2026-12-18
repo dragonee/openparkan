@@ -18,7 +18,7 @@ use parkan_formats::mesh::NO_SLOT;
 use parkan_formats::mission::{Mission, Value};
 use parkan_formats::pose::{IDENTITY, Pose, multiply, rotate};
 use parkan_sim::behaviour::{Behaviour, Walk};
-use parkan_sim::damage::GroundDamage;
+use parkan_sim::damage::{GroundDamage, Life};
 use parkan_sim::device::{Item, Motion};
 use parkan_sim::effects::Frame;
 use parkan_sim::ground::{Ground, up_bound};
@@ -305,6 +305,28 @@ impl Heft {
     /// volume, armour's weight over its area and the mass of the devices on it.
     fn on_node(&self, n: &HeftNode) -> f32 {
         n.weight + self.per_area * n.area + n.devices
+    }
+
+    /// Each merged node's record `+0x20`, as (part, node, kg): what the knock-off sums for the
+    /// part it sends flying (`Control.dll:0x10010760`).
+    pub fn node_masses(&self) -> impl Iterator<Item = (usize, usize, f32)> + '_ {
+        self.nodes.iter().map(|n| (n.part, n.node, self.on_node(n)))
+    }
+
+    /// Those masses laid into `lives`, one per part, where a life's are not yet: a node the weigh
+    /// did not merge -- a fitted part's node 0, its socket standing in its place -- weighs 0.
+    pub fn weigh_lives<'a>(&self, lives: impl Iterator<Item = (usize, &'a mut Life)>) {
+        for (p, life) in lives {
+            if life.masses.len() == life.nodes.len() {
+                continue;
+            }
+            life.masses = vec![0.0; life.nodes.len()];
+            for (_, n, kg) in self.node_masses().filter(|&(part, _, _)| part == p) {
+                if let Some(m) = life.masses.get_mut(n) {
+                    *m = kg;
+                }
+            }
+        }
     }
 
     /// What the machine weighs, kg, and its spare payload (`+0x538`, `+0x4d8`).
