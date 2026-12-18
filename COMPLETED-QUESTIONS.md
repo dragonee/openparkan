@@ -1451,6 +1451,88 @@ running and 3.9 alone, all of it on one core (225 s of CPU in 232 s). Cold build
 filtered install tests 17 to 112 s; the whole install suite took 10.1 minutes, 9.2 of them in one
 binary of 385 tests.
 
+The twenty-third round was worked on **2026-12-18** on all twelve of *Sky and rendering*'s lines,
+four of them stand-ins. Four branches, each owning one doc:
+- the water and the ground's faces: the recordings' reflection mode, a bit-8 sprite in the mirror,
+  a footing face's second UV pair ([03-terrain](docs/03-terrain.md));
+- what a machine wears and casts: camouflage's remainders, a loaded game's emblems, a robot's shadow
+  ([07-objects](docs/07-objects.md));
+- what light does to a surface: the landscape's answer to an attach, C03 M02's roofs and mine glow,
+  the prologue's ground ([11-effects](docs/11-effects.md));
+- the lit colour, the fog and the scene floor: a scaled object's light, the pod room's panel figure,
+  C02 M03's briefing plant ([10-sky](docs/10-sky.md)).
+
+**Eleven closed and one narrowed**: camouflage, to what draws the hero's back dark and which of two
+setters puts it out in the bunker's shaft. Four remainders are queued: the lake's brightness under
+`REFLECTION`, what the mirror's answer to a bit-8 sprite does to the scene's own draw, the prologue's
+sky, and the shadow's four smaller unknowns. The queue goes from 65 lines to 58.
+
+**Six negatives carry controls.** None of the 1978 effects the placed buildings, trees and stones of
+the 11 liquid missions start carries bit 8, and the control is the units of the same missions, 141 of
+whose 670 do. No attach but the ground contact's names a node, and the control is the sweep finding
+the two attaches already read. No matrix a unit's control is handed has an axis longer than 1, and
+the control is the frame itself, where a scale left in the normal would draw C02 M03's leaf
+(89, 98, 6) against the recording's (54, 64, 5). The backpack patch is none of the 37 see-through
+batches. Neither the bunker's pod nor its capture puts camouflage out, and the control is the Small
+Generator's capture at its pod in "Tricky Tellus mission 2", the lamp lit throughout. And no load
+comes before Part 6's captured warbot, and the control is the same brightness measure finding Part
+2's quick load.
+
+**The engine changed in four places**, and three more tests pin it where it was right:
+- a robot casts its own silhouette on the ground, where no object cast one;
+- the water sheet is struck from either side, so a line from under a lake stops on it;
+- a sky stamp is scaled in 32 bits, as the game scales it, so the two 24-hour skies' late keyframes
+  wrap, and C01 M01's briefing has its second sun, low and setting;
+- a screenshot is the window's picture, every alpha 255.
+The tests pin C03 M02's roofs under the deflectors' blue light, the camouflaged hero's flat panel
+figure in the pod room, and C02 M03's plant fogged into the sky. The unknown stand-ins go from 26 to
+25, the mirror's bit-8 row leaving it, and *Read since* from 51 to 54: the mirror's sprite, which
+waits on explosions filed on their object's manager; a footing corner's sharing, marked again; and a
+lamp's push on a shadow.
+
+**Six premises were corrected**, each where it stands:
+- The closing of 2026-12-17 had a footing corner share its record with every face of its tile at its
+  place; the match compares the uninitialised pair at `+0x18` too, so within a tile first corners
+  share with first, second with second and an apex with none, and the engine's sums are a stand-in
+  again.
+- The entry of 2026-11-10 and docs/10 had the two 24-hour skies' 24:00 stop never fire, and their
+  second sun start find no stop; the stamps wrap, the stop fires at 10:11:29, and every shipped start
+  finds its stop.
+- The twentieth round had nothing read carry a colour from a unit's floor, and left the panel
+  figure's dimming to a device stage after the lighter; under camouflage the floor's material is the
+  batch's, the dimming is inside the lighter, and the render that lit the figure the same everywhere
+  had camouflage off.
+- The sighting of 2026-10-31 had the engine draw C02 M03's plant pale white; the engine fogged it as
+  the game does, and the screenshot wrote the frame's alpha, which a viewer laid over white. A
+  picture the engine wrote before `21e0ac9` can show what the window never drew, wherever it was
+  looked at rather than measured by its colour channels.
+- The narrowing of 2026-12-17 left Mission 01's soft, streaked lake leaning to `REFLECTION_SHIFTED`;
+  the same recording mirrors the hero's rounds bursting on a target, which only `REFLECTION` takes.
+- The queue had camouflage put out at the bunker's pod; it goes out in the shaft below, 15 s before
+  the capture. And docs/11 had Part 6's briefing 42.7 s into the recording; it is 42.4 ± 0.1.
+
+**The branches landed with no hand merge**, each rebasing cleanly onto the one before, though three of
+them touched `parkan-render`'s `lib.rs` and two `engine/README.md`'s tables. The effects branch wrote
+one paragraph and three one-sentence corrections into docs/10, the sky branch's, on the keyframe
+clock, which the sky branch did not touch.
+
+The coordinator re-read the shade's dot product into the shadow block's ambient alpha (`+0x15b4`),
+the `and ecx, 8` that turns the landscape's test two-sided (`Terrain.dll:0x1001dd59`) with the new
+check's 3630 of 3630, the `imul` and unsigned `div` of the sky's stamp (`0x1006d545`–`0x1006d553`)
+with 20:00 coming out at 06:11:29, and `IControl` slot 12's three stores by kind. The merged tree passed every check: 406 tests, 1167 of 1167 checks
+and 1282 engine tests, 1206 in `quick` in 26 s, the other 63 slow ones in 213 s and `winnable::`'s 13
+in 557 s beside them, with `ruff` and `rustfmt` clean. Clippy 1.100 refused the opaque pass's
+`chunks_exact_mut(4)`, a lint 1.98 does not have, and the coordinator wrote it and its test's
+`chunks_exact(4)` as `as_chunks`, as the engine does elsewhere; clippy 1.98, the workspace's floor,
+run in a container as the CI runs it, was clean too.
+
+The round kept `winnable::` from its agents, which no tier they ran reaches, and played it once on the
+merged tree: 557 s at a 5.7 GB peak, against 476 s and 4.9 GB alone the day before, with `slow`,
+`verify`, `quick` and clippy running beside it; the peak was not followed. The branches took 44, 44, 49 and 63 minutes, the last waiting on two passes of ffmpeg
+over 7.8 minutes of Part 6 at 4K, 2 minutes each. An agent's longest commands were a cold release build,
+59 to 68 s, `suite.py changed`, 74 to 110 s, and `slow saves::`, 127 to 170 s, mostly building the
+workspace's test binaries.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -2007,7 +2089,9 @@ binary of 385 tests.
   object"*). From start to stop, **12 of 545** keyframes are black inside a body's window, every one
   a window's first or last (six starts, six stops) and every one at alpha 0, and **72 of 111**
   outside, 54 at 255 and 18 at 0; the four between the two counts are the two 24-hour skies' 22:00
-  sun start and its 24:00 stop, which never fires, none of them black. **The claim stands**: a black
+  sun start and its 24:00 stop, which never fires, none of them black (*corrected 2026-12-18*: the
+  game scales a stamp in 32 bits, so those two skies' late stamps wrap and the 24:00 stop fires, at
+  10:11:29; see the prologue's ground, below). **The claim stands**: a black
   slot 17 never paints a black disc. The weather's windows are the control, putting 7 black
   keyframes at 255 inside a window, all of them weather's and none a body's. The engine changed only
   its comment, and `verify` pins every number
@@ -2180,7 +2264,10 @@ binary of 385 tests.
   comes within 3.46, 4.46 and 4.42 of the recording on the pixels the variants change, the old face
   normal 3.27, 4.61 and 4.34, a footing lit smooth 3.77, 5.31 and 4.82: the measure rules smooth out
   and does not part the other two. The engine now takes the tile-aware sums (`basement::band_facets`),
-  and its stand-in and README row are gone. What the uninitialised UV pair at `+0x18` holds is queued
+  and its stand-in and README row are gone (*corrected 2026-12-18*: the match compares the pair at
+  `+0x18` too, which the stack fills, so within a tile a corner shares only with the corners its own
+  triangles hand the same place, and an apex with none; the tile-wide sums are a stand-in again, below).
+  What the uninitialised UV pair at `+0x18` holds is queued
   (`35cef19`;
   [03-terrain](docs/03-terrain.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
 - [x] ~~[M8] A material's start stamp, from which its track is played~~ — closed 2026-12-17, read and
@@ -2215,6 +2302,213 @@ binary of 385 tests.
   have one level, so no mip stand-in is left. The alpha was already the game's, every textured engine
   sprite but the minimap passing a vertex alpha of 1 (`b43a8c0`;
   [35-hud](docs/35-hud.md#the-stage-sets-and-how-a-page-is-sampled--read-and-measured)).
+
+- [x] ~~[M10] Which reflection mode the recordings' machine ran~~ — closed 2026-12-18, measured:
+  **`REFLECTION`, on both series' machines**; the lake's brightness under it narrowed into a line of
+  its own. What parts the two modes in a frame is the mirror camera's object mask:
+  `REFLECTION_SHIFTED`'s camera, type 2, takes classes 1, 3, 7 and 10 alone
+  (`Terrain.dll:0x10081544`–`0x1008157f`), `REFLECTION`'s, type 1, every class
+  (`0x10081518`–`0x10081542`), and a mesh whose class the mask leaves out draws nothing, its effects
+  with it (`AniMesh.dll:0x10014ccc`). In training mission 1's recording (9wNogdbFvec) at 148.3 s the
+  lake mirrors two dark bursts over the island's shore, the water under the shore's edge (26, 31, 60)
+  against open water's (137, 220, 241): the hero's rounds bursting on a target, the autocannon
+  counting down from 482 to 467. A round's hit plays on the round's manager, class 9, and a target's
+  end on the target's, class 4, and only the type-1 mask takes either. The control is the island's
+  cliff, landscape and class 1, mirrored at 240 s in the same recording, which both masks take. In the
+  Let's Play (Part 5, PfAg6zSe-yM, 86 s), another machine, the lava shows its own texture plainly at
+  (232, 13, 4) and (225, 11, 5) with the plant's stem mirrored in it, which only `REFLECTION` draws,
+  its red past the about 124 `REFLECTION_SHIFTED` can reach (*derived*); no unit or round was found
+  mirrored in that series. The engine still draws this install's own ini mode, `REFLECTION_SHIFTED`,
+  and no switch draws the other (`81011a0`;
+  [03-terrain](docs/03-terrain.md#what-the-recording-shows--measured)).
+- [x] ~~[M10] Whether the water's mirror ever shows a sprite that goes without the depth test~~ —
+  closed 2026-12-18, read and measured: **it can**, in a band at the shore. The engine's ground was
+  wrong and is fixed; its mirror still draws no sprite. The landscape's segment test is one-sided but
+  for a face whose flags word carries `0x08`, which it tests again with the segment's ends swapped
+  (`Terrain.dll:0x1001dd56`–`0x1001ddd5`; the coordinator re-read the `and ecx, 8` at `0x1001dd59`),
+  and the bit is on all 3630 water faces and on none of the 266,150 ground and 6102 bed faces. So from
+  the mirrored eye, under the ground, a tested point is hidden when its line crosses the water plane
+  over water and in view when it crosses off the water, and a sprite in view is drawn whole over the
+  liquid and shows where it reaches past the shore. The answer is the instance's for a manager tick,
+  kept in `+0xa0` bit 3 (`Effect.dll:0x10007f92`) and asked again only once the clock passes, so the
+  first camera to draw an instance answers for every draw of that tick: under `REFLECTION_SHIFTED` the
+  mirror, the frame's first draw. On the 11 liquid missions the placed buildings, trees and stones
+  start 1978 effects and none carries bit 8; the control is the units of the same missions, 141 of
+  whose 670 do. A tree's own explosion does (`exp_tree`, `exp_tree_30`, `exp_leaf`, three bit-8
+  emitters each), on the tree's own manager, class 10, which the mirror takes. The engine's ground
+  took the water one-sided; its sheet is now struck from either side (`landmesh::FLAGS_TWO_SIDED_BIT`,
+  `Ground::segment_over`), pinned by a unit test and a `verify` check, so a line from under a lake
+  stops on its sheet. Drawing the sprite waits on explosions filed on the exploding object's manager,
+  where the engine files every `.exp` as the world's, and the row moves to *Read since*. What the
+  mirror's answer does to the scene's own draw is queued (`19f85bb`;
+  [03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+- [x] ~~What a footing face's second UV pair holds~~ — closed 2026-12-18, read, and it **corrects the
+  closing of 2026-12-17** above, where it stands: the engine's tile-aware sums are a stand-in again.
+  The pair at `+0x18` is the corner's stream 18, the microtexture's coordinates, which Patch hands on
+  (`0x10014499`) and the basement builder never writes, so it holds what the stack leaves at the
+  builder's depth: for a triangle's apex the address of the quad-edge it is handed by (`0x10002ef6`),
+  for its second corner its own site's address (`0x10002df7`), and for its first the y of the first
+  corner of the last piece the piece builder made (`0x1000c0fb`), both walks running from one depth
+  (`0x10011cc5`, `0x10011ce9`), one value for the whole band. It is copied whole into the vertex list
+  (`0x10015cef`), never stored to again, and never drawn, for a footing face (`0x300`) takes no
+  microtexture pass. So within a tile first corners share a record with first corners and second with
+  second, and an apex keeps its own normal: the match splits more corners than the tiles alone do.
+  `basement::band_facets` shares a corner among every face of its tile, and is marked a stand-in with
+  an M11 row in *Read since*: which corner of a triangle is which is the order of the game's
+  quad-edge list, which `cdt.rs` does not keep (`611edee`;
+  [03-terrain](docs/03-terrain.md#the-insertion-fills-the-zero-in-from-the-faces-at-the-corner--read-and-measured)).
+- [x] ~~What the landscape answers a unit's attach with, and any attach that names a node other than
+  the ground's~~ — closed 2026-12-18, read, **the engine right**. The landscape answers no node: its
+  walk-face query puts its own id at `+0` and −1 at `+4`, where a mesh puts the node
+  (`Terrain.dll:0x10022527`, `0x1002253c`, `0x1002257c`). `PlaceObjectOnWorldFace` turns away only −2,
+  so the unit is hung on the landscape at joint −1 (`CGameObject::AttachChild`, `0x1008a7a0`), and the
+  agent's event-6 handler clears the interior byte and returns on −1 before it asks for `IAnimation`
+  (`AniMesh.dll:0x10007321`–`0x10007324`): open ground is sunlit. No other attach names a node.
+  `World3D.dll`'s three exports that make an object, `CreateObject`, `AddObjectToGame` and
+  `AddNewObjectToGame`, take a parent and a joint, and all 16 of their callers (10 in `iron3d.dll`, 4
+  in `Control.dll`, 2 in `ArealMap.dll`) pass −1. Of the install's 1074 calls through `+0x10`, 353
+  take three arguments and 23 have a `DetachChild` within 80 instructions before them; five of those
+  are attaches, the ground contact's placement, `AddObjectToGame`, `AddMirrorObjectToGame` and two
+  re-hangs at −1 in `Behavior.dll` (`0x10014556`, the teleport's `0x100145eb`), and the control is
+  that the sweep finds the two attaches already read. A loaded game hangs each object again at its
+  saved joint (`World3D.dll:0x1000a0da`). The install tests
+  `mission_04::the_hero_on_a_buildings_interior_floor_…` and
+  `motion::the_hero_on_mission_01s_bridge_deck_…` hold the engine to it (`17a5049`;
+  [11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~C03 M02's Large Factories' roofs, and the mine's glow~~ — closed 2026-12-18, measured, **the
+  engine right since 2026-12-13**. The recording's antenna is the factory's deflector part, whose own
+  load group hangs two `deflector` sparks, each a kind-7 light, (0, 0, 0.9) on (0, 1, 1), its range 7
+  along the 4.85-long vane, 33.9, over the whole roof. The engine has run a part's load group since
+  `2d6ee7c` (2026-12-13), after the sighting of 2026-10-03; that this was the roof's difference is
+  *inferred*, and which change closed the mine's was not traced. The recording runs 42.4 ± 0.1 s ahead
+  of the briefing, not the 42.7 the docs had. At matched times the roof by Enemy 1's deflector is
+  (126, 13, 100) in the recording and (125, 13, 101) in the engine, the roof's band at 49.2 s
+  (104, 12, 49) against (101, 12, 50), and under `mineglow` at 11.6 s (its range 7 × 30.59 = 214) the
+  platform's underside (103, 20, 95) against (101, 22, 92) and the tower's face (55, 20, 38) against
+  (53, 22, 37). A scene test pins the roof (`2607549`;
+  [11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~The prologue's ground~~ — closed 2026-12-18, read and measured, **the engine wrong and fixed**,
+  and it **corrects docs/10's account of the two 24-hour skies** and the entry of 2026-11-10 above,
+  where it stands. It is the sun's place, not anything that falls with distance. The game scales a
+  keyframe's stamp, clock seconds × day length ÷ 86400, in 32 bits: a two-operand `imul` keeps the
+  low half and an unsigned `div` takes it over 86400 (`Terrain.dll:0x1006d545`–`0x1006d553`, re-read
+  by the coordinator; the same at five more sites). Only a day longer than 49,710 s overflows, and
+  only the two 24-hour skies, C01 M01's and C05 M02's, have one: 8 of the 656 keyframes wrap, 20:00 to
+  06:11:29, 22:00 to 08:11:29 and 24:00 to 10:11:29. C01 M01's clock opens at 09:55, so its first takt
+  fires the first sun's start, its stop and the second sun's start: the sun over the briefing is the
+  second, 8° up and setting, not the first at 60°, and flat ground takes 0.19 of red from it, under
+  the scene colour's floor of 0.33. The recording's 76–79 s is briefing 72–75 s; at 73.5 s the near
+  ground is (22, 6, 0) against the recording's (19, 5, 1), where the engine had (51, 13, 0), and the
+  Large Factory's front (104, 16, 1) against (104, 17, 4), where it had (182, 41, 1). The control is
+  the rock pile facing the low sun behind the camera, which went brighter, (82, 24, 6) to (121, 30, 5)
+  against (119, 29, 6), so this is no dimming; the fogged hills did not move.
+  `parkan_sim::sky::stamp_seconds` and `Atmosphere.real_seconds` wrap the product as the game does,
+  pinned by unit tests and an install test of the 8 of 656. The prologue's sky is queued (`bfa2994`;
+  [10-sky](docs/10-sky.md#how-a-keyframes-clock-becomes-an-event-time),
+  [11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~Whether a scaled object is lit as an unscaled one, against a frame~~ — closed 2026-12-18,
+  measured and read, **the engine right**. C02 M03's briefing at 10 s (Part 4, Qqs8_i9IeUU, 0:42)
+  frames the tip of the `s_tree_06` placed at (1074.7, 1468.4) at scale 3, about 70 m off, where the
+  fog, ending at 465, keeps 0.98, and the second light, (0.79, 1.0, 0.53), falls on the leaf. The leaf
+  at the foot of the frame is (54, 64, 5) in the recording and (55, 66, 3) in the engine; lit with the
+  scale left in its normal the engine would draw (89, 98, 6). The control is a piece at the frame's
+  right edge, (44, 56, 7) against (42, 56, 4) unit and (50, 62, 4) scaled. `Control.dll:0x10004690` is
+  `IControl` slot 12, (this, kind, matrix): kind 3 writes `+0x264`, kind 1 `+0x2a4`, kind 2 both and
+  the placement `+0x2e4`. Of the install's 375 calls through `+0x30`, 60 push three words and eleven
+  hand an `IControl` a matrix: seven a `GetPlacement` copy with only its translation moved, three a
+  frame of unit axes as the hero leaves a bot, and one in `Behavior.dll:0x10014530`, which nothing
+  references. None has an axis longer than 1. Part 1's rock at 6:40 was not needed (`65d2710`;
+  [10-sky](docs/10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)).
+- [x] ~~What dims the hero's panel figure in the Teleport's pod room~~ — closed 2026-12-18, read and
+  measured, **the engine right**, and it **corrects the twentieth round**, whose "nothing read carries
+  a colour from the unit, its parent or its floor" (Mission 04, *Teleport*) is corrected where it
+  stands. It is the hero's camouflage. In training mission 4's recording (xoPlGMdKVSY) the camouflage
+  lamp, slot 2, is lit at 360, 400, 409 and 418 s, its icon at 205–211 against the infrared lamp's
+  130. A camouflaged draw puts the floor face's material into every batch
+  (`AniMesh.dll:0x10013595`–`0x100135b2`), and mode 2 overwrites only the self-light and the textures
+  (`Terrain.dll:0x1004574c`–`0x10045788`), so the two lights fall on the floor's diffuse: black on the
+  pod room's `B_COMP_4G`, 0.71 on `B_MTP_02L`, (0.87, 0.41, 0.47) on the stair's `B_MTP_01`. The
+  dimming is inside the lighter, not after it: over the figure the 5th percentiles hold from the
+  open, (94, 157, 75), to the chamber, (90, 152, 72), while the 95th of red and blue fall by 0.77,
+  where a stage after the lighter would lower both; and it is not fog, for every Mission 04 horizon at
+  that hour has more red than green and the figure green over red. At 408.0 and 411.4 s, between two
+  floors, the figure is lit whole for one sample. The engine, camouflaged on the pod room's floor,
+  draws the figure a flat (104, 128, 86), the 127 green held up to the scene colour (104, 57, 86) at
+  01:30, and uncamouflaged lit, median green 172: the render behind "the engine lights the figure the
+  same everywhere" had camouflage off. An install test pins it (`02c8465`;
+  [10-sky](docs/10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured),
+  [35-hud](docs/35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen)).
+- [x] ~~The plant in C02 M03's briefing shot~~ — closed 2026-12-18, measured, and **its premise
+  overturned: the engine fogged it all along**. The plant is the `s_tree_06` placed at
+  (1042.1, 1043.9) at scale 4, 486 m from the eye, past the fog's end at 465, and briefing time 10 s
+  is the recording's 0:42. The engine's leaf is (106, 147, 36) against a sky of (110, 153, 38), the
+  recording's (106, 146, 36) and (108, 152, 38). The "pale white" was the screenshot's alpha: an
+  opaque batch writes its texels' alpha into the frame, the leaf's mean 130, and a viewer that lays a
+  picture over white showed (180, 200, 143). The window never showed it, for wgpu's `Auto` alpha mode
+  takes `Opaque` on Metal. `parkan_render::capture` now writes every alpha as 255, pinned by a unit
+  test and an install test that fails without it. A picture the engine wrote before `21e0ac9` can show
+  a viewer what the window never drew, wherever it was looked at rather than measured by its colour
+  channels (`21e0ac9`; [10-sky](docs/10-sky.md#fog)).
+- [x] ~~[M9] Camouflage's remainders: the patch on the hero's back, and what puts camouflage out at the
+  bunker's pod in Part 1~~ — narrowed 2026-12-18, measured and read; what is left is queued. **The
+  patch is none of the 37 see-through batches**: the model faces +y, its feet reaching 0.33 forward
+  and 0.27 back, and the 18 level-0 `NH_GLS` batches on `B_Up_m1o1` (8 to 25) are the canopy, their
+  centres at y ≥ −0.06 and every normal's y +0.16 or more, none facing back; the Eye's `DEFAULT` faces
+  up, and the other 18 are the same glass in the lower levels. On the hero's back stand the radar's
+  `NH_RADR1` (batch 28, normal (0, −0.70, 0.46)) and the deflector's `NH_DEFL1` (batch 26), neither
+  flagged, and what draws them dark is not read. **Camouflage goes out in the bunker's shaft, not at
+  its pod** (Part 1, sampled ten times a second): the camouflage lamp falls from 96 to 63 between
+  13:35.0 and 13:35.5 while the repair lamp, the control, holds at 121–122, and the gun bar takes its
+  own skin in the same frames (13:35.2), so the shield's state changes, not only its look. The hero
+  went down through the bunker's roof into a dark shaft at 13:32.5, its altitude and speed 0 from
+  13:34, and camouflage goes out as it rises into the pod room; the bunker is taken 15 s later
+  (13:50), so neither the pod nor the capture does it. The control is "Tricky Tellus mission 2", where
+  the hero enters the Small Generator and takes it at its pod (7:27–7:32) with the lamp lit
+  throughout, 89–90 against the repair lamp's 122–123. Besides the key and the AI's device manager,
+  two things move the shield off `0x1000`: its own power test (`Control.dll:0x10026510`), whose
+  `push 0x2000` at `0x10026561` is the one of the install's 29 that is not `MEM_RESERVE` for a runtime
+  heap's `VirtualAlloc`, and the generic component setter for a state below `0x1000` (`0x10021f30`).
+  Which of the two the shaft trips is queued. The engine was not set against the patch (`c56587c`;
+  [07-objects](docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
+- [x] ~~A loaded game's emblems: whether docs/07's own sighting of a captured warbot's arrow (Part 6,
+  7:30) follows a load~~ — closed 2026-12-18, measured, **the engine right**. Part 6 starts *The
+  Convoy* fresh from the campaign list (*THE FLAME OF LOGY*, chosen at 0:34), and no load comes before
+  7:50: the game area's mean brightness, read on every frame at 60 a second, falls to a loading
+  screen's level (under 22 of 255) only at the mission's own load (0:40–0:48) and at three black cuts
+  in the briefing (1:26.7, 1:40.5, 1:47.8), all before play begins at 1:52. The control is the same
+  measure finding Part 2's quick load at 6:32.4–6:33.0 (its minimum 16.2). So the warbot's arrow at
+  7:30 is its taker's sign on a fresh start: the start gives clan 0 sign 0 (`iron3d.dll:0x100a2420`),
+  and the capture hands the warbot its new clan (`0x100355a0`). The engine gives a captured unit its
+  new clan's index as its `insignia`. Its keeping a clan's index across a load, where the game leaves
+  every sign at 0, stands as the deliberate departure it was, the player's call; the other recordings
+  were not swept for loads (`432acd5`;
+  [07-objects](docs/07-objects.md#in-a-network-game-and-after-a-load--read-and-seen)).
+- [x] ~~[M2] A robot's shadow: how its cell is laid on the square and blended with the ground, what
+  `RobShadowSmooth` does, and which faces the walk between the corners lists~~ — closed 2026-12-18,
+  read and measured, and **the engine casts one now**; four smaller unknowns are queued in its place.
+  The item (`Terrain.dll:0x10054028`–`0x100544ee`) is the shade's own shadow block, diffuse 0 and
+  ambient (1, 1, 1) over the page's texture and the robot's cell, drawn in phase 2 with blend mode 4,
+  `SRCALPHA`/`INVSRCALPHA`, flags `0x10`, depth-tested and not written, its corners moved 16/65535
+  toward the eye (`0x1002ec90`), and filed in group 1, layer 4. Its ambient alpha is the strength: the
+  mean of the rays' fades × 0.2 × the light's colour length, held to 1, then × √cos between the way
+  back to the light and the face's normal (the coordinator re-read the dot product and its store into
+  the block's ambient alpha, `+0x15b4`); a robot of radius 10 or more takes the mean as 1. So the
+  ground keeps 1 − *a·s* of itself where the cell's alpha is *a*. `RobShadowSmooth`, setting 13,
+  hands the page's slot 11 a 0, and `Ngi32.dll:0x10024510` takes each texel but the last row and
+  column to the floor of its 2 × 2 block's mean, in place, once. The page is a 4444 surface filled in
+  software, cleared to 0 and the robot's triangles drawn `0xff000000` through the inverse frame plus ½
+  (`0x10010820`); the cell follows the robot's level (slot 6, `0x100482c0`), 64 texels for levels 0–1
+  and 32 for 2–3, and the cells age a frame at each frame's end (`0x10054970`). The walk between the
+  corners is the fan about one of the first face's vertices, which tries each edge in turn, leaves
+  each face by the edge before the one it came in by (the table {2, 0, 1} at `0x1009b3a4`), and stops
+  after 50 steps (`0x100533ba`–`0x10053913`). In training mission 1 at 221 s the hero's shadow keeps
+  0.37–0.55 of the grass beside it, and the read gives 0.36 under the engine's sun of that moment
+  (weight 3.36). `parkan_sim::shadow` builds the square, the cell's raster and smoothing, the rays, the
+  faces with their fans and the cut, and `parkan::scene::robot_shadows` draws them on the sprite pass,
+  pinned by eight unit tests and an install test on Mission 01's ground; a lamp's push on the
+  shadow's way is read and not built, a row of *Read since*. That the hero casts one in its own
+  first-person view is *inferred* (`0e22e36`;
+  [07-objects](docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured)).
 
 ## Effects and sound
 
@@ -5100,7 +5394,10 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   158 s ([35-hud](docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen)).
 - [x] ~~What turns a unit's own two lights down by the floor it stands on~~ — narrowed 2026-12-15, read:
   **the stair's step is a colour**, × 0.83, 0.48 and 0.61 by channel, so no scale on a light's direction
-  explains it, and **nothing read carries a colour from the unit, its parent or its floor**. The draw
+  explains it, and **nothing read carries a colour from the unit, its parent or its floor**
+  (*corrected 2026-12-18*: under camouflage the floor's does, for the camouflaged draw puts the floor
+  face's material into every batch, and the step was the hero's camouflage; see
+  [Sky and rendering](#sky-and-rendering), the pod room's panel figure). The draw
   item's material is the batch's own phase (`Terrain.dll:0x100454ac`–`0x10045524`, copied at
   `0x10045635`–`0x1004564e`), whose diffuse the lighter reads (`0x1004e026`–`0x1004e049`); the light
   manager's slot 7 copies a light record whole and turns only its place and direction

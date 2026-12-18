@@ -24,101 +24,47 @@ remainder a closed line names stays here as a line of its own.
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
 [07-objects](docs/07-objects.md), [06](docs/06-open-questions.md)
 
-- [ ] **[M10] Which reflection mode the recordings' machine ran**, and the lake's brightness with it.
-  *Narrowed 2026-10-03, 2026-12-05 and 2026-12-17* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)):
-  how a liquid is drawn is read — for the mirror's camera, in either mode, the cell draw sets the
-  liquid's item to an ambient alpha of 0.1 and blend mode 4 (`Terrain.dll:0x100447d9`, `0x100447e6`),
-  so the mirror holds nine tenths of what the liquid mirrors, and under `REFLECTION` the liquid also
-  takes its twin's microtexture doubled over it. What is left is which mode that machine ran: no
-  device test stands between `Iron_3D.ini` and the mode, and an ini with no `EMBM` line runs
-  `REFLECTION` (`iron3d.dll:0x10005513`, through `atol`). *Derived* from the engine's own mirror,
-  `REFLECTION` draws C03 M01's lava about (238, 4, 0) and (251, 5, 0) with `LAV07.0`'s cells plain,
-  and `REFLECTION_SHIFTED` (115, 5, 10) and (122, 5, 11) with no texture of the lava's own; the
-  recording has (208, 7, 4) ("Let's Play - Parkan: Iron Strategy, Part 5", PfAg6zSe-yM, 1:25). The
-  lava's numbers and cells and Mission 01's mirrored smoke favour `REFLECTION`, Mission 01's soft,
-  streaked image `REFLECTION_SHIFTED`. The lake's (162, 248, 253): under `REFLECTION` a channel comes
-  out brighter than the sky it mirrors wherever `WATER_M`'s texel by its lit colour is past 127
-  (*derived*), not computed for the recording's moment. The engine draws `REFLECTION_SHIFTED` alone,
-  as this install's ini has it ([03-terrain](docs/03-terrain.md#not-established),
-  [03-terrain](docs/03-terrain.md#what-the-recording-shows--measured)).
-- [ ] [M10] Whether the water's mirror ever shows a sprite that goes without the depth test. Left
-  2026-12-17, when what the mirror draws closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)):
-  under `REFLECTION_SHIFTED` the mirror files its sprites in layer 6, after the liquid in layer 1,
-  whose depth hides every depth-tested one, but a sprite carrying bit 8 skips the test while its
-  effect's tested point is in view (`Effect.dll:0x10009930`); whether the mirror's camera, under the
-  ground, ever sees such a point is not followed, and the engine draws no sprite in its mirror
-  ([03-terrain](docs/03-terrain.md#what-the-mirror-draws--read-and-measured)).
-- [ ] **Whether a scaled object is lit as an unscaled one, against a frame.** Left 2026-10-31, when
-  the stretched key's line narrowed to it ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)). It is a read — the
-  scale is kept beside the frame's rotation (`Terrain.dll:0x10048f50`) — not set against a
-  recording's frame of any of the 216 scaled placements. A rock at 6:40 of Part 1 measures (33, 20,
-  21) against `STONE00`'s mean of (127, 114, 89), which would discriminate, but that it is a scaled
-  stone and not the landscape is not established. Not followed either: the callers of
-  `Control.dll:0x10004690`, which is handed a whole matrix, the one way in the nine `PlaceObject`
-  calls leave ([10-sky](docs/10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)).
-- [ ] What the landscape answers a unit's attach with, and any attach that names a node other than
-  the ground's. Left 2026-11-10, when the interior's bit closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): a machine standing on a building's
-  face is attached to the face's node, and on the 273 interior nodes it takes no sunlight; what the
-  landscape hands back is not read, though a unit on open ground is sunlit in every recording, and no
-  other attach naming a node was enumerated
-  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
-- [ ] C03 M02's Large Factories' roofs, and the mine's glow. *Seen 2026-10-03 and not
-  investigated*: in the briefing frames that settled the masts ("Part 6", -yNnsqudMzw, briefing
-  time 49–62 s) each Large Factory's roof is violet-blue under its antenna in the recording and
-  not in the engine, and `mineglow` on Enemy 1's Medium Mine is stronger there than here
-  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
-- [ ] **[M9] Camouflage's remainders**, left when the line closed 2026-10-03 for the hero
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): a dark patch with a white
-  highlight where the hero's backpack lights sit, in every camouflaged frame of the recordings
-  (its 164 batches carry no lightmap byte, and 37 carry the see-through word `0x100`, which the
-  swap leaves alone — whether the patch is one of those is not established); what puts it out
-  in Part 1 at 13:32–13:36, at the bunker's pod, where neither firing nor a hit does (725 of
-  725 samples of "Tricky Tellus mission 2"); a camouflaged machine seen from outside on a floor
-  or a bridge, and any enemy in the ground's texture, neither found in a frame. (~~In the engine, a boarded bot and the AI's
-  machines, which stay in their own skin, and camouflage's cut of the three signatures~~ — built:
-  every machine is dressed, and the cut is applied)
+- [ ] **[M9] Camouflage's remainders**, narrowed 2026-12-18
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): what draws the dark patch with a
+  white highlight on the hero's back in every camouflaged frame of the recordings, which is none of
+  the 37 see-through batches (they are the canopy's glass and the Eye), where on the back stand the
+  radar's `NH_RADR1` (batch 28) and the deflector's `NH_DEFL1` (batch 26), neither flagged; which of
+  the shield's own power test (`Control.dll:0x10026510`) and the generic component setter for a state
+  below `0x1000` (`0x10021f30`) puts camouflage out in the bunker's shaft in Part 1, at 13:35.0–13:35.5
+  as the hero rises into the pod room, the pod and the capture 15 s later ruled out; and a
+  camouflaged machine seen from outside on a floor or a bridge, or an enemy in the ground's texture,
+  neither found in a frame. The engine's camouflaged hero was not set against the patch:
+  `--tap 2:SCAN_H` turns camouflage on headless, as the pod room's panel figure was drawn
   ([07-objects](docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
-- [ ] **A loaded game's emblems.** Raised 2026-10-03: after a load every clan's sign is 0, the
-  arrow — the loop that gives clan *i* sign *i* (`iron3d.dll:0x100a2420`) runs only on a fresh
-  start, and the save's loader stores no sign — and Part 2 shows it, the enemy's Medium Factory
-  wearing cell 6 before the player's load at 6:32.5 and the arrow after. **The engine keeps a
-  clan's index as its sign across a load**, deliberately left: matching the game would turn
-  every emblem into the arrow after a quick load, and whether to is the player's call. Not
-  re-checked for a load before it: docs/07's own sighting of a captured warbot's arrow (Part 6,
-  7:30) ([07-objects](docs/07-objects.md#in-a-network-game-and-after-a-load--read-and-seen)).
-- [ ] **[M2] A robot's shadow: how its cell is laid and blended.** *Narrowed 2026-12-17*
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)): the three parts the read had *inferred*
-  are read — the way and weight from the object's lights (`Terrain.dll:0x10051020`, called from
-  `CShade::BeginDraw` at `0x100518eb`: the sun's main light tipped down 0.3 for a building; for a
-  robot that and every point light on, not owner-only, of range 10 or more, that reaches its sphere),
-  the robot's own silhouette drawn black into a 64 or 32 texel cell of a 256 page
-  (`0x100520c0`, `0x100525f3`), and each corner carried down onto a face's plane and clipped by its
-  three edges (`0x10053d63`, the clipper at `0x100504a0`). **Left**: how the cell is laid on the
-  square and blended with the ground (the item at `0x100544b4`), what `RobShadowSmooth` does, and
-  which faces the walk between the corners lists; and no recording's shadow has been set against
-  the read. **The engine casts no shadow**, the pass left unbuilt while its blend is not read
+- [ ] **[M2] A robot's shadow: its four remainders.** Left 2026-12-18, when the shadow was read and
+  built ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): which sphere the object
+  answers the shade (slot 9 with 2, `Terrain.dll:0x100516a7`), where the engine takes the sphere about
+  the vertices it draws; in what order a frame's twenty are taken (`MaxShadowsQty`, the order the
+  objects are drawn in), where the engine takes the nearest; which faces the landscape's `ITerrain`
+  slot 6 hands a robot of radius 10 or more (`0x100539f2`), where the engine takes the dry faces of the
+  sphere's box within its radius of the centre's plane; and where the page's own table puts each cell
+  (`0x100507e3`), where the engine lays them in rows, twelve of 64 over sixteen of 32. No recording's
+  shadow but training mission 1's at 221 s has been measured
   ([07-objects](docs/07-objects.md#a-robot-casts-a-shadow-on-the-ground-under-it--read-and-measured)).
-- [ ] The plant in C02 M03's briefing shot. *Seen 2026-10-31, not investigated*: at briefing time
-  10 s (Part 4, Qqs8_i9IeUU, 0:42) the engine draws the plant at the middle of the frame pale white
-  where the recording fogs it into the sky.
-- [ ] What a footing face's second UV pair holds. Left 2026-12-17, when what lights a footing closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): the basement builder matches
-  corners by place within 0.01, the UV words and the blend, and never initialises the pair at
-  `+0x18`; what it holds when the insertion fills the zero normals in, and whether it splits more
-  corners than the read's tiles do, is not established
-  ([03-terrain](docs/03-terrain.md#what-a-basement-face-wears--read-and-measured)).
-- [ ] The prologue's ground. *Seen 2026-12-13, not investigated*: in C01 M01's briefing at 72 to 75 s
-  ("tricky tellus prologue and mission 1", GOg6Dy_K-F8, 76 to 79 s) the near ground is (20, 5, 0) to
-  (47, 11, 0) in the recording and (63, 16, 0) to (156, 34, 0) in the engine, two to three times as
-  bright, while the far hills agree to within 10 and the sky is bluer in the recording.
-- [ ] **What dims the hero's panel figure in the Teleport's pod room**, from (134, 219, 123) at 400 to
-  407 s to one flat (103, 128, 71) at 409 to 411 s, × 0.83, 0.48 and 0.61 by channel. *Left 2026-12-15* by
-  the twentieth round ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)): nothing read up
-  to the lighter does. No store reaches a unit's two light records after their set-up, and nothing per
-  floor reaches the gather, so what is left is the device's stage after the lighter, not followed. The
-  engine lights the figure the same everywhere
-  ([10-sky](docs/10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
+- [ ] **[M10] The lake's brightness under `REFLECTION`.** Left 2026-12-18, when the recordings' mode
+  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): both series' machines ran
+  `REFLECTION`, so Mission 01's lake, (162, 248, 253), is the liquid's own texture, `WATER0.0`, mean
+  (181.5, 180.6, 183.2), by its lit colour over nine tenths of its mirror. The recording's green of
+  248 needs the lights to sum to about 1.4, and red then comes to about 120 against 162 (*derived*),
+  not computed for the recording's moment. The engine draws this install's `REFLECTION_SHIFTED`, and
+  no switch draws the other mode ([03-terrain](docs/03-terrain.md#not-established)).
+- [ ] [M10] What the mirror's answer to a bit-8 sprite's in-view test does to the scene's own draw.
+  Left 2026-12-18, when the mirror's bit-8 sprites closed: the answer is the instance's for a manager
+  tick, and the first camera to draw it answers for every draw of that tick (`Effect.dll:0x10007f92`),
+  under `REFLECTION_SHIFTED` the mirror's, from under the ground; so a bit-8 sprite whose line from
+  the mirrored eye meets the water sheet would be drawn in neither the mirror nor the scene
+  (*derived*), and no recording was set against it. The engine tests the scene's sprites from the
+  scene's eye ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured),
+  [11-effects](docs/11-effects.md#bit-8-and-the-tested-point--read-and-measured)).
+- [ ] The prologue's sky. Left 2026-12-18, when the prologue's ground closed on its sun
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): in C01 M01's briefing at 73.5 s
+  the sky is (135, 49, 139) in the recording ("tricky tellus prologue and mission 1", GOg6Dy_K-F8,
+  77.5 s) and (99, 8, 59) in the engine, which the wrapped stamps did not move.
 
 ## Effects and sound
 
