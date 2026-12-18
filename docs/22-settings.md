@@ -84,9 +84,10 @@ three vocabularies.
 
 `CID_SHADER`'s loader is a **singleton factory** — `CreateShader` returns a
 kept pointer if it has one, else allocates 0xb8 bytes and constructs an object
-holding two arrays of 200 elements, 8 and 12 bytes wide. What it shades is not
-established, and it was followed here only far enough to rule it out as the
-unfound caller of §2.2's material-track selector.
+holding two arrays of 200 elements, 8 and 12 bytes wide. It is the game's one
+shading state: the scene colour every lit vertex is floored at, and the
+infrared's filter, which greys a colour into green
+([10-sky.md](10-sky.md#the-colour-filter-is-the-cameras-infrared-in-the-shader-component--read)).
 
 ### What the loaders do, and who asks for them — *read*
 
@@ -131,6 +132,30 @@ Classes 6 and 8 are illegal, and no class reaches id 6: the shader is loaded by
 `CreateObjectFromScheme` picks class 3 or 4 by the top bit of the scheme's
 type, which a building's carries. The puppet and the static being one loader
 is the same thing seen from the other side: scenery is an agent of class 10.
+
+### What the three constructors read — *read*, and where it is written
+
+The landscape's, the camera's and the atmosphere's constructors are each read in
+the document of what they make; this is the index. Each names itself in its
+panics (`CLandscape::CLandscape()`, `CCamera::CCamera()`,
+`CAtmosphere::CAtmosphere()`, all `TERRAIN.DLL`), and the panics list what it
+cannot do without.
+
+| constructor | reads | where |
+|---|---|---|
+| `CLandscape` (`Terrain.dll:0x100166a0`, 10844 bytes) | the map's `.msh` library, and in it **all nine streams**, each by its type through the library's slot 8 with a panic if it is not there: 3, 4, 5, `0x12` (*"Unable to find microtexture mapping chunk"*, `0x10017600`), `0xe`, `0x15`, 2, 1 and `0xb` (`0x1001742c`–`0x10017c98`) | [03](03-terrain.md#streams) |
+| | stream 1's directory entry for the grid, cell 0's box out of stream 2 for the cell size (`0x100178e6`–`0x1001794f`, `0x10017bf4`–`0x10017c78`); stream 21 kept as its face records (`0x100176e6`); the water faces' box (`0x10017e6e`) | [03](03-terrain.md#the-file-states-the-grid-and-the-cell-size-falls-out-of-it--read-and-measured), [24](24-motion.md), [03](03-terrain.md#the-water-box--read-and-measured) |
+| | `1.wea` into its material manager (`0x100171e1`, `+0x7be0`) and `2.wea` into the same as a second wear (`0x10017215`); chunks 5 and `0x12` as the draw's two UV pairs (`0x100175b4`, `0x10017641`) | [03](03-terrain.md#the-microtexture-is-land2weas--read-and-measured), [07](07-objects.md) |
+| | `.map`, through `ArealMap.dll`'s `CreateSystemArealMap` (`0x10017369`), whose object it asks for interface `0x302` (`0x10017394`, `+0x7bec`) | [08](08-arealmap.md), [24](24-motion.md) |
+| | an effect manager (`CreateFxManager`, `0x100172fa`, `+0x7be8`); the face query's field (`0x10018dd0`) | [11](11-effects.md#how-an-effect-runs--read), [30](30-turrets.md#what-the-outer-cameras-line-meets--read) |
+| `CCamera` (`0x100839c0`, 563 bytes) | **no file**: its name, which is its mode at `+0x1a0` — `REFLECTION_SHIFTED` 2, `REFLECTION` 1, any other 0 (`0x10083a54`); a buffering camera (`LoadBufferingCamera`), the render, the shade and the shader component (`0x10083b72`) | [03](03-terrain.md#the-reflection-camera--read), [10](10-sky.md#the-colour-filter-is-the-cameras-infrared-in-the-shader-component--read) |
+| `CAtmosphere` (`0x1006ec30`, 1666 bytes) | the mission's `.ske` (*"Unable to load atmosphere data from library"*) and `.wea`; every section's day summed into one cycle (`0x1006efcd`, `+0x150`) and the clock's start (`0x1006fab0`, `+0x14c`) | [10](10-sky.md#layout--read), [10](10-sky.md#the-sibling-skywea--the-slot-index-is-the-role), [10](10-sky.md#where-the-clock-starts) |
+| | a light manager it owns (`0x1006f057`–`0x1006f062`, `+0x174`), a material manager (`0x1006f080`, `+0x178`), an effect manager (`0x1006f09c`, `+0x17c`), the shader component (`0x1006ef14`) and the 3D sound its rain loops on | [35](35-hud.md#the-sky-is-the-one-object-of-kind-7--read), [07](07-objects.md), [11](11-effects.md#how-an-effect-runs--read), [10](10-sky.md#rain--read) |
+
+What none of those documents follows is the rest of the landscape's set-up: what it
+does with the collision manager it asks for (*"Unable to obtain ICollManager
+interface"*), with the 3D sound, and with a light manager of its own
+(`CreateLightManager` at `0x10017253`) beside the atmosphere's.
 
 ## The two debug files
 
@@ -226,10 +251,21 @@ the campaign looks like, not a statement about the format.
 
 - ~~**What the loaders do.**~~ — **followed one level**, above: what each
   allocates, constructs and returns, and which object class reaches which.
-  What the landscape, camera and atmosphere constructors read is theirs to
-  document ([03-terrain.md](03-terrain.md), [10-sky.md](10-sky.md)).
-- **What a shader component is.** `CID_SHADER` allocates and is never followed
-  further; `CPrimBuffer`, `CShade`, `CAtmosphere` and `CCamera` load it.
+- ~~**What the landscape, camera and atmosphere constructors read.**~~ —
+  **read**, and written where each object is: the landscape all nine of
+  `Land.msh`'s streams, both `.wea` wears and `Land.map` through
+  `CreateSystemArealMap`; the camera no file, its mode being its name; the
+  atmosphere `sky.ske` and `sky.wea`, with its own light, material and effect
+  managers ([What the three constructors read](#what-the-three-constructors-read--read-and-where-it-is-written)).
+  Not followed: what the landscape does with its collision manager, its 3D sound
+  and a light manager of its own (`Terrain.dll:0x10017253`).
+- ~~**What a shader component is.** `CID_SHADER` allocates and is never followed
+  further; `CPrimBuffer`, `CShade`, `CAtmosphere` and `CCamera` load it.~~ —
+  **read** in [10-sky.md](10-sky.md#the-colour-filter-is-the-cameras-infrared-in-the-shader-component--read):
+  one state for the whole game (`CreateShader` keeps its object, `0x100a60e8`),
+  whose interface 4 greys a colour into the infrared's green and holds the frame's
+  flag word, and of whose four loaders, all in `Terrain.dll`, the prim buffer,
+  the shade, the atmosphere and the camera, every one asks for component 6.
 - **Whether the engine accepts more component ids than eight.** The registry
   is a file, but `LoadObjectFromDisk` knows only the seven ids its classes map
   to, so a new id would be reachable through `LoadComponent` alone.
