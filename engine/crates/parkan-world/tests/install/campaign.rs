@@ -3434,3 +3434,74 @@ fn c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_
     let want = pose.apply(p);
     assert!((0..3).all(|i| (f64::from(at.to_array()[i]) - want[i]).abs() < 1e-3), "{at} against {want:?}");
 }
+
+/// Single.01's enemy runs `scream`, whose `Problems0` asks function 58 for its buildings to
+/// upgrade one by one until it answers `ERROR`. Answered, the loop ends at once -- none of its
+/// buildings' next steps is researched -- and the 23 nodes after it run: the first factory wanted
+/// guarded, and, with fewer than three medium towers, a tower wanted, which its builder is sent
+/// to put up on function 18's site, on the spiral about the base and 250 from every building.
+/// The base radius is taken at the takt's head, 100 past the farthest building inside 700
+/// (`ai.dll:0x10006700`). With every part researched, the control, the loop names buildings and
+/// wants them upgraded (docs/15, "Function 58 walks the buildings to upgrade").
+#[test]
+#[ignore = "needs the game install"]
+fn single_01s_enemy_gets_past_its_upgrade_loop_and_sends_a_builder_to_a_tower_site() {
+    use parkan_formats::mission::KIND_BUILDING;
+
+    const TOWER_MEDIUM: u32 = 0x8010_0000;
+    const BUILD: i32 = 7;
+    let first_takt = |full: bool| {
+        let mut play = campaign_play_at("MISSIONS/Single.01", Some(1));
+        play.research.full = full;
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+        play
+    };
+    let play = first_takt(false);
+    let clan = play.clans.iter().position(|c| c.name == "Enemy").unwrap() as i64;
+    let p = play.progression.as_ref().unwrap();
+    assert!(!p.unanswered.contains(&58) && !p.unanswered.contains(&18), "{:?}", p.unanswered);
+    let planner = p.planner_of(clan).unwrap();
+    let buildings: Vec<glam::Vec2> = (0..play.units.len())
+        .filter(|&t| play.units[t].kind == KIND_BUILDING && play.units[t].logical_id != -1)
+        .map(|t| play.battle.combat.targets[t].position.truncate())
+        .collect();
+    let base = glam::Vec2::from(planner.base);
+    let own_far = (0..play.units.len())
+        .filter(|&t| play.units[t].kind == KIND_BUILDING && play.units[t].clan == Some(clan))
+        .map(|t| play.battle.combat.targets[t].position.truncate().distance(base))
+        .filter(|&d| d < 700.0)
+        .fold(0.0_f32, f32::max);
+    assert!((planner.radius - (own_far + 100.0).min(700.0)).abs() < 0.01, "{} {own_far}", planner.radius);
+    let wanted =
+        |name: &str| planner.standing().filter(|(_, q)| q.name == name).map(|(_, q)| q.p).collect::<Vec<_>>();
+    assert!(wanted("PBM_UPGRADE_NEEDED").is_empty());
+    assert_eq!(wanted("PBM_BUILDING_PROTECT").len(), 1, "the 23 nodes after the loop ran");
+    assert!(wanted("PBM_BUILDING_NEEDED").iter().any(|p| p[0] == TOWER_MEDIUM));
+
+    let sent: Vec<glam::Vec2> = play
+        .robots
+        .iter()
+        .filter(|(t, _)| play.units[*t].clan == Some(clan))
+        .filter_map(|(_, r)| r.order)
+        .filter(|o| o.code == BUILD && o.parameter as u32 == TOWER_MEDIUM)
+        .filter_map(|o| match o.target {
+            parkan_sim::orders::Target::Place([x, y, _]) => Some(glam::Vec2::new(x, y)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sent.len(), 1, "one builder, sent to the site");
+    let site = sent[0];
+    assert!(buildings.iter().all(|b| b.distance(site) >= 250.0), "{site} near a building");
+    let ring = (site.distance(base) / 150.0).round() * 150.0;
+    assert!((site.distance(base) - ring).abs() < 2.0, "{site} on a ring about {base}");
+    assert!(play.graph.as_ref().unwrap().usable(site.x, site.y));
+
+    // The control: every part researched, and the loop names the buildings it may upgrade.
+    let play = first_takt(true);
+    let p = play.progression.as_ref().unwrap();
+    let planner = p.planner_of(clan).unwrap();
+    let upgrades: Vec<u32> =
+        planner.standing().filter(|(_, q)| q.name == "PBM_UPGRADE_NEEDED").map(|(_, q)| q.p[0]).collect();
+    assert!(!upgrades.is_empty(), "with every part researched the loop names some");
+    assert!(upgrades.iter().all(|&id| p.upgradable.contains(&(id as i32))));
+}

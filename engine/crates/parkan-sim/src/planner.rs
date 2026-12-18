@@ -138,6 +138,22 @@ pub const RELEASE_ORDER: i32 = 9;
 /// started or solved its problem, which takes those problems out of the next.
 pub const MAX_START_PASSES: usize = 64;
 
+/// The range the base radius is taken within until function 68 sets another: the 700 the
+/// brain's constructor writes (`ai.dll:0x1000583e`, the float `0x442f0000`).
+pub const BASE_RANGE: f32 = 700.0;
+
+/// How far past its farthest building the base radius reaches (`ai.dll:0x100067ca`, the float
+/// 100).
+pub const BASE_MARGIN: f32 = 100.0;
+
+/// The distance across the ground between two places (`ai.dll:0x1000fc30`): each difference
+/// kept as a float, their squares summed and rooted in the x87's own width.
+pub fn ground_distance(a: [f32; 2], b: [f32; 2]) -> f32 {
+    let dx = f64::from((a[0] - b[0]).abs());
+    let dy = f64::from((a[1] - b[1]).abs());
+    (dx * dx + dy * dy).sqrt() as f32
+}
+
 /// What function 27 files on the running problem, a 16-byte record on the list at the
 /// problem's `+0x34` (`ai.dll:0x100094f1`, pushed by `0x10005530`): an `ACTION_*`, the kind
 /// of its target and the target. The record's fourth field, a byte the drain sets once the
@@ -293,9 +309,12 @@ pub struct Planner {
     /// The units problems have let go since the caller last took them, in order: an AI
     /// clan's robots are each given [`RELEASE_ORDER`].
     pub released: Vec<i32>,
-    /// The base's centre and radius, which function 19 reads and 68 recomputes.
+    /// The base's centre and radius, which function 19 reads and [`Planner::widen_base`]
+    /// takes again, and the range it takes it within (the brain's `+0x38c`), which only
+    /// function 68 sets.
     pub base: [f32; 2],
     pub radius: f32,
+    pub range: f32,
     /// The design store's spread, function 69's `+0x10`: how far down its own ranking the
     /// clan's next build may fall.
     pub spread: u32,
@@ -321,6 +340,7 @@ impl Planner {
             released: Vec::new(),
             base,
             radius: 0.0,
+            range: BASE_RANGE,
             spread: 0,
             handler: HANDLER_PROBLEMS.to_owned(),
             store_loaded: false,
@@ -341,6 +361,43 @@ impl Planner {
     pub fn random(&mut self, n: u32) -> u32 {
         self.seed = self.seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         if n == 0 { 0 } else { (self.seed >> 16) % n }
+    }
+
+    /// The base radius taken again from the clan's list (`ai.dll:0x10006700`), as the head of
+    /// every takt does (`0x10005914`), a building's filing (slot 4's event 2, `0x100019fa`)
+    /// and function 68 (`0x1000f063`): of the entries whose id has the top bit -- the
+    /// buildings, and an entry the takt has found lost, whose id is −1 -- the farthest from
+    /// the centre that stands strictly inside the range, 100 past it, held to the range; and
+    /// the radius takes that only where it is larger. So it only grows, but for function 68,
+    /// which zeroes it first.
+    ///
+    /// `place` answers an id as the object's place, `None` when no object has it. The routine
+    /// keeps the place it asks for in a static of its own (`0x10054f30`) and never tests the
+    /// answer, so an id no object answers is measured where the last asked one stood, in this
+    /// clan's walk or any earlier: `last` is that static, (0, 0) at first.
+    pub fn widen_base(
+        &mut self,
+        ids: impl IntoIterator<Item = i32>,
+        place: impl Fn(i32) -> Option<[f32; 2]>,
+        last: &mut [f32; 2],
+    ) {
+        let mut far = 0.0_f32;
+        for id in ids.into_iter().filter(|&id| id < 0) {
+            if let Some(at) = place(id) {
+                *last = at;
+            }
+            let d = ground_distance(self.base, *last);
+            if d < self.range && far < d {
+                far = d;
+            }
+        }
+        let mut reach = far + BASE_MARGIN;
+        if reach.partial_cmp(&self.range) != Some(std::cmp::Ordering::Less) {
+            reach = self.range;
+        }
+        if self.radius < reach {
+            self.radius = reach;
+        }
     }
 
     /// Every problem standing, with its slot.
@@ -1266,5 +1323,37 @@ mod tests {
         assert!(!at_limit(ROBOT_BUILDER, 0, Some(1), 7));
         // And every robot the scripts build answers 0.
         assert!(!at_limit(ROBOT_BATTLEUNIT, 50, None, 50));
+    }
+
+    /// The base radius (`ai.dll:0x10006700`): the farthest building strictly inside the range,
+    /// 100 past it, held to the range, and never smaller than it was.
+    #[test]
+    fn the_base_radius_reaches_100_past_the_farthest_building_inside_the_range_and_only_grows() {
+        let places: BTreeMap<i32, [f32; 2]> = [
+            (-1_i32 << 31 | 1, [200.0, 0.0]),
+            (-1_i32 << 31 | 2, [0.0, 300.0]),
+            (-1_i32 << 31 | 3, [800.0, 0.0]),
+        ]
+        .into();
+        let ids: Vec<i32> = places.keys().copied().chain([7]).collect();
+        let mut p = Planner::new([0.0; 2], 1);
+        let mut last = [0.0; 2];
+        p.widen_base(ids.clone(), |id| places.get(&id).copied(), &mut last);
+        assert_eq!(p.radius, 400.0, "800 is past the range, the unit at 7 is not asked");
+        assert_eq!(last, [800.0, 0.0], "the routine's static holds the last place it asked for");
+        // Function 68's range of 350: 300 is inside it, and 400 is held to 350.
+        p.radius = 0.0;
+        p.range = 350.0;
+        p.widen_base(ids.clone(), |id| places.get(&id).copied(), &mut last);
+        assert_eq!(p.radius, 350.0);
+        // Only one building left: the radius stays.
+        p.range = BASE_RANGE;
+        p.widen_base([-1_i32 << 31 | 1], |id| places.get(&id).copied(), &mut last);
+        assert_eq!(p.radius, 350.0);
+        // A lost entry, −1, is measured where the last asked object stood: here the one at 650.
+        let mut p = Planner::new([0.0; 2], 1);
+        let mut last = [650.0, 0.0];
+        p.widen_base([-1], |_| None, &mut last);
+        assert_eq!(p.radius, BASE_RANGE, "650 and 100 past it, held to 700");
     }
 }

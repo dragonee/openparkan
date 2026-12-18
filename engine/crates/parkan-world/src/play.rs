@@ -482,6 +482,11 @@ pub struct Play {
     /// ([`parkan_sim::cells::doorways`]), worked out at its first draw; made again after a load.
     #[serde(skip)]
     pub doorways: std::cell::RefCell<HashMap<usize, std::rc::Rc<Vec<Vec<usize>>>>>,
+    /// What the buildings, their states and the trees stood at when the progression's lists of
+    /// buildings to upgrade and lodes claimed were last counted ([`Play::refresh_building_lists`]);
+    /// counted again after a load.
+    #[serde(skip)]
+    pub building_lists: Option<u64>,
 }
 
 /// Each clan's current pasture, as the system areal map keeps it for the clan's migrating
@@ -495,6 +500,31 @@ pub struct Grazing {
 impl Default for Grazing {
     fn default() -> Self {
         Self { clans: Vec::new(), seed: 0x2545_f491 }
+    }
+}
+
+/// The ground below the progression as function 18 asks it: the map's box, the areal map's
+/// file records, and the landscape's height.
+struct PlayLand<'a> {
+    ground: &'a Ground,
+    graph: Option<&'a Graph>,
+}
+
+impl crate::progress::Land for PlayLand<'_> {
+    fn extent(&self) -> [f32; 2] {
+        let (lo, hi) = self.ground.bounds();
+        [hi[0] - lo[0], hi[1] - lo[1]]
+    }
+
+    fn walkable(&self, x: f32, y: f32) -> bool {
+        self.graph.is_some_and(|g| g.usable(x, y))
+    }
+
+    /// The query from z 1000 along z, both ways, for the landscape's class 1 and nothing shut
+    /// out: the nearer of its two answers, the water's sheet over a liquid's bed, which is the
+    /// landscape's top.
+    fn height(&self, x: f32, y: f32) -> f32 {
+        self.ground.landscape_top(x, y).unwrap_or(0.0)
     }
 }
 
@@ -1551,6 +1581,7 @@ impl Play {
             flight_seed: 0x9e37_79b9,
             grazing: std::cell::RefCell::default(),
             doorways: std::cell::RefCell::default(),
+            building_lists: None,
         };
         play.cut_areals();
         play.research = crate::research::Research::load(game, mission, &battle_objects, &play.units);
@@ -6158,12 +6189,101 @@ impl Play {
         }
     }
 
+    /// The two lists of buildings the progression keeps beside its contacts, counted again
+    /// whenever a building, its state or a clan's tree has changed since the last count
+    /// (docs/15, "Function 58 walks the buildings to upgrade" and "Function 18 puts a building
+    /// site on a spiral about the base"):
+    ///
+    /// - the buildings function 58 may name, by `ai.dll:0x100068b0`'s tests but the first: not
+    ///   of a Type it refuses, alive (an owner word not `0xfffe`), no construction sphere
+    ///   running (property `0x20c`), a level below its scheme's top, and every part of the
+    ///   scheme's next `.dat` researched in the owner's tree -- the tree of the clan whose list
+    ///   asks, once its takt has walked its list;
+    /// - the design store's place list (`0x10010e40`): every lode in the mission's order, and
+    ///   whether a mine standing, of any clan, claims it -- one in the lode's own areal whose x
+    ///   lies within 150 of the lode's. The routine tests x twice and y never
+    ///   (`0x10010f0c`-`0x10010f4c`).
+    fn refresh_building_lists(&mut self) {
+        use std::hash::{Hash, Hasher};
+
+        if self.progression.is_none() {
+            return;
+        }
+        let standing = |play: &Play, t: usize| {
+            play.battle.combat.targets.get(t).is_some_and(|x| x.alive) && !play.shells.contains(&t)
+        };
+        let buildings: Vec<usize> = (0..self.units.len())
+            .filter(|&t| self.units[t].kind == KIND_BUILDING && self.units[t].logical_id != -1)
+            .collect();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.research.version.hash(&mut h);
+        for &t in &buildings {
+            let u = &self.units[t];
+            (t, u.logical_id, u.clan, u.type_word, standing(self, t), self.building_itself(t)).hash(&mut h);
+            self.commander.paths.get(t).hash(&mut h);
+        }
+        let signature = h.finish();
+        if self.building_lists == Some(signature) {
+            return;
+        }
+        self.building_lists = Some(signature);
+
+        let game = self.assembly.game.clone();
+        let mut trees: HashMap<i64, Option<crate::designs::Catalogue>> = HashMap::new();
+        let mut upgradable = BTreeSet::new();
+        for &t in &buildings {
+            let (id, clan, type_word) =
+                (self.units[t].logical_id, self.units[t].clan, self.units[t].type_word);
+            let Some(clan) = clan else { continue };
+            if crate::progress::NEVER_UPGRADED_BY_AI.contains(&type_word)
+                || !standing(self, t)
+                || self.building_itself(t)
+            {
+                continue;
+            }
+            let Some(next) = self.upgrade_model(t) else { continue };
+            let tree = trees.entry(clan).or_insert_with(|| self.research.catalogue(clan));
+            if crate::selection::researched_building(&game, tree.as_ref(), &next) {
+                upgradable.insert(id);
+            }
+        }
+
+        let areal = |x: f32, y: f32| self.graph.as_ref().and_then(|g| g.areal_at(x, y));
+        let mines: Vec<([f32; 2], Option<usize>)> = buildings
+            .iter()
+            .filter(|&&t| self.units[t].type_word == crate::progress::BUILDING_MINE && standing(self, t))
+            .filter_map(|&t| self.battle.combat.targets.get(t).map(|x| [x.position.x, x.position.y]))
+            .map(|at| (at, areal(at[0], at[1])))
+            .collect();
+        let places = self
+            .construction
+            .lodes
+            .iter()
+            .map(|l| {
+                let at = [l.position.x, l.position.y];
+                let home = areal(at[0], at[1]);
+                let claimed = home.is_some()
+                    && mines.iter().any(|&(m, a)| {
+                        a == home
+                            && m[0] - crate::progress::CLAIM_REACH <= at[0]
+                            && f64::from(m[0]) + f64::from(crate::progress::CLAIM_REACH) >= f64::from(at[0])
+                    });
+                crate::progress::Place { at, claimed }
+            })
+            .collect();
+        if let Some(p) = self.progression.as_mut() {
+            p.upgradable = upgradable;
+            p.places = places;
+        }
+    }
+
     /// The progression's takts and handler, and what they say.
     fn progress(&mut self) {
         if self.progression.is_none() {
             return;
         }
         self.refresh_contacts();
+        self.refresh_building_lists();
         self.sync_desks();
         let mut at: HashMap<i32, Vec3> = self
             .units
@@ -6176,9 +6296,10 @@ impl Play {
         at.insert(self.hero_id, self.hero_place());
         let now = self.hero.time_ms;
         let ids = crate::progress::next_ids(self.units.iter().map(|u| u.logical_id).chain([self.hero_id]));
+        let land = PlayLand { ground: &self.ground, graph: self.graph.as_ref() };
         let Some(p) = self.progression.as_mut() else { return };
         p.next_ids = ids;
-        let notices = p.tick(now, |id| at.get(&id).copied());
+        let notices = p.tick_on(now, |id| at.get(&id).copied(), Some(&land));
         // A clan's takt freed its reservations (`ai.dll:0x10006580`).
         for clan in std::mem::take(&mut p.swept) {
             self.reserved.remove(&clan);

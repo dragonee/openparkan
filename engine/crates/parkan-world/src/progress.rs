@@ -16,7 +16,7 @@ use parkan_sim::orders::{self, Order, Target};
 use parkan_sim::planner::{self, Action, Candidate, Planner, Problem, Seen};
 use parkan_sim::progression::{self, ClanTakt, Notice, Progress};
 use parkan_sim::research::{Book, ORDER_RESEARCH_DESIGN, State};
-use parkan_sim::script::{Args, Host, Interpreter, ftol};
+use parkan_sim::script::{Args, Host, Interpreter, ftol, ftol_wide};
 use serde::{Deserialize, Serialize};
 
 use crate::console::{self, Command};
@@ -66,6 +66,114 @@ pub const LIMITS: [(&str, u32); 7] = [
 /// How far about a building of its own functions 37 and 67 measure the clan's own strength
 /// (`ai.dll:0x1000cfa4`, `0x1000ef81`).
 pub const OWN_STRENGTH_RADIUS: f32 = 250.0;
+/// The building Types function 58 never names (`ai.dll:0x10006923`-`0x10006975`): the
+/// generator, the Outpost, the main teleport, the bridge and the ruin, which the commander's
+/// Upgrade row refuses as well, and the three bunkers.
+pub const NEVER_UPGRADED_BY_AI: [u32; 8] =
+    [0x8000_0002, 0x8000_0040, 0x8000_0200, 0x8000_1000, 0x8000_2000, 0x8001_0000, 0x8002_0000, 0x8004_0000];
+/// A mine's Type, which claims a lode for the place list (`ai.dll:0x10010f03`).
+pub const BUILDING_MINE: u32 = 0x8000_0004;
+/// How far in x a mine may stand from a lode and claim it (`ai.dll:0x10010f0f`, the float 150).
+pub const CLAIM_REACH: f32 = 150.0;
+
+/// Function 18's spiral (`ai.dll:0x1000a40a`-`0x1000a8bf`): rings 150 apart from the base's
+/// centre while the radius is below 1500, each walked from angle 0 by |atan(150 / r)| while the
+/// angle is below twice the 3.1415 the routine takes for pi.
+pub const SITE_RING: f32 = 150.0;
+pub const SITE_REACH: f32 = 1500.0;
+#[allow(clippy::approx_constant, reason = "the routine's own pi, the float 0x40490e56")]
+pub const SITE_PI: f32 = 3.1415;
+/// The four corners a site's ground is tested at, this far off its centre in x and in y (the
+/// double at `0x10034570`).
+pub const SITE_CORNER: f64 = 75.0;
+/// How far the corners' mean height may lie from the first corner's (`0x1000a7ab`, the float
+/// 20).
+pub const SITE_FLATNESS: f32 = 20.0;
+/// How far a site keeps from every building, unclaimed lode and recent site, as a whole number
+/// (`0x1000a885`).
+pub const SITE_CLEARANCE: i32 = 250;
+/// How many recent sites the routine keeps, and for how long (`0x1000fb9e`, `0x1000fb8a`): 20,
+/// 60 s each.
+pub const RECENT_SITES: usize = 20;
+pub const RECENT_SITE_MS: f64 = 60_000.0;
+
+/// What the progression asks of the ground a building site stands on: function 18's three
+/// questions of the world below the SuperAI.
+pub trait Land {
+    /// The map's extent in x and y, its box's size (`ai.dll:0x1000f9d0`): a site must lie
+    /// strictly between 0 and it on both axes (`0x1000fb00`).
+    fn extent(&self) -> [f32; 2];
+    /// Whether `(x, y)` lies in an areal of the map's file whose first flag word is set: the
+    /// system areal map's covering areal (slot 7, `ArealMap.dll:0x10020370`), its file record
+    /// through the 120-byte areal's `+4` (slot 6), and that record's `+0x20`.
+    fn walkable(&self, x: f32, y: f32) -> bool;
+    /// The landscape's height at `(x, y)` as a query along z from 1000 for class 1 meets it
+    /// (`ai.dll:0x1000fa80`, `IWorld` slot 8); 0 where it meets nothing.
+    fn height(&self, x: f32, y: f32) -> f32;
+}
+
+/// One entry of the design store's place list (`+0x18`, `+0x1c`; filled at `ai.dll:0x10010e40`
+/// from the system areal map's mineral lodes, slots 25 and 26): the lode's place, and whether a
+/// mine claims it -- a mine of any clan in the snapshot of the lode's own areal standing within
+/// [`CLAIM_REACH`] of it in x.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Place {
+    pub at: [f32; 2],
+    pub claimed: bool,
+}
+
+/// A site function 18 has given, kept off for a minute (`ai.dll:0x10055228`, 16 bytes: x, y,
+/// the time, a flag).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RecentSite {
+    pub at: [f32; 2],
+    pub since_ms: f64,
+}
+
+/// The sites function 18 has given in the last minute, 20 slots in a static of the module's
+/// (`0x10055228`-`0x10055374`): one game's every clan shares them, and the first SuperAI built
+/// after the level is set up clears them (`0x1000f9a2`).
+///
+/// STAND-IN: docs/15-behaviour.md#function-18-puts-a-building-site-on-a-spiral-about-the-base--read --
+/// the game stamps a site with `timeGetTime`, real time; the engine with game time. And the
+/// buildings a site keeps off are the clan areal map's snapshot, at most 5.9 s old, where the
+/// engine reads them as they stand ([`Answers::building_site`]).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Sites {
+    slots: Vec<Option<RecentSite>>,
+}
+
+impl Sites {
+    /// Every site older than a minute let go (`0x1000fb6f`-`0x1000fba6`): the stamp is compared
+    /// with the clock unsigned, strictly over 60000 ms.
+    pub fn expire(&mut self, now_ms: f64) {
+        for slot in &mut self.slots {
+            if slot.is_some_and(|s| now_ms - s.since_ms > RECENT_SITE_MS) {
+                *slot = None;
+            }
+        }
+    }
+
+    /// A site given (`0x1000fb60`): the old ones let go, and this one put in the first free
+    /// slot -- not at all when every slot is taken, and not when it is (0, 0), which is how the
+    /// routine is asked only to let the old go.
+    pub fn put(&mut self, at: [f32; 2], now_ms: f64) {
+        self.expire(now_ms);
+        if at == [0.0, 0.0] {
+            return;
+        }
+        self.slots.resize(RECENT_SITES, None);
+        if let Some(slot) = self.slots.iter_mut().find(|s| s.is_none()) {
+            *slot = Some(RecentSite { at, since_ms: now_ms });
+        }
+    }
+
+    /// The sites kept.
+    pub fn kept(&self) -> impl Iterator<Item = [f32; 2]> + '_ {
+        self.slots.iter().flatten().map(|s| s.at)
+    }
+}
+
 /// The best strength functions 35, 36, 37, 64 and 71 start from, the float `0x5368d4a5`,
 /// 1e12 in single precision (`ai.dll:0x1000c85f`, `0x1000dbbf`, `0x1000cef6`, `0x1000e8ff`,
 /// `0x1000f146`). With no candidate the handler answers `ERROR` and still writes it, through
@@ -240,6 +348,21 @@ pub struct Progression {
     pub desks: Vec<Option<Desk>>,
     /// The research tree version the desks last read.
     pub desks_version: u64,
+    /// The buildings function 58 may name as their clan's tree and their own state stand, by
+    /// logical id, as `Play` last counted them: not of a Type it refuses, alive, no
+    /// construction sphere running, and the next `.dat` of their scheme all researched
+    /// (docs/15, "Function 58 walks the buildings to upgrade").
+    pub upgradable: BTreeSet<i32>,
+    /// The design store's place list, every lode in the mission's order with whether a mine
+    /// claims it, as `Play` last counted it.
+    pub places: Vec<Place>,
+    /// The sites function 18 gave in the last minute.
+    pub sites: Sites,
+    /// The base radius routine's static place ([`Planner::widen_base`]).
+    pub last_place: [f32; 2],
+    /// How long each clan's list was when its base radius was last taken: a building filed
+    /// since takes it again.
+    pub widened: BTreeMap<i64, usize>,
 }
 
 /// One line of a mission's `script` block: its key, `script1` and on, what the console makes
@@ -292,6 +415,17 @@ struct Answers<'a> {
     limits: Vec<(u32, usize)>,
     /// The clan's research desk, which functions 41 and 56 read.
     desk: Option<&'a mut Desk>,
+    /// The ground below, which function 18 asks; none for a run `Play` does not tick.
+    land: Option<&'a dyn Land>,
+    /// The buildings function 58 may name.
+    upgradable: &'a BTreeSet<i32>,
+    /// The place list functions 18 and 40 refresh.
+    places: &'a [Place],
+    /// The sites function 18 gave in the last minute, and the game time now.
+    sites: &'a mut Sites,
+    now_ms: f64,
+    /// The base radius routine's static place.
+    last_place: &'a mut [f32; 2],
 }
 
 impl Answers<'_> {
@@ -533,6 +667,111 @@ impl Answers<'_> {
         }
         made.map_or(planner::ERROR, |g| g as u32)
     }
+
+    /// The running clan's base radius taken again from its list ([`Planner::widen_base`]).
+    fn widen_base(&mut self) {
+        widen(self.progress, self.planner, self.clan, self.last_place);
+    }
+
+    /// Whether function 58 counts the entry with logical id `id` (`ai.dll:0x100068b0`): an
+    /// object answers it, it stands no further from the base's centre than the radius
+    /// (`0x1000690e`), and [`Progression::upgradable`] holds it -- its Type, its sphere, its
+    /// owner word, its level and its next `.dat`'s research, asked in that order.
+    fn may_upgrade(&self, id: i32) -> bool {
+        let Some(at) = self.progress.place_of(id) else { return false };
+        let d = planner::ground_distance(self.planner.base, at);
+        d.partial_cmp(&self.planner.radius) != Some(std::cmp::Ordering::Greater)
+            && self.upgradable.contains(&id)
+    }
+
+    /// Function 18's site (`ai.dll:0x1000a148`): the first point of the spiral about the base
+    /// whose ground holds and which keeps [`SITE_CLEARANCE`] from everything the clan knows
+    /// stands or is promised -- every building in its areal map's snapshot, every lode no mine
+    /// claims, and every site given in the last minute -- else (0, 0). A site given is kept
+    /// among the recent ones.
+    ///
+    /// The snapshot's buildings are the system areal map's lists of every areal: every
+    /// building of every clan that has reported, a destroyed one with its record written as −1
+    /// and its place as (0, 0) (`ArealMap.dll:0x10006fed`); its units are not asked
+    /// (the pair at the slot's `+4` and `+8`, which `Behavior.dll`'s building collector reads,
+    /// `0x10015290`). The engine reads them as they stand, where the game's snapshot is at most
+    /// 5.9 s old.
+    fn building_site(&mut self) -> (i32, i32) {
+        self.sites.expire(self.now_ms);
+        let Some(land) = self.land else { return (0, 0) };
+        let mut kept: Vec<[f32; 2]> =
+            self.progress.buildings.iter().map(|b| if b.alive { b.at } else { [0.0, 0.0] }).collect();
+        kept.extend(self.places.iter().filter(|p| !p.claimed).map(|p| p.at));
+        kept.extend(self.sites.kept());
+        let x0 = ftol(self.planner.base[0]) as i32;
+        let y0 = ftol(self.planner.base[1]) as i32;
+        let two_pi = SITE_PI + SITE_PI;
+        let mut r = 0.0_f32;
+        while r < SITE_REACH {
+            let step = (f64::from(SITE_RING) / f64::from(r)).atan().abs() as f32;
+            let mut a = 0.0_f32;
+            while two_pi > a {
+                let x = x0.wrapping_add(ftol_wide(f64::from(r) * f64::from(a).cos()) as i32);
+                let y = y0.wrapping_add(ftol_wide(f64::from(r) * f64::from(a).sin()) as i32);
+                if site_holds(land, x, y, &kept) {
+                    self.sites.put([x as f32, y as f32], self.now_ms);
+                    return (x, y);
+                }
+                a += step;
+            }
+            r += SITE_RING;
+        }
+        (0, 0)
+    }
+}
+
+/// Clan `clan`'s base radius taken again from its list ([`Planner::widen_base`]), each id's
+/// place asked of the progression.
+fn widen(progress: &Progress, planner: &mut Planner, clan: i64, last: &mut [f32; 2]) {
+    let ids: Vec<i32> =
+        progress.lists.get(&clan).map(|l| l.iter().map(|e| e.id).collect()).unwrap_or_default();
+    planner.widen_base(ids, |id| progress.place_of(id), last);
+}
+
+/// Whether the site at whole `(x, y)` holds for function 18 (`ai.dll:0x1000a523`-`0x1000a898`):
+/// inside the map's extent; its four corners [`SITE_CORNER`] off on walkable areals; the
+/// corners' mean height within [`SITE_FLATNESS`] of the first corner's; and every point of
+/// `kept` at least [`SITE_CLEARANCE`] off, each difference truncated to a whole number before
+/// the root, which is truncated too.
+///
+/// The flatness test is written four times over the first corner (`0x1000a6ed`-`0x1000a793`):
+/// each term is that corner's height against the mean, so the other three count only through
+/// the mean.
+fn site_holds(land: &dyn Land, x: i32, y: i32, kept: &[[f32; 2]]) -> bool {
+    let (fx, fy) = (x as f32, y as f32);
+    let [ex, ey] = land.extent();
+    if !(fx > 0.0 && fy > 0.0 && fx < ex && fy < ey) {
+        return false;
+    }
+    let (wx, wy) = (f64::from(x), f64::from(y));
+    let corner = |dx: f64, dy: f64| [(wx + dx) as f32, (wy + dy) as f32];
+    let corners = [
+        corner(SITE_CORNER, SITE_CORNER),
+        corner(-SITE_CORNER, -SITE_CORNER),
+        corner(SITE_CORNER, -SITE_CORNER),
+        corner(-SITE_CORNER, SITE_CORNER),
+    ];
+    if !corners.iter().all(|c| land.walkable(c[0], c[1])) {
+        return false;
+    }
+    let h = corners.map(|c| land.height(c[0], c[1]));
+    let mean = (h[3] + (h[2] + (h[1] + h[0]))) * 0.25;
+    let off = (mean - h[0]).abs();
+    let spread = (off + (off + (off + off))) * 0.25;
+    if spread > SITE_FLATNESS {
+        return false;
+    }
+    kept.iter().all(|p| {
+        let dx = (ftol_wide(f64::from(p[0]) - wx) as i32).wrapping_abs();
+        let dy = (ftol_wide(f64::from(p[1]) - wy) as i32).wrapping_abs();
+        let d2 = dx.wrapping_mul(dx).wrapping_add(dy.wrapping_mul(dy));
+        ftol_wide(f64::from(d2).sqrt()) as i32 >= SITE_CLEARANCE
+    })
 }
 
 impl Host for Answers<'_> {
@@ -604,6 +843,14 @@ impl Host for Answers<'_> {
                 }
                 let (order, insert) = self.packet(args);
                 self.give(args.dword(0) as i32, order, insert)
+            }
+            // A building site about the base, into the two operands through the `DWORD` setter;
+            // (0, 0) for none. The result is 1 (`0x1000a96f`).
+            18 => {
+                let (x, y) = self.building_site();
+                args.set_dword(0, x as u32);
+                args.set_dword(1, y as u32);
+                1
             }
             // The base's centre and the clan's number, written into the three operands.
             19 => {
@@ -777,24 +1024,37 @@ impl Host for Answers<'_> {
             }
             // The running problem's units' summed strength, through `_ftol` too (`0x1000d78c`).
             45 => ftol(self.planner.units_strength(&self.own())),
-            // An enemy within range of the base that no `PBM_BASE_DEFENCE` is raised for: the
-            // hero if one is there, else the strongest.
+            // An enemy unit within the base radius and the range past it that no
+            // `PBM_BASE_DEFENCE` is raised for (`0x1000d79b`): the first hero, by its exact
+            // Type, else the strongest at full, which must beat the 0 the pick starts from.
+            // The units are the clan areal map's (the pair at its slot 6's `+0xc`, `+0x10`); the
+            // range is a `DWORD` added to the radius as a float (`0x1000d90f`), and the distance
+            // is truncated before the strict test (`0x1000d940`-`0x1000d95a`). The scripts pass
+            // 0 to 80, a margin past the radius.
             47 => {
-                let range = args.float(0);
+                let reach = (f64::from(args.dword(0)) + f64::from(self.planner.radius)) as f32;
                 let base = self.planner.base;
-                let near = |c: &Candidate| (c.at[0] - base[0]).hypot(c.at[1] - base[1]) <= range;
+                let near = |c: &Candidate| {
+                    f64::from(ftol_wide(f64::from(planner::ground_distance(base, c.at)))) < f64::from(reach)
+                };
                 let raised = |id: i32| self.planner.raised_for(planner::PBM_BASE_DEFENCE, id as u32);
                 let open: Vec<Candidate> = self
                     .progress
                     .contacts()
-                    .filter(|c| self.hostile(c.clan) && near(c) && !raised(c.id))
+                    .filter(|c| c.id >= 0 && self.hostile(c.clan) && near(c) && !raised(c.id))
                     .collect();
-                let hero = open.iter().find(|c| c.type_word & planner::ROBOT_HERO == planner::ROBOT_HERO);
-                let found = hero.copied().or_else(|| {
-                    open.iter().copied().reduce(|best, one| if one.full > best.full { one } else { best })
+                let hero = open.iter().find(|c| c.type_word == planner::ROBOT_HERO);
+                let found = hero.copied().map(|c| (c.id, c.full)).or_else(|| {
+                    let mut best: Option<(i32, f32)> = None;
+                    for c in &open {
+                        if best.map_or(0.0, |b| b.1) < c.full {
+                            best = Some((c.id, c.full));
+                        }
+                    }
+                    best
                 });
                 // With none, the 0 it started from (`0x1000da1a`).
-                let (id, strength) = found.map_or((planner::ERROR as i32, 0.0), |c| (c.id, c.full));
+                let (id, strength) = found.unwrap_or((planner::ERROR as i32, 0.0));
                 self.write_strength(args, 1, strength);
                 id as u32
             }
@@ -810,6 +1070,28 @@ impl Host for Answers<'_> {
                 0
             }
             52 => self.progress.owner(args.dword(0) as i32),
+            // The clan's building number *n* that may be upgraded, counted from 0 in its list's
+            // order over the entries whose id has the top bit (`0x1000e4ff`); `ERROR` when there
+            // are not so many.
+            58 => {
+                let n = args.dword(0);
+                let ids: Vec<i32> = self
+                    .progress
+                    .lists
+                    .get(&self.clan)
+                    .map(|l| l.iter().map(|e| e.id).collect())
+                    .unwrap_or_default();
+                let mut counted = 0_u32;
+                for id in ids.into_iter().filter(|&id| id < 0) {
+                    if self.may_upgrade(id) {
+                        if counted == n {
+                            return id as u32;
+                        }
+                        counted += 1;
+                    }
+                }
+                planner::ERROR
+            }
             // The store's `+0x25`: its last walk found every byte set.
             56 => self.desk.as_ref().map_or(0, |d| u32::from(d.book.everything)),
             // Channel 2 of the message callback (`ai.dll:0x1000e4f0`): the mission's `script%d`
@@ -865,19 +1147,17 @@ impl Host for Answers<'_> {
                     .is_some_and(|c| (c.at[0] - base[0]).hypot(c.at[1] - base[1]) <= radius);
                 u32::from(inside)
             }
-            // Recompute the base radius from the clan's buildings within range of the centre.
+            // A range above 0 becomes the one the base radius is taken within, and the radius
+            // is taken afresh from 0 (`0x1000efe1`); any other leaves both. The result is 1
+            // either way (`0x1000f02b`).
             68 => {
                 let range = args.float(0);
-                let base = self.planner.base;
-                let far = |c: &Candidate| (c.at[0] - base[0]).hypot(c.at[1] - base[1]);
-                self.planner.radius = self
-                    .own()
-                    .iter()
-                    .filter(|c| c.type_word & parkan_sim::behaviour::BUILDING_BIT != 0)
-                    .map(far)
-                    .filter(|&d| d <= range)
-                    .fold(0.0, f32::max);
-                0
+                if range > 0.0 {
+                    self.planner.radius = 0.0;
+                    self.planner.range = range;
+                    self.widen_base();
+                }
+                1
             }
             // How far down its ranking the clan's next build may reach. Negative is ignored,
             // and the result is 1.
@@ -906,13 +1186,10 @@ impl Host for Answers<'_> {
             // STAND-IN: docs/15-behaviour.md#what-the-functions-do -- the engine answers the
             // functions the campaign's scripts need for their messages, objectives, orders,
             // targets and planning; any other call does nothing and answers 0. Left
-            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 18 and 40, a
-            // building site and a mineral place, which want the place list function 43 loads; 58,
-            // the clan's buildings to upgrade, whose 0 for `ERROR` keeps `scream`'s `Problems0`,
-            // the single missions' enemies', in a loop to the end of its nodes (docs/15, "Function
-            // 58 walks the buildings to upgrade"); 65, whose yes no store its one caller's clans
-            // hold ever reaches (docs/15, "The byte at `+0x104`"); and the others no shipped
-            // script calls.
+            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 40, a mineral
+            // place, whose second pass is not followed (docs/15, "The place list"); 65, whose yes
+            // no store its one caller's clans hold ever reaches (docs/15, "The byte at
+            // `+0x104`"); and the others no shipped script calls.
             other => {
                 self.unanswered.insert(other);
                 0
@@ -1091,10 +1368,15 @@ impl Progression {
             next_ids: next_ids(mission.objects.iter().map(|o| o.logical_id)),
             desks: vec![None; mission.clans.len()],
             desks_version: 0,
+            upgradable: BTreeSet::new(),
+            places: Vec::new(),
+            sites: Sites::default(),
+            last_place: [0.0; 2],
+            widened: BTreeMap::new(),
         };
         me.run("Init");
         for i in 0..me.others.len() {
-            me.with_clan(Which::Other(i), |script, host| {
+            me.with_clan(Which::Other(i), None, 0.0, |script, host| {
                 script.run_named("Init", host);
             });
         }
@@ -1132,6 +1414,8 @@ impl Progression {
     fn with_clan(
         &mut self,
         which: Which,
+        land: Option<&dyn Land>,
+        now_ms: f64,
         run: impl FnOnce(&mut Interpreter, &mut Answers<'_>),
     ) -> Vec<Notice> {
         let Self {
@@ -1152,6 +1436,10 @@ impl Progression {
             console,
             next_ids,
             desks,
+            upgradable,
+            places,
+            sites,
+            last_place,
             ..
         } = self;
         let (script, handlers, planner, clan, clock) = match which {
@@ -1190,6 +1478,12 @@ impl Progression {
                 reserved: reserved.as_mut_slice(),
                 limits,
                 desk: usize::try_from(clan).ok().and_then(|c| desks.get_mut(c)).and_then(Option::as_mut),
+                land,
+                upgradable,
+                places: places.as_slice(),
+                sites,
+                now_ms,
+                last_place,
             };
             run(script, &mut answers);
         }
@@ -1197,8 +1491,11 @@ impl Progression {
     }
 
     /// Run one of the player clan's script's handlers; what its calls to function 30 raised.
+    ///
+    /// No shipped `Init`, `Mission` or event handler calls function 18, the one call that asks
+    /// the ground, so these runs are handed none.
     pub fn run(&mut self, handler: &str) -> Vec<Notice> {
-        self.with_clan(Which::Player, |script, host| {
+        self.with_clan(Which::Player, None, 0.0, |script, host| {
             script.run_named(handler, host);
         })
     }
@@ -1250,6 +1547,37 @@ impl Progression {
         self.swept.push(clan);
     }
 
+    /// Clan `clan`'s base radius taken again ([`Planner::widen_base`]), when it runs a script.
+    fn widen_clan(&mut self, clan: i64) {
+        let planner = if clan == self.clan && self.script.is_some() {
+            Some(&mut self.planner)
+        } else {
+            self.others.iter_mut().find(|o| o.clan == clan).map(|o| &mut o.planner)
+        };
+        if let Some(planner) = planner {
+            widen(&self.progress, planner, clan, &mut self.last_place);
+        }
+        let filed = self.progress.lists.get(&clan).map_or(0, Vec::len);
+        self.widened.insert(clan, filed);
+    }
+
+    /// A building filed on a clan's list takes that clan's base radius again (slot 4's event 2,
+    /// `ai.dll:0x100019fa`). The engine notices the filing by the list's length at its next
+    /// tick, before any handler runs; a unit filed with it changes nothing, as the routine reads
+    /// only the entries whose id has the top bit.
+    fn widen_filed(&mut self) {
+        let grown: Vec<i64> = self
+            .progress
+            .lists
+            .iter()
+            .filter(|(clan, list)| self.widened.get(clan).is_none_or(|&n| n != list.len()))
+            .map(|(&clan, _)| clan)
+            .collect();
+        for clan in grown {
+            self.widen_clan(clan);
+        }
+    }
+
     fn which(&self, clan: i64) -> Option<Which> {
         if clan == self.clan {
             return Some(Which::Player);
@@ -1284,7 +1612,7 @@ impl Progression {
     /// `step` past `base` runs.
     fn event(&mut self, clan: i64, base: &str, step: usize, sender: Option<i32>) -> Vec<Notice> {
         let Some(which) = self.which(clan) else { return Vec::new() };
-        self.with_clan(which, |script, host| {
+        self.with_clan(which, None, 0.0, |script, host| {
             if let Some(sender) = sender {
                 script.set_dword("dCurrentSender", sender as u32);
             }
@@ -1304,8 +1632,8 @@ impl Progression {
     /// units gone. The `_Start` pass runs the heaviest unstarted problems and goes on to the
     /// next weight only while every handler it ran started or solved its problem: the first
     /// that will not start ends the pass for this takt (`0x10001e22`, `0x10001e3d`).
-    fn clan_takt(&mut self, which: Which) -> Vec<Notice> {
-        self.with_clan(which, |script, host| {
+    fn clan_takt(&mut self, which: Which, land: Option<&dyn Land>, now_ms: f64) -> Vec<Notice> {
+        self.with_clan(which, land, now_ms, |script, host| {
             let (clan, progress) = (host.clan, &*host.progress);
             host.planner.drain(clan, |id| {
                 let owner = progress.owner(id);
@@ -1355,21 +1683,35 @@ impl Progression {
     /// (docs/34, "When the Mission handler runs"), so an enemy's planner is what gives it its
     /// orders, and only the player's `Mission` handler sees the world.
     pub fn tick(&mut self, now_ms: f64, position: impl Fn(i32) -> Option<Vec3>) -> Vec<Notice> {
+        self.tick_on(now_ms, position, None)
+    }
+
+    /// [`Progression::tick`] with the ground below, which function 18 asks.
+    pub fn tick_on(
+        &mut self,
+        now_ms: f64,
+        position: impl Fn(i32) -> Option<Vec3>,
+        land: Option<&dyn Land>,
+    ) -> Vec<Notice> {
         self.progress.takt(now_ms, position);
+        self.widen_filed();
         let mut notices = Vec::new();
-        // A takt walks its clan's list first (`ai.dll:0x1000182d`): what has died or been taken
-        // since the last leaves the clan's count here, before its handlers ask for it.
+        // A takt takes its base radius again and walks its clan's list first
+        // (`ai.dll:0x10005914`, `0x1000182d`): what has died or been taken since the last leaves
+        // the clan's count here, before its handlers ask for it.
         if self.takt.due(now_ms) {
+            self.widen_clan(self.clan);
             self.progress.walk(self.clan);
             self.sweep(self.clan);
-            notices.extend(self.clan_takt(Which::Player));
+            notices.extend(self.clan_takt(Which::Player, land, now_ms));
         }
         for i in 0..self.others.len() {
             if self.others[i].takt.due(now_ms) {
                 let clan = self.others[i].clan;
+                self.widen_clan(clan);
                 self.progress.walk(clan);
                 self.sweep(clan);
-                notices.extend(self.clan_takt(Which::Other(i)));
+                notices.extend(self.clan_takt(Which::Other(i), land, now_ms));
             }
         }
         if self.progress.mission_due(now_ms) {
@@ -1447,7 +1789,7 @@ mod tests {
 
     /// A `varset.var` of the names the calls below pass, in index order.
     fn table() -> Vec<Variable> {
-        let names: [(&str, &str, String); 22] = [
+        let names: [(&str, &str, String); 24] = [
             ("DWORD", "d0", "0".into()),
             ("DWORD", "ERROR", "0xffffffff".into()),
             ("DWORD", "dTemp3", "0".into()),
@@ -1470,6 +1812,8 @@ mod tests {
             ("float", "f0", "0".into()),
             ("DWORD", "TARGET_BY_NAME", format!("{:#x}", orders::TARGET_BY_NAME)),
             ("DWORD", "dFree", "0".into()),
+            ("DWORD", "d1", "1".into()),
+            ("DWORD", "d2", "2".into()),
         ];
         names
             .into_iter()
@@ -1498,10 +1842,33 @@ mod tests {
     /// Run `nodes` as clan 1's, an AI's, against `progress` with `free` minds: its variables
     /// after the run, its free minds, and the orders it gave.
     fn run(progress: &mut Progress, free: usize, nodes: Vec<Node>) -> (Interpreter, usize, Vec<ScriptOrder>) {
+        run_in(progress, free, nodes, &mut Planner::new([0.0; 2], 1), &mut World::default())
+    }
+
+    /// What a run is handed beside the progression: the ground, the buildings function 58 may
+    /// name, the place list and the recent sites, at a game time.
+    #[derive(Default)]
+    struct World<'a> {
+        land: Option<&'a dyn Land>,
+        upgradable: BTreeSet<i32>,
+        places: Vec<Place>,
+        sites: Sites,
+        now_ms: f64,
+    }
+
+    /// [`run`] with the clan's planner and the world below it.
+    fn run_in(
+        progress: &mut Progress,
+        free: usize,
+        nodes: Vec<Node>,
+        planner: &mut Planner,
+        world: &mut World<'_>,
+    ) -> (Interpreter, usize, Vec<ScriptOrder>) {
         let handler = Handler { name: "H0".into(), index: 0, nodes };
         let mut script =
             Interpreter::new(Script { magic: scr::MAGIC, handlers: vec![handler] }, &[], &table()).unwrap();
-        let (mut planner, handlers) = (Planner::new([0.0; 2], 1), vec!["H0".to_string()]);
+        let handlers = vec!["H0".to_string()];
+        let mut last_place = [0.0; 2];
         // Clan 0 and clan 1 are each other's enemies.
         let relations = vec![vec![1, 0], vec![0, 1]];
         let (mut notices, mut unanswered, mut orders, mut console) =
@@ -1510,7 +1877,7 @@ mod tests {
             ((100, 0x8000_0100_u32 as i32), vec![free; 2], vec![0; 2]);
         let mut answers = Answers {
             progress,
-            planner: &mut planner,
+            planner,
             handlers: &handlers,
             clan: 1,
             ai: true,
@@ -1528,6 +1895,12 @@ mod tests {
             power: 0.0,
             limits: Vec::new(),
             desk: None,
+            land: world.land,
+            upgradable: &world.upgradable,
+            places: &world.places,
+            sites: &mut world.sites,
+            now_ms: world.now_ms,
+            last_place: &mut last_place,
         };
         script.run(0, &mut answers);
         let left = answers.free_minds;
@@ -1637,5 +2010,172 @@ mod tests {
         // And no object answers an id nobody has: 5.
         let (s, _, _) = run(&mut p, 1, vec![call(15, "dT", &["dX", "ORDER_BUILDING_CONSTRUCT"])]);
         assert_eq!(s.dword("dT"), Some(ORDER_NO_UNIT));
+    }
+
+    const TOWER_MEDIUM: u32 = 0x8010_0000;
+    const STORAGE: u32 = 0x8000_0008;
+
+    /// Function 58 counts, in the list's order, the buildings that stand within the base radius
+    /// and that the play says may be upgraded, and answers the one its operand numbers: from 0,
+    /// `ERROR` past the last (`ai.dll:0x1000e4ff`). A unit is passed over, and so is a building
+    /// outside the radius or one the play does not name.
+    #[test]
+    fn function_58_names_the_nth_building_that_may_be_upgraded_within_the_radius() {
+        let mut p = Progress::new(&[], &[], []);
+        let id = |n: u32| (0x8000_0000 | n) as i32;
+        p.place_building(id(1), 1, PLANT, Vec3::new(100.0, 0.0, 0.0));
+        p.place_building(id(2), 1, STORAGE, Vec3::new(900.0, 0.0, 0.0));
+        p.join(5, 1, WARBOT, Vec3::new(50.0, 0.0, 0.0), 0.0);
+        p.place_building(id(3), 1, TOWER_MEDIUM, Vec3::new(0.0, 200.0, 0.0));
+        p.place_building(id(4), 1, STORAGE, Vec3::new(0.0, -300.0, 0.0));
+        let mut planner = Planner::new([0.0; 2], 1);
+        let mut last = [0.0; 2];
+        super::widen(&p, &mut planner, 1, &mut last);
+        assert_eq!(planner.radius, 400.0, "the farthest inside 700, 300, and 100 past it");
+        let mut world = World { upgradable: [id(1), id(2), id(4), 5].into(), ..World::default() };
+        let (s, _, _) = run_in(
+            &mut p,
+            0,
+            vec![call(58, "dT", &["d0"]), call(58, "dTemp3", &["d1"]), call(58, "dX", &["d2"])],
+            &mut planner,
+            &mut world,
+        );
+        assert_eq!(s.dword("dT"), Some(id(1) as u32), "the first, the factory");
+        assert_eq!(
+            s.dword("dTemp3"),
+            Some(id(4) as u32),
+            "the storage at 900 is outside, the tower not named"
+        );
+        assert_eq!(s.dword("dX"), Some(progression::ERROR), "there is no third");
+    }
+
+    /// Ground for function 18: walkable everywhere inside a 4000 square but where `hole` says,
+    /// and as high as `height` says.
+    struct Ground {
+        height: fn(f32, f32) -> f32,
+        hole: fn(f32, f32) -> bool,
+    }
+
+    impl Land for Ground {
+        fn extent(&self) -> [f32; 2] {
+            [4000.0, 4000.0]
+        }
+        fn walkable(&self, x: f32, y: f32) -> bool {
+            !(self.hole)(x, y)
+        }
+        fn height(&self, x: f32, y: f32) -> f32 {
+            (self.height)(x, y)
+        }
+    }
+
+    const FLAT: Ground = Ground { height: |_, _| 0.0, hole: |_, _| false };
+
+    /// Clan 1's function 18 about a base at (1000, 1000) with a building at its centre, in
+    /// `world`: the site it writes into `dX` and `dY`, and its result.
+    fn site(p: &mut Progress, world: &mut World<'_>) -> ((u32, u32), u32) {
+        let mut planner = Planner::new([1000.0, 1000.0], 1);
+        let (s, _, _) = run_in(p, 0, vec![call(18, "dT", &["dX", "dY"])], &mut planner, world);
+        ((s.dword("dX").unwrap(), s.dword("dY").unwrap()), s.dword("dT").unwrap())
+    }
+
+    fn with_building() -> Progress {
+        let mut p = Progress::new(&[], &[], []);
+        p.place_building((0x8000_0001_u32) as i32, 1, PLANT, Vec3::new(1000.0, 1000.0, 0.0));
+        p
+    }
+
+    /// The spiral from the centre outwards, 150 a ring: the centre and the ring at 150 stand
+    /// within 250 of the building at the centre, and the first point of the ring at 300, at
+    /// angle 0, is the site (`ai.dll:0x1000a148`).
+    #[test]
+    fn function_18_gives_the_first_point_of_the_spiral_250_from_every_building() {
+        let mut world = World { land: Some(&FLAT), ..World::default() };
+        assert_eq!(site(&mut with_building(), &mut world), ((1300, 1000), 1));
+        // A lode no mine claims is kept off as a building is; a claimed one is not.
+        let mut world = World {
+            land: Some(&FLAT),
+            places: vec![Place { at: [1300.0, 1000.0], claimed: true }],
+            ..World::default()
+        };
+        assert_eq!(site(&mut with_building(), &mut world).0, (1300, 1000));
+        let mut world = World {
+            land: Some(&FLAT),
+            places: vec![Place { at: [1300.0, 1000.0], claimed: false }],
+            ..World::default()
+        };
+        let ((x, y), _) = site(&mut with_building(), &mut world);
+        let off = |a: [f32; 2]| (x as f32 - a[0]).hypot(y as f32 - a[1]);
+        assert!(off([1300.0, 1000.0]) >= 250.0 && off([1000.0, 1000.0]) >= 250.0, "({x}, {y})");
+        assert!((299.0..=301.0).contains(&off([1000.0, 1000.0])), "on the ring at 300: ({x}, {y})");
+        // A destroyed building's record stands at (0, 0) in the snapshot, not where it was.
+        let mut p = with_building();
+        p.destroyed(0x8000_0001_u32 as i32);
+        let mut world = World { land: Some(&FLAT), ..World::default() };
+        assert_eq!(site(&mut p, &mut world).0, (1000, 1000), "the centre itself");
+    }
+
+    /// A site given is kept for a minute: the next call keeps 250 off it, and once the minute
+    /// is out the first site is given again (`ai.dll:0x1000fb60`): the clock past the stamp by strictly
+    /// more than 60000 ms.
+    #[test]
+    fn function_18_keeps_off_the_sites_it_gave_for_a_minute() {
+        let mut p = with_building();
+        let mut world = World { land: Some(&FLAT), ..World::default() };
+        let first = site(&mut p, &mut world).0;
+        world.now_ms = 30_000.0;
+        let second = site(&mut p, &mut world).0;
+        assert_ne!(first, second);
+        let apart = (first.0 as f32 - second.0 as f32).hypot(first.1 as f32 - second.1 as f32);
+        assert!(apart >= 250.0, "{first:?} {second:?}");
+        world.now_ms = 60_000.0;
+        let third = site(&mut p, &mut world).0;
+        assert!(third != first && third != second, "a minute to the millisecond is not out");
+        world.now_ms = 60_001.0;
+        assert_eq!(site(&mut p, &mut world).0, first, "the first let go, the second still held");
+    }
+
+    /// A site's ground: its four corners 75 off on walkable areals, inside the map, and the mean
+    /// of their heights within 20 of the first corner's -- the other three count only through
+    /// the mean (`0x1000a6ed`-`0x1000a7c4`). With nowhere, (0, 0), and the result is still 1.
+    #[test]
+    fn function_18_tests_the_first_corner_against_the_mean_and_every_corner_for_walking() {
+        // The first corner of (1300, 1000) is (1375, 1075): 30 high, the others 0, a mean of
+        // 7.5 -- 22.5 off, too far. The site moves on round the ring.
+        let first_high =
+            Ground { height: |x, y| if x > 1370.0 && y > 1070.0 { 30.0 } else { 0.0 }, hole: |_, _| false };
+        let mut world = World { land: Some(&first_high), ..World::default() };
+        assert_ne!(site(&mut with_building(), &mut world).0, (1300, 1000));
+        // The third corner, (1375, 925), 80 high and the rest 0: a mean of 20, the first corner
+        // 20 off it, which holds.
+        let third_high =
+            Ground { height: |x, y| if x > 1370.0 && y < 930.0 { 80.0 } else { 0.0 }, hole: |_, _| false };
+        let mut world = World { land: Some(&third_high), ..World::default() };
+        assert_eq!(site(&mut with_building(), &mut world).0, (1300, 1000));
+        // A corner off the walkable areals.
+        let holed =
+            Ground { height: |_, _| 0.0, hole: |x, y| (x - 1225.0).abs() < 1.0 && (y - 925.0).abs() < 1.0 };
+        let mut world = World { land: Some(&holed), ..World::default() };
+        assert_ne!(site(&mut with_building(), &mut world).0, (1300, 1000));
+        let nowhere = Ground { height: |_, _| 0.0, hole: |_, _| true };
+        let mut world = World { land: Some(&nowhere), ..World::default() };
+        assert_eq!(site(&mut with_building(), &mut world), ((0, 0), 1));
+    }
+
+    /// Function 47 looks within the base radius and the range past it, not the range alone
+    /// (`ai.dll:0x1000d90f`): `scream`'s range of 0 is the radius itself.
+    #[test]
+    fn function_47_looks_within_the_radius_and_the_range_past_it() {
+        let mut p = Progress::new(&[], &[], []);
+        p.join(6, 0, WARBOT, Vec3::new(350.0, 0.0, 0.0), 0.0);
+        p.set_strength(6, 2.0);
+        let mut planner = Planner::new([0.0; 2], 1);
+        planner.radius = 400.0;
+        let (s, _, _) =
+            run_in(&mut p, 0, vec![call(47, "dT", &["d0", "dTemp3"])], &mut planner, &mut World::default());
+        assert_eq!(s.dword("dT"), Some(6));
+        planner.radius = 340.0;
+        let (s, _, _) =
+            run_in(&mut p, 0, vec![call(47, "dT", &["d0", "dTemp3"])], &mut planner, &mut World::default());
+        assert_eq!(s.dword("dT"), Some(progression::ERROR), "350 is not inside 340");
     }
 }

@@ -606,6 +606,14 @@ impl Progress {
             .reduce(|best, one| if one.1 < best.1 { one } else { best })
     }
 
+    /// Where the object with logical id `id` stands, as `ai.dll:0x100062d0` asks it through
+    /// the clan areal map's slot 7: any object that answers, a destroyed building's shell
+    /// among them, which is never deleted; `None` when none does.
+    pub fn place_of(&self, id: i32) -> Option<[f32; 2]> {
+        let unit = self.units.iter().find(|u| u.id == id).map(|u| u.reported);
+        unit.or_else(|| self.buildings.iter().find(|b| b.id == id).map(|b| b.at))
+    }
+
     /// Whether any unit or building answers logical id `id`, as function 15 finds its unit
     /// through the clan areal map's slot 7 (`ai.dll:0x1000835e`).
     pub fn knows(&self, id: i32) -> bool {

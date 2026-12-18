@@ -533,16 +533,16 @@ falls under `dBuildingProtectHits`, and that `_Start` gathers only
 | fn | uses | arguments | does |
 |---:|---:|---|---|
 | 19 | 58 | x out, y out, clan out | write the base's centre and the clan's number into the three — it reads the base, it does not place it |
-| 68 | 9 | range | recompute the base radius from the clan's buildings within range of the centre |
+| 68 | 9 | range | a range above 0 becomes the one the base radius is taken within, and the radius is taken afresh from 0; the result is 1 ([The base radius](#the-base-radius--read)) |
 | 63 | 3 | *id* | 1 when the object stands inside the base radius |
 | 44 | 21 | *f*, *clan*, target kind, target… | the strength standing within *f* of a place or an object, of that clan or the enemy's for `ERROR` |
-| 18 | 2 | x out, y out | a building site spiralling out from the base, at least 250 from every object and place it knows |
-| 40 | 1 | x out, y out, strength out | the unclaimed place on the list the system areal map gives (slots 25 and 26) with the least about it — a mineral site, going by its one caller, `PBM_MINE_NEEDED_Start` |
+| 18 | 2 | x out, y out | the first point of a spiral about the base whose ground holds and which stands 250 from every building, every lode no mine claims and every site given in the last minute; (0, 0) for none, and the result 1 ([below](#function-18-puts-a-building-site-on-a-spiral-about-the-base--read)) |
+| 40 | 1 | x out, y out, strength out | the lode no mine claims that lies nearest the base, its x and y and the enemy's strength within 350 of it, answering `ERROR`; with none unclaimed, a second pass over the places another clan's mine holds ([The place list](#the-place-list--read)) |
 | 35 | 5 | *f*, strength out | an enemy object no `PBM_BUILDING_CAPTURE` is raised for, the least defended of its rank: a generator first, then a factory, a mine, a research centre, a storage, anything else last |
 | 36 | 2 | *f*, strength out | the enemy object with the least held against it |
 | 71 | 9 | *f*, type, strength out | the enemy object whose type word is **exactly** that type with the least held against it; `ERROR` when the enemy holds none |
 | 64 | 3 | *f*, strength out | the enemy inside the base radius with the least about it |
-| 47 | 8 | range, strength out | an enemy within range of the base that no `PBM_BASE_DEFENCE` is raised for: the hero if one is there, else the strongest |
+| 47 | 8 | range, strength out | an enemy unit within the base radius and the range past it that no `PBM_BASE_DEFENCE` is raised for: the first hero, else the strongest, which must beat 0 ([The base radius](#the-base-radius--read)) |
 | 37 | 3 | strength out | the clan's own building with the least **of the clan's own strength** within 250 of it (`0x1000cedf`) |
 | 67 | 2 | strength out | the first factory on the clan's list, and the clan's own strength within 250 of it (`0x1000eec7`) |
 | 10, 46, 55 | — | … | an areal-map entry of another clan; the base radius; a bounds test |
@@ -654,14 +654,123 @@ to. That routine, the brain's, asks in turn:
    the brain's `+0x3b0`).
 
 *Measured*: one script calls it, `scream`, in `Problems0`, which counts *n* up from 0 in a loop that
-only `ERROR` ends, and raises `PBM_UPGRADE_NEEDED` for each building it is told. **The engine does
-not answer it**, and its 0 for every *n* keeps the loop going until a run's million nodes are spent
-(`script.rs`). So the 23 nodes after the loop never run: no `PBM_BUILDING_PROTECT` for the first
-factory, no medium tower wanted while the clan has fewer than three, and no `PBM_BASE_DEFENCE`.
-`scream` plays Single.01's enemy and Single.02's two, so those three clans neither build towers nor
-gather to defend their base here; no campaign mission names it. A tick with a takt of theirs in it
-takes 20 ms where any other takes 1 or 2. Answering 58 alone is not enough: the tower wanted next is
-put where function 18 says, which the engine does not answer either.
+only `ERROR` ends, and raises `PBM_UPGRADE_NEEDED` for each building it is told. `scream` plays
+Single.01's enemy and Single.02's two; no campaign mission names it. ~~**The engine does not answer
+it**, and its 0 for every *n* keeps the loop going until a run's million nodes are spent, so the 23
+nodes after the loop never run: no `PBM_BUILDING_PROTECT` for the first factory, no medium tower
+wanted while the clan has fewer than three, and no `PBM_BASE_DEFENCE`.~~ **The engine answers it**
+now ([`progress.rs`](../engine/crates/parkan-world/src/progress.rs)), and on Single.01 the loop ends
+at its first question: none of the enemy's buildings has its next step researched in `scream.trf`'s
+tree, so *n* = 0 answers `ERROR`. The 23 nodes after it run on the clan's first takt -- the first
+factory wanted guarded, a medium tower wanted, and its builder sent to put one up on function 18's
+site ([below](#function-18-puts-a-building-site-on-a-spiral-about-the-base--read)). With every part
+researched, the control, the same takt names the buildings and wants them upgraded (*run*,
+`single_01s_enemy_gets_past_its_upgrade_loop_and_sends_a_builder_to_a_tower_site`).
+
+Two things the test leans on are read with it. The radius it measures against is not 0 until a
+script sets one: every takt takes it again ([The base radius](#the-base-radius--read)), so `scream`,
+which never calls function 68, has one. And its first test's position is the object's own, asked
+through the clan areal map's slot 7 (`0x100062d0`), so a destroyed building's shell, which is never
+deleted, is measured where it stands -- and then refused on its owner word.
+
+#### The base radius — *read*
+
+The brain keeps a range at `+0x38c` (the SuperAI's `+0x408`) beside the radius at `+0xc`, and its
+constructor sets the range to **700** (`0x1000583e`). One routine takes the radius
+(`0x10006700`), and three things call it: **the head of every takt** (`0x10005914`, before the walk
+that marks the lost entries), **a building's filing**, slot 4's event 2 (`0x100019fa`), and
+**function 68** (`0x1000f063`). It walks the clan's list over the entries whose id has the top bit --
+the buildings, and an entry already lost, whose id is −1 -- and keeps the largest distance across the
+ground (`0x1000fc30`) from the centre that is **strictly below the range**; adds **100**
+(`0x100067ca`); holds that to the range; and writes it only where it is **larger** than the radius
+standing (`0x100067f2`–`0x10006808`). So the radius only grows. Function 68 zeroes it first and
+writes the range, and does both only for a range above 0 (`0x1000f035`); its result is 1 whatever
+it is given (`0x1000f02b`).
+
+The routine asks each id's place into a static of its own (`0x10054f30`, (0, 0) in the file and
+written by nothing else) and never tests the answer (`0x1000676e`), so an id no object answers --
+a lost entry's −1 -- is measured where the last one asked stood, in this clan's walk or any earlier
+one.
+
+The radius is what functions 58, 63 and 64 measure against, and function 47's range is a **margin
+past it**: the handler adds its `DWORD` to the radius as a float (`0x1000d90f`) and keeps a unit only
+when the whole part of its distance is strictly below the sum (`0x1000d940`–`0x1000d95a`). The
+scripts pass 0 to 80 -- `scream`, `c1m3e`, `c2m1e` and `c3m1e` 0, `c1m4e` and `c2m3e` 20, `c4m2e1` 50
+and `c4m2e2` 80 -- so an enemy defends the ground its buildings stand on and a little beyond it, not
+a ring of 20 to 80 about its centre. Function 47 reads the units of the clan areal map's snapshot
+alone (the slot's `+0xc` and `+0x10`, `0x1000d891`), the first with the hero's exact Type,
+`0x1020000`, answering at once; otherwise the strongest, by a pick that starts from 0 and takes a
+candidate only when it is larger (`0x1000da78`), so a unit priced at 0 is never picked.
+
+*Before this read the engine measured function 47 from the range alone and took the radius only
+from function 68, as the farthest building within the range with no margin*; the four scripts that
+pass 0 never raised `PBM_BASE_DEFENCE` but for a unit standing on their centre.
+
+#### Function 18 puts a building site on a spiral about the base — *read*
+
+The handler (`0x1000a148`) asks for no type: the site is the same whatever is to stand on it. It
+gathers the points a site must keep off, walks a spiral out from the base's centre, and writes the
+first point that holds into its two operands through the `DWORD` setter, (0, 0) when none does; the
+result is 1 either way (`0x1000a96f`).
+
+**What it keeps off** (`0x1000a1de`–`0x1000a408`), into a local list of up to 10,000:
+
+1. **every building in the clan areal map's snapshot**: the map's areals (slot 3) and each one's
+   pair at slot 6's `+4` and `+8` -- the buildings, as `Behavior.dll`'s own building collector reads
+   the same pair (`0x10015290`) and its unit collector the next (`0x10015346`). The system areal map
+   files an object in its areal's building list when its id has the top bit (`ArealMap.dll:
+   0x1001fd5c`–`0x1001fd84`), whatever its clan, and the snapshot copies a destroyed one as a record
+   of −1 at **(0, 0)** (`ArealMap.dll:0x10006fed`). Units are not asked;
+2. **every lode no mine claims**, from the design store's place list ([below](#the-place-list--read));
+3. **every site given in the last minute**: a static ring of 20 (`0x10055228`, 16 bytes each: x, y,
+   the time, a flag). The handler's first act is to let go every site stamped more than 60,000 ms
+   ago by `timeGetTime` (`0x1000fb60` with (0, 0), `0x1000fb8a`), and its last is to stamp the site
+   it gives into the first free slot -- none when all 20 are taken, and none for (0, 0). One game's
+   SuperAIs share it, and the first one built after a level is set up clears it (`0x1000f9a2`).
+
+**The spiral** (`0x1000a40a`–`0x1000a8bf`). The centre's two floats are truncated to whole numbers.
+The radius *r* runs 0, 150, 300, … while it is below 1500, and each ring is walked from angle 0 in
+steps of |atan(150 ÷ *r*)| -- π/2 at the centre, where 150 ÷ 0 is infinite -- while the angle is
+below twice 3.1415, the routine's own π (`0x1000a40a`). A point is the centre plus the truncated
+*r* cos *a* and *r* sin *a*. The first that holds ends both loops.
+
+**A point holds** when, in this order:
+
+1. it lies strictly between 0 and the map's box size on both axes (`0x1000fb00`; the size is the
+   world box's, taken as the first SuperAI is built, `0x1000f9d0`);
+2. its four corners, 75 off in x and y (the double at `0x10034570`), each lie in an areal of the
+   map whose file record's first flag word is set -- the walkable ones, through the system areal
+   map's covering areal (slot 7) and that areal's record (slot 6);
+3. the mean of the four corners' heights lies within 20 of **the first corner's**: the routine
+   writes the spread as four times the first corner against the mean (`0x1000a6ed`–`0x1000a793`),
+   so the other three count only through the mean. A height is `IWorld` slot 8's answer along z
+   from 1000 for the landscape's class, 0 where it meets nothing (`0x1000fa80`);
+4. every point of the list stands at least **250** off: each difference truncated to a whole number,
+   the root of their squares' sum truncated again (`0x1000a7f6`–`0x1000a888`).
+
+*Run* on the engine, Single.01 at the medium level: the enemy's first takt sends its builder to
+(1548, 2001), on the ring at 150 from its centre at (1697.3, 2001.8) and 250 from every building on
+the map; its second, the first build not yet begun, to (1359, 1705), 351 from that.
+
+#### The place list — *read*
+
+The design store at `+0x40c` keeps a list of places at its `+0x18` (count) and `+0x1c` (24-byte
+records), which functions 18, 40 and 53 each fill again as they start (`0x10010e40`). It is the
+system areal map's **mineral lodes** (slots 25 and 26), the mission's trailer records, in their
+order: a record holds the lode's x and y, the lode's `+8`, which is 0, whether it is found (the
+lode's `+0xc`, [31-packages.md](31-packages.md#mineral-lodes--read-and-measured)), and two words a
+mine fills. A lode is **claimed** when the clan's snapshot of the lode's own areal holds a
+building of the mine's exact Type, `0x80000004`, whose x lies within 150 of the lode's: the
+routine compares x twice and y never (`0x10010f0c`–`0x10010f4c`). The claim takes the mine's owner
+word and its id.
+
+**Function 40** (`0x1000d030`) walks the list twice. The first pass keeps the unclaimed place
+nearest the base's centre, the distance truncated, and if there is one it answers `ERROR` with that
+place's x and y truncated into its first two operands, the enemy's strength within 350 of it in its
+third, and the place stamped into function 18's ring (`0x1000d120`–`0x1000d269`). Its caller,
+`PBM_MINE_NEEDED_Start`, reads that `ERROR` as *build a mine there*. Only when every lode is claimed
+does the second pass run, over the places whose mine's owner is another clan that the clan table
+holds hostile (`0x1000d2a0`–`0x1000d2db`); what it scores is not followed here.
 
 ## Channel 2 runs a line of the mission's `script` block — *read*, and *measured*
 
@@ -2307,8 +2416,12 @@ capturer — which is why the table stops one call deep.
   once a takt through one five-armed evaluator, the first to come true retiring
   the problem — and the same step ends a problem on its units too, which is
   what the count at `+0x20` is ([What ends a
-  problem](#what-ends-a-problem--read-and-measured)). The store's place list,
-  behind functions 40 and 53, is not read. ~~The areal-map list function 32 tests~~ is now read:
+  problem](#what-ends-a-problem--read-and-measured)). ~~The store's place list,
+  behind functions 40 and 53, is not read.~~ **Read**: the system areal map's
+  lodes, each claimed by a mine within 150 of it in x in its own areal, which
+  function 18 keeps a site off and function 40's first pass picks the nearest
+  unclaimed of ([The place list](#the-place-list--read)); what function 40's
+  second pass scores, over the places another clan's mine holds, is not followed. ~~The areal-map list function 32 tests~~ is now read:
   a route's list of the units last reported inside it
   ([34-progression.md](34-progression.md)).
 - ~~**The two numbers a problem is raised with** — `fn2`'s third and fourth
