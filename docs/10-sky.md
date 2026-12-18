@@ -1745,8 +1745,10 @@ touch nothing else (`0x10014893`–`0x1001493d`; `0x10008c9d`–`0x10008d83`,
 far apart and each node's 3 × 3 the rotation it had. The frame's scale is what
 sizes it, and what the shade wants of it is a point light's reach — a range
 times `+0x5c`, a position through the inverse and `+0x5c`. A directional light
-has no use for it, so **a scaled object is lit as an unscaled one**. That is
-a read: no recording's frame of a scaled tree or stone was measured for it.
+has no use for it, so **a scaled object is lit as an unscaled one**. A frame
+of C02 M03's briefing agrees: a tree placed at 3, lit as if the scale reached
+its normals, would be about 60% brighter than the recording shows it
+([below](#a-scaled-tree-against-a-frame--seen)).
 
 **What a node's 3 × 3 is made of** — *read*, and *measured*. A node's matrix is
 its pose keys' rotations down the chain, under the object's placement. A key's
@@ -1825,18 +1827,51 @@ never drawn either.** The rest of a scale's ways in:
   `g_FastProc`'s `+0x38` makes of a quaternion built from an angle's sine and cosine. No site
   multiplies an axis by anything; the `+0x2e4` itself is `GetPlacement`'s answer or one of
   these (`0x10007a48`, `0x1000c898`, `0x100194cd`, `0x1003189f`), or what `0x10004690` is
-  handed whole, whose callers this round did not follow.
+  handed whole.
+- **What `0x10004690` is handed** — *read* 2026-12-18. It is `IControl` slot 12, `+0x30`
+  (this, a kind, a matrix; `ret 0xc`). It copies the sixteen floats into `+0x264` on kind 3,
+  into `+0x2a4` on kind 1, and into all three, the `+0x2e4` with them, on kind 2. Of the
+  install's 375 calls through `+0x30`, 60 push three words since the last call. The eleven
+  of those that hand an `IControl` a matrix are:
+  - **seven, a placement with its translation moved.** `CLandscape::Insert` takes the
+    object's `GetPlacement` type 2 and lowers its z on a kind-1 attach. It hands that on as
+    kinds 3 and 1 (`Terrain.dll:0x1001482c`, `0x10014847`). `Behavior.dll`'s move to a point
+    (`0x10014590`, its call at `0x10014610`) and the teleport's arrival (`0x10018e9b`) copy
+    the placement and write a new translation into it. `iron3d.dll`'s `0x1005fa50` sets the z
+    to the top surface + 12 and hands it on as kinds 1, 2 and 3 (`0x100604e6`–`0x10060508`).
+  - **three, a frame made of unit axes.** Leaving a bot, `iron3d.dll:0x10063500` normalises
+    the way from the bot to the place found (`fsqrt` and a reciprocal at `0x100636d5`).
+    It writes the rows −*F* × z, −*F* and z, with *F* level. It hands them on as kinds
+    1, 2 and 3 (`0x10063961`–`0x10063981`).
+  - **one in a routine nothing reaches.** `Behavior.dll:0x10014530` hands on the matrix in
+    `edx` (`0x10014577`). The control: the same search finds its neighbour `0x10014590`'s
+    three callers.
+
+  The scheme builders' two slot-12 calls with a kind of 2 are on a building's interface
+  `0x17` and push no matrix (`Behavior.dll:0x1001dbe4`, `ArealMap.dll:0x10015a34`). **No
+  caller hands a unit a matrix with an axis longer than 1.**
 - **The two other stores of a word at `+0x6a`** are no frame the shade is handed — *read*:
   `ai.dll:0x10002a5e` is a static identity of class 1, and `Behavior.dll:0x10036311` no matrix
   at all, a 7 beside a `0xf` in an object of −1s and zeros (`0x10036290`).
 
-*Not set against a frame*: that a scaled object is lit as an unscaled one. C00 M01's hero
-starts 304 and 319 m from its stones at 16 and 20, under a main light of (0.7, 0.11, 0) and a
-second of (0.45, 0.45, 0.63) as the mission opens; multiplied by 16 either saturates, and
-`STONE00`'s texels stand at (127, 114, 89) on the mean, where the rock at the left of the frame
-at 6:40 of "Part 1" (9_rcJkRzgZQ) measures (33, 20, 21) over its area. But which rock that is
-was not established against the map: it does not plainly wear `STONE00`'s picture, and may be
-the landscape's own.
+<a id="a-scaled-tree-against-a-frame--seen"></a>
+
+**A scaled tree against a frame** — *seen* 2026-12-18. C02 M03's briefing at 10 s ("Part 4",
+Qqs8_i9IeUU, 0:42, converted by the video's own matrix) looks south from (1116.5, 1519.5,
+102.4), toward a sun low in the south. The leaf at the foot of the frame, left of the middle, is the
+tip of the `s_tree_06` placed at (1074.7, 1468.4) at **scale 3**, some 70 m off, where the
+fog, ending at 465, keeps 0.98. It faces the camera, north, and takes the second light,
+(0.79, 1.0, 0.53), travelling south; the scene colour is (96, 128, 78). Over its yellow pixels:
+
+| the leaf | recording | openparkan | with the scale in its normal |
+|---|---|---|---|
+| at the foot of the frame | (54, 64, 5) | (55, 66, 3) | (89, 98, 6) |
+| its other piece, at the right edge | (44, 56, 7) | (42, 56, 4) | (50, 62, 4) |
+
+The last column is the engine with each normal left as long as the instance's matrix makes it,
+three: what a 3 × 3 scaled by 3 would hand the directional routine. The recording is the
+unscaled light. The rock at 6:40 of "Part 1" that the queue held for this is not needed, and
+which rock it is stays unestablished.
 
 **The engine** took a unit normal against a unit direction whatever the scale,
 which is the game's on every scaled object, so nothing changed there. Its
@@ -2779,9 +2814,14 @@ which is what the game does.
   **No controller plays the stretched key, nor any of the eleven**: both records'
   dish runs 42 to 46 against its 47, and all eleven stand one frame past their
   node's channel. `SetScale` reaches scenery alone, `Control.dll`'s nine placements
-  multiply no axis, and the two other `+0x6a` stores are no frame. What stays
-  open is the frame ([The lit colour is the game's
-  own](#the-lit-colour-is-the-games-own--read-and-measured)).
+  multiply no axis, and the two other `+0x6a` stores are no frame. ~~What stays
+  open is the frame.~~ **Set against one** 2026-12-18. On C02 M03's briefing at 10 s, a
+  `s_tree_06` placed at 3, 70 m off, is (54, 64, 5) in the recording and (55, 66, 3) in
+  the engine. It would be (89, 98, 6) with the scale in its normals. ~~Not followed:
+  `Control.dll:0x10004690`'s callers.~~ It is `IControl` slot 12. Its eleven callers that
+  hand a unit a matrix hand it a placement with its translation moved, or a frame of
+  unit axes, or sit in a routine nothing reaches. No axis is longer than 1
+  ([The lit colour is the game's own](#the-lit-colour-is-the-games-own--read-and-measured)).
 - ~~**One face of C03 M02's Outpost.**~~ — the building is Enemy 1's Medium
   Mine, and the lavender was the **second light's highlight** on its skin's
   specular, which the game does not take: `CSun`'s constructor flags the
