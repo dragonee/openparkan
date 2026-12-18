@@ -2114,8 +2114,10 @@ units, goes to (x₀ + 5 + round(256 x ÷ L), y₁ − 5 − round(256 y ÷ L)).
 
 1. **Every entry of the level's `+0x700` list** (`0x10081a70`): a 3 × 3 filled
    square, (x − 1, y − 1)–(x + 2, y + 2), in `0xff646400`. The entry's
-   (x, y) is at `+0`, `+4`, and it must answer non-zero at `+0xc`. Ore
-   deposits, by the colour (*guess*); Mission 01 has none.
+   (x, y) is at `+0`, `+4`, and it must answer non-zero at `+0xc`: **a mineral
+   lode that has been found** — the list is the lodes, as a save holds them
+   ([17-saves.md](17-saves.md#the-mineral-lodes--read-and-measured)), and `+0xc`
+   their found word. Mission 01 has none.
 2. **Every building** (`+0x71c`, `0x100347f0`): an icon by its type, drawn 20 ×
    20 about its place, (x − 10, y − 10)–(x + 10, y + 10).
    - **The colour** is the clan rule's, or white when the player's own
@@ -2455,7 +2457,9 @@ From 417 s to 420 s the same line is the empty one.
   ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)).
 - What the level's `+0x700` list holds. ~~The player clan record's `+0x54`
   list~~ — **read**: the ids on its units' contact lists this frame
-  ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)).
+  ([The panel in the cockpit](#the-panel-in-the-cockpit--read-and-seen)). The
+  `+0x700` list itself is the mineral lodes, *read* 2026-12-18
+  ([17-saves.md](17-saves.md#the-mineral-lodes--read-and-measured)).
 - ~~That `+0xd8` and `+0xdc` are the unit's heading (*guess*, from the line's
   use).~~ — **read**: the x and y of its world matrix's second column, its
   forward axis, copied by the record's bind and each takt

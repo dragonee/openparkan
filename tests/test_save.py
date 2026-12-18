@@ -267,3 +267,27 @@ def test_a_world_record_that_lies_about_its_size_is_refused():
 def blob(payload: bytes) -> bytes:
     """A length then that many bytes."""
     return struct.pack("<I", len(payload)) + payload
+
+
+def test_a_lode_record_is_x_y_a_zero_found_type_and_amount():
+    raw = struct.pack("<3fiIf", 1358.65, 601.11, 0.0, 1, save.LODE_TYPE, 1e13)
+    lode = save.lode(raw)
+    assert len(raw) == save.EXTRA_RECORD
+    assert (round(lode.x, 2), round(lode.y, 2), lode.z, lode.found) == (1358.65, 601.11, 0.0, 1)
+    assert lode.type == save.LODE_TYPE and lode.amount == pytest.approx(1e13, rel=1e-6)
+
+
+def test_an_ai_state_is_its_counts_its_entries_and_slack_nothing_writes():
+    problem = struct.pack("<7i", 14, 5, 0, 0, 3, -1, -1)
+    variables = [7, 0x3F800000, 2]
+    blob = (struct.pack("<i", 1) + problem
+            + struct.pack("<i", len(variables)) + struct.pack(f"<{len(variables)}I", *variables)
+            + struct.pack("<i", 525)
+            + struct.pack("<i", 2) + struct.pack("<2i", 23, 25)
+            + bytes([save.AI_FILL]) * save.AI_SLACK)
+    assert len(blob) == save.AI_FIXED + 4 * len(variables) + save.AI_PROBLEM + 4 * 2
+    state = save.ai_state(blob, len(variables))
+    assert state.problems == ((14, 5, 0, 0, 3, -1, -1),)
+    assert (state.variables, state.words, state.clock) == (3, tuple(variables), 525)
+    assert state.reserved == (23, 25)
+    assert state.slack == bytes([save.AI_FILL]) * save.AI_SLACK

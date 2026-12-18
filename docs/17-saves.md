@@ -50,9 +50,9 @@ int32     size, then the world                     World3D.dll, below
 int32     clan count
 int32     objective count, then per objective
               char[255] text, int32 state, int32 exempt
-per clan  int32 a word of the clan's (version >= 1)
-          int32 x minds    the clan's mind list: a unit id or -1
-int32     count, then 24-byte records
+per clan  int32 the units the clan has named (version >= 1)
+          int32 x minds    the clan's mind list: a logical id or -1
+int32     count, then 24-byte records: the mineral lodes
 int32     count, then per unit design
               uint32 0xF0F1, uint32 Type, 112-byte components depth first
 int32     1, int32 id, int32 id                     the interface's, below
@@ -73,9 +73,9 @@ What each section is:
 |---|---|---|
 | world | `World3D.dll`'s queue, slot 22 (`0x10009a90`) | every game object, below |
 | objectives | `iron3d.dll:0x1006b180` | text, a state the script sets — 1 complete, −1 failed, 0 open — and a word that exempts the objective from the mission's completion test (`0x1006b130`) |
-| clan word | `0x100a1770`, the clan record's `+0x10` | 1 to 57; **unknown** |
-| mind list | the SuperAI's slot 17 per entry | a unit's id or −1, one per mind |
-| 24-byte records | the game object's `+0x700` member, `0x10081990` | none in four saves, 2 and 4 in two; **unknown** |
+| clan word | `0x100a1770`, the clan record's `+0x10` | how many units the clan has named, 1 to 57 ([below](#the-clan-word-and-the-mind-lists--read-and-measured)) |
+| mind list | the SuperAI's slot 17 per entry | a unit's logical id or −1, one per mind ([below](#the-clan-word-and-the-mind-lists--read-and-measured)) |
+| 24-byte records | the level's `+0x700` member, `0x10081990` | the mineral lodes: none in four saves, 2 and 4 in two ([below](#the-mineral-lodes--read-and-measured)) |
 | unit designs | `0x100569b0`, recursive | a whole `.dat` assembly in the `.dat`'s own layout ([07-objects.md](07-objects.md)): the 108-byte body, the child count, the children |
 | `1, id, id` | `iron3d.dll:0x10063130`, the interface's `CState` at the game's `+0x20` | a 1, then the logical ids of the unit and of the building of the mode stack's first mode-1 record — the bot the hero boarded from foot — or −1; `1, -1, -1` in all six ([Loading](#loading--read-and-seen)) |
 | AI state | `ai.dll` SuperAI slot 19, `0x100020f0` | the clan script's state, below |
@@ -145,6 +145,36 @@ rounds `00 01 01`. The load side reads the bytes back the same way
 (`AniMesh.dll:0x10001d60`, slot 18). Every unit, scenery piece and round holds
 exactly 1 plus the sum of those bytes; **all 40 buildings hold one chunk more,
 of 4 bytes**, which no owner in the table accounts for (*measured*).
+
+**That chunk is the building's object state** (*read*, and *measured*).
+`CBuilding`'s own slot 17 (`Terrain.dll:0x100586a0`) passes the call to its agent
+and appends a chunk of its own, the address of its `+0xb8` (`0x100588e8`) — the
+object state [04-missions.md](04-missions.md#the-start-flag-keeps-a-building-at-its-file-height--read-and-measured)
+reads, 1 by construction and 2 where the mission's start flag is set — which
+`SetObjectState` takes back from the last chunk (`0x10058993`). It is 1 on 39 of
+the 40 and 2 on one, a bridge whose other half holds 1. The three ruins hold ten
+chunks where the other buildings hold eleven: their chunk 0 counts no part list.
+
+**The sky's one chunk is where it stands in its day cycle** (*read*, and
+*measured*). `CAtmosphere`'s slot 17 (`Terrain.dll:0x10070480`) writes the time
+since its epoch, `+0x144`, modulo the whole cycle, `+0x150`, in milliseconds
+(`0x100704ab`–`0x100704c5`), and the world's load hands it back through slot 18
+(`World3D.dll:0x1000a0a6`), `CAtmosphere::SetObjectState` (`0x10070520`), which
+sets the clock's start offset `+0x14c` from it
+([10-sky.md](10-sky.md#where-the-clock-starts)). So a load puts the sky back where
+it was. The six hold 86,293 to 728,695 ms, each below its mission's cycle of
+900,000 or 1,200,000.
+
+**A research tree's three chunks are its researched items, every item's
+progress and its clan** (*read*, and *measured*). The tree object hands the call
+to its reader (`MisLoad.dll:0x10002850`), whose slot 25 (`0x100034b0`) writes the
+index of every item with the researched bit, two bytes each; every item's
+progress, the float at its `+0x38`, four bytes each; and two words, 0 and the
+reader's `+8` (slot 24, `0x10001430`). Over the 20 trees: the list holds every
+item its file grants, 20 of 20, and on 17 exactly those, as nothing has been
+researched since; the progress is 368 words, one an item; and the last word runs
+0 to *n* − 1 down each save, its clans' order — six trees for
+Campaign 3 Mission 02's six clans, three for *single.02*'s three.
 
 ### The 450-byte record was three chunks
 
@@ -234,12 +264,70 @@ of how to join them is answered by reading the record rather than by windows:
 ## The AI state — *read* and *measured*
 
 Each clan's last section is what `ai.dll`'s SuperAI hands over from its slot
-19 (`0x100020f0`): a 2000-byte block, 36 more bytes of counts and small
-fields, four bytes for every script variable, and 28 for each open problem of
-one kind and four for each entry of another. `varset.var` declares 231
-variables ([15-behaviour.md](15-behaviour.md)), so a clan with nothing open
-holds **2036 + 4 × 231 = 2960 bytes — 16 of the 20 clans exactly**; the other
-four hold 2972 and 2988.
+19 (`0x100020f0`). Its size is 2036 bytes, four more for every script
+variable and 28 for each open problem of one kind and four for each entry of
+another. `varset.var` declares 231 variables ([15-behaviour.md](15-behaviour.md)),
+so a clan with nothing open holds **2036 + 4 × 231 = 2960 bytes — 16 of the 20
+clans exactly**; the other four hold 2972 and 2988.
+
+**What is written is sixteen bytes of counts and the entries between them**
+(*read*):
+
+```
+int32     k, then k × 28 bytes    each kept problem of code 14
+int32     the variable count      231, then a word for each DWORD or float variable
+int32     the seconds clock       the SuperAI's +0x854
+int32     r, then r × 4 bytes     each reserved unit's id
+2020 bytes nothing writes
+```
+
+**The rest is never written.** The writer adds `0x14` and `0x7d0` to the size it
+allocates (`0x10002232`, `0x10002252`) and stores nothing in them: the "2000-byte
+block" is 2020 bytes of slack at the end of the buffer, which `ai.dll`'s debug
+heap (it links `dbgheap.c`) fills with its clean-land byte, `0xCD`
+(`0x1001ecf1`, the byte at `0x10051a6e`). *Measured*: all 2020 bytes are `0xCD`
+in all 20 states, so **no byte of the state is unaccounted for**. The three kept
+problems, in `slot3`, `slot5` and `slot6`, are code 14 each; the three reserved
+ids are `slot4`'s.
+
+## The clan word and the mind lists — *read* and *measured*
+
+**The clan word is how many units the clan has named.** The writer takes the
+level's `+0x734 + 0x68` × the clan (`0x100a1767`, `0x100a1770`), which is the count
+a unit's name takes its number from: raised for every unit named, the hero's
+*Human* and an animal's included (`0x10075eb2`,
+[35-hud.md](35-hud.md#name-and-status--read-and-seen)). The loader reads it
+back into the same word (`0x100a3101`), so the next unit built after a load goes
+on with the count. *Measured* against the missions: on all 20 clans the word is
+at least the units the mission placed in the clan and at least its minds held;
+on 17 it is exactly those placed and those that have joined since — built, or
+taken from another clan — and on the skirmish's three it is more, units built
+and lost since.
+
+**A mind list holds logical ids.** A claim writes the unit's id from its
+behaviour's slot 12 into the entry (*"Attached to Brain"*,
+`ArealMap.dll:0x10015f0e`–`0x10015f30`), the id the clan's SuperAI files it under;
+the loader passes every entry but −1 to the slot 21 of the level's `+0xae8`, the
+areal map's object, which answers a logical id with its object
+([41-commander.md](41-commander.md#which-rows-it-offers)), and sets −1 in an entry
+nothing answers (`iron3d.dll:0x100a3126`–`0x100a313c`). *Measured*: of the 58 ids in the six
+saves' mind lists, the 32 that are a logical id the mission placed name a unit
+it placed — **30 in the clan whose list holds them**, and the other two, in
+`slot1`'s player list, two the mission placed in the aliens' clan
+(`52bwlk1e.dat` and `52bfly1e.dat`), taken since (*inferred*). The other 26 are
+above any placed id, units built in play. The control: read as world serials,
+9 of the 58 equal a unit's.
+
+## The mineral lodes — *read* and *measured*
+
+The 24-byte records are **the mineral lodes**, as the system areal map keeps
+them ([31-packages.md](31-packages.md#mineral-lodes--read-and-measured)): x, y, a
+zero where the file's z was, the found word, the type `0x10001000` and the
+amount. The level's `+0x700` member writes the count from its list's slot 25 and
+each record from slot 26 (`0x10081990`). *Measured*: all 6 records are their
+mission's lodes by x, y and amount, with z 0 and the type `0x10001000` — two of
+*single.02*'s four carry 0 there in the file — and every one is found; the four
+saves of missions with no lode hold none, 4 of 4.
 
 ## What a save refers to
 
@@ -493,9 +581,11 @@ other ([below](#the-engines-own-saves)), and the game goes on.
 
 ## The engine's own saves
 
-**openparkan does not read or write the game's saves.** Most of a `.sav`'s chunks
-are not read ([Not established](#not-established)), so it could neither rebuild a
-game from one nor write one the game would load. It has a format of its own, whose
+**openparkan does not read or write the game's saves.** Every section of a `.sav`
+is read now but the chunks a unit's, a building's, a round's and a scenery piece's
+owners write — the control chunk past its first 32 bytes, the wizard's two and the
+behaviour's four ([Not established](#not-established)) — so it could neither rebuild
+a game from one nor write one the game would load. It has a format of its own, whose
 files have the game's names and stand in the player's own folder: `SAVE/slot1.sav`
 to `slot7.sav`, the first six the save page's and the seventh F7's. Nothing is
 written into the install, with `--save-to-game` either, for the saves there are
@@ -558,17 +648,32 @@ walked in an order its hash would pick, which no two runs share.
 
 - **What most chunks hold.** The part list is read, the scale and the control
   chunk's first 32 bytes measured; the rest of the control chunk, the wizard's two
-  chunks, the behaviour's four, a building's extra 4-byte chunk and a research
-  tree's three are not. The 8-byte step of a scenery piece's or round's
-  control chunk is the smallest handle.
-- **The clan word** before each mind list (`clan record + 0x10`, 1 to 57).
-  The next handle is whoever writes that field.
-- **The 24-byte records** of the game object's `+0x700` member. ~~And **the
+  chunks and the behaviour's four are not. ~~A building's extra 4-byte chunk and a
+  research tree's three.~~ **Read** 2026-12-18: the building's object state, its
+  `+0xb8`, 1 on 39 of 40 and 2 on a bridge's flagged half; and the tree's researched
+  items, every item's progress and its clan's index, 20 of 20 — with the sky's one
+  chunk, its place in its day cycle, 6 of 6
+  ([The world](#the-world--read-and-measured)). The 8-byte step of a scenery
+  piece's or round's control chunk is the smallest handle left.
+- ~~**The clan word** before each mind list (`clan record + 0x10`, 1 to 57).
+  The next handle is whoever writes that field.~~ **Read** 2026-12-18: how many
+  units the clan has named, the count a unit's name takes its number from
+  (`0x10075eb2`), read back into the same word; at least the clan's placed units and
+  minds on 20 of 20 clans, exactly the placed and the joined on 17
+  ([The clan word](#the-clan-word-and-the-mind-lists--read-and-measured)).
+- ~~**The 24-byte records** of the game object's `+0x700` member.~~ **Read**
+  2026-12-18: the mineral lodes, 6 of 6 their mission's by x, y and amount, and
+  none in the four saves of missions without one
+  ([The mineral lodes](#the-mineral-lodes--read-and-measured)). ~~And **the
   `1, id, id` triple** from the object at `+0x20`.~~ **Read** 2026-12-15: the
   interface's `CState`, a 1 and the logical ids of the unit and the building of the
   mode stack's first mode-1 record (`0x10063130`, read back at `0x10063260`), which
   the load boards again ([Loading](#loading--read-and-seen)).
-- **The AI state's layout** beyond its size: which 2000 bytes are fixed.
+- ~~**The AI state's layout** beyond its size: which 2000 bytes are fixed.~~
+  **Read** 2026-12-18: none of them is state. The writer allocates 2020 bytes past
+  its four counts and its entries and writes nothing there, and all 2020 are the
+  debug heap's `0xCD` in all 20 states
+  ([The AI state](#the-ai-state--read-and-measured)).
   `ai.dll:0x100020f0` is the writer and its slot 20, `0x10002400`, the reader. ~~And
   what the 28- and 4-byte entries are.~~ **Read** 2026-12-18: a 28-byte entry is a
   problem the writer keeps, of code 14 alone (`PBM_BUILDING_INF_CAPTURE`, `0x1000214b`),
@@ -599,7 +704,12 @@ walked in an order its hash would pick, which no two runs share.
   with no handler between it and the startup's (`0x1005dea5`, `0x100b4914`); only a
   `saveslots.cfg` whose `filename` is not `slot<n>.sav`, or a file that goes between
   the test and the open, gets there ([Loading](#loading--read-and-seen)).
-- Whether a mind list's ids are the units' logical ids: `slot1`'s player list
+- ~~Whether a mind list's ids are the units' logical ids: `slot1`'s player list
   holds 12, 27, 28 and 29, and the mission places a hero with logical id 12,
   but the world records carry serials, not logical ids, so nothing in the
-  file joins the two yet.
+  file joins the two yet.~~ **Read** 2026-12-18: they are. A claim writes the
+  behaviour's id (`ArealMap.dll:0x10015f1a`) and the load looks each up as a
+  logical id (`iron3d.dll:0x100a3135`); 30 of the 32 that are a logical id the
+  mission placed name a unit placed in that clan, the other two units taken from
+  another, where 9 of the 58 match a world serial
+  ([The mind lists](#the-clan-word-and-the-mind-lists--read-and-measured)).

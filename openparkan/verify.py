@@ -21416,6 +21416,120 @@ def check_saves(check, game: Path) -> None:
           f"{save.AI_PER_VARIABLE} x {len(table)} varset.var declarations = {floor}; "
           f"the rest {sorted(set(sizes) - {floor})}, whole words more")
 
+    # The AI state is its counts, its entries, its variables and its clock, and then
+    # 2020 bytes the writer allocates and never writes, which the debug heap filled.
+    states = [save.ai_state(path.read_bytes()[c.offset:c.offset + c.size], len(table))
+              for path, s in zip(save.saves(game), parsed, strict=True)
+              for c in s.ai] if table else []
+    check("saves: a clan's AI state ends in 2020 bytes nothing writes",
+          states and all(st.slack == bytes([save.AI_FILL]) * save.AI_SLACK
+                         and st.variables == len(table)
+                         and all(pr[0] == 14 for pr in st.problems) for st in states),
+          f"{len(states)} states: the problems kept, "
+          f"{sum(len(st.problems) for st in states)}, all code 14; {len(table)} "
+          f"variables; the clock; {sum(len(st.reserved) for st in states)} reserved "
+          f"units; and then {save.AI_SLACK} bytes of 0x{save.AI_FILL:X} on every one")
+
+    # The 24-byte records are the mission's mineral lodes.
+    lodes = found = lodeless = empty = 0
+    for s in parsed:
+        tma = game / s.mission / "data.tma"
+        if not tma.exists():
+            continue
+        placed = mission.load(tma).lodes
+        if not placed:
+            lodeless += 1
+            empty += not s.extras
+        for record in map(save.lode, s.extras):
+            lodes += 1
+            found += any(abs(lo.position[0] - record.x) < 1e-3
+                         and abs(lo.position[1] - record.y) < 1e-3
+                         and lo.amount == record.amount for lo in placed) \
+                and record.z == 0 and record.type == save.LODE_TYPE
+    check("saves: the 24-byte records are the mission's mineral lodes",
+          lodes and found == lodes and empty == lodeless,
+          f"{found}/{lodes} are a lode of their mission by x, y and amount, with z 0 "
+          f"and type 0x{save.LODE_TYPE:08x}; {empty}/{lodeless} saves of missions "
+          f"with no lode hold none")
+
+    # A mind list holds logical ids; the clan's word counts the units it has named.
+    in_range = same_clan = serials = ids = 0
+    exact = at_least = clans_seen = 0
+    for s in parsed:
+        tma = game / s.mission / "data.tma"
+        if not tma.exists():
+            continue
+        m = mission.load(tma)
+        placed = {o.logical_id: o for o in m.objects}
+        unit_serials = {o.serial for o in s.objects if o.kind == save.KIND_UNIT}
+        for clan, (word, minds) in enumerate(zip(s.clan_words, s.minds, strict=True)):
+            held = [i for i in minds if i != -1]
+            ids += len(held)
+            serials += sum(i in unit_serials for i in held)
+            mine = [i for i in held if i in placed]
+            in_range += len(mine)
+            same_clan += sum(placed[i].kind == mission.KIND_UNIT
+                             and placed[i].unknown[0] == clan for i in mine)
+            own = sum(1 for o in m.objects if o.kind == mission.KIND_UNIT
+                      and o.unknown[0] == clan)
+            joined = sum(1 for i in held if i not in placed or placed[i].unknown[0] != clan)
+            clans_seen += 1
+            exact += word == own + joined
+            at_least += word >= max(own, len(held))
+    check("saves: a mind list holds logical ids, and a clan's word the units it named",
+          ids and same_clan == 30 and in_range == 32 and serials < ids // 4
+          and at_least == clans_seen and exact >= clans_seen - 3,
+          f"{same_clan} of the {in_range} mind ids that are a logical id the mission "
+          f"placed name a unit it placed in that clan (of {ids} ids, "
+          f"{serials} happen to equal a unit's world serial); a clan's word is at "
+          f"least its placed units and its minds on {at_least}/{clans_seen}, and "
+          f"exactly the placed and the joined since on {exact}")
+
+    # A research tree's three chunks, a building's extra one and the sky's.
+    trees = trees_ok = 0
+    for path, s in zip(save.saves(game), parsed, strict=True):
+        blob = path.read_bytes()
+        order = 0
+        for o in s.objects:
+            if o.kind != save.KIND_RESEARCH:
+                continue
+            listed, progress, tail = o.chunks[-3:]
+            tree_path = game / o.member.replace("\\", "/")
+            if not tree_path.exists():
+                continue
+            tree = research.read(tree_path)
+            idx = set(struct.unpack_from(f"<{listed.size // 2}H", blob, listed.offset))
+            granted = {it.index for it in tree.items if it.researched}
+            trees += 1
+            trees_ok += (granted <= idx and progress.size == 4 * len(tree.items)
+                         and struct.unpack_from("<2i", blob, tail.offset) == (0, order))
+            order += 1
+    states_b = [struct.unpack_from("<I", path.read_bytes(), o.chunks[-1].offset)[0]
+                for path, s in zip(save.saves(game), parsed, strict=True)
+                for o in s.objects if o.kind == save.KIND_BUILDING]
+    skies = [(struct.unpack_from("<I", path.read_bytes(), o.chunks[-1].offset)[0],
+              sky.load(game / s.mission / "sky.ske").cycle_seconds * 1000)
+             for path, s in zip(save.saves(game), parsed, strict=True)
+             for o in s.objects if o.kind == save.KIND_SKY
+             and (game / s.mission / "sky.ske").exists()]
+    check("saves: the sky's chunk is where it stands in its cycle",
+          skies and all(o.chunks[-1].size == 4 for s in parsed for o in s.objects
+                        if o.kind == save.KIND_SKY)
+          and all(0 <= at < cycle for at, cycle in skies),
+          f"{len(skies)} skies, each one word, {min(a for a, _ in skies)} to "
+          f"{max(a for a, _ in skies)} ms, below its cycle of "
+          f"{sorted({c for _, c in skies})} ms: (now - epoch) mod the cycle "
+          f"(Terrain.dll:0x100704ab-0x100704c5), which the load hands back to "
+          f"CAtmosphere::SetObjectState")
+
+    check("saves: a research tree saves its researched items, its progress and its clan",
+          trees and trees_ok == trees and states_b.count(1) == len(states_b) - 1
+          and states_b.count(2) == 1,
+          f"{trees_ok}/{trees} trees list every item their file grants, a progress "
+          f"word for each of their items and (0, the clan's index); a building's "
+          f"last chunk is its object state, 1 on {states_b.count(1)} and 2 on "
+          f"{states_b.count(2)}, a bridge's flagged half")
+
     placed_hits = placed_total = 0
     for path in save.saves(game):
         s = save.read(path)

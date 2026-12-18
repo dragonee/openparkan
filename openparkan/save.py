@@ -9,7 +9,7 @@ is or takes its count from somewhere the reader can reach, and **all six
 shipped saves parse to their last byte**::
 
     char[4]   "SLOT"
-    uint8     version, 1 -- a version 0 save lacks the per-clan word below
+    uint8     version, 1 -- a version 0 save lacks the per-clan count below
     uint8     difficulty: 0 EASY, 1 MEDIUM, 2 HARD
     int32     length of the mission path
     char      path[length]      'missions/campaign/campaign.05/mission.01/'
@@ -18,9 +18,9 @@ shipped saves parse to their last byte**::
     int32     clan count
     int32     objective count, then per objective
                   char[255] text, int32 state, int32 exempt
-    per clan  int32 unknown word  (only when version >= 1)
-              int32 x minds       the clan's mind list: a unit id or -1
-    int32     count, then 24-byte records of unknown meaning
+    per clan  int32 the units the clan has named  (only when version >= 1)
+              int32 x minds       the clan's mind list: a logical id or -1
+    int32     count, then 24-byte records: the mineral lodes
     int32     count, then per unit design
                   uint32 0xF0F1, uint32 Type, 112-byte components depth first
     int32 x3  1, then two ids or -1
@@ -142,9 +142,14 @@ CONTROL_SMALL = 143
 OBJECTIVE_TEXT = 255
 OBJECTIVE_DONE, OBJECTIVE_OPEN, OBJECTIVE_FAILED = 1, 0, -1
 
-#: The 24-byte records the game object's member at ``+0x700`` writes
-#: (``iron3d.dll:0x10081990``).  What they are is not established.
+#: The 24-byte records the level's member at ``+0x700`` writes
+#: (``iron3d.dll:0x10081990``) are the **mineral lodes**, as the system areal
+#: map keeps them: x, y, a zero where the file's z was, the found word, the
+#: type ``0x10001000`` and the amount (docs/31-packages.md).  Measured: 6 of 6
+#: are their mission's lodes, and the four saves of missions with none hold
+#: none.
 EXTRA_RECORD = 24
+LODE_TYPE = 0x10001000
 
 #: A saved unit design is an ``.dat`` assembly written in the ``.dat``'s own
 #: layout; the list holds at most five.
@@ -174,9 +179,19 @@ SCENERY = ("s_tree", "s_stone")
 #: A clan's AI state is 2036 bytes, four more for every script variable
 #: (``varset.var`` declares 231, so 2960 on every clan without more), and 28
 #: for each open problem of one kind and four for each entry of another
-#: (``ai.dll:0x100020f0``).
+#: (``ai.dll:0x100020f0``).  Of the 2036, sixteen are written -- the four
+#: counts and the clock below -- and **2020 never are**: the writer adds
+#: ``0x14`` and ``0x7d0`` to the size it allocates (``0x10002232``,
+#: ``0x10002252``) and stores nothing there, so they end every state as the
+#: debug heap filled them, ``0xCD`` (``ai.dll:0x1001ecf1``; 20 of 20 saved).
 AI_FIXED = 2036
 AI_PER_VARIABLE = 4
+AI_WRITTEN = 16
+AI_SLACK = AI_FIXED - AI_WRITTEN
+AI_FILL = 0xCD
+#: An open problem the state keeps: only code 14, ``PBM_BUILDING_INF_CAPTURE``
+#: (``0x1000214b``), in seven words.
+AI_PROBLEM = 28
 
 #: In the engine's two-string records the member name sits this far after the
 #: archive name -- 32 in a part record or a design, 128 in a world record's
@@ -228,6 +243,57 @@ class Chunk:
 
     offset: int
     size: int
+
+
+@dataclass(frozen=True)
+class Lode:
+    """A mineral lode as a save holds it, one of the 24-byte records."""
+
+    x: float
+    y: float
+    #: Zero: the mission file's z is not copied.
+    z: float
+    #: Set once a minerals search or a mine has found it.
+    found: int
+    #: ``LODE_TYPE``, whatever the mission file holds.
+    type: int
+    amount: float
+
+
+def lode(record: bytes) -> Lode:
+    """One 24-byte record of the section after the mind lists."""
+    return Lode(*struct.unpack("<3fiIf", record))
+
+
+@dataclass(frozen=True)
+class AiState:
+    """What ``ai.dll``'s SuperAI slot 19 writes of a clan (``0x100020f0``)."""
+
+    #: Each kept ``PBM_BUILDING_INF_CAPTURE`` problem: the code, the weight, the
+    #: reload, the drain and *p1* to *p3*.
+    problems: tuple[tuple[int, ...], ...]
+    #: The script variables of a DWORD or float type, in ``varset.var``'s order,
+    #: as raw words; the count is all the variables'.
+    variables: int
+    words: tuple[int, ...]
+    #: The seconds clock its takt steps, the SuperAI's ``+0x854``.
+    clock: int
+    #: The ids of the units its list holds reserved (problem word ``0xfffe``).
+    reserved: tuple[int, ...]
+    #: The bytes after them, which the writer allocates and never writes.
+    slack: bytes
+
+
+def ai_state(blob: bytes, words: int) -> AiState:
+    """Read a clan's AI state, given how many of its variables write a word."""
+    cur = _Cursor(blob, 0, "AI state")
+    problems = tuple(tuple(struct.unpack("<7i", cur.take(AI_PROBLEM)))
+                     for _ in range(cur.i32()))
+    variables = cur.i32()
+    values = tuple(cur.u32() for _ in range(words))
+    clock = cur.i32()
+    reserved = tuple(cur.i32() for _ in range(cur.i32()))
+    return AiState(problems, variables, values, clock, reserved, blob[cur.at:])
 
 
 @dataclass(frozen=True)
@@ -327,8 +393,16 @@ class Save:
     #: Filled by a parse that knows each clan's mind count; empty otherwise.
     clans: int = 0
     objectives: tuple[Objective, ...] = ()
+    #: Each clan's count of the units it has named, the number the next one's
+    #: name takes one more than: the level's ``+0x734 + 0x68 i``, raised for every
+    #: unit named (``iron3d.dll:0x10075eb2``), written at ``0x100a1770`` and read
+    #: back into the same word (``0x100a3101``).
     clan_words: tuple[int, ...] = ()
+    #: Each clan's mind list: a unit's logical id, the behaviour's slot 12 that a
+    #: claim writes (``ArealMap.dll:0x10015f1a``) and the load looks up again
+    #: through the system areal map's slot 21 (``iron3d.dll:0x100a3135``), or -1.
     minds: tuple[tuple[int, ...], ...] = ()
+    #: The mineral lodes, 24 bytes each: see ``lode``.
     extras: tuple[bytes, ...] = ()
     designs: tuple[Design, ...] = ()
     #: The interface's own words (``iron3d.dll:0x10063130``): a 1, then the logical ids of the
