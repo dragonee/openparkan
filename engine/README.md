@@ -1566,7 +1566,9 @@ pages, a click selects and orders in the world or on the map (M), a drag bands u
 button undoes, and Esc peels back the map and the page before leaving. `--page N`,
 `--camera-yaw RAD` and `--ghost X,Y` draw command mode's screenshots after `--pod sbunk01.dat
 --ticks 400` on Mission 03, and `--build X,Y` orders the first builder to build a mine there
-before `--ticks` play. `--capture` gives every unit of the player's clan that may capture
+before `--ticks` play. `--upgrade NAME` orders the player's first builder, or one made beside the
+hero, to upgrade the player's building whose path ends in NAME, and `--sight-level` brings
+the hero's sight down to level as it is placed. `--capture` gives every unit of the player's clan that may capture
 Search and capture before `--ticks` play: `--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.04
 --skip-briefing --capture --ticks 3000 --map` draws Mission 04's map with both buildings taken.
 

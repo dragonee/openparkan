@@ -801,6 +801,42 @@ it. None of these is on an upgrade's path but `M_Task_Upgrade`. If the
 building changes hands on the way, or reads `0x20c` = 1 before the builder
 arrives, the builder drops its invulnerability and stops.
 
+**The old building's dome holds whole until the upgrade removes it** — *read*, and
+*seen*. `B_Sphere_Main`'s header carries flags `0x14`, without 2, so its instance is
+not deleted when its 6 s are through: time mode 1 holds *t* at 1 (the clamp,
+`Effect.dll:0x1000830e`), and a sprite's window is closed at both ends (`lo ≤ t ≤ hi`,
+`0x100105ff`–`0x10010618`), so the second pair of shells, 0.833 to 1, goes on drawing at
+full strength. The dome code 8 raises 26 to 31 s in stands over the old building until
+the building goes at 50 s; the new building's, code 10's, is played backward from there,
+a second whole and then the first pair growing and fading as its progress to the power
+10, and is gone with its *t* at 0.
+
+*Seen*, in "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), the player's
+Small Factory upgraded to a Medium one, the Upgrade row given at 32:46, the hero on foot
+outside the factory's sphere (118.82, as every factory's plan gives) — frames at 10 a
+second:
+
+| time | what shows |
+|---|---|
+| 33:29.7 | the factory standing bare, the camera turning |
+| 33:30.5–33:35.0 | the dome, opaque blue cells, (33, 147, 224) over the frame, until the camera turns from it |
+| 33:48.4–33:50.4 | the dome again, opaque, once the camera is back |
+| 33:50.5–33:50.9 | the dome violet and see-through, growing, the Medium Factory standing inside it |
+| 33:51 | gone |
+
+From the whole dome at 33:31.2 at the latest to its fade at 33:50.45 is at least 19.2
+s. The read has the fade 51 s after the builder arrives and the dome whole 31 to 36.25
+s after, so 14.75 to 20 s: code 8 waited under 0.75 s for the factory's step.
+
+*Measured* on openparkan's engine the same way (`--upgrade splant01.dat`, a builder made
+beside the hero 150 m out on C03 M02, frames every 0.5 to 5 s): the builder starts
+153.8 m from the factory's middle, beside its sphere, with no walk, and works from 6.2
+s; the dome is a faint violet shell at 38 s and whole from 40 s, (40, 150, 218); it
+holds to 57 s; the Medium Factory replaces the small one at 56.2 s, and at 57.5 s the
+dome is violet and see-through over it, gone by 58 s. So the engine runs the recording's
+timeline. Stood at 90 m instead, inside the sphere, the hero is killed by code 8's kill
+29.8 s after the builder arrives, as anything in the sphere is.
+
 ### The point beside the building — *read*
 
 The task's start (`0x100333b0`) calls `0x100338a0` and is the walk it gives:

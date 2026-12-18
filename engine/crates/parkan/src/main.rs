@@ -9,7 +9,7 @@
 //! parkan [--game DIR | --choose-game] [--mission MISSIONS/…] [--fly]
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent] [--sway]
-//!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--hq] [--take NAME] [--designer] [--design PART,…]
+//!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--upgrade NAME] [--sight-level] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--load SLOT] [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed] [--frames SECONDS]
@@ -34,7 +34,7 @@
 //! --skip-briefing --mouse 6,0` turns the hero round meanwhile.
 //!
 //! The flags that say where the hero starts and what it is driving — `--at`, `--face`,
-//! `--pod`, `--drive`, `--take`, `--hq`, `--build`, `--wingmen`, `--capture` — apply in all
+//! `--pod`, `--drive`, `--take`, `--hq`, `--build`, `--upgrade`, `--wingmen`, `--capture` — apply in all
 //! three, the window included.
 //!
 //! Cmd frees the cursor and lets every key up, as leaving the window does, so a system
@@ -269,6 +269,13 @@ struct Args {
     /// `--build X,Y`: the first builder of the player's clan is ordered to build a mine at X,Y
     /// before `--ticks` play.
     build: Option<[f32; 2]>,
+    /// `--upgrade NAME`: the first builder of the player's clan, or one of [`UPGRADER`] made
+    /// beside the hero where it has none, is ordered to upgrade the building whose path ends in
+    /// NAME before `--ticks` play.
+    upgrade: Option<String>,
+    /// `--sight-level`: the hero's sight is brought down to level once it is placed, as a
+    /// player brings it down with the mouse; the game takes it 24.4° up (docs/30).
+    sight_level: bool,
     /// `--capture`: every unit of the player's clan that may capture is given Search and
     /// capture before `--ticks` play.
     capture: bool,
@@ -347,6 +354,8 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
         ghost: None,
         camera_yaw: None,
         build: None,
+        upgrade: None,
+        sight_level: false,
         capture: false,
         wingmen: false,
         tilde: false,
@@ -440,6 +449,8 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
                 let v: Vec<f32> = value()?.split(',').map(str::parse).collect::<Result<_, _>>()?;
                 out.build = v.get(..2).map(|v| [v[0], v[1]]);
             }
+            "--upgrade" => out.upgrade = Some(value()?.to_ascii_lowercase()),
+            "--sight-level" => out.sight_level = true,
             "--ghost" => {
                 let v: Vec<f32> = value()?.split(',').map(str::parse).collect::<Result<_, _>>()?;
                 out.ghost = v.get(..2).map(|v| [v[0], v[1]]);
@@ -515,6 +526,7 @@ impl Args {
             || self.hq
             || self.take.is_some()
             || self.build.is_some()
+            || self.upgrade.is_some()
             || self.capture
             || self.wingmen
             || self.ticks > 0
@@ -680,25 +692,17 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
     {
         eprintln!("--at: no ground at {x}, {y}");
     }
+    if args.sight_level {
+        let rig = &mut play.hero.robot.rig;
+        if let Some(c) = rig.pitch {
+            let level = rig.channels[c].initial;
+            rig.values[c] = level;
+            rig.aim[1] = if rig.upright { 1.0 - level } else { level };
+        }
+    }
     if let Some(path) = &args.drive {
-        let data =
-            parkan_formats::gamedir::resolve(&play.assembly.game, path).and_then(|p| std::fs::read(p).ok());
-        let type_word = data
-            .as_ref()
-            .and_then(|d| d.get(4..8))
-            .map_or(0, |b| u32::from_le_bytes(b.try_into().unwrap_or([0; 4])));
-        let project = parkan_world::factory::Project {
-            path: path.clone(),
-            name: String::new(),
-            type_word,
-            chassis_size: 4,
-            ore: 0.0,
-            power: 0.0,
-            lines: Vec::new(),
-            sphere: None,
-        };
         let at = play.hero.walker.body.position + Vec3::new(8.0, 0.0, 1.0);
-        match play.spawn(&project, play.player_clan, at, play.hero.walker.body.yaw) {
+        match play.spawn(&project_of(play, path), play.player_clan, at, play.hero.walker.body.yaw) {
             Some(t) => {
                 play.tick(TICK_MS, [0.0; 2]);
                 if !play.board(t) {
@@ -730,6 +734,11 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
         if !builder.is_some_and(|b| play.order_build(b, mine, Vec3::new(x, y, z), 0.0)) {
             eprintln!("--build: no builder can build a mine at {x}, {y}");
         }
+    }
+    if let Some(name) = &args.upgrade
+        && !order_upgrade(play, loaded, name)
+    {
+        eprintln!("--upgrade: no builder of the player's clan can upgrade a building {name}");
     }
     if args.wingmen && !take_neutrals(play) {
         eprintln!("--wingmen: no neutral warbot the hero can take");
@@ -826,6 +835,59 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
     if args.tilde {
         press(play, parkan_formats::controls::CMD_JAMES_WINGMAN_MENU, 0);
     }
+}
+
+/// The builder `--upgrade` makes where the player's clan has none: C03 M01's, on the M-31
+/// track chassis.
+const UPGRADER: &str = "UNITS\\UNITS\\BUILDER\\31bmtrk1.dat";
+
+/// A unit of the design at `path`, as `--drive` and `--upgrade` make one: its Type from the
+/// file's second word.
+fn project_of(play: &scene::Play, path: &str) -> parkan_world::factory::Project {
+    let data =
+        parkan_formats::gamedir::resolve(&play.assembly.game, path).and_then(|p| std::fs::read(p).ok());
+    let type_word = data
+        .as_ref()
+        .and_then(|d| d.get(4..8))
+        .map_or(0, |b| u32::from_le_bytes(b.try_into().unwrap_or([0; 4])));
+    parkan_world::factory::Project {
+        path: path.to_owned(),
+        name: String::new(),
+        type_word,
+        chassis_size: 4,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    }
+}
+
+/// `--upgrade NAME`: the player's first builder, or one made 8 m beside the hero, is given
+/// `ORDER_ROBOT_UPGRADE` on the player's building whose path ends in NAME, replacing its list,
+/// as the commander's Upgrade row gives it (docs/32, "Upgrading a building").
+fn order_upgrade(play: &mut scene::Play, loaded: &scene::Loaded, name: &str) -> bool {
+    let building = play.battle.objects.iter().position(|&o| {
+        loaded.mission.objects.get(o).is_some_and(|m| m.path.to_ascii_lowercase().ends_with(name))
+    });
+    let Some(building) = building.filter(|&b| play.units[b].clan == Some(play.player_clan)) else {
+        return false;
+    };
+    let builder = match play.own_units_within(parkan_world::selection::BUILDERS).first() {
+        Some(&b) => Some(b),
+        None => {
+            let at = play.hero.walker.body.position + Vec3::new(8.0, 0.0, 1.0);
+            play.spawn(&project_of(play, UPGRADER), play.player_clan, at, play.hero.walker.body.yaw)
+        }
+    };
+    let Some(builder) = builder else { return false };
+    let order = parkan_sim::orders::Order {
+        code: parkan_sim::orders::UPGRADE,
+        parameter: play.units[building].type_word as i32,
+        target: parkan_sim::orders::Target::LogicId(play.units[building].logical_id),
+    };
+    let Some((_, robot)) = play.robots.iter_mut().find(|(t, _)| *t == builder) else { return false };
+    robot.order = Some(order);
+    robot.behaviour.insert_order(&order, parkan_sim::orders::INSERT_REPLACE)
 }
 
 /// `--wingmen`: the hero stands 12 m from each neutral warbot in turn, targets it and presses
