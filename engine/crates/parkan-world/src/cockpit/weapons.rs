@@ -154,7 +154,7 @@ pub fn locks(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4)
     let pin = std::mem::replace(&mut ink.painter.pin, Pin::CENTRE);
     let mut nest = 0.0;
     for gun in &play.driven().guns {
-        let report = gun.lamp_report(now_ms);
+        let report = gun.lamp_report();
         if !draws_lock(gun, report) {
             continue;
         }
@@ -180,7 +180,6 @@ pub fn locks(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, view_proj: Mat4)
 
 /// The list for the driven unit's guns, and the voices a latch rising plays.
 pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static str> {
-    let now_ms = play.hero.time_ms;
     let selecting = play.selector.state != State::Off;
     let guns = &play.driven().guns;
     let mut voices = Vec::new();
@@ -189,7 +188,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static s
     let text_down = ((ROW_HEIGHT - top) / 2.0).floor();
     for (i, gun) in guns.iter().enumerate() {
         let y = ROW_HEIGHT * i as f32;
-        let report = gun.lamp_report(now_ms);
+        let report = gun.lamp_report();
         let row_colour = if selecting { GREY } else { WHITE };
         let lamp_index = if selecting { 4 } else { lamp(gun.selected, report) };
         let out_of_range = matches!(report, GATE_NO_TARGET | GATE_OUT_OF_RANGE | GATE_OFF_BARREL);

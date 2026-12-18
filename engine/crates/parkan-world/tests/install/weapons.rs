@@ -549,7 +549,7 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
         let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, view_proj);
         let now = play.hero.time_ms;
         let gun = &play.hero.guns[3];
-        let report = gun.lamp_report(now);
+        let report = gun.lamp_report();
         shares.push((now, report, gun.lock_share, draws_lock(gun, report)));
         for sound in drawn.sounds {
             match sound {
@@ -571,7 +571,7 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
     assert_eq!(first.1, 1, "locking first");
     let locked = drawn.iter().find(|s| s.1 == 0).expect("then locked");
     assert!((locked.0 - first.0 - 4000.0).abs() < 100.0, "a 4 s lock: {first:?} to {locked:?}");
-    assert!(locked.2 > 0.99 && locked.2 < 1.0, "the share kept short of 1: {}", locked.2);
+    assert_eq!(locked.2, 1.0, "the share run out to 1 as the lock runs out");
     // Beeps: TARGET_ZOOM a little over every 0.35 s while locking, TARGET_READY every 0.2 s on.
     let gaps = |v: &[f64]| v.windows(2).map(|w| w[1] - w[0]).collect::<Vec<_>>();
     assert!(zooms.len() >= 10 && gaps(&zooms).iter().all(|g| (350.0..=370.0).contains(g)), "{zooms:?}");

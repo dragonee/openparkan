@@ -209,6 +209,10 @@ spans on the 640 × 480 screen:
   | 7 | not ready (arm folded), or the target beyond value 8 | yellow2 | *OUT OF RANGE* |
   | 8 | the target off the barrel | yellow2 | *OUT OF RANGE* |
 
+  The word is what the gun's takt last stored, held while the gun sleeps: 4 stands through a
+  whole interval though the magazine has just run dry, and 3 through a stroke though the arm
+  folds under it ([29-weapons.md](29-weapons.md#where-the-takt-stores-the-report--read)).
+
 - **The key box is a label.** It shows *i* + 1, the number that selects the
   gun ([29-weapons.md](29-weapons.md#the-button-reaches-the-selected-guns)). It
   has no pressed state; the `_pressed` pieces are not used here.
@@ -333,8 +337,11 @@ driver calls it for each component every frame, after the component's events
 is not positive. In report 4 it writes the wait's progress. In any other report
 it leaves the share as it was. The result is held to 0..1. So *f* grows from 0
 as a locking gun's lock counts down. A lock that has just refilled reads 0 and
-draws nothing. A gun locked and not asked to fire keeps its last share, just
-short of 1.
+draws nothing. ~~A gun locked and not asked to fire keeps its last share, just
+short of 1.~~ **The share reaches 1** (*read* 2026-12-18): the wake that takes the lock to
+0 or under is still in report 1, and slot 10 runs after it (`0x1002d317`), so 1 − lock ÷
+value 9 passes 1 and is held there (`0x10029c40`–`0x10029c7d`); the next wake reports 0 and
+leaves it. So a locked gun's corners stand on the 40-pixel square in full green.
 
 *Seen*: the player of the Mission 01 and Mission 03 recordings never fires the
 plasma rifle or the missiles. Their counts stay at 150 and 4 throughout, so no

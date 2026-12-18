@@ -23,6 +23,8 @@ pub const SALVO: u32 = 0x0200_0000;
 pub const STATE_OFF: i32 = 0;
 pub const CONTINUE_FIGHT: i32 = 0x100;
 pub const SINGLE_FIGHT: i32 = 0x200;
+/// The word slot 3 takes as a reset rather than a state (`0x1002a105`).
+pub const STATE_RESET: i32 = 0x1000;
 /// Barrel stroke steps, counting down (`0x1002a190`).
 const STROKE: u8 = 4;
 /// A round's frame `+116` for which the HUD draws a guided lock (`iron3d.dll:0x1009ce0d`):
@@ -33,10 +35,17 @@ pub const LOCK_DRAWN: i32 = 16;
 /// does 3,000.
 pub const HEAVY_ROUND: f32 = 10_000.0;
 
-/// What a gun reports of its target gate (`+0x11c`): a shot may go, no target, the
-/// target out of range, the target off the barrel.
+/// The word a gun reports (`+0x11c`), which its takt stores where it decides
+/// (`Control.dll:0x10029ca0`) and the lamp, the lock and the AI read: ready, idle; a guided gun
+/// locking on a target in its gate; no target; a stroke under way; its interval; no rounds or no
+/// life; short of charge; not ready or the target out of range; the target off the barrel.
+pub const REPORT_READY: i32 = 0;
 pub const GATE_CLEAR: i32 = 1;
 pub const GATE_NO_TARGET: i32 = 2;
+pub const REPORT_STROKE: i32 = 3;
+pub const REPORT_INTERVAL: i32 = 4;
+pub const REPORT_EMPTY: i32 = 5;
+pub const REPORT_CHARGE: i32 = 6;
 pub const GATE_OUT_OF_RANGE: i32 = 7;
 pub const GATE_OFF_BARREL: i32 = 8;
 
@@ -155,7 +164,7 @@ pub struct Gun {
     pub sight: Sight,
     /// The target it hands its rounds (`+0x108`), by the caller's numbering.
     pub target: Option<usize>,
-    /// The lock left, s (`+0x170`), and the gate's last report.
+    /// The lock left, s (`+0x170`), and the report its takt last stored (`+0x11c`).
     pub lock: f32,
     pub report: i32,
     /// The word its round's frame keeps at `+116`, which the gun copies with the rest of
@@ -239,67 +248,61 @@ impl Gun {
         self.round_damage * 1000.0 / self.interval_ms.max(1.0)
     }
 
-    /// `MCMD_SELECT` on this gun: selecting resets it, deselecting switches it off.
+    /// `MCMD_SELECT` on this gun: selecting resets it, deselecting switches it off, both
+    /// through slot 3 ([`Gun::set_state`]).
     pub fn toggle(&mut self) {
         self.selected = !self.selected;
         if self.selected {
             self.reset();
         } else {
-            self.state = STATE_OFF;
+            self.set_state(STATE_OFF);
         }
     }
 
-    /// State `0x1000`: the gun's status and delay cleared, its state word kept.
+    /// State `0x1000` (`0x1002a10e`–`0x1002a129`): the report 2, the share 0 and the lock full
+    /// again, the state word kept; and the gun woken at once.
     pub fn reset(&mut self) {
+        self.set_state(STATE_RESET);
         self.started = false;
     }
 
-    /// Link its round (`0x100297ef`): the gate from the round, and the lock full.
+    /// Slot 3 (`0x1002a100`): the reset, or a state word. A word that is not the one it holds
+    /// becomes its state, and the report 3 and the share 0 with it (`0x1002a133`–`0x1002a157`),
+    /// whatever the word: letting go of the button reports a stroke until the gun next wakes.
+    pub fn set_state(&mut self, state: i32) {
+        if state == STATE_RESET {
+            self.report = GATE_NO_TARGET;
+            self.lock_share = 0.0;
+            self.lock = self.gate.lock_s;
+        } else if state != self.state {
+            self.state = state;
+            self.report = REPORT_STROKE;
+            self.lock_share = 0.0;
+        }
+    }
+
+    /// Link its round (`0x100296f0`, `0x100297ef`): the gate from the round, the lock full and
+    /// the report 2 (`0x100296fc`).
     pub fn link(&mut self, gate: TargetGate) {
         self.gate = gate;
         self.lock = gate.lock_s;
+        self.report = GATE_NO_TARGET;
     }
 
-    /// The turret relinks it with `target` (`0x10028130`, `0x1002a160`): state 2 and the
-    /// lock full again.
+    /// The turret relinks it with `target` (`0x10028130`, `0x1002a160`): the report 2, the
+    /// share 0 and the lock full again.
     pub fn relink(&mut self, target: Option<usize>) {
         self.target = target;
         self.report = GATE_NO_TARGET;
+        self.lock_share = 0.0;
         self.lock = self.gate.lock_s;
     }
 
-    /// The word the HUD's lamp and name read for this gun at `now_ms` (docs/35-hud.md, "The
-    /// weapons list"): 5 no rounds, 6 its capacitor short of a shot, 7 not ready, 3 a
-    /// stroke under way, 4 waiting its interval; then the gate's 2 for a guided gun with no
-    /// target, or 7 or 8 against the target it has; 1 a guided gun locking; else 0, ready.
-    ///
-    /// STAND-IN: docs/29-weapons.md#the-guns-takt-a-stroke-then-the-interval -- where the
-    /// takt stores codes 0 and 3–6 (`0x100295ba`–`0x1002a167`) is not read: the word is
-    /// taken from the gun's state now rather than kept from the last point that wrote it.
-    pub fn lamp_report(&self, now_ms: f64) -> i32 {
-        let guided = self.gate.lock_s > 0.0;
-        if self.rounds == 0 || (self.broken && self.barrels.iter().all(|b| b.step == 0)) {
-            5
-        } else if self.capacitor > 0.0 && self.charge < self.shot_energy {
-            6
-        } else if !self.ready {
-            7
-        } else if self.barrels.iter().any(|b| b.step != 0) {
-            3
-        } else if self.started && now_ms < self.next_ms {
-            4
-        } else if guided && self.sight.target.is_none() {
-            GATE_NO_TARGET
-        } else if self.gate.range > 0.0
-            && self.sight.target.is_some()
-            && matches!(self.report, GATE_OUT_OF_RANGE | GATE_OFF_BARREL)
-        {
-            self.report
-        } else if guided && self.lock > 0.0 {
-            1
-        } else {
-            0
-        }
+    /// The word the HUD's lamp and name, the guided lock and the AI's fight module read for
+    /// this gun (interface `0x202` slot 10, `+0x11c`; docs/35-hud.md, "The weapons list"): what
+    /// its takt last stored ([`Gun::tick`]), held while it sleeps.
+    pub fn lamp_report(&self) -> i32 {
+        self.report
     }
 
     /// What a dock rearms it by (`Behavior.dll:0x100181e0`, docs/29, "There is no reload"):
@@ -355,7 +358,7 @@ impl Gun {
             self.started = true;
             guard += 1;
         }
-        self.keep_share(now_ms);
+        self.keep_share();
         shots
     }
 
@@ -364,8 +367,8 @@ impl Gun {
     /// in any other report it stays. Slot 10 also writes the wait's progress while the gun
     /// waits its interval (report 4), which nothing drawn reads: the lock draws only in
     /// reports 0 and 1, and a lock starts again at a share of 0.
-    fn keep_share(&mut self, now_ms: f64) {
-        if self.lamp_report(now_ms) == 1 {
+    fn keep_share(&mut self) {
+        if self.report == GATE_CLEAR {
             let lock_s = self.gate.lock_s;
             let share = if lock_s > 0.0 { 1.0 - self.lock / lock_s } else { 1.0 };
             self.lock_share = share.clamp(0.0, 1.0);
@@ -373,7 +376,12 @@ impl Gun {
     }
 
     /// `0x10029ca0`: continue a stroke, or start one when the gun's node lives and it has
-    /// rounds, charge, its ready byte and a state.
+    /// rounds, charge, its ready byte and a state; storing its report where it decides. A
+    /// stroke under way is 3, and the lock full, as the stroke goes on (`0x10029fa6`,
+    /// `0x10029fbb`), and 4 once its shot is done (`0x1002a08b`); then, in order, 5 for no life
+    /// or no rounds (`0x10029f8d`), 6 short of charge (`0x10029d0a`), 7 not ready (`0x10029d27`),
+    /// the gate's ([`Gun::gate_passes`]), and 0 with no state word (`0x10029f7e`) or 3 as a
+    /// stroke starts.
     fn fire_step(&mut self, t: f64, shots: &mut Vec<Shot>) {
         let since_s = ((t - self.last_wake_ms) * 0.001) as f32;
         self.last_wake_ms = t;
@@ -382,16 +390,23 @@ impl Gun {
         }
         let stroking: Vec<usize> = (0..self.barrels.len()).filter(|&b| self.barrels[b].step != 0).collect();
         if !stroking.is_empty() {
+            self.report = REPORT_STROKE;
+            self.lock = self.gate.lock_s;
             for b in stroking {
                 self.advance(b, t, shots);
             }
             return;
         }
-        if self.broken
-            || self.rounds == 0
-            || (self.capacitor > 0.0 && self.charge < self.shot_energy)
-            || !self.ready
-        {
+        if self.broken || self.rounds == 0 {
+            self.report = REPORT_EMPTY;
+            return;
+        }
+        if self.capacitor > 0.0 && self.charge < self.shot_energy {
+            self.report = REPORT_CHARGE;
+            return;
+        }
+        if !self.ready {
+            self.report = GATE_OUT_OF_RANGE;
             return;
         }
         // The gate runs whether or not the button is held (`0x10029d3a`).
@@ -399,8 +414,10 @@ impl Gun {
             return;
         }
         if self.state == STATE_OFF {
+            self.report = REPORT_READY;
             return;
         }
+        self.report = REPORT_STROKE;
         self.lock = self.gate.lock_s;
         let firing: Vec<usize> =
             if self.salvo { (0..self.barrels.len()).collect() } else { vec![self.current] };
@@ -412,12 +429,17 @@ impl Gun {
     }
 
     /// The target gate (`0x10029d3a`–`0x10029f60`), `since_s` after the last wake: whether
-    /// a stroke may start.
+    /// a stroke may start. Without a target a gun with a lock reports 2 and its lock is full
+    /// again (`0x10029f60`); a target past value 8 is 7 and one off the barrel 8, the lock full
+    /// again; one inside a cone is 1 (`0x10029ef6`), and a gun with no cone leaves its report
+    /// as it was. The lock counts down only in report 1 (`0x10029f20`), and a lock not run out
+    /// holds the shot in any report.
     fn gate_passes(&mut self, since_s: f32) -> bool {
         let g = self.gate;
         let Some(target) = self.sight.target else {
             if g.lock_s > 0.0 {
                 self.report = GATE_NO_TARGET;
+                self.lock = g.lock_s;
                 return false;
             }
             return true;
@@ -428,16 +450,18 @@ impl Gun {
             self.lock = g.lock_s;
             return false;
         }
-        if g.cone_cos > 0.0
-            && self.sight.barrel.normalize_or_zero().dot(line.normalize_or_zero()) <= g.cone_cos
-        {
-            self.report = GATE_OFF_BARREL;
-            self.lock = g.lock_s;
-            return false;
+        if g.cone_cos > 0.0 {
+            if self.sight.barrel.normalize_or_zero().dot(line.normalize_or_zero()) <= g.cone_cos {
+                self.report = GATE_OFF_BARREL;
+                self.lock = g.lock_s;
+                return false;
+            }
+            self.report = GATE_CLEAR;
         }
-        self.report = GATE_CLEAR;
         if g.lock_s > 0.0 && self.lock > 0.0 {
-            self.lock -= since_s;
+            if self.report == GATE_CLEAR {
+                self.lock -= since_s;
+            }
             return false;
         }
         true
@@ -465,6 +489,7 @@ impl Gun {
                     self.charge -= self.shot_energy;
                 }
                 self.next_ms = t + f64::from(self.interval_ms);
+                self.report = REPORT_INTERVAL;
                 if !self.salvo {
                     self.current = (self.current + 1) % self.barrels.len();
                 }
@@ -600,7 +625,7 @@ mod tests {
         laser.broken = true;
         assert_eq!(laser.tick(200.0).len(), 1, "the round under way still leaves");
         assert!(hold(&mut laser, 3000.0).is_empty(), "and no stroke starts after it");
-        assert_eq!(laser.lamp_report(3000.0), 5);
+        assert_eq!(laser.lamp_report(), 5);
         laser.broken = false;
         let again: usize = (0..30).map(|k| laser.tick(3000.0 + f64::from(k) * 1000.0 / 60.0).len()).sum();
         assert!(again > 0, "a node brought back fires again");
@@ -674,7 +699,24 @@ mod tests {
         let shots = hold(&mut g, 1000.0);
         assert!(shots.len() >= 2 && shots[0] >= 250.0, "{shots:?}");
         assert!(shots[1] - shots[0] >= 250.0, "{shots:?}");
-        assert_eq!(g.report, GATE_CLEAR);
+        // What the takt stores as it goes, on a rifle with an interval of 200 ms: 1 while the
+        // lock counts, 3 through the stroke, 4 once its shot is done and through the interval,
+        // and 1 again.
+        let mut g = gun([-1.0, 0.0, 0.0, 200.0], &[4.0]);
+        g.link(TargetGate::new(150.0, Some((0.25, 500.0, 250.0))));
+        g.sight = Sight { unit: Vec3::ZERO, barrel: Vec3::Y, target: Some(Vec3::new(10.0, 100.0, 0.0)) };
+        g.set_state(CONTINUE_FIGHT);
+        assert_eq!(g.report, REPORT_STROKE, "a new state word reports a stroke at once");
+        let mut seen = Vec::new();
+        let mut t = 0.0;
+        while t <= 1000.0 {
+            g.tick(t);
+            if seen.last() != Some(&g.report) {
+                seen.push(g.report);
+            }
+            t += 1000.0 / 60.0;
+        }
+        assert_eq!(seen, [GATE_CLEAR, REPORT_STROKE, REPORT_INTERVAL, GATE_CLEAR, REPORT_STROKE]);
 
         // The cannon, unguided and with no target, meets no gate.
         let mut cannon = gun([500.0, 20.0, 0.1, 0.0], &[4.0]);
@@ -693,7 +735,7 @@ mod tests {
         let mut shares = Vec::new();
         while t <= 500.0 {
             g.tick(t);
-            shares.push((t, g.lamp_report(t), g.lock_share));
+            shares.push((t, g.lamp_report(), g.lock_share));
             t += step;
         }
         // The first wake finds the lock full: nothing yet.
@@ -701,9 +743,11 @@ mod tests {
         let at = |ms: f64| shares.iter().rev().find(|s| s.0 <= ms).copied().unwrap();
         let (_, report, half) = at(135.0);
         assert!(report == 1 && (0.4..0.6).contains(&half), "{:?}", at(135.0));
-        // Locked and not asked to fire: report 0, the share kept just short of 1.
+        // Locked and not asked to fire: report 0, and the share 1. Slot 10 runs after the wake
+        // that takes the lock to 0 or under, still in report 1 (`0x1002d317`, `0x10029c1c`), so
+        // its 1 − lock ÷ value 9 passes 1 and is held there; the next wake reports 0.
         let (_, report, kept) = at(500.0);
-        assert!(report == 0 && (0.9..1.0).contains(&kept), "{:?}", at(500.0));
+        assert!(report == 0 && kept == 1.0, "{:?}", at(500.0));
         assert!(shares.windows(2).all(|w| w[1].2 >= w[0].2), "it only grows");
     }
 

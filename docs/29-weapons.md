@@ -270,6 +270,47 @@ value 3)` does not count the stroke. The missile barrels' channels carry flag
 4: they are timed but not animated. Every one of the 388 barrel channels in
 the install has a rate (*measured*).
 
+#### Where the takt stores the report — *read*
+
+The report word (`+0x11c`) is not worked out as it is read: the gun's fire routine
+(`0x10029ca0`, slot 11) stores it where it decides, at each wake, and it holds while the gun
+sleeps (*read* 2026-12-18). In the routine's order:
+
+| report | stored when | at |
+|---:|---|---|
+| 3 | a barrel's stroke is under way and goes on, or one starts; the lock back to value 9 with it | `0x10029fa6`, `0x10029fbb` |
+| 4 | the stroke's shot is done: the capacitor pays value 2 and the next wake is value 3 ms on | `0x1002a08b` |
+| 5 | no stroke under way, and the node dead (slot 2 answers 1) or no rounds | `0x10029f8d` |
+| 6 | a capacitor (value 1 above 0) holding less than value 2 | `0x10029d0a` |
+| 7 | the ready byte clear | `0x10029d27` |
+| 2 | a gate (value 8 above 0), no target, and a lock (value 9 above 0); the lock back to value 9 | `0x10029f60` |
+| 7 | the target past value 8; the lock back | `0x10029e37` |
+| 8 | a cone (value 10 above 0) and the target off the barrel; the lock back | `0x10029edd` |
+| 1 | a cone and the target inside it | `0x10029ef6` |
+| 0 | past all of these, with no state word | `0x10029f7e` |
+
+Outside the routine, 2 is stored by the constructor (`0x100295ba`), the link (`0x100296fc`),
+the reset `0x1000` through slot 3 (`0x1002a112`) and the relink (`0x1002a167`), the last two
+with the share 0 and the lock at value 9; and 3 by slot 3 whenever it is
+handed a state word other than the one the gun holds (`0x1002a143`), with the share 0. So
+letting go of the button reports a stroke until the gun next wakes.
+
+- **A gun with no cone keeps its report through the gate.** Value 10 not above 0 skips the
+  store of 1, and the lock counts only in report 1 (`0x10029f20`). No shipped gun has a lock
+  without a cone (*measured* over the 20 seekers): the two whose cone is past a right angle,
+  `ba_b_04` and `ba_b_05` (3 rad, a cosine of −0.99), carry a lock of 0.
+- **What it changes against a word worked out at the time** (*derived*): 4 stands through a
+  whole interval though the magazine runs dry or the charge falls short under it, 3 through a
+  stroke though the arm folds under it, and a gun that loses its target while it locks starts
+  its lock again.
+- **And the lock's share reaches 1.** The wake that takes the lock to 0 or under is still in
+  report 1, and slot 10 runs after the wake (`0x1002d317`), so its 1 − lock ÷ value 9 passes 1
+  and is held there; the next wake reports 0
+  ([35-hud.md](35-hud.md#the-guided-lock--read)).
+
+openparkan worked the word out from the gun's state when it was read; it now stores it as read.
+C03 Mission 02's raid comes out the same over 24 draws of the raider's stream either way.
+
 ### A gun is ready once its arm is out — *read*, and *measured*
 
 The ready byte is set by the turret, through the gun's **mount**. A mount is a
@@ -1172,8 +1213,9 @@ that one answer.
 
     The turret's stage is set to 3 when it is given a target (`0x1002811c`), 2
     at `0x1002864d`, 1 at `0x10028730`, and 0 when its aim reaches 1
-    (`0x10027aee`). The gun's takt stores report codes 2 to 8 at other points
-    (`0x100295ba`–`0x1002a167`), and they are the lamp's
+    (`0x10027aee`). The gun's takt stores report codes 0 to 8 where it decides
+    ([Where the takt stores the report](#where-the-takt-stores-the-report--read)),
+    and they are the lamp's
     ([35-hud.md](35-hud.md#the-weapons-list--read-and-measured)): 2 no target, 3 a
     stroke, 4 waiting its interval, 5 no rounds, 6 short of charge, 7 not ready or
     past its range, 8 off its barrel. The module turns the word into *θ*: 0 gives
@@ -1895,9 +1937,12 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
   yaw, × 1.1 and held to 1
   ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)), and any
   report but 0 and 1 is π ([How the AI fires](#how-the-ai-fires--read)). openparkan
-  takes both. Where the takt stores each code stays
+  takes both. ~~Where the takt stores each code stays
   [35-hud.md](35-hud.md#the-weapons-list--read-and-measured)'s stand-in: the word is
-  worked out from the gun's state now.
+  worked out from the gun's state now.~~ **Read** 2026-12-18: the fire routine stores each
+  where it decides and the word holds while the gun sleeps, slot 3 storing 3 on a new state
+  word and 2 on a reset ([Where the takt stores the report](#where-the-takt-stores-the-report--read));
+  openparkan stores them so.
 - ~~A seeker's value 2: read by nothing found.~~ Answered: it is the gun's lock
   ([A guided gun waits for a lock](#a-guided-gun-waits-for-a-lock--read-and-measured)).
 - ~~What an AI turret's state word is while it fights.~~ `0x400`, set on every

@@ -736,7 +736,7 @@ fn aim_and_fire(
             // past its range or off its barrel has no score to pass (docs/29). An animal's gun
             // takes no factor of its own (`0x10024d9e`).
             let turret = 1.0 - turret_theta * distance / reach.max(1.0);
-            let theta = match gun.lamp_report(now) {
+            let theta = match gun.lamp_report() {
                 0 => 0.0,
                 1 if gun.gate.lock_s > 0.0 => {
                     (gun.lock.max(0.0) / gun.gate.lock_s).min(1.0) * std::f32::consts::PI
@@ -767,7 +767,7 @@ fn aim_and_fire(
         if !line_clear() {
             continue;
         }
-        robot.guns[g].state = SINGLE_FIGHT;
+        robot.guns[g].set_state(SINGLE_FIGHT);
         // What the engagement check's camouflage waits out (`0x10025009`).
         robot.behaviour.fired_ms = now;
     }

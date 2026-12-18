@@ -299,7 +299,7 @@ fn press_guns(r: &mut Robot, pilot: &mut Pilot, fire_held: &mut bool) {
         *fire_held = pilot.fire;
         let state = if *fire_held { CONTINUE_FIGHT } else { STATE_OFF };
         for g in r.guns.iter_mut().filter(|g| g.selected) {
-            g.state = state;
+            g.set_state(state);
         }
     }
 }
