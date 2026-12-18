@@ -278,8 +278,10 @@ flythrough, its subtitles and voices, how the player runs it, and the
 in-mission messages a clan script asks for by id, through the
 [resource descriptors](20-resources.md) that bind them. Save
 games in `SAVE/` [parse to the last byte](17-saves.md): the sections, every
-object's record, part list and placement; most of each owner's chunk, and the
-AI state's layout, are not read. The `.trf` archives are [read](16-research.md): 368 research
+object's record, part list and placement, the clans' named-unit counts and mind
+lists, the mineral lodes, the AI state, and a building's, the sky's and a research
+tree's chunks; a model's control chunk past its first 32 bytes, and its wizard's
+and behaviour's chunks, are not read. The `.trf` archives are [read](16-research.md): 368 research
 items, their costs, descriptions, classification bytes and state, and their
 prerequisite graph. The engine's own `.ini` files are now
 [read](22-settings.md) — the component registry, the two debug files, the
