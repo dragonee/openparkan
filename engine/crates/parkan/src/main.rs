@@ -3159,9 +3159,9 @@ mod tests {
         let before = told(&app);
         std::thread::sleep(AWAY);
         app.stand_still(false);
-        assert!(told(&app) - before < AWAY / 2);
+        assert!(told(&app).abs_diff(before) < AWAY / 2);
         // Standing still twice, or going on twice, is once.
         app.stand_still(false);
-        assert!(app.away.is_none() && told(&app) - before < AWAY / 2);
+        assert!(app.away.is_none() && told(&app).abs_diff(before) < AWAY / 2);
     }
 }
