@@ -126,12 +126,13 @@ fn play_on(play: &mut Play, from: usize, ticks: usize) {
     }
 }
 
-/// What a load changes on purpose, as the game's does, done to the play that goes on unsaved: a
-/// clan's count of the buildings it has had starts again from those standing (docs/15, "After a
-/// load the counts start again from what stands").
+/// What a load changes on purpose, as the game's does, done to the play that goes on unsaved: every
+/// clan's SuperAI is built anew, its list and its count of the buildings it has had starting again
+/// from what stands, its planner keeping only what the save's AI state raises again (docs/15, "After
+/// a load the counts start again from what stands").
 fn loaded_as_the_game_loads(play: &mut Play) {
     if let Some(p) = play.progression.as_mut() {
-        p.filed_again();
+        p.built_anew();
     }
 }
 
@@ -572,4 +573,34 @@ fn single_01s_enemy_asks_for_a_mine_again_once_a_save_made_after_losing_its_own_
         p.tick(now, |_| None);
     }
     assert!(wanted(p), "and the enemy asks for a mine");
+}
+
+/// A load builds every clan's SuperAI anew, and the save's AI state raises again only the
+/// problems of `Fort_Captured`'s `PBM_BUILDING_INF_CAPTURE` (`ai.dll:0x10002400`). Single.01's
+/// enemy, its first takt run, has its wants standing and a builder on one; loaded, it has none and
+/// no unit is on a problem, its base radius is what its buildings standing give, and its takt runs
+/// on the first tick and wants them again (docs/15, "After a load the counts start again from what
+/// stands").
+#[test]
+#[ignore = "needs the game install"]
+fn a_load_builds_the_enemys_superai_anew_and_its_takt_runs_at_once() {
+    let path = "MISSIONS/Single.01";
+    let mut play = open(path, EASY);
+    play.tick(TICK, [0.0; 2]);
+    let p = play.progression.as_ref().unwrap();
+    let planner = p.planner_of(1).unwrap();
+    let wants = planner.standing().count();
+    assert!(wants > 0 && !planner.on.is_empty(), "{wants} wants, {} units on them", planner.on.len());
+    let radius = planner.radius;
+    let at = file("anew");
+    save::write(&at, &play, &[], path, "anew").unwrap();
+    let (mut loaded, _) = Save::read(&at).unwrap().lay_over(open(path, EASY)).unwrap();
+    std::fs::remove_file(&at).unwrap();
+    let p = loaded.progression.as_ref().unwrap();
+    let planner = p.planner_of(1).unwrap();
+    assert_eq!((planner.standing().count(), planner.on.len()), (0, 0));
+    assert_eq!(planner.radius, radius, "taken afresh, and nothing was lost");
+    loaded.tick(TICK, [0.0; 2]);
+    let planner = loaded.progression.as_ref().unwrap().planner_of(1).unwrap();
+    assert!(planner.standing().count() > 0, "its takt runs on the first tick and wants them again");
 }

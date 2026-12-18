@@ -1512,10 +1512,34 @@ impl Progression {
         Ok(me)
     }
 
-    /// What a load does to function 11's counts: they start again from the buildings standing
-    /// ([`Progress::file_standing_again`]).
-    pub fn filed_again(&mut self) {
+    /// What a load does to every clan's SuperAI, which the game builds anew (docs/15, "After a
+    /// load the counts start again from what stands"): its list and function 11's counts start
+    /// again from what the clan holds standing ([`Progress::file_standing_again`]); its planner
+    /// keeps only what the save's AI state raises again ([`Planner::built_anew`]); its base
+    /// radius is taken afresh from its buildings, as each building filed takes it
+    /// (`ai.dll:0x100019fa`); and its takt runs at once ([`ClanTakt::due_at_once`]). The range,
+    /// the spread and the design store are what `Init`, which the load runs again
+    /// (`iron3d.dll:0x1006025b`-`0x100602a1`), sets them to, and stand as they were.
+    pub fn built_anew(&mut self) {
         self.progress.file_standing_again();
+        let progress = &self.progress;
+        let mut clans = Vec::new();
+        if self.script.is_some() {
+            let clan = self.clan;
+            self.planner.built_anew(|id| progress.on_list(clan, id));
+            self.takt.due_at_once();
+            clans.push(clan);
+        }
+        for o in &mut self.others {
+            let clan = o.clan;
+            o.planner.built_anew(|id| progress.on_list(clan, id));
+            o.takt.due_at_once();
+            clans.push(clan);
+        }
+        self.widened.clear();
+        for clan in clans {
+            self.widen_clan(clan);
+        }
     }
 
     /// Clan `clan`'s research desk, once its script has run function 43.

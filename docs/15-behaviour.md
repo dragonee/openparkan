@@ -687,9 +687,85 @@ slot 19 writes and its reader reads without addressing them (above).
 *The engine's saves are its own format* ([17-saves.md](17-saves.md#the-engines-own-saves)),
 and carried the counts across whole, history and all. Its load now does as the game's
 does: the counts start again from the buildings standing, each clan's of each type
-(`Progress::file_standing_again`). What else a SuperAI built anew means after a load --
+(`Progress::file_standing_again`). ~~What else a SuperAI built anew means after a load --
 its list filed afresh, its base radius and range from 0 and 700 -- is not followed here,
-and the engine carries those across as they stood.
+and the engine carries those across as they stood.~~ What else it means is read next.
+
+##### What else a SuperAI built anew starts from — *read*, and *measured*
+
+**The order of a load** (*read*). The save loader (`iron3d.dll:0x100a2bd0`) makes the clan
+records (`0x100a2ef4`–`0x100a2f38`), hands the saved world to `World3D.dll`'s queue
+(`0x100a2ff4`), and reads the clans' AI states last (`0x100a347a`, SuperAI slot 20). The world
+comes back an object at a time through game message 1, and **the landscape is its first record**
+in all 6 of the install's saves, every building and unit after it (*measured*), so the SuperAIs
+are made, in the landscape's case of the message, before anything is filed with them. The same
+case starts each at once through slot 5 when the start is a load (`0x1006025b`–`0x100602a1`):
+mode 1 for the player's clan, 2 for the others. **So `Init` runs again**, the SuperAI's own latch
+(`+0x8a8`, `ai.dll:0x10001afc`) being new, and on an empty list. A fresh start starts them after
+the placement instead (`0x100a2750`–`0x100a2771`).
+
+What `Init` does there comes to nothing the load does not bring back (*measured*, over the 58
+scripts): the corpus's `Init` handlers call functions 0, 15, 19, 31, 43, 51, 59, 68 and 69 and no
+other, none of them 30 or 57. Its orders find no unit, the world's units coming after the
+landscape; its reservations find no entry; and what it writes into variables the AI state writes
+over (below).
+
+**The list** is the brain's `+0x10` (the SuperAI's `+0x8c`), which the brain's constructor makes
+empty (`0x100057ff` → `0x10006d00`). Each saved building whose owner word is not `0xfffe` is filed
+with its owner as event 2 (`iron3d.dll:0x100603cb`–`0x10060418`), and each saved unit as event 1
+(`0x10060531`–`0x1006058d`) -- the same case that on a fresh single-player start leaves a unit's
+filing to the placement. A destroyed unit is not in the save (`World3D.dll:0x10009be7`). So the
+list is what the clan holds standing, in the order the world gives it back, and an entry lost
+before the save, its id −1, is not on it. Every record is new: no unit is on a problem and none is
+marked critical, until the AI state marks the reserved ones again.
+
+**The base radius** (the brain's `+0xc`) is written by no constructor. The brain's point at `+4`
+has one that returns at once (`0x10011510`), and the SuperAI's `0x8b0` bytes come from
+`ai.dll`'s debug heap (`dbgheap.c`; `0x1001d6a0` → `0x1001e9b0`), which fills a new block with
+`0xcd` (`0x1001ecf1`, the byte at `0x10051a6e`): −431,602,080 as a float. `Init`'s function 68
+zeroes it -- all nine of the corpus's calls are in `Init` (*measured*) -- and each building filed
+takes it again (`0x100019fa`), the take writing only a larger radius, and at least 100
+([The base radius](#the-base-radius--read)). So after a load the radius is what the buildings
+standing give, 100 past the farthest inside the range: one grown on a building lost before the
+save, or on a lost entry measured where the last asked object stood, is not carried. Nothing reads
+it before the first take, as no `Init` calls function 47, 58, 63 or 64.
+
+**The range** starts at the constructor's 700 (`0x1000583e`), and `Init` sets it again from the
+same constants as at the start: `fT = 380` before `c1m3e`'s function 68, 600 or, at the easy level,
+440 in `c4m2e2`'s. So it is what it was. **So are function 69's spread and function 43's design
+store**: their 7 and 10 calls are all in `Init` too (*measured*).
+
+**The AI state** (slot 20, `0x10002400`) then brings back, in this order:
+1. the problems of one code, 14, `PBM_BUILDING_INF_CAPTURE` -- the only ones its writer keeps
+   (`0x1000214b`, `0x1000228f`) -- raised again with their weight, reload, drain and three
+   parameters, their life the reload (`0x10002469`);
+2. the script's variables, every `DWORD` and float, when their count is the script's
+   (`0x10002493`);
+3. the seconds clock (`0x10002510`; [17-saves.md](17-saves.md));
+4. the reservations: each saved id on the new list gets its problem word `0xfffe` again
+   (`0x10002552`–`0x10002568`).
+
+All 14 of the corpus's raises of `PBM_BUILDING_INF_CAPTURE` are in `Fort_Captured`, the handler a
+building's capture runs (*measured*): it is the one want no takt's `Problems0` would raise again.
+Every other problem and every group goes with the old SuperAI, no unit is on one, and the clan
+wants them again at its next takt.
+
+**And that takt is at once.** The deadline (`+0x860`, 64 bits) is written by no constructor either:
+it holds the heap's fill, whose high half the takt reads as negative (`0x100017b0`–`0x100017ba`),
+and each object filed takes another 1.4 s off it (`0x10001a9d`–`0x10001abc`). A fresh start's
+first takt is at once for the same reason.
+
+*The engine* carried the list, the radius, the planner and the takt across a load as they stood.
+It builds them anew now (`Progression::built_anew`): each list refiled with what stands, the planner
+keeping only its `PBM_BUILDING_INF_CAPTURE` problems, raised afresh, and the reservations of units
+on the new list, the radius taken afresh from the buildings, the takt due at once (*run*,
+`a_load_builds_the_enemys_superai_anew_and_its_takt_runs_at_once`: Single.01's enemy, its wants
+standing and its builder on one when saved, has none and no unit on any when loaded, and wants them
+again on the first tick). The range, the spread and the store it carries, which is what `Init` gives
+them again, and it does not run `Init`, whose effects the state undoes. The one thing it cannot
+follow is the refiled list's order, the saved world's walk, parent before child, which its own
+saves do not keep: the list keeps its order less what is gone (a stand-in), and function 58 counts
+in that order.
 
 #### Function 58 walks the buildings to upgrade — *read*, and *measured*
 

@@ -66,6 +66,10 @@ pub const ROBOT_HERO: u32 = 0x0102_0000;
 /// for, and 12 what function 47 does.
 pub const PBM_BUILDING_CAPTURE: u32 = 9;
 pub const PBM_BASE_DEFENCE: u32 = 12;
+/// The one code a save keeps the problems of (`ai.dll:0x1000214b`, `0x1000228f`): every shipped
+/// raise of it is in `Fort_Captured`, the handler a building's capture runs, so it is the one
+/// problem no takt's `Problems0` would raise again ([`Planner::built_anew`]).
+pub const PBM_BUILDING_INF_CAPTURE: u32 = 14;
 
 /// The handler every clan's takt runs (docs/34, "When the Mission handler runs"). Function 33
 /// can name another, `Problems<n>`.
@@ -398,6 +402,34 @@ impl Planner {
         if self.radius < reach {
             self.radius = reach;
         }
+    }
+
+    /// What a load leaves of the planner (docs/15, "After a load the counts start again from what
+    /// stands"). The load builds the clan's SuperAI anew, and the AI state it reads back into it
+    /// (slot 20, `ai.dll:0x10002400`) raises again only the problems of code
+    /// [`PBM_BUILDING_INF_CAPTURE`], the one kind its writer keeps (`0x1000214b`, `0x1000228f`),
+    /// each with its weight, reload, drain and parameters, its life the reload (`0x10002469`).
+    /// Every other problem, every group, every unit's problem and its critical mark went with
+    /// the old SuperAI, its list's records being new; a unit function 51 reserved is reserved
+    /// again where `listed` finds it on the new list (`0x10002552`-`0x10002568`). The radius
+    /// starts again, for the caller to take from the buildings standing: the scripts' function
+    /// 68, all nine calls in `Init`, which a load runs again, zeroes it, and with none the
+    /// SuperAI's block holds `ai.dll`'s debug heap fill. The range, the spread and the design
+    /// store `Init` sets again as it set them, from the same constants.
+    pub fn built_anew(&mut self, listed: impl Fn(i32) -> bool) {
+        let kept: Vec<Problem> =
+            self.problems.drain(..).flatten().filter(|p| p.code == PBM_BUILDING_INF_CAPTURE).collect();
+        self.groups.clear();
+        self.running = None;
+        self.on.clear();
+        self.critical.clear();
+        self.left.clear();
+        self.released.clear();
+        self.reserved.retain(|&id| listed(id));
+        for p in kept {
+            self.raise(&p.name, p.code, p.weight, p.reload, p.drain, p.p);
+        }
+        self.radius = 0.0;
     }
 
     /// Every problem standing, with its slot.
@@ -1227,6 +1259,37 @@ mod tests {
         assert!(!p.may_take(4) && p.problem(1).unwrap().counted().count() == 1);
         p.reserve(4, false);
         assert!(p.may_take(4) && p.free(4));
+    }
+
+    /// A load keeps of the planner only what the save's AI state raises again (`ai.dll:0x10002400`):
+    /// the `PBM_BUILDING_INF_CAPTURE` problems, afresh, with their weight, reload, drain and
+    /// parameters; and the reservations of units on the new list.
+    #[test]
+    fn a_load_keeps_only_the_captured_buildings_problems_and_the_reservations_on_the_list() {
+        let mut p = planner();
+        p.raise("PBM_MINE_NEEDED", 13, 0.55, 14, 13, [0, 0, 0]);
+        p.raise("PBM_BUILDING_INF_CAPTURE", PBM_BUILDING_INF_CAPTURE, 0.6, 25, 1, [7, 0, 3]);
+        p.running = Some(1);
+        p.attach(4, Some(true));
+        p.set_state(ST_SOLVING);
+        p.reserve(5, true);
+        p.reserve(6, true);
+        if let Some(q) = p.problems[1].as_mut() {
+            q.life = 2;
+        }
+        p.radius = 420.0;
+        p.built_anew(|id| id != 6);
+        let kept: Vec<&Problem> = p.standing().map(|(_, q)| q).collect();
+        assert_eq!(kept.len(), 1);
+        let q = kept[0];
+        assert_eq!(
+            (q.code, q.weight, q.life, q.reload, q.drain, q.p, q.state),
+            (PBM_BUILDING_INF_CAPTURE, 0.6, 25, 25, 1, [7, 0, 3], ST_NONE)
+        );
+        assert!(q.units.is_empty() && q.held == 0 && q.actions.is_empty());
+        assert!(p.free(4) && !p.critical.contains(&4), "its unit is on no problem, and unmarked");
+        assert_eq!(p.reserved.iter().copied().collect::<Vec<_>>(), vec![5], "6 is not on the list");
+        assert_eq!((p.running, p.radius), (None, 0.0));
     }
 
     #[test]

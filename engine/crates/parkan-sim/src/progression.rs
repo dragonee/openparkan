@@ -289,6 +289,15 @@ impl ClanTakt {
     /// STAND-IN: docs/34-progression.md#when-the-mission-handler-runs--read -- the takt's clock
     /// is taken as game milliseconds rather than `timeGetTime`, and its `rand` as the engine's
     /// own generator.
+    /// A SuperAI built anew, as a load builds it, runs its first takt at the first frame: no
+    /// constructor writes its deadline (`+0x860`, a 64-bit word), so it holds `ai.dll`'s debug
+    /// heap fill, `0xcdcdcdcd` in each half, whose high half the takt reads as negative
+    /// (`0x100017b0`-`0x100017ba`); and each object filed takes another 1.4 s off it
+    /// (`0x10001a9d`-`0x10001abc`). The seconds clock comes back with the AI state.
+    pub fn due_at_once(&mut self) {
+        self.next_ms = 0.0;
+    }
+
     pub fn due(&mut self, now_ms: f64) -> bool {
         if self.next_ms > now_ms {
             return false;
@@ -738,19 +747,51 @@ impl Progress {
         self.filed.get(&(clan, type_word)).copied().unwrap_or(0)
     }
 
-    /// What a load does to the counts [`Progress::filed`] keeps (docs/15, "After a load the
-    /// counts start again from what stands"): every clan's SuperAI is built anew, its counts
-    /// zeroed by the brain's constructor (`ai.dll:0x10005814`-`0x10005838`), and the saved
-    /// world's buildings are filed with it again as game message 1 adds them back, each whose
-    /// owner word is not `0xfffe` once, with its owner (`iron3d.dll:0x100603cb`-`0x10060418`;
-    /// its record's first step files it a second time, which is turned away). So each count
-    /// starts again at what the clan holds standing, and what it lost before the save is
-    /// forgotten.
+    /// What a load does to the lists and the counts [`Progress::filed`] keeps (docs/15, "After a
+    /// load the counts start again from what stands"): every clan's SuperAI is built anew, its
+    /// list empty and its counts zeroed by the brain's constructor (`ai.dll:0x100057ff`,
+    /// `0x10005814`-`0x10005838`), and the saved world comes back through game message 1 after
+    /// it, the landscape first: each building whose owner word is not `0xfffe` is filed with its
+    /// owner as event 2 (`iron3d.dll:0x100603cb`-`0x10060418`; its record's first step files it
+    /// a second time, which is turned away), and each unit as event 1 (`0x10060531`-
+    /// `0x1006058d`, a destroyed unit not being saved). So each list holds what the clan has
+    /// standing and nothing it lost, and each count starts again at what stands.
+    ///
+    /// STAND-IN: docs/15-behaviour.md#what-else-a-superai-built-anew-starts-from--read-and-measured
+    /// -- the game files them in the order the saved world gives them back, its tree walked
+    /// parent before child, which the engine's own saves do not keep: the list keeps its order,
+    /// less what is gone, and what stands of the clan's and was not on it comes after.
     pub fn file_standing_again(&mut self) {
         self.filed.clear();
         for b in self.buildings.iter().filter(|b| b.alive && b.clan >= 0) {
             *self.filed.entry((b.clan, b.type_word)).or_default() += 1;
         }
+        let standing: Vec<(i64, i32, u32)> = self
+            .buildings
+            .iter()
+            .filter(|b| b.alive && b.clan >= 0)
+            .map(|b| (b.clan, b.id, b.type_word))
+            .chain(self.units.iter().filter(|u| u.alive && u.clan >= 0).map(|u| (u.clan, u.id, u.type_word)))
+            .collect();
+        let stands = |clan: i64, id: i32| standing.iter().any(|&(c, i, _)| c == clan && i == id);
+        let mut lists = BTreeMap::new();
+        for (&clan, list) in &self.lists {
+            let kept: Vec<Entry> =
+                list.iter().filter(|e| e.listed() && stands(clan, e.id)).copied().collect();
+            lists.insert(clan, kept);
+        }
+        for &(clan, id, type_word) in &standing {
+            let list: &mut Vec<Entry> = lists.entry(clan).or_default();
+            if !list.iter().any(|e| e.id == id) {
+                list.push(Entry { id, type_word });
+            }
+        }
+        self.lists = lists;
+    }
+
+    /// Whether object `id` names an entry on clan `clan`'s list.
+    pub fn on_list(&self, clan: i64, id: i32) -> bool {
+        self.list(clan).any(|e| e.id == id)
     }
 
     /// The objective a script's value names, with its index, when it is on the list.
@@ -864,6 +905,35 @@ mod tests {
         assert_eq!((p.filed(1, MINE), p.filed(1, TOWER), p.filed(0, TOWER)), (1, 3, 1));
         p.file_standing_again();
         assert_eq!((p.filed(1, MINE), p.filed(1, TOWER), p.filed(0, TOWER)), (0, 1, 1));
+    }
+
+    /// A load files with each clan what it holds standing and nothing else: an entry its takt
+    /// found lost, a destroyed object its takt has not walked yet and one taken from it go, and
+    /// one taken into it is there once (`iron3d.dll:0x100603cb`-`0x1006058d`).
+    #[test]
+    fn a_load_files_with_each_clan_what_it_holds_standing() {
+        const TOWER: u32 = 0x8010_0000;
+        const WARBOT: u32 = 0x0100_8000;
+        let mut p = Progress::new(&[], &[], []);
+        let id = |n: u32| (0x8000_0000 | n) as i32;
+        for n in 1..5 {
+            p.place_building(id(n), 1, TOWER, Vec3::ZERO);
+        }
+        p.join(7, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.join(8, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.join(9, 0, WARBOT, Vec3::ZERO, 0.0);
+        p.destroyed(id(1));
+        p.walk(1);
+        p.destroyed(id(2));
+        p.destroyed(8);
+        p.captured(id(3), 0);
+        p.captured(9, 1);
+        assert_eq!(p.lists[&1].len(), 7, "one lost, and six that name an id");
+        p.file_standing_again();
+        let ids = |clan: i64| p.lists[&clan].iter().map(|e| e.id).collect::<Vec<_>>();
+        assert_eq!(ids(1), vec![id(4), 7, 9]);
+        assert_eq!(ids(0), vec![id(3)]);
+        assert!(p.on_list(1, 9) && !p.on_list(0, 9));
     }
 
     #[test]

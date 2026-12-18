@@ -325,7 +325,9 @@ mod tests {
     }
 
     /// F7 and F8 with units made in between: what is drawn and named after the load is what was as
-    /// it was saved, and goes on as that did.
+    /// it was saved, and goes on as that did once the load's own changes are made to it too -- every
+    /// clan's SuperAI built anew, as the game's load builds it (docs/15, "What else a SuperAI built
+    /// anew starts from").
     #[test]
     #[ignore = "needs the game install"]
     fn a_quick_load_draws_the_world_as_it_was_saved_and_as_it_went_on() {
@@ -334,6 +336,9 @@ mod tests {
         save(&mut program);
         assert_eq!(says(&mut program).as_deref(), Some("Game saved..."));
         assert!(own.join("slot7.sav").is_file());
+        if let Some(p) = program.app().play.as_mut().and_then(|p| p.progression.as_mut()) {
+            p.built_anew();
+        }
         let saved = shown(&mut program);
         play_for(&mut program, 25);
         let later = shown(&mut program);

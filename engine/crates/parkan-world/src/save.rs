@@ -268,11 +268,12 @@ fn lay(mut state: &[u8], mut fresh: Play) -> Result<(Play, Said), Refused> {
     let mut play = at_hand(meshes, effects, Some(fresh), read).map_err(unread)?;
     ciborium::from_reader::<Grounds, _>(&mut state).map_err(unread)?.put(&mut play);
     play.graph = play.statics.cut();
-    // The game's load builds every clan's SuperAI anew and files the buildings standing with it
-    // again, so function 11's counts forget what a clan lost before the save (docs/15, "After a
-    // load the counts start again from what stands").
+    // The game's load builds every clan's SuperAI anew and files what stands with it again, so a
+    // clan's list and function 11's counts forget what it lost before the save, its planner keeps
+    // only the problems the save's AI state raises again, its base radius is taken afresh and its
+    // takt runs at once (docs/15, "After a load the counts start again from what stands").
     if let Some(p) = play.progression.as_mut() {
-        p.filed_again();
+        p.built_anew();
     }
     Ok((play, ciborium::from_reader(&mut state).map_err(unread)?))
 }

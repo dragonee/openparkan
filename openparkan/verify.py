@@ -20380,6 +20380,7 @@ def check_behaviour_flow(check, game: Path, scripts, table) -> None:
     check_behaviour_operators(check, game, scripts, table)
     check_behaviour_mission_scripts(check, game, scripts, table)
     check_behaviour_mines(check, game, scripts, table)
+    check_behaviour_load(check, game, scripts, table)
     check_behaviour_builds(check, game, scripts, table)
     check_behaviour_raises(check, game, scripts, table)
     check_behaviour_strength(check, game, scripts, table)
@@ -20672,6 +20673,58 @@ def check_behaviour_mines(check, game: Path, scripts, table) -> None:
           f"{len(mines)} call(s) of function 40: {mines}; its second pass answers the "
           f"hostile mine's id into the result (ai.dll:0x1000d363) after the clan table's "
           f"hostility test (0x1000d2d3), which the handler turns into a capture of it")
+
+
+def check_behaviour_load(check, game: Path, scripts, table) -> None:
+    """What a load's second ``Init`` sets.
+
+    A load builds every clan's SuperAI anew and runs ``Init`` again on an empty list
+    (docs/15, "What else a SuperAI built anew starts from"): what it sets must be what
+    the start set, and the save's AI state keeps one problem, ``Fort_Captured``'s.
+    """
+    B = behaviour
+    init_calls: set[int] = set()
+    outside: Counter = Counter()
+    kept: Counter = Counter()
+    for s in scripts:
+        for h in s.handlers:
+            for n in h.nodes:
+                if not n.calls:
+                    continue
+                if h.name == B.EVENTS[0]:
+                    init_calls.add(n.function)
+                elif n.function in (43, 68, FN_SPREAD):
+                    outside[n.function] += 1
+                if n.function == 2 and n.operands \
+                        and B.name_at(table, n.operands[0]) == "PBM_BUILDING_INF_CAPTURE":
+                    kept[h.name] += 1
+    landscape_first = []
+    for path in save.saves(game):
+        try:
+            classes = [(o.id >> 24) & 0xF for o in save.read(path, game).objects]
+        except Exception:  # noqa: BLE001 -- a save the reader refuses is counted against
+            classes = []
+        landscape_first.append(bool(classes) and classes[0] == 1)
+    ai_dll, iron = game / "ai.dll", game / "iron3d.dll"
+    pins = False
+    if ai_dll.exists() and iron.exists():
+        a_at, i_at = _image_at(ai_dll.read_bytes()), _image_at(iron.read_bytes())
+        pins = (a_at(0x1000214B, 3) == a_at(0x1000228F, 3) == bytes.fromhex("83380e")
+                # the landscape's case starts the SuperAIs when +0x154 is clear, a load
+                and i_at(0x1006025B, 16) == bytes.fromhex("8b4424108b48048a815401000084c075")
+                # the range, 700
+                and a_at(0x1000583E, 10) == bytes.fromhex("c7868c03000000002f44"))
+    allowed = {0, 15, 19, 31, 43, 51, 59, 68, 69}
+    check("behaviour: a load's second Init sets nothing the save does not bring back",
+          pins and init_calls and init_calls <= allowed and not outside
+          and set(kept) == {"Fort_Captured"} and landscape_first and all(landscape_first),
+          f"the Init handlers call functions {sorted(init_calls)} and no other -- none of "
+          f"30, 57, 47, 58, 63 or 64 -- and every call of 43, 68 and 69 is in Init "
+          f"({sum(outside.values())} outside); the {sum(kept.values())} raises of "
+          f"PBM_BUILDING_INF_CAPTURE, the one code the AI state keeps (ai.dll:0x1000214b), "
+          f"are all in {sorted(kept)}; and the landscape is the first record of "
+          f"{sum(landscape_first)} of {len(landscape_first)} saves, so the SuperAIs a load "
+          f"makes and starts (iron3d.dll:0x1006025b) run Init before anything is filed")
 
 
 def check_behaviour_builds(check, game: Path, scripts, table) -> None:
