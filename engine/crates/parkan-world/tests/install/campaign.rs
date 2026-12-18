@@ -2702,6 +2702,75 @@ fn single_01s_enemy_researches_what_it_could_not_build_and_its_best_design_chang
     assert_eq!(ranked[0], "23sfly1e.dat", "{ranked:?}");
 }
 
+/// C04 M02's `Enm2` on the hard level, in play with the hero idle: a design it researched is
+/// built from (docs/16, "What function 41 does for a clan"). Function 41 runs again as each
+/// research ends and marks what it finished: the Large Howitzer at about 275 s and `32_l2` with
+/// it, then the Large Missile Lr and `AI_LW_31`, 14,878 at `SELECT_BEST_COMBAT`, at the head of
+/// the ranking. No build follows only while every one of its 8 minds is held, which its seven
+/// SFW-X Warriors and its transport do from about a minute in; a mind freed, its next want's build
+/// is drawn from the new ranking, over the hard level's two at its head.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free() {
+    use parkan_sim::planner::SELECT_BEST_COMBAT;
+
+    const WARRIOR: u32 = 0x0100_8000;
+    let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(2));
+    let clan = play.clans.iter().position(|c| c.name == "Enm2").unwrap() as i64;
+    let marked = |play: &parkan_world::play::Play, file: &str| {
+        play.progression.as_ref().and_then(|p| p.desk(clan)).is_some_and(|d| d.book.may_build(file))
+    };
+    let robots = |play: &parkan_world::play::Play| -> Vec<usize> {
+        (0..play.units.len())
+            .filter(|&t| {
+                play.units[t].clan == Some(clan)
+                    && play.battle.combat.targets[t].alive
+                    && play.robots.iter().any(|(r, _)| *r == t)
+            })
+            .collect()
+    };
+    let tick = 1000.0 / 30.0;
+    let lw31 = "units\\units\\ai\\AI_LW_31.dat";
+    assert!(!marked(&play, lw31) && !marked(&play, "units\\units\\ai\\32_l2.dat"));
+    let mut seconds = 0.0;
+    let mut full = None;
+    while !marked(&play, lw31) {
+        play.tick(tick, [0.0; 2]);
+        seconds += tick / 1000.0;
+        if full.is_none() && robots(&play).len() == 8 {
+            full = Some(seconds);
+        }
+        assert!(seconds < 600.0, "its second research marked within ten minutes");
+    }
+    assert!(marked(&play, "units\\units\\ai\\32_l2.dat"), "the first research marked too");
+    assert!(full.is_some_and(|f| f < 120.0), "every mind held early: {full:?}");
+    assert_eq!(play.free_minds(clan), 0, "and still at {seconds} s");
+    let building = |play: &parkan_world::play::Play| {
+        play.factories.iter().any(|f| play.units[f.target].clan == Some(clan) && f.build.is_some())
+    };
+    assert!(!building(&play), "no build with every mind held");
+
+    // A mind freed: its next want builds, the store marked from the book as the order comes.
+    let victim = robots(&play)[0];
+    assert!(play.explode(victim));
+    let mut started = None;
+    for _ in 0..(60 * 30) {
+        play.tick(tick, [0.0; 2]);
+        if let Some(f) = play.factories.iter().find(|f| play.units[f.target].clan == Some(clan))
+            && let Some(b) = f.build.as_ref()
+        {
+            started = Some(b.project.path.rsplit('\\').next().unwrap().to_ascii_lowercase());
+            break;
+        }
+    }
+    let started = started.expect("a build within a minute of the freed mind");
+    let store = play.stores.get(&clan).expect("its store");
+    let ranked: Vec<String> =
+        store.ranked(WARRIOR, SELECT_BEST_COMBAT).iter().map(|d| design_file(d)).collect();
+    assert_eq!(ranked[0], "ai_lw_31.dat", "the researched design heads it: {ranked:?}");
+    assert!(ranked[..2].contains(&started), "{started} of the hard level's two: {ranked:?}");
+}
+
 /// What a unit told to move and going nowhere looks like, and that none does (`standing_units`).
 /// A building cuts no areal, so the walker's way may run straight across one, and planned again
 /// from the wall it runs into it is the same way: before the way round the contour, C02 M03's
@@ -3123,7 +3192,6 @@ fn ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time() {
     assert!((leg - 17.1).abs() < 1.0, "the recording's 17.1 s: {leg}");
     assert!((middle - 9.0).abs() < 0.6, "the recording's 9.0 s: {middle}");
 }
-
 
 /// The same Route with C02 Mission 02's enemy left in place, as the twentieth round first flew
 /// it and saw the L-2f "stop" some 100 m short (docs/34, "Mission 04, Teleport, end to end"). It

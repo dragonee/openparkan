@@ -991,6 +991,22 @@ for the first order's 43 ore, and `AI_LW_31`, worth 14,878, goes to the head for
 the second's 19.5, ahead of `AI_LS_21`. An order for a design does not build it: a
 factory is told at the clan's next want, a free mind permitting.
 
+**In play** (*measured* on openparkan's engine, 2026-12-18: C04 M02 on hard, the hero
+idle). `Enm2` builds seven SFW-X Warriors, `speed_cpt` and `speed_c4` at its first wants'
+`SELECT_FASTEST`, and with its transport they hold all 8 of its minds from 63 s; its
+`PBM_ROBOT_NEEDED` is gone by 189 s. Its research runs on: the Large Howitzer is in at
+275.2 s, and function 41 runs again at 276.8 s, marks `32_l2` with two others, 43 to 46,
+and orders `AI_LW_31`; that is in at 316.7 s and marked at 322.9 s, 47, and the Large HQ
+Turret at 426.5 s, 48. No build follows only because no mind is free: the handlers open on
+`dFreeMindNumber <= 0` ([23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)).
+Its transport exploded at 330 s, the next want, at `SELECT_BEST_COMBAT`, builds at 338.1 s
+from a ranking `AI_LW_31` heads, and draws `AI_LS_21`, second of the hard level's two
+(`c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free`). The
+engine keeps the factory's copy of the bytes beside the clan's book and copies the book in
+at each build order (`play.rs`, `ai_build`); in the game they are one record's `+0x104`.
+With no build order the copy reads as it was last copied, which is the "unmarked at 900 s"
+the fifteenth round saw.
+
 The raise is at 0.52 and does not come first. The `_Start` pass stops at the first
 handler that will not start
 ([15-behaviour.md](15-behaviour.md#the-planner-when-a-_start-runs-and-when-a-_continue--read-and-measured)),
@@ -1158,6 +1174,16 @@ warbot and construct it in the Factory."*
   available**: its parents, through `0x10015fe0`, not followed. A design the
   store's walk prices has every part available, so the price it reads is the
   parts' alone.
+- ~~Whether a design a clan researched is built in play: with the hero idle `Enm2`'s
+  first research finishes at 275 s on hard, and its store's ranking was still unmarked at
+  900 s with no build order after it~~ (queued by the fifteenth round). **Measured**
+  2026-12-18: it is, once a mind is free, and the store was never left unmarked. Function
+  41 runs again as each research ends, at 276.8, 322.9 and 428.1 s, and the book marks 46,
+  47 and 48. What holds the build back is the read's mind count: seven SFW-X Warriors and the
+  transport hold all 8 from 63 s. One freed at 330 s, the next build at 338.1 s draws from a
+  ranking `AI_LW_31`, researched at 316.7 s, heads. The "unmarked" ranking was the engine's
+  factory copy of the bytes, which it takes from the book only at a build order
+  ([In play](#what-function-41-does-for-a-clan--read-and-measured)).
 
 ## What is not read here
 
