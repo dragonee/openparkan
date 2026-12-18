@@ -26,8 +26,8 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir, landmesh};
 use parkan_sim::behaviour::{
-    Condition, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth,
-    distance_score, fire_bar, fire_line, fire_wait_ms,
+    Condition, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable,
+    Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, RoundEnd, Target};
 use parkan_sim::damage::{FLIGHT_MS, KNOCK_OFF_SPINS, KNOCK_OFF_TOP_SPEED, KNOCK_OFF_TOP_SPIN};
@@ -5175,6 +5175,7 @@ impl Play {
                 flyer: robot.flyer,
                 bounds,
                 usable: Usable(&usable),
+                takes: Usable(&usable),
                 has_weapon: !robot.guns.is_empty(),
                 walker_idle: robot.walk_done,
                 walk_refused: robot.walk_refused,
@@ -5613,6 +5614,7 @@ impl Play {
                     flyer: robot.flyer,
                     bounds: ground.bounds(),
                     usable: Usable(&usable),
+                    takes: Usable(&usable),
                     has_weapon: !robot.guns.is_empty(),
                     walker_idle: true,
                     walk_refused: false,
@@ -5829,12 +5831,36 @@ impl Play {
             self.dock_reach(t, &mut docks);
         }
         let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
+        // A refit at its dock or walking off asks `SetTarget` of the points it draws: the search's
+        // ground, laid out only then (docs/27, "Which dock a refit picks").
+        let leaving = matches!(
+            self.robots[r].1.behaviour.task(),
+            Task::Reload { state: Refit::Docked | Refit::Leaving, .. }
+        );
+        let over = if leaving { self.search_over(t) } else { None };
         // What the walker takes: an areal it may be sent to, and for a walk the search plans, no
         // hole in it (docs/24, "A goal in a hole").
         let (graph, robot) = (&self.graph, &self.robots[r].1);
         let straight = robot.flyer && robot.trail.on.is_none();
         let usable = |x: f32, y: f32| {
             graph.as_ref().is_none_or(|g| g.usable(x, y) && (straight || !g.in_footprint(x, y)))
+        };
+        // `SetTarget`'s answer (`Behavior.dll:0x1003bad0`): a flyer going straight takes any point
+        // over an areal, and anything else one the global search finds its way to from where it
+        // counts itself (`0x1003bfdf`), its random factor drawn from a copy of the play's own.
+        let from = robot.walker.body.position;
+        let seed = self.walk_seed;
+        let takes = |x: f32, y: f32| {
+            let Some(g) = graph.as_ref() else { return true };
+            if straight {
+                return g.areal_at(x, y).is_some();
+            }
+            let Some(o) = over.as_ref() else { return usable(x, y) };
+            let mut draw = seed;
+            let goal = Vec3::new(x, y, from.z);
+            let mut random = || crate::capture::xorshift(&mut draw);
+            g.route(from, goal, &o.ways, o.on, parkan_sim::path::CORNER_CLEARANCE, o.size, &mut random)
+                .is_ok()
         };
         let grazing = &self.grazing;
         // A building's construction sphere, which an upgrade's point is drawn about (`IBuilding`
@@ -5867,6 +5893,7 @@ impl Play {
             flyer: robot.flyer,
             bounds,
             usable: Usable(&usable),
+            takes: Usable(&takes),
             has_weapon: !robot.guns.is_empty(),
             walker_idle: robot.walk_done,
             walk_refused: robot.walk_refused,

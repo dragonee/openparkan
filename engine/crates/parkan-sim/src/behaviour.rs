@@ -466,6 +466,12 @@ pub struct Senses<'a> {
     pub bounds: ([f32; 2], [f32; 2]),
     /// Where on the map a unit may be sent.
     pub usable: Usable<'a>,
+    /// What the walker's `SetTarget` takes for a go to a point (`Behavior.dll:0x1003bad0`), which
+    /// a refitted unit's walk off asks of each point it draws: an areal under it, a walkable one
+    /// but for a flyer, a flyer counted at no building's vertex going straight, and anything else
+    /// only once the global search finds its way there from where the unit counts itself
+    /// (`0x1003bfdf`).
+    pub takes: Usable<'a>,
     pub has_weapon: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
@@ -2000,18 +2006,15 @@ impl Behaviour {
     }
 
     /// Where a refitted unit walks off to (`0x1002ee9b`-`0x1002efcb`): the first point of
-    /// [`REFIT_LEAVE`]'s two squares about it that the walker takes; none from either.
-    ///
-    /// STAND-IN: docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured -- the go's
-    /// acceptance is `SetTarget`'s, the global path found (`0x1003bfdf`): here the areal under
-    /// the point, as a flyer's by none, as the follower's spot is tested.
+    /// [`REFIT_LEAVE`]'s two squares about it that the walker takes ([`Senses::takes`], the go
+    /// `0x10001960` handing each to `SetTarget`); none from either.
     fn refit_leave(&mut self, senses: &Senses) -> Option<Vec3> {
         let at = senses.position;
         for (reach, tries) in REFIT_LEAVE {
             for _ in 0..tries {
                 let (dx, dy) = (self.random() * 2.0 - 1.0, self.random() * 2.0 - 1.0);
                 let p = at + Vec3::new(dx * reach, dy * reach, 0.0);
-                if senses.flyer || senses.usable.at(p) {
+                if senses.takes.at(p) {
                     return Some(p);
                 }
             }
@@ -2351,6 +2354,7 @@ mod tests {
             flyer: false,
             bounds: ([0.0; 2], [2000.0; 2]),
             usable: Usable::ANYWHERE,
+            takes: Usable::ANYWHERE,
             has_weapon: true,
             walker_idle: idle,
             walk_refused: false,
@@ -3135,6 +3139,32 @@ mod tests {
         assert_eq!(b.takt(&refitting(7_000.0, 310.0, 2, false, Condition::default())).walk, Walk::Keep);
         b.takt(&refitting(8_000.0, 320.0, 2, true, Condition::default()));
         assert_eq!(b.task(), Task::Stop, "the walk off done, the refit is over");
+
+        // It walks off only to a point the go takes (`SetTarget`, `0x1003bfdf`): with the search
+        // finding its way only west of x 250, a point there, from the second square if need be;
+        // with none, it waits on at the dock ("*** Error!!! Cannot leave ReXer").
+        for (west, square) in [(250.0, 100.0), (110.0, 300.0)] {
+            let reachable = |x: f32, _: f32| x < west;
+            let mut b = Behaviour::new(5);
+            b.order(&order);
+            b.takt(&refitting(0.0, 0.0, 2, true, hurt));
+            b.takt(&refitting(200.0, 300.0, 2, true, hurt));
+            let full = Senses {
+                takes: Usable(&reachable),
+                ..refitting(6_000.0, 300.0, 2, true, Condition::default())
+            };
+            let Walk::To(off, _) = b.takt(&full).walk else { panic!("west of {west}") };
+            assert!(off.x < west && (off.x - 300.0).abs() <= square, "walks off to {off}");
+        }
+        let never = |_: f32, _: f32| false;
+        let mut b = Behaviour::new(5);
+        b.order(&order);
+        b.takt(&refitting(0.0, 0.0, 2, true, hurt));
+        b.takt(&refitting(200.0, 300.0, 2, true, hurt));
+        let full =
+            Senses { takes: Usable(&never), ..refitting(6_000.0, 300.0, 2, true, Condition::default()) };
+        assert_eq!(b.takt(&full).walk, Walk::Keep);
+        assert!(matches!(b.task(), Task::Reload { state: Refit::Docked, .. }), "{:?}", b.task());
 
         // Ten seconds unfilled at the dock, it picks again and walks there again.
         let mut b = Behaviour::new(5);

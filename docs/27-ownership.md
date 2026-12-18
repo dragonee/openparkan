@@ -237,8 +237,38 @@ out. A unit whose least cost is an ally's dock stands, its refit starting and
 ending, until its repair system mends it or the search's draw favours a dock of
 its own.
 
-**The engine** picks and waits as read. What the go accepts as a refitted unit
-walks off is the areal under the point there, as for the follower's spot.
+**What the pick leaves** (*read* 2026-12-18). The pick object sits at `MBehaviour` `+0x7c`
+(vtable `0x1005943c`, whose one slot is its destructor), and the behaviour reaches it at three
+sites alone: its destructor (`0x10004144`), its `TimeInit` handler (`0x100061f6`) and the refit's
+start (`0x1002e842`).
+
+- **Its timer at `+0x28`** (the behaviour's `+0xa4`) is restarted at every pick
+  (`0x10023c02`, the module's randomised restart `0x1004c500`) and **read by nothing**. Of the
+  module's timer check (`0x1004c550`), 30 calls in `Behavior.dll`, none is handed it: each takes a
+  timer of the behaviour at `+0x930` to `+0x958`, of the interrupt gate (`+0x28` on the gate at
+  `+0x5b8`, `0x10017a9a`), of the radar module (`+0x28` and `+0x30` on `+0x4a8`, `0x100234ee`), of
+  a building's places, the distributor, the fight module or a task. The behaviour's `+0xa4` is
+  otherwise only the two constructors' `lea` (`0x100036c7`, `0x10004100`). The control is the
+  same sweep finding the radar module's and the gate's timers, each at `+0x28` of its own object.
+- **The other caller is the behaviour's `TimeInit`** (`0x10005e60`, the handler that logs
+  *"Attached TimeInit"*): once the unit is filed with the areal map (`0x100061d9`), it asks the pick
+  from the unit's own place (`0x100061e3`–`0x100061f9`) and drops the answer. What it leaves — the
+  building at `+0x34`, its distance at `+0x30`, the timer — nothing reads before the refit's start
+  picks afresh and reads its own `+0x34` (`0x1002e864`); but the pick scores every dock with the
+  walker's global search (`0x100364a0`), whose random factor draws on the game's `rand()`, so every
+  unit's init spends draws of it, one search a dock its clan or an ally holds (*derived*).
+- **What the go a full unit walks off with takes.** Each of the 200 points goes to the tasks' walk
+  to a point (`0x10001960`), which hands it to `MWalker::SetTarget` (`0x1003bad0`) with −1 and 5
+  ([24-motion.md](24-motion.md#the-global-path--read-and-measured)): a point off the map or with
+  no areal under it is refused, one on an areal of word 0 refused but to a flyer, a flyer counted at
+  no building's vertex is sent straight, and any other answers 1 only once the global path to the
+  point is found (`0x1003bfdf`) — from where the walker counts itself, which for a unit standing in
+  a dock is the dock's vertex. So a point on an island of areals no link joins to the base is passed
+  over, and the next drawn.
+
+**The engine** picks and waits as read, and takes the first point of the 200 that the go would:
+the areal under it for a flyer going straight, and for anything else the global search's way to it
+from where the unit counts itself.
 
 ## Capture — *read*
 

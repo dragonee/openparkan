@@ -42,11 +42,11 @@ pub const LEAVE_TOO_LONG_MS: f64 = 20_000.0;
 
 /// What the walker's search for a unit runs over: every building's hall way with its target, the
 /// one the unit counts itself at, and its size class ([`Play::search_over`]).
-struct Over {
+pub(crate) struct Over {
     buildings: Vec<usize>,
-    ways: Vec<Way>,
-    on: Option<OnWay>,
-    size: u8,
+    pub(crate) ways: Vec<Way>,
+    pub(crate) on: Option<OnWay>,
+    pub(crate) size: u8,
 }
 
 impl Over {
@@ -290,7 +290,7 @@ impl Play {
 
     /// What the search for robot target `t` runs over; none where no search runs, for want of an
     /// areal map or of a robot there.
-    fn search_over(&mut self, t: usize) -> Option<Over> {
+    pub(crate) fn search_over(&mut self, t: usize) -> Option<Over> {
         let (_, robot) = self.robots.iter().find(|(rt, _)| *rt == t)?;
         let (held, size, flyer) = (robot.trail.on, robot.size_class, robot.flyer);
         self.graph.as_ref()?;
