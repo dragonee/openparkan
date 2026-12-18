@@ -59,11 +59,21 @@ const SCROLL_MS: u128 = 50;
 /// The lines a step of the wheel scrolls (`0x10067b70`).
 const WHEEL: usize = 2;
 /// A line's step over the font's height, in hundredths: a message's and the tips', and a title's.
+/// A pair of a command and its key steps 1.5 too (`0x1006bea0`, the 0x96).
 const WIDE: f32 = 1.5;
 const CLOSE: f32 = 1.0;
-/// STAND-IN: docs/35-hud.md#the-help-screen--read -- where a command's key stands beside it on the
-/// *Controls* page is not read (the page's own draw of a pair).
-const KEY_AT: f32 = 330.0;
+/// Where a pair's key stands: 250 right of where its command does, the page's own draw of a
+/// pair (`0x1006c2c5`), so at x 265.
+const KEY_AT: f32 = LINES[0] + 250.0;
+/// The commands *FREQUENTLY USED KEYS* lists, in its order, each with its key in the play
+/// bindings, `addition.man` (`0x10068a34`–`0x10068a86`): 749, 748 and 731.
+const FREQUENT: [&str; 3] = [
+    parkan_formats::controls::CMD_HELP,
+    parkan_formats::controls::CMD_GAME_MENU,
+    parkan_formats::controls::CMD_JAMES_MISSION_OBJ,
+];
+/// The line about saving and leaving, in a grey of its own (`0x10068b1d`).
+const GREY: u32 = 0xffe6_e6e6;
 
 /// Words on a page, wrapped as they are drawn.
 #[derive(Clone, Debug, PartialEq)]
@@ -150,25 +160,42 @@ fn tips(data: &[u8]) -> Vec<Paragraph> {
 }
 
 impl Help {
-    /// The keys, as the game's page lists them (`0x10068960`): the one that leads to saving and
-    /// leaving, and the four sets of *Customize controls* under their titles.
+    /// The keys, as the game's page lists them (`0x10068960`): under *FREQUENTLY USED KEYS* a
+    /// pair for each of help, the game menu and the objectives, and the line that names the
+    /// menu's key for saving and leaving; then the four sets of *Customize controls* under their
+    /// titles. A title and the blank after it are yellow, and each part ends in blank lines, the
+    /// game's lines of five spaces: three after the pairs and four after the grey line and after
+    /// each set.
+    ///
+    /// STAND-IN: docs/35-hud.md#the-help-screen--read -- a set holds the engine's commands of
+    /// *Customize controls* with every key each has, chords named whole. The game's holds every
+    /// binding of the set's `.man` file in its order, one pair each, with the binding's key alone
+    /// (`0x1006903d`–`0x10069094`, `0x1003b0d0`).
     pub fn set_keys(&mut self, keys: &Keys, words: &Words, string: impl Fn(u32, &str) -> String) {
         let title = |id: u32, own: &str| Paragraph::new(string(id, own), TITLE, CLOSE);
-        let blank = || Paragraph::new("", WHITE, CLOSE);
+        let blank = |colour: u32| Paragraph::new("", colour, CLOSE);
+        let blanks = |n: usize, colour: u32| std::iter::repeat_with(move || blank(colour)).take(n);
+        let pair = |c: &crate::keys::Command, key: String| Paragraph {
+            key: Some(key),
+            ..Paragraph::new(words.command(c), WHITE, WIDE)
+        };
         let menu = words.key_of(keys, parkan_formats::controls::CMD_GAME_MENU).unwrap_or("Esc".to_owned());
         let leave = string(6210, "To Save, Load or Quit use %s key.").replace("%s", &menu);
-        self.controls =
-            vec![title(6209, "FREQUENTLY USED KEYS"), blank(), Paragraph::new(leave, WHITE, CLOSE), blank()];
+        self.controls = vec![title(6209, "FREQUENTLY USED KEYS"), blank(TITLE)];
+        for c in FREQUENT.iter().filter_map(|name| command(name)) {
+            self.controls.push(pair(c, words.key_of(keys, c.name).unwrap_or_default()));
+        }
+        self.controls.extend(blanks(3, WHITE));
+        self.controls.push(Paragraph::new(leave, GREY, CLOSE));
+        self.controls.extend(blanks(4, WHITE));
         for set in &SETS {
-            self.controls.extend([title(set.title.0, set.title.1), blank()]);
+            self.controls.extend([title(set.title.0, set.title.1), blank(TITLE)]);
             for c in set.commands.iter().filter_map(|name| command(name)) {
                 let key: Vec<String> = keys.of(c.name).map(|b| words.chord(b)).collect();
-                self.controls.push(Paragraph {
-                    key: Some(if key.is_empty() { string(6101, "< empty >") } else { key.join(", ") }),
-                    ..Paragraph::new(words.command(c), WHITE, WIDE)
-                });
+                let key = if key.is_empty() { string(6101, "< empty >") } else { key.join(", ") };
+                self.controls.push(pair(c, key));
             }
-            self.controls.push(blank());
+            self.controls.extend(blanks(4, TITLE));
         }
     }
 
@@ -389,9 +416,15 @@ fn lines(cockpit: &mut Cockpit, ink: &mut Ink) {
         if y + step(p) > bottom {
             break;
         }
-        ink.text(line, [left, y], p.colour);
-        if let Some(key) = p.key.as_ref().filter(|_| *starts) {
-            ink.text(key, [KEY_AT, y], p.colour);
+        // A pair's words go a line and a pixel down its step (`0x1006c27a`–`0x1006c2a6`: the
+        // font's height and 1 over the screen's scale), where a line of words starts at the top.
+        match p.key.as_ref() {
+            Some(key) if *starts => {
+                let down = y + font.line_height;
+                ink.text(line, [left, down], p.colour);
+                ink.text(key, [KEY_AT, down], p.colour);
+            }
+            _ => ink.text(line, [left, y], p.colour),
         }
         y += step(p);
     }
@@ -422,6 +455,37 @@ mod tests {
             tips(b"a < b <<br>><</color>>c <<")[..],
             [Paragraph::new("a < b ", WHITE, 1.0), Paragraph::new("c ", WHITE, 1.0)]
         );
+    }
+
+    /// The *Controls* page opens on the three keys the game calls frequently used, help, the
+    /// game menu and the objectives, each with its key at x 265, and the grey line that names
+    /// the menu's key (`iron3d.dll:0x10068960`, `0x1006c250`).
+    #[test]
+    fn the_frequently_used_keys_are_help_the_menu_and_the_objectives_with_their_keys_at_265() {
+        assert_eq!(KEY_AT, 265.0);
+        let mut help = Help::default();
+        let words = Words::default();
+        help.set_keys(&Keys::listed(), &words, |_, own| own.to_owned());
+        let pairs: Vec<(&str, Option<&str>)> =
+            help.controls[..7].iter().map(|p| (p.text.as_str(), p.key.as_deref())).collect();
+        let what = |name: &str| command(name).unwrap().what;
+        assert_eq!(
+            pairs,
+            [
+                ("FREQUENTLY USED KEYS", None),
+                ("", None),
+                (what("CMD_HELP"), Some("F1")),
+                (what("CMD_GAME_MENU"), Some("F3")),
+                (what("CMD_JAMES_MISSION_OBJ"), Some("F12")),
+                ("", None),
+                ("", None),
+            ]
+        );
+        assert!(help.controls[2..5].iter().all(|p| p.step == WIDE && p.colour == WHITE));
+        let leave = &help.controls[8];
+        assert_eq!((leave.text.as_str(), leave.colour), ("To Save, Load or Quit use F3 key.", GREY));
+        assert!(help.controls[9..13].iter().all(|p| p.text.is_empty()));
+        assert_eq!(help.controls[13].text, "HUMAN CONTROLS");
     }
 
     #[test]

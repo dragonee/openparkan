@@ -1939,6 +1939,35 @@ empty, 26 set `interleave` once, to 150, and no other tag is in any.
 - **a bottom row** at y 458: `ending_stub`, a blank 526 wide, `scroll_up_icon`
   and `scroll_down_icon` on long buttons, and the end mirrored.
 
+**The *Controls* page** (*read* 2026-12-18, `0x10068960`). The page is a list of lines of
+three kinds, each with its colour, the font and its step in hundredths of the font's height
+(the page's slots 9 and 10, `0x1006bd50`, `0x1006be60`); the page's draw (`0x1006bb10`) hands
+each to a drawer of its kind from the top of the box, and moves down by its step times the
+lines it wrapped to. A blank is a line of five spaces, which wraps to one empty line, where the
+wrapper answers −1 for an empty string (`0x1009317d`). In order:
+
+1. 6209 *FREQUENTLY USED KEYS* in yellow, `0xffffff00`, and a blank in yellow;
+2. **three pairs**, each a command in `Command.dsc`'s words and its key in `ScanCode.dsc`'s,
+   both looked up in the play bindings, group 3, `addition.man` (`0x100612f0`,
+   `0x100612d0`; `0x1003b130`, `0x1003b070`, `0x1003b0d0`): **749, 748 and 731** —
+   *Help screen on/off*, *Game menu on/off* and *Mission objectives on/off*, which the
+   install's `addition.man` puts on F1, F3 and F12 (`0x10068a34`–`0x10068a86`);
+3. three white blanks, 6210 with the key of 748 in a grey, `0xffe6e6e6`, and four white
+   blanks;
+4. **the four sets**, from a binding table of their own that loads `ui_hero.man`,
+   `ui_bots.man`, `ui_hq.man` and `ui_other.man` as its groups 0 to 3
+   (`0x10068b79`–`0x10068ea1`), under 6163, 6161, 6162 and 6164 in turn: each a title and a
+   blank in yellow, a pair for **every binding of the file**, in its order — its command's
+   words and the name of its key alone, the modifier not named (the binding's `+8`;
+   `+4` is the modifier, `0x1003b012`) — and four yellow blanks (`0x10069011`–`0x100690fd`).
+
+A plain line steps 1.0, a pair 1.5 (the `0x96`, `0x1006bea0`). **A pair is drawn by a routine of
+its own** (`0x1006c250`, the drawer at the page's `+0x1c`, vtable `0x100e63ac`): the command at
+the line's x and **its key 250 to the right of it** (`0x1006c2c5`), so at x 265, both in the
+line's colour and **one line and a pixel down its step** — at y plus the font's height and 1,
+over the screen's scale (`0x1006c27a`–`0x1006c2a6`), where a plain line's first line is drawn at
+its y (`0x1006c2f0`). The key is not aligned to a column's right edge.
+
 **What works it.** A click on a tab, the exit or a scroll button, which goes on
 a line every 50 ms while it is held (`0x10067a20`, `0x10068160`); Tab and the
 right arrow for the next page and the left for the one before, and the up and
@@ -1949,14 +1978,22 @@ two lines a notch (`0x10067b70`). Esc closes it
 **What openparkan does otherwise.** With a message in the box at the top, F1
 opens the history at its end, which is what the box says to press it for (a
 departure). A line wraps at 612, where the game's 628 runs over the box's frame.
-After the mission is over it does not open.
+After the mission is over it does not open. A set on the *Controls* page lists the
+commands of openparkan's own *Customize controls* with every key each has, a chord named
+whole, where the game's lists each binding of the set's file with its key alone.
 
 ### Not established
 
-- Where a command's key stands beside it on the *Controls* page: a pair is drawn
-  by the page's own routine, not followed. openparkan has it at x 330.
-- What the list under *FREQUENTLY USED KEYS* holds, a set of its own
-  (`0x10068a7f`); openparkan has the line about saving alone.
+- ~~Where a command's key stands beside it on the *Controls* page: a pair is drawn
+  by the page's own routine, not followed. openparkan has it at x 330.~~ — **read**
+  2026-12-18: 250 right of the command, at x 265, and both a line and a pixel down the
+  pair's step (`0x1006c250`); not a right-aligned column
+  ([The *Controls* page](#the-help-screen--read)).
+- ~~What the list under *FREQUENTLY USED KEYS* holds, a set of its own
+  (`0x10068a7f`); openparkan has the line about saving alone.~~ — **read** 2026-12-18:
+  three pairs, help (749), the game menu (748) and the objectives (731), each with its key
+  in `addition.man`, then the line about saving in a grey of its own
+  ([The *Controls* page](#the-help-screen--read)).
 
 ## The satellite map
 
