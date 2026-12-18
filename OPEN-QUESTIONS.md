@@ -42,6 +42,11 @@ remainder a closed line names stays here as a line of its own.
   (`Control.dll:0x10026570`) handing a state without a `0xf000` bit to `0x10021f30` and the power
   test being slot 6 (`0x10026510`) of the table at `0x1003ca20`; the headless `--outer` frames never
   left the cockpit, so the engine's camouflaged hero is still not set against the patch.
+  *Narrowed 2026-12-18* by the twenty-seventh round, by one measurement: in Part 1's shaft, at
+  13:30.5–13:39.5, the battery's arc stands at 752 to 754 px of its 703–910, about three quarters
+  full as the lamp goes out, so the store is not run down there, and the power test would need the
+  power tick's grant to fall for another reason, not followed. The patch was not advanced:
+  `--tap 2:SCAN_H --outer 1` off screen still drew the cockpit.
 - [ ] **[M10] The lake's red under `REFLECTION`.** *Narrowed 2026-12-18* by the twenty-sixth round,
   computed for the recording's moment: the sky's clock at 150 s with the briefing counted, the
   cockpit opening at 99.3 s, its fog (173, 167, 215) against the recording's horizon of (174, 167,
@@ -52,100 +57,79 @@ remainder a closed line names stays here as a line of its own.
   keeping about 0.7 of the sky's where the recording keeps about 0.9; what makes the difference is
   not established. The engine draws this install's `REFLECTION_SHIFTED`, and no switch draws the
   other mode ([03-terrain](docs/03-terrain.md#not-established)).
-- [ ] [M10] Whether a lamp whose reflection falls on the water goes unlit in the scene. Left
-  2026-12-18, when what the mirror's in-view answer does to the scene's draw was read
+- [ ] [M10] Whether a lamp whose reflection falls on the water goes unlit in the scene, *derived*.
+  Left 2026-12-18, when what the mirror's in-view answer does to the scene's draw was read
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)): the answer stands for the rest
   of the manager's tick, and the mirror answers for the instances in its own frustum, so under the
   install's `REFLECTION_SHIFTED` a `0x400` beacon the mirrored eye cannot see is lost from the scene
-  as well (*derived*). No recording was set against it, and the engine still asks from the scene's
-  eye ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
-- [ ] What turns the prologue's nebula. *Narrowed 2026-12-18* by the twenty-sixth round: the
-  difference in C01 M01's briefing at 73.5 s (the recording's (135, 49, 139) against the engine's
-  (99, 8, 59)) is where the nebula sits, not its colour. The sky there is `NEBULA_1.0` alone, `TOK51`
-  at alpha 0 and the gradient clear looking south. Sampled at the (u, v) a throwaway build wrote for
-  each pixel, the engine's frame stands 4.1–6.0 levels from `NEBULA_1` (*the control*) and the
-  recording 32.6–45.0; the recording fits the nebula turned 19–23° round the cap's axis and drawn in
-  to 0.85–0.90 of its radius, at 11.6–15.0 levels (16° and 0.9 at 35 s), the other three nebulae no
-  closer than 17.1, the hills' skyline agreeing within 1–2 px. The cap, its UVs, indices, parameters
-  and matrix are read as the engine builds them; what turns the game's nebula is not read
-  ([10-sky](docs/10-sky.md#not-resolved)).
-- [ ] Whether the engine's cockpit carries the briefing's seconds on the sky's clock. Raised
-  2026-12-18 by the twenty-sixth round, not checked: the recordings put the sky's clock at the
-  mission's load, the briefing counted, training mission 1's cockpit opening at the clock's 99 s,
-  where `--skip-briefing --ticks N` gives the engine's sky N ÷ 60 s
-  ([03-terrain](docs/03-terrain.md#not-established)).
+  as well. *Narrowed 2026-12-18* by the twenty-seventh round: the engine now asks the mirrored eye
+  for every instance the mirror draws (`Play::sprites_after_mirror`), its 256 pixels drawing a sign
+  light only within 34 m of that eye; over 2501 eyes about Mission 01's bridges that changes 560
+  answers, every one the four red sign lights on the pylons, 27 lost and 533 gained. Set against
+  training mission 1's opening shot, which ran `REFLECTION`: the two small red lights the mirrored
+  eye cannot see are absent, +0 to +2 in red where the engine asking from the eye drew +17 and +18,
+  and the green ones both eyes see present, +40 to +66, *the control*; but the engine's frame coded
+  by `x264` at a CRF of 28 loses the red lights too, and the recording runs at 1.25 Mbit/s, so it
+  does not separate the two. The engine mirrors in every frame of a map with water, where the game
+  waits for a water face met in the frame before
+  ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+- [ ] What the sky's `+8` holds, the stamp the layers' slide is measured from. Left 2026-12-18 when
+  what turns the prologue's nebula closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#sky-and-rendering)):
+  no write of it is traced. *Measured*, it puts the slide on the sky's clock with the mission's
+  loading counted, 3.5 to 4.0 s past the briefing's camera at all four instants of C01 M01's
+  prologue, which the engine's clock does not count ([10-sky](docs/10-sky.md#not-resolved)).
 
 ## Effects and sound
 
 [11-effects](docs/11-effects.md#not-resolved)
 
-- [ ] [M4] A type-10 lump's remainders. *Narrowed 2026-11-10 and 2026-12-17*
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)): its material and its lighting are read
-  and in the engine — every corner lit once, at its first draw, through the shade's lighter, by its
-  table vertex made unit (`Effect.dll:0x10009d10` and five more initialisers). **Left**: its tumble,
-  an angle a draw at a frame rate no file sets, which the engine takes at 60 a second; the fall's
-  clock, which the game steps at each draw, so a manager drawn twice between updates — the water's
-  mirror draws the landscape's, the buildings', the trees' and the stones' — runs a lump's fall and
-  spin ahead (*derived*, no recording checked); whose lights light it, the owner's interior and its
-  owner-only lights not followed, the engine's explosions being the world's; that a part merged into a
-  unit wears its chassis's list 0, *inferred*; and the 1 → 0 block, which no recording shows
+- [ ] [M4] A type-10 lump's remainders. *Narrowed 2026-11-10, 2026-12-17 and 2026-12-18*
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#the-rounds)): its material, its lighting and its list
+  are read and in the engine — every corner lit once, at its first draw, through the shade's lighter,
+  by its table vertex made unit (`Effect.dll:0x10009d10` and five more initialisers); and every lump
+  of a unit wearing list 0, its own model's wear, the chassis's, a merged part's wear being loaded
+  into the same manager after it as list 1 and on (`World3D.dll:0x10002aa0`, `0x10003f80`;
+  `AniMesh.dll:0x10003925`–`0x10003936`, `0x1000a71e`–`0x1000a726`), as the engine already had it.
+  **Left**: its tumble, an angle a draw at a frame rate no file sets, which the engine takes at 60 a
+  second; the fall's clock, which the game steps at each draw, so a manager drawn twice between
+  updates — the water's mirror draws the landscape's, the buildings', the trees' and the stones' —
+  runs a lump's fall and spin ahead (*derived*, no recording checked); whose lights light it, the
+  owner's interior and its owner-only lights not followed, the engine's explosions being the world's;
+  and the 1 → 0 block, which no recording shows
   ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
-  *Not advanced 2026-12-18*; the next read for a merged part's list: wears are loaded by
-  `World3D.dll`'s material manager, slot 6 (`0x10003b10`, its table at `0x100209e4`).
-- [ ] [M4] *Seen*'s remainders, left 2026-10-31 when its read closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)): the engine tests an owner's agent sphere against the camera's
-  planes and not its cell's box, and an object in no walked cell, which the game does not draw at
-  all, keeps its non-`0x800` effects here. The camera's own unit's sprites stay filed with the
-  world's where the game puts them in layer 7, under the cockpit ([M3], waiting on the cockpit's own
-  pass). *Narrowed 2026-12-18*: walking the cells as the game does needs the camera's five points,
-  which the landscape takes through the camera's slot 19 (`Terrain.dll:0x1001b9ac`); in
-  `CBufferingCamera`'s table (`0x1009c3b0`) that is `0x10082180`, which names itself
-  `CBufferingCamera::GetFrustum()` (*derived* from the slot and the name), and its 1721 bytes are not
-  read, so how far off the far corners stand is not known
-  ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
-- [ ] **Why the engine's volcano glow is half as wide as the recording's.** *Narrowed 2026-12-18* by
-  the twenty-sixth round, measured alike in both, 390 frames at 60 a second, the yellow (red over 200,
-  green over 120) between its 3rd and 97th percentiles: Part 5 at 4:19.0–4:25.5 has the glow 33–49
-  px, 7.7–9.5 m, a median of **8.7 m**, its brightness wobbling by 0.092; C03 M01 294 m from the
-  crater has it 3.9, 5.9 and **4.6 m** at 8, 70 and 280 s, the last the matched hour (08:00, fog to
-  700 m), wobbling by 0.19, 0.30 and **0.12**. So half as wide and 1.3 times as unsteady, not three
-  times; and the first note's "almost nothing at 12.5 Hz" does not hold, the recording carrying a
-  line at 12.46 Hz with 38 % of its width's power and 9 % of its brightness's. A candidate, *seen* in
-  the engine's frames and not read in the game's: both effects hang 1.11 m under `s_tree_33`'s
-  place, at 158.50, under the landscape's peak of 158.80, so the depth test takes every glow
-  sprite's lower half, where the recording's glow stands whole on the peak
-  ([11-effects](docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen)).
+- [ ] **What lets the recording's volcano glow stand on C03 M01's peak.** Raised as *why the engine's
+  glow is half as wide*, and *narrowed 2026-12-18* twice. The twenty-sixth round measured both alike,
+  390 frames at 60 a second: Part 5 at 4:19.0–4:25.5 has the glow a median 8.7 m wide, wobbling by
+  0.092, a line at 12.46 Hz carrying 38 % of its width's power; the engine 294 m from the crater 4.6 m
+  at the matched hour, wobbling by 0.12. The twenty-seventh read its candidate, the depth test, away:
+  the game draws both effects with it (neither's three streams carries bit 8, a tree's sprites go to
+  layer 6, and the item builder writes `ZENABLE` 1, `Terrain.dll:0x100282b0`–`0x100282e6`) and stands
+  them where the engine does, at 158.50, 0.30 under the ground (`Control.dll:0x10002b32`,
+  `AniMesh.dll:0x10005320`, `0x10014770`); what hides the glow is the flank's outline, the line from
+  the start touching the ground 14.9 m short at 155.12 and passing 161.72 over the effects, at the
+  landscape's levels 0 and 1 alike. From where the recording stood, *inferred* from two bearings and
+  the target's ranges at (1188, 356) to (1182, 444), 408 to 323 m south-south-east of the crater, the
+  read hides more of it, the line passing 161.4 to 163.4: the engine there shows 1 yellow pixel, 19
+  with level 1, against the recording's 214 on a pointed summit where the engine's is flat
+  ([11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
 
 ## Motion, ground and controls
 
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] [M8] The local path's own way about a contour: the goal's areal, the contour's walk and the
-  sub-areals' shapes and centres. *Narrowed again 2026-12-18* by the twenty-sixth round: a waypoint
-  and an exit's approach carry the step's **first** areal, the one the walk is in on its way to them.
-  The global path's loop hands the node before on at its end, its type word and id
-  (`Behavior.dll:0x10038ae7`–`0x10038af9`); a waypoint keeps that id for a type of 1, 2, 4, 5, 8, 9
-  or 10, else −1 (`0x100369fd`–`0x10036a2f`), into its `+0xc` (`0x100371c4`), and an exit step does
-  the same (`0x100381fe`–`0x1003822c`), the word its approach is queued with (`0x100384f1`). The
-  engine's places carry the areal now, and a walker passes over one within 3 m when the areal map
-  finds the last leg's end in it, a flyer over any. **Left**: the goal is the caller's own record
-  (`0x10038d1a`) and its areal is not read, so the engine still passes over a walk's last place
-  regardless; the engine walks an areal's triangles where the game runs the contour; and which
-  vertices the sub-areal tracer (`0x1000fe00`, `GenerateSubAreal()`) keeps is not read
+- [ ] [M8] The local path's own way about a contour: the contour's walk and the sub-areals' shapes
+  and centres. *Narrowed a third time 2026-12-18* by the twenty-seventh round: the goal's areal is
+  read and in the engine. The record queued at `0x10038d1a` is the walker's own goal at `+0xb8`
+  (made at `0x100367d4`–`0x100367eb`), whose `+0xc` `MWalker::SetTarget` and `AppendTarget` write
+  over with the areal map's answer for the goal point itself, the areal's id for a node type of 1, 2,
+  4, 5, 8, 9 or 10 and −1 else (`Behavior.dll:0x1003bd8a`–`0x1003bdd7`, `0x1003c215`–`0x1003c259`),
+  `+0x10` the sub-areal for types 2 and 5; so a walker passes over its goal within 3 m only in the
+  areal its last leg ends in, as over a waypoint or an exit's approach (`0x100369fd`–`0x10036a2f`,
+  `0x100381fe`–`0x1003822c`), and the engine's goal carries it now. **Left**: the engine walks an
+  areal's triangles where the game runs the contour, and which vertices the sub-areal tracer
+  (`ArealMap.dll:0x1000fe00`, `GenerateSubAreal()`) keeps is not read
   ([24-motion](docs/24-motion.md#the-local-path--read)).
-- [ ] [M4] Whether a block copy inside `Control.dll` sets the countdown that runs the player's own
-  unit's life update and power tick every tick. *Narrowed 2026-12-18* by the twenty-sixth round: of
-  the two-word calls through `+0x20`, 80 by a count of the pushes since the last call, jump or
-  return (the twenty-fifth round's 86 were counted otherwise), every one was followed to its
-  receiver, and the only `IControl`s among them are the two renders'; the other five passing 0 are
-  the flat-colour draw's camera, the wingman selector's two on the manual controller (interface
-  `0x19`) and two in `services.dll`, and the 26 passing a register and the six passing a constant
-  each reach a camera, a SuperAI, a point list, a distributor, an `ILifeSystem`, the mission's data,
-  a file, a sound or the like. Each of the 21 stores to `+0xd4` outside `Control.dll` is to its own
-  module's object. **Left**: the 204 block copies inside `Control.dll`. The engine runs the countdown
-  from the renders alone, as read
-  ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
 - [ ] **[M15] Whether a control pod's glass canopy keeps out a unit too tall to pass under it.**
   *Narrowed 2026-12-15* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)):
   all 234 `B_COMP_3G` faces are upright walls facing out of their ring, open above and below, and the
@@ -196,10 +180,14 @@ remainder a closed line names stays here as a line of its own.
   *derived*, no recording shows, and no second raid was found
   ([29-weapons](docs/29-weapons.md#not-established),
   [30-turrets](docs/30-turrets.md#a-turret-handed-to-the-player-looks-ahead--read-and-seen)).
-- [ ] **Whether a burnt-out generator shuts its teleport for good**, *derived*. Left 2026-12-18 when
-  the valley Light Tower's half of *whether a building's damage reads as the player remembers it*
-  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)); no recording was
-  searched for it ([27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
+- [ ] **What a pod does with a shell.** Left 2026-12-18 when a burnt-out generator's teleport
+  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): whether a
+  burnt-out building's pod fires and its capture callback takes it (`iron3d.dll:0x10061050`, which
+  compares the taker's clan with the record's) is not followed, nor what the record's cached
+  `+0x24`, the taker's list and *"Building is captured"* then make of it. The owner word keeps its
+  `0xfffe` whatever happens, the setter refusing (`Control.dll:0x1000f1f0`), where the engine hands
+  the shell's clan to its taker (`play.rs`, `pod_fired`), which the teleport's walk does not ask
+  ([27-ownership](docs/27-ownership.md#not-established)).
 - [ ] **Which round killed the hero in C02 M04's valley Light Tower**, a rocket or a laser through
   the door. *Narrowed a third time 2026-12-18*
   ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): no building's gun did.
@@ -213,12 +201,11 @@ remainder a closed line names stays here as a line of its own.
   near 95 % and its figure never drawn hurt, as the panel shows. At 20 frames a second over
   1312.0–1313.6 s nothing crosses the pod room before the white rises from the foot of the view at
   1313.1 s ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
-- [ ] [M14] What turns an animal's body to its target while it fights. Left 2026-12-18, when how its
-  gun aims was read and put in the engine
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): the engine's animals
-  face 99 to 121° away from the hero while they attack it, so the three with no sight still fire
-  straight at the traced point, and what brings the body round is not read
-  ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
+- [ ] Whether `iron3d.dll`'s game-message callback (`0x1005fa50`) turns an animal's body. Left
+  2026-12-18 when what turns it closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)):
+  of the calls outside the three modules the AI runs in that may reach a unit's `IControl` slot 4 or
+  18, it alone was not followed
+  ([34-progression](docs/34-progression.md#what-turns-an-animals-body--read-and-measured)).
 
 ## AI, scripts, packages and economy
 
@@ -248,32 +235,13 @@ remainder a closed line names stays here as a line of its own.
   there stands inside clan 2's base defence, and the clan sends its free bot at him and no
   capturer. What stood in the flyer's way 66 m out, at the contour's corner where a flyer lands, has
   not been seen again ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
-- [ ] What else a SuperAI made anew at a load starts from: its list, its base radius and its range.
-  Left 2026-12-18, when function 11's counts closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)); the engine
-  carries the three across a save
-  ([15-behaviour](docs/15-behaviour.md#after-a-load-the-counts-start-again-from-what-stands--read)).
-- [ ] [M6] **Function 40, where a clan's next mine goes**, which the engine still answers 0. Left
-  2026-12-18, when functions 58 and 18 closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)): its first pass is
-  read, the nearest lode no mine claims, answering `ERROR` with its x and y, the enemy's strength
-  within 350 and the place stamped into function 18's ring (`ai.dll:0x1000d120`–`0x1000d269`),
-  which `PBM_MINE_NEEDED_Start` reads as *build a mine there*; what its second pass scores, over the
-  places another clan's mine holds (`0x1000d2a0`–`0x1000d2db`), is not followed
-  ([15-behaviour](docs/15-behaviour.md#the-place-list--read)).
 
 ## Mission progression
 
 [34-progression](docs/34-progression.md#not-established)
 
-- [ ] [M10] What a mouse button does while a briefing plays, state 5. Left 2026-12-18 when the keys
-  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)): its two handlers
-  (`iron3d.dll:0x100714d0`, `0x100716b0`) ask the `CState` mode and the cursor, not the state word, and
-  were not read further. In the engine none acts ([21-briefing](docs/21-briefing.md#not-established)).
-- [ ] Whether the resource manager's match of a name ignores case. Left 2026-12-18 when the order it
-  looks a sound's name up in closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)):
-  the two lookups (`services.dll:0x1000a541`, `0x1000ec70`) were not read for it
-  ([20-resources](docs/20-resources.md#what-this-does-not-say)).
+Nothing open since 2026-12-18, when the twenty-seventh round closed the last two lines
+([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-progression)).
 
 ## Files and formats
 
@@ -288,7 +256,9 @@ remainder a closed line names stays here as a line of its own.
   - [ ] the 24-byte records (~~and the `1, id, id` triple~~ — read 2026-12-15: the interface
     `CState`'s own save, a 1 and the logical ids of the unit and the building in the stack's first
     mode-1 record, which a load boards again, [17-saves](docs/17-saves.md#loading--read-and-seen))
-  - [ ] the AI state's layout
+  - [ ] the AI state's layout: which of its 2000 bytes are fixed (~~and what its 28- and 4-byte
+    entries are~~ — read 2026-12-18: a kept `PBM_BUILDING_INF_CAPTURE` problem in seven words,
+    and a reserved unit's id, [17-saves](docs/17-saves.md#not-established))
   - [ ] whether a mind list's ids are logical ids
 - [ ] What the words behind `objects.dlb`'s `A` and `N` are, and why twelve clip-less guns carry `A4`
   and `A5`. (~~what the `A` and `N` size letters stand for, and the 37 exceptions~~ — partly answered
@@ -352,6 +322,12 @@ Factory's masts (*Effects and sound*).
   `exp_Hst_las` throw 30 `splash6` sparks each, `EFFECT4.0` cells 14 to 19 lying along their flight. No
   frame of the engine's stars was set beside the recording's
   ([10-sky](docs/10-sky.md#snow--read-and-seen)).
+  *Not advanced 2026-12-18* by the twenty-seventh round: the recording's stars about the struck unit
+  measure white cores of 251–255 with arms 29–39 px across and 22–28 px up, the game's view scaled
+  to 1440 × 1080; six `exp_b_be` rendered 12 m ahead on C03 M02's night, 17–84 ms in, draw
+  four-point bursts too, but the same frames carry the hits' `L22` lumps and `expl1`'s flash over
+  bright snow, and no measurement picked the stars out; a render of `splash5` alone, its effect's
+  emitter list cut short, crashed.
 - [ ] **The effect light on the ground.** The recording's orange pool about a warbot as it is hit
   (11:14) was not rendered from the same place in the engine; the 100 to 200 m reach of a large
   blast's light is by the read, not by a frame ([11-effects](docs/11-effects.md)).

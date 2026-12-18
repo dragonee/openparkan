@@ -1762,7 +1762,8 @@ system's countdown among 80 two-word calls through `+0x20`, against the same swe
 short of the storage, against the same tracking finding five other marks, the nearest 56 m off; and
 none of the engine's 24 walks to the storage rests between 4 and 40 m of its exit, against each
 resting at its approach 3 m beyond it. No other nebula fits the prologue's sky as closely as
-`NEBULA_1` turned, against the engine's own frame, which samples back to within 6 levels.
+`NEBULA_1` turned, against the engine's own frame, which samples back to within 6 levels (slid, the
+twenty-seventh round found, and not turned).
 
 **The engine changed in seven places**: a robot's shadow is cast about the agent's sphere, on every
 face of the squares under a large robot but a bed's, from the page's own cells, and not from a
@@ -1771,7 +1772,8 @@ a blown round draws its knocked-off nodes riding on with it; an animal's turret 
 turret is; the walker raises the walking animals' points 45 to 95 m; a mover's pair walks a
 building's cells and the push-out holds it at a shut door the walk leaves out; and a waypoint and an
 exit's approach carry the areal the walk leaves. It was right on four: the valley tower's repair, the
-countdown, the prologue's sky as read, and the raider, whose swing is late and not wrong. The unknown
+countdown, the prologue's sky as read (wrong after all, the twenty-seventh round found: its layers
+slide), and the raider, whose swing is late and not wrong. The unknown
 stand-ins go from 10 to 7: the shadow, the knocked-off node and the walkers' heights leave, the
 breath's row now rests on the player's account alone, and the animal's row comes down to what turns
 its body. *Read since* goes from 58 to 57, the door's row leaving and the mirror's growing; *Settled*
@@ -1793,7 +1795,8 @@ from 17 to 18, with the order of a frame's twenty shadows, which is the allocato
 - The twenty-fifth round had Mission 03's stand 1.9 s, 20 m short, at 387.3–389.2 s; read again at ten
   frames a second it is about 2 s, 26 m short, at 387.6–389.6 s. docs/23 and the entry carry both.
 - The prologue's sky was queued as a colour; it is where the nebula sits, turned about 21° and drawn
-  in toward the apex.
+  in toward the apex. *Corrected by the twenty-seventh round*: it is slid along its diagonal, the
+  layers drifting on the sky's clock, and the turn was that slide seen through a thin arc of sky.
 
 The twenty-fifth round counted 86 two-word calls through `+0x20` and this one 80, by the pushes since
 the last call, jump or return; the counts differ by their rule, and this round's were each followed.
@@ -1818,6 +1821,81 @@ and clippy 1.98 with `-D warnings` in a container as the CI runs it. The branche
 Asked after the round, the player chose the read for the hero's breath: it sounds, 3 m under the
 mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at 6 and the queue at 31.
 
+The twenty-seventh round was worked on **2026-12-18** on 16 lines from seven sections, the player
+leaving the network protocol out: four of them rows of the README's unknown stand-ins and two of its
+*Read since*. None was found stale. Four branches, each owning whole docs:
+- the sky: the sky's clock under the briefing, what turns the prologue's nebula, a lamp whose
+  reflection falls on the water, and *The Convoy*'s sparkles ([10-sky](docs/10-sky.md),
+  [03-terrain](docs/03-terrain.md));
+- effects and camouflage: the type-10 lump, *seen*, the volcano's glow and camouflage
+  ([11-effects](docs/11-effects.md), [07-objects](docs/07-objects.md));
+- motion and turrets: the local path, the player's countdown, what turns an animal's body and a
+  burnt-out generator's teleport ([24-motion](docs/24-motion.md), [28-chassis](docs/28-chassis.md),
+  [34-progression](docs/34-progression.md), [27-ownership](docs/27-ownership.md));
+- the AI, the briefing and the resources: a SuperAI made anew at a load, function 40, a mouse button
+  in the briefing and the case of a resource's name ([15-behaviour](docs/15-behaviour.md),
+  [21-briefing](docs/21-briefing.md), [20-resources](docs/20-resources.md)).
+
+**Ten closed and six stayed**, rewritten to say what is left; one of the six, the sparkles, was not
+advanced, and the volcano's line now asks what lets the recording's glow stand on the peak. Three
+closed lines leave a remainder in their place: the sky's `+8` stamp, with the loading the game's
+clock counts and the engine's does not; what a pod does with a burnt-out shell, whose clan the engine
+hands its taker; and `iron3d.dll`'s game-message callback, the one caller the animal's read did not
+follow. *Mission progression* has no line left. The queue goes from 31 lines to 24.
+
+**Three negatives carry controls.** No block copy in `Control.dll` lands on a control system's
+countdowns, all 277 followed, against nine that cover the window in their own pointer's terms, each
+placed by what the pointer is. No name in the install is bound twice a case apart or asked in a case
+it is not bound in, over 751 bindings, 916 `.cfg` values and 66 strings, against `splash`, the one
+string that matches only ignoring case, found. Nothing the AI runs aims an animal's body, over every
+call at `+0x10` and `+0x48` that may reach an `IControl` in its three modules, against the Wizard's
+spin found by the same sweep. A fourth was looked for and is not a negative: no recording shows a
+burnt-out generator, Part 10's keeping both its flames through the fight beside it.
+
+**The engine changed in eight places**: an object's effects are drawn only from the cells the
+landscape walks about the camera's eye and its far corners 700 off; the sky's three layers slide on
+its clock, and the stars, drawn at last, ride the nebula's draw; an effect the water's mirror draws
+is seen in the scene as the mirror answered; a walk's goal carries the areal under it; a sightless
+gun spits along its barrel, and an animal's attack goes straight at its target three picks in ten,
+on its own timers; a load builds every clan's SuperAI anew; function 40 answers both its passes; and
+the resource manager matches a name byte for byte, the toolkit as the engine. It was right on six:
+the sky's clock under the briefing, a merged part's list, the volcano's depth test and place, the
+countdown, the burnt-out generator and the mouse in the briefing. The unknown stand-ins go from 6 to
+4, the animal's body and the briefing's mouse leaving; *Read since* from 57 to 58, *seen*'s row
+leaving and two coming in, the far plane of 700 the engine does not clip at and the order a load
+refiles a SuperAI's list in, and the row of a script's other calls no longer naming function 40;
+*Settled* stays at 18.
+
+**Five premises were corrected**, each where it stands:
+- The twenty-sixth round had the prologue's nebula turned about 21° and drawn in toward the apex, and
+  the engine right on its sky as read; it slides, on the sky's clock, a tile along its diagonal every
+  five minutes, and the turn was that slide seen through a thin arc of sky.
+- docs/10 had had the stars "built and never drawn" since 2026-09-20; they are drawn, the nebula's
+  second texture, which is what `ENV_STARS`'s blend bit 0 is for.
+- docs/34's table had a unit filed at `0x1006058d` in a network game alone; it files a load's units
+  too, the flag that skips it set only on a fresh single-player start.
+- The toolkit and the engine looked a resource's name up ignoring case when the exact match failed;
+  the game never does, and in this install it decided nothing.
+- docs/03 had a game renderer that "would switch per cell by distance"; the switch is read, to level 1
+  from three squares off the eye's.
+
+The coordinator re-read World3D's append answering its count less one, `GetFrustum`'s near and far
+taken through the prim buffer, the `repe cmpsb` of a name and its 106 callers, the animal's straight
+pick against 0.3, the setter's two compares with `0xfffe`, the nebula's divide by 300000 and the
+load's filing condition, and moved the agents' facts for docs they did not own into docs/34, docs/17
+and docs/03.
+
+**The merged tree passed every check but one at first.** `winnable::` passed 12 of its 13 in 225 s at
+a 1.8 GB peak; *Brute Force* on easy lost its last monster. Played in release at each step of the
+motion branch, the tree before it and the animal's change alone brought the flyer `41_mons` down at
+397.9 and 387.4 s; with a walk's goal carrying its areal the other two monsters' fight ends at 135.6
+s, not 145.6, and the hunt's 40 rounds from 150 m do not bring the flyer down. The test hunts it
+from 80 m now whichever level leaves it, as it did on hard, and all three levels pass. The same test
+plays differently built for debug and for release, two of the three monsters down at 125.6 s against
+165.6 s before the motion branch, which is not followed. The engine's 62 slow tests passed in 270 s
+at a 2.7 GB peak and its 1269 in `quick`; 407 tests and 1172 of 1172 checks passed, `rustfmt` and
+`ruff` were clean, and clippy 1.98 with `-D warnings` in a container as the CI runs it. The branches
+took 36, 42, 44 and 54 minutes.
 
 ## Sky and rendering
 
@@ -2829,6 +2907,39 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   read since. *Coordinator re-read*: `0x10004d50`'s clear of each instance's `+0x145` and of the
   manager's `+0xa8` bit 2, touching nothing else
   ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+- [x] ~~Whether the engine's cockpit carries the briefing's seconds on the sky's clock~~ — closed
+  2026-12-18, **read, and the engine right**. The sky's clock is `World3D.dll`'s game time, which
+  stops only through `PauseGameTime`; `iron3d.dll` calls it, and `ResumeGameTime`, from one routine,
+  `0x1005f620`, whose five callers are the game menu (`0x100656d3`), the help screen opening and
+  closing (`0x10067895`, `0x10067935`), the Pause key (`0x100710e9`) and Esc while the pause byte is
+  set (`0x1008d85c`); the briefing's start (`0x10031130`) calls none. The engine's sky reads the
+  play's clock, which runs under the briefing and which Esc leaves where it stands, so
+  `--skip-briefing --ticks N` is a briefing skipped at once; the read now sits in `App::sky_seconds`,
+  and `the_cockpit_opens_on_the_sky_the_briefing_has_carried_on_to` holds five seconds of briefing on
+  the sky's clock past Esc. Its remainder, the mission's loading, which the game's clock counts and
+  the engine's does not, is queued with the sky's `+8`
+  ([10-sky](docs/10-sky.md#where-the-clock-starts)).
+- [x] ~~What turns the prologue's nebula~~ — closed 2026-12-18, read and measured, **and the
+  twenty-sixth round's turn corrected**: nothing turns it; it slides. Every takt the sky's update
+  (`CSky` slot 3, `Terrain.dll:0x1007ac60`, handed the game time at `0x10070b3f`) writes all three
+  coordinate sets again as (Kx/R + o, Ky/R + o): the nebula's offset (Δ mod 300000)/300000 on both
+  (`0x1007aba0`), a tile along its diagonal every 300 s; the stars' on both every 100 s
+  (`0x1007abe0`); the clouds' on x alone every 50 s (`0x1007ac20`). One diagonal offset, (0.130,
+  0.252, 0.258, 0.260), fits the recording at 35, 72, 73.5 and 74.5 s within 1.9 to 2.1 levels,
+  where the unslid cap stood 24.5 to 47.6 off and the turn of 19° to 23° 11.6 to 15.0, a shift and a
+  turn about the apex looking alike through the thin arc of sky over the hills; the control, the
+  same reconstruction against the engine's own frame, agrees within 0.3. The engine slides the three
+  sets now, and its frame at 73.5 s stands 8.3 levels from the recording's, from 37.9
+  (`the_prologues_nebula_has_slid_a_quarter_of_its_tile_by_73_s`, and a unit test of the periods).
+  **Found on the way**: the stars are drawn, as the nebula's second texture at 15 times its scale on
+  a device of render phase 4 (`0x10078633`, `0x100795e4`–`0x10079657`), which is what `ENV_STARS`'s
+  blend bit 0 is for, creating `STAR0.0` for texture stage 1; docs/10 had had them "built and never
+  drawn" since 2026-09-20, and the engine draws them now. And the game clips its world at a far
+  plane of 700, so at C01 M01's 35 s the recording shows the nebula where ground lies 794 and 822 m
+  along the view, which the engine draws in the fog's colour: a stand-in read since, M1, in
+  `camera.rs` ([10-sky](docs/10-sky.md#the-layers-drift--read-and-measured),
+  [The stars ride the nebula's draw](docs/10-sky.md#the-stars-ride-the-nebulas-draw--read)).
+  *Coordinator re-read*: `0x1007aba0`'s `div` by `0x493e0`, 300000.
 
 ## Effects and sound
 
@@ -3301,6 +3412,24 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   and `mission_01s_heros_breath_stands_3_m_under_its_mouth_past_its_near_distance` hold it, and
   Mission 01 with the hero in hand still starts nothing but the ping, the steps and that one loop
   ([11-effects](docs/11-effects.md#how-a-sound-is-heard--read-and-measured)).
+- [x] ~~[M4] *Seen*'s remainders~~ — closed 2026-12-18, read, **the engine wrong and fixed**; what
+  is left of it, the camera's own unit's sprites in layer 7 under the cockpit, is read and waits on
+  the cockpit's own pass (the README's M3 row). The camera's five points are its eye and four far
+  corners: `CBufferingCamera::GetFrustum()` (`Terrain.dll:0x10082180`) takes its near and far not
+  from the camera but from the prim buffer's layer (0, 0), group 0's pass, 0.5 and 700
+  (`0x100823e6`–`0x10082427`), and the frustum (`0x1008c3a9`–`0x1008c484`) sets the eye first and
+  the four corners 700 along the forward axis, far × tan(field/2) across and that × height/width
+  up, so the walked rectangle reaches 700 ahead and 1064 m across at the hero's field of 1.3; the
+  four sides and the far plane come from index triples (`0x1008233e`–`0x100823a0`), the near plane
+  the far turned round through the near point (`0x1008c6d0`–`0x1008c755`), and an object is filed in
+  the cells its sphere's square covers (`0x1001f40b`–`0x1001f537`). The engine walks those cells now
+  (`fx::Grid`, `fx::Sight`): an owner in no walked cell draws nothing, `0x800` or not, and a round,
+  always drawn, is seen only from a seen cell.
+  `scene::a_building_in_no_cell_the_landscape_walks_draws_none_of_its_sprites` failed first, a
+  Mission 02 building's `smoke_fr_02` drawing all 72 of its sprites with the camera's back to it;
+  it draws none. The stand-in and its *Read since* row go
+  ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
+  *Coordinator re-read*: the near and far fetched through the prim buffer at `+0x220`.
 
 ## Motion, ground and controls
 
@@ -4011,6 +4140,20 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   pins it, and `c04_m02s_enemy_defends…` went from 21.8 to 24.2 s. *Coordinator re-read*: the walk's
   `and edx, 8` and the filter's `or edi, 8`
   ([28-chassis](docs/28-chassis.md#a-buildings-faces-are-met-cell-by-cell--read)).
+- [x] ~~[M4] Whether a block copy inside `Control.dll` sets the countdown that runs the player's own
+  unit's life update and power tick every tick~~ — closed 2026-12-18, **none does**, a sweep with
+  its control, and the engine right. Every one of `Control.dll`'s 277 `rep movs` and `rep stos` was
+  followed to where its destination and count are made, and to the callers that pass the
+  destination in: 23 inside the C runtime's own routines, 82 on stack frames (75 the function's
+  own, 7 a caller's), 71 into a block `operator new` (`0x10032ded`) has just made, 41 into module
+  statics (39 identity-matrix initialisers), 29 into the control system's own fields from `+0x100`
+  on, 16 into list elements and 15 into other classes (the fight shield, the gun, the collision
+  object, a 160-byte object). None lands on `+0xd0`–`+0xd7`, nor on that window shifted by any
+  interface offset, the furthest `+0x10`–`+0x17`. *The control*: nine copies cover the window in
+  their own pointer's terms, and each was placed by what the pointer is, as the gun's `+0x9c` or the
+  motion body's `+0xb0`, the control system's `+0x264`. The game's 25 `memcpy` calls shift lists or
+  fill buffers, and `memset` is called from the runtime alone. So the renders alone set the countdown,
+  as the engine runs it ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
 
 ## Turrets, weapons and camera
 
@@ -4610,6 +4753,40 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair` pins it.
   *Coordinator re-check*: the sums
   ([26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+- [x] ~~[M14] What turns an animal's body to its target while it fights~~ — closed 2026-12-18,
+  read, **the engine wrong and fixed**: nothing aims it; its walk alone turns it. An AI unit's hull
+  turns only by the Wizard's spin toward its movement curve's heading (`Wizard.dll:0x10003750`,
+  `IControl` slot 4), and the Wizard's 21 slots (`0x1000c190`) take no heading or point to look at;
+  of the calls at `+0x10` and `+0x48` that may reach an `IControl` in the three modules the AI runs
+  in, the Wizard has its one, `ai.dll` none, and `Behavior.dll`'s are ten that are no spin and four
+  that drive a network mirror alone (`0x1001fc00`, from `0x1000cad0`). The attack walk
+  (`0x10027f80`) takes an animal's target's own place when `rand()`/32767 is under 0.3
+  (`0x100281c8`–`0x100281f4`), drawn first, and an animal picks again every 5 to 10 s fighting and 4
+  to 8 s nearing (`0x10027091`–`0x100270c0`), other units 8 to 16; the fire control does nothing
+  while an animal's walker stands (`0x10024069`). The engine had fired a sightless gun straight at
+  the traced point, a stand-in; its rounds leave along the barrel now, and the attack has the straight
+  pick and the timers. The 23 armed robots with no sight, of 191 over the 18 campaign missions, are
+  all animals; C01 M02's medusa, shot at from 60 m, spits 8 times in 30 s, each within 0.01° of its
+  barrel and a median 97° off the hero across the ground (1° to 130°), where the new install test
+  failed first at 135° off the barrel. The M14 row goes. One caller was not followed, `iron3d.dll`'s
+  game-message callback, and is queued
+  ([34-progression](docs/34-progression.md#what-turns-an-animals-body--read-and-measured)).
+  *Coordinator re-read*: the `0x20000000` test and the compare with 0.3 at `0x100281c8`–`0x100281f4`.
+- [x] ~~Whether a burnt-out generator shuts its teleport for good~~ — closed 2026-12-18, **read at
+  every step**, where it was *derived*, and not seen; the engine right. The arc's walk asks each
+  generator's owner word through `IGameObject` slot 17, which answers the control system's word as
+  it is (`ILifeSystem` slot 11, `Behavior.dll:0x10009290`), and sets the whole word against the
+  hero's (`0x10018dce`–`0x10018dd5`), whose low word has just been tested not to be `0xfffe`
+  (`0x10018d55`–`0x10018d66`); the power byte is the same walk with the teleport's owner
+  (`0x10018c47`–`0x10018c55`). The setter refuses to write over `0xfffe` (`Control.dll:0x1000f1f0`),
+  `MBehaviour::Capture` included, and the shell is never deleted, so it stays in queue 3 and the
+  teleport stays shut. *The Last Gate* (Part 10), where the enemy sends its monster onto the
+  generator, was read a frame every 5 s up to the hero's teleport at 18:20: the generator keeps
+  both its flames through the fight beside it (16:40–17:35) and after, so no recording shows one
+  burnt out. `mission_04s_teleport_shuts_for_good_once_its_one_generator_has_burnt_out` pins it. A
+  remainder is queued: the engine hands a shell's clan to whoever takes its pod, where the game's
+  word stays `0xfffe` ([27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
+  *Coordinator re-read*: the setter's two compares with `0xfffe` at `0x1000f1f0`.
 
 ## Damage, sensors and ownership
 
@@ -5264,6 +5441,38 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   the hero on the pod only between clan 2's takts its flyer retakes the generator 8 times in 274 s,
   30 to 54 s apart. What held it 66 m out, at the contour's corner, three probes of 900–1,500 s did
   not reproduce ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
+- [x] ~~What else a SuperAI made anew at a load starts from: its list, its base radius and its
+  range~~ — closed 2026-12-18, read and measured, **the engine wrong and fixed**. The save's loader
+  (`iron3d.dll:0x100a2bd0`) gives the world back at `0x100a2ff4` and reads the AI states last
+  (`0x100a347a`); the landscape is the first record in all 6 saves, so the SuperAIs are made, and on a
+  load started through slot 5 (`0x1006025b`–`0x100602a1`), before anything is filed, and `Init` runs
+  again on an empty list, changing nothing the load does not bring back (the 58 scripts' `Init`
+  calls functions 0, 15, 19, 31, 43, 51, 59, 68 and 69 alone). The list starts empty and is filed
+  with what stands, buildings as event 2 (`0x100603cb`–`0x10060418`) and units as event 1
+  (`0x10060531`–`0x1006058d`), an entry lost before the save gone. The base radius is written by no
+  constructor, `ai.dll`'s debug heap filling it with `0xcd` (`0x1001ecf1`); all 9 calls of function
+  68 are in `Init` and zero it, and each building filed takes it again. The range is 700, and `Init`
+  sets it again from the same constants, as it does function 69's spread and function 43's store (all
+  7 and 10 calls in `Init`). The AI state (slot 20, `0x10002400`) raises again only problems of code
+  14, `PBM_BUILDING_INF_CAPTURE` (`0x1000214b`), all 14 of whose raises are in `Fort_Captured`, then
+  the variables, the clock and the reservations; and the takt's deadline is the heap's fill, read as
+  negative (`0x100017b0`), so the first takt runs at once. The engine had carried the list, the
+  radius, the planner and the takt across; `Progression::built_anew` does all this now, and
+  `a_load_builds_the_enemys_superai_anew_and_its_takt_runs_at_once` pins it. The refiled list keeps
+  the engine's own order where the game's is the saved world's walk, a stand-in read since
+  ([15-behaviour](docs/15-behaviour.md#what-else-a-superai-built-anew-starts-from--read-and-measured)).
+- [x] ~~[M6] Function 40, where a clan's next mine goes~~ — closed 2026-12-18, read, **the engine
+  wrong and fixed**. Its second pass (`ai.dll:0x1000d26e`–`0x1000d352`) looks at the mines of the
+  clans its table holds hostile, measures the strength within 350 of each mine's own place, and
+  answers the logical id of the least held, that strength in its third operand and x and y left
+  alone; with none it answers `ERROR` and writes (0, 0). `PBM_MINE_NEEDED_Start` turns an id into a
+  `PBM_BUILDING_CAPTURE` of that mine. The engine answered 0, which the handler took for a mine's
+  id: on Single.02 both enemies raised a capture of object 0 at 0.551 s and gave no unit an order in
+  the first 18 s. Both passes are answered now (`Answers::next_mine`), and the builders go to (2875,
+  485) and (300, 2869) at the first takt
+  (`single_02s_enemies_send_their_builders_to_the_free_lode_nearest_their_base`, which fails with
+  function 40 unanswered). Only `scream` calls it, so only the free-play maps move, and Single.01's
+  enemy never asks ([15-behaviour](docs/15-behaviour.md#the-place-list--read)).
 
 ## Mission progression
 
@@ -5488,6 +5697,26 @@ mouth at a third of whole, its stand-in gone, and the unknown stand-ins stand at
   the saving line alone; it has the read's now, but keeps its own *Customize controls* sets, a stand-in
   read since. *Coordinator re-read*: the `add ecx, 0xfa` at `0x1006c2c5`
   ([35-hud](docs/35-hud.md#the-help-screen--read)).
+- [x] ~~[M10] What a mouse button does while a briefing plays, state 5~~ — closed 2026-12-18,
+  read, **nothing, and the engine right**. The left press goes to the interface's handler
+  (`iron3d.dll:0x1008d690`), which swallows it while the objectives screen is up (`+0x592`,
+  `0x1008d6ef`), and it is up through every briefing, opened at `0x1005e117` before the level loads at
+  `0x1005e194`; the right press goes to the right button's handler (`0x1008fb00`), which finds no
+  band, pick mode, selection or open map to act on; the right release and the wheel answer 0. The
+  STAND-IN in `main.rs` and the M10 row go ([21-briefing](docs/21-briefing.md#not-established)).
+- [x] ~~Whether the resource manager's match of a name ignores case~~ — closed 2026-12-18, read and
+  measured: **it does not**, and the toolkit and the engine were wrong and are fixed. Every map the
+  manager keeps compares two names byte for byte, `repe cmpsb` over the shorter and then their
+  lengths (`services.dll:0x1000ec70`, the maps' less-than, all 106 of its callers, and `0x1000ed20`),
+  and nothing changes a name's case on its way in; only the loader's own words, `desc`, `type`,
+  `library` and `libtype`, and `desc`'s value against `resource`, go through `_stricmp`. It decides
+  nothing in the install: the 751 bindings bind 315 names, none two a case apart, and 916 values in
+  the `.cfg` files and 66 strings in `iron3d.dll` name one exactly as it is bound. *The control*:
+  the one string in a binary that matches only ignoring case, `iron3d.dll`'s `splash`, is found, a
+  key of `ui/shell_ctrls.cfg` and no name asked. The toolkit and the engine had matched exactly and
+  then, failing that, ignoring case; both match exactly now, and `verify` pins the compares and the
+  count ([20-resources](docs/20-resources.md#what-this-does-not-say)).
+  *Coordinator re-read*: the `repe cmpsb` at `0x1000ec9c` and its 106 callers.
 
 ## Files and formats
 
