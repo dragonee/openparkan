@@ -1905,6 +1905,41 @@ inside its frustum and big enough at its level, **the mirrored eye answers, for 
 for the scene alike** (*derived*): a beacon whose point the mirrored eye sees across the water
 would draw nothing in the scene either. No recording was set against that.
 
+**What lets the scene draw after the mirror, and what it leaves** — *read* 2026-12-18, where
+the step above was *derived*. A mesh draws once until it is let go: its draw returns at once
+while its byte `+0x1fa` is set and sets it as it starts (`AniMesh.dll:0x10014b3e`–
+`0x10014b4f`), and the landscape's does the same on its `+0x7ae8` (`Terrain.dll:0x1001b847`–
+`0x1001b858`). What lets them go is `World3D.dll`'s `sendEndOfRender` (`0x10013d90`), which
+calls slot 13 of every object the world lists. The mesh's slot 13 clears its byte and hands its
+manager `0x10004d50` (`AniMesh.dll:0x10015290`); the landscape's clears its own and its
+manager's (`Terrain.dll:0x1001efd0`). And `0x10004d50` clears only the instances' drawn bytes,
+`+0x145`, and the manager's flag 4, its eye (`Effect.dll:0x10004d50`–`0x10004d7c`). The
+reflection draw calls `sendEndOfRender` as soon as the mirror's camera has drawn
+(`Terrain.dll:0x1008445c`), and the scene's render calls it after its `0x800` pass
+(`0x1008466f`), and `stdRenderGame` once more after the whole frame (`World3D.dll:0x10013d3a`).
+So the scene's draw takes its own eye, and **asks nothing within the tick**: the instance's
+answer, `+0xa0` bit 3, and its next time, `+0x30`, are as the mirror left them. This holds under
+`REFLECTION` too, whose mirror draws after the `0x800` pass and before the world
+([When it draws](#when-it-draws--read)), every class with it. Two corrections to what the
+mirror's answer does:
+
+- **A sprite with bit 8** that the mirrored eye has hidden is drawn in the scene **with the depth
+  test**, like any other sprite, so it is drawn wherever nothing stands in front of it; under
+  `REFLECTION_SHIFTED` it is hidden in the mirror by the liquid's depth. It is not lost from both.
+  A beacon, flag `0x400`, draws nothing while hidden, and so **is** lost from both
+  ([11-effects.md](11-effects.md#bit-8-and-the-tested-point--read-and-measured)).
+- **Only an instance inside the mirror's six planes is asked there.** One outside them is not
+  drawn by the mirror, and the scene's draw, coming to it with its time passed, asks from its own
+  eye. Under `REFLECTION_SHIFTED` the mirror's planes are the pyramid from the mirrored eye
+  through the water box, so the mirror answers for an instance whose line from the mirrored eye
+  crosses the water plane inside the box; under `REFLECTION`, for one whose reflection lies in
+  the scene's view.
+
+So under the install's `REFLECTION_SHIFTED` a lamp on a building, a bridge's `f_signlight_g`
+among them, whose reflection falls on the water is not drawn in the scene while the frame mirrors
+(*derived*, from the read). No recording was set against it: both series ran `REFLECTION`, where
+the same goes for every class.
+
 **From under the ground the ground is passed, and the water is not.** The landscape's
 segment test (`GetFirstIntersectedFace`, `0x100205c0`, its cell test `0x1001dbe0`) runs the one-sided
 plane test of [26-damage.md](26-damage.md#the-triangle-test-exactly--read-and-measured) on
