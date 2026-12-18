@@ -1152,7 +1152,20 @@ item it builds (slot 9, `0x1004570f`). On 2 it takes the camera's colour
 - **both textures are none** (`0x10045778`–`0x10045788`), so the texture stage
   gives white and the vertex's colour is the pixel's;
 - **the phase** is the shade's `+0x1928`, the one a batch of one texture takes
-  anyway (`0x10045792`);
+  anyway (`0x10045792`). `ConfigureTextureAndAlphaBlendModes` makes it 2 where the
+  device answers `IsPhaseSupported(2)` (slot 31, `Terrain.dll:0x1004115b`) and otherwise
+  the shade's `+0x1924`, which it set to 1 (`0x100410f2`, `0x10041167`–`0x10041179`).
+  Phase 2 is `Ngi32.dll`'s records 2 and 3: one stage, `MODULATE(TEXTURE, DIFFUSE)` for
+  the colour and the alpha both, the other seven stages off (`0x10034cb0`), or the same
+  over two stages, the texture selected in the first and multiplied by the vertex
+  colour in the second (`0x10034b30`). Phase 1, record 1 (`0x100348d0`), modulates the
+  colour the same way and **selects the texture's alpha alone**. Every one of the three
+  also turns the alpha test on, `GREATEREQUAL`, and sets stage 0's three filters to 1
+  (*read*, 2026-12-18). So on a device with phase 2 the vertex's alpha reaches the
+  pixel and on one without it does not. Here it changes nothing: the vertex's alpha is
+  the ambient's ([07-objects.md](07-objects.md#how-a-material-reaches-the-device--read-and-measured)),
+  which the line above makes 1, so the figure is opaque under either phase, as openparkan
+  draws it;
 - the diffuse, the specular, the power and the blend mode stay the material's.
 
   Under camouflage that material is the floor's, every batch's
@@ -1642,8 +1655,12 @@ hit, and prints *"SSW-1 Warrior"* above a falling distance.
   (`0x1006f062`), and the sun's two lights are made on that manager
   (`0x1007cf12`), in
   [The sky is the one object of kind 7](#the-sky-is-the-one-object-of-kind-7--read).
-- What the shade's phase `+0x1928` sets on the device (2 where the device
-  answers for it, `Terrain.dll:0x1004115b`).
+- ~~What the shade's phase `+0x1928` sets on the device (2 where the device
+  answers for it, `Terrain.dll:0x1004115b`).~~ **Read** 2026-12-18: `Ngi32.dll`'s phase 2,
+  one stage or two, multiplies the texture by the vertex colour in colour and in alpha
+  (`0x10034cb0`, `0x10034b30`); the phase 1 a device without it falls back to takes the
+  texture's alpha alone (`0x100348d0`), all three with the alpha test on
+  ([What mode 2 does with the colour](#what-mode-2-does-with-the-colour--read-measured-and-seen)).
 - ~~The panel camera's three figures (300, 0.5, 1.2) as far, near and field; and
   what `GetShade()` slot 12's `+4` and `+8` are.~~ — **read** 2026-12-13: the first
   pass's near and far planes, 0.5 and 700, which the pass draws with in place of the

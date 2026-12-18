@@ -831,7 +831,25 @@ rectangle and a camera of the same kind as the HUD panels'
     In the plain build the two are the same 83 bytes but for six matrix
     offsets, each swapped for its transpose: 4 and `0x10`, 8 and `0x20`, `0x18`
     and `0x24`. The 3DNow! and SSE builds of `+0x8c` are columns too
-    (`0x1001ba50`, `0x1001ca90`); those of `+0x1c` were not read.
+    (`0x1001ba50`, `0x1001ca90`).
+  - **Every build of `+0x1c` is rows, and every machine pairs it with columns**
+    (*read*, 2026-12-18). `g_FastProc` is filled by one routine
+    (`Ngi32.dll:0x10002f90`) in blocks, each behind a flag the start-up sets from
+    `cpuid` (`0x10015a90`, handed on at `0x10002e57`–`0x10002eb5`): MMX (`EDX` bit 23,
+    `[0x1003a15c]`), a highest standard leaf with bit 1 set (`[0x1003a160]`), 3DNow! on an
+    `AuthenticAMD` part (leaf `0x80000001`'s top bit, `[0x1003a164]`) and SSE
+    (`[0x1003a168]`); the registry's `ForceCpu` can set them instead (`0x10002cd1`). The
+    routine runs after each flag is set, and a later block overwrites an earlier one's
+    slots. **Slot `+0x1c` has three builds and SSE adds none**: the plain one
+    (`0x100240a0`, stored at `0x10003477`), the 3DNow! one (`0x1001b870`, at `0x10003804`)
+    and a second x87 one under the leaf flag (`0x1001f790`, at `0x10003ce8`), which comes
+    after the 3DNow! block and so wins on a part with both. All three put x′ = m₀x + m₁y +
+    m₂z from `[ecx]`, `+4`, `+8`, y′ from `+0x10`–`+0x18` and z′ from `+0x20`–`+0x28`, in
+    place: the 3DNow! one multiplies z with a zero beside it against `+0xc`, `+0x1c` and
+    `+0x2c` and adds that in, which is nothing on a finite matrix. The leaf block's `+0x8c`
+    is columns as the others are (`0x1001f910`, at `0x10003bb2`: x′ from `[ecx]`, `+0x10`,
+    `+0x20`). So whatever the processor, the set turns by Mᵀ and the gather by M, to the
+    rounding of a build.
   - **So the light falls the way it was handed.** A placement's rotation is P · R,
     whose transpose is its inverse, and the model is not moved between the set
     and the draw: M · Mᵀ · d = d. A light set in space 0 is the other case: it
@@ -1029,6 +1047,10 @@ from top to bottom in about a second. Its brightest pixels go (63, 175, 63) at
   model, one from the camera's side. An earlier reading here had them turn with
   the model, from its own two sides. The recording's project keeps the same
   colours through a whole turn ([The previews](#the-previews--read-and-seen)).
+  ~~Whether the 3DNow! and SSE builds of `+0x1c` turn as the plain one does.~~
+  **Read** 2026-12-18: `+0x1c` has three builds, plain, 3DNow! and a second x87 one, and
+  SSE installs none; all three are M · v, and every machine's `+0x8c` is Mᵀ · v, so the
+  lights stand still on any processor ([The previews](#the-previews--read-and-seen)).
 - ~~The scene colour a preview's materials take while the designer is up, and the
   order of the turn and the pitch (*inferred*).~~ **Read**: the world's scene colour,
   one for the game, which the sky sends every takt; and P · T(*c*) · R · T(−*c*), the
