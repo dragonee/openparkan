@@ -1396,6 +1396,7 @@ impl Play {
         for e in battle.explosions.iter().flatten().flatten().flatten() {
             fx.preload_explosion(e);
         }
+        fx.preload_shields(&battle.combat);
         tell(Step::Effects);
         let number = |v: Value| match v {
             Value::Int(i) => i64::from(i),
@@ -4857,6 +4858,7 @@ impl Play {
                 self.fx.preload_explosion(e);
             }
         }
+        self.fx.preload_shields(&self.battle.combat);
         let profiles = gamedir::resolve(&self.assembly.game, parkan_formats::profiles::ARCHIVE)
             .and_then(|p| parkan_formats::nres::Archive::open(&p).ok());
         let designation =

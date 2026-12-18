@@ -442,6 +442,24 @@ impl Fx {
         }
     }
 
+    /// Load the flash each shield in `combat` plays when a hit meets it, the generator's own
+    /// resource (docs/26, "What a shield hit draws"), so that its materials' looks resolve with
+    /// the rest. A template first loaded at the hit has no look until the next
+    /// [`Fx::resolve_looks`], and its sprites are passed over: the flash drew nothing.
+    pub fn preload_shields(&mut self, combat: &parkan_sim::combat::Combat) {
+        let flashes: Vec<String> = combat
+            .targets
+            .iter()
+            .chain(combat.hero.iter())
+            .filter_map(|t| t.shield.as_ref())
+            .filter(|s| !s.effect.is_empty())
+            .map(|s| s.effect.clone())
+            .collect();
+        for name in flashes {
+            self.template(&name);
+        }
+    }
+
     /// Load every effect an `.exp` can play.
     pub fn preload_explosion(&mut self, e: &Explosion) {
         for slot in &e.slots {

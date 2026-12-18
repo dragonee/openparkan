@@ -1614,6 +1614,35 @@ time, as instances `0x20000001`–`3` on the object's node 0.
   heard 10 to 100. `f_shield_*` draws the same at half the dome's size and a wave of
   2.15 → 2.3. Nothing draws while a shield is not hit.
 
+**Seen**, against C03 M02's Light Tower (`mtow02`, its fitted `o_fsh_f_01` playing
+`r_shield_g`), in "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), the
+player's MWW-24 firing on it from 262 m on the target panel (48:30–49:20):
+
+- **The translucent dome is the wave quad.** `ENV_wave_G` is `WAVE.0`, 128 square,
+  additive at an ambient of (83, 255, 83), whose alpha is a ring: 0 at the middle,
+  25 of 255 half way out, 118 at 0.9 of the half width and nothing past it
+  (*measured*). So the edge the eye takes for the sphere's is 0.93 of the quad,
+  104 to 109 m across on the tower's 46.71. The recording's disc is about 360 px
+  across on its 1280 at the camera's 1.3 rad, which is 112 m at 262 m; the engine's,
+  from 257 m, 350 px. Each disc holds 0.4 to 0.6 s at 10 frames a second
+  (48:38.7–39.2, 48:39.8–40.2, 48:41.0–41.3), the effect's 0.5 s; it adds green
+  to what lies behind it, (+0, +24, +2) at its top edge over the sky
+  (48:46, 48:47.5, 48:40).
+- **The bright ball is the two hemispheres**, a green 90 to 110 px across where the
+  shot met the bubble (48:38.8, 48:39.0), about 100 px in the engine's frame.
+- **Why two tries in the engine showed none** (*measured* on openparkan's engine).
+  Stood 90 m east of the tower (`--face mtow02.dat,90`), the hero was 17 m from Enemy
+  2's unit 9 and lost 3.3 s in, and the game takes the hero with its sight 24.4° up,
+  so its fire went over the tower. With the sight brought down and the hero 262 m
+  south, its battle laser meets the bubble's front at 45.5 m from the centre, 55
+  flashes in 10 s, and empties sector 0 to 0.0004 of its fill. But the flash then
+  **drew nothing**: the engine loaded a shield's effect at its first hit, after the
+  frame's materials had been resolved, and a sprite whose material has no look is
+  passed over. Every shield's effect is now loaded with the play and with each object
+  made in it, and the tower's flash is drawn from its first hit
+  (`c03_m02s_light_tower_flashes_its_green_shield_from_the_first_hit`). Every shield
+  flash in the engine had the same fault until something else resolved the looks again.
+
 ## Armour — *read*, and *measured*
 
 Class 27 (`i_arm`) is three numbers, kept when the part is created
@@ -1890,9 +1919,14 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   2026-10-01: its pole is the block's own direction channel, which the shield's
   blocks set to (1, 0, 0), so it ends on the frame's first axis and the flash's dome
   bulges toward the hit, as drawn
-  ([11-effects.md](11-effects.md)). Not checked against a recording: C03 M02's Light
+  ([11-effects.md](11-effects.md)). ~~Not checked against a recording: C03 M02's Light
   Tower shows a translucent green dome under fire ("Let's Play - Parkan: Iron
-  Strategy, Part 6", 48:40), and the engine's was not set beside it.
+  Strategy, Part 6", 48:40), and the engine's was not set beside it.~~ — **seen**
+  2026-12-18: the dome is the `ENV_wave_G` quad's ring, 350 px across in the engine
+  against 360 in the recording at the same 1.3 rad and about the same 260 m, held 0.5 s
+  a hit in both, and the ball on the hit is the two hemispheres. The engine had drawn
+  no flash at all until a shield's effect was loaded with the play
+  ([What a shield hit draws](#what-a-shield-hit-draws--read-and-measured)).
 - Where a round's `+0x104` bit `0x2000000`, which skips
   bubbles, is set; ~~the height below which a building's own collision context drops
   a contact (`0x1001d846`)~~ — **read** 2026-11-10: the lowest corner of the

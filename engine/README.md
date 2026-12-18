@@ -901,7 +901,8 @@ Feedback on the first chapter's *The Arrival* and *Outflanking Maneuver*.
   instances: the camera-facing wave, 2.4 radii across, is the translucent sphere, and two
   type-9 emitters draw hemispheres at the point of impact. A type-9 emitter's `+200` now draws
   its dome, 8 × 3, 16 × 6 or 24 × 9 quads, rather than a quad. The flash is the generator's
-  colour whatever the sector holds, as read.
+  colour whatever the sector holds, as read. Every shield's effect is loaded with the play and with each
+  object made in it, so its looks resolve with the rest and the first hit's flash is drawn.
 - **A hit pulls a unit in** (docs/31, "A hit pulls a unit in"). Every hit tells its victim who
   fired — a direct hit, every object a blast reaches, a round stopped by or passing a bubble —
   and at its next takt the unit asks for an attack on the firer, through the interrupt gate: an

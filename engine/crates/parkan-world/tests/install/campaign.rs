@@ -3519,3 +3519,84 @@ fn single_01s_enemy_gets_past_its_upgrade_loop_and_sends_a_builder_to_a_tower_si
     assert!(!upgrades.is_empty(), "with every part researched the loop names some");
     assert!(upgrades.iter().all(|&id| p.upgradable.contains(&(id as i32))));
 }
+
+/// C03 Mission 02's Light Tower, Enemy 2's `mtow02`, under the hero's fire from 262 m south of
+/// it, where the recording's player stood shooting at it ("Let's Play - Parkan: Iron Strategy,
+/// Part 6", 48:46, the target panel reading *"Light Tower"*, 262 m). Its fitted generator,
+/// `o_fsh_f_01`, holds 11,000 a sector behind a 0.36 deflector, so the front sector stops 3,960,
+/// and each hit on the bubble -- the tower's construction sphere, 46.71 about the middle of its
+/// ground plan -- plays `r_shield_g` there (docs/26, "What a shield hit draws"): two green and
+/// white half spheres 0.4 of the radius on the hit, and the `ENV_wave_G` quad, 2.4 to 2.5 of the
+/// radius across, fading from 0.5 to 0.1 over the effect's 0.5 s.
+///
+/// The flash is drawn from the first hit. Its template is loaded with the play, so the looks the
+/// first draw resolves are its; loaded at the hit, as it was, it had none until something else
+/// had the looks resolved again, and its sprites were passed over: the recording's translucent
+/// green dome, 350 px across on its 1280 at 1.3 rad, did not show.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_light_tower_flashes_its_green_shield_from_the_first_hit() {
+    use parkan_formats::mission;
+    use parkan_sim::combat::Event;
+    use parkan_world::textures::TextureStore;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C03_MISSION_02).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.02").unwrap();
+    let mut play = campaign_play_at(gamedir::C03_MISSION_02, Some(0));
+    // The looks resolve as the window's first draw resolves them, before any hit.
+    let mut store = TextureStore::open(&game).unwrap();
+    play.fx.resolve_looks(&mut store).unwrap();
+    let tower = object_target(&play, &m, "mtow02.dat");
+    let (centre, radius) = play.battle.combat.targets[tower].bubble_sphere();
+    let shield = play.battle.combat.targets[tower].shield.as_ref().expect("the tower's generator");
+    assert_eq!((shield.effect.as_str(), shield.max), ("r_shield_g", 11_000.0));
+    assert!((shield.strength(0) - 3960.0).abs() < 0.5, "{}", shield.strength(0));
+
+    // The hero 262 m south, its sight brought down to level as a player brings it down.
+    assert!(play.stand_at(629.0, 421.0, std::f32::consts::PI));
+    let rig = &mut play.hero.robot.rig;
+    if let Some(c) = rig.pitch {
+        let level = rig.channels[c].initial;
+        rig.values[c] = level;
+        rig.aim[1] = if rig.upright { 1.0 - level } else { level };
+    }
+    play.update_input();
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    play.input_key("SCAN_LMOUSE", true);
+    let mut hit = None;
+    for _ in 0..(5 * 60) {
+        play.update_input();
+        for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
+            if let Event::ShieldHit { target, point } = e
+                && target == tower
+            {
+                hit.get_or_insert(point);
+            }
+        }
+        if hit.is_some() {
+            break;
+        }
+    }
+    let point = hit.expect("the hero's fire meets the tower's bubble");
+    assert!((point.distance(centre) - radius).abs() < 0.5, "on the bubble: {}", point.distance(centre));
+    play.update_input();
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+
+    let eye = play.eye().position;
+    let drawn = play.fx.sprites(play.hero.time_ms, eye, |_| true);
+    let of = |name: &str| drawn.iter().find(|(_, s)| s.material.eq_ignore_ascii_case(name)).map(|(_, s)| s);
+    let wave = of("ENV_wave_G").expect("the translucent dome is drawn at the first hit");
+    assert!(of("NE_shield_g").is_some() && of("NE_shield_w").is_some(), "and the hemispheres on the hit");
+    assert!(wave.centre.distance(centre) < 0.5, "the dome stands at the bubble's centre");
+    let across = wave.width / radius;
+    assert!((2.4..2.5).contains(&across), "2.4 to 2.5 of the radius across: {across}");
+    assert!((0.1..=0.5).contains(&wave.alpha), "fading 0.5 to 0.1: {}", wave.alpha);
+    eprintln!(
+        "the hit {:.1} m from the hero, the dome {:.1} m across at {:.1} m, alpha {:.2}",
+        point.distance(eye),
+        wave.width,
+        wave.centre.distance(eye),
+        wave.alpha
+    );
+}

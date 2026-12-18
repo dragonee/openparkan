@@ -1067,6 +1067,7 @@ impl Play {
             Some(self.player_clan),
             self.ratio,
         )?;
+        self.fx.preload_shields(&self.battle.combat);
         let one = Mission {
             version: 0,
             routes: Vec::new(),
