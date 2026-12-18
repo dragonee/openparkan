@@ -2488,8 +2488,58 @@ in the frames: openparkan's glow is cut by the volcano's own top. `tree_light_33
 1, which sits 0.421 under node 0; so both stand at −0.371, and at the placed scale of 3, 1.11 m
 under `s_tree_33`'s own place (159.62), at 158.50, where the landscape's peak under them is 158.80
 (*measured*, `Land.msh` of map 31). The depth test then hides every glow sprite's lower half.
-The recording's glow stands whole on the peak. Whether the game's object, its depth buffer
-or its sprite reaches higher is not read.
+The recording's glow stands whole on the peak. ~~Whether the game's object, its depth buffer
+or its sprite reaches higher is not read.~~ — **read** 2026-12-18, and neither the depth test nor
+the place is where they part:
+
+- **The game draws them with the depth test.** None of the two effects' three streams carries
+  bit 8; a tree's mesh draw files its manager's sprites in layer 6 (`CShade` slot 8 with 0,
+  [below](#which-draw-reaches-a-units-own-manager--read-and-measured)); and the item builder
+  writes `ZENABLE` 1 into the item's `+0x12c` unless the shade's `+0x172c` or effect draw flag 1
+  is set (`Terrain.dll:0x100282b0`–`0x100282e6`), which `CCamDistSortLayerVB::Render` hands the
+  device item by item as render states 7 and 14 (`0x1003e54c`–`0x1003e59d`).
+- **And stands them where openparkan does.** Action 4 asks for its three points in mode 1
+  (`Control.dll:0x10002b32`): the point times the control system's copy of the mesh's scale,
+  `+0x53c`–`+0x544`, and no node (`0x1001b4f0`–`0x1001b59f`). That copy is taken afresh from the
+  mesh's interface `0x18` slot 14 (`0x10009ee0`, at `0x10007ac6`) on the control system's first
+  tick just before the load group runs (`0x10007bae`), by when `AddNewObjectToGame` has set the
+  scale (`World3D.dll:0x1000842a`). The manager's slot `0x28` is handed the same mode, under
+  which `IAnimation` slot 4 answers the identity (`AniMesh.dll:0x10005320`), so the frame stands
+  as built (`Effect.dll:0x10004930`, its translation the points' own, `0x10007c90`) under its
+  first point's node's world matrix (mode 2, `+0x20`, `0x1000625a`), whose axes carry no scale:
+  `SetScale` scales the nodes' translations alone (`AniMesh.dll:0x10014770`). Both effects stand
+  at 158.50, 0.30 under the ground there.
+- **The landscape is drawn at level 1 beyond three squares** (*read*), which openparkan does not
+  do. The draw gives a square level 1 when its squared distance in squares from the eye's square
+  is 9 or more (`Terrain.dll:0x1001c024`–`0x1001c060`), and level 0 all the same while the
+  camera's field of view is under 0.5 (its slot 17, `0x1001c066`–`0x1001c084`), where the
+  square's level-1 word is 255 (on 0 of the 7488 shipped squares), or where a building's patch
+  has reached it (the square's list at `+0x7b68`, `0x1001c25f`–`0x1001c29e`, which
+  `CLadnscape::Patch` fills, `0x1001edae`). From the start the volcano's square, (9, 7), stands
+  at 10 from the eye's (12, 8): level 1, where openparkan draws level 0 everywhere.
+- **What hides the glow is the flank, not the summit** (*measured*, `Land.msh` of map 31). From
+  the start, the eye 3 m over the ground, the line over the cone touches the ground 14.9 m short of
+  the effects, at 155.12, and passes 161.72 over their place, 3.2 m above them — **at both
+  levels**, the same vertex. So the level does not change openparkan's frames from there. From
+  further off on that line less is hidden, 160.58 at 350 m.
+- **Where the recording stood** (*seen*, and *inferred*). At 4:19.0 the glow is 196 px left of
+  the sight and 239 px above it, on a game view 1430 px wide at 1080 lines, with a unit 75 px right
+  of the sight; at 4:25.0 it is 362 px left and 343 above, the unit dead ahead and twice the
+  size; and the target panel's *Small Factory* is 83 m off, then 159 m. Taking the factory for clan
+  2's `splant01` and the unit for clan 4's `31mons`, the two bearings put the hero at (1188, 356)
+  and (1182, 444), 408 m and then 323 m from the crater, south-south-east of it, and openparkan's
+  frame from the first place puts the unit and the crater where the recording does. There the
+  read's line passes **161.4 to 163.4** over the effects' place at the game's levels (162.7 to
+  163.4 at level 0 alone): more of the glow hidden than from the start, not less. openparkan's
+  frame there shows the flame's top over a flat summit and almost none of the yellow: 1 pixel with
+  red over 200 and green over 120 about the crater, and 19 with the whole landscape drawn at level
+  1 (8 s into the mission, at 1430 × 1060); the recording shows a bright yellow core standing on a
+  pointed summit, 214 such pixels, 20 px across.
+
+So the depth test and the place are the game's, the engine's comparison was made from another
+side of the cone, and from the recording's own the read hides more of the glow than the recording
+does. What lets the recording's glow stand on the peak is not established; the summit's outline is
+where the two frames part.
 
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
