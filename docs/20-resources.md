@@ -111,6 +111,42 @@ missions' sound descriptors bind 415 names and none is bound by
 three names both, alike
 ([34-progression.md](34-progression.md#messages--read-and-measured)).
 
+**A name matches byte for byte; the descriptor's own words ignore case** —
+*read*, and *measured*. Every map the manager keeps compares two names with a
+`repe cmpsb` over the shorter and then their lengths: `0x1000ec70`, the maps'
+less-than, which all 106 of its callers use, and `0x1000ed20`, the three-way
+compare a descriptor's find confirms with. The sound walk asks each descriptor
+on the `+0x1c` list whether it binds the name (`0x1000a541`, its slot 1,
+`services.dll:0x10008d70`) and then finds it in that descriptor's map
+(`0x1000a577`); the text a type-6 descriptor binds goes into a map of the
+manager's own at `+0x34` (`0x10009da0`–`0x10009dba`), which slot 7 reads
+(`0x1000a730`). Nothing between the file and a map changes a name's case: a
+binding goes in under the parsed line's own string (`0x10009b2a` →
+`0x1000b6b0`, the same compare inline), and of the routines the loader's parse
+reaches by direct calls the only one that changes a character's case is the
+CRT's `tolower`, which it reaches through `_stricmp` (`0x1002ff70`) alone. So
+`t01_t01` is not `T01_T01`.
+
+What the loader does match ignoring case is its own vocabulary, all through
+`_stricmp`: the block's property lookup it reads `desc`, `type`, `library` and
+`libtype` with takes the first line whose key matches (`0x1001a800`); a line
+whose key is one of the four binds nothing (`0x10009894`– `0x100098e8`); and
+`desc`'s value is compared with `resource` (`0x10009419`).
+
+*Measured*, it decides nothing in the install. The 751 bindings bind 315
+names, no two a case apart; and every name the install asks a descriptor for
+is written as it is bound: 916 values in the `.cfg` files (`TextResID` 277,
+`texture` 256, `SoundResID` 165, `text_resource` and `voice_resource` 99 each,
+the three fonts' 18 and `sound_resource` 2) and 66 strings in `iron3d.dll`,
+none a case apart. The one string of any binary that names a binding only
+ignoring case, `iron3d.dll`'s `splash`, is a key of `ui/shell_ctrls.cfg`'s
+`backgrounds` object, the splash screen's background, not a name asked; the
+same file asks for the splash's sound as `SPLASH`. All 132 descriptors write
+the four keys and `resource` in lower case. The toolkit and the engine matched
+a name exactly and then, failing that, ignoring case, and the four keys
+exactly; they match as the manager does now (`openparkan.resources`,
+`parkan_formats::resources`).
+
 ## `TextRes.dll` — the game's script is a string table
 
 `DATA/TextRes.dll` is a resource-only PE. Its string table holds **173
@@ -162,7 +198,11 @@ $ uv run openparkan resources --text ISFINAL
   2026-12-18: the first on its type's list, in the order the files are read,
   `ui/game_resources.cfg` before `mission.cfg`; no shipped name turns on it
   ([above](#type--five-values-one-of-them-borrowed)).
-- **Whether a name's match ignores case.** The two lookups
-  (`services.dll:0x1000a541`, `0x1000ec70`) were not read for it.
+- ~~**Whether a name's match ignores case.** The two lookups
+  (`services.dll:0x1000a541`, `0x1000ec70`) were not read for it.~~ **Read** 2026-12-18: it
+  does not. Both compare bytes, and nothing folds a name's case on its way into a map; the
+  descriptor's four keys and `resource` are what the loader matches ignoring case. Every name
+  the install asks is written as it is bound, so it decides nothing there
+  ([above](#type--five-values-one-of-them-borrowed)).
 
 Everything above is re-derived by `uv run openparkan verify`.

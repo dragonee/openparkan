@@ -65,7 +65,7 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 
-from .mission import load_cfg
+from .mission import load_cfg, load_cfg_lines  # noqa: F401 (load_cfg: the checks read it here)
 
 #: What a descriptor object says it is.
 RESOURCE = "resource"
@@ -136,30 +136,48 @@ class Descriptor:
         return len(self.bindings)
 
     def get(self, name: str) -> str | None:
-        """The member or index bound to ``name``, case-insensitively."""
-        if name in self.bindings:
-            return self.bindings[name]
-        lower = name.lower()
-        for key, value in self.bindings.items():
-            if key.lower() == lower:
-                return value
-        return None
+        """The member or index bound to ``name``, matched byte for byte.
+
+        The resource manager's map compares two names with a ``repe cmpsb``
+        over the shorter and then their lengths (``services.dll:0x1000ec70``),
+        and a descriptor asked whether it binds a name finds it the same way
+        (``0x10008d70``, called at ``0x1000a541``): ``t01_t01`` is not
+        ``T01_T01``.
+        """
+        return self.bindings.get(name)
+
+
+def _own(lines: list[tuple[str, str]], key: str) -> str | None:
+    """A descriptor's own key as the loader asks for it: the first line whose
+    key is ``key`` ignoring case, the block's property lookup comparing with
+    the CRT's ``_stricmp`` (``services.dll:0x1001a800``, ``0x1002ff70``)."""
+    return next((v for k, v in lines if k.lower() == key), None)
 
 
 def descriptors(path: str | Path) -> list[Descriptor]:
-    """Every resource descriptor in one ``.cfg`` file, in file order."""
+    """Every resource descriptor in one ``.cfg`` file, in file order.
+
+    A block is one when its ``desc`` is ``resource``, both ignoring case
+    (``services.dll:0x10009419``), and a line whose key is one of the four in
+    ``META`` in any case binds nothing (``0x10009894``-``0x100098e8``); every
+    other line binds its key as written, a repeated one taking the later value.
+    """
     out = []
     source = str(path)
-    for role, props in load_cfg(path).items():
-        if props.get("desc") != RESOURCE:
+    for role, lines in load_cfg_lines(path).items():
+        if (_own(lines, "desc") or "").lower() != RESOURCE:
             continue
-        raw = props.get("type")
+        raw = _own(lines, "type")
+        bindings: dict[str, str] = {}
+        for k, v in lines:
+            if k.lower() not in META:
+                bindings[k] = v
         out.append(Descriptor(
             role=role,
-            library=props.get("library", ""),
-            libtype=props.get("libtype", ""),
+            library=_own(lines, "library") or "",
+            libtype=_own(lines, "libtype") or "",
             type=int(raw) if raw is not None and raw.lstrip("-").isdigit() else None,
-            bindings={k: v for k, v in props.items() if k not in META},
+            bindings=bindings,
             source=source,
         ))
     return out

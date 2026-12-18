@@ -55,8 +55,32 @@ def test_bindings_are_numbered_or_named(tmp_path):
     text, sounds = resources.descriptors(write(tmp_path, "mission.cfg", CFG))
     assert text.numbered and not sounds.numbered
     assert len(text) == 2
-    assert sounds.get("t01_t01") == "t01_t01.wav"
+    assert sounds.get("T01_T01") == "t01_t01.wav"
     assert sounds.get("nothing") is None
+
+
+MIXED = """\
+object\tbriefing_sounds
+ DESC = "Resource"
+ Library = "voices.lib"
+ LIBTYPE = "multi"
+ Type = 4
+ type = 5
+ T01_T01 = t01_t01.wav
+ t01_t01 = other.wav
+end
+"""
+
+
+def test_a_name_matches_byte_for_byte_and_the_own_keys_ignore_case(tmp_path):
+    # services.dll's map compares names with `repe cmpsb` (0x1000ec70); the
+    # loader matches desc, type, library, libtype and resource with `_stricmp`.
+    (d,) = resources.descriptors(write(tmp_path, "mission.cfg", MIXED))
+    assert (d.library, d.libtype, d.type) == ("voices.lib", "multi", 4)
+    assert d.bindings == {"T01_T01": "t01_t01.wav", "t01_t01": "other.wav"}
+    assert d.get("T01_T01") == "t01_t01.wav"
+    assert d.get("t01_t01") == "other.wav"
+    assert d.get("T01_t01") is None
 
 
 def test_locate_walks_a_windows_path(tmp_path):

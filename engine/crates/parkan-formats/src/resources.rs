@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use crate::FormatError;
-use crate::cfg::Blocks;
+use crate::cfg::{Block, Blocks};
 use crate::cursor::u32_at;
 
 /// What a descriptor object says it is.
@@ -44,15 +44,14 @@ fn integer(text: &str) -> Option<i64> {
 }
 
 impl Descriptor {
-    /// The member or index bound to `name`: an exact key first, then ignoring case. A key
+    /// The member or index bound to `name`, matched **byte for byte**: the resource manager's
+    /// map compares two names with a `repe cmpsb` over the shorter and then their lengths
+    /// (`services.dll:0x1000ec70`), and the descriptor asked whether it binds one finds it the
+    /// same way (`0x10008d70`, called at `0x1000a541`), so `t01_t01` is not `T01_T01`. A key
     /// written twice is already down to its later value, which is what the game binds
     /// (`cfg::parse`).
     pub fn get(&self, name: &str) -> Option<&str> {
-        let exact = self.bindings.iter().find(|(k, _)| k == name);
-        let lower = name.to_lowercase();
-        exact
-            .or_else(|| self.bindings.iter().find(|(k, _)| k.to_lowercase() == lower))
-            .map(|(_, v)| v.as_str())
+        self.bindings.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
     }
 
     /// Whether the bindings are indices rather than member names.
@@ -65,18 +64,33 @@ impl Descriptor {
     }
 }
 
-/// Every resource descriptor in a parsed `.cfg`, in file order.
+/// A descriptor's own key, as the loader asks for it: the first line whose key is `key`
+/// **ignoring case**, the block's property lookup comparing with the CRT's `_stricmp`
+/// (`services.dll:0x1001a800`, `0x1002ff70`).
+fn own<'a>(block: &'a Block, key: &str) -> Option<&'a str> {
+    block.lines.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v.as_str())
+}
+
+/// Whether a key describes the library rather than binds a name: the loader passes over a
+/// line whose key is one of the four ignoring case (`_stricmp`, `services.dll:0x10009894`–
+/// `0x100098e8`), where a binding's own name is kept as written.
+fn is_meta(key: &str) -> bool {
+    META.iter().any(|m| m.eq_ignore_ascii_case(key))
+}
+
+/// Every resource descriptor in a parsed `.cfg`, in file order: a block whose `desc` is
+/// `resource`, both ignoring case (`services.dll:0x10009419`).
 pub fn descriptors(blocks: &Blocks) -> Vec<Descriptor> {
     blocks
         .0
         .iter()
-        .filter(|b| b.get("desc") == Some(RESOURCE))
+        .filter(|b| own(b, "desc").is_some_and(|v| v.eq_ignore_ascii_case(RESOURCE)))
         .map(|b| Descriptor {
             role: b.name.clone(),
-            library: b.get("library").unwrap_or("").to_owned(),
-            libtype: b.get("libtype").unwrap_or("").to_owned(),
-            type_id: b.get("type").and_then(integer),
-            bindings: b.properties.iter().filter(|(k, _)| !META.contains(&k.as_str())).cloned().collect(),
+            library: own(b, "library").unwrap_or("").to_owned(),
+            libtype: own(b, "libtype").unwrap_or("").to_owned(),
+            type_id: own(b, "type").and_then(integer),
+            bindings: b.properties.iter().filter(|(k, _)| !is_meta(k)).cloned().collect(),
         })
         .collect()
 }
@@ -251,7 +265,7 @@ mod tests {
             (Some(6), "multi", "data\\TextRes.dll")
         );
         assert!(text.numbered() && !sounds.numbered());
-        assert_eq!(sounds.get("t01_t01"), Some("t01_t01.wav"));
+        assert_eq!(sounds.get("T01_T01"), Some("t01_t01.wav"));
         assert_eq!(sounds.get("nothing"), None);
         assert_eq!(
             bound(&found, "T01_T01").map(|(d, v)| (d.role.as_str(), v)),
@@ -270,8 +284,29 @@ mod tests {
         // Three lines bind two names, and the repeat is already down to the later value.
         assert_eq!(d.bindings.len(), 2);
         assert_eq!(d.get("DAY_VARIATION1"), Some("atm_bird2.wav"));
-        assert_eq!(d.get("day_variation1"), Some("atm_bird2.wav"), "ignoring case too");
         assert_eq!(d.get("DAY_VARIATION2"), Some("atm_bird3.wav"));
+    }
+
+    #[test]
+    fn a_name_matches_byte_for_byte_and_the_descriptors_own_keys_ignore_case() {
+        // services.dll's map compares names with `repe cmpsb` (0x1000ec70); the loader matches
+        // `desc`, `type`, `library`, `libtype` and `resource` with `_stricmp` (0x1002ff70).
+        const MIXED: &str = "object\tbriefing_sounds\r\n DESC = \"Resource\"\r\n \
+            Library = \"voices.lib\"\r\n LIBTYPE = \"multi\"\r\n Type = 4\r\n type = 5\r\n \
+            T01_T01 = t01_t01.wav\r\n t01_t01 = other.wav\r\nend\r\n";
+        let found = descriptors(&cfg::parse(MIXED.as_bytes()));
+        assert_eq!(found.len(), 1, "DESC = \"Resource\" is a descriptor");
+        let d = &found[0];
+        assert_eq!((d.library.as_str(), d.libtype.as_str()), ("voices.lib", "multi"));
+        assert_eq!(d.type_id, Some(4), "the first line whose key is `type` ignoring case");
+        assert_eq!(
+            d.bindings,
+            vec![("T01_T01".into(), "t01_t01.wav".into()), ("t01_t01".into(), "other.wav".into())],
+            "the four keys in any case bind nothing, and two names a case apart are two"
+        );
+        assert_eq!(d.get("T01_T01"), Some("t01_t01.wav"));
+        assert_eq!(d.get("t01_t01"), Some("other.wav"));
+        assert_eq!(d.get("T01_t01"), None, "a name in another case is not bound");
     }
 
     /// A PE32 image with one section holding a resource directory: `RT_STRING`, one

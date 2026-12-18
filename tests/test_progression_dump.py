@@ -81,9 +81,11 @@ def write(path, text):
 
 def test_bound_takes_the_first_descriptor_that_binds_a_name(tmp_path):
     found = resources.descriptors(write(tmp_path / "mission.cfg", MISSION_CFG))
-    d, member = resources.bound(found, "t01_t01")
+    d, member = resources.bound(found, "T01_T01")
     assert (d.role, member) == ("briefing_sounds", "t01_t01.wav")
     assert resources.bound(found, "nothing") is None
+    # The manager's maps compare bytes (services.dll:0x1000ec70): a case apart is unbound.
+    assert resources.bound(found, "t01_t01") is None
 
 
 def test_a_cfg_dumps_its_blocks_descriptors_objectives_and_messages(tmp_path):
@@ -127,8 +129,9 @@ def test_a_missions_progression_resolves_against_the_install_around_it(install):
     first, welcome, missing = out["messages"]
     assert first["text"] == "Tara." and first["voice"] == {
         "library": "voices.lib", "member": "t01_t01.wav", "found": True}
+    # Its voice is asked as `t01_i01` and bound as `T01_I01`: byte for byte, no voice.
     assert welcome["text"] == "Welcome." and welcome["info_system"]
-    assert welcome["voice"]["member"] == "T01_I01.wav" and welcome["voice"]["found"]
+    assert welcome["voice"] is None
     assert missing["text"] is None and missing["voice"] is None
     ambient = out["ambient"]
     assert ambient["theme"] == {"library": "sounds.lib", "member": "theme.wav", "found": True}

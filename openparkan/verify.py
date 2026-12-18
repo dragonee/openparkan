@@ -22473,6 +22473,52 @@ def check_resources(check, game: Path) -> None:
           f"{shapes}/{len(found)} are libtype {resources.LIBTYPE!r} with a type "
           f"in {sorted(resources.TYPES)}; 3 is never used")
 
+    # A name matches byte for byte (docs/20, "type"): the maps compare with repe cmpsb
+    # (services.dll:0x1000ec9c, 0x1000ed4a), while the loader takes its own four keys
+    # and `resource` with _stricmp.  So every name asked must be written as bound.
+    bound = {k for _, d in found for k in d.bindings}
+    folded: dict[str, set[str]] = defaultdict(set)
+    for k in bound:
+        folded[k.lower()].add(k)
+    asked = case_only = as_written = 0
+    for path in sorted({p for p, _ in found} | set(game.rglob("*.cfg"))):
+        roles = {d.role for d in resources.descriptors(path)}
+        for obj, lines in mission.load_cfg_lines(path).items():
+            if obj in roles:
+                own = [(k, v) for k, v in lines if k.lower() in resources.META]
+                as_written += (len(own) == 4 and all(k in resources.META for k, _ in own)
+                               and any(v == resources.RESOURCE for k, v in own if k == "desc"))
+                continue
+            for _, value in lines:
+                if value.lower() in folded:
+                    asked += value in bound
+                    case_only += value not in bound
+    module, services = game / "iron3d.dll", game / "services.dll"
+    in_code = 0
+    stray: set[str] = set()
+    pins = False
+    if module.exists() and services.exists():
+        for m in re.finditer(rb"[\x20-\x7e]{3,}", module.read_bytes()):
+            text = m.group().decode()
+            if text.lower() in folded:
+                in_code += text in bound
+                if text not in bound:
+                    stray.add(text)
+        at = _image_at(services.read_bytes())
+        pins = (at(0x1000EC9A, 4) == bytes.fromhex("33dbf3a6")
+                and at(0x1000ED48, 4) == bytes.fromhex("33c0f3a6")
+                and at(0x1000988E, 11) == bytes.fromhex("683822041050e8d7660200"))
+    check("resources: a name is asked as it is bound, and matched byte for byte",
+          pins and len(folded) == len(bound) and asked and not case_only
+          and in_code and stray <= {"splash"} and as_written == len(found),
+          f"the {sum(len(d) for _, d in found)} bindings bind {len(bound)} names, no two a "
+          f"case apart; {asked} values in the .cfg files and {in_code} strings in "
+          f"iron3d.dll name one as it is bound and {case_only} only ignoring case, the one "
+          f"such string, {sorted(stray)}, being shell_ctrls.cfg's background key; the maps "
+          f"compare with repe cmpsb (services.dll:0x1000ec9c, 0x1000ed4a) and the loader "
+          f"its own keys with _stricmp (0x10009894), which {as_written} of the "
+          f"{len(found)} descriptors write in lower case all the same")
+
     music = {d.role for _, d in found if d.type == 5}
     sounds = {resources.locate(game, d.library).name.lower()
               for _, d in found if d.type in (4, 5)
