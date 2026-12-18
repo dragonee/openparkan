@@ -823,14 +823,34 @@ So **a blast is stopped by nothing but distance**:
   `24mwel1`, the two that start beside the hero, and on the four `24mtrke2`), the howitzer
   `bb_m_02` and the flamer `bf_m_01`, 2.5 m; the two small walkers 65 and 90 m from the tower
   carry autocannons, a direct hit of 150, and the lasers hit directly for 235 to 750 (the 12
-  armed designs of the 14 placed, *measured*; the towers' own `e_gun_fc_01` were not weighed, and
-  the valley tower's turret was gone from 1296 s). So no unit's round bursting outside the tower
+  armed designs of the 14 placed, *measured*). So no unit's round bursting outside the tower
   reaches the pod room: the one that killed the hero burst within a few metres of it, inside, or
   struck it. The recording, 1312.5–1313.5 s at
   30 frames a second, shows the hero walking onto the pod, its figure whole and green on the
   panel to the last frame, a white flash over the floor before it at 1313.3 s, and *Mission
-  failed* at 1313.5 s: one hit, not a wearing down. What it was — a wingman's rocket through the
-  door after the tower, or a laser through it — is not established.
+  failed* at 1313.5 s: one hit, not a wearing down. Seen again at 20 frames a second from 1312.0
+  s, the pod room's walls and the floor stand clear in every frame until the white rises from the
+  bottom of the view at 1313.1 s; nothing crosses the view before it.
+  - **The towers' own guns are not it** (*measured* 2026-12-18). Three buildings of the mission
+    carry guns. The valley tower `mtow01` itself carries two `e_gun_fc_08` Huge Flame Throwers,
+    `bf_f_01`, 790 in a blast of 6 m to 250 m, the one blast in reach wider than a unit's; but
+    they hang on its turret's `Base_R` and `Base_L`, children of the socket node whose loss took
+    the turret at 1290.75 s, and the walk from a destroyed node hands each child a hit of minus
+    its life (`0x100111df`–`0x100111ed`), a building's part never being knocked off
+    (`0x100102a0`), so both were destroyed and hidden 22.75 s before; a gun with no life fires
+    nothing ([29-weapons.md](29-weapons.md#where-the-takt-stores-the-report--read), report 5). The
+    plateau tower `mtow02`'s two `e_gun_fc_01`, 640 in 2.5 m to 500 m, stand 1,018 m off, and the
+    Small Bunker `sbunk01`'s two flamers, `mtow01`'s own kind, 539 m off against their 250.
+  - **One hit is enough at any life** (*measured*). `hero24`'s chassis `R_H_02` has 9 vital nodes
+    of its 10 and its turret `o_tur_ha_02` 8 of its 36, 200 to 380 hit points each, against some
+    7,350 for the whole: any one destroyed ends the hero
+    ([What a damaged node draws](#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured)),
+    with its life arcs at about 95% or more and, the node going from whole to nothing in the one hit,
+    no frame of the panel showing it damaged. So the panel's whole figure does not ask for a
+    great blast: a direct hit of 200 to 380 on one limb, after the shield and the armour, is
+    enough, which a laser's 235 to 750 or a rocket's 680 is and an autocannon's 150 is not.
+    What it was — a wingman's rocket through the door after the tower, or a laser through it — is
+    not established.
 - **A unit in a building's room is reached as one in the open is.** It is the
   building's child while it stands on a face of it
   ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured)), so
