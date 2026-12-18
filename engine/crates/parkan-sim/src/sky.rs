@@ -259,8 +259,17 @@ pub fn cycle_seconds(atmosphere: &Atmosphere) -> u64 {
 
 /// When in its section's day a stamp falls (`0x1006d460`): its seconds since midnight
 /// × that section's day length ÷ 86400, in integers.
+///
+/// **The product is 32 bits** (docs/10, "How a keyframe's clock becomes an event time"): a
+/// two-operand `imul` keeps its low 32 bits and an unsigned `div` takes them over 86400
+/// (`Terrain.dll:0x1006d545`–`0x1006d553`; the same at `0x1006d248`, `0x1006d3a8`,
+/// `0x1006dee5`, `0x100707bc` and the clock's start at `0x1006fb29`). It passes 2³² only on a day of more
+/// than 49710 s, and only the two 24-hour skies have one: there a stamp past 13:48:30 wraps,
+/// and C01 M01's 20:00 sun stop falls at 06:11:29, its 22:00 start at 08:11:29 and its 24:00
+/// stop at 10:11:29, around a clock that opens at 09:55.
 pub fn stamp_seconds(atmosphere: &Atmosphere, section: usize, hour: u32, minute: u32) -> u64 {
-    (u64::from(hour) * 3600 + u64::from(minute) * 60) * day_seconds(atmosphere, section) / CLOCK_DAY
+    let product = (hour * 3600 + minute * 60).wrapping_mul(day_seconds(atmosphere, section) as u32);
+    u64::from(product) / CLOCK_DAY
 }
 
 /// When in its section's day a keyframe fires.
@@ -344,8 +353,9 @@ pub fn events(atmosphere: &Atmosphere) -> Vec<Event<'_>> {
 /// How long a body started at `start` is given (`0x1006dcb7`): forward to the first
 /// stop-`SUN` keyframe at or after it, in its section and then the later ones, and
 /// before the end of the cycle, the last section's full day. It never wraps back to
-/// section 0, and a stop stamped 24:00 lies on that end and does not count. `None` when
-/// nothing is found.
+/// section 0, and a stop stamped 24:00 lies on that end and does not count -- but on a
+/// 24-hour day, where the stamp's product wraps ([`stamp_seconds`]), 24:00 falls at
+/// 10:11:29 and does. `None` when nothing is found.
 pub fn lifetime(atmosphere: &Atmosphere, start: Position) -> Option<f64> {
     let last = section_count(atmosphere) - 1;
     let end = Position { section: last, seconds: day_seconds(atmosphere, last) as f64 };
@@ -358,9 +368,9 @@ pub fn lifetime(atmosphere: &Atmosphere, start: Position) -> Option<f64> {
 }
 
 /// Every body the cycle starts: which, where it starts, and how long it is given. When
-/// the search finds no stop, the block keeps what the previous search left, as on the two
-/// 24-hour skies' second sun; a first start with no stop, which no shipped file has, is
-/// given nothing.
+/// the search finds no stop, the block keeps what the previous search left, which no
+/// shipped start meets once its stamps wrap as the game's do ([`stamp_seconds`]); a first
+/// start with no stop is given nothing.
 pub fn bodies(atmosphere: &Atmosphere) -> Vec<(Body, Position, f64)> {
     let mut previous = 0.0;
     events(atmosphere)
@@ -1038,6 +1048,47 @@ mod tests {
         assert_eq!(b[1].2, 360.0, "the block keeps what the previous search left");
     }
 
+    /// C01 M01's sky, and C05 M02's but for its 09:45 start: five keyframes on a 24-hour day,
+    /// the sun started at 00:00 and 22:00 and stopped at 20:00 and 24:00. The game scales a
+    /// stamp in 32 bits (`Terrain.dll:0x1006d545`), so the last four wrap; at the first takt the
+    /// clock runs from 00:00 to 09:55 and fires the first start, its stop and the second start,
+    /// and the sun up through the prologue's briefing is the second, low and setting, where
+    /// the stamps taken whole would have the first at the top of its arc.
+    #[test]
+    fn a_24_hour_days_stamps_wrap_as_the_games_32_bit_product_does() {
+        let a = atmosphere(
+            &[24 * 60],
+            vec![
+                keyframe(0, 0, 0, 0, "sun"),
+                keyframe(0, 20, 0, 1, "sun"),
+                keyframe(0, 21, 0, 7, "sun"),
+                keyframe(0, 22, 0, 0, "sun"),
+                keyframe(0, 24, 0, 1, "sun"),
+            ],
+            ClockTime::of(9, 55),
+        );
+        // 72000 × 86400 is 6 220 800 000, which leaves 1 925 832 704 in 32 bits: 22289 s.
+        let stamps: Vec<u64> = a.keyframes.iter().map(|k| keyframe_seconds(&a, k)).collect();
+        assert_eq!(stamps, [0, 22289, 25889, 29489, 36689]);
+        // Below 13:48:30 nothing wraps, the clock's start among them.
+        assert_eq!(stamp_seconds(&a, 0, 13, 48), 13 * 3600 + 48 * 60);
+        assert_eq!(start_position(&a), at_seconds(0, 35700.0));
+        // The first sun is given 22289 s and the second the two hours to the 24:00 stop,
+        // which now lies inside the day and counts.
+        assert_eq!(
+            bodies(&a),
+            vec![(Body::Sun, at_seconds(0, 0.0), 22289.0), (Body::Sun, at_seconds(0, 29489.0), 7200.0)]
+        );
+        // 73.5 s into the briefing the second sun is 6284.5 s into its 7200, 8° up.
+        let aloft = bodies_aloft(&a, 73.5);
+        assert_eq!(aloft.len(), 1, "{aloft:?}");
+        assert!((aloft[0].1 - 6284.5 / 7200.0).abs() < 1e-5, "{aloft:?}");
+        let height = Body::Sun.direction(aloft[0].1).z.asin().to_degrees();
+        assert!((height - 8.2).abs() < 0.1, "{height}");
+        // It sets at the 24:00 stop, 989 s after the clock opens.
+        assert!(bodies_aloft(&a, 988.0).len() == 1 && bodies_aloft(&a, 990.0).is_empty());
+    }
+
     #[test]
     fn a_name_other_than_sun_is_the_moon() {
         assert_eq!(Body::named("sun"), Body::Sun);
@@ -1348,6 +1399,60 @@ mod tests {
             let a = parkan_formats::sky::parse(&std::fs::read(f).unwrap(), "sky.ske").unwrap();
             assert_eq!(bodies_up(&a, 0.0), vec![Body::Sun], "{}", f.display());
         }
+    }
+
+    /// The prologue's ground (docs/11, "What lights the prologue's ground"): of the 29 skies'
+    /// 656 keyframes, the stamps whose 32-bit product differs from the product taken whole are
+    /// the last four of each 24-hour sky's five, and none of the 27 other skies'. So C01 M01's
+    /// sun at briefing time 73.5 s is its second, 8° up, and a flat face takes 1.3 × its height
+    /// in red, under the scene colour's 0.33: the near ground is held at the floor, as the
+    /// recording shows it.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn only_the_24_hour_skies_stamps_wrap_and_the_prologues_sun_is_low() {
+        fn skies(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    skies(&path, out);
+                } else if path.file_name().is_some_and(|n| n.eq_ignore_ascii_case("sky.ske")) {
+                    out.push(path);
+                }
+            }
+        }
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let mut files = Vec::new();
+        skies(&parkan_formats::gamedir::resolve(&game, "MISSIONS").unwrap(), &mut files);
+        let (mut frames, mut wrapped, mut skies_wrapping) = (0, 0, 0);
+        for f in &files {
+            let a = parkan_formats::sky::parse(&std::fs::read(f).unwrap(), "sky.ske").unwrap();
+            let here = a
+                .keyframes
+                .iter()
+                .filter(|k| {
+                    let whole =
+                        u64::from(k.hour * 3600 + k.minute * 60) * day_seconds(&a, k.section) / CLOCK_DAY;
+                    keyframe_seconds(&a, k) != whole
+                })
+                .count();
+            frames += a.keyframes.len();
+            wrapped += here;
+            if here > 0 {
+                skies_wrapping += 1;
+                assert_eq!(day_seconds(&a, 0), CLOCK_DAY, "{}", f.display());
+            }
+        }
+        assert_eq!((files.len(), frames, wrapped, skies_wrapping), (29, 656, 8, 2));
+
+        let dir =
+            parkan_formats::gamedir::resolve(&game, "MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01").unwrap();
+        let a = parkan_formats::sky::parse(&std::fs::read(dir.join("sky.ske")).unwrap(), "sky.ske").unwrap();
+        let aloft = bodies_aloft(&a, 73.5);
+        assert_eq!(aloft.len(), 1, "{aloft:?}");
+        let height = Body::Sun.direction(aloft[0].1).z;
+        let sky = at(&a, position(&a, 73.5)).unwrap();
+        assert!((sky.sun_light[0] - 1.3).abs() < 1e-5 && (sky.scene_colour[0] - 85.0 / 255.0).abs() < 1e-5);
+        assert!(sky.sun_light[0] * height < sky.scene_colour[0], "{height}");
     }
 
     #[test]

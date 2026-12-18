@@ -159,10 +159,24 @@ def test_a_body_lives_until_the_next_stop_and_the_weather_until_its_own():
 def test_a_stop_at_the_end_of_the_cycle_does_not_count():
     frames = [keyframe(0, 0, 0, "sun"), keyframe(20, 0, 1, "sun"),
               keyframe(22, 0, 0, "sun"), keyframe(24, 0, 1, "sun")]
-    a = sky.parse(ske([section((24, 0), frames)]))
+    a = sky.parse(ske([section((0, 24), frames)]))
     first, late = [e for e in a.events() if e.phase == 0]
-    assert a.lifetime(first) == 20 * 3600
+    assert a.lifetime(first) == 20 * 60
     assert a.lifetime(late) is None
+
+
+def test_a_24_hour_days_stamps_wrap_in_32_bits():
+    # C01 M01's sky: on an 86400-second day a stamp past 13:48:30 overflows the
+    # engine's 32-bit product (Terrain.dll:0x1006d545), so 20:00, 22:00 and 24:00
+    # fall at 06:11:29, 08:11:29 and 10:11:29, and the 24:00 stop counts.
+    frames = [keyframe(0, 0, 0, "sun"), keyframe(20, 0, 1, "sun"),
+              keyframe(22, 0, 0, "sun"), keyframe(24, 0, 1, "sun")]
+    a = sky.parse(ske([section(sky.STATIC_DAY, frames)]))
+    assert [e.seconds for e in a.events()] == [0, 22289, 29489, 36689]
+    assert a.real_seconds(13, 48) == 13 * 3600 + 48 * 60
+    first, late = [e for e in a.events() if e.phase == 0]
+    assert a.lifetime(first) == 22289
+    assert a.lifetime(late) == 7200
 
 
 def colour_keyframe(colours: dict[int, tuple[int, int, int]], fog_end: float = 0.6) -> sky.Keyframe:

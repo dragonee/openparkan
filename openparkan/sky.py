@@ -645,9 +645,14 @@ class Atmosphere:
 
         The engine's own arithmetic (``0x1006d460``): the stamp's seconds since
         midnight, times the section's day length, over a 24-hour clock, in
-        integers.
+        integers -- and the product in **32 bits**: a two-operand ``imul`` keeps
+        its low half and an unsigned ``div`` takes that over 86400
+        (``0x1006d545``-``0x1006d553``).  Only a day of more than 49710 s
+        overflows, the two 24-hour skies', where a stamp past 13:48:30 wraps:
+        20:00 falls at 22289 s, 06:11:29.
         """
-        return (hour * 3600 + minute * 60) * self.section_day_seconds(section) // CLOCK_DAY
+        product = (hour * 3600 + minute * 60) * self.section_day_seconds(section)
+        return (product & 0xFFFFFFFF) // CLOCK_DAY
 
     # --- the clock -------------------------------------------------------
     def between(self, a: tuple[int, int], b: tuple[int, int]) -> int:
@@ -772,8 +777,9 @@ class Atmosphere:
         stop-``SUN`` keyframe at or after the start, in its section and then
         the later ones -- it never wraps back to section 0 -- and before the
         end of the cycle, the last section's full day.  A stop stamped 24:00
-        is at that end and does not count.  None when no stop is found, where
-        the engine keeps whatever the previous search left.
+        is at that end and does not count -- but on a 24-hour day its stamp
+        wraps to 10:11:29 (``real_seconds``), and it does.  None when no stop
+        is found, where the engine keeps whatever the previous search left.
         """
         last = self.section_count - 1
         end = (last, self.section_day_seconds(last))

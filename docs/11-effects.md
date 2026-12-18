@@ -1871,6 +1871,57 @@ the briefing in these frames, ± 0.1, which is where an engine frame correlates 
 recording's (0.78 to 0.80). The 42.7 s used above puts the camera a little off on a narrow
 band.
 
+**What lights the prologue's ground** — *read*, *measured* and *seen*. In C01 M01's briefing
+("tricky tellus prologue and mission 1", GOg6Dy_K-F8, recording 76 to 79 s for briefing 72 to
+75 s, matched the same way) the near ground was two to three times as bright in the engine as in
+the recording, while the fogged hills agreed. Nothing that falls with distance did it. It is
+**the sun's place**, and the clock that puts it there:
+
+- C01 M01's sky is one of the two that declare a 24-hour day; C05 M02's is the other. The sun
+  starts at 00:00 and 22:00 and stops at 20:00 and 24:00, and the clock opens at 09:55
+  ([10-sky.md](10-sky.md#how-a-keyframes-clock-becomes-an-event-time)).
+- The game scales a stamp by its day in **32 bits**. A two-operand `imul` keeps the product's
+  low half, and an unsigned `div` takes that over 86400 (`Terrain.dll:0x1006d545`–`0x1006d553`;
+  the same at `0x1006d248`, `0x1006d3a8`, `0x1006dee5`, `0x100707bc` and `0x1006fb29`). On an
+  86400 s day a stamp past 13:48:30 overflows. So 20:00 falls at **06:11:29**, 22:00 at
+  **08:11:29** and 24:00 at **10:11:29**.
+- At the first takt the clock runs from 00:00 to 09:55. It fires the first start, that start's
+  stop and the second start. The sun that is up is the second: started 6211 s back, given the
+  7200 s to the 24:00 stop, which now lies inside the day and counts. At briefing time 73.5 s it
+  is 87 % through its arc, **8° up** and setting. Taken whole, the stamps had kept the first sun
+  up, at the top of its arc, 60° up.
+- A flat face takes 1.3 × sin 8° = 0.19 of red from the main light. The scene colour, (85, 20, 0),
+  holds that at 0.33. So the near ground shows its texture times the floor, where the engine had
+  it at full sun.
+
+*Measured* over the install: of the 29 skies' 656 keyframes, the 32-bit product differs from the
+whole one on **8**. They are the last four of each 24-hour sky's five. On every other sky the day
+is at most 2400 s and no stamp comes near 2³². Both 24-hour skies belong to briefing-only
+missions, *The Prologue* and *The Epilogue*, and their five keyframes carry the same colours. So
+the wrap moves the sun and nothing else. The engine now scales a stamp as the game does
+(`parkan_sim::sky::stamp_seconds`). Its frames against the recording, mean colours over the same
+areas:
+
+| recording | briefing | area | recording | before | after |
+|---|---|---|---|---|---|
+| 1:17.5 | 73.5 s | near ground, left | (31, 8, 1) | (79, 18, 0) | (34, 9, 0) |
+| | | near ground, middle | (19, 5, 1) | (51, 13, 0) | (22, 6, 0) |
+| | | middle ground | (43, 11, 1) | (90, 21, 0) | (42, 10, 0) |
+| | | the Large Factory's front | (104, 17, 4) | (182, 41, 1) | (104, 16, 1) |
+| | | the rock pile | (119, 29, 6) | (82, 24, 6) | (121, 30, 5) |
+| | | far hill | (146, 42, 9) | (144, 38, 0) | (144, 38, 0) |
+| 1:16.0 | 72.0 s | near ground, left | (42, 8, 0) | (91, 16, 0) | (43, 9, 0) |
+| 1:19.0 | 75.0 s | near ground, middle | (50, 12, 0) | (152, 34, 0) | (51, 12, 0) |
+| | | the left foreground | (44, 8, 1) | (86, 15, 0) | (44, 8, 0) |
+
+The far hills are the fog's, and the wrap leaves them alone. The control is in those rows:
+whatever moved the near ground had to leave them be, and the sun's place does. And it is not a
+dimming. The rock pile faces the camera, and the low sun stands behind the camera, so the pile
+went the other way: (82, 24, 6) to (121, 30, 5), against the recording's (119, 29, 6). **The sky is
+not this.** It is (135, 49, 139) in the recording at 73.5 s and (99, 8, 59) here, before and
+after alike, and what makes it bluer is not followed here
+([10-sky.md](10-sky.md#the-dome)).
+
 **Direct3D's lights are built, and not reached.** `RenderVB`'s other branch — taken when
 `UseDXLighting` is not 0, the camera's infrared is off (bit 0 of the block the shader
 component's slot 7 answers, `0x1002fe79`) and the item is not one whose `+0xf4` carries 8
@@ -3371,6 +3422,15 @@ Read one slot either way, none of the seven name witnesses agrees.
   recording to a few units at matched briefing times: (126, 13, 100) against (125, 13, 101) by
   Enemy 1's deflector. The camera match is 42.4 s, not 42.7. Nothing was left to fix
   ([above](#what-a-light-does-to-a-surface--read-and-measured)).
+- ~~**The prologue's ground**: in C01 M01's briefing at 72 to 75 s the near ground two to three
+  times as bright in the engine as in the recording, the far hills agreeing (*seen*
+  2026-12-13).~~ Answered: the sun's place. The game scales a keyframe's stamp by its day in 32
+  bits (`Terrain.dll:0x1006d545`), and on the two 24-hour skies a stamp past 13:48:30 wraps. So
+  the sun up through the prologue is its second, 8° up and setting, not its first at 60°, and
+  the flat ground is held at the scene colour. The engine scaled the stamps whole; it now wraps
+  them, and the near ground reads (22, 6, 0) against the recording's (19, 5, 1)
+  ([above](#what-a-light-does-to-a-surface--read-and-measured)). The sky's own colour there is
+  not this, and is left.
 - ~~**A light's colour and range jitter** (+96, +120): which stream each is drawn from,
   how often, one draw or one a channel, and whether the result is held to a bound.~~
   Answered: five draws on every update of a light that is on — alpha, blue, green and the

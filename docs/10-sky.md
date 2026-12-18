@@ -278,13 +278,22 @@ day length** (`CAtmData` slot 3, `0x1006a5d0`, called by the collector at
 `0x1006d510`). That settles what an earlier version of this section called
 an unfollowed virtual call.
 
+**The product is 32 bits** (*read* 2026-12-18). A two-operand `imul` keeps its low half and an
+unsigned `div` takes that over 86400 (`0x1006d545`–`0x1006d553`; the same at `0x1006d248`,
+`0x1006d3a8`, the lifetime search's `0x1006dee5`, `0x100707bc` and the clock's start,
+`0x1006fb29`). Only a day of more than 49710 s overflows, and only the two 24-hour skies have
+one. There a stamp past 13:48:30 wraps: 20:00 falls at 06:11:29, 21:00 at 07:11:29, 22:00 at
+08:11:29 and 24:00 at 10:11:29. That is 8 of the 656 keyframes (*measured*). So on those two
+skies the 24:00 stop fires and counts, and the sun up as the clock opens is the second, low and
+setting ([11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+
 A keyframe fires when the clock passes it: `GetEvents` takes the keyframes
 with `from <= t < to` between the last position and the current one; a span
 that leaves its section is split at the section's end and continued from the
 start of the next (`0x1006d740`). A takt only asks when at least a second has
 passed (`0x1007026c`). A keyframe stamped 24:00 has `t` equal to the day
-length and never fires: 27 of the 29 carry opcode 7 anyway, and the other two
-are the 24-hour skies' closing sun stops.
+length and never fires: 27 of the 29 carry opcode 7 anyway. The other two are
+the 24-hour skies' closing sun stops, and those wrap to 10:11:29 and fire (above).
 
 ### A body's lifetime
 
@@ -295,8 +304,9 @@ and then the later ones, and before the end of the cycle — the last
 section's full day. It **does not wrap back to section 0**, and a
 stop stamped 24:00 lies on that end and does not count. The lifetime is the
 forward distance between the two positions. When nothing is found the block
-keeps whatever the previous search left, which happens on the two 24-hour
-skies' second sun start.
+keeps whatever the previous search left. This page had that on the two 24-hour
+skies' second sun start; with their stamps wrapped, that start finds the 24:00
+stop, 7200 s on, and every shipped start finds a stop.
 
 Mission 01's sun is given 525 seconds (00:30 to 14:30 of a 900-second day)
 and its moon 300 (15:30 to 23:30). What `CSun` does with the lifetime once it
@@ -424,7 +434,9 @@ The first is the one the claim rests on, and `openparkan verify` counts it. The 
 differs from it on four keyframes and on no black one: the 22:00 sun start and the 24:00
 stop of the two 24-hour skies, a stop that never fires and that a lifetime does not count
 ([A body's lifetime](#a-bodys-lifetime)), so the object made at 22:00 is never deleted by
-it. All twelve black keyframes inside a window are its first or its last — six starts and six
+it. That row takes the stamps whole; the game wraps those two skies' late stamps, and the stop
+fires ([How a keyframe's clock becomes an event time](#how-a-keyframes-clock-becomes-an-event-time)).
+All twelve black keyframes inside a window are its first or its last — six starts and six
 stops, none strictly between — and each carries an alpha of 0, so where a body's window opens
 or closes on black, the body comes up out of nothing or goes back to it, its colour and its
 alpha meeting 0 together.
