@@ -438,9 +438,9 @@ fn levels(land: &LandMesh, groups: &BTreeMap<GroupKey, usize>) -> Levels {
         return levels;
     }
     let mut filed: Vec<Vec<[Vec<u32>; 2]>> = vec![vec![[Vec::new(), Vec::new()]; squares]; groups.len()];
-    for s in 0..squares {
-        for level in 0..2 {
-            let cell = land.cells[s + level * squares];
+    // The cells name level 0's squares, then level 1's.
+    for (level, cells) in land.cells[..2 * squares].chunks_exact(squares.max(1)).enumerate() {
+        for (s, cell) in cells.iter().enumerate() {
             let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
             for f in land.faces.get(run).unwrap_or_default() {
                 if let Some(&g) = groups.get(&group_key(f)) {
