@@ -792,7 +792,7 @@ below twice 3.1415, the routine's own π (`0x1000a40a`). A point is the centre p
 **A point holds** when, in this order:
 
 1. it lies strictly between 0 and the map's box size on both axes (`0x1000fb00`; the size is the
-   world box's, taken as the first SuperAI is built, `0x1000f9d0`);
+   world box's, taken as a SuperAI is built, `0x1000f9d0`);
 2. its four corners, 75 off in x and y (the double at `0x10034570`), each lie in an areal of the
    map whose file record's first flag word is set -- the walkable ones, through the system areal
    map's covering areal (slot 7) and that areal's record (slot 6);
@@ -805,7 +805,7 @@ below twice 3.1415, the routine's own π (`0x1000a40a`). A point is the centre p
 
 *Run* on the engine, Single.01 at the medium level: the enemy's first takt sends its builder to
 (1548, 2001), on the ring at 150 from its centre at (1697.3, 2001.8) and 250 from every building on
-the map; its second, the first build not yet begun, to (1359, 1705), 351 from that.
+the map; its second takt sends it to (1359, 1705), 351 from that.
 
 #### The place list — *read*
 
