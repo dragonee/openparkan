@@ -1626,17 +1626,22 @@ and the launcher's gate has opened long before, at its value 8 of 500 m. What ho
 
 So the read puts the launch where those waits fall, and the stream decides it. Over 24 draws of
 the behaviour's stream in openparkan, each launch of the first pair measured at C03 M02, **the
-first leaves 407 to 441 m off**, the recording's about 405 at the near end of it. Where the pair
+first leaves 410 to 432 m off**, the recording's about 405 at the near end of it. Where the pair
 goes is another matter:
 
 | of 24 | first leaves | the first pair | strikes |
 |---:|---|---|---|
-| 7 | 407 to 435 m | lands | 10.1 to 11.0 s after it leaves, the raider 269 to 299 m off |
-| 17 | 414 to 441 m | one of it meets the rise | off the second pair, 19.8 to 20.5 s after the first leaves, the raider 171 to 276 m off |
+| 8 | 410 to 432 m | lands | 10.1 to 10.9 s after it leaves, the raider 270 to 289 m off on 7, and 391 m off on one |
+| 16 | 415 to 423 m | one of it meets the rise | off the second pair, 19.8 to 20.8 s after the first leaves, the raider 160 to 293 m off |
 
-*Measured again* 2026-12-13, with a walk's points timed as read and the ground contact run once a
-frame ([24-motion.md](24-motion.md#not-established)). Before them 9 landed, the raider 255 to 268 m
-off, which left the recording's 290 outside; it is inside now.
+*Measured again* 2026-12-18, on the tree with the missions' and the weapons' rounds of that day
+landed (the damage round's changes moving none of it: the same draw with its four engine commits
+taken out lands where it does with them). On the one draw of 391 m the attack picks its point
+again 4.5 s after the launch and the new way takes the raider back 9 m and holds it still two
+seconds before it goes on. Before, 2026-12-13, with a walk's points timed as read and the ground
+contact run once a frame ([24-motion.md](24-motion.md#not-established)), it was 7 landing at 269 to
+299 m and 17 losing one, the next at 171 to 276 m; and before that 9 landed, the raider 255 to
+268 m off, which left the recording's 290 outside. It is inside now.
 
 **The turret's trace as read changes none of it** (*measured* 2026-12-18). With the raider's turret
 asking its channels the bearing and the rise from its rest
@@ -1912,13 +1917,13 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     the recording's, 365 to 390 m (*derived*)~~ — **there were none**. *Seen*, the pair
     leaves about 405 m off and strikes 9.7 s later, the raider about 290 m off; the
     derivation had the missile's speed and the raider's wrong. The read's launch is
-    spread by its waits, 407 to 441 m over 24 draws. ~~A strike lands 272 to 293 m off on 29 of
+    spread by its waits, 410 to 432 m over 24 draws. ~~A strike lands 272 to 293 m off on 29 of
     32, once a round is held to its top speed.~~ **No round is held to it**: a missile leaves at
-    its shooter's velocity and thrusts to its top, and the first pair lands on 7 of 24 draws,
-    the raider 269 to 299 m off, and meets the rise on 17
+    its shooter's velocity and thrusts to its top, and the first pair lands on 8 of 24 draws,
+    the raider 270 to 289 m off on 7, and meets the rise on 16
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
     Still open: **whether the game's raider tops the rise swinging off its aim**, as
-    openparkan's does on those 17 — the recording's one raid lost none, and its missile flew
+    openparkan's does on those 16 — the recording's one raid lost none, and its missile flew
     405 m in 9.7 s where the read takes 10.2. Not the turret's doing: the angle routine
     `0x10026e20`, read 2026-12-18, leaves every one of 24 draws as it was
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).

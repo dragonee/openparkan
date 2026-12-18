@@ -208,7 +208,11 @@ fn named(play: &Play, name: &str) -> usize {
 
 /// Its first part's root, or that of part `p`, shot away.
 fn wreck(play: &mut Play, t: usize, p: usize, node: usize) {
-    play.battle.combat.targets[t].parts[p].life.as_mut().expect("it takes damage").lose(node, 1.0e9);
+    // A blast about the target's own centre, whose hit offers the node to the knock-off: a node
+    // destroyed by no hit is not knocked off (docs/26, "How a knocked-off part flies").
+    let target = &mut play.battle.combat.targets[t];
+    let blow = parkan_sim::damage::Blow { at: target.centre.to_array(), along: None, damage: 1.0e9 };
+    target.parts[p].life.as_mut().expect("it takes damage").strike(node, 1.0e9, blow);
 }
 
 /// C02 Mission 04, wrecked: a light tower without its turret and rebuilding it, another building a
