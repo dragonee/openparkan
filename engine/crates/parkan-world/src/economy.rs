@@ -402,10 +402,12 @@ impl Play {
     /// within 250 across the ground, each marked found; refused with none. It draws `Use_Power`
     /// from its start, and digs once `digging`.
     ///
-    /// STAND-IN: docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read
-    /// -- a built mine's order 10 is derived to wait behind its construction sphere while its
-    /// draw is seen from the moment it appears: it draws from its making and digs from the
-    /// sphere's end.
+    /// A built mine's order starts as it is made, under its sphere (docs/23, "Which order runs
+    /// first on a built mine"): the game message 1 that `AddObjectToGame` ends with gives it
+    /// (`World3D.dll:0x100082ea`, `iron3d.dll:0x10032e42`) before `CreateObjectFromScheme` puts
+    /// order 18 at the head (`Behavior.dll:0x1001e05b`), so its start's draw runs from the
+    /// making, and the stack runs only its head's takt (`0x10034a56`) until the sphere's task
+    /// ends and it starts the mine's again (`0x10034b0f`).
     pub fn start_mine(&mut self, t: usize, digging: bool) {
         let Some(at) = self.battle.combat.targets.get(t).map(|x| x.position) else { return };
         let mut to_mine = 0.0;

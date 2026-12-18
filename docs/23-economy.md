@@ -1133,18 +1133,46 @@ ore. Once a mine has dug its 500:
   - both of the recording's transport loads are 2,000 (below);
   - the Ore bar holds at 11% through the loading, with no dip.
 
-**Which order runs first on a built mine** (*derived*). `CreateObjectFromScheme`
-gives a new building order 18 **to the start** of its queue
-(`Behavior.dll:0x1001e02c`, `push 2`), and an order to the start begins at once.
-The mine's order 10 must already be queued behind it, because:
-- the construction sphere plays out;
-- the mine digs as soon as it ends;
-- the mine draws its 1 a second from the moment it appears.
+**Which order runs first on a built mine** (*read*). Order 10 comes first, and is
+**started**, not queued; the sphere's order 18 is put on top of it, and the mine's
+task waits under the sphere's with its draw already set.
+1. `Behavior.dll`'s `CreateObjectFromScheme` (`0x1001d440`) sets the behaviour's
+   parameters (`0x1001dab1`) and hands the building to `World3D.dll`'s
+   `AddObjectToGame` (`0x1001df80`), whose last act is the game message 1 with the
+   new id (`World3D.dll:0x100082ea`), sent through the host's callback there and then.
+2. `iron3d.dll` makes the building's record on it (`0x100603de` → `0x1007d960`), and
+   the record's setup gives every mine, of any clan, order 10 with insert mode 3,
+   replace (`0x10032de3`, `0x10032e42`, through the behaviour's `AddOrder`).
+3. The mine's stack is empty then: its head is the stack's own idle task, which is a
+   stop, order 1 (`0x1000fa00`), so `MakeNewOrder`'s tests of the head for a sphere's
+   18, a leave's 20 or an upgrade's 24 let the order through (`0x10004415`–`0x100044a5`).
+   The replace clears the
+   stack and inserts the task and **starts it** (`0x100046ec` → `0x100178c0`, modes 2
+   to 4 start at once, `0x10017926`): `SetTarget` sums the lodes and marks them found,
+   and the start stamps its clock and calls `SetPowerUsage(Use_Power)` (`0x1002cf49`).
+   That the behaviour's init bit, `+0xa04` bit 2, may not be set yet only logs
+   *"Order before init"* (`0x10004343`–`0x1000436d`) and goes on.
+4. Back in `CreateObjectFromScheme`, a building made in build mode is given order 18
+   **to the start** (`0x1001e02c`, `0x1001e05b`). The head is now the mine's 10, not an
+   18, so it passes too, and the insert puts the sphere's task at the front and starts
+   it (`0x10004637` → `0x100178c0`). Nothing is done to the mine's task: it is not
+   stopped, and its power usage stays set. The sphere's task sets none of its own:
+   `SetPowerUsage`'s eight callers are construction, mining and research
+   (`0x10019880`).
+5. The stack's takt runs **only its head's** takt (`0x10034a56`, slot 7). So for the
+   sphere's 41 s the mine draws 1 a second and digs nothing. When the sphere's takt
+   answers 0 the stack drops it and starts the next (`0x10034ae4`, `0x10034b0f`): the
+   mine's task, whose start stamps a fresh clock, sets the progress to 0 and sets its
+   power usage again. It digs from there, a takt's `dt` at a time, not the 41 s at once.
 
-The recording shows all three: Energy falls from 100% to 89% by 196 s, the mine
-starts digging about 41 s later, and the sphere lasts 41 s. And order 10 cannot come
-after: while 18 heads a building's list, `MakeNewOrder` refuses it every other order
-(`0x100044ab`–`0x100044dd`, *read*;
+The recording shows exactly this: Energy falls from 100% to 89% by 196 s, the mine
+starts digging about 41 s later, at 50 a second, and the sphere lasts 41 s. A second
+route stands behind the first: a mine's building takt gives it its default order 10,
+replacing, whenever the head of its stack is a 0 or a stop (`0x10005516`–`0x1000554a`,
+slot 59 at `0x100088f0`, behind the init bit), so a mine whose order is lost gets it
+again at its next takt once nothing heads it — under a sphere, not before the sphere
+ends. Order 10 could never be given **after** the 18: while 18 heads a building's
+list, `MakeNewOrder` refuses it every other order (`0x100044ab`–`0x100044dd`;
 [36-factory.md](36-factory.md#what-a-factory-going-up-takes--read)).
 
 ### Ore reaches the factory at one a second from each holder — *read*
@@ -1502,8 +1530,9 @@ Tick the economy on its own timers, per clan:
    - A mine's maximum is 500, a storage's 4,000, a transport's and a builder's
      2,000.
    - A consumer's maximum is its task's request.
-2. **A mine** is given order 10 as it joins; a built one runs it once its
-   construction sphere ends. While the order runs, the mine:
+2. **A mine** is given order 10 as it joins, and starts it; a built one's waits
+   under its construction sphere's task, drawing from its making, and is started
+   again as the sphere ends. While the order runs, the mine:
    - digs `dt × 50 × KPD` a takt into a running total capped at 500;
    - sets its held ore to that total;
    - draws 1 power a second while its order runs;
@@ -1706,3 +1735,16 @@ construction slows research.
   a frame of stopping, having come in at 11.7 m/s. Left: what holds the game's transport at
   its place before the transfer begins, against the read's 0.7 s of settling and a takt timer
   ([A transport's round](#a-transports-round--read-and-seen)).
+- ~~When a built mine's order 10 starts: *derived* to wait behind its construction
+  sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13
+  from the engine's stand-ins). **Read** 2026-12-18: it starts first, as the mine is
+  made. `AddObjectToGame` ends with the game message 1 (`World3D.dll:0x100082ea`), on
+  which `iron3d.dll`'s record setup gives the mine order 10, replacing
+  (`0x10032e42`); the stack is empty, so the order starts and its start calls
+  `SetPowerUsage(Use_Power)`. Only then does `CreateObjectFromScheme` give order 18 to
+  the start (`Behavior.dll:0x1001e05b`), which goes on top of the mine's task and leaves
+  it standing. The stack runs only its head's takt (`0x10034a56`), and starts the mine's
+  task again when the sphere's ends (`0x10034b0f`), with a fresh clock. So the draw from
+  the making and the dig from the sphere's end are one mechanism, and the engine, which
+  drew from the making and dug from the sphere's end, was right; its stand-in is gone
+  ([Which order runs first](#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).

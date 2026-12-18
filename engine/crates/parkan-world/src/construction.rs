@@ -1310,7 +1310,8 @@ impl Play {
                 sphere.phase_ms += length;
                 if sphere.phase >= sphere.phases.len() {
                     let done = self.construction.spheres.remove(s);
-                    // A mine's order 10, queued behind the sphere, digs now (docs/23).
+                    // A mine's order 10, under the sphere's task since it was made, is started
+                    // again as the stack's head and digs now (`Behavior.dll:0x10034b0f`, docs/23).
                     if let Some(site) = self.economy.site_mut(done.target)
                         && site.mine.is_some()
                     {

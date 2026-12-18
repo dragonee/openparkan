@@ -1397,6 +1397,51 @@ fn mission_03s_large_factory_waits_on_ore_and_builds_an_ssw_x_in_25_seconds_once
     assert!((seconds - 25.1).abs() < 2.0, "the bot is done {seconds} s after the mine digs");
 }
 
+/// A built mine's order 10 starts as it is made and waits under its sphere (docs/23, "Which
+/// order runs first on a built mine"): `AddObjectToGame`'s game message 1 gives it the order
+/// before `CreateObjectFromScheme` puts order 18 at the head of its list, so its start's
+/// `SetPowerUsage` draws from the making, and the task under the sphere's is not run until the
+/// sphere's ends and the stack starts it again: Energy at 89% from 194 s, digging from 235 s.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_built_mine_draws_its_power_from_its_making_and_digs_only_once_its_sphere_ends() {
+    use parkan_world::construction::BUILDING_MINE;
+
+    let (mut play, m) = mission_03_play();
+    let player = play.player_clan;
+    for name in ["gener01.dat", "sbunk01.dat"] {
+        let t = object_target(&play, &m, name);
+        play.units[t].clan = Some(player);
+    }
+    let lode = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = lode.with_z(play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let mine = play.create_building(player, BUILDING_MINE, at, 0.0, now).expect("the mine stands");
+    play_for(&mut play, 0.1, |_| {});
+    let site = play.economy.site(mine).expect("the mine joins as it is made").clone();
+    assert!(site.mine.is_some(), "its order 10 is running");
+    assert_eq!(site.usage, 1.0, "its start's SetPowerUsage(Use_Power), under the sphere");
+    // Through the sphere it draws and digs nothing: Energy at (10.07 - 1.03) / 10.07.
+    let mut energies = Vec::new();
+    for _ in 0..36 {
+        play_for(&mut play, 1.0, |_| {});
+        assert!(play.building_itself(mine));
+        assert_eq!(play.economy.held(mine), 0.0, "no dig while the sphere's task heads the stack");
+        energies.push(play.resource_rows(player)[1]);
+    }
+    // The row's target sampled across the distribution's steps, as the factory's test reads it.
+    let energy = energies.iter().sum::<i32>() as f32 / energies.len() as f32;
+    assert!((85.0..=95.0).contains(&energy), "the mine draws 1 while it goes up: {energy} of {energies:?}");
+    play_for(&mut play, 5.5, |_| {});
+    assert!(!play.building_itself(mine), "the sphere's 41 s are over");
+    // Restarted, it digs at 50 a second from a fresh clock, not the 41 s at once.
+    play_for(&mut play, 2.0, |_| {});
+    let held = play.economy.held(mine);
+    assert!(held > 0.0 && held < 200.0, "digging at 50 a second: {held}");
+    play_for(&mut play, 10.0, |_| {});
+    assert_eq!(play.economy.held(mine), 500.0);
+}
+
 /// Mission 03's "Available CPUs" as the recording reads it (docs/23, "The bot limit is the
 /// clan's mind count"): 4 before a build, 3 once it starts, 4 again after the clan's next takt
 /// sweeps the reservation, 5 once the builder is gone, and the finished bot takes one.
