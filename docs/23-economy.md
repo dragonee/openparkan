@@ -1311,8 +1311,9 @@ the mine and moving north, away from it.
 
 The storage's approaches are the same shape. The first stands at its exit 2.8 s (298.6
 to 301.4 s) and is under the icon 4.9 s after reaching it. The second slows and stands
-1.9 s some 20 m short (387.3 to 389.2 s), then 1.5 s at the exit, and is in 4.0 s
-after reaching it.
+about 2 s some 26 m short (387.6 to 389.6 s, read again at ten frames a second on 2026-12-18,
+where the first reading had 1.9 s, 20 m and 387.3 to 389.2 s), then 1.5 s at the exit, and is in
+4.0 s after reaching it.
 
 **The engine already does this** (`mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time`).
 
@@ -1349,7 +1350,7 @@ leg to about a third.
 | | the recording | the engine |
 |---|---|---|
 | place to its exit, going out | 2.6, 2.7, 2.9 s | 2.3 to 3.0 s |
-| exit to exit, the land, to the storage | 13.5 s; 14.3 s with a stand of 1.9 s 20 m short of the exit (387.3 to 389.2 s) | 12.2, 13.6 s |
+| exit to exit, the land, to the storage | 13.5 s; 14.3 s with a stand of about 2 s 26 m short of the exit (387.6 to 389.6 s) | 12.2, 13.6 s |
 | exit to exit, the land, to the mine | 14.6 s | 13.8, 14.5 s |
 | exit to its place, coming in | 4.3 and 5.3 s at the storage, 5.7 at the mine | 4.9 to 5.5 s |
 | at the storage's place | 24.0, 23.6 s | 22.2 s |
@@ -1410,8 +1411,8 @@ the next's start (`mission_03s_transport_round_takes_the_recordings_time`), walk
 mine and 22.5 s to the storage. The approaches, the exit now the first time within 4 m of it, a
 map pixel's reach: the last 20 m before the mine's exit take 2.2 s, it is within 4 m of each exit
 2.6 s, and the place's work starts 5.3 s after the mine's exit and 5.5 s after the storage's. Of
-the round's 3.4 s short of the recording, the stand short of the storage's exit is 1.9 and is not
-the place's.
+the round's 3.4 s short of the recording, the stand short of the storage's exit is about 2 and is
+not the place's.
 
 **The stand short of the storage is no unit in the way, and no way the engine's search draws**
 (*seen* and *measured* 2026-12-18). The map was read again ten frames a second from 380 to 393 s,
@@ -1429,7 +1430,7 @@ kept): of its 24 walks to the storage, 12 of them from the mine, none comes to r
 40 m of the storage's exit. Each stands only on leaving a place, 45 to 47 m from the exit, and
 0.5 to 1.0 s within 3.2 m of it, where it rests at the exit's approach, 3 m beyond it. So the
 stand is no corner a drawn way turns at. What holds the game's transport 26 m short of the exit,
-once in three crossings, is not established, and the round's other 1.5 s are still not placed.
+once in three crossings, is not established, and the round's other 1.4 to 1.5 s are still not placed.
 
 ### The ore a place moves by itself — *read*
 
