@@ -2107,8 +2107,28 @@ series, which would be the same discrimination as Mission 01's.
   recording's (174, 167, 215), the lake's green 248 wants the microtexture's
   lit green at about 0.8, which is 0.71 by `WATER_M`'s 212 at lights summing to
   about 1.4, and red then comes to about 120 against the recording's 162
-  (*derived*). The lights at that moment were not computed, and the engine
-  draws no `REFLECTION` to compute them through.
+  (*derived*). ~~The lights at that moment were not computed, and the engine
+  draws no `REFLECTION` to compute them through.~~ **Computed** 2026-12-18,
+  and still *narrowed*: green and blue come out as the recording's, **red
+  does not**. The moment is the sky's clock at 150 s, the briefing counted —
+  its cockpit opens at 99.3 s of the recording — and the engine's sky there
+  puts the fog ahead at (173, 167, 215), the recording's horizon sky beside
+  the lake (173 to 175, 167, 215), the control on the clock. Its main light
+  is (1.831, 1.695, 1.587) travelling 41.8° off the vertical, the second
+  comes from below and the scene colour's floor is 0.157. On the level sheet
+  `WATER_M`'s lit colour is then (0.530, 1.050, 1.183), kneed to (0.530, 1, 1)
+  with (0, 0.007, 0.025) of specular, and `WATER`'s (0.412, 0.525, 1); the
+  microtexture's track steps through `WATER0.0` to `WATER9.0`, whose means
+  are all (181 to 182, 180 to 181, 183) (*measured*). Over a mirror of nine
+  tenths of the sky the recording shows above the lake, (173, 167, 215) to
+  (189, 188, 231), and a tenth of `WATER` lit, the doubling gives
+  **(123 to 134, 228 to 255, 255)**, where the recording's open lake is
+  (157, 242, 252) and (156, 248, 253) (*derived*, from the read's terms and
+  the engine's lights). The same mirror without the microtexture would be
+  (163 to 177, 160 to 179, 212 to 226): it is the doubling that lifts green
+  and blue as the recording does, and the doubling's red, 2 × 0.377 of what
+  is under it, that leaves the lake at about 0.7 of the sky's red where the
+  recording keeps about 0.9. What holds the red up is not read.
 - ~~**How the recordings' machine draws a liquid**~~ — *read*, and *narrowed*
   to which mode that machine ran (**Read**, at the end). C03 M01's lava
   at briefing time 38 s ("Let's Play - Parkan: Iron Strategy, Part 5",
