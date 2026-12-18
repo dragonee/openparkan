@@ -625,9 +625,13 @@ fn c03_m03_is_lost_once_the_caravan_is_through() {
 #[ignore = "needs the game install"]
 fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_teleport() {
     let mut p = Player::new("MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.04");
+    // From 30 m. From 54 m the hero's fire takes the second of them seven rounds where it took
+    // one, and since the broken areals' pieces are measured from their traced corners (docs/24,
+    // "Which points a sub-areal keeps") the walk leaves the hero 12 m further round, from where
+    // twelve rounds of it never bring warbot 19 down.
     for id in [18, 19, 20] {
         let warbot = p.by_id(id);
-        assert!(p.hunt(warbot, 60.0, 12), "warbot {id} of the generator's guard");
+        assert!(p.hunt(warbot, 30.0, 12), "warbot {id} of the generator's guard");
     }
     p.say("the guard destroyed");
     let generator = p.by_id(building(3));
