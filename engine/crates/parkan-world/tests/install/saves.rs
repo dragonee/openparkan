@@ -126,6 +126,15 @@ fn play_on(play: &mut Play, from: usize, ticks: usize) {
     }
 }
 
+/// What a load changes on purpose, as the game's does, done to the play that goes on unsaved: a
+/// clan's count of the buildings it has had starts again from those standing (docs/15, "After a
+/// load the counts start again from what stands").
+fn loaded_as_the_game_loads(play: &mut Play) {
+    if let Some(p) = play.progression.as_mut() {
+        p.filed_again();
+    }
+}
+
 /// `play`, of the mission at `path`, saved to a file and loaded from it over that mission read
 /// afresh, is what it was; and after each of `minutes` more, the two are still one.
 #[track_caller]
@@ -147,6 +156,7 @@ fn round_trip(mut play: Play, path: &str, from: usize, minutes: usize, name: &st
     std::fs::remove_file(&at).unwrap();
     play.cues.clear();
     play.says.clear();
+    loaded_as_the_game_loads(&mut play);
     same(&play, &loaded, "as loaded");
     for minute in 0..minutes {
         for p in [&mut play, &mut loaded] {
@@ -502,8 +512,10 @@ fn a_save_is_played_on_in_another_process_as_in_this() {
         .output()
         .unwrap();
     assert!(other.status.success(), "{}", String::from_utf8_lossy(&other.stdout));
+    loaded_as_the_game_loads(&mut play);
     play_on(&mut play, MINUTE * 5 / 2, MINUTE * 2);
     let (there, _) = Save::read(&end).unwrap().lay_over(open(path, EASY)).unwrap();
+    loaded_as_the_game_loads(&mut play);
     same(&play, &there, "two minutes on, there and here");
     std::fs::remove_file(&at).unwrap();
     std::fs::remove_file(&end).unwrap();
@@ -521,4 +533,39 @@ fn the_other_process() {
     let (mut play, _) = save.lay_over(open(&save.head.mission, save.head.level)).unwrap();
     play_on(&mut play, MINUTE * 5 / 2, MINUTE * 2);
     save::write(end.as_ref(), &play, &[], &save.head.mission, "back").unwrap();
+}
+
+/// A load forgets what a clan lost, as the game's does: its SuperAI is built anew and the buildings
+/// standing filed with it again. Single.01's enemy, placed with a mine, never asks for another while
+/// the mission plays on (`campaign::a_clan_that_once_held_a_mine_never_asks_for_another`); loaded
+/// from a save made after its mine was lost, it does (docs/15, "After a load the counts start again
+/// from what stands").
+#[test]
+#[ignore = "needs the game install"]
+fn single_01s_enemy_asks_for_a_mine_again_once_a_save_made_after_losing_its_own_is_loaded() {
+    const MINE: u32 = 0x8000_0004;
+    let path = "MISSIONS/Single.01";
+    let mut play = open(path, EASY);
+    let p = play.progression.as_mut().unwrap();
+    let mine = p.progress.buildings.iter().find(|b| b.clan == 1 && b.type_word == MINE).unwrap().id;
+    p.progress.destroyed(mine);
+    p.progress.walk(1);
+    assert_eq!((p.progress.count_type(1, MINE), p.progress.filed(1, MINE)), (0, 1));
+    let at = file("lost-mine");
+    save::write(&at, &play, &[], path, "lost-mine").unwrap();
+    let (mut loaded, _) = Save::read(&at).unwrap().lay_over(open(path, EASY)).unwrap();
+    std::fs::remove_file(&at).unwrap();
+    let p = loaded.progression.as_mut().unwrap();
+    assert_eq!(p.progress.filed(1, MINE), 0, "the count starts again from what stands");
+    let wanted = |p: &parkan_world::progress::Progression| {
+        p.planner_of(1).unwrap().standing().any(|(_, q)| q.name == "PBM_MINE_NEEDED")
+    };
+    assert!(!wanted(p));
+    let mut now = 0.0;
+    p.swept.clear();
+    while !p.swept.contains(&1) {
+        now += 100.0;
+        p.tick(now, |_| None);
+    }
+    assert!(wanted(p), "and the enemy asks for a mine");
 }

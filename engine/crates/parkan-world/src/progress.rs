@@ -1388,6 +1388,12 @@ impl Progression {
         Ok(me)
     }
 
+    /// What a load does to function 11's counts: they start again from the buildings standing
+    /// ([`Progress::file_standing_again`]).
+    pub fn filed_again(&mut self) {
+        self.progress.file_standing_again();
+    }
+
     /// Clan `clan`'s research desk, once its script has run function 43.
     pub fn desk(&self, clan: i64) -> Option<&Desk> {
         usize::try_from(clan).ok().and_then(|c| self.desks.get(c)).and_then(Option::as_ref)

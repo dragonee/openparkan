@@ -694,6 +694,21 @@ impl Progress {
         self.filed.get(&(clan, type_word)).copied().unwrap_or(0)
     }
 
+    /// What a load does to the counts [`Progress::filed`] keeps (docs/15, "After a load the
+    /// counts start again from what stands"): every clan's SuperAI is built anew, its counts
+    /// zeroed by the brain's constructor (`ai.dll:0x10005814`-`0x10005838`), and the saved
+    /// world's buildings are filed with it again as game message 1 adds them back, each whose
+    /// owner word is not `0xfffe` once, with its owner (`iron3d.dll:0x100603cb`-`0x10060418`;
+    /// its record's first step files it a second time, which is turned away). So each count
+    /// starts again at what the clan holds standing, and what it lost before the save is
+    /// forgotten.
+    pub fn file_standing_again(&mut self) {
+        self.filed.clear();
+        for b in self.buildings.iter().filter(|b| b.alive && b.clan >= 0) {
+            *self.filed.entry((b.clan, b.type_word)).or_default() += 1;
+        }
+    }
+
     /// The objective a script's value names, with its index, when it is on the list.
     fn objective(&mut self, value: i64) -> Option<(usize, &mut Objective)> {
         let index = usize::try_from(value).ok()?;
@@ -786,6 +801,26 @@ impl Progress {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A load forgets what a clan lost: the counts start again from the buildings it holds
+    /// standing, a destroyed one's shell and one taken from it among the forgotten.
+    #[test]
+    fn a_load_counts_the_buildings_standing_again() {
+        const MINE: u32 = 0x8000_0004;
+        const TOWER: u32 = 0x8010_0000;
+        let mut p = Progress::new(&[], &[], []);
+        let id = |n: u32| (0x8000_0000 | n) as i32;
+        p.place_building(id(1), 1, MINE, Vec3::ZERO);
+        for n in 2..5 {
+            p.place_building(id(n), 1, TOWER, Vec3::ZERO);
+        }
+        p.destroyed(id(1));
+        p.destroyed(id(2));
+        p.captured(id(3), 0);
+        assert_eq!((p.filed(1, MINE), p.filed(1, TOWER), p.filed(0, TOWER)), (1, 3, 1));
+        p.file_standing_again();
+        assert_eq!((p.filed(1, MINE), p.filed(1, TOWER), p.filed(0, TOWER)), (0, 1, 1));
+    }
 
     #[test]
     fn function_52_answers_a_buildings_clan_its_destroyed_word_or_error() {

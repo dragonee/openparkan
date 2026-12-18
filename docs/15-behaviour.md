@@ -614,8 +614,9 @@ function 11 (`0x1000c733`–`0x1000c810`), and **the constructor's seven zeros**
 `0x3e8`. No `lea` reaches them, and the save's AI state does not carry them: slot
 19 and its reader do not address them, where the same bytes find `+0x854`, the
 clock (`0x10002399`, `0x10002510`). The control is `+0x3d8` beside them, 65 sites
-by the same search, and `+0x3dc`, 6. A clan's next SuperAI, after a load, starts at
-zero and counts what is filed then; that filing is not followed here.
+by the same search, and `+0x3dc`, 6. ~~A clan's next SuperAI, after a load, starts at
+zero and counts what is filed then; that filing is not followed here.~~ **What a load
+does to them is read** ([below](#after-a-load-the-counts-start-again-from-what-stands--read)).
 
 So each word counts **what was ever filed**, not what stands. A building lost
 leaves the first count, its list entry's id going to −1 (`0x10003fc0`), and stays
@@ -635,6 +636,35 @@ enemy, its mine or factory lost, does not rebuild it, and Single.02's, once it h
 built one, does not build a second. No script writes `dMaxMine`, `dMaxPlant`,
 `dMaxStorage` or `dMaxTower`; the 4 writes of a `dMax*` are `dMaxBuilder`'s, three
 to 0 and `scream`'s to 2.
+
+##### After a load the counts start again from what stands — *read*
+
+A load builds every clan's SuperAI anew. The level's game message that makes the
+clans' SuperAIs calls `CreateSuperAI` for each one whatever the start
+(`iron3d.dll:0x1006024a` → `0x10039170`, `0x100391d2`), the fresh-start byte at the
+parameter block's `+0x154` choosing only an argument after it, so each brain's
+constructor zeroes the seven words again (`ai.dll:0x10005814`–`0x10005838`). The saved
+world then comes back through game message 1, whose building case does nothing for an
+object whose owner word is `0xfffe` (`iron3d.dll:0x100603cb`) and otherwise makes the
+building's record and, the fresh-start exception not holding on a load, files it with
+its owner's SuperAI as slot 4's event 2 (`0x100603e3`–`0x10060418`); the record's first
+step files it again (`0x100333f6`), which the add-if-absent test turns away
+(`ai.dll:0x100018d8`). A destroyed building's shell is saved -- the writer skips only a
+unit whose owner word is `0xfffe` (`World3D.dll:0x10009be7`) -- but makes no record
+and is filed with nobody.
+
+So after a load each count is **the number of that type the clan holds standing**, and
+the history goes: a clan that lost its mine, its factory or its research centre before
+the save asks for another after the load, and one that had built three medium towers
+and lost two may build two more. Nothing of the seven is in the save's AI state, which
+slot 19 writes and its reader reads without addressing them (above).
+
+*The engine's saves are its own format* ([17-saves.md](17-saves.md#the-engines-own-saves)),
+and carried the counts across whole, history and all. Its load now does as the game's
+does: the counts start again from the buildings standing, each clan's of each type
+(`Progress::file_standing_again`). What else a SuperAI built anew means after a load --
+its list filed afresh, its base radius and range from 0 and 700 -- is not followed here,
+and the engine carries those across as they stood.
 
 #### Function 58 walks the buildings to upgrade — *read*, and *measured*
 
