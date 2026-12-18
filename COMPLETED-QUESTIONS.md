@@ -1533,6 +1533,113 @@ over 7.8 minutes of Part 6 at 4K, 2 minutes each. An agent's longest commands we
 59 to 68 s, `suite.py changed`, 74 to 110 s, and `slow saves::`, 127 to 170 s, mostly building the
 workspace's test binaries.
 
+The twenty-fourth round was worked on **2026-12-18** on every line of two sections, *Turrets,
+weapons and camera* and *AI, scripts, packages and economy*: 21, ten of them stand-ins. Four
+branches, each owning whole docs:
+- damage and ownership: a building's damage as remembered, the round that killed the hero in C02
+  M04's Light Tower, a blast on a round's other nodes, repair after the burn, a knocked-off part's
+  flight and the refit's dock pick ([26-damage](docs/26-damage.md), [27-ownership](docs/27-ownership.md),
+  [13-control](docs/13-control.md));
+- weapons, turrets and the HUD: the fire line's angle routine and report codes, the guided lock's
+  point, world class 2, the reticle's dot and the view lights ([29-weapons](docs/29-weapons.md),
+  [30-turrets](docs/30-turrets.md), [35-hud](docs/35-hud.md), [37-designer](docs/37-designer.md));
+- the AI's scripts: the single missions' towers, function 11's counts after a load, a `varset.var`
+  default, the formula parser's four flagged operators and the recorded game's `AI_*` designs
+  ([15-behaviour](docs/15-behaviour.md));
+- the economy and the missions as the engine plays them: Ballen's Crossing's L-2f, C04 M02's
+  landing flyer, a researched design built, a built mine's order 10 and an animal's turret
+  ([16-research](docs/16-research.md), [23-economy](docs/23-economy.md),
+  [31-packages](docs/31-packages.md), [34-progression](docs/34-progression.md)).
+
+**Fifteen closed, one of them stale, and six stayed**, rewritten to say what is left: the raider's
+swing across its aim, the valley tower's own loss and a burnt-out generator's teleport, which round
+killed the hero, how an animal's gun aims, the `AI_*` designs, and what held C04 M02's capturer 66
+m out. Three remainders are queued: whether a round's knocked-off node stays drawn, the rest of a
+SuperAI made anew at a load, and function 40, where a clan's next mine goes. The queue goes from 58
+lines to 46. **World class 2 had been closed on 2026-09-28** with the construction sphere's
+remainder and its queue line never moved; the round found it already answered and added nothing.
+
+**The single missions' enemies now build and defend.** `scream`'s upgrade loop ends at function
+58's `ERROR`, function 18 puts the tower it wants on a spiral about the base, and the base radius,
+100 past the farthest building inside 700 and taken at every takt's head, gives function 47 the
+radius its margin is added to; the four scripts that pass it a margin of 0 never defended their
+base. The same radius moved **C04 M02**: the hero on generator 14's pod stands inside clan 2's
+defence, 579 + 80, and the clan sends its one free bot at him where it sent a capturer, so the
+long `winnable::` run won the mission in 1148.6 s of play, against 1 h 49 min before, one capturer
+hunted down where there had been a stream of them.
+
+**Three negatives carry controls.** Nothing reads the refit pick's timer at `+0x28`: none of the 30
+calls to the module's timer check is handed it, against the same sweep finding the radar module's
+and the interrupt gate's timers at `+0x28` of their own objects. Nothing but the sender and the
+constructor writes the repair latch `+0xaf`, nor a word over `+0x47c`–`+0x47f`, against the sweep
+finding those two. And none of the 231 shipped `varset.var` defaults tells the C runtime's readings
+from the engine's old ones, 100 hex, 66 zero and 34 decimal `DWORD`s and 31 floats, while the
+runtime's octal, partial and overflowing readings, in the engine's own tests, do.
+
+**The engine changed in twelve places**: a turret traces from its rest through the read angle
+routine; a gun's report is the word its takt last stored; the guided lock closes on its target's
+origin; an animal's channels pose its own mesh, the body on its state; a repair the burn switched
+off stays off until a task starts; a knocked-off part flies as read, and a dead unit waits for its
+parts to land; a blast that ends a round's other node knocks it off for good; a refitted unit walks
+off only where the walker's search finds a way; functions 58 and 18, the base radius and function
+47's margin; a load counts function 11's buildings again; a `varset.var` default goes through the C
+runtime; and a formula is the game's shunting-yard in 4-byte floats. It was right on six: the
+reticle's dot, both view-light reads, a mine's order 10, a researched design built once a mind is
+free, the L-2f on Ballen's Crossing, and the valley tower not repairing after its turret. The
+unknown stand-ins go from 25 to 16: the angle routine, the report codes' two rows, the lock's point,
+the knocked-off part, the mine's order 10, repair after the burn, the refit's walk-off, a `varset.var`
+default and the four flagged operators leave, the animal's row comes down to its aim, and the blast's
+asks only how a knocked-off node is drawn. *Read since* goes from 54 to 55 with the trace's lead on a
+moving target (`Control.dll:0x10028933`), read in docs/29 long since, which the weapons branch saw the
+engine does not take and nothing marked; *Settled* from 14 to 17, with function 18's ring of recent
+sites timed on the game's clock where the game's is `timeGetTime`, a `BOOL` default neither `TRUE`
+nor `FALSE`, and a formula the game could not evaluate, which the engine refuses at load.
+
+**Five premises were corrected**, each where it stands:
+- The twentieth round had the engine's L-2f stop about 100 m short of C02 M02's enemy; it is shot
+  down there, 117.5 m short, by a `23tower`'s missile on a shield sector the patrol had emptied, as
+  the read would have it.
+- The queue had `Enm2`'s store still unmarked at 900 s with no build after its research; that was
+  the engine's factory copy of the design bytes, synced from the book only at a build order. In the
+  game they are one record, and the clan builds the researched design once a mind is free.
+- docs/35 had a locked gun's share stop just short of 1; slot 10 runs after the wake that takes the
+  lock to 0, so it reaches 1, and a locked gun's corners stand in full green.
+- docs/15's table had function 47 look for an enemy within its range of the base, which the engine
+  measured from the clan's centre alone; the range is a margin on the base radius, 100 past the
+  farthest building inside 700.
+- The missions branch's own figures for C04 M02's capturer, 42 takes and a stall by the pod to 630
+  s, were measured on an engine without the base radius; the scripts branch measured them again on
+  the merged tree, and docs/31 carries both, the first struck.
+
+**The merged tree failed three install tests that no branch had failed**, and two branches went back
+once each. The missions branch's C04 M02 test, a capturer landing by the generator's pod while the
+hero stands on it, no longer found a capturer: the scripts branch's base radius puts the hero there
+inside clan 2's defence, and the scripts agent rewrote the test to pin that, keeping the walk in
+that is never timed out in a unit test of its own. The saves test of parts in flight waited for a
+flight that never came: its helper killed nodes with no hit, and as the damage branch read, only a
+hit offers a node to the knock-off; the helper strikes them with a blast now. And C03 M02's raid
+fell outside its spans, one pair lost and the next landing with the raider 293 m off: the missions
+and weapons branches together had moved the raider's stream, and the damage agent measured the 24
+draws again, 8 landing and 16 losing one where there had been 7 and 17. The coordinator first laid
+the raid on the damage branch; that agent's own runs, its four engine commits taken out together
+and one by one, put it on the other two. `engine/README.md`'s stand-in table conflicted five times
+as the branches rebased, each a row two branches had both closed or both rewritten, and one
+install test file once, two tests added at its end.
+
+The coordinator re-read the mine's order 10 and the `push 2` before order 18 (`iron3d.dll:0x10032e42`,
+`Behavior.dll:0x1001e02c`), the guided lock's three loads (`iron3d.dll:0x1009ce4c`–`0x1009ce55`),
+`+0xaf`'s two writers and `StartTask`'s call at `0x10034976`, the `strtoul` and `atol` wrappers
+(`ai.dll:0x10020fe0`, `0x10020c70`), and the base radius's `fadd` of 100.0 at `ai.dll:0x100067ca`.
+
+The merged tree passed every check: 406 tests and 1167 of 1167 checks, and 1308 engine tests, 1232
+in `quick` in 27 s, the other 63 slow ones in 209 s at a 2.9 GB peak, and `winnable::`'s 13, run once
+on the merged tree, in 153 s at 1.8 GB, against 557 s and 5.7 GB the day before. The fall is C04
+M02's long run, won in 1148.6 s of play where it took 1 h 49 min; that the peak the twenty-third
+round saw and did not follow grows with the play's length is *inferred* from it, and not followed. `rustfmt`, `ruff` and clippy 1.100 were clean,
+and clippy 1.98, the workspace's floor, with `-D warnings` in a container as the CI runs it. The
+branches took 56, 56, 60 and 60 minutes.
+
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -4003,6 +4110,142 @@ workspace's test binaries.
   branch's load order named it and the coordinator read it: the call pushes 1 for its second
   argument at `0x100a220f`, where the sky's pushes 7 (`0x100a24b2`) and the scenery's `0xa`
   (`0x100a4331`) ([35-hud](docs/35-hud.md)).
+- [x] ~~Which way the reticle's dot swings for each strafe key~~ — closed 2026-12-18, *derived*, every
+  link of it read: **A sends the dot left of the middle and D right, W with A up-left and W with D
+  up-right, and backing mirrors it, S with A up-right.** The dot stands where the camera looks in its
+  own unit (320 − 24a), so its side hangs on no screen convention. A hands the turn +f·π/2 and D
+  −f·π/2 (`World3D.dll:0x10020b60`, `0x10020b58`); the control takt hands the turret −(that angle) ÷
+  its span (`Control.dll:0x10005ab8`, `0x10028990`); the yaw channel adds it before it inverts
+  (`0x10021bd0`); and the frame fraction 0.75 faces the unit's +x on all 55 robot turrets
+  (*measured*). Part 1's 37 frames up-left against 6 up-right cannot tell W+A from S+D, the
+  recording showing no keys. The engine had it right, and its install test pins W+A at −45°
+  ([35-hud](docs/35-hud.md#the-reticle--read)).
+- [x] ~~What the view lights' line left: what the phase at the shade's `+0x1928` sets on the device,
+  and the 3DNow! and SSE builds of `g_FastProc`'s `+0x1c`~~ — closed 2026-12-18, both **read**. The
+  phase is 2 where `IsPhaseSupported(2)` answers yes (`Terrain.dll:0x1004115b`), else `+0x1924`'s 1.
+  Phase 2 is `Ngi32.dll`'s records 2 and 3 (`0x10034cb0`, one stage; `0x10034b30`, two), which
+  multiply the texture by the vertex colour in colour and in alpha; phase 1 (`0x100348d0`) keeps the
+  texture's alpha alone; all three turn the alpha test on, `GREATEREQUAL`. In mode 2 the vertex
+  alpha is the ambient's, set to 1, so the panel figure is opaque either way, as the engine draws
+  it. `+0x1c` has three builds, filled behind `cpuid`'s flags by `0x10002f90`: the plain x87 one
+  (`0x100240a0`), a 3DNow! one on `AuthenticAMD` alone (`0x1001b870`), and a second x87 one
+  (`0x1001f790`) under a highest-standard-leaf flag, which wins on a part with both. **There is no
+  SSE build.** All three compute M·v over the rows, the 3DNow! one adding a zero lane, and `+0x8c`'s
+  matching build (`0x1001f910`) is Mᵀ like the others, so the view lights stand still on any
+  processor. The engine had both right ([35-hud](docs/35-hud.md#not-established-2),
+  [37-designer](docs/37-designer.md#not-established)).
+- [x] ~~Which objects answer world class 2, the one class the outer camera's line drops~~ — **already
+  closed 2026-09-28**, with the construction sphere's remainder
+  ([below](#mission-03-the-field-base)), and the queue line was left standing for three months: an
+  agent's slot 11 answers its `+0x6d8` (`AniMesh.dll:0x10002fd0`), which its load sets to 2 from a
+  `WPNS` tag (`0x100031b2`), and none of the 864 placed objects is a `WPNS` agent, the five `WPNS`
+  records naming `weapon.rlb` members that are not there; the control is the same byte search
+  finding the `BULL` record `bld_l_01`
+  ([30-turrets](docs/30-turrets.md#what-the-outer-cameras-line-meets--read)). The twenty-fourth
+  round's sweep of slot 11 over the install's 484 tables of twelve code pointers or more does not
+  tell a world object's interface from any other's, and added nothing.
+- [x] ~~[M8] The fire line's angle routine `Control.dll:0x10026e20`, which a nudge stood in for, and
+  where the takt stores each report code~~ — closed 2026-12-18, both **read**; the raider's swing
+  stays queued. The routine cuts each of two points less an origin square to an axis, normalises
+  them, and answers the acos of their dot, held to ±1, negative where their cross runs against the
+  axis. The yaw's takt (`0x10027531`–`0x100275e8`) hands it `TurretCenter`'s position and direction
+  as the origin and the axis, and `TurretDirect` and the traced point as the two points, and asks
+  the channel its first value + the angle ÷ its span; the pitch (`0x10027826`–`0x10027933`) is the
+  point's rise over the plane through `TurretCenter` square to its direction, + its first value.
+  **So a trace aims from the turret's rest, not from where it looks**: on 57 of the 58 turrets both
+  points sit on node 0, which no channel plays. The fire routine (`0x10029ca0`) stores the report as
+  it decides, and it holds while the gun sleeps: 3 as a stroke goes on (`0x10029fa6`), 4 once the
+  shot is done (`0x1002a08b`), 5 for no life or no rounds (`0x10029f8d`), 6 short of charge
+  (`0x10029d0a`), 7 not ready (`0x10029d27`), the gate's 2, 7, 8 and 1, and 0 with no state word
+  (`0x10029f7e`); outside it, slot 3 stores 3 for a new state word (`0x1002a143`) and 2 on the
+  `0x1000` reset (`0x1002a112`). Over the raider's 24 draws the read trace gives the nudge's outcomes
+  exactly, 7 first pairs landing and 17 losing one to the rise, the sight within 0.09° of its point
+  on C03 M02's eight turrets; on the merged tree, the missions branch's change moving the raider's
+  stream with it, 8 land, the raider 270 to 289 m off on 7, and 16 lose one, re-measured by the
+  damage branch. The engine's nudge and its report worked out from the gun's state are
+  replaced by the read; an animal, whose two yaw points stand in one place, keeps the nudge
+  ([29-weapons](docs/29-weapons.md#where-the-takt-stores-the-report--read),
+  [30-turrets](docs/30-turrets.md#aiming-and-the-camera--read-and-measured)). It also corrected
+  docs/35: a locked gun's share reaches 1, not just short of it.
+- [x] ~~Whether a building's damage reads as the player remembers it~~ — **partly answered**
+  2026-12-18, *measured* on Part 4: the valley Light Tower's target panel, read every 2 s from 1236
+  to 1312 s, draws its turret until 1294 s and none from 1296 s to the hero's death 17 s later, its
+  teal arc full by eye throughout. A repair switched on gives a destroyed node life, and so draws it
+  again, within a second; the tower was not repairing, as the read has it for a loss of about 5%.
+  The panel's inner red ring tracks distance, not life: green at 330 m, red segment by segment from
+  184 to 51 m. The engine already did this. The 5% is `mtow02`'s and this is `mtow01`, and no
+  recording was searched for a burnt-out generator's teleport; both stay queued
+  ([26-damage](docs/26-damage.md#not-established)).
+- [x] ~~Which gun killed the hero in C02 M04's valley Light Tower~~ — **narrowed again** 2026-12-18:
+  **no unit's round bursting outside the tower reaches the pod room.** Every gun on the mission's 12
+  armed designs, of the 14 placed, has a blast of 3.5 m or less, `br_m_01`'s 3.5 m of 680 the
+  largest and `bb_m_02`'s and `bf_m_01`'s 2.5 m, and the autocannons and lasers hit directly. At 30
+  frames a second the hero's figure stays whole on its panel to the last frame, a white flash covers
+  the floor in front of it at 1313.3 s, and the mission fails at 1313.5 s: one hit, from a round
+  that burst or struck inside. Which round is not established, and the towers' own guns were not
+  weighed ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [x] ~~[M19] A blast that ends one of a multi-node round's other nodes while its node 0 stands~~ —
+  closed 2026-12-18, **read**: **it knocks that node off, and the node then never goes off.** Slot 8
+  takes each node by its own sphere, node 0 first, passing over a node whose parent is destroyed.
+  The four multi-node rounds' 24 nodes all have density 1.0 and level-0 volumes summing to at most
+  0.81, so the push is the damage × 0.08 and always clears the 1e-5 under which nothing is knocked
+  off. A round's tick (`0x1000cbb0`) never calls the flight's update, so the node is carried with its
+  subtree (`0x100111bd`), its stage is skipped (`0x10011306`) and node 0's later walk leaves it alone
+  (`0x100111ae`): it never plays its `.exp` nor deals its blast. Node 0 going first, a blast that
+  kills it passes over a winged missile's wings, which still go off, and over `ba_b_04`'s body, but
+  not the body's six parts. The engine took a blast on node 0 alone; a round keeps each node's damage
+  and a knocked mask now. Whether the knocked node stays drawn is *derived* and queued
+  ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [x] ~~[M13] A repair system the wreck's burn switched off, once its object recovers~~ — closed
+  2026-12-18, **read**, and *measured*: **it stays off past the recovery until a task starts and the
+  next repair decision asks for it.** The device manager's latch `+0xaf` (the behaviour's `+0x47f`)
+  has two writers, the constructor's 0 (`Behavior.dll:0x100037c8`) and the sender itself
+  (`0x10019a9b`), and nothing writes a word over `+0x47c`–`+0x47f`. The sender's three callers are
+  the repair decision's on and off (`0x10017cfc`, `0x10017d3e`) and `MTaskStack::StartTask`, which
+  sends off at every task's start (`0x10034976`). Nothing else reaches the device: entry 7 is action
+  19 on all 42 of its records in the 32 controllers that set it, and entry 6 action 18 on 42
+  (*measured*), and a dock's gain is property `0x31` on the life system. The engine let the repair
+  run on its latch again; a robot keeps its repair systems' own state apart from the latch now,
+  cleared by the burn ([13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured),
+  [26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+  *Coordinator re-read*: the two writers and the call at `0x10034976`.
+- [x] ~~[M8] How a knocked-off part flies~~ — closed 2026-12-18, **read**: **it leaves at the hit's
+  damage × 0.08 over its mass, turns about its box's middle, and comes down on the first ground its
+  sphere meets, or at 3 s.** The knock-off (`Control.dll:0x100102a0`) is offered the node a direct
+  hit struck, or every destroyed node of each object a blast reaches and of the object that went
+  off; a node the burn or the ground's damage kills is never offered. With M the summed `+0x20` mass
+  of the node and the nodes standing under it, D the hit's damage and h its centre, the push is D ×
+  0.08 ÷ max(M, 1) m/ms (`0x10010760`, `0x10010405`); the velocity is that push, held to 0.03 m/ms,
+  along the way from h to the middle of their box; the turn is the push along the hit's axis crossed
+  with that way, held to 0.01 rad/ms, and none under 1e-4. Under a push of 1e-5, a hit under 1/8,000
+  of the mass, nothing is knocked off. Of the 54 kind-2 `.exp`, 25 take the round's flight for the
+  axis and 29 the struck face's (*measured*). The update (`0x10013180`), called from the controller
+  tick alone (`0x1000c833`), turns the part, lowers its velocity's z by g × dt × 1e-6 and moves it,
+  and ends the flight at 3 s or when `IWorld` slot 8, asked along z both ways from the node's sphere
+  centre, finds a face above the sphere's bottom (`0x100134c1`); a dead object is deleted only once
+  its last part in the air has landed, and its `+92` after (`0x100135bb`). The engine dropped a part
+  at 2 m/s turning at 3 rad/s; it flies as read now, Mission 01's 840 kg side panel leaving at 14
+  m/s under a 150-point bullet and landing 1.32 s later. That the box's corners are taken in binary
+  order is *inferred* ([26-damage](docs/26-damage.md#how-a-knocked-off-part-flies--read)).
+- [x] ~~[M14] How a turret component on a chassis's own controller poses its nodes against the
+  chassis's frames~~ — closed 2026-12-18, **read**; how an animal's gun aims stays queued. The part
+  load gives every channel not flagged 4, of any controller, its node's own segment
+  (`Control.dll:0x1000903c` → `0x10009950`). Six of the 63 `BTLU` records carry a turret on their
+  own controller, the five animals and `r_l_06`, which no unit uses; on all five animals the yaw
+  channel is flagged 4 with frames −1 and poses nothing, the pitch channel tilts a `GP` node with no
+  geometry, and on the spiders the bite channels play the fangs on frames 46–48. The engine played
+  the states on every node and posed the gun points through a turret part's chain at rest; it poses
+  the rig's own segments now, and a test that fails without it pins the spiders' bite. The
+  tushkan's and the spiders' gun points move, and the bird's and the medusa's do not, their `GP`
+  hanging straight off node 0 ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
+- [x] ~~[M14] The point of the target the guided lock projects, the target list's `+4`~~ — closed
+  2026-12-18, **read**: **the target's origin**, its world matrix's translation. The lock projects
+  the record's `+4`, `+8` and `+0xc` (`iron3d.dll:0x1009ce47`–`0x1009ce77`), which a unit's record
+  copies from `IGameObject` slot 8, kind 2, as it binds (`0x10074e08`–`0x10074e5a`) and on every
+  takt (`0x10075742`–`0x1007579a`), and a building's once at its setup (`0x10032e58`–`0x10032e82`).
+  The engine took the sphere's centre, 2.19 m above Mission 01's dummy's origin; it takes the origin
+  now, pinned in the lock's install test ([35-hud](docs/35-hud.md#the-guided-lock--read)).
+  *Coordinator re-read*: the three loads at `0x1009ce4c`–`0x1009ce55`.
 
 ## Damage, sensors and ownership
 
@@ -4538,6 +4781,124 @@ workspace's test binaries.
   transport now steps aside within 30 of the new Small Mine's first exit, 333 m at 5.7 m/s of its
   24.0. *Coordinator re-read*: the two loads at `0x10032330` and the mine's Type
   ([32-builder](docs/32-builder.md#transporting-ore--read-and-measured)).
+- [x] ~~Whether a design a clan researched is built in play~~ — closed 2026-12-18, *measured* on C04
+  M02 on hard with the hero idle: **it is, once a mind is free.** `Enm2`'s function 41 runs again as
+  each research ends, the book's buildable count going from 43 to 46 at 276.8 s, 47 at 322.9 s
+  (`AI_LW_31`) and 48 at 428.1 s; no build follows only because seven SFW-X Warriors and the
+  transport hold all 8 minds from 63 s, as read. With the transport exploded at 330 s, the next
+  build, at 338.1 s, draws from a `SELECT_BEST_COMBAT` ranking headed by `AI_LW_31` and picks
+  `AI_LS_21`, the second of the hard level's two. The engine had it right. The queue's "still
+  unmarked at 900 s" was the engine's factory copy of the design bytes, synced from the book only at
+  a build order; in the game they are one record
+  ([16-research](docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured)).
+- [x] ~~What the refit's dock pick leaves: what reads the pick object's timer at `+0x28`, the pick's
+  other caller at `0x100061f9`, and what `SetTarget` accepts for the point a full unit walks off
+  to~~ — closed 2026-12-18, **read**. The timer (the behaviour's `+0xa4`), restarted at every pick
+  (`Behavior.dll:0x10023c02`), is **read by nothing**: none of the 30 calls to the module's timer
+  check (`0x1004c550`) is handed it, and the control is the same sweep finding the radar module's and
+  the interrupt gate's timers at `+0x28` of their own objects. The other caller is `TimeInit`, which
+  runs the pick once and drops the answer, the refit's start picking again before it reads `+0x34`;
+  all that lasts of it is the global search's random draws spent at init, one search a dock
+  (*derived*). `SetTarget` (`0x1003bad0`) takes a walk-off point for a flyer going straight on an
+  areal under it alone, and for anything else only once the global path is found from where the
+  unit counts itself (`0x1003bfdf`). The engine tested the areal alone; it asks the walker's search
+  from the dock's vertex now
+  ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
+- [x] ~~What a new SuperAI after a load does with the seven counts function 11 tests~~ — closed
+  2026-12-18, **read**: **they start again from the buildings the clan holds standing.** A load
+  calls `CreateSuperAI` for every clan whatever the start (`iron3d.dll:0x1006024a` →
+  `0x10039170`), and each brain's constructor zeroes the seven (`ai.dll:0x10005814`–`0x10005838`);
+  game message 1 then files each saved building whose owner word is not `0xfffe` with its owner as
+  event 2 (`0x100603cb`–`0x10060418`), and a destroyed shell, saved, gets no record. So a lost mine is
+  asked for again. The engine's saves carried the counts across, history and all; its load counts
+  them again now, and Single.01's enemy asks for a mine again once a save made after losing its own
+  is loaded. The rest of a SuperAI made anew, its list, base radius and range, is queued
+  ([15-behaviour](docs/15-behaviour.md#after-a-load-the-counts-start-again-from-what-stands--read)).
+- [x] ~~[M6] How the loader turns a `varset.var` default into a value~~ — closed 2026-12-18,
+  **read**: **by the C runtime.** One setter (`ai.dll:0x100137f0`) switches on the type: a `DWORD`
+  by `strtoul(text, NULL, 0)` (`0x10020fe0` → `0x10020cb0`), so `0x` is hex, any other leading `0`
+  **octal**, the text read up to its first bad character, an overflow 0xFFFFFFFF and a minus
+  negating; an `int` by `atol` (`0x10020c70` → `0x10020b70`), wrapping; a `float` by `atof`
+  (`0x10020af0`) into 4 bytes, the exponent opening on e, E, d or D, with no inf, nan or hex; a `BOOL`
+  only on exactly `TRUE` or `FALSE`, anything else reported and left as memory never written. None
+  of the 231 shipped defaults tells the readings apart: 100 hex, 66 zero and 34 decimal `DWORD`s, 31
+  floats and no `BOOL`. The engine read the shipped data right and other text not; it converts as
+  the runtime does now, with an install control over all 231
+  ([15-behaviour](docs/15-behaviour.md#how-a-default-becomes-a-value--read)). *Coordinator
+  re-read*: the two wrappers, `strtoul`'s pushing its unsigned flag.
+- [x] ~~[M6] What the formula parser does with `N`, `S`, `B` and `A`~~ — closed 2026-12-18, **read**:
+  **they are functions of one bracketed argument.** The branch at `ai.dll:0x1001543b` pushes them
+  onto the operator stack, popping nothing, and wants the next token to be `(` (`0x10015349`), so
+  `N(x)` parses and `N x` does not. Every other operator pops while the stacked one's priority is at
+  least its own, unary `-` and `!` too, so `2 * -3` leaves `*` with one operand. The tokeniser
+  (`0x100160a0`) makes `.5` an empty token that fails the parse, `x^2` one name, and a name holding
+  `TRUE` or `FALSE` a literal; the evaluator's stack holds 4-byte floats, and a short stack, or one
+  not ending on a single value, leaves memory the game never wrote. The engine's recursive descent
+  took `N 2`, read `2*-3` as `2*(-3)` and evaluated in doubles; it is the game's shunting-yard now,
+  refusing at load what the game could not evaluate, and all 1379 shipped formulas parse alike and
+  all 58 scripts load ([15-behaviour](docs/15-behaviour.md#the-fml-operators--read-and-measured)).
+- [x] ~~[M12] When a built mine's order 10 starts~~ — closed 2026-12-18, **read**: **as the mine is
+  made, before its sphere's.** `CreateObjectFromScheme` hands the building to `AddObjectToGame`
+  (`Behavior.dll:0x1001df80`), whose game message 1 (`World3D.dll:0x100082ea`) has iron3d's record
+  setup give every mine order 10, replacing (`iron3d.dll:0x10032e42`); the stack's head is its own
+  idle stop (`0x1000fa00`), so the order starts, and its start sets `Use_Power` (`0x1002cf49`). Only
+  then is order 18 put at the head (`0x1001e05b`), over the mine's task, which it neither stops nor
+  clears; the stack runs its head's takt alone (`0x10034a56`), and the sphere's task ending starts
+  the mine's again on a fresh clock (`0x10034b0f`). So the recording's draw from 194 s and dig from
+  235 s are one mechanism. A second way in: a mine's building takt gives the default order 10
+  whenever its head is a 0 or a stop (`0x10005516`–`0x1000554a`). The engine had it right, and its
+  stand-in became a note
+  ([23-economy](docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).
+  *Coordinator re-read*: the order 10 at `0x10032e42` and the `push 2` before the call at
+  `0x1001e05b`.
+- [x] ~~[M6] The single missions' enemies build no towers and do not defend their base~~ — closed
+  2026-12-18, **read**, and the engine fixed. Function 58 (`ai.dll:0x1000e4ff`, `0x100068b0`) walks
+  the clan's list over the ids with the top bit and counts an object that stands within the base
+  radius of its centre, is none of 8 Types (the generator, the Outpost, the main teleport, the
+  bridge, the ruin and the three bunkers), has `0x20c` clear and an owner word not `0xfffe`, and
+  stands below its scheme's top with every part of its next `.dat` researched. Function 18
+  (`0x1000a148`) walks a spiral from the base's centre, truncated, rings 150 apart while under 1500,
+  stepping |atan(150/r)| while under 2 × 3.1415, and holds a site inside the map's box whose four
+  corners ±75 stand on walkable areals, whose corners' mean height is within 20 of the first
+  corner's, and that stands at least 250 from every building in the clan's areal-map snapshot,
+  every lode no mine claims and every site given in the last 60 s, a static ring of 20
+  (`0x1000fb60`). The base radius (`0x10006700`), taken at every takt's head, at each filing and by
+  function 68, is the farthest building strictly inside 700 plus 100, held to the range and only
+  growing, and function 47's range is a margin on it (`0x1000d90f`). The engine answered 0 for 58
+  and for 18 and took the radius from function 68 alone, so `scream`'s stayed 0, and the four
+  scripts that pass function 47 a margin of 0 — `scream`, `c1m3e`, `c2m1e` and `c3m1e` — never
+  defended their base. Single.01's enemy now reaches `ERROR` at once on its first takt, raises
+  `PBM_BUILDING_PROTECT` and a medium tower's `PBM_BUILDING_NEEDED`, and sends its builder to
+  (1548, 2001), on the 150 ring; with every part researched, the control, the same takt names
+  buildings to upgrade
+  ([15-behaviour](docs/15-behaviour.md#function-58-walks-the-buildings-to-upgrade--read-and-measured),
+  [function 18](docs/15-behaviour.md#function-18-puts-a-building-site-on-a-spiral-about-the-base--read)).
+  Function 40, where the next mine goes, is queued.
+- [x] ~~Why the engine's L-2f on Ballen's Crossing stops about 100 m short of C02 Mission 02's enemy
+  units on its Route~~ — closed 2026-12-18, *measured*: **it does not stop; it is shot down**, 117.5 m
+  short of the route's first point and 14.0 s after the order, its go walking every frame until
+  then. Clan 1's three patrol warbots (`bl_m_01`, 749 a shot) empty the shield sectors facing them
+  and take 493 of node 0's 1,500, and the two `23tower`s, 100 and 101 m from the route's point with
+  a 350 m radar and a homing `fm_h_01` of 2,500, fire at 266 and 278 m; the first missile lands on an
+  emptied sector. A dead unit stands where it died until it is deleted, which a trace of positions
+  reads as a stop. A go answers 0 to an engagement while a stop or a patrol engages, so by the read
+  the game's flyer is shot down too; no recording shows it. The engine was right
+  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+- [x] ~~A flyer on C04 M02 that stays *landing* 66 m from the generator for about ten minutes~~ —
+  **narrowed** 2026-12-18: it is clan 2's capturer, a `speed_c4` sent after generator 14, and
+  **nothing in the read times out a walk in that does not arrive**: a capture search's landing ends
+  only on a capture, the building's loss or a walk in refused (`Behavior.dll:0x10030362`,
+  `0x1003098b`), and a unit test holds a landed flyer six metres short of its pod for ten minutes of
+  takts, its landing flag standing. The missions branch reproduced a stall with the hero on the
+  generator's pod, the flyer landing 5–7 m off from about 120 to 630 s. The scripts branch's base
+  radius then took that away: generator 14, 479 from clan 2's centre, is its farthest building
+  inside function 68's 600, so the radius is 579 and function 47 looks 80 past it, and the hero on
+  the pod is inside. Clan 2 raises its base defence on him at weight 1 on its first takt and spends
+  its one free bot on an `AI_LS_21`, out 67 s after the take and attacking him from 73 s, while the
+  capture's lighter want, a paid `speed_c3` of 15.1 ore, waits at 0 for the 700 s of the run. With
+  the hero on the pod only between clan 2's takts its flyer retakes the generator 8 times in 274 s,
+  30 to 54 s apart. What held it 66 m out, at the contour's corner, three probes of 900–1,500 s did
+  not reproduce ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
 
 ## Mission progression
 
@@ -5723,8 +6084,11 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
 
   With C02 Mission 02's enemy units left in place, the engine's L-2f stops about 100 m short of them.
   That is not followed, and it is queued under *AI, scripts, packages and economy*; the test hands the
-  units to the player, as the recording had fought them already
-  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+  units to the player, as the recording had fought them already. *Corrected 2026-12-18 by the
+  twenty-fourth round*: it does not stop, it is shot down, 117.5 m short of the route's first point, by a
+  `23tower`'s missile landing on a shield sector clan 1's patrol had emptied, as the read would have it
+  ([AI, scripts, packages and economy](#ai-scripts-packages-and-economy),
+  [34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
 - [x] ~~[M14] What cuts a destroyed building's hole out of the areals again~~ — closed 2026-12-15, read, a
   **negative with its control**, **the engine right**: **nothing does**, until an areal it lies on is cut
   again. `OnAddStatic` takes a static's id off every areal before it asks for its contour

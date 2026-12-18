@@ -182,90 +182,45 @@ remainder a closed line names stays here as a line of its own.
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-- [ ] Which way the reticle's dot swings for each strafe key. Left 2026-11-10 when the dot's line
-  closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): it stands 24 from the
-  middle toward the camera's look in its unit, and Part 1 shows it up-left and up-right at 45° as the
-  hull turns under the view, but no frame says which key sent it which way; the engine's W+A puts it
-  up-left, derived from its own motion model ([35-hud](docs/35-hud.md#the-reticle--read)).
-- [ ] What the view lights' line left, closed 2026-10-10
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): what the phase at the shade's `+0x1928` sets on
-  the device (2 where the device answers for it, `Terrain.dll:0x1004115b`); and the 3DNow! and SSE builds of `g_FastProc`'s `+0x1c`,
-  the routine that brings a light's direction back out of its owner's frame, of which only the
-  x87 one (`Ngi32.dll:0x100240a0`) is read. (~~The class of `iron3d.dll`'s sixth
-  `AddNewObjectToGame` call~~ — read 2026-12-05: `0x100a2322` makes the landscape, class 1,
-  [COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera).) ([35-hud](docs/35-hud.md),
-  [37-designer](docs/37-designer.md)).
-- [ ] Which objects answer world class 2, the one class the outer camera's line drops. *Narrowed
-  2026-09-20* with three controls, all negative. A class is slot 11 of the object interface and the
-  query's first word is anded with `[class*4 + 0x1009a5f0]`, sixteen dwords whose entry *k* is `1 << k`,
-  so the camera's `0x41a` does drop class 2 from a round's `0x41e`. **Class 1 is the landscape**, named
-  by `CLightning::Init`'s own panic. (a) Every `call [reg+0x2c]` in all 21 modules followed within 8
-  instructions by a comparison with a constant < 16 gives **68 sites** naming 1, 3, 4, 5, 6, 7, 9, 10
-  and 11 — **never 2**. (b) Of the **71** `return N < 16` stubs in the install, the **7** that sit at a
-  vtable's slot 11 answer 1 (three times), 3, 5, 7 and 11; four stubs do return 2, none at a slot 11.
-  (c) The game-message switch on the id-class nibble gives 1, 3, 4, 7 and 11 a case and drops 2 to the
-  default — weaker, since it drops 10 too. A class computed at runtime would still escape all three
-  ([30-turrets](docs/30-turrets.md)).
-- [ ] [M8] The fire line's remainders, left 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)):
-  the angle routine `Control.dll:0x10026e20`, which a nudge stands in for, and where the takt stores
-  each report code. **Whether a raid's first pair ever falls short**: the one raid watched, Part 6
-  at 824.5–834.2 s, shows none, but no second raid was found and the search was weak. Since
-  2026-12-05 a missile leaves at its shooter's velocity alone and thrusts along its own axis, no
-  round held to its top speed, so it carries the raider's swing across it: the engine's raider
-  tops the rise up to 43° off its aim, and its first pair loses one to the rise on 17 of 24 draws
-  and lands on 7, the raider 269–299 m off, the recording's 290 inside that (*measured again*
-  2026-12-13). Whether the game's raider tops
-  the rise swinging so is not established
-  ([29-weapons](docs/29-weapons.md#not-established)). (~~How a lobbed round gets past the
-  top-speed hold~~ — there is none: every round's state passes the clamp over,
-  [COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera).) And a turret taken in the middle of a trace hands
-  the lead frac(lead + 0.5 − world x), so the hull swings: *derived*, no recording shows it
-  ([29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#a-turret-handed-to-the-player-looks-ahead--read-and-seen)).
-- [ ] **Whether a building's damage reads as the player remembers it.** Raised 2026-10-31. No
-  building's own nodes had a life in the engine from M4 until this round: 74 of the 76 building files
-  root on a `FORT` record, and the `.ndp` sits on the record that names. Now a turret and guns shot
-  off are about 5% of C02 M04's Light Tower, above the 90% a building's repair decision wants, so by
-  the read its repair stays off until the body is shot down too; the player remembers *"first the
-  turret then one of the cannons, then another one"* (2026-09-30), and whether repair came on by
-  itself in that play is unchecked. Part 6's Light Tower, on the target panel across 40 s of fire
-  (2928–2968 s), keeps its teal arc nearly full, which fits and does not discriminate. Since 2026-12-05 a building whose node 0 has
-  died is nobody's, and the wreck's burn is in the engine, a critical object's own repair switched
-  off while it burns, so nothing but invulnerability spares a building once it is under a fifth
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)); and *a burnt-out generator shuts
-  the teleport for good* is *derived*, no recording looked for
+- [ ] [M8] **Whether the game's raider tops the rise swinging across its aim**, as the engine's does.
+  Left 2026-12-18, when the fire line's angle routine and report codes closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): a trace aims from the
+  turret's rest, and over the raider's 24 draws the read trace gives the nudge's outcomes exactly,
+  so a pair falls short on the raider's path and not its aim. On the merged tree of that day the
+  first pair lands on 8 draws, the raider 270–289 m off on 7 of them, Part 6's about 290 at their
+  end, and loses one to the rise on 16. The one raid watched, Part 6 at 824.5–834.2 s, shows none
+  fall short, and no second raid was found. And a turret taken in the middle of a trace hands the
+  lead frac(lead + 0.5 − world x), so the hull swings: *derived*, no recording shows it ([29-weapons](docs/29-weapons.md#not-established),
+  [30-turrets](docs/30-turrets.md#a-turret-handed-to-the-player-looks-ahead--read-and-seen)).
+- [ ] **Whether a building's damage reads as the player remembers it**, *partly answered*
+  2026-12-18 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): Part 4's
+  valley Light Tower draws its turret on the target panel until 1294 s and none from 1296 s to the
+  hero's death 17 s later, so it was not repairing, as the read has it for a small loss. Left: the
+  5% is `mtow02`'s and the valley tower is `mtow01`, which is not weighed; and *a burnt-out
+  generator shuts the teleport for good* is *derived*, no recording looked for
   ([26-damage](docs/26-damage.md#not-established), [27-ownership](docs/27-ownership.md#teleport-in-0x8000--read)).
-- [ ] **Which gun killed the hero in C02 M04's valley Light Tower.** *Narrowed 2026-10-01*
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)). A blast is stopped by
-  nothing but distance, so one landing on a building reaches a hero in its pod room, as C03 M02's
-  raid shows; and the tower's own death is ruled out, since every node of a building names a kind-1
-  explosion, an effect alone. Which gun's blast it was at 21:53.5 of "Let's Play - Parkan: Iron
-  Strategy, Part 4" is still not established.
-- [ ] [M19] A blast that ends one of a multi-node round's other nodes while its node 0 stands.
-  Left 2026-12-05, when a round a blast takes in flight closed
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): `ba_b_04` and `ba_b_05` carry eight
-  nodes and `bm_b_04` and `bm_m_04` four, every one under node 0, and the falloff takes each node
-  by its own sphere (`Control.dll:0x100100ea`); the engine takes the blast on node 0 alone, and the
-  others go off when it does ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
-- [ ] [M13] A repair system the wreck's burn switched off, once its object recovers. Left
-  2026-12-05, when the burn closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)):
-  every critical update sends each class-15 device property `0x600` = 0 (`Control.dll:0x10012c4e`),
-  and the AI's device manager sends a state only when it differs from the last it sent
-  (`Behavior.dll:0x10019a80`, `+0xaf`), so whether an AI unit's repair ever comes on again after a
-  dock lifts it over the mark is not read; the engine lets it run on its latch again
-  ([13-control](docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured),
-  [26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
-- [ ] [M8] How a knocked-off part flies. Queued 2026-12-13 from the README's table: the push and spin it is given
-  (`Control.dll:0x100102a0`, its subtree's box and mass from `0x10010760`), how its update
-  (`0x100131da`) integrates them, and what the world query at `0x100134c1` asks before it ends the
-  flight. The engine drops it at 2 m/s from the unit's centre, turning at 3 rad/s
-  ([26-damage](docs/26-damage.md#not-established)).
-- [ ] [M14] How a turret component on a chassis's own controller poses its nodes against the
-  chassis's frames, and how an animal's gun aims, its pitch channel having no point. Queued 2026-12-13 from the README's table. The
-  medusa is the case; the engine poses it as a turret part and fires straight at the traced point
+- [ ] **Which round killed the hero in C02 M04's valley Light Tower.** *Narrowed again
+  2026-12-18* ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): no unit's
+  round bursting outside reaches the pod room, every gun on the mission's 12 armed designs having a
+  blast of 3.5 m or less, and at 1313.3 s of Part 4 one white flash covers the floor before the
+  hero, whose figure stays whole on its panel to the last frame, and the mission fails at 1313.5 s:
+  one round that burst or struck inside. Which is not established, and the towers' own guns are not
+  weighed ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
+- [ ] [M14] How an animal's gun aims. Left 2026-12-18, when the pose closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): its turret hands the
+  guns the pitch channel's point as the sight (`Control.dll:0x10028130`), −1 on all five animals, so
+  a shot does not converge and the round leaves along its barrel point's own direction
+  (`0x1002a316`–`0x1002a34c`) on the `GP` node the pitch channel tilts. What the trace asks of the
+  channels is not followed: the angle routine has no line to measure the yaw from, its two points
+  standing in one place, and the pitch channel has no point (`0x10027826`–`0x10027933`). The engine
+  fires straight at the traced point and asks the channels by a nudge
   ([34-progression](docs/34-progression.md#the-medusas--read-and-measured)).
-- [ ] [M14] The point of the target the guided lock projects, the target list's `+4`. Queued 2026-12-13 from the README's table. The
-  engine takes the target's sphere centre, as the target panel's frame does
-  ([35-hud](docs/35-hud.md#the-guided-lock--read)).
+- [ ] [M19] Whether a round's node a blast knocked off stays drawn on the round once its node 0 has
+  gone off. Left 2026-12-18, when the blast on a round's other nodes closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)): a round's tick never
+  flies the node, and its pose is left to the round's (`AniMesh.dll:0x1000a2c0`), so it is never
+  hidden, *derived*; the engine hides a blown round whole
+  ([26-damage](docs/26-damage.md#what-a-blast-reaches--read)).
 
 ## AI, scripts, packages and economy
 
@@ -283,51 +238,31 @@ remainder a closed line names stays here as a line of its own.
   install `AI_L1.dat` and `AI_L2.dat` are byte for byte `32_l1.dat` and `32_l2.dat`, and the
   store's loader tests no name (`ai.dll:0x10010686`–`0x10010715`), so only the files' absence
   does it; that the recording's build lacks them is *inferred*, and the install cannot answer
-  it. The engine draws as read, from this install's files
+  it. The install gives no version evidence either, all 79 files in its `UNITS\UNITS\AI\`
+  carrying one date, the copy's (2026-12-18). The engine draws as read, from this install's files
   ([15-behaviour](docs/15-behaviour.md#enm1s-builds-against-the-read--read-measured-and-not-explained)).
-- [ ] Whether a design a clan researched is built in play. Function 41 and order 16 are in the
-  engine from 2026-10-31 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)), and neither of the two
-  clans that gain by it was seen to build a new design: with the hero idle `Enm2`'s first research
-  finishes at 275 s on hard, by when it may hold all 8 minds, and its store's ranking is still
-  unmarked at 900 s with no build order after it; Single.01's run marks the store directly. Part 9
-  shows `Enm2`, but the name letters cannot tell these designs apart on easy
-  ([16-research](docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured)).
-- [ ] What the refit's dock pick leaves, read 2026-12-05
-  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#damage-sensors-and-ownership)): what reads the pick object's timer
-  at `+0x28`, restarted at `Behavior.dll:0x10023c02`; the pick's other caller, at `0x100061f9`; and
-  what `SetTarget` accepts for the point a full unit walks off to (`0x1002ee9b`–`0x1002efcb`), which
-  the engine tests by the areal under it
-  ([27-ownership](docs/27-ownership.md#which-dock-a-refit-picks--read-and-measured)).
-- [ ] What a new SuperAI after a load does with the seven counts function 11 tests. Nothing lowers
-  them in play, and it starts at zero; how a loaded game's buildings are filed again is not read
-  ([15-behaviour](docs/15-behaviour.md#function-11s-two-bars--read-and-measured)).
-- [ ] [M6] How the loader turns a `varset.var` default into a value. Queued 2026-12-13 from the README's table. The engine reads hex
-  after `0x`, a decimal, or a float truncated for an integer type, and every shipped default reads
-  either way, so only a modified file could tell
-  ([15-behaviour](docs/15-behaviour.md#the-vocabulary-varsetvar)).
-- [ ] [M6] What the formula parser does with `N`, `S`, `B` and `A`. Queued 2026-12-13 from the README's table. The tokeniser hands
-  the four to a branch of its own rather than the precedence stack (`ai.dll:0x1001543b`); the arms
-  themselves are read and followed, and no shipped formula uses one
-  ([15-behaviour](docs/15-behaviour.md#the-fml-operators--read-and-measured)).
-- [ ] [M12] When a built mine's order 10 starts. Queued 2026-12-13 from the README's table. It is *derived* to wait behind the
-  construction sphere's, while the mine's draw is *seen* from the moment it appears; the engine draws
-  from its making and digs from the sphere's end
-  ([23-economy](docs/23-economy.md#a-mine-digs-to-500-and-then-a-draw-does-not-empty-it--read)).
-- [ ] **[M6] The single missions' enemies build no towers and do not defend their base.** Raised
-  2026-12-13. Their script, `scream`, asks function 58 for the clan's buildings to upgrade until it
-  answers `ERROR`; what 58 computes is read, the engine answers 0 for ever, and the loop runs to a
-  takt's million nodes, about 20 ms, with the 23 nodes after it never reached. Answering it is not
-  enough: the tower wanted next is put where function 18 says, which is not answered either. No
-  campaign mission calls it
-  ([15-behaviour](docs/15-behaviour.md#function-58-walks-the-buildings-to-upgrade--read-and-measured)).
-- [ ] A flyer on C04 M02 that stays *landing* 66 m from the generator for about ten minutes. *Seen
-  2026-12-13 on the engine*, as a test brought the mission to its win, and not looked into.
-- [ ] **Why the engine's L-2f on Ballen's Crossing stops about 100 m short of C02 Mission 02's enemy
-  units on its Route**, and whether the game's would. *Seen 2026-12-15* by the twentieth round while
-  timing Part 3's Route ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#mission-04-teleport)), with the
-  mission's enemy units left in place, and not followed: in the recording those units had been fought
-  already, and the install test hands them to the player
-  ([34-progression](docs/34-progression.md#mission-04-teleport-end-to-end--derived)).
+- [ ] **What held C04 M02's capturer *landing* 66 m from the generator for about ten minutes.** *Seen
+  2026-12-13 on the engine*, narrowed 2026-12-18
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)): nothing in the
+  read times out a walk in that does not arrive (`Behavior.dll:0x10030362`, `0x1003098b`), so a
+  capturer whose way onto the pod is stood in stays landing. The stall the round reproduced, with
+  the hero on generator 14's pod, is gone since the base radius was read the same day: the hero
+  there stands inside clan 2's base defence, and the clan sends its free bot at him and no
+  capturer. What stood in the flyer's way 66 m out, at the contour's corner where a flyer lands, has
+  not been seen again ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
+- [ ] What else a SuperAI made anew at a load starts from: its list, its base radius and its range.
+  Left 2026-12-18, when function 11's counts closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)); the engine
+  carries the three across a save
+  ([15-behaviour](docs/15-behaviour.md#after-a-load-the-counts-start-again-from-what-stands--read)).
+- [ ] [M6] **Function 40, where a clan's next mine goes**, which the engine still answers 0. Left
+  2026-12-18, when functions 58 and 18 closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)): its first pass is
+  read, the nearest lode no mine claims, answering `ERROR` with its x and y, the enemy's strength
+  within 350 and the place stamped into function 18's ring (`ai.dll:0x1000d120`–`0x1000d269`),
+  which `PBM_MINE_NEEDED_Start` reads as *build a mine there*; what its second pass scores, over the
+  places another clan's mine holds (`0x1000d2a0`–`0x1000d2db`), is not followed
+  ([15-behaviour](docs/15-behaviour.md#the-place-list--read)).
 
 ## Mission progression
 
