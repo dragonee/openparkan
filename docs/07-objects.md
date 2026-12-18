@@ -1934,6 +1934,14 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   the install's 29 that is not `MEM_RESERVE` handed to `VirtualAlloc` in a module's
   runtime heap; and a state below `0x1000` goes to the generic component setter
   (`0x10021f30`). Which of the two the shaft sets off is not established.
+  *Measured* 2026-12-18, against the power test: the battery is not run down there. The own
+  panel's orange arc, the batteries' fill ([35-hud.md](35-hud.md#battery-the-orange-arc--read)),
+  runs from 703 to 910 px down the 1080-line frame (its 314 to 408 of 480), and in the dark shaft,
+  sampled twice a second from 13:30.5 to 13:39.5, its top stands at 752 px to 13:34.5 and at 754
+  from 13:35.0 on: about three quarters full, and two pixels lower across the frame the lamp goes
+  out. So if it is the power test, it is the level the power tick grants the shield that falls
+  under its plain draw's share, with the store that full, and that is not followed; the setter
+  stays the other candidate.
 
 The earlier line here, that no recording shows camouflage on, had not looked:
 the indicator is lit on 279 of 299 cockpit samples of that one recording.
