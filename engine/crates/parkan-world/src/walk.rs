@@ -39,7 +39,9 @@ impl Ways for World<'_> {
     /// (`0x10040f52`). A walker feels them only through the leg's direction and time, both taken
     /// in three dimensions (`0x1003a74b`-`0x1003a7f5`), `0x3030` zeroing its climb. They are not
     /// what holds C02 M03's tushkans, which stand at 15 too, in their stand anchor with more than
-    /// `a_a_l1.ctl`'s walk anchors' 6 m/s written: that is the control's question. Raised, *Brute
+    /// `a_a_l1.ctl`'s walk anchors' 6 m/s written, which as read no state takes: of the anchors the
+    /// planner tries only the run's box holds it, and no edge reaches it (`Control.dll:0x1000524c`,
+    /// docs/24, "A walking animal's points"). Raised, *Brute
     /// Force*'s hard fight leaves its S-7f more life than the neutral warbot and the hero take, and
     /// two quick loads on C03 M02 draw a picture unlike the one saved. Until both are worked, a
     /// walking animal's points take every other walker's 15.

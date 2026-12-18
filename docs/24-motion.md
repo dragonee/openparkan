@@ -4627,9 +4627,32 @@ twice that speed in its first sixth of a second, which the body holds to the tus
 plan made again starts its first segment from the velocity of the point the last one ran to
 (`Wizard.dll:0x10002d18`, which the clear at `0x10001e70` leaves as it is), 16 to 18 m/s. Once in
 its stand anchor with more than 6 m/s written, a tushkan stays there. The lobsters, the same
-measure says, do not. What would let a tushkan out is the control's, and not read: whether its
+measure says, do not. ~~What would let a tushkan out is the control's, and not read: whether its
 run anchor, or any state, applies at 6 to 18 m/s
-([Playing a state](#playing-a-state--read-and-measured)).
+([Playing a state](#playing-a-state--read-and-measured)).~~
+
+**Nothing lets it out** (*read* 2026-12-18, and *measured*). The planner runs only at an anchor
+(`Control.dll:0x100051c8`). It first asks whether the current anchor still applies
+(`0x100051fe`), and the stand anchor, state 0 of `a_a_l1.ctl`, holds forward speed to ±0.6;
+then it tries every other state with the anchor bit (`0x1000524c`) whose boxes hold the velocity
+and spin (`0x10005275`), each by the cheapest path to it (`0x10005288`), a cost of 1,000,000 or
+more being no edge. `a_a_l1.ctl` has 8 anchors of its 109 states: the stand 0, the four walk
+anchors 41 to 44, whose boxes hold forward 0.6 to 6 or −6 to −0.6, the two turns on the spot
+45 and 46, which hold it to ±0.6, and the run 107, forward 6 to 19 (*measured*). At 6 to 18 m/s
+only 107's box applies, and 107 has no edge in or out: every cost from or to it of the other
+108 is 1,000,000 or more. So nothing is queued, and state 0 plays again; its stride is nothing,
+so the tushkan stands, until what is written falls under 6. A walk out of a stop has to be caught
+between 0.6 and 6 m/s by a stand step that comes round every 250 ms, sampled half a step ahead
+([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)); and a walk
+planned again starts from its last point's speed, 16 to 18 m/s, never under 6
+(`Wizard.dll:0x10002d18`).
+
+*Measured on openparkan's engine*, which samples a step ahead since 2026-12-18: C02 M03's
+tushkan, target 11, starts its first walk from its stand at once, its written speed 6.3 m/s
+0.33 s in, past 6 before the stand step comes round, and stands from then on with 17.4 to 26 m/s
+written, through the 150 s the stands-at-speed measure plays; C02 M02's two stand 149 and 23 s of
+theirs. Sampled a frame ahead, as the engine did, the stand step saw the ramp 117 ms earlier and
+caught it, and they walked. That the game's tushkans stand so is *derived*; no recording shows one.
 
 **Against the recording** (*seen*). *The Convoy* (C03 M02, Part 6 of the let's play, the easy
 level) starts the hero 141 and 156 m from its two small lobsters, inside their pasture. They come
@@ -5565,10 +5588,15 @@ patrol runs past it.
   that all 29 placed animals meet, and the climb never reaches the planner, `0x3030` zeroing a
   walker's up axis; the height reaches a walker only through the leg's direction and time. Nor is
   it what holds C02 M03's tushkan: at the stand-in's 15 the tushkans stand too, three over 600 s
-  of the 14 missions against the read's two. **Left**: whether a tushkan in its stand anchor with
+  of the 14 missions against the read's two. **Left**: ~~whether a tushkan in its stand anchor with
   6 to 18 m/s written can take any moving state (`a_a_l1.ctl`'s run anchor 107, with no edge in
-  the cost table), and a recording that tells the read from the stand-in, which *The Convoy*'s
-  small lobsters do not
+  the cost table)~~ — **read** 2026-12-18: none can. At 6 to 18 m/s only the run anchor's box
+  applies of the 8 anchors the planner tries (`Control.dll:0x1000524c`), and no edge of the cost
+  table reaches it, so the stand plays again until what is written falls under 6. With the
+  Wizard's dt read as a state step, the engine's tushkans on C02 M02 and C02 M03 stand so from
+  their first walk; *derived* for the game. Still left: a recording that tells the read from the
+  stand-in, which *The Convoy*'s small lobsters do not, and why, raised, C04 M01's hard fight and
+  two quick loads on C03 M02 go as they do
   ([A walking animal's points](#a-flyers-walk-points--read-and-measured)).
 - ~~Whether the walker's clear (`0x1003c540`) also empties the points the Wizard
   already holds. `ClearWizardPath` is logged at `0x10040e3b`.~~ — **read** 2026-10-31:
