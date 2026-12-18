@@ -86,6 +86,143 @@ impl Planes {
     }
 }
 
+/// How far along the camera's forward axis the landscape's draw stands the four far corners of
+/// its five points: group 0's pass 0's far plane, which `CBufferingCamera::GetFrustum` takes from
+/// the prim buffer's layer (0, 0) (`Terrain.dll:0x100823e6`–`0x10082427`, `0x10032aa0`,
+/// `0x10031bd0`), whatever the camera's own far.
+pub const SIGHT_FAR: f32 = 700.0;
+/// The same pass's near plane, the frustum's sixth plane.
+pub const SIGHT_NEAR: f32 = 0.5;
+/// The z a cell's box is given for the walk's test, whatever ground it holds
+/// (`Terrain.dll:0x1001bf1e`–`0x1001c019`).
+pub const CELL_Z: [f32; 2] = [-100.0, 500.0];
+
+/// The landscape's own grid of cells: its origin, a cell's size and how many across and down,
+/// as `CLandscape` keeps them (docs/03, "The file states the grid").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Grid {
+    pub lo: [f32; 2],
+    pub cell: [f32; 2],
+    pub size: [usize; 2],
+}
+
+impl Grid {
+    /// The grid `land` states, one cell over the whole map where it states none.
+    pub fn of(land: &parkan_formats::landmesh::LandMesh) -> Grid {
+        let (lo, hi) = land.bounds();
+        let own = land.cell_size();
+        Grid {
+            lo: [lo[0], lo[1]],
+            cell: [0, 1].map(|a| if own[a] > 0.0 { own[a] } else { (hi[a] - lo[a]).max(1.0) }),
+            size: [0, 1].map(|a| land.grid[a].max(1)),
+        }
+    }
+
+    /// The cell `v` lies in on axis `a`, `floor((v − x0) ÷ cell)` held to the grid.
+    fn index(&self, v: f32, a: usize) -> usize {
+        (((v - self.lo[a]) / self.cell[a]).floor().max(0.0) as usize).min(self.size[a] - 1)
+    }
+}
+
+/// What the landscape's draw makes of its map's objects through one camera (docs/11, "Which draw
+/// reaches a unit's own manager"). The camera hands it **five points**: the eye, its matrix's
+/// fourth column, and the four corners of the far rectangle, [`SIGHT_FAR`] along its forward
+/// axis and that times the tangent of half its field across, times the viewport's height over
+/// its width up (`Terrain.dll:0x1008c3a9`–`0x1008c484`). The draw walks the cells of their
+/// bounding rectangle across the ground, held to the grid, and no others; a cell is **seen**
+/// unless all eight corners of its box lie outside one of the frustum's planes, the eye's own
+/// without asking (`0x1001b9f1`–`0x1001c1b8`). An object is filed in every cell the square
+/// about its sphere covers (`0x1001f40b`–`0x1001f537`): it is drawn if any of them is walked,
+/// and seen if any of those is seen.
+#[derive(Clone, Debug)]
+pub struct Sight {
+    grid: Grid,
+    /// The walked rectangle's cells, first and last on each axis.
+    from: [usize; 2],
+    to: [usize; 2],
+    /// Whether each of them is seen, row by row.
+    seen: Vec<bool>,
+}
+
+impl Sight {
+    /// The walk from `eye` with the far rectangle's four `corners`, in order round it.
+    pub fn new(grid: Grid, eye: Vec3, corners: [Vec3; 4]) -> Sight {
+        let points = [eye, corners[0], corners[1], corners[2], corners[3]];
+        let from = [0, 1].map(|a| grid.index(points.iter().map(|p| p[a]).fold(f32::MAX, f32::min), a));
+        let to = [0, 1].map(|a| grid.index(points.iter().map(|p| p[a]).fold(f32::MIN, f32::max), a));
+        let far = corners.iter().copied().sum::<Vec3>() / 4.0;
+        let forward = (far - eye).normalize_or(Vec3::X);
+        // Each plane faces in: its normal and its offset, a point inside where n · p + d ≥ 0.
+        let facing_in = |n: Vec3, at: Vec3| {
+            let n = if n.dot(far - at) < 0.0 { -n } else { n };
+            (n, -n.dot(at))
+        };
+        let mut planes = Vec::with_capacity(6);
+        for i in 0..4 {
+            let (a, b) = (corners[i], corners[(i + 1) % 4]);
+            planes.push(facing_in((a - eye).cross(b - eye).normalize_or_zero(), eye));
+        }
+        planes.push((-forward, forward.dot(far)));
+        planes.push((forward, -forward.dot(eye + forward * SIGHT_NEAR)));
+        let own = (grid.index(eye.x, 0), grid.index(eye.y, 1));
+        let mut seen = Vec::new();
+        for y in from[1]..=to[1] {
+            for x in from[0]..=to[0] {
+                let (lo, hi) = (
+                    Vec3::new(
+                        grid.lo[0] + x as f32 * grid.cell[0],
+                        grid.lo[1] + y as f32 * grid.cell[1],
+                        CELL_Z[0],
+                    ),
+                    Vec3::new(
+                        grid.lo[0] + (x + 1) as f32 * grid.cell[0],
+                        grid.lo[1] + (y + 1) as f32 * grid.cell[1],
+                        CELL_Z[1],
+                    ),
+                );
+                let corner = |k: usize| {
+                    Vec3::new(
+                        if k & 1 == 0 { lo.x } else { hi.x },
+                        if k & 2 == 0 { lo.y } else { hi.y },
+                        if k & 4 == 0 { lo.z } else { hi.z },
+                    )
+                };
+                let past = |&(n, d): &(Vec3, f32)| (0..8).all(|k| n.dot(corner(k)) + d < 0.0);
+                seen.push((x, y) == own || !planes.iter().any(past));
+            }
+        }
+        Sight { grid, from, to, seen }
+    }
+
+    /// The walk through a camera that draws with `view_proj`, its depth 0 to 1 as the
+    /// renderer's is, from `eye`: its far rectangle's corners are where its four corner rays
+    /// stand [`SIGHT_FAR`] along its forward axis, whatever far plane `view_proj` has.
+    pub fn through(grid: Grid, eye: Vec3, view_proj: Mat4) -> Sight {
+        let inverse = view_proj.inverse();
+        let ray = |x: f32, y: f32| (inverse.project_point3(Vec3::new(x, y, 1.0)) - eye).normalize_or(Vec3::X);
+        let forward = ray(0.0, 0.0);
+        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, y)| {
+            let r = ray(x, y);
+            eye + r * (SIGHT_FAR / r.dot(forward).max(f32::EPSILON))
+        });
+        Sight::new(grid, eye, corners)
+    }
+
+    /// What the draw makes of an object whose sphere this is: `None` where it is in no cell
+    /// the draw walks, so it is not drawn at all; else whether it is seen.
+    pub fn sphere(&self, centre: Vec3, radius: f32) -> Option<bool> {
+        let from = [0, 1].map(|a| self.grid.index(centre[a] - radius, a).max(self.from[a]));
+        let to = [0, 1].map(|a| self.grid.index(centre[a] + radius, a).min(self.to[a]));
+        if from[0] > to[0] || from[1] > to[1] {
+            return None;
+        }
+        let across = self.to[0] - self.from[0] + 1;
+        let seen = (from[1]..=to[1])
+            .any(|y| (from[0]..=to[0]).any(|x| self.seen[(y - self.from[1]) * across + (x - self.from[0])]));
+        Some(seen)
+    }
+}
+
 /// Whether `instance` draws, its owner seen or not. Only the instance's draw waits for the pass
 /// its header's `0x800` asks for (`Effect.dll:0x10007d44`): an owner that is not seen hands its
 /// manager a pass of 0 and the instance draws nothing. Its emitters are updated all the same,
@@ -615,28 +752,23 @@ impl Fx {
     /// manager's draw asks afresh each time. At 8 or over nothing of it is drawn; under that
     /// the level thins its bursts and streams and picks its domes' detail.
     ///
-    /// `owner_seen` is the pass an instance's owner hands its manager ([`draws`]). Each instance
-    /// the draw reaches with the pass, or draws at a level under 8, has its update's gate opened
-    /// for the next pass ([`Instance::mark_drawn`]).
-    ///
-    /// STAND-IN: docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured
-    /// -- the pass is the sphere against the camera's six planes alone, where the game asks the
-    /// object's cell too, and an object in no cell the landscape's draw walks is not drawn at
-    /// all, its effects without `0x800` with it. A sphere inside the six planes stands in a cell
-    /// whose box is not wholly outside any of them, so the first goes the same way but at a
-    /// frustum's corners; the second is a chimney's smoke rising into view from out of sight.
+    /// `owner_seen` is the pass an instance's owner hands its manager ([`draws`]), or `None`
+    /// where the owner is not drawn at all, being in no cell the landscape's draw walks
+    /// ([`Sight`]): then none of its sprites is, with the pass or without. Each instance the draw
+    /// reaches with the pass, or draws at a level under 8, has its update's gate opened for the
+    /// next pass ([`Instance::mark_drawn`]).
     pub fn sprites_seen(
         &self,
         now_ms: f64,
         eye: Vec3,
         lens: Lens,
         in_view: impl Fn(Vec3) -> bool,
-        owner_seen: impl Fn(Owner, &Instance) -> bool,
+        owner_seen: impl Fn(Owner, &Instance) -> Option<bool>,
     ) -> Vec<(usize, Sprite)> {
         let mut out = Vec::new();
         let mut buffer = Vec::new();
         for (owner, instance) in &self.instances {
-            let pass = owner_seen(*owner, instance);
+            let Some(pass) = owner_seen(*owner, instance) else { continue };
             if !instance.on || !draws(instance, pass) {
                 continue;
             }
@@ -789,5 +921,36 @@ mod tests {
         assert!(planes.hold(Vec3::new(10.0, 20.0, 0.0), 8.0), "off to the side, but it reaches in");
         assert!(!planes.hold(Vec3::new(200.0, 0.0, 0.0), 1.0), "past the far plane");
         assert!(planes.hold(Vec3::new(-0.1, 0.0, 0.0), 1.0), "the eye inside its own unit's sphere");
+    }
+
+    #[test]
+    fn the_landscape_walks_the_cells_its_five_points_span_and_sees_those_its_planes_reach() {
+        // A 16 x 16 grid of 100 m cells; the hero's field, 1.3, on a 4:3 view, looking along +x
+        // from the middle of cell (8, 8). The far corners stand 700 along whatever far plane the
+        // projection has.
+        let grid = Grid { lo: [0.0, 0.0], cell: [100.0, 100.0], size: [16, 16] };
+        let eye = Vec3::new(850.0, 850.0, 30.0);
+        let view = Mat4::look_at_rh(eye, eye + Vec3::X, Vec3::Z);
+        let field_y = 2.0 * (0.65f32.tan() * 0.75).atan();
+        let sight = Sight::through(grid, eye, Mat4::perspective_rh(field_y, 4.0 / 3.0, 0.1, 100.0) * view);
+        assert_eq!((sight.from, sight.to), ([8, 3], [15, 13]), "x to the map's edge, y 850 ± 532");
+        assert_eq!(sight.sphere(Vec3::new(1250.0, 850.0, 40.0), 10.0), Some(true), "ahead");
+        assert_eq!(sight.sphere(Vec3::new(450.0, 850.0, 40.0), 10.0), None, "behind: not drawn at all");
+        assert_eq!(
+            sight.sphere(Vec3::new(950.0, 1350.0, 40.0), 10.0),
+            Some(false),
+            "in the rectangle, but its cell wholly past the left plane"
+        );
+        assert_eq!(
+            sight.sphere(Vec3::new(1150.0, 1350.0, 40.0), 300.0),
+            Some(true),
+            "one of its cells is seen"
+        );
+        assert_eq!(
+            sight.sphere(Vec3::new(810.0, 850.0, 40.0), 1.0),
+            Some(true),
+            "behind, in the eye's own cell"
+        );
+        assert_eq!(sight.sphere(Vec3::new(780.0, 850.0, 40.0), 1.0), None, "behind, a cell further");
     }
 }

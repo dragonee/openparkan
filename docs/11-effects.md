@@ -2943,8 +2943,8 @@ what the draw walks and no others (`0x1001b9f1`–`0x1001bc1f`): a cell is one o
 and its box is its own slot's in x and y, from −100 to 500 in z (`0x1001bf1e`–`0x1001c019`). A
 cell is **seen** unless all eight of its box's corners lie outside one of the camera's six
 planes (`0x1001c10d`–`0x1001c1b8`), and the eye's own cell is seen without asking
-(`0x1001c0b4`, the first point's, which is taken for the eye: *inferred*, from its going
-first and being asked alone). So an object out of that rectangle is not in the map and is not drawn at all,
+(`0x1001c0b4`, the first point's, ~~which is taken for the eye: *inferred*, from its going
+first and being asked alone~~ — which **is** the eye, *read* 2026-12-18, below). So an object out of that rectangle is not in the map and is not drawn at all,
 every effect it holds with it, and an object within it but in a cell wholly past one plane
 goes in unseen.
 
@@ -3018,13 +3018,47 @@ nothing at all.
 
 Not read: what clears the instances' drawn bytes between the reflection's draw and the scene's
 (manager slot 20, `Effect.dll:0x10004d50`); how an object comes to be in several cells' lists
-at the walk, which [26-damage.md](26-damage.md) reads for a sphere; and **what the five points
+at the walk, which [26-damage.md](26-damage.md) reads for a sphere; and ~~**what the five points
 are**, which is what openparkan waits on to walk the cells as the game does. The landscape asks
 for them through slot 19 of the camera's interface (`call [eax + 0x4c]`, `Terrain.dll:0x1001b9ac`),
 and slot 19 of `CBufferingCamera`'s table (`0x1009c3b0`) is `0x10082180`, which names itself
 `CBufferingCamera::GetFrustum()` in its assertion (*derived*: the table is taken for the one the
 landscape's camera answers with, by the slot and the name); its 1721 bytes, and so the distance
-its far corners stand at, are not read (2026-12-18).
+its far corners stand at, are not read (2026-12-18)~~ — both **read** 2026-12-18, below.
+
+**The five points are the eye and the far rectangle's corners, 700 off** (*read*).
+`GetFrustum` fills a frustum of its own (`Terrain.dll:0x100821b4`–`0x10082819`): the camera's
+matrix (`0x1008243c`–`0x10082462`), its viewport and the viewport's height over its width
+(`0x1008247a`–`0x100825c5`), its field of view `+0x234`, and its near and far planes — not the
+camera's own but those of the prim buffer's layer (0, 0), which the landscape asks for with the
+pair (0, 0) it passes (`0x1001b974`–`0x1001b997`): the buffer's slot 3 answers group 0's layer 0
+(`0x10032aa0`), whose slot 5 hands out its descriptor (`0x10031bd0`), and `+4` and `+8` of that
+are taken for near and far (`0x1008263f`–`0x100826d1`). Group 0's passes are all **near 0.5, far
+700** ([10-sky.md](10-sky.md#the-dome)). The frustum's points (`0x1008c3a9`–`0x1008c484`) are
+then the camera matrix's fourth column, the eye; four at the far plane's depth along the
+camera's forward axis, each to a side by the far times the tangent of half the field, and up or
+down by that times the height over the width; and the point on the axis at the near — all but
+the eye carried into the world by the matrix (`g_FastProc`'s `+0x78`). The landscape takes the
+first five (its loop to 5, `0x1001b9f1`). The planes are made from them in the same routine:
+four through the eye and two neighbouring corners and the far through three corners, by the
+index triples `GetFrustum` lays out (`0x1008233e`–`0x100823a0`, the loop at `0x1008c4c4`), and
+the sixth the far's turned round, through the near point (`0x1008c6d0`–`0x1008c755`).
+
+So through the hero's field of 1.3 on a 4:3 view the walked rectangle reaches 700 ahead and the
+far rectangle is 1064 across, whatever the camera's own far; a unit's own camera's 1000
+(10-sky's table) does not enter it. An object is filed in the cells the square about its sphere
+covers, held to the grid (`0x1001f40b`–`0x1001f537`, the sphere from its interface `0x18` slot 9
+with 2; one with no geometry by its own place), and it is filed again as it moves.
+
+**openparkan walks the cells as read** (`parkan_world::fx::Sight`): the five points from the
+camera it draws with, the far corners put 700 along its forward axis; the rectangle about them,
+each of its cells seen unless its box, −100 to 500 high, lies wholly past one of the six planes,
+the eye's own seen; and an owner drawn from the cells the square about its agent's sphere covers,
+seen from a seen one. An owner in none is not drawn, its sprites with or without `0x800`; a round
+is drawn wherever it is, seen only from a seen cell. *Measured* on Mission 02, by the install test
+`a_building_in_no_cell_the_landscape_walks_draws_none_of_its_sprites`: a building's chimney
+smoke, `smoke_fr_02`, which carries no `0x800`, had all 72 of its sprites drawn with the camera's
+back to it from a cell and a half off, and now has none.
 
 ### Header flag `0x10000` has no reader — *read*, a controlled negative
 
@@ -3548,6 +3582,11 @@ Read one slot either way, none of the seven name witnesses agrees.
   overstated**: an instance's update is the tick's and no draw's, and a light and a sound have no
   draw, so an unseen owner keeps its lights lit and its loops playing, and loses its sprites
   ([Which draw reaches a unit's own manager](#which-draw-reaches-a-units-own-manager--read-and-measured)).
+  ~~Still open: what the five points are.~~ Answered 2026-12-18: the eye and the four corners of
+  the far rectangle, 700 along the camera's forward axis by group 0's pass, whatever the camera's
+  own far, spread by its field and its viewport; and openparkan walks the cells so now, an owner
+  in none of them drawing nothing (same section). What stays apart is the camera's own unit's
+  layer 7, which waits on the cockpit's pass.
   ~~Who sets the manager's target point that bolts start from.~~ Answered: the
   gun, as it makes the round: the muzzle on the shooter's node 0
   ([29-weapons.md](29-weapons.md#a-beam-outlives-its-round--read-and-measured)).

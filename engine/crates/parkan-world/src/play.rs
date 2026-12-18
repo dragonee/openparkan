@@ -6709,20 +6709,22 @@ impl Play {
             eye,
             self.lens,
             |point| self.point_in_view(eye, point),
-            |_, _| true,
+            |_, _| Some(true),
         )
     }
 
     /// [`Play::sprites`] through the camera `view_proj` draws with: an effect with `0x800`
-    /// draws only while its owner is seen (docs/11, "Which draw reaches a unit's own manager").
+    /// draws only while its owner is seen, and an owner in no cell the landscape's draw walks
+    /// draws none (docs/11, "Which draw reaches a unit's own manager").
     pub fn sprites_through(&self, eye: Vec3, view_proj: glam::Mat4) -> Vec<(usize, Sprite)> {
         let planes = crate::fx::Planes::of(view_proj);
+        let sight = crate::fx::Sight::through(crate::fx::Grid::of(&self.ground.land), eye, view_proj);
         self.fx.sprites_seen(
             self.hero.time_ms,
             eye,
             self.lens,
             |point| self.point_in_view(eye, point),
-            |owner, instance| self.owner_seen(owner, instance, &planes),
+            |owner, instance| self.owner_seen(owner, instance, &planes, &sight),
         )
     }
 
@@ -6740,27 +6742,37 @@ impl Play {
         self.battle.combat.clear_line(&self.ground, from, point)
     }
 
-    /// Whether `owner` hands its manager a pass of 1 through `planes`.
+    /// Whether `owner` hands its manager a pass of 1 through `planes`, or `None` where the
+    /// landscape's draw through `sight` does not draw it at all.
     ///
     /// The landscape's and the atmosphere's managers always do (`Terrain.dll:0x1001c921`,
-    /// `0x10070cd5`). A mesh's asks its agent's sphere, which a building culls with too
-    /// (`AniMesh.dll:0x10014c70`, `Terrain.dll:0x10058c5e`). The hero's own stands around the
-    /// camera in its own view and in front of it in the outer, so it is seen in both. A round
-    /// is taken at its own place, the sphere of a mesh that small.
+    /// `0x10070cd5`). An object of the map is drawn only from a cell the landscape's draw walks,
+    /// and with the flag 1 that makes the pass 0 unless one of them is seen
+    /// (`Terrain.dll:0x1001c89d`–`0x1001c900`); a seen mesh's asks its agent's sphere, which a
+    /// building culls with too (`AniMesh.dll:0x10014c70`, `Terrain.dll:0x10058c5e`). The hero's
+    /// own stands around the camera in its own view and in front of it in the outer, so it is
+    /// seen in both. A round is taken at its own place, the sphere of a mesh that small, and is
+    /// drawn wherever it is: every object of class 9 goes into the draw's map, unseen
+    /// (`0x1001be21`–`0x1001bed2`), and is seen from a seen cell like any other.
     fn owner_seen(
         &self,
         owner: Owner,
         instance: &parkan_sim::effects::Instance,
         planes: &crate::fx::Planes,
-    ) -> bool {
+        sight: &crate::fx::Sight,
+    ) -> Option<bool> {
         match owner {
-            Owner::World | Owner::Lightning | Owner::Lode(_) | Owner::Turret(_) | Owner::Chassis(_) => true,
-            Owner::Round(..) => planes.hold(instance.frame.origin, 0.0),
+            Owner::World | Owner::Lightning | Owner::Lode(_) | Owner::Turret(_) | Owner::Chassis(_) => {
+                Some(true)
+            }
+            Owner::Round(..) => {
+                let at = instance.frame.origin;
+                Some(sight.sphere(at, 0.0) == Some(true) && planes.hold(at, 0.0))
+            }
             Owner::Building(t, _) | Owner::Gun(t, _, _) | Owner::Shot(t, _) | Owner::Shield(t, _) => {
-                self.battle.combat.targets.get(t).is_none_or(|target| {
-                    let (centre, radius) = target.agent_sphere;
-                    planes.hold(centre, radius)
-                })
+                let Some(target) = self.battle.combat.targets.get(t) else { return Some(true) };
+                let (centre, radius) = target.agent_sphere;
+                sight.sphere(centre, radius).map(|seen| seen && planes.hold(centre, radius))
             }
         }
     }

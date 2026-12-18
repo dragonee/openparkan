@@ -1468,6 +1468,61 @@ fn a_building_out_of_view_loses_its_flagged_sprites_and_keeps_its_lights() {
     assert!(!lit.is_empty(), "the building's lamps light what is about them, seen or not");
 }
 
+/// A building the landscape's draw does not reach draws none of its sprites, `0x800` or not. The
+/// draw walks the cells of the rectangle about the camera's five points, the eye and the far
+/// rectangle's corners 700 along its forward axis, and an object filed in none of them is not
+/// drawn at all (`Terrain.dll:0x1008c3a9`–`0x1008c484`, `0x1001b9f1`–`0x1001bc1f`, docs/11,
+/// "Which draw reaches a unit's own manager"). So a chimney's smoke goes with its building when
+/// the camera turns its back on it from more than a cell off, where the flag alone had kept it.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_in_no_cell_the_landscape_walks_draws_none_of_its_sprites() {
+    use glam::{Mat4, Vec3};
+    use parkan_formats::fxid::FX_PASS_ONLY;
+    use parkan_world::fx::{Grid, Owner};
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (mut play, _) = mission_02_play();
+    let mut store = TextureStore::open(&game).unwrap();
+    play.fx.resolve_looks(&mut store).unwrap();
+    for _ in 0..120 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let now = play.hero.time_ms;
+    // A building with an effect the flag does not hold back, drawing now: a chimney's smoke,
+    // `smoke_fr_02`, which carries no `0x800`.
+    let (t, name) = play
+        .fx
+        .instances
+        .iter()
+        .find_map(|(owner, i)| match owner {
+            Owner::Building(t, _) if i.effect.name == "smoke_fr_02" => {
+                assert_eq!(i.effect.header.flags & FX_PASS_ONLY, 0);
+                let mut out = Vec::new();
+                i.sprites(now, true, &mut out);
+                out.first().map(|s| (*t, s.material.clone()))
+            }
+            _ => None,
+        })
+        .expect("a building's smoke");
+    let (centre, radius) = play.battle.combat.targets[t].agent_sphere;
+    let cell = Grid::of(&play.ground.land).cell[0];
+    // More than a cell off along +x from the sphere's square, so that no cell the building is
+    // filed in is the eye's or beyond it.
+    let eye = centre + Vec3::new(radius + 1.5 * cell, 0.0, 10.0);
+    let lens = Mat4::perspective_rh(1.04, 4.0 / 3.0, 0.5, 700.0);
+    let drawn = |at: Vec3| {
+        let view = Mat4::look_at_rh(eye, at, Vec3::Z);
+        play.sprites_through(eye, lens * view)
+            .into_iter()
+            .filter(|(_, s)| s.material == name && s.centre.distance(centre) < radius + 200.0)
+            .count()
+    };
+    let toward = drawn(centre);
+    assert!(toward > 0, "its smoke, looked at");
+    assert_eq!(drawn(eye * 2.0 - centre), 0, "none of the {toward} with the camera's back to it");
+}
+
 /// `exp_Hgr_bul`, a bullet on the ground, fades its debris 1 -> 0 by the power 4 and lives a
 /// quarter of its 1.5 s: past that its lumps are whole, four of them (docs/11, "Type 10 is a lump
 /// of geometry").
