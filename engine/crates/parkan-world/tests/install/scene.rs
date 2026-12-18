@@ -1359,6 +1359,56 @@ fn c03_m02s_mine_glow_lights_the_vertices_about_it_and_a_lamp_its_owner() {
     assert!(lamps.iter().any(|v| v.lit == Lit::Hero), "and the hero's helm light the hero");
 }
 
+/// C03 M02's two Large Factories are violet-blue on their roofs under the deflector they carry
+/// (docs/11, "What a light does to a surface"; docs/13, "A building's load group"): the part's
+/// own load group hangs two `deflector` sparks on its vanes, and each spark's light is a kind 7,
+/// (0, 0, 0.9) with the terms (0, 1, 1), ranging 7 along the vane's 4.85 -- 33.9, over the whole
+/// roof. Against the recording ("Part 6", -yNnsqudMzw, 1:37.7, briefing 55.4 s) the roof by Enemy
+/// 1's deflector is (126, 13, 100) there and (125, 13, 101) here.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_large_factories_roofs_take_their_deflectors_blue_light() {
+    use glam::Vec3;
+    use parkan_sim::effects::LIGHT_NOT_EMULATED;
+    use parkan_world::fx::Owner;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C03_MISSION_02).unwrap();
+    let m =
+        parkan_formats::mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.02").unwrap();
+    let mut play = campaign_play(gamedir::C03_MISSION_02);
+    play_for(&mut play, 2.0, |_| {});
+    let factories: Vec<usize> = (0..play.battle.objects.len())
+        .filter(|&t| m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("lplant01.dat"))
+        .collect();
+    assert_eq!(factories.len(), 2, "Enemy 1's and Enemy 2's");
+    let now = play.hero.time_ms;
+    for &t in &factories {
+        let (centre, radius) = play.battle.combat.targets[t].agent_sphere;
+        let sparks: Vec<_> = play
+            .fx
+            .owned_lights(now)
+            .into_iter()
+            .filter(|(o, l)| {
+                matches!(o, Owner::Building(b, _) if *b == t) && l.colour == Vec3::new(0.0, 0.0, 0.9)
+            })
+            .collect();
+        assert_eq!(sparks.len(), 2, "two sparks, one on each vane: {sparks:?}");
+        for (owner, light) in &sparks {
+            let Owner::Building(_, key) = owner else { unreachable!() };
+            assert!(key >> 16 >= 1, "the part's group, not the building's own: {key:#x}");
+            // Kind 7 lights everything in its reach, and the landscape takes no disc of it.
+            assert_eq!(light.flags, LIGHT_NOT_EMULATED);
+            assert_eq!(light.attenuation, [0.0, 1.0, 1.0]);
+            assert!((light.range - 33.94).abs() < 0.05, "7 along a 4.85 vane: {}", light.range);
+            assert!(light.position.distance(centre) < radius, "inside its own factory's sphere");
+            // A roof face 5 m under it takes blue past 1, and red and green nothing.
+            let lit = light.diffuse_at(light.position - Vec3::Z * 5.0, Vec3::Z);
+            assert!(lit.z > 1.3 && lit.x == 0.0 && lit.y == 0.0, "{lit}");
+        }
+    }
+}
+
 /// A building's `0x800` sprites go when the camera looks away from it, and it keeps its lights:
 /// the flag withholds a draw, and a light has none (docs/11, "Which draw reaches a unit's own
 /// manager"). A debris block's particle is a lump past its life, in a real effect.

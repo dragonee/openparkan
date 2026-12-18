@@ -1841,6 +1841,36 @@ recording's (94, 23, 43), (142, 15, 26) and (224, 90, 47), where it had (192, 78
 `f_smalllight_y` lamps, which an earlier reading here gave the yellow to, have a range of
 3.5 and stand 2.5 over the ground: they reach no mast.
 
+**A Large Factory's roof is blue under its deflector** — *read*, *measured* and *seen*. The
+"antenna" on each Large Factory's roof is its deflector part. The part runs its own load group
+([13-control.md](13-control.md#a-buildings-load-group--read-and-measured)), which hangs two
+`deflector` sparks on the vanes. Each spark's third emitter is a light: kind 7, (0, 0, 0.9)
+with the terms (0, 1, 1), its window 0.75 to 1 of a 1 s mode 1. Its range runs 0 → 7 along the
+vane's frame, whose first axis is 4.85 long, so 33.9 at rest. That reaches the whole roof, at
+nearly twice the colour by the hub. On C03 M02 the two factories carry two each (*measured* on
+openparkan). The briefing frames this page first set beside the engine's, on 2026-10-03,
+showed the roof violet-blue in the recording and not in the engine, and `mineglow` stronger
+there. A part's load group has run here only since 2026-12-13, so the roof's difference was
+that (*inferred*); which later change closed the mine's was not traced. Set against them again
+at the briefing times that match the recording's frames ("Part 6", -yNnsqudMzw), mean colours
+over the same areas:
+
+| recording | briefing | area | recording | engine |
+|---|---|---|---|---|
+| 1:37.7 | 55.4 s | Enemy 1's roof by the deflector | (126, 13, 100) | (125, 13, 101) |
+| | | the roof further from it | (127, 12, 43) | (127, 13, 55) |
+| | | the roof out of its reach | (84, 15, 24) | (80, 15, 23) |
+| 1:31.6 | 49.2 s | the roof's band before the deflector | (104, 12, 49) | (101, 12, 50) |
+| 0:54.0 | 11.6 s | Enemy 1's Medium Mine, its upper platform's underside | (103, 20, 95) | (101, 22, 92) |
+| | | its tower's face | (55, 20, 38) | (53, 22, 37) |
+| | | its left pillar | (63, 37, 77) | (61, 35, 72) |
+
+So the roofs and `mineglow` agree to a few units. `mineglow`'s range is 7 along the drill's
+30.59, 214, so its (0, 1, 1) is past 1.5 over the whole mine. The recording runs 42.4 s ahead of
+the briefing in these frames, ± 0.1, which is where an engine frame correlates best with the
+recording's (0.78 to 0.80). The 42.7 s used above puts the camera a little off on a narrow
+band.
+
 **Direct3D's lights are built, and not reached.** `RenderVB`'s other branch — taken when
 `UseDXLighting` is not 0, the camera's infrared is off (bit 0 of the block the shader
 component's slot 7 answers, `0x1002fe79`) and the item is not one whose `+0xf4` carries 8
@@ -3333,6 +3363,14 @@ Read one slot either way, none of the seven name witnesses agrees.
   light, on their diffuse alone; the yellow-orange of their other side is the highlight of
   the chimneys' own `smoke_fr_02` lights on `B_PLT_01`'s specular, which the engine did not
   take ([above](#what-a-light-does-to-a-surface--read-and-measured)).
+- ~~**C03 M02's Large Factories' roofs, and the mine's glow**: the roofs violet-blue under
+  their antennas in the recording and not in the engine, and `mineglow` stronger there than
+  here (*seen* 2026-10-03).~~ Answered: the antenna is the deflector. Its part's own load group
+  hangs two `deflector` sparks whose lights, kind 7, (0, 0, 0.9) on (0, 1, 1), range 33.9 over
+  the roof. Since the part's group runs in the engine, the roofs and the mine agree with the
+  recording to a few units at matched briefing times: (126, 13, 100) against (125, 13, 101) by
+  Enemy 1's deflector. The camera match is 42.4 s, not 42.7. Nothing was left to fix
+  ([above](#what-a-light-does-to-a-surface--read-and-measured)).
 - ~~**A light's colour and range jitter** (+96, +120): which stream each is drawn from,
   how often, one draw or one a channel, and whether the result is held to a bound.~~
   Answered: five draws on every update of a light that is on — alpha, blue, green and the
