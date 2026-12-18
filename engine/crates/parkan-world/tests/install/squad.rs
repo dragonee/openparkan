@@ -2113,10 +2113,21 @@ fn a_unit_driven_from_the_bunkers_view_opens_the_plants_screen_and_the_towers_gu
     assert_eq!((play.commander.units.clone(), play.auto_driver()), (vec![bot], 0));
 
     // At level 2 its record's `+0xa2` is clear: the pod fires, and nothing is selected or opened.
+    // The AI drives it at that level, and a stopped unit on a building it may not stand on is
+    // given the escape, which takes this flyer up out of the pod's zone about as the stroke ends;
+    // shut down, it stays.
     let (mut play, bunker, hq) = campaign_04_mission_02_from_the_bunkers_view();
     let bot = own_small(&play, hq);
     assert!(play.telepresence(bot, 2));
     put_on_pod(&mut play, bot, plant);
+    let shutdown = parkan_sim::orders::Order {
+        code: parkan_sim::orders::SHUTDOWN,
+        parameter: 0,
+        target: parkan_sim::orders::Target::NotDefined,
+    };
+    let (_, robot) = play.robots.iter_mut().find(|(t, _)| *t == bot).unwrap();
+    robot.order = Some(shutdown);
+    robot.behaviour.order(&shutdown);
     assert!(play_until(&mut play, 8.0, |p| pod_fired(p, plant)), "the pod fires");
     play_until(&mut play, 1.0, |_| false);
     assert_eq!(play.modes, vec![Mode::OnFoot, Mode::Command(bunker), Mode::Driving(bot)]);

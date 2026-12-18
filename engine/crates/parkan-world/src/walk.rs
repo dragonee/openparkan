@@ -170,7 +170,7 @@ impl Play {
     /// trajectory grown and handed to its Wizard; and the Wizard's takt, which writes the
     /// machine's drive. What is asked of a unit walking out of a hole or off a non-walkable areal
     /// (walker `+0x164`) waits until it is out.
-    pub(crate) fn walk(&mut self, r: usize, walk: Walk, due: Option<Takt>, dt_ms: f64) {
+    pub(crate) fn walk(&mut self, r: usize, walk: Walk, due: Option<Takt>) {
         let robot = &mut self.robots[r].1;
         let mut set = false;
         match walk {
@@ -224,8 +224,12 @@ impl Play {
             let robot = &mut self.robots[r].1;
             (robot.trail, robot.wizard) = (trail, wizard);
         }
+        // The Wizard's dt is the length of the state step its machine last began, property 101
+        // (`Control.dll:0x1000e1d4`), not the frame's: its samples look a step ahead and its spin
+        // turns the hull by the angle in a step as long (docs/24, "How the AI drives a machine").
         let robot = &mut self.robots[r].1;
-        robot.walker.drive = Some(robot.wizard.takt(now, at, forward, dt_ms));
+        let (step_ms, rate) = (robot.walker.machine.step_ms, robot.walker.limits.turn[2].abs());
+        robot.walker.drive = Some(robot.wizard.takt(now, at, forward, step_ms, rate));
     }
 
     /// `MWalker::SetTarget` (`0x1003bad0`) for robot `r`'s `walk`: its queues emptied, the speed

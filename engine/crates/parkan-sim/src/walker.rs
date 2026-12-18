@@ -612,7 +612,7 @@ mod tests {
         let dt = 1000.0 / 60.0;
         let (mut at, mut t, mut opened) = (Vec3::new(0.0, 0.0, 15.0), 0.0, None);
         while !w.idle() && t < 30_000.0 {
-            let drive = wizard.takt(t, at, Vec3::Y, dt);
+            let drive = wizard.takt(t, at, Vec3::Y, dt, RATE);
             at += drive.velocity * (dt / 1000.0) as f32;
             w.pass(&wizard);
             let here = Machine { velocity: drive.velocity, ..machine(at, Vec3::Y, t) };

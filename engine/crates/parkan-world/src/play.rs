@@ -5521,7 +5521,7 @@ impl Play {
             let driven = self.driving.as_ref().is_some_and(|d| d.target == t);
             let reach = if driven { self.reach() } else { Reach::Nothing };
             if !self.paused && reach.ai_moves() && self.thinks(self.units[t].clan) {
-                self.behave(r, dt_ms, &seen, &world, reach.ai_fights());
+                self.behave(r, &seen, &world, reach.ai_fights());
             }
             // What its device manager sent the repair systems, by the repair decision or by a
             // task's start (`Behavior.dll:0x10019a80`), turns their own state. The decision runs
@@ -5837,7 +5837,7 @@ impl Play {
     /// its score clears the bar, or freely during a search or an attack (docs/29, "How the
     /// AI fires"). Without `fights` -- behaviour flags `0x20` and `0x40` off, a unit the player
     /// drives at auto-driver level 1 -- the fight module does not run and only the walk does.
-    fn behave(&mut self, r: usize, dt_ms: f64, seen: &[Sighting], world: &[Contact], fights: bool) {
+    fn behave(&mut self, r: usize, seen: &[Sighting], world: &[Contact], fights: bool) {
         let t = self.robots[r].0;
         self.escape_off_building(r);
         self.escape_too_long(r);
@@ -5943,7 +5943,7 @@ impl Play {
             clearing: parkan_sim::behaviour::Clearing(&clearing),
         };
         let takt = robot.behaviour.takt(&senses);
-        self.walk(r, takt.walk, due, dt_ms);
+        self.walk(r, takt.walk, due);
         let robot = &mut self.robots[r].1;
         if fights {
             aim_and_fire(

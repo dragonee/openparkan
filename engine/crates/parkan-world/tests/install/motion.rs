@@ -345,6 +345,7 @@ fn a_slope_past_the_cone_holds_the_player_and_passes_a_written_velocity_over() {
         play.hero.walker.drive = Some(parkan_sim::wizard::Drive {
             velocity: Vec3::new(-yaw.sin(), yaw.cos(), 0.0) * top,
             heading: Some(yaw),
+            spin: 0.0,
             flags: parkan_sim::wizard::GROUND_POINT,
         });
         play.tick(1000.0 / 60.0, [0.0; 2]);

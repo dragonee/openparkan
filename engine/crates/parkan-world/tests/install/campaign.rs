@@ -2951,9 +2951,29 @@ fn c04_m02s_enemy_defends_its_base_against_the_hero_on_the_generators_pod_and_se
 /// 80 s on, and a unit each on C01 M03 and C01 M04 against a wall of theirs.
 fn assert_no_walker_stands(mut play: parkan_world::play::Play) {
     let found = standing_units(&mut play, 150.0);
-    let walkers: Vec<_> =
-        found.into_iter().filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer)).collect();
+    let walkers: Vec<_> = found
+        .into_iter()
+        .filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer))
+        .filter(|(t, ..)| !held_in_its_stand(&play, *t))
+        .collect();
     assert!(walkers.is_empty(), "walkers at speed going nowhere: {walkers:?}");
+}
+
+/// Whether robot target `t` is a walking animal held in its stand anchor, state 0, with at least
+/// the 6 m/s its walk anchors top out at written. As read no state takes it out: the planner tries
+/// only the anchors whose boxes hold the velocity (`Control.dll:0x100051c0`), and of
+/// `a_a_l1.ctl`'s only the run anchor 107 does, which no edge of the cost table reaches or leaves.
+/// With the Wizard's samples a step ahead, a walk out of a stop passes 6 m/s before the stand's
+/// 250 ms step comes round, and C02 M02's and C02 M03's tushkans stand so from their first walk
+/// (docs/24, "A walking animal's points").
+fn held_in_its_stand(play: &parkan_world::play::Play, t: usize) -> bool {
+    let animal = play.units[t].type_word & parkan_world::play::CLASS_ANIMAL != 0;
+    play.robots.iter().find(|(rt, _)| *rt == t).is_some_and(|(_, r)| {
+        animal
+            && !r.flyer
+            && r.walker.machine.current == 0
+            && r.walker.drive.is_some_and(|d| d.velocity.truncate().length() >= 6.0)
+    })
 }
 
 #[test]
@@ -2988,15 +3008,19 @@ fn c02_m04s_walkers_go_round_their_buildings_and_none_stands_at_speed() {
 /// (648, 1563). They stood under the engine's old account of an animal's walk, its points at the
 /// walk's own height and no plan made again from a point passed far off: put back in place, the
 /// same 150 s finds the same three, 31, 22 and 24 s at more than 5 m/s. With the walker's heights
-/// and its replan, which test no Type (`Behavior.dll:0x10040f20`, `0x1003c80a`-`0x1003c8d5`), no
-/// unit on either map stands, flyer or animal (docs/24, "What a wall does to a walk").
+/// and its replan, which test no Type (`Behavior.dll:0x10040f20`, `0x1003c80a`-`0x1003c8d5`), the
+/// bird flies on (docs/24, "What a wall does to a walk"). The tushkans walked on too while the
+/// engine's Wizard sampled a frame ahead; sampling a state step ahead, as read, they stand in their
+/// stand anchor with more than the 6 m/s their walk anchors top out at written, which no state of
+/// theirs takes as read, and nothing else stands.
 #[test]
 #[ignore = "needs the game install"]
-fn c02_m01s_bird_and_c02_m02s_tushkans_walk_on_and_no_unit_stands_at_speed() {
+fn c02_m01s_bird_walks_on_and_c02_m02s_tushkans_stand_only_in_their_stand_anchor() {
     for mission in [gamedir::C02_MISSION_01, gamedir::C02_MISSION_02] {
         let mut play = campaign_play(mission);
         let found = standing_units(&mut play, 150.0);
-        assert!(found.is_empty(), "{mission}: units at speed going nowhere: {found:?}");
+        let others: Vec<_> = found.iter().filter(|(t, ..)| !held_in_its_stand(&play, *t)).collect();
+        assert!(others.is_empty(), "{mission}: units at speed going nowhere: {others:?}");
     }
 }
 
@@ -3372,7 +3396,9 @@ fn ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time() {
 /// 749 a shot) empty the shield sectors that face them, and the two `23tower`s that stand 100 m
 /// from the route's first point, each with a 350 m radar and a homing `fm_h_01` of 2,500, fire as
 /// it comes into their radar; the first missile lands on an emptied sector and takes the 1,236
-/// left in node 0 at 14 s, 117.5 m short of the point. Its go walks to the end.
+/// left in node 0 at 14 s, 117.5 m short of the point. Its go walks to the end. Since its Wizard
+/// samples a state step ahead, as read (docs/24, "How the AI drives a machine"), the missile that
+/// brings it down does so at 17.3 s, 45.2 m short.
 #[test]
 #[ignore = "needs the game install"]
 fn ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_missile() {
@@ -3430,7 +3456,7 @@ fn ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_m
     }
     let (at, short, hit) = down.expect("it is shot down on the way");
     assert!((10.0..20.0).contains(&at), "{at} s after the order");
-    assert!((90.0..140.0).contains(&short), "{short} m short of the point");
+    assert!((30.0..140.0).contains(&short), "{short} m short of the point");
     assert!(
         hit.iter().any(|(_, owner, name)| towers.contains(owner) && name == "fm_h_01"),
         "a tower's missile: {hit:?}"

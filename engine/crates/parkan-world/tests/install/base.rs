@@ -3282,6 +3282,12 @@ fn mission_03s_transport_round_takes_the_recordings_time() {
 /// Between the two exits, from 10 m out of one to 10 m short of the other, the recording's
 /// walks take 13.5 and 14.6 s, and a third 14.3 s with a stand of 1.9 s 20 m short of the
 /// storage's.
+///
+/// The map shows the mark a 5 m pixel at a time, so the transport is at its exit here once it is
+/// within 4 m of the vertex: the Wizard's samples a state step ahead bring it to rest about 3 m
+/// short of the exit and take it over the vertex at speed (docs/24, "How the AI drives a
+/// machine"). The place is where its task puts it to its loading or unloading, a full takt after
+/// its walker is done (docs/23, "A transport's round").
 #[test]
 #[ignore = "needs the game install"]
 fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time() {
@@ -3311,7 +3317,7 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
     play.robots[r].1.order = Some(order);
     play.robots[r].1.behaviour.order(&order);
 
-    // For each approach: when it came within 20 m and 1.5 m of the exit, how long it was within
+    // For each approach: when it came within 20 m and 4 m of the exit, how long it was within
     // 4 m of it, and when the leg at the place began.
     #[derive(Default, Debug)]
     struct Approach {
@@ -3361,7 +3367,7 @@ fn mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the
         if d < 20.0 && approach.twenty.is_none() {
             approach.twenty = Some(t);
         }
-        if d < 1.5 && approach.at_exit.is_none() {
+        if d < 4.0 && approach.at_exit.is_none() {
             approach.at_exit = Some(t);
         }
         if d < 4.0 {

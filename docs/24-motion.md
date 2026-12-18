@@ -20,7 +20,8 @@ address given, *guess* fits the evidence and is not established.
 | `+0x100`–`+0x19f` | the current state, a copy of one section-1 record (`0x1000c36f`) |
 | `+0x1b4` | the motion body (`0x10014260`); it keeps its own pointers, `+0x1ac` authored and `+0x1b0` live (`0x100143e0`) |
 | `+0x1c8` | **velocity**, in the machine's own frame, y forward (body `+0x14`) |
-| `+0x1d4` | spin: angular velocity, z is yaw (body `+0x20`) |
+| `+0x1d4` | spin: the fraction of the live turn rate the spin setter wrote, z is yaw (body `+0x20`); the step turns the hull by it × the rate × dt, and the planner tests it as it stands ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)) |
+| `+0xf0` | the length in ms of the state step last begun (`0x100058ae`), which the Wizard takes for its dt as property 101 |
 | `+0x21c` | the settle angles: the pitch and roll that would stand the hull up (body `+0x68`, `0x1000c576`) |
 | `+0x254` | the lean: pitch, roll and yaw offsets in radians (body `+0xa0`, `0x10014e5f`) |
 | `+0x354`, `+0x358` | the left and right running gear's mean life (`0x10012a40`) |
@@ -62,7 +63,8 @@ destination
 switches on all read min ≤ max; the 5,817 it leaves off are all exactly
 −FLT_MAX..FLT_MAX. On `r_l_01` (Small Walking Chs) the boxes read like gaits:
 standing within ±0.6 m/s, walking forward 0.6–12, running 12–25 and backward
-the same negated, turning in place with yaw between ±0.1 and ±2.28 rad/s.
+the same negated, turning in place with the yaw spin between ±0.1 and ±2.28 — a fraction
+of the live turn rate, which never passes 1 ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)).
 
 ## Playing a state — *read*, and *measured*
 
@@ -4183,8 +4185,18 @@ side-slips nor climbs by its points. `0x3331` zeroes all three axes.
 
 **The Wizard's takt** (`Wizard.dll:0x10001d50`):
 
-1. **Inputs.** dt is IControl property 101 (ms) × 0.001. The live parameter
-   block comes from property `0x12`, and the matrix from `IGameObject` slot 8.
+1. **Inputs.** dt is IControl property 101 (ms) × 0.001 (`0x10001d8c`–`0x10001da0`).
+   The live parameter block comes from property `0x12`, and the matrix from
+   `IGameObject` slot 8. **Property 101 is not the frame** (*read* 2026-12-18): the
+   control's getter answers it with a pointer to its own `+0xf0` (`Control.dll:0x1000e1d4`,
+   the jump table's entry `0x13` at `0x1000e5a0`, reached through the machine's getter,
+   whose own table sends `0x65` on to it), and `+0xf0` is **the length of the state step
+   the machine last began**, in ms: the step stores it as it moves the clock on, a fixed
+   step at `0x100053d1` and every other at `0x100058ae`, just before it turns the hull
+   (`0x100058c0`), and the getter's `+0x65c` (property `0xb3`) and `+0x1c8` (`0x23`) are
+   the same object's. The constructor makes it 1 (`0x10006d02`). So every dt below is a
+   state step: 250 ms on Mission 03's transport at rest, its one state's `+0x20`, and 5 m
+   over its speed once that is shorter (`0x1000550e`).
 2. **Who drives.** It follows only while `+0x1f7` is set. That is off when
    the unit's own group word `+0x200` gives it to the player: mode 1 with
    word 0, or word 3 (`0x10003c25`). With mode 1 and word 0 the refresh also
@@ -4204,10 +4216,49 @@ side-slips nor climbs by its points. `0x3331` zeroes all three axes.
      `Control.dll:0x100044a0`);
    - **spin**: (0, 0, s) into slot 4 (`+0x1d4`, `0x10004440`). s is the
      signed yaw angle from the machine's forward axis to the heading, ÷ (dt ×
-     the live yaw turn rate), held to ±1 (`0x100034c0`).
+     the live yaw turn rate), held to ±1 (`0x100034c0`). Both vectors are taken
+     across the ground, their z zeroed (`0x10003536`–`0x10003560`); the angle is
+     the arc-cosine of their normalised product held to ±1 (`0x1000360f`–`0x10003651`),
+     its sign that of their cross product's z (`0x1000365a`–`0x100036f2`); two equal
+     vectors, or either shorter than 10⁻⁹, give 0, and a live rate under 0.001 the
+     sign alone (`0x10003702`).
 
    It never writes the command `+0x1bc`, the pending turn `+0x1e0` or the
    strafe angle.
+
+   **The hull does not turn past the heading** (*read* 2026-12-18). The state step
+   turns it by (s + the gear's veer) × the live rate × **its own** dt
+   (`0x10014b56`, the dt the step was handed at `0x100058c0`), and its clamp to the
+   live rate × dt is passed over while a written velocity stands, body `+0x1a8`
+   (`0x10014c0f`), as it is for a driven machine. With s's dt the step last begun, a step as
+   long as the last turns the hull by the angle exactly, or by the rate × the step
+   where the angle is more. It turns past only by the angle × (this step ÷ the last −
+   1), where a step outlasts the one before: a jittered state's, up to 12.5% either
+   way (30 states), or a stride step slowing down; and where two steps run between
+   two takts, each turning by the same s. That is *derived*; no recording shows a hull
+   close enough to tell. Taken as the frame's, the same s would turn a 250 ms step
+   fifteen times the angle at 60 frames a second: openparkan's engine, so driven, swings
+   a flyer leaving a pod a full ±1 each way about its heading (*measured* on it).
+   **What `+0x1d4` holds is that fraction, never a rate.** Slot 4 is its one writer
+   (`0x10004479`–`0x1000448b`, a sweep of the three words), with the turret-led
+   spin's ±0.7 through the body (`0x10014aef`) and the state bits that zero x and y
+   (`0x10014aff`, `0x10014b08`); and the planner tests the spin box against it as it
+   stands (`0x100051e9`, `0x10001085`–`0x100010e9`). So the boxes' ±0.1 to ±2.28 are
+   met by a fraction of the live rate, which is at most 1: a turning state of `r_l_01`
+   (0.1 to 2.28) applies from a tenth of the rate up, and a standing one (±0.1) to a
+   tenth of it.
+
+   **The engine** (2026-12-18) hands its Wizard the length of the step its machine last
+   began for dt, writes the spin as read and turns the hull by it × the live rate × each
+   step. It had turned the hull by the angle, held to the rate × the step, with the
+   frame for dt. **Its planner departs from the read** (a stand-in): it, a device's
+   selector and an effect's time read the step's turn ÷ its length, a rate, which a unit
+   turning at a live rate over 2.28 takes past every box. Put in, the fraction strands
+   C02 M03's capturer for good in the neutral mine's hall way, 55 m short of its pod, its
+   body against something at (275.7, 288.4) with 8 to 12 m/s written, where with the rate
+   it takes the pod 71 s in (`a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_its_wall`);
+   why is not followed. *Measured*: 338 of the 1,689 states that parse switch a spin box
+   on, in 10 controllers, and none of the hero's 105 does.
 6. **What the machine does with it** (*read* 2026-12-13). While a written velocity
    stands, body `+0x1a8`, the state step **skips the velocity integrator whole**
    (`Control.dll:0x100153ec`–`0x100153f4`, on to `0x1001566b`): there is no pull
@@ -4364,16 +4415,20 @@ at `0x10003171`, the segment's last act before it samples).
   segment: the velocity's t + dt/2 and the heading's t + dt go into their cubics as
   they come (`0x100031c3`–`0x1000326c`, `0x100033dc`–`0x100034a2`), and the blend's
   u is not held to 1. What keeps them inside is the takt. A segment is kept only while
-  its end is at least a frame on: the new one starts once the end is less than now +
+  its end is at least dt on: the new one starts once the end is less than now +
   dt, dt rounded to the whole millisecond (`Wizard.dll:0x10001da6`–`0x10001ded`, the
   `fistp` at `0x10001000`). So on every takt but a segment's first, t + dt passes T by
   no more than that rounding, under half a millisecond. On its first, t is 0, and the
-  sample runs further past the end only where the segment is shorter than the frame,
+  sample runs further past the end only where the segment is shorter than dt,
   its point due less than dt after now: the segment starts at now (`0x10002d4a`) and
   runs to the first point not yet due (`0x10002db3`–`0x10002dbd`). The velocity's runs
-  past only under dt/2.
+  past only under dt/2. That dt is a state step, not a frame
+  ([above](#how-the-ai-drives-a-machine--read-and-measured), *read* 2026-12-18): 250 ms
+  on Mission 03's transport at rest, so a segment shorter than that is sampled up to a
+  quarter of a second past its end, and the velocity's sample is the curve's halfway
+  through the step that moves the body by it.
 - **The clock is in whole milliseconds** (*read* 2026-12-16). The takt is handed its
-  time as an integer, adds the rounded frame to it and compares the sum with the
+  time as an integer, adds the rounded dt to it and compares the sum with the
   points' times as integers (`0x10001de9`–`0x10001ded`, `0x10002dba`); a segment's
   time is the difference of two of them (`0x10002f3e`–`0x10002f5e`). So the point
   a segment runs to is at least 1 ms off, and the shortest segment the sampler meets
@@ -4396,7 +4451,12 @@ but for a float's last bits, were turned to −3π/4 and π/2 and their engines'
 moment. *Measured* on it since, over the 14 campaign missions the install tests play, 150 s each
 at 30 Hz with the hero idle: of 635,304 heading samples 8,984 fall past their segment's end, 8,781
 of them on a blend, and all but 14 by less than the third of a millisecond a 33.3 ms frame loses
-in its rounding; 8 velocity samples do.
+in its rounding; 8 velocity samples do. That was with the frame for dt. Since 2026-12-18 the engine
+hands its Wizard the length of the state step the machine last began, and the samples look a step
+ahead: Mission 03's transport comes to rest about 3 m short of its mine's exit, swings its hull
+1.7 rad round and back over a second as it samples a segment shorter than the step past its end,
+and takes the vertex at speed, where it stood on it before
+([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
 
 ### A flyer's walk points — *read*, and *measured*
 
@@ -5335,6 +5395,17 @@ patrol runs past it.
   do, 85 of 21700 walkable land faces lying past the cone against 75804 of 150291
   others, and the engine no longer brakes a driven machine
   ([Ground and slope](#ground-and-slope--read)).
+  ~~Whether the game's hull turns past the heading the Wizard asks for: the spin is
+  the angle over the frame's dt × the rate, and a step turns the hull by it × the rate ×
+  the step's dt, so by the angle × step ÷ frame.~~ — **read** 2026-12-18: the Wizard's
+  dt is no frame. Property 101 is the control's `+0xf0` (`Control.dll:0x1000e1d4`), the
+  length of the state step it last began (`0x100058ae`), so a step as long as the last
+  turns the hull by the angle, and past it only by the angle × (this step ÷ the last − 1)
+  where a step outlasts the one before; and `+0x1d4`, which the planner tests, is that
+  fraction, never a rate. The engine had the turn by the angle right and the dt wrong;
+  it now samples a step ahead and turns by the spin × the rate × the step, and its
+  planner still tests a rate, a stand-in
+  ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)).
 - ~~The areal search (`MGraph`: algorithm, costs, and what the land answers for
   `0x303`)~~ — **read**
   ([The global path](#the-global-path--read-and-measured)), and how a tree or a

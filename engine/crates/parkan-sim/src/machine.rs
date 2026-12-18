@@ -389,7 +389,9 @@ impl Walker {
                 queue: VecDeque::new(),
                 clock_ms: 0.0,
                 step_start_ms: 0.0,
-                step_ms: 0.0,
+                // `+0xf0`, the step's length the Wizard takes for its dt, is 1 ms from the
+                // constructor (`Control.dll:0x10006d02`).
+                step_ms: 1.0,
                 q: 1.0,
                 q_prev: 1.0,
                 // The constructor's code is 0 (`Control.dll:0x10006ecf`), which is the code
@@ -543,14 +545,12 @@ impl Walker {
         let step = (step_ms / 1000.0) as f32;
 
         // The spin the Wizard writes is a fraction of the live yaw rate, the angle to the heading
-        // over what that rate turns in the time, held to ±1 (`0x100034c0`): a driven machine turns
-        // toward the heading at up to its live yaw rate (docs/24, "How the AI drives a machine").
-        let turned = match self.drive.and_then(|d| d.heading) {
-            Some(heading) => {
-                let most = self.limits.turn[2].abs() * step;
-                [0.0, 0.0, wrap_angle(heading - self.body.yaw).clamp(-most, most)]
-            }
-            None if self.drive.is_some() => [0.0; 3],
+        // over what that rate turns in the last step, held to ±1 (`Wizard.dll:0x100034c0`), and
+        // the step turns the hull by it × the rate × its own length (`0x10014b56`), with no clamp
+        // of its own: by the angle where this step is as long as the last (docs/24, "How the AI
+        // drives a machine").
+        let turned = match self.drive {
+            Some(d) => [0.0, 0.0, d.spin * self.limits.turn[2].abs() * step],
             // `0x100147ff`: a normalised turn pending is paid out; without one the spin turns
             // the hull, and the turret lock sets it (docs/30, "The hull follows the turret").
             None if self.body.turn_pending => {
@@ -564,6 +564,12 @@ impl Walker {
         self.body.strafe_previous = self.body.strafe;
         self.body.strafe_change = change;
         self.body.yaw = wrap_angle(self.body.yaw + turned[2] + change);
+        // STAND-IN: docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured -- `+0x1d4`
+        // is the spin written, a fraction of the live rate and never a rate: `IControl` slot 4 is
+        // its one writer but for the turret-led spin (`0x10004479`, `0x10014aef`), and the planner
+        // (`0x100051e9`), a device's selector and an effect's time read it as it stands. Here they
+        // read the step's turn over its length; read so, C02 M03's capturer stands for good in the
+        // neutral mine's hall way, 55 m short of its pod, which is not followed.
         self.body.spin = turned.map(|t| t / step);
         self.body.right(state.mode, self.controller.triples[TRIPLE_SETTLE]);
         match self.drive {
@@ -1198,7 +1204,7 @@ mod tests {
         let written = |velocity: Vec3| {
             let mut w = walker(Vec3::new(500.0, 500.0, 2.0), 0.0);
             w.machine.current = 1;
-            w.drive = Some(crate::wizard::Drive { velocity, heading: None, flags: 0 });
+            w.drive = Some(crate::wizard::Drive { velocity, heading: None, spin: 0.0, flags: 0 });
             w.advance(0.0, &g);
             (w.body.velocity, w.limits.top_speed)
         };
