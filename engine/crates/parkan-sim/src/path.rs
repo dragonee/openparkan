@@ -1108,14 +1108,16 @@ impl Graph {
             match (pair[0], pair[1]) {
                 (Node::Piece(a), Node::Piece(b)) => {
                     let Some(point) = self.edge_point(a, b, at, goal.position) else { continue };
-                    leg(&mut out, at, Place::at(point), Some(a));
+                    let areal = Some(self.pieces[a].areal);
+                    leg(&mut out, at, Place { areal, ..Place::at(point) }, Some(a));
                     at = point;
                     across = Some(b);
                 }
                 (Node::Piece(_), Node::Vertex(w, v)) => {
                     let exit = ways[w].points[v];
                     let approach = ways[w].approach(v).unwrap_or(exit);
-                    leg(&mut out, at, Place { rest: true, ..Place::at(approach) }, across);
+                    let areal = across.map(|p| self.pieces[p].areal);
+                    leg(&mut out, at, Place { rest: true, areal, ..Place::at(approach) }, across);
                     out.push(Place { rest: true, ..Place::vertex(exit, (w, v)) });
                     at = exit;
                     across = None;

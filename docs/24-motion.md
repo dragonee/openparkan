@@ -5438,11 +5438,26 @@ whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
   one just queued, hands the mark on.
 - **What areal a head carries.** A waypoint's is the search's node at the step, `[esp+0x64]`
   (`0x100371c4`); an exit's approach and the exit are one record queued twice, with the rest mark
-  and one areal, `[esp+0x2c]` at the step (`0x100384f1`, `0x1003852b`, `0x10038570`). Which of a
-  step's two areals each of those is, is not read.
+  and one areal, `[esp+0x2c]` at the step (`0x100384f1`, `0x1003852b`, `0x10038570`). ~~Which of a
+  step's two areals each of those is, is not read.~~ **The step's first** (*read* 2026-12-18): the
+  areal the walk is in on its way there. The path's loop keeps the node it comes from, its type
+  word and its id, handed on at the loop's end from the node it stepped to (`0x10038ae7`–
+  `0x10038af9`, read at the top as `eax` and `edi`), and reads the next from the path's record,
+  `+0x10` and `+0x14` (`0x100369cd`–`0x100369e4`). A step between two areals stores the first's id
+  in `[esp+0x64]` when its node type is one of 1, 2, 4, 5, 8, 9 and 10, and −1 else, and the
+  second's in `[esp+0x68]` (`0x100369fd`–`0x10036a5d`); the waypoint takes the first into its
+  `+0xc` (`0x100371a0`–`0x100371c4`). A step onto a hall-way exit, type 3, stores the first's id the same
+  way at `[esp+0x10]` (`0x100381fe`–`0x1003822c`), which is the `[esp+0x2c]` the approach is
+  queued with, read under the 28 bytes pushed for the call (`0x10038497`–`0x100384a8`). The goal
+  is queued as the caller's record (`0x10038d1a`), with whatever areal the task gave it, which is
+  not read; a goal in a sub-areal has a point queued before it (`0x10038cb1`–`0x10038d15`).
 
-So a walker passes over a waypoint or an approach in its own areal within 3 m, and walks a short
-leg to one in the next; the engine passes over only a walk's last place, as before (a stand-in).
+So a walker passes over a waypoint or an approach within 3 m where the areal map finds the last
+leg's end in the areal the walk was in on its way there, and walks a short leg to one where it
+finds it in the next. The engine does so since 2026-12-18, and a flyer passes over any so near
+(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_flyer_any`); it
+passes over the walk's last place within 3 m whatever its areal, as before (a stand-in, the
+goal's areal not read).
 
 **The size of the unit plays no part**: the routine's only calls on the behaviour are for
 the areal map, and no read of `+0x960`, of a radius or of a sphere stands in it. A big unit

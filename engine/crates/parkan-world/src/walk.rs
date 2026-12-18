@@ -88,6 +88,10 @@ impl Ways for World<'_> {
     fn vertex(&mut self, (building, vertex): OnWay) -> Option<Vec3> {
         self.play.hall_way_points(building)?.1.get(vertex).copied().flatten()
     }
+
+    fn areal(&mut self, at: Vec3) -> Option<usize> {
+        self.play.graph.as_ref()?.areal_at(at.x, at.y)
+    }
 }
 
 impl Play {
