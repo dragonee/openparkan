@@ -945,14 +945,28 @@ the **landing flag** `+0x7c`. The flag is 0 when the chassis profile has
 2026-12-18). Of the five steps only a capture, the building's loss and a refused walk end
 the landing (`0x10030362`, `0x1003098b`); a walk that does not get there leaves the unit
 in step 3 while its walker is busy and back in step 5's plan while it is idle. So a unit
-whose way onto the pod is stood in keeps its landing flag for as long as it is stood in.
-On *The Dead City* on medium, the hero taken generator 14 from its pod at 102 s and left
+whose way onto the pod is stood in keeps its landing flag for as long as it is stood in
+(`behaviour::tests::a_landing_walk_in_that_never_gets_there_is_never_timed_out`, ten
+minutes of takts six metres short of the pod).
+~~On *The Dead City* on medium, the hero taken generator 14 from its pod at 102 s and left
 standing on it, clan 2 sends a `speed_c4` SFW-X Warrior after it on a single building's
 search; it lands, walks in and stops 5 to 7 m from the generator's centre against him, and
-is still *landing*, its walk going, at 630 s, the generator still the player's
-(`c04_m02s_capturer_stays_landing_by_the_generators_pod_while_the_hero_stands_on_it`).
+is still *landing*, its walk going, at 630 s, the generator still the player's.
 With the hero stood off the pod after each take, the same flyer walks in and takes it back
-each time: the hero took it 42 times from 102 to 1,601 s, 29 to 104 s apart.
+each time: the hero took it 42 times from 102 to 1,601 s, 29 to 104 s apart.~~ Measured
+before the base radius and function 47 were read ([15-behaviour.md](15-behaviour.md#the-base-radius--read)).
+Generator 14 stands 479 from clan 2's centre, the farthest of its buildings inside its
+range of 600, so its base radius is 579, and the hero on the pod is inside function 47's 80
+past it. *Measured on openparkan's engine* 2026-12-18 again, on medium, the generator taken
+1.3 s into the run: clan 2's first takt defends its base against the hero, its factory's one
+free bot goes to the best combat design, an `AI_LS_21`, out 67 s after the take and at him
+from 73 s to the end, and the capture's own want, the fastest, gets a paid build of 15.1 ore the clan
+has none of: no capturer comes in 700 s, and the generator stays the player's
+(`c04_m02s_enemy_defends_its_base_against_the_hero_on_the_generators_pod_and_sends_no_capturer`).
+Sent back to his start after each take, he takes it once in 1,601 s, the first takt having
+seen him on the pod. Stood on it only straight after a clan 2 takt and off it before the
+next, he takes it 8 times from 1 to 274 s, 30 to 54 s apart, clan 2's flyer taking it back
+between, and not again to 1,601 s, a base defence against him standing for 226 s of the run.
 
 ### What fires it, and what follows — *read*, and *derived*
 
@@ -2420,8 +2434,8 @@ captures by logic id 34 times.
   flyer is clan 2's capturer, a `speed_c4` sent after generator 14 on a single building's
   search. Its landing ends only on a capture, the building's loss or a refused walk in, and
   nothing times out a walk that does not get there, so it stays *landing* as long as its way
-  in is stood in: with the hero standing on the generator's pod, for 510 s and on, 5 to 7 m
-  from its centre ([Nothing times a walk in out](#each-tick-slot-7-0x10030300--read)). The
-  engine follows the read. Left: what stood in its way 66 m out, at the corner of the
+  in is stood in ([Nothing times a walk in out](#each-tick-slot-7-0x10030300--read)). The
+  engine follows the read. Since the base radius was read, the hero on the generator's pod
+  is inside clan 2's base defence, and it sends a warbot at him rather than a capturer. Left: what stood in its way 66 m out, at the corner of the
   generator's contour where a flyer lands before it walks in; three probes of 900 to 1,500 s
   on the current engine, whose run C04 M02 re-rolled twice since, did not bring it back.

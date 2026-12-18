@@ -3047,6 +3047,45 @@ mod tests {
         assert_eq!(one.task(), Task::Stop);
     }
 
+    /// Nothing times a walk in out (docs/31, "Each tick"): a flyer sent after one building that
+    /// has landed and walks in, and whose way onto the pod is stood in, keeps its landing flag
+    /// and walks in again each time its walker comes idle short of the pod -- ten minutes of
+    /// takts and on -- until the building is its clan's, or gone (`0x10030362`, `0x1003098b`).
+    #[test]
+    fn a_landing_walk_in_that_never_gets_there_is_never_timed_out() {
+        let generator = Seen { building: true, type_word: GENERATOR, ..unit(-2_147_483_634, 500.0, 0.0) };
+        let all = [Places {
+            id: generator.id,
+            complete: true,
+            pod: Some(Vec3::new(500.0, 0.0, 1.0)),
+            contour: vec![Vec3::new(470.0, 5.0, 0.0), Vec3::new(530.0, 5.0, 0.0)],
+        }];
+        let seen = [generator];
+        let at = |now_ms: f64, x: f32, idle: bool| Senses {
+            now_ms,
+            ..capturer(&seen, &all, Vec3::new(x, 0.0, 1.0), idle)
+        };
+        let mut b = Behaviour::new(5);
+        b.order(&Order { code: orders::CAPTURE, parameter: 0, target: Target::LogicId(generator.id) });
+        assert_eq!(b.takt(&at(0.0, 0.0, true)).walk, Walk::To(Vec3::new(470.0, 5.0, 0.0), GO_SPEED));
+        let inside = Walk::Inside(generator.id, Vec3::new(500.0, 0.0, 1.0), GO_SPEED);
+        assert_eq!(b.takt(&at(1000.0, 470.0, true)).walk, inside);
+        // Six metres short of the pod, its walker busy and then idle, turn about, for ten
+        // minutes of the unit's takts: it holds its walk, and plans the same walk in again.
+        let mut now = 1000.0;
+        while now < 600_000.0 {
+            now += 300.0;
+            let idle = (now as u64 / 300).is_multiple_of(2);
+            let walk = b.takt(&at(now, 494.0, idle)).walk;
+            assert_eq!(walk, if idle { inside } else { Walk::Keep }, "at {now} ms");
+            assert!(matches!(b.task(), Task::Search { landing: true, .. }), "still landing at {now} ms");
+        }
+        // Taken by its clan at last, the search ends.
+        let taken = [Seen { own: true, ..generator }];
+        b.takt(&Senses { now_ms: now + 300.0, ..capturer(&taken, &all, Vec3::new(494.0, 0.0, 1.0), true) });
+        assert_eq!(b.task(), Task::Stop);
+    }
+
     #[test]
     fn seek_and_destroy_walks_to_the_nearest_enemy_and_otherwise_roams_and_refit_fails() {
         let far_enemy = Seen { hostile: true, ..unit(5, 1500.0, 0.0) };

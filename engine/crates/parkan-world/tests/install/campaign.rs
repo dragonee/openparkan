@@ -2827,16 +2827,20 @@ fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free
     assert!(ranked[..2].contains(&started), "{started} of the hard level's two: {ranked:?}");
 }
 
-/// *The Dead City*'s capturer that stays *landing* (docs/31, "Each tick"): once the hero has
-/// taken clan 2's generator from its pod, the clan sends a flyer after it on a capture search; it
-/// lands, sets its landing flag and walks in for the pod. With the hero standing on the pod the
-/// walk never ends, and the read's search has nothing to stop it: slot 7 goes on while the walker
-/// is busy, and plans the same walk in again while it is idle with the flag set, until the
-/// building is its clan's or gone, or a walk in is refused. So it stays *landing* by the pod
-/// for as long as the hero does, the hero kept whole as the long run keeps him.
+/// *The Dead City*'s enemy defends its base against the hero on its generator's pod before it
+/// sends anyone to take the generator back (docs/15, "The base radius"). Generator 14 stands 479
+/// from clan 2's centre, the farthest of its buildings inside function 68's 600, so the base
+/// radius is 579; function 47's 80 is a margin past it, and the hero on the pod is inside. So
+/// the clan's first takt raises `PBM_BASE_DEFENCE` on him, at 1 for a hero, and with no battle
+/// unit to hand wants the best combat design at a hair above that: its factory's one free bot. The
+/// capture's own want, the fastest at 0.841, is a lighter raise of the same code and waits behind
+/// it, and the build it then gets is a paid one of 15.1 ore, which the clan has none of. So no
+/// capturer comes while the hero stands there; a warbot comes at him instead. That a landing walk
+/// in that never gets there is never timed out is pinned on the task itself
+/// (`behaviour::tests::a_landing_walk_in_that_never_gets_there_is_never_timed_out`).
 #[test]
 #[ignore = "needs the game install"]
-fn c04_m02s_capturer_stays_landing_by_the_generators_pod_while_the_hero_stands_on_it() {
+fn c04_m02s_enemy_defends_its_base_against_the_hero_on_the_generators_pod_and_sends_no_capturer() {
     use parkan_sim::behaviour::{Search, Task};
 
     let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(1));
@@ -2862,34 +2866,41 @@ fn c04_m02s_capturer_stays_landing_by_the_generators_pod_while_the_hero_stands_o
         }
     }
     assert_eq!(play.units[generator].clan, Some(play.player_clan), "taken from its pod");
-    let id = play.units[generator].logical_id;
-    let at = play.battle.combat.targets[generator].position;
+    let (id, hero) = (play.units[generator].logical_id, play.hero_id);
+    let planner =
+        |play: &parkan_world::play::Play| play.progression.as_ref().unwrap().planner_of(2).unwrap().clone();
+    let p = planner(&play);
+    assert!((p.radius - 579.3).abs() < 0.1, "100 past the generator at 479: {}", p.radius);
+    let defence = p.standing().find(|(_, q)| q.name == "PBM_BASE_DEFENCE").map(|(_, q)| (q.p[0], q.weight));
+    assert_eq!(defence, Some((hero as u32, 1.0)), "the base defended against the hero, at 1");
+    assert!(p.standing().any(|(_, q)| q.name == "PBM_BUILDING_INF_CAPTURE" && q.p[0] == id as u32));
+
     let landing = |play: &parkan_world::play::Play| {
-        play.robots
-            .iter()
-            .find(|(_, r)| {
-                matches!(r.behaviour.task(), Task::Search { search: Search::Building(b), landing: true, .. } if b == id)
-            })
-            .map(|(t, r)| (*t, r.flyer, r.walk_done))
+        play.robots.iter().any(|(_, r)| {
+            matches!(r.behaviour.task(), Task::Search { search: Search::Building(b), landing: true, .. } if b == id)
+        })
     };
-    let mut first = None;
-    for step in 0..(120 * 60) {
+    let at_hero = |play: &parkan_world::play::Play| {
+        play.robots.iter().any(|(t, r)| {
+            play.units[*t].clan == Some(2)
+                && matches!(r.behaviour.task(), Task::Attack { target: Some(h), .. } if h == hero)
+        })
+    };
+    let mut attacked = None;
+    for step in 0..(300 * 60) {
         tick(&mut play);
-        if let Some(found) = landing(&play) {
-            first = Some((step as f32 / 60.0, found));
-            break;
+        assert!(!landing(&play), "no capturer lands, at {} s", step / 60);
+        if attacked.is_none() && at_hero(&play) {
+            attacked = Some(step / 60);
         }
     }
-    let (_, (flyer, is_flyer, _)) = first.expect("a capturer sent after it, landed and walking in");
-    assert!(is_flyer, "a flyer: {}", play.commander.paths[flyer]);
-    // Five minutes on it still walks in, by the pod, and the generator is still the player's.
-    for _ in 0..(300 * 60) {
-        tick(&mut play);
-    }
-    assert_eq!(landing(&play).map(|(t, _, done)| (t, done)), Some((flyer, false)), "still landing");
-    let near = play.battle.combat.targets[flyer].position.truncate().distance(at.truncate());
-    assert!(near < 20.0, "pushing at the hero on the pod, {near} m from the generator's centre");
-    assert_eq!(play.units[generator].clan, Some(play.player_clan));
+    let attacked = attacked.expect("the free bot built and sent at the hero");
+    assert!(attacked < 120, "at him within two minutes: {attacked} s");
+    let build =
+        play.factories.iter().find(|f| play.units[f.target].clan == Some(2)).and_then(|f| f.build.clone());
+    let build = build.expect("the capture's build under way");
+    assert!(!build.construct.free && build.construct.ore == 0.0, "a paid build with no ore in it");
+    assert_eq!(play.units[generator].clan, Some(play.player_clan), "and the generator is still the player's");
 }
 
 /// What a unit told to move and going nowhere looks like, and that none does (`standing_units`).

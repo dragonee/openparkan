@@ -759,7 +759,10 @@ candidate only when it is larger (`0x1000da78`), so a unit priced at 0 is never 
 
 *Before this read the engine measured function 47 from the range alone and took the radius only
 from function 68, as the farthest building within the range with no margin*; the four scripts that
-pass 0 never raised `PBM_BASE_DEFENCE` but for a unit standing on their centre.
+pass 0 never raised `PBM_BASE_DEFENCE` but for a unit standing on their centre. On C04 M02 the
+read puts the hero on generator 14's pod, 479 from clan 2's centre, inside its defence, and
+the clan sends a warbot at him before any capturer
+([31-packages.md](31-packages.md#each-tick-slot-7-0x10030300--read)).
 
 #### Function 18 puts a building site on a spiral about the base — *read*
 
