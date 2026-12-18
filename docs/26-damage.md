@@ -817,6 +817,20 @@ not blind to one there.
 
 So **a blast is stopped by nothing but distance**:
 
+- **Which round killed the hero in C02 M04's valley Light Tower** is narrowed further (*seen*
+  and *measured* 2026-12-18), not closed. Every gun the mission places on a unit has a blast of
+  3.5 m or less: the medium rocket `br_m_01`, 3.5 m and 680 (two each on `24mtrk1` and
+  `24mwel1`, the two that start beside the hero, and on the four `24mtrke2`), the howitzer
+  `bb_m_02` and the flamer `bf_m_01`, 2.5 m; the two small walkers 65 and 90 m from the tower
+  carry autocannons, a direct hit of 150, and the lasers hit directly for 235 to 750 (the 12
+  armed designs of the 14 placed, *measured*; the towers' own `e_gun_fc_01` were not weighed, and
+  the valley tower's turret was gone from 1296 s). So no unit's round bursting outside the tower
+  reaches the pod room: the one that killed the hero burst within a few metres of it, inside, or
+  struck it. The recording, 1312.5–1313.5 s at
+  30 frames a second, shows the hero walking onto the pod, its figure whole and green on the
+  panel to the last frame, a white flash over the floor before it at 1313.3 s, and *Mission
+  failed* at 1313.5 s: one hit, not a wearing down. What it was — a wingman's rocket through the
+  door after the tower, or a laser through it — is not established.
 - **A unit in a building's room is reached as one in the open is.** It is the
   building's child while it stands on a face of it
   ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured)), so
@@ -1709,6 +1723,17 @@ anybody else" below).
     test asks only that it has some
     ([27-ownership.md](27-ownership.md#what-0x10033e40-refuses-on-a-tower--read-and-measured)).
     So its pod opens the guns again almost at once.
+  - **Against the recording** (*seen* 2026-12-18, "Let's Play - Parkan: Iron Strategy,
+    Part 4", the valley tower the hero then enters). The target panel, read every 2 s from
+    1236 to 1312 s, draws the tower with its turret on its roof until 1294 s and without it
+    from 1296 s to the hero's death at 1313.5 s, 17 s on; its teal arc stays full by eye
+    throughout. A repair switched on would have given the turret life, and so a stage below its
+    last that draws it again, within a second, so **for 17 s after its turret went the tower
+    was not repairing** — as the read has it for a part of about 5% shot off and nothing else.
+    The panel's inner ring, which reddens over the same stretch, follows the distance (green at
+    330 m, red segment by segment from 184 m to 51 m), not the life. The plateau tower's
+    figures above are `mtow02`'s; the valley tower's, `mtow01`'s, were not weighed. No recording
+    was searched for a burnt-out generator and its teleport.
 - **Running cost:** left on at full health it costs only its idle figure.
   Being a class-15 part, it draws on power channel 0, served second.
 - **No reach:** values 2–15 are zero on all 64 records (*measured*), so there
