@@ -41,7 +41,7 @@ fn the_hero_sounds_its_steps_as_it_runs_and_its_arm_as_a_gun_is_put_away() {
 #[test]
 #[ignore = "needs the game install"]
 fn the_heros_breath_is_not_heard_while_its_steps_are() {
-    // docs/11, "How a sound is heard": Mission 01's recording has no H_breath.wav.
+    // docs/11, "How a sound is heard": kept silent for the player's report (engine/README.md, M14).
     let (mut play, _) = mission_01_play();
     let tick = 1000.0 / 60.0;
     play.hero.key("SCAN_W", true);
@@ -169,8 +169,9 @@ fn started(
 /// noted on Mission 01. Two sounds repeat with the hero in hand and nothing else going on. The
 /// radar's ping, every 1.5 s, is the game's, found in the recording at multiples of 1.51 s (docs/35,
 /// "The sweep ring and its ping"), and is there aboard a bot too. The other was the hero's alone:
-/// its breath, `H_breath.wav` looped 0.6 m from the eye, which the recording has not (docs/11, "How
-/// a sound is heard"), and which has been silent since 2026-09-15. Standing, turning and looking
+/// its breath, `H_breath.wav` looped whole 0.6 m from the eye, which has been silent since
+/// 2026-09-15; read, it stands 3 m under the mouth at a third of whole, and the recording cannot
+/// tell whether the game plays it (docs/11, "How a sound is heard"). Standing, turning and looking
 /// about the hero starts the ping and nothing more, and walking its steps.
 #[test]
 #[ignore = "needs the game install"]
@@ -201,4 +202,39 @@ fn mission_01s_hero_repeats_no_sound_but_the_radars_ping_and_its_steps() {
     let heard = started(&mut play, 60.0, &[], [0.0; 2]);
     assert_eq!(heard.get("Loop h_breath.wav"), Some(&1), "one loop, never stopped: {heard:?}");
     assert_eq!(heard.len(), 2, "{heard:?}");
+}
+
+/// The hero's breath stands where its block puts it, (0, −3, 0) on its frame of the turret's
+/// `H_eff_d`, `_w` and `_h`, whose second axis is the turret's up: 3 m under the mouth and some
+/// 3.2 m from the eye, past its near distance of 1 and inside its far of 4, so Direct3D Sound's
+/// law has it at about a third of whole (docs/11, "How a sound is heard"). It stood on the
+/// frame's origin here before, 0.6 m from the eye and whole.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_01s_heros_breath_stands_3_m_under_its_mouth_past_its_near_distance() {
+    use parkan_sim::effects::CueKind;
+
+    let (mut play, _) = mission_01_play();
+    play_for(&mut play, 3.0, |_| {});
+    let is_breath = |i: &parkan_sim::effects::Instance| i.effect.name.eq_ignore_ascii_case("hero_breath");
+    play.fx.instances.iter_mut().filter(|(_, i)| is_breath(i)).for_each(|(_, i)| i.silent = false);
+    play.cues.clear();
+    play_for(&mut play, 0.5, |_| {});
+    let eye = play.hero.eye().position;
+    let mouth = play.fx.instances.iter().find(|(_, i)| is_breath(i)).expect("the breath runs").1.frame.origin;
+    let breath: Vec<_> = play.cues.iter().filter(|c| c.sound.eq_ignore_ascii_case("h_breath.wav")).collect();
+    assert_eq!(breath.len(), 1, "one loop started: {breath:?}");
+    let (b, cue) = (breath[0].position, breath[0]);
+    assert_eq!(cue.kind, CueKind::Loop);
+    assert!(
+        (b - mouth).truncate().length() < 0.01 && (mouth.z - b.z - 3.0).abs() < 0.01,
+        "{b} under {mouth}"
+    );
+    let d = b.distance(eye);
+    assert!(
+        cue.near < d && d < cue.far && (3.0..3.5).contains(&d),
+        "{d} m from the eye, {} to {}",
+        cue.near,
+        cue.far
+    );
 }

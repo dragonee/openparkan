@@ -2110,6 +2110,17 @@ set the byte `+0x94` (`0x10012d3e`), anything else clears it.
   lerped from +72 to +76 (`0x10013050`). The lerps of +64 and +68 run from each
   value to itself: they do not change. The factor is the playback rate, not a
   volume ([below](#how-a-sound-is-heard--read-and-measured)).
+- **The place is the block's, through the instance's matrix** (*read* 2026-12-18). The load
+  keeps +16 and the difference +28 − +16 (`0x10012d44`–`0x10012da7`); the update takes the
+  progress (*t* − +8) ÷ (+12 − +8), not held to 0..1 (`0x1001302a`–`0x1001303a`), lerps the
+  two into the emitter's `+0x40` (`0x10013050`–`0x100130b4`) and puts that through
+  `g_FastProc`'s `+0x18` with the context's matrix, `+8` of the emitter loop's context
+  (`0x100130bd`–`0x100130d7`) — the frame's axes with their lengths, and the instance's scale.
+  *Measured* over the 517 sound blocks: the two ends agree on all of them, and **24 stand off
+  the frame's origin** — 23 loops at (0, −3, 0), the animals' calls and breath, the three
+  `tree_*_76` and `tree_light_46a` to `48a`, `tree_smoke_42` and `_43`, `ba_a_04_Backward` and
+  `hero_breath`, and `env_lightning`, a one-shot, at (0, 0, −1). All 23 but the hero's have a
+  near distance of 8 to 50, so 3 m moves little of what they sound like; the hero's has 1.
 - **Switched off** (slot 5, `0x10013170`), a playing sound is stopped.
 
 So a one-shot **plays again on the way down** once it has sat at 1.0
@@ -2268,22 +2279,46 @@ top.
 0.64–0.74 at every shot from 126 s to 166 s, and the radar's ping every 1.51 s
 from 106.8 s on.
 
-**The hero's breath is not heard.** `hero_breath` is made by the turret's load
-group (action 4 on points 20–22, node 3) and runs in time mode 2, its loop over
-the whole window, some 0.6 m from the eye in the engine's rest pose, inside its
-near distance of 1: read, it should sound whole. But `H_breath.wav` mixed into the recording's own audio at
-the voices' level, once every 3.1 s from 100.5 s, is found at every one of its
-starts (correlation 0.08–0.15), and the recording itself has no such run (none
-above 0.062, and no 3-second rhythm) (*measured*). What silences it is not
-established. One gate is read: before each tick an instance whose attach node
-(`AniMesh` record `+0x14` flags 1 or 4, or a stage `+0x1c` not 0 without header
-flag `0x8000`) counts as hidden is switched off unless its header has flag
-`0x10` (`0x10006170`–`0x10006211`), and `hero_breath` has not; that the hero's
-node 3 counts as hidden in the game's own view is not found. Two more are ruled out,
-as far as they are read. **No sound is head-relative**: a buffer's mode is never set.
-And the effect's flag `0x800` does not keep it back at all: the flag withholds a draw, and a
-sound has none. Its work is done in the manager's tick, seen or not
+**The hero's breath stands 3 m under its mouth, and the recording cannot hear it either way**
+— *read*, and *measured* 2026-12-18; an earlier reading here had it measured silent.
+`hero_breath` is made by the turret's load group, action 4 on the turret's `H_eff_d`,
+`H_eff_w` and `H_eff_h` (points 20, 22 and 21, all three on node 3, at (0, −0.42, 0.052),
+unit long along the turret's forward, up and side), and runs in time mode 2, its loop over
+the whole window. Its sound block stands at (0, −3, 0), so three times the frame's second axis
+off its origin, and that axis is the turret's up: **the loop plays 3 m under the mouth**, about
+3.2 m from the eye in the hero's own view, past its near distance of 1 and inside its far of 4,
+which Direct3D Sound's law turns into 1 ÷ (1 + 2.2), **about a third of whole, −10 dB**. This
+page had it some 0.6 m from the eye and whole: that was the frame's origin, where openparkan put
+every sound until 2026-12-18.
+
+And the recording's silence was measured at the wrong level. The 2026-09-15 measurement mixed
+`H_breath.wav` into the recording at the voices' level, which sit 11.8 dB under their files
+(a gain of 0.257), and found it at every start where the recording itself has no such run. But
+an effect's sound does not reach the recording at a voice's level. Calibrated on the hero's
+cannon, whole inside its near distance of 10, the effects come through at a median gain of
+**0.120** (37 shots from 134 to 166 s, each found at a normalised correlation of 0.43 to 0.68
+and fitted at 0.08 to 0.14), 6.6 dB under the voices. Mixed in at that gain, the breath **whole**
+is found at **0 of 22** of its starts (once every 3.04 s, its file's length, from 100.5 s): by a
+plain normalised correlation over the whole file and over its first 55 %, each over the whole
+band and band-passed to 200–2000 and 250–1000 Hz, where 63 % of its energy lies, its starts
+score a median of 0.024 to 0.047 and not one of them reaches what the mixed recording scores off
+its starts, 0.059 to 0.134; and a detector that follows the loop from start to start, allowing a frame's gap at each
+restart, scores 0.045 at the true phase against a mean of 0.046 at 590 others. At the read's
+third of whole it is fainter still. **The control** is the follower at the voices' level, which
+finds the breath at 0.100 against at most 0.082 at any other phase; the plain ones find 3 to 9
+of the 22 starts there.
+So the recording does not say whether the game plays the breath at all, and nothing read
+silences it. What was read for that stands, and is not what silences it: before each tick an
+instance whose attach node counts as hidden is switched off unless its header has flag `0x10`
+(`0x10006170`–`0x10006211`), and nothing hides the turret's node 3 in the hero's own view; no
+sound is head-relative, a buffer's mode never being set; and the effect's flag `0x800` withholds
+a draw, which a sound has none of: its work is done in the manager's tick, seen or not
 ([below](#which-draw-reaches-a-units-own-manager--read-and-measured)).
+
+openparkan places every sound by its block now. It still keeps the hero's breath silent, for
+the player's report of an unneeded sound repeating with the hero selected, made while the
+breath played whole 0.6 m from the eye; whether the game's −10 dB is what the player remembers
+as silence is theirs to say (`engine/README.md`, M14).
 
 ### Bolts, streams and fades — *read*, and *measured*
 
@@ -2950,7 +2985,7 @@ withholds**, and of the 198 effects, the ones that hold nothing but a light or a
 nothing at all.
 
 Not read: what clears the instances' drawn bytes between the reflection's draw and the scene's
-(manager slot 20, `Effect.dll:0x10004d50`); and how an object comes to be in several cells' lists
+(manager slot 20, `Effect.dll:0x10004d50`); how an object comes to be in several cells' lists
 at the walk, which [26-damage.md](26-damage.md) reads for a sphere.
 
 ### Header flag `0x10000` has no reader — *read*, a controlled negative
@@ -3272,10 +3307,16 @@ Read one slot either way, none of the seven name witnesses agrees.
   ([How a sound is heard](#how-a-sound-is-heard--read-and-measured)). Taken back in
   part: +80 is kept past the `DS3DBUFFER`, where nothing reads it, and a sound past
   its far distance is silent, a loop too.
-- **What silences the hero's breath** in its own view. Not a head-relative mode: no
+- ~~**What silences the hero's breath** in its own view. Not a head-relative mode: no
   buffer's mode is ever set. Not the pass its flag `0x800` waits for, which a sound never asks:
   a sound's work is done in the tick, seen or not
-  ([Which draw reaches a unit's own manager](#which-draw-reaches-a-units-own-manager--read-and-measured)).
+  ([Which draw reaches a unit's own manager](#which-draw-reaches-a-units-own-manager--read-and-measured)).~~
+  Answered: nothing need. Its sound block stands at (0, −3, 0) on its frame, whose second axis is
+  the turret's up, so it loops 3 m under the mouth and 3.2 m from the eye, past its near distance
+  of 1: a third of whole. And the recording was never shown to lack it: its effects reach it at
+  the hero's cannon's gain, 0.120, and the breath mixed in whole at that gain is found at 0 of 22
+  starts by seven detectors that find it at the voices' 0.257
+  ([How a sound is heard](#how-a-sound-is-heard--read-and-measured)).
 - ~~**How Direct3D Sound pans** a sound about the listener.~~ Answered as far as the
   game's files go: every buffer asks for `DS3DALG_NO_VIRTUALIZATION`, which Microsoft
   documents as plain left and right stereo panning, hard over at 90° and blind to

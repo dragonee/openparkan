@@ -347,6 +347,12 @@ pub const FLARE_REACH_AT: usize = 200;
 pub const SOUND_MODE_AT: usize = 4;
 pub const SOUND_LOOPS: [u32; 2] = [2, 3];
 
+/// A sound block's place in its instance's frame at the two ends of its window, +16 and +28
+/// (`Effect.dll:0x10012d44`–`0x10012da7`). *Measured*: the two agree on all 517 sound blocks,
+/// and 24 of them stand off the frame's origin — 23 loops at (0, −3, 0), `hero_breath` and the
+/// animals' calls and breath among them, and `env_lightning` at (0, 0, −1).
+pub const SOUND_POSITION_AT: (usize, usize) = (16, 28);
+
 /// What a sound emitter asks of the sound server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CueKind {
@@ -1641,9 +1647,10 @@ impl Instance {
             if e.kind != EMITTER_SOUND || e.resource.member.is_empty() {
                 continue;
             }
+            let position = self.sound_position(e, t);
             let cue = |kind| Cue {
                 sound: e.resource.member.clone(),
-                position: self.frame.origin,
+                position,
                 near: e.f(64),
                 far: e.f(68),
                 key: (self.id, i),
@@ -1678,7 +1685,7 @@ impl Instance {
             let e = &self.effect.emitters[i];
             out.push(Cue {
                 sound: String::new(),
-                position: self.frame.origin,
+                position: self.sound_position(e, t),
                 near: e.f(64),
                 far: e.f(68),
                 key: (self.id, i),
@@ -1686,6 +1693,20 @@ impl Instance {
             });
         }
         out
+    }
+
+    /// Where sound block `e` stands at effect time `t`: its place lerped from +16 to +28 by
+    /// `t`'s progress through its window, (t − low) ÷ (high − low) and not held to it, and
+    /// carried into the world through the instance's frame (`Effect.dll:0x10013023`–
+    /// `0x100130d7`, `g_FastProc`'s `+0x18` on the context's matrix). A window whose two ends
+    /// agree takes the low end; no shipped block is moved by that, the two places agreeing on
+    /// all 517 ([`SOUND_POSITION_AT`]).
+    fn sound_position(&self, e: &Emitter, t: f32) -> Vec3 {
+        let (lo, hi) = (e.f(8), e.f(12));
+        let p = if hi != lo { (t - lo) / (hi - lo) } else { 0.0 };
+        let local = Vec3::from_array(e.triple(SOUND_POSITION_AT.0))
+            .lerp(Vec3::from_array(e.triple(SOUND_POSITION_AT.1)), p);
+        self.frame.point(local * self.scale)
     }
 
     /// The sounds started so far are no longer playing, and no stop is owed for them: a loop
@@ -3235,6 +3256,39 @@ mod tests {
         let moves: Vec<Cue> = fx.cues(50.0).into_iter().filter(|c| c.kind == CueKind::Move).collect();
         assert_eq!(moves.len(), 1);
         assert_eq!((moves[0].position, moves[0].key, moves[0].far), (Vec3::new(5.0, 0.0, 0.0), (0, 0), 80.0));
+    }
+
+    /// A sound stands where its block's +16 puts it in the instance's frame, scaled with the
+    /// instance (`Effect.dll:0x10013023`–`0x100130d7`), and not on the frame's origin: the hero's
+    /// breath, (0, −3, 0) on a frame whose second axis is the turret's up, stands 3 m under the
+    /// mouth, as the 23 loops that carry the same place do 3 m down theirs (docs/11, "How a
+    /// sound is heard").
+    #[test]
+    fn a_sound_stands_where_its_block_puts_it_in_the_frame_and_moves_with_it() {
+        let breath = with_word(
+            block(
+                2,
+                148,
+                &[(8, 0.0), (12, 1.0), (20, -3.0), (32, -3.0), (64, 1.0), (68, 4.0)],
+                "H_breath.wav",
+            ),
+            4,
+            2,
+        );
+        let mouth = Vec3::new(10.0, 20.0, 14.0);
+        let frame = Frame::from_points([(mouth, Vec3::X), (mouth, Vec3::Z), (mouth, -Vec3::Y)]);
+        // The helper's header scale is 0.1: a size of 10 makes the instance's 1.
+        let mut fx = Instance::new(effect(TIME_POINT, 0.0, 0, vec![breath]), frame, 10.0, 0.0, None, 1);
+        fx.value = 0.5;
+        let cues = heard(&mut fx, 0.0);
+        assert_eq!(cues.len(), 1);
+        assert_eq!((cues[0].kind, cues[0].position), (CueKind::Loop, Vec3::new(10.0, 20.0, 11.0)));
+        // Twice the size, twice as far; and each update says where it is now.
+        fx.scale = 2.0;
+        fx.frame.origin = Vec3::new(10.0, 25.0, 14.0);
+        let moves: Vec<Cue> = fx.cues(10.0).into_iter().filter(|c| c.kind == CueKind::Move).collect();
+        assert_eq!(moves.len(), 1);
+        assert_eq!(moves[0].position, Vec3::new(10.0, 25.0, 8.0));
     }
 
     #[test]
