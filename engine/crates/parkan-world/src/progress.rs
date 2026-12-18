@@ -89,6 +89,12 @@ pub const SITE_CORNER: f64 = 75.0;
 /// How far the corners' mean height may lie from the first corner's (`0x1000a7ab`, the float
 /// 20).
 pub const SITE_FLATNESS: f32 = 20.0;
+/// How far about a mine's place function 40 measures the strength held against the clan, in
+/// either pass (`ai.dll:0x1000d12c`, `0x1000d312`, the float 350).
+pub const MINE_GUARD_RADIUS: f32 = 350.0;
+/// The distance function 40's first pass starts its nearest from, 999,999,999 (`ai.dll:
+/// 0x1000d099`); a place is taken only strictly nearer, compared unsigned (`0x1000d110`).
+pub const NO_PLACE_YET: u32 = 999_999_999;
 /// How far a site keeps from every building, unclaimed lode and recent site, as a whole number
 /// (`0x1000a885`).
 pub const SITE_CLEARANCE: i32 = 250;
@@ -113,13 +119,30 @@ pub trait Land {
 }
 
 /// One entry of the design store's place list (`+0x18`, `+0x1c`; filled at `ai.dll:0x10010e40`
-/// from the system areal map's mineral lodes, slots 25 and 26): the lode's place, and whether a
-/// mine claims it -- a mine of any clan in the snapshot of the lode's own areal standing within
+/// from the system areal map's mineral lodes, slots 25 and 26): the lode's place, and the mine
+/// that claims it -- a mine of any clan in the snapshot of the lode's own areal standing within
 /// [`CLAIM_REACH`] of it in x.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub at: [f32; 2],
-    pub claimed: bool,
+    pub claim: Option<Claim>,
+}
+
+impl Place {
+    /// Whether a mine claims the place: the record's first byte (`ai.dll:0x10010f51`).
+    pub fn claimed(&self) -> bool {
+        self.claim.is_some()
+    }
+}
+
+/// The mine that claims a place, as the record keeps it: its owner word at `+4` and its logical
+/// id at `+0x14`, −1 and −1 until a mine claims it (`ai.dll:0x10010ed1`, `0x10010eee`). The walk
+/// does not stop at the first mine in reach, so the last in the snapshot's order is the one kept
+/// (`0x10010f4e`-`0x10010f59`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Claim {
+    pub owner: i64,
+    pub mine: i32,
 }
 
 /// A site function 18 has given, kept off for a minute (`ai.dll:0x10055228`, 16 bytes: x, y,
@@ -721,6 +744,68 @@ impl Answers<'_> {
             && self.upgradable.contains(&id)
     }
 
+    /// Function 40 (`ai.dll:0x1000d030`): where the clan's next mine goes, over the place list,
+    /// in two passes.
+    ///
+    /// The first keeps the place no mine claims that lies nearest the base's centre, the
+    /// distance truncated and taken only when strictly below the best, which starts at
+    /// [`NO_PLACE_YET`] (`0x1000d0b0`-`0x1000d11e`). With one, it writes the place's x and y,
+    /// truncated, into the first two operands and the strength held against the clan within
+    /// [`MINE_GUARD_RADIUS`] of it into the third; stamps the place into function 18's ring of
+    /// recent sites (`0x1000d180`); and answers `ERROR` (`0x1000d262`), which
+    /// `PBM_MINE_NEEDED_Start` reads as *build a mine there*.
+    ///
+    /// Only when every place is claimed does the second pass run (`0x1000d26e`-`0x1000d352`): over
+    /// the places whose mine is another clan's that the clan table holds hostile
+    /// (`0x1000d2b6`-`0x1000d2db`), each mine asked for its own place (`0x100062d0`, passed over
+    /// where no object answers), the strength held against the clan within
+    /// [`MINE_GUARD_RADIUS`] of it as a float, and the least kept, strictly below the best, which
+    /// starts at [`UNBEATEN_STRENGTH`]. With one, it answers **the mine's logical id** and writes
+    /// its strength, truncated, into the third operand, leaving x and y as they were
+    /// (`0x1000d35d`-`0x1000d3a0`) -- which the script turns into a `PBM_BUILDING_CAPTURE` of that
+    /// mine; with none, it writes 0 into x and y, leaves the strength, and answers `ERROR`
+    /// (`0x1000d3a7`-`0x1000d419`), which the script's `dX == 0` test reads as nothing to do.
+    fn next_mine(&mut self, args: &mut Args<'_>) -> u32 {
+        let base = self.planner.base;
+        let mut nearest: Option<(u32, [f32; 2])> = None;
+        for p in self.places.iter().filter(|p| !p.claimed()) {
+            let d = ftol(planner::ground_distance(p.at, base));
+            if d < nearest.map_or(NO_PLACE_YET, |(best, _)| best) {
+                nearest = Some((d, p.at));
+            }
+        }
+        if let Some((_, at)) = nearest {
+            let strength = self.held(at, MINE_GUARD_RADIUS);
+            self.sites.put(at, self.now_ms);
+            args.set_dword(0, ftol(at[0]));
+            args.set_dword(1, ftol(at[1]));
+            self.write_strength(args, 2, strength);
+            return planner::ERROR;
+        }
+        let mut least: Option<(f32, i32)> = None;
+        for claim in self.places.iter().filter_map(|p| p.claim) {
+            if !self.hostile(claim.owner) {
+                continue;
+            }
+            let Some(at) = self.progress.place_of(claim.mine) else { continue };
+            let strength = self.held(at, MINE_GUARD_RADIUS);
+            if strength < least.map_or(UNBEATEN_STRENGTH, |(best, _)| best) {
+                least = Some((strength, claim.mine));
+            }
+        }
+        match least {
+            Some((strength, mine)) => {
+                self.write_strength(args, 2, strength);
+                mine as u32
+            }
+            None => {
+                args.set_dword(0, 0);
+                args.set_dword(1, 0);
+                planner::ERROR
+            }
+        }
+    }
+
     /// Function 18's site (`ai.dll:0x1000a148`): the first point of the spiral about the base
     /// whose ground holds and which keeps [`SITE_CLEARANCE`] from everything the clan knows
     /// stands or is promised -- every building in its areal map's snapshot, every lode no mine
@@ -738,7 +823,7 @@ impl Answers<'_> {
         let Some(land) = self.land else { return (0, 0) };
         let mut kept: Vec<[f32; 2]> =
             self.progress.buildings.iter().map(|b| if b.alive { b.at } else { [0.0, 0.0] }).collect();
-        kept.extend(self.places.iter().filter(|p| !p.claimed).map(|p| p.at));
+        kept.extend(self.places.iter().filter(|p| !p.claimed()).map(|p| p.at));
         kept.extend(self.sites.kept());
         let x0 = ftol(self.planner.base[0]) as i32;
         let y0 = ftol(self.planner.base[1]) as i32;
@@ -1016,6 +1101,9 @@ impl Host for Answers<'_> {
             }
             // 1 when the id names an object.
             39 => u32::from(self.progress.knows(args.dword(0) as i32)),
+            // Where the clan's next mine goes: the unclaimed lode nearest the base, answering
+            // `ERROR`, else the hostile mine with the least about it, answering its id.
+            40 => self.next_mine(args),
             // Load `UNITS\UNITS\AI\` into the design store. The store itself lives in the
             // play, which holds the assembly the designs load through, so this only marks it
             // wanted; a clan whose script never calls it builds nothing by name.
@@ -1223,8 +1311,7 @@ impl Host for Answers<'_> {
             // STAND-IN: docs/15-behaviour.md#what-the-functions-do -- the engine answers the
             // functions the campaign's scripts need for their messages, objectives, orders,
             // targets and planning; any other call does nothing and answers 0. Left
-            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 40, a mineral
-            // place, whose second pass is not followed (docs/15, "The place list"); 65, whose yes
+            // unanswered: 16 and 17, the clan's resource totals a SuperAI asks for; 65, whose yes
             // no store its one caller's clans hold ever reaches (docs/15, "The byte at
             // `+0x104`"); and the others no shipped script calls.
             other => {
@@ -2189,13 +2276,13 @@ mod tests {
         // A lode no mine claims is kept off as a building is; a claimed one is not.
         let mut world = World {
             land: Some(&FLAT),
-            places: vec![Place { at: [1300.0, 1000.0], claimed: true }],
+            places: vec![Place { at: [1300.0, 1000.0], claim: Some(Claim { owner: 0, mine: 7 }) }],
             ..World::default()
         };
         assert_eq!(site(&mut with_building(), &mut world).0, (1300, 1000));
         let mut world = World {
             land: Some(&FLAT),
-            places: vec![Place { at: [1300.0, 1000.0], claimed: false }],
+            places: vec![Place { at: [1300.0, 1000.0], claim: None }],
             ..World::default()
         };
         let ((x, y), _) = site(&mut with_building(), &mut world);
@@ -2207,6 +2294,77 @@ mod tests {
         p.destroyed(0x8000_0001_u32 as i32);
         let mut world = World { land: Some(&FLAT), ..World::default() };
         assert_eq!(site(&mut p, &mut world).0, (1000, 1000), "the centre itself");
+    }
+
+    /// Function 40 (`ai.dll:0x1000d030`) about a base at (1000, 1000): the nearest place no mine
+    /// claims, with what is held against the clan within 350 of it, answering `ERROR` and stamping
+    /// the place among the recent sites; with every place claimed, the hostile mine with the least
+    /// about it, answering its id and leaving x and y; with none of those, `ERROR` and (0, 0).
+    #[test]
+    fn function_40_gives_the_nearest_free_lode_and_then_the_least_held_hostile_mine() {
+        const MINE: u32 = 0x8000_0004;
+        let (near, far) = (0x8000_0011_u32 as i32, 0x8000_0012_u32 as i32);
+        let own = 0x8000_0013_u32 as i32;
+        let mut p = Progress::new(&[], &[], []);
+        p.place_building(near, 0, MINE, Vec3::new(1400.0, 1000.0, 0.0));
+        p.place_building(far, 0, MINE, Vec3::new(2600.0, 1000.0, 0.0));
+        p.place_building(own, 1, MINE, Vec3::new(1000.0, 1300.0, 0.0));
+        for id in [near, far, own] {
+            p.set_strength(id, 0.0);
+        }
+        // A hostile warbot by the near mine, and one 200 off the nearer free lode.
+        p.join(6, 0, WARBOT, Vec3::new(1450.0, 1000.0, 0.0), 0.0);
+        p.join(7, 0, WARBOT, Vec3::new(700.0, 1200.0, 0.0), 0.0);
+        p.set_strength(6, 5.5);
+        p.set_strength(7, 3.5);
+        let ask = |p: &mut Progress, world: &mut World<'_>| {
+            let mut planner = Planner::new([1000.0, 1000.0], 1);
+            let (s, _, _) = run_in(p, 0, vec![call(40, "dT", &["dX", "dY", "dTemp3"])], &mut planner, world);
+            (
+                s.dword("dT").unwrap(),
+                [s.dword("dX").unwrap(), s.dword("dY").unwrap()],
+                s.dword("dTemp3").unwrap(),
+            )
+        };
+        let claimed = |mine: i32, owner: i64| Some(Claim { owner, mine });
+
+        // The first pass: (700.9, 1000) is 299 off and (1000, 1400.5) 400, the claimed one at
+        // (1400, 1000) not asked.
+        let mut world = World {
+            places: vec![
+                Place { at: [1400.0, 1000.0], claim: claimed(near, 0) },
+                Place { at: [1000.0, 1400.5], claim: None },
+                Place { at: [700.9, 1000.0], claim: None },
+            ],
+            now_ms: 5000.0,
+            ..World::default()
+        };
+        assert_eq!(ask(&mut p, &mut world), (progression::ERROR, [700, 1000], 3));
+        assert_eq!(world.sites.kept().collect::<Vec<_>>(), vec![[700.9, 1000.0]], "stamped for function 18");
+
+        // The second pass: the near mine has 5.5 about it, the far one nothing, and the clan's
+        // own mine is not asked.
+        let mut world = World {
+            places: vec![
+                Place { at: [1400.0, 1000.0], claim: claimed(near, 0) },
+                Place { at: [2600.0, 1000.0], claim: claimed(far, 0) },
+                Place { at: [1000.0, 1300.0], claim: claimed(own, 1) },
+            ],
+            ..World::default()
+        };
+        assert_eq!(ask(&mut p, &mut world), (far as u32, [100, 100], 0), "x and y as they were");
+        assert_eq!(world.sites.kept().count(), 0, "a mine is not stamped");
+        p.set_strength(6, 0.0);
+        p.join(8, 0, WARBOT, Vec3::new(2650.0, 1000.0, 0.0), 0.0);
+        p.set_strength(8, 2.5);
+        assert_eq!(ask(&mut p, &mut world).0, near as u32, "the least held, now the near one");
+
+        // None hostile: the clan's own mine alone.
+        let mut world = World {
+            places: vec![Place { at: [1000.0, 1300.0], claim: claimed(own, 1) }],
+            ..World::default()
+        };
+        assert_eq!(ask(&mut p, &mut world), (progression::ERROR, [0, 0], 0));
     }
 
     /// A site given is kept for a minute: the next call keeps 250 off it, and once the minute

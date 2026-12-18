@@ -6343,12 +6343,21 @@ impl Play {
         }
 
         let areal = |x: f32, y: f32| self.graph.as_ref().and_then(|g| g.areal_at(x, y));
-        let mines: Vec<([f32; 2], Option<usize>)> = buildings
+        let mines: Vec<([f32; 2], Option<usize>, crate::progress::Claim)> = buildings
             .iter()
             .filter(|&&t| self.units[t].type_word == crate::progress::BUILDING_MINE && standing(self, t))
-            .filter_map(|&t| self.battle.combat.targets.get(t).map(|x| [x.position.x, x.position.y]))
-            .map(|at| (at, areal(at[0], at[1])))
+            .filter_map(|&t| {
+                let at = self.battle.combat.targets.get(t).map(|x| [x.position.x, x.position.y])?;
+                let owner = self.units[t].clan.unwrap_or(-1);
+                Some((
+                    at,
+                    areal(at[0], at[1]),
+                    crate::progress::Claim { owner, mine: self.units[t].logical_id },
+                ))
+            })
             .collect();
+        // The last mine in reach claims the place, the walk going on past the first
+        // (`ai.dll:0x10010f60`); the engine's order of buildings stands in for the snapshot's.
         let places = self
             .construction
             .lodes
@@ -6356,13 +6365,17 @@ impl Play {
             .map(|l| {
                 let at = [l.position.x, l.position.y];
                 let home = areal(at[0], at[1]);
-                let claimed = home.is_some()
-                    && mines.iter().any(|&(m, a)| {
-                        a == home
+                let claim = mines
+                    .iter()
+                    .filter(|&&(m, a, _)| {
+                        home.is_some()
+                            && a == home
                             && m[0] - crate::progress::CLAIM_REACH <= at[0]
                             && f64::from(m[0]) + f64::from(crate::progress::CLAIM_REACH) >= f64::from(at[0])
-                    });
-                crate::progress::Place { at, claimed }
+                    })
+                    .map(|&(_, _, claim)| claim)
+                    .next_back();
+                crate::progress::Place { at, claim }
             })
             .collect();
         if let Some(p) = self.progression.as_mut() {

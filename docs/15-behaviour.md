@@ -562,7 +562,7 @@ falls under `dBuildingProtectHits`, and that `_Start` gathers only
 | 63 | 3 | *id* | 1 when the object stands inside the base radius |
 | 44 | 21 | *f*, *clan*, target kind, target… | the strength standing within *f* of a place or an object, of that clan or the enemy's for `ERROR` |
 | 18 | 2 | x out, y out | the first point of a spiral about the base whose ground holds and which stands 250 from every building, every lode no mine claims and every site given in the last minute; (0, 0) for none, and the result 1 ([below](#function-18-puts-a-building-site-on-a-spiral-about-the-base--read)) |
-| 40 | 1 | x out, y out, strength out | the lode no mine claims that lies nearest the base, its x and y and the enemy's strength within 350 of it, answering `ERROR`; with none unclaimed, a second pass over the places another clan's mine holds ([The place list](#the-place-list--read)) |
+| 40 | 1 | x out, y out, strength out | the lode no mine claims that lies nearest the base, its x and y and the enemy's strength within 350 of it, answering `ERROR`; with none unclaimed, the mine of a hostile clan with the least held about it, answering **its id** and its strength; with none of those, `ERROR` and (0, 0) ([The place list](#the-place-list--read)) |
 | 35 | 5 | *f*, strength out | an enemy object no `PBM_BUILDING_CAPTURE` is raised for, the least defended of its rank: a generator first, then a factory, a mine, a research centre, a storage, anything else last |
 | 36 | 2 | *f*, strength out | the enemy object with the least held against it |
 | 71 | 9 | *f*, type, strength out | the enemy object whose type word is **exactly** that type with the least held against it; `ERROR` when the enemy holds none |
@@ -827,8 +827,34 @@ nearest the base's centre, the distance truncated, and if there is one it answer
 place's x and y truncated into its first two operands, the enemy's strength within 350 of it in its
 third, and the place stamped into function 18's ring (`0x1000d120`–`0x1000d269`). Its caller,
 `PBM_MINE_NEEDED_Start`, reads that `ERROR` as *build a mine there*. Only when every lode is claimed
-does the second pass run, over the places whose mine's owner is another clan that the clan table
-holds hostile (`0x1000d2a0`–`0x1000d2db`); what it scores is not followed here.
+does the second pass run (`0x1000d26e`–`0x1000d352`), over the places whose mine's owner is another
+clan that the clan table holds hostile (`0x1000d2a0`–`0x1000d2db`). It asks each such mine for its own
+place (`0x100062d0`, passing over a mine no object answers), measures the enemy's strength within 350
+of it -- as a float this time, not truncated -- and keeps the least, strictly below a best that starts
+at 1e12, the float `0x5368d4a5`. **It answers that mine's logical id**, writes its strength, truncated,
+into the third operand, and leaves x and y as they were (`0x1000d35d`–`0x1000d3a0`). With no such
+mine either, it writes 0 into x and y, leaves the strength, and answers `ERROR`
+(`0x1000d3a7`–`0x1000d419`). So it scores what the first pass scores, a strength, but picks by it:
+the least defended of the enemy's mines, not the nearest.
+
+The handler's three ways out are the script's own (*read*, `uv run openparkan behaviour scream
+PBM_MINE_NEEDED_Start`): `ERROR` with x at 0 returns with nothing done; `ERROR` with a place goes to
+`BUILD_MINE`, which sends a builder to put a mine up there, or asks for one; and an id raises
+`PBM_BUILDING_CAPTURE` on that mine, 0.001 above the running problem's weight, with the strength as
+its third parameter, and files `ACTION_CAPTURE_BUILDING` on it. A clan with no free lode left goes
+for the enemy's least defended mine.
+
+*Measured*: one script calls it, `scream`, there. Single.01's enemy is placed with a mine and so never
+raises `PBM_MINE_NEEDED` ([Function 11's two bars](#function-11s-two-bars--read-and-measured));
+Single.02's two are placed with none and raise it on their first takt. Single.02's map has four
+lodes, none claimed: clan 1's base at (2549.6, 975.9) has (2875.0, 485.7) nearest, 588 off, and
+clan 2's at (559.4, 2791.7) has (301.0, 2869.6), 270 off.
+
+*The engine answered it 0*, which the handler took for a mine's id: it raised a capture of object 0
+at 0.551, above everything else the clan wanted, which found no capturer and asked for a warbot; in
+the first 18 s of play neither of Single.02's enemies gave any of its units an order (*run*). It answers both passes now (`Answers::next_mine`), and on their first takt the two
+send their builders to put a mine up on those two lodes (*run*,
+`single_02s_enemies_send_their_builders_to_the_free_lode_nearest_their_base`).
 
 ## Channel 2 runs a line of the mission's `script` block — *read*, and *measured*
 
@@ -2554,8 +2580,11 @@ capturer — which is why the table stops one call deep.
   behind functions 40 and 53, is not read.~~ **Read**: the system areal map's
   lodes, each claimed by a mine within 150 of it in x in its own areal, which
   function 18 keeps a site off and function 40's first pass picks the nearest
-  unclaimed of ([The place list](#the-place-list--read)); what function 40's
-  second pass scores, over the places another clan's mine holds, is not followed. ~~The areal-map list function 32 tests~~ is now read:
+  unclaimed of ([The place list](#the-place-list--read)); ~~what function 40's
+  second pass scores, over the places another clan's mine holds, is not followed~~ is now
+  **read**: the strength held within 350 of each hostile clan's mine, the least winning, and the
+  pass answers that mine's id, which `PBM_MINE_NEEDED_Start` turns into a capture of it
+  ([The place list](#the-place-list--read)). ~~The areal-map list function 32 tests~~ is now read:
   a route's list of the units last reported inside it
   ([34-progression.md](34-progression.md)).
 - ~~**The two numbers a problem is raised with** — `fn2`'s third and fourth

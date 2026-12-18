@@ -3731,6 +3731,59 @@ fn single_01s_enemy_gets_past_its_upgrade_loop_and_sends_a_builder_to_a_tower_si
     assert!(upgrades.iter().all(|&id| p.upgradable.contains(&(id as i32))));
 }
 
+/// Function 40 (`ai.dll:0x1000d030`) gives `scream`'s `PBM_MINE_NEEDED_Start` the place its
+/// clan's next mine goes. Single.02's two enemies are placed with no mine, ask for one on their
+/// first takt, and are answered with the lode no mine claims nearest their base, as `ERROR`
+/// with its x and y, which the handler reads as *build a mine there* and sends its builder to.
+/// Answered 0, as the engine answered it before, the handler took the 0 for a mine's id and
+/// raised a capture of object 0 above everything else it wanted, which never started, and its
+/// builder stood (docs/15, "The place list").
+#[test]
+#[ignore = "needs the game install"]
+fn single_02s_enemies_send_their_builders_to_the_free_lode_nearest_their_base() {
+    const MINE: u32 = 0x8000_0004;
+    const BUILD: i32 = 7;
+    let mut play = campaign_play_at("MISSIONS/Single.02", Some(1));
+    let scream: Vec<i64> = vec![1, 2];
+    let mut sent: std::collections::BTreeMap<i64, glam::Vec2> = Default::default();
+    for _ in 0..(30 * 20) {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+        for &clan in &scream {
+            let order = play
+                .robots
+                .iter()
+                .filter(|(t, _)| play.units[*t].clan == Some(clan))
+                .filter_map(|(_, r)| r.order)
+                .find(|o| o.code == BUILD && o.parameter as u32 == MINE);
+            if let Some(parkan_sim::orders::Target::Place([x, y, _])) = order.map(|o| o.target) {
+                sent.entry(clan).or_insert(glam::Vec2::new(x, y));
+            }
+        }
+        if sent.len() == scream.len() {
+            break;
+        }
+    }
+    let p = play.progression.as_ref().unwrap();
+    assert!(!p.unanswered.contains(&40), "{:?}", p.unanswered);
+    for &clan in &scream {
+        let planner = p.planner_of(clan).unwrap();
+        let base = glam::Vec2::from(planner.base);
+        let nearest = p
+            .places
+            .iter()
+            .filter(|l| !l.claimed())
+            .map(|l| glam::Vec2::from(l.at))
+            .min_by(|a, b| a.distance(base).total_cmp(&b.distance(base)))
+            .expect("a free lode");
+        let at = *sent.get(&clan).unwrap_or_else(|| panic!("clan {clan}'s builder is sent to build a mine"));
+        assert_eq!(at, nearest.trunc(), "clan {clan}: the lode nearest {base}");
+        assert!(
+            !planner.standing().any(|(_, q)| q.name == "PBM_BUILDING_CAPTURE" && q.p[0] == 0),
+            "no capture of object 0"
+        );
+    }
+}
+
 /// C03 Mission 02's Light Tower, Enemy 2's `mtow02`, under the hero's fire from 262 m south of
 /// it, where the recording's player stood shooting at it ("Let's Play - Parkan: Iron Strategy,
 /// Part 6", 48:46, the target panel reading *"Light Tower"*, 262 m). Its fitted generator,

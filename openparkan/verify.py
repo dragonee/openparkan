@@ -20379,6 +20379,7 @@ def check_behaviour_flow(check, game: Path, scripts, table) -> None:
     check_behaviour_constants(check, game, scripts, table)
     check_behaviour_operators(check, game, scripts, table)
     check_behaviour_mission_scripts(check, game, scripts, table)
+    check_behaviour_mines(check, game, scripts, table)
     check_behaviour_builds(check, game, scripts, table)
     check_behaviour_raises(check, game, scripts, table)
     check_behaviour_strength(check, game, scripts, table)
@@ -20648,6 +20649,29 @@ def check_behaviour_mission_scripts(check, game: Path, scripts, table) -> None:
           f"{len({stem for stem, _, _ in spread})} scripts, every one in "
           f"{B.EVENTS[0]} and none naming a destination; {difficulty} of those scripts "
           f"write it from fDifficulty, so an easy game lets the AI build worse designs")
+
+
+def check_behaviour_mines(check, game: Path, scripts, table) -> None:
+    """Function 40's one caller, and its second pass (docs/15, "The place list").
+
+    Once no lode is free, the second pass answers a hostile mine's id, which
+    ``PBM_MINE_NEEDED_Start`` turns into a capture of it.
+    """
+    mines = [(s.source.stem.lower(), h.name) for s in scripts for h in s.handlers
+             for n in h.nodes if n.calls and n.function == 40]
+    module = game / "ai.dll"
+    pins = False
+    if module.exists():
+        at = _image_at(module.read_bytes())
+        # the nearest's start, 999,999,999; the hostility test; the mine's id into +0x50
+        pins = (at(0x1000D099, 7) == bytes.fromhex("c745e0ffc99a3b")
+                and at(0x1000D2D3, 8) == bytes.fromhex("83bc0acc03000000")
+                and at(0x1000D35D, 9) == bytes.fromhex("8b55e88b45ec894250"))
+    check("behaviour: function 40 is called once, where a mine is wanted",
+          pins and mines == [("scream", "PBM_MINE_NEEDED_Start")],
+          f"{len(mines)} call(s) of function 40: {mines}; its second pass answers the "
+          f"hostile mine's id into the result (ai.dll:0x1000d363) after the clan table's "
+          f"hostility test (0x1000d2d3), which the handler turns into a capture of it")
 
 
 def check_behaviour_builds(check, game: Path, scripts, table) -> None:
