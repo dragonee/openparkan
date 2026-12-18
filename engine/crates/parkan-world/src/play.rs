@@ -2829,6 +2829,7 @@ impl Play {
     /// objects and another store.
     pub fn undraw(&mut self) {
         self.battle.pools.iter_mut().for_each(Vec::clear);
+        self.battle.node_pools.iter_mut().for_each(Vec::clear);
         self.fx.forget_looks();
         if let Some(weather) = self.weather.as_mut() {
             weather.looks = [None; 2];

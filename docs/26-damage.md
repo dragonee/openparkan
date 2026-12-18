@@ -948,9 +948,16 @@ So **a blast is stopped by nothing but distance**:
     flying: its stage is skipped (`0x10011306`), and the walk that follows marks each node under
     it carried (`0x100111bd`), skipped too. **None of them goes off** — no `.exp`, no hit — not
     then, and not when node 0 later does, for the walk leaves a node marked `0x40` as it is
-    (`0x100111ae`). Nor is it hidden: its mesh flag 4 keeps the pose walk from marking it for a new
-    pose (`AniMesh.dll:0x1000a2c0`), so it stays drawn where it was on the round (*derived*), the
-    round flying on until its range ends or its `+92` is up, when `KillGameObject` takes the lot.
+    (`0x100111ae`). **Nor is it hidden, and it rides on with the round** (*read*). The mesh draw
+    passes over a node on its own flag 1 and nothing else, in both its loops
+    (`AniMesh.dll:0x10014e57`, `0x100150a2`): no parent of it is asked. Flag 4 only keeps the
+    node's own pose from being read again from its frames — the marker `0x1000a2a0` clears every
+    node's posed byte `+0x110` but one flagged 4 or 8 (`0x1000a2c0`) — and the pose walk's second
+    half makes every node's world matrix its parent's times its own pose, posed byte or not,
+    whenever the object has moved (`0x10009153`–`0x1000925a`), which the agent's matrix message
+    marks (`+0x1fd`, `0x100072de`). So once node 0 has gone off, hidden at its last stage, the
+    knocked-off node is still drawn, where it hung on node 0 at its last pose, and goes on with
+    the round until its range ends or its `+92` is up, when `KillGameObject` takes the lot.
     A node the blast leaves standing goes off with node 0 as before, for the life it has left
     (its hit is `ratio × damage + ` its life at its last stage check, `0x10011794`). Node 0 is
     taken first, so a blast that ends node 0 passes over every node whose parent node 0 is — a
@@ -963,8 +970,8 @@ So **a blast is stopped by nothing but distance**:
   ends or its `+92` is up; it takes a round's blast on each node by the node's own sphere, node 0
   first, passing one whose parent is gone; a node the blast ends while node 0 stands is knocked
   off with everything under it and never goes off; the others go off a step after node 0, for
-  the life they have left. A blown round is hidden whole, the nodes it carried knocked off with
-  it, which the game would leave drawn.
+  the life they have left. A blown round draws nothing but the nodes a blast knocked off before,
+  each at its rest pose on the round, flying on with it.
 - **Everything gathered is told who fired**, hurt or not: the message comes
   before the nodes, and the gather's sphere is the object's, not a node's.
 
@@ -2160,7 +2167,11 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   (every round node's push, the damage × 0.08 over a mass held to 1, clears the `1e-5`), and a
   round's tick runs no flight update (`0x1000cbb0`; the update's one caller is `0x1000c833`), so
   it stays flying, its stage skipped, and it and every node under it never go off, then or with
-  node 0; it stays drawn on the round (*derived*). The engine took a blast on node 0 alone; it
+  node 0; ~~it stays drawn on the round (*derived*)~~ — **read** 2026-12-18: the draw skips a node
+  on its own flag 1 alone (`AniMesh.dll:0x10014e57`, `0x100150a2`) and the pose walk carries every
+  node with its parent whenever the round moves (`0x10009153`–`0x1000925a`), so it rides on with
+  the round after node 0 has gone off; openparkan draws it so
+  ([What a blast reaches](#what-a-blast-reaches--read)). The engine took a blast on node 0 alone; it
   takes it on every node now, and knocks such a node off for good
   ([What a blast reaches](#what-a-blast-reaches--read)).
 - ~~Whether vegetation and rock carry node life.~~ Answered: they do, through

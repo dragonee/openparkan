@@ -1412,3 +1412,70 @@ fn a_bots_laser_sounds_with_each_shot_and_not_as_the_mission_starts() {
     let far = play.cues.iter().filter(|c| c.sound.starts_with("gun_las")).map(|c| c.position.distance(at));
     assert!(far.fold(0.0, f32::max) < 6.0, "from the gun itself");
 }
+
+/// A round's node a blast knocked off stays drawn once node 0 has gone off, riding with the
+/// round at its own pose (docs/26, "What a blast reaches"). The walk from node 0 leaves a flying
+/// node as it is (`Control.dll:0x100111ae`), the mesh draw skips a node on its own flag 1 alone
+/// (`AniMesh.dll:0x10014e57`, `0x100150a2`), and the pose walk carries every node with its
+/// parent whenever the round moves (`0x10009153`-`0x1000925a`). C03 Mission 02's raider fires the
+/// winged SSM `bm_m_04`, node 0 and three wings.
+#[test]
+#[ignore = "needs the game install"]
+fn a_blown_rounds_knocked_off_wing_is_drawn_riding_on_with_it_and_nothing_else_of_it() {
+    use glam::{Mat4, Vec3};
+    use parkan_world::models::Objects;
+    use parkan_world::textures::TextureStore;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut play = campaign_play(gamedir::C03_MISSION_02);
+    let ssm = play.battle.combat.kinds.iter().position(|k| k.name.eq_ignore_ascii_case("bm_m_04"));
+    let ssm = ssm.expect("the winged SSM is loaded with the raider's guns");
+    assert_eq!(play.battle.combat.kinds[ssm].nodes.len(), 3, "three wings");
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut objects = Objects { models: Vec::new(), instances: Vec::new(), placed: Vec::new() };
+    play.draw_rounds(&mut store, &mut objects).unwrap();
+    let pools = &play.battle.node_pools[ssm];
+    assert_eq!(pools.iter().map(|p| p.node).collect::<Vec<_>>(), vec![1, 2, 3], "a pool a wing");
+
+    let at = play.battle.combat.targets[0].position + Vec3::new(0.0, 0.0, 300.0);
+    play.battle.combat.fire(ssm, None, at, Vec3::X, Vec3::ZERO, 1.0, None).expect("fired");
+    let shown = |play: &parkan_world::play::Play| -> Vec<(usize, Mat4)> {
+        play.battle.round_instances().into_iter().filter(|i| i.2).map(|i| (i.0, i.1)).collect()
+    };
+    let whole = shown(&play);
+    assert_eq!(whole.len(), 1, "in flight it is one model");
+    assert!(play.battle.pools[ssm].contains(&whole[0].0));
+
+    // Its second wing knocked off by an earlier blast, and node 0 gone off since.
+    let r = play.battle.combat.rounds.iter_mut().find(|r| r.kind == ssm).unwrap();
+    r.knocked = 0b010;
+    r.blown = true;
+    let wing = play.battle.node_pools[ssm].iter().find(|p| p.node == 2).unwrap().clone();
+    let drawn = shown(&play);
+    assert_eq!(drawn.len(), 1, "only the wing: {drawn:?}");
+    assert!(wing.instances.contains(&drawn[0].0), "from the wing's own pool");
+    let before = drawn[0].1.transform_point3(Vec3::ZERO);
+    let round = play.battle.combat.rounds.iter().find(|r| r.kind == ssm).unwrap();
+    let x = round.forward.cross(Vec3::Z).normalize();
+    let frame = Mat4::from_cols(
+        x.extend(0.0),
+        round.forward.extend(0.0),
+        x.cross(round.forward).extend(0.0),
+        round.position.extend(1.0),
+    );
+    assert!(drawn[0].1.abs_diff_eq(frame * wing.rest, 1e-4), "at its rest pose on the round");
+
+    // The round flies on, and the wing with it: a missile thrusts from its shooter's velocity, 0
+    // here, at 10 m/s², so 20 m in 2 s.
+    for _ in 0..120 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let after = shown(&play);
+    assert_eq!(after.len(), 1);
+    let moved = after[0].1.transform_point3(Vec3::ZERO).distance(before);
+    assert!(moved > 5.0, "it rides on with the round: {moved:.1} m");
+
+    // Nothing knocked off, a blown round shows nothing.
+    play.battle.combat.rounds.iter_mut().find(|r| r.kind == ssm).unwrap().knocked = 0;
+    assert!(shown(&play).is_empty());
+}

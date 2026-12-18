@@ -91,6 +91,15 @@ fn effect_commands(records: &[&control::Reference]) -> Vec<EffectCommand> {
         .collect()
 }
 
+/// One of a round's other nodes drawn alone: the mesh node, its rest pose in the round's frame,
+/// and its pooled instances.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct NodePool {
+    pub node: usize,
+    pub rest: Mat4,
+    pub instances: Vec<usize>,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Battle {
     pub combat: Combat,
@@ -100,6 +109,11 @@ pub struct Battle {
     pub kinds: Vec<Loaded>,
     /// Each round kind's pooled instances, once drawing is set up.
     pub pools: Vec<Vec<usize>>,
+    /// Each round kind's other nodes, a pool each, for the four of more than one node: what is
+    /// drawn of a round once node 0 has gone off is the nodes a blast knocked off before
+    /// ([`Battle::round_instances`]).
+    #[serde(default)]
+    pub node_pools: Vec<Vec<NodePool>>,
     /// Each target's parts' nodes' `.exp`: what a node plays when it is destroyed.
     pub explosions: Vec<Vec<Vec<Option<Explosion>>>>,
     /// Each target's parts' wears: the material names their batches index.
@@ -262,6 +276,7 @@ impl Battle {
             objects: Vec::new(),
             kinds: Vec::new(),
             pools: Vec::new(),
+            node_pools: Vec::new(),
             explosions: Vec::new(),
             wears: Vec::new(),
             placed_kinds: Vec::new(),
@@ -577,18 +592,21 @@ impl Battle {
             wear,
         });
         self.pools.push(Vec::new());
+        self.node_pools.push(Vec::new());
         let k = self.combat.kinds.len() - 1;
         self.kind_of.insert(key, k);
         Some(k)
     }
 
-    /// Give every round kind a model and a pool of hidden instances in `objects`.
+    /// Give every round kind a model and a pool of hidden instances in `objects`, and each of
+    /// the other nodes of a round of more than one a model and a pool of its own.
     pub fn draw_rounds(
         &mut self,
         assembly: &mut Assembly,
         store: &mut TextureStore,
         objects: &mut Objects,
     ) -> Result<()> {
+        self.node_pools.resize(self.kinds.len(), Vec::new());
         for (k, loaded) in self.kinds.iter().enumerate() {
             if !self.pools[k].is_empty() {
                 continue;
@@ -599,44 +617,89 @@ impl Battle {
             objects.models.push(model);
             let model = objects.models.len() - 1;
             for _ in 0..POOL {
-                objects.instances.push(Instance {
-                    model,
-                    position: [0.0; 3],
-                    rotation: 0.0,
-                    scale: 1.0,
-                    hidden: true,
-                    // A round is class 9, which the mirror's mask leaves out.
-                    in_mirror: false,
-                });
-                objects.placed.push(usize::MAX);
-                self.pools[k].push(objects.instances.len() - 1);
+                self.pools[k].push(hidden_round(objects, model));
+            }
+            self.node_pools[k].clear();
+            if self.combat.kinds.get(k).is_none_or(|kind| kind.nodes.is_empty()) {
+                continue;
+            }
+            let msh = assembly
+                .library
+                .get(&loaded.record)
+                .and_then(|r| r.slots.iter().find(|s| s.is_set() && s.suffix() == "msh").cloned());
+            let Some(mesh) = msh.and_then(|m| assembly.mesh(&m)) else { continue };
+            for node in 1..mesh.mesh.nodes.len() {
+                let Some(model) = crate::models::build_node(&mesh, node, 0, store)? else { continue };
+                objects.models.push(model);
+                let model = objects.models.len() - 1;
+                let instances = (0..POOL).map(|_| hidden_round(objects, model)).collect();
+                let rest = crate::models::pose_matrix(&mesh.mesh.world_pose(node));
+                self.node_pools[k].push(NodePool { node, rest, instances });
             }
         }
         Ok(())
     }
 
     /// Where every pooled round instance goes this frame: its matrix, and whether it shows.
+    ///
+    /// A round whose node 0 a blast set off in the air is drawn no more but for the nodes a
+    /// blast knocked off before it: node 0 is hidden at its last stage and the nodes that went
+    /// off with it at theirs, but the walk from node 0 leaves a flying node as it is
+    /// (`Control.dll:0x100111ae`), and the mesh draw skips a node on its own flag 1 alone
+    /// (`AniMesh.dll:0x10014e57`, `0x100150a2`). Flag 4 only keeps its pose from being read
+    /// again from its frames (`0x1000a2c0`); its matrix is its parent's times its own whenever
+    /// the round moves (`0x10009153`-`0x1000925a`, the move setting `+0x1fd` at `0x100072de`), so
+    /// it rides on with the round, at the pose it had, until the round is taken (docs/26, "What a
+    /// blast reaches").
     pub fn round_instances(&self) -> Vec<(usize, Mat4, bool)> {
         let mut used = vec![0usize; self.pools.len()];
+        let mut used_nodes: Vec<Vec<usize>> = self.node_pools.iter().map(|p| vec![0; p.len()]).collect();
         let mut out = Vec::new();
-        // A round a blast destroyed in the air is hidden, its node 0 at its last stage (docs/26,
-        // "What a blast reaches"), and flies on with its effects.
-        for r in self.combat.rounds.iter().filter(|r| !r.blown) {
-            let Some(pool) = self.pools.get(r.kind) else { continue };
-            let Some(&instance) = pool.get(used[r.kind]) else { continue };
-            used[r.kind] += 1;
+        for r in &self.combat.rounds {
             let y = r.forward;
             let x = y.cross(Vec3::Z).normalize_or(Vec3::X);
             let z = x.cross(y);
-            out.push((
-                instance,
-                Mat4::from_cols(x.extend(0.0), y.extend(0.0), z.extend(0.0), r.position.extend(1.0)),
-                true,
-            ));
+            let matrix = Mat4::from_cols(x.extend(0.0), y.extend(0.0), z.extend(0.0), r.position.extend(1.0));
+            if r.blown {
+                let Some(pools) = self.node_pools.get(r.kind) else { continue };
+                for (p, pool) in pools.iter().enumerate() {
+                    if pool.node > 8 || r.knocked & (1 << (pool.node - 1)) == 0 {
+                        continue;
+                    }
+                    let Some(&instance) = pool.instances.get(used_nodes[r.kind][p]) else { continue };
+                    used_nodes[r.kind][p] += 1;
+                    out.push((instance, matrix * pool.rest, true));
+                }
+                continue;
+            }
+            let Some(pool) = self.pools.get(r.kind) else { continue };
+            let Some(&instance) = pool.get(used[r.kind]) else { continue };
+            used[r.kind] += 1;
+            out.push((instance, matrix, true));
         }
         for (k, pool) in self.pools.iter().enumerate() {
             out.extend(pool.iter().skip(used[k]).map(|&i| (i, Mat4::IDENTITY, false)));
         }
+        for (k, pools) in self.node_pools.iter().enumerate() {
+            for (p, pool) in pools.iter().enumerate() {
+                out.extend(pool.instances.iter().skip(used_nodes[k][p]).map(|&i| (i, Mat4::IDENTITY, false)));
+            }
+        }
         out
     }
+}
+
+/// A hidden instance of `model`, waiting in a round's pool.
+fn hidden_round(objects: &mut Objects, model: usize) -> usize {
+    objects.instances.push(Instance {
+        model,
+        position: [0.0; 3],
+        rotation: 0.0,
+        scale: 1.0,
+        hidden: true,
+        // A round is class 9, which the mirror's mask leaves out.
+        in_mirror: false,
+    });
+    objects.placed.push(usize::MAX);
+    objects.instances.len() - 1
 }

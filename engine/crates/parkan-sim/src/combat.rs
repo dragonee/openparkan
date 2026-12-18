@@ -1239,10 +1239,9 @@ impl Combat {
     /// None of them goes off, now or when node 0 does: the walk leaves a flying node's mark
     /// (`0x100111ae`).
     ///
-    /// STAND-IN: docs/26-damage.md#what-a-blast-reaches--read -- a knocked-off node of a round
-    /// is never hidden, so it is drawn on the round after node 0 has gone off (*derived*: its
-    /// pose is left to the round's own, `AniMesh.dll:0x1000a2c0`); here a blown round is hidden
-    /// whole.
+    /// A knocked-off node of a round is never hidden, so it is drawn riding on with the round
+    /// after node 0 has gone off, which the world's [`Round::knocked`] gives its draw (the mesh
+    /// draw skips a node on its own flag 1 alone, `AniMesh.dll:0x10014e57`).
     fn blast_rounds(&mut self, point: Vec3, radius: f32, damage: f32, from: Option<u64>) -> Vec<Event> {
         let mut events = Vec::new();
         for i in 0..self.rounds.len() {
