@@ -81,6 +81,8 @@ pub struct WaterBox {
 pub struct Terrain {
     pub land: LandMesh,
     pub vertices: Vec<Vertex>,
+    /// Level 0's faces group by group, the landscape's then the footings', as [`Terrain::groups`]
+    /// range them.
     pub indices: Vec<u32>,
     pub groups: Vec<Group>,
     /// The water's box, on a map with water.
@@ -89,6 +91,139 @@ pub struct Terrain {
     /// away (docs/03, "Placing a building cuts the landscape"). The band between the rings is
     /// drawn as the basement groups instead.
     pub cuts: Vec<Vec<[f32; 2]>>,
+    /// The landscape square by square at both its levels, for drawing each at the one the game's
+    /// draw picks ([`Levels::choose`]).
+    pub levels: Levels,
+}
+
+/// The square the game's landscape draw gives level 1 from: one whose squared distance in squares
+/// from the eye's is 9 or more (`Terrain.dll:0x1001c024`–`0x1001c060`).
+pub const LEVEL_ONE_FROM_SQUARED: usize = 9;
+/// Under this field of view every square is drawn at level 0 (`0x1001c066`–`0x1001c084`, the
+/// camera's slot 17 against 0.5).
+pub const LEVEL_ONE_FIELD: f32 = 0.5;
+
+/// The landscape's squares at both levels of detail. Every square names two cells, the same
+/// ground twice, and the game's landscape draw hands the cell draw one of them per square
+/// (docs/03-terrain.md, "The map is stored twice"; docs/11-effects.md, "Bolts, streams and
+/// fades"). A square's level-0 cell is `cells[x × down + y]` and its level-1 cell that plus the
+/// square count, as all 7488 shipped squares lie.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Levels {
+    /// The grid's origin, a square's size, and how many squares across and down.
+    pub lo: [f32; 2],
+    pub cell: [f32; 2],
+    pub size: [usize; 2],
+    /// Every landscape group's faces, square by square, its level-0 faces and then its level-1.
+    pub indices: Vec<u32>,
+    /// For each of the landscape's groups -- the first `runs.len()` of [`Terrain::groups`] --
+    /// each square's two runs in `indices`, level 0's and level 1's.
+    pub runs: Vec<Vec<[std::ops::Range<u32>; 2]>>,
+    /// The squares a building's patch has reached, drawn at level 0 whatever their distance: the
+    /// patch puts a building on a square's list (`CLadnscape::Patch`, `0x1001edae`), and the draw
+    /// keeps level 0 on a square whose list is not empty (`0x1001c25f`–`0x1001c29e`).
+    ///
+    /// STAND-IN: docs/11-effects.md#bolts-streams-and-fades--read-and-measured -- which squares the
+    /// patch lists is *inferred* from the clip it calls with a face's three corners and the
+    /// contour (`0x1001ed45`): here, every square holding a level-0 face the outer contour meets.
+    pub patched: Vec<bool>,
+}
+
+impl Levels {
+    /// The square `(x, y)` is, column by column as the map stores them.
+    fn square(&self, x: usize, y: usize) -> usize {
+        x * self.size[1] + y
+    }
+
+    /// The level each square is drawn at from `eye`, through a camera of field of view `field`:
+    /// 1 from [`LEVEL_ONE_FROM_SQUARED`] squares' squared distance from the eye's square, 0 nearer,
+    /// under [`LEVEL_ONE_FIELD`] and on a patched square.
+    pub fn choose(&self, eye: [f32; 2], field: f32) -> Vec<u8> {
+        let at = |a: usize| {
+            let i = ((eye[a] - self.lo[a]) / self.cell[a]).floor().max(0.0) as usize;
+            i.min(self.size[a].saturating_sub(1))
+        };
+        let (ex, ey) = (at(0), at(1));
+        let mut chosen = vec![0; self.size[0] * self.size[1]];
+        for x in 0..self.size[0] {
+            for y in 0..self.size[1] {
+                let s = self.square(x, y);
+                let far = x.abs_diff(ex).pow(2) + y.abs_diff(ey).pow(2) >= LEVEL_ONE_FROM_SQUARED;
+                chosen[s] = u8::from(
+                    far && field >= LEVEL_ONE_FIELD && !self.patched.get(s).copied().unwrap_or(false),
+                );
+            }
+        }
+        chosen
+    }
+
+    /// The landscape's faces with each square at its `chosen` level: the indices, and each
+    /// landscape group's range of them.
+    pub fn compose(&self, chosen: &[u8]) -> (Vec<u32>, Vec<std::ops::Range<u32>>) {
+        let mut indices = Vec::new();
+        let ranges = self
+            .runs
+            .iter()
+            .map(|squares| {
+                let start = indices.len() as u32;
+                for (s, runs) in squares.iter().enumerate() {
+                    let run = runs[usize::from(chosen.get(s).copied().unwrap_or(0).min(1))].clone();
+                    indices.extend_from_slice(&self.indices[run.start as usize..run.end as usize]);
+                }
+                start..indices.len() as u32
+            })
+            .collect();
+        (indices, ranges)
+    }
+
+    /// Mark the squares a building whose outer contour is `outline` patches: those holding a
+    /// level-0 face the contour meets.
+    fn patch(&mut self, land: &LandMesh, outline: &[[f32; 2]]) {
+        let squares = self.size[0] * self.size[1];
+        self.patched.resize(squares, false);
+        for (patched, cell) in self.patched.iter_mut().zip(&land.cells) {
+            let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
+            *patched |= land.faces.get(run).unwrap_or_default().iter().any(|f| {
+                let corners = f.vertices.map(|v| {
+                    let p = land.positions[usize::from(v)];
+                    [p[0], p[1]]
+                });
+                overlaps(&corners, outline)
+            });
+        }
+    }
+}
+
+/// Whether a triangle and a polygon, in plan, share any of their ground: a corner of either
+/// inside the other, or an edge of each crossing.
+fn overlaps(triangle: &[[f32; 2]; 3], polygon: &[[f32; 2]]) -> bool {
+    let inside = |p: [f32; 2], ring: &[[f32; 2]]| {
+        let mut odd = false;
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+                odd = !odd;
+            }
+        }
+        odd
+    };
+    let cross =
+        |o: [f32; 2], a: [f32; 2], b: [f32; 2]| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    let crossing = |p: [f32; 2], q: [f32; 2], r: [f32; 2], s: [f32; 2]| {
+        let (d1, d2) = (cross(r, s, p), cross(r, s, q));
+        let (d3, d4) = (cross(p, q, r), cross(p, q, s));
+        (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
+    };
+    if polygon.len() < 3 {
+        return false;
+    }
+    triangle.iter().any(|&p| inside(p, polygon))
+        || polygon.iter().any(|&p| inside(p, triangle))
+        || (0..3).any(|i| {
+            (0..polygon.len()).any(|j| {
+                crossing(triangle[i], triangle[(i + 1) % 3], polygon[j], polygon[(j + 1) % polygon.len()])
+            })
+        })
 }
 
 impl Terrain {
@@ -132,6 +267,9 @@ impl Terrain {
 
     /// The footings' faces, grouped by the pair they wear, after everything drawn already.
     fn lay(&mut self, footings: &[crate::basement::Footing], store: &mut TextureStore) -> Result<()> {
+        for footing in footings {
+            self.levels.patch(&self.land, &footing.outline);
+        }
         let mut buckets: BTreeMap<(u8, u8), Vec<&crate::basement::Facet>> = BTreeMap::new();
         for facet in footings.iter().flat_map(|f| f.faces.iter().chain(f.apron.iter())) {
             buckets.entry((facet.tex1, facet.tex2)).or_default().push(facet);
@@ -228,18 +366,14 @@ pub fn build(map_dir: &Path, store: &mut TextureStore) -> Result<Terrain> {
         })
         .collect();
 
-    let mut buckets: BTreeMap<(u8, u8, bool, bool, bool), Vec<usize>> = BTreeMap::new();
+    let mut buckets: BTreeMap<GroupKey, Vec<usize>> = BTreeMap::new();
     for fi in land.lod_faces(0) {
-        let f = &land.faces[fi];
         // Every face that carries the flag takes its microtexture (`Terrain.dll:0x1004456a`): the
         // ground's as the second stage of its own surface, a liquid's as an item of its own
         // (`0x1002b49d`), which the renderer draws where the liquid is drawn as its material.
-        let micro = f.flags & FACE_MICROTEXTURED != 0;
-        buckets
-            .entry((f.tex1, f.tex2, f.is_water(), f.flags & FLAGS_LIQUID_BED_BIT != 0, micro))
-            .or_default()
-            .push(fi);
+        buckets.entry(group_key(&land.faces[fi])).or_default().push(fi);
     }
+    let keys: BTreeMap<GroupKey, usize> = buckets.keys().enumerate().map(|(g, &k)| (k, g)).collect();
     let mut indices = Vec::new();
     let mut groups = Vec::new();
     for ((tex1, tex2, water, bed, micro), faces) in buckets {
@@ -271,12 +405,111 @@ pub fn build(map_dir: &Path, store: &mut TextureStore) -> Result<Terrain> {
         });
     }
     let water = water_box(&land);
-    Ok(Terrain { land, vertices, indices, groups, water, cuts: Vec::new() })
+    let levels = levels(&land, &keys);
+    Ok(Terrain { land, vertices, indices, groups, water, cuts: Vec::new(), levels })
+}
+
+/// The pair, liquid, bed and microtexture flags a face's group is keyed by.
+type GroupKey = (u8, u8, bool, bool, bool);
+
+fn group_key(f: &landmesh::Face) -> GroupKey {
+    (f.tex1, f.tex2, f.is_water(), f.flags & FLAGS_LIQUID_BED_BIT != 0, f.flags & FACE_MICROTEXTURED != 0)
+}
+
+/// `land`'s squares at both levels, each face filed under the landscape group `groups` gives its
+/// key; level 1 wears no key level 0 does not, on any of the 33 maps, and a face of one would be
+/// left out.
+fn levels(land: &LandMesh, groups: &BTreeMap<GroupKey, usize>) -> Levels {
+    let size = [land.grid[0].max(1), land.grid[1].max(1)];
+    let squares = size[0] * size[1];
+    let (lo, _) = land.bounds();
+    let own = land.cell_size();
+    let mut levels = Levels {
+        lo: [lo[0], lo[1]],
+        cell: [0, 1].map(|a| if own[a] > 0.0 { own[a] } else { 1.0 }),
+        size,
+        indices: Vec::new(),
+        runs: vec![Vec::with_capacity(squares); groups.len()],
+        patched: vec![false; squares],
+    };
+    if land.cells.len() < 2 * squares {
+        // A map whose cells do not name a pair per square has no levels to choose between.
+        levels.runs = Vec::new();
+        return levels;
+    }
+    let mut filed: Vec<Vec<[Vec<u32>; 2]>> = vec![vec![[Vec::new(), Vec::new()]; squares]; groups.len()];
+    for s in 0..squares {
+        for level in 0..2 {
+            let cell = land.cells[s + level * squares];
+            let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
+            for f in land.faces.get(run).unwrap_or_default() {
+                if let Some(&g) = groups.get(&group_key(f)) {
+                    filed[g][s][level].extend(f.vertices.map(u32::from));
+                }
+            }
+        }
+    }
+    for (g, squares) in filed.into_iter().enumerate() {
+        for [zero, one] in squares {
+            let at = levels.indices.len() as u32;
+            let mid = at + zero.len() as u32;
+            levels.indices.extend(zero);
+            levels.indices.extend(one);
+            levels.runs[g].push([at..mid, mid..levels.indices.len() as u32]);
+        }
+    }
+    levels
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A 4 × 4 grid of 10 m squares, one group whose square `s` holds the index `10 s` at level 0
+    /// and `10 s + 1` at level 1.
+    fn grid() -> Levels {
+        let mut levels = Levels { lo: [0.0, 0.0], cell: [10.0, 10.0], size: [4, 4], ..Default::default() };
+        let mut runs = Vec::new();
+        for s in 0..16u32 {
+            let at = levels.indices.len() as u32;
+            levels.indices.extend([10 * s, 10 * s + 1]);
+            runs.push([at..at + 1, at + 1..at + 2]);
+        }
+        levels.runs = vec![runs];
+        levels.patched = vec![false; 16];
+        levels
+    }
+
+    #[test]
+    fn a_square_is_drawn_at_level_one_from_three_squares_off_the_eyes() {
+        let mut levels = grid();
+        let square = |x: usize, y: usize| x * 4 + y;
+        let chosen = levels.choose([5.0, 5.0], 1.3);
+        assert_eq!(chosen[square(0, 0)], 0, "the eye's own");
+        assert_eq!(chosen[square(2, 2)], 0, "8 squared squares off");
+        assert_eq!(chosen[square(3, 0)], 1, "9 off");
+        assert_eq!(chosen[square(0, 3)], 1, "9 off, the other way");
+        assert_eq!(chosen[square(3, 3)], 1);
+        assert!(levels.choose([5.0, 5.0], 0.4).iter().all(|&l| l == 0), "a narrow field draws level 0");
+        // The eye off the map is held to it.
+        assert_eq!(levels.choose([-50.0, -50.0], 1.3), chosen);
+        levels.patched[square(3, 3)] = true;
+        assert_eq!(levels.choose([5.0, 5.0], 1.3)[square(3, 3)], 0, "a patched square");
+        let (indices, ranges) = levels.compose(&chosen);
+        assert_eq!(ranges, vec![0..16]);
+        assert_eq!(indices[square(0, 0)], 0);
+        assert_eq!(indices[square(3, 3)], 10 * square(3, 3) as u32 + 1);
+    }
+
+    #[test]
+    fn a_face_is_patched_where_the_contour_meets_it() {
+        let ring = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
+        assert!(overlaps(&[[2.0, 2.0], [3.0, 2.0], [2.0, 3.0]], &ring), "inside");
+        assert!(overlaps(&[[-5.0, -5.0], [20.0, -5.0], [-5.0, 20.0]], &ring), "around it");
+        assert!(overlaps(&[[5.0, -5.0], [6.0, -5.0], [5.5, 5.0]], &ring), "a corner in it");
+        assert!(overlaps(&[[-1.0, 5.0], [11.0, 4.0], [11.0, 6.0]], &ring), "across it, no corner in");
+        assert!(!overlaps(&[[12.0, 0.0], [20.0, 0.0], [12.0, 8.0]], &ring), "beside it");
+    }
 
     #[test]
     fn a_map_path_names_its_directory() {

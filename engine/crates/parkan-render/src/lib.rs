@@ -150,6 +150,8 @@ pub struct Renderer {
     smooth: bool,
     /// `UseReflections` (docs/03, "The settings").
     reflections: bool,
+    /// The scene camera's field of view, which picks the landscape's levels with its eye.
+    field: f32,
 }
 
 impl Renderer {
@@ -249,6 +251,7 @@ impl Renderer {
             reflection_frame: None,
             smooth: false,
             reflections: true,
+            field: 1.0,
         }
     }
 
@@ -268,6 +271,13 @@ impl Renderer {
     /// Whether the water's reflection is drawn, `UseReflections`.
     pub fn reflections(&self) -> bool {
         self.reflections
+    }
+
+    /// The scene camera's field of view across, in radians: with the lighting's eye it picks the
+    /// level each square of the landscape is drawn at
+    /// ([`terrain::TerrainRenderer::choose_levels`]).
+    pub fn set_field(&mut self, field: f32) {
+        self.field = field;
     }
 
     /// The format the frame is drawn in: the target's, read without sRGB decoding.
@@ -629,7 +639,8 @@ impl Renderer {
         if let Some(f) = self.flare.as_mut() {
             f.prepare(queue, view_proj, this_frames_flare.as_ref(), width as f32 / height.max(1) as f32);
         }
-        if let Some(terrain) = &self.terrain {
+        if let Some(terrain) = self.terrain.as_mut() {
+            terrain.choose_levels(queue, self.lighting.eye, self.field);
             terrain.prepare(queue, view_proj, &self.lighting);
         }
         let reflections = self.reflections;

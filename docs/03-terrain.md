@@ -1307,7 +1307,12 @@ Both levels are packed — the coarse one costs only its indices, since its
 vertices are a subset of the fine one's — and the **Coarse ground** button
 switches between them. The game switches per square by distance, level 1 from
 three squares off the eye's (*read*, [11-effects.md](11-effects.md#bolts-streams-and-fades--read-and-measured));
-a survey camera frames the whole map, so here it is a toggle.
+a survey camera frames the whole map, so here it is a toggle. The engine draws
+each square at the game's level for it (2026-12-18): a square's level-0 cell is
+`cells[x × down + y]` and its level-1 cell that plus the square count, on all
+7488 shipped squares, whose cells' boxes are laid column by column; and level 1
+wears no pair, liquid or bed that level 0 does not, on any of the 33 maps
+(*measured*), so the one set of groups draws either.
 
 An earlier deduplication pass — keep the first face of each set of triangles
 with identical positions — is gone. It removed exactly the 46186 the

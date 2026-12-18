@@ -1093,6 +1093,7 @@ fn screenshot(
     // runs before any input does.
     let infrared = briefing.is_none() && play.as_ref().is_some_and(|p| p.infrared());
     let line_clear = scene::sun_line_clear(&world, play.as_ref(), seconds, eye, far);
+    renderer.set_field(field);
     if let Some((lighting, colours)) =
         scene::lighting(&world, seconds, eye, forward, field, infrared, line_clear)
     {
@@ -2449,6 +2450,7 @@ impl App {
         };
         let infrared = self.briefing.is_none() && self.play.as_ref().is_some_and(|p| p.infrared());
         let line_clear = scene::sun_line_clear(&self.world, self.play.as_ref(), seconds, eye, far);
+        r.renderer.set_field(field);
         if let Some((lighting, colours)) =
             scene::lighting(&self.world, seconds, eye, forward, field, infrared, line_clear)
         {

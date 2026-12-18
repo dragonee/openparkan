@@ -29,6 +29,70 @@ fn tut_1_builds_its_ground_from_resolved_textures() {
     assert!(near(w.level, -1.7255), "{w:?}");
 }
 
+/// docs/11-effects.md, "Bolts, streams and fades": C03 M01's volcano, the `s_tree_33` placed at
+/// (1059.89, 744.62) at scale 3, stands on the map's own summit, drawn as the map stores it at
+/// each square's level. The engine moves no vertex: level 0's highest within 25 m of the crater
+/// is the map's 160.35 at (1063.74, 735.67), and the ground there is that level's face; level 1,
+/// which the game draws from three squares off, keeps neither that vertex nor any above 159.22.
+#[test]
+#[ignore = "needs the game install"]
+fn the_volcanos_summit_is_the_maps_own_at_each_squares_level() {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = terrain::map_dir(&game, "DATA\\MAPS\\31\\land").unwrap();
+    let mut store = TextureStore::open(&game).unwrap();
+    let t = terrain::build(&dir, &mut store).unwrap();
+    let crater = glam::Vec2::new(1059.889, 744.623);
+    let about = |p: [f32; 3]| glam::Vec2::new(p[0], p[1]).distance(crater) < 25.0;
+    let highest = |points: &mut dyn Iterator<Item = [f32; 3]>| {
+        points.filter(|&p| about(p)).max_by(|a, b| a[2].total_cmp(&b[2])).expect("vertices about the crater")
+    };
+    for &i in &t.indices {
+        assert_eq!(t.vertices[i as usize].position, t.land.positions[i as usize], "a drawn vertex moved");
+    }
+    let drawn = highest(&mut t.indices.iter().map(|&i| t.vertices[i as usize].position));
+    let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.01);
+    assert!(near(drawn, [1063.74, 735.67, 160.35]), "{drawn:?}");
+    let level = |l| {
+        let land = &t.land;
+        highest(
+            &mut land.faces[land.lod_faces(l)]
+                .iter()
+                .flat_map(|f| f.vertices)
+                .map(|v| land.positions[usize::from(v)]),
+        )
+    };
+    assert!(near(level(0), drawn));
+    assert!((level(1)[2] - 159.22).abs() < 0.01, "{:?}", level(1));
+    let ground = parkan_sim::ground::Ground::new(t.land.clone());
+    let hit = ground.below(crater.x, crater.y, 1000.0).expect("ground at the crater");
+    let stored = t.land.height_at(crater.x, crater.y).expect("the map at the crater");
+    assert!((hit.point.z - stored).abs() < 0.001, "{} against {stored}", hit.point.z);
+    // The summit stands on the corner of four 106 m squares, (9, 6), (10, 6), (9, 7) and (10, 7).
+    // From the mission's start, (1310, 900.6) in square (12, 8), the crater's own (9, 7) is 10
+    // squared squares off and drawn at level 1, and (10, 6), which holds the 160.35, 8 off and at
+    // level 0: the summit is drawn half and half. From 425 m south of it, in square (9, 3), all
+    // four are 9 or more off, and the summit is level 1's.
+    let levels = &t.levels;
+    let square = |p: glam::Vec2| {
+        let at = |a: usize| ((p[a] - levels.lo[a]) / levels.cell[a]).floor() as usize;
+        at(0) * levels.size[1] + at(1)
+    };
+    let summit_from = |eye: glam::Vec2| {
+        let chosen = levels.choose(eye.to_array(), 1.3);
+        let (indices, _) = levels.compose(&chosen);
+        let top = highest(&mut indices.iter().map(|&i| t.land.positions[i as usize]));
+        (chosen, top[2])
+    };
+    let start = glam::Vec2::new(1310.0, 900.6);
+    let (chosen, top) = summit_from(start);
+    let peak = glam::Vec2::new(drawn[0], drawn[1]);
+    assert_eq!((chosen[square(start)], chosen[square(crater)], chosen[square(peak)]), (0, 1, 0));
+    assert!((top - 160.35).abs() < 0.01, "{top}");
+    let (_, top) = summit_from(glam::Vec2::new(1022.85, 321.24));
+    assert!((top - 159.22).abs() < 0.01, "{top}");
+    assert!(levels.choose(start.to_array(), 0.4).iter().all(|&l| l == 0), "through a sight's narrow field");
+}
+
 /// docs/03-terrain.md, "A liquid's microtexture": every liquid face of the 33 maps carries the
 /// microtexture's flag and no second material, so each liquid's group takes its twin whole for
 /// a pass of its own -- `WATER_M` on the 7 maps with water, `ENV_NLAVA_M` on the 4 with lava --

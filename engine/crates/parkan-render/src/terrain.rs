@@ -287,6 +287,11 @@ pub struct TerrainRenderer {
     /// material with its microtexture over it; on, it takes no microtexture in any camera
     /// (`Terrain.dll:0x100447f0`-`0x1004480e`).
     reflections: std::cell::Cell<bool>,
+    /// The landscape's squares at both levels, where the map has them, and the level each square
+    /// was last drawn at: the landscape's groups lead [`TerrainRenderer::groups`], and their faces
+    /// lead the index buffer, at level 0 throughout as it is made.
+    levels: Option<parkan_world::terrain::Levels>,
+    chosen: Vec<u8>,
 }
 
 impl TerrainRenderer {
@@ -493,7 +498,7 @@ impl TerrainRenderer {
         let indices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("terrain indices"),
             contents: bytemuck::cast_slice(&terrain.indices),
-            usage: wgpu::BufferUsages::INDEX,
+            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
         });
 
         // Where the buildings cut the landscape away (docs/03, "Placing a building cuts the
@@ -608,7 +613,30 @@ impl TerrainRenderer {
             reflection: None,
             reflecting: std::cell::Cell::new(false),
             reflections: std::cell::Cell::new(false),
+            levels: Some(terrain.levels.clone()).filter(|l| !l.runs.is_empty()),
+            chosen: Vec::new(),
         }
+    }
+
+    /// Draw each square of the landscape at the level the game's draw picks for it from `eye`,
+    /// through a camera of field of view `field`: level 1 from three squares off the eye's,
+    /// level 0 nearer, under a field of 0.5 and where a building's patch has reached
+    /// (`Terrain.dll:0x1001c024`–`0x1001c29e`, docs/11-effects.md, "Bolts, streams and fades").
+    /// The landscape's indices are written again only when a square's level changes; the
+    /// footings' stand after them, where they were made.
+    pub fn choose_levels(&mut self, queue: &wgpu::Queue, eye: Vec3, field: f32) {
+        let Some(levels) = &self.levels else { return };
+        let chosen = levels.choose([eye.x, eye.y], field);
+        if chosen == self.chosen {
+            return;
+        }
+        let (indices, ranges) = levels.compose(&chosen);
+        queue.write_buffer(&self.indices, 0, bytemuck::cast_slice(&indices));
+        for (g, range) in self.groups.iter_mut().zip(ranges) {
+            g.start = range.start;
+            g.count = range.end - range.start;
+        }
+        self.chosen = chosen;
     }
 
     pub fn prepare(&self, queue: &wgpu::Queue, view_proj: Mat4, lighting: &crate::frame::Lighting) {

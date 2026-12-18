@@ -2529,14 +2529,19 @@ the place is where they part:
   first point's node's world matrix (mode 2, `+0x20`, `0x1000625a`), whose axes carry no scale:
   `SetScale` scales the nodes' translations alone (`AniMesh.dll:0x10014770`). Both effects stand
   at 158.50, 0.30 under the ground there.
-- **The landscape is drawn at level 1 beyond three squares** (*read*), which openparkan does not
-  do. The draw gives a square level 1 when its squared distance in squares from the eye's square
+- **The landscape is drawn at level 1 beyond three squares** (*read*), ~~which openparkan does not
+  do~~ as openparkan draws it now (2026-12-18). The draw gives a square level 1 when its squared distance in squares from the eye's square
   is 9 or more (`Terrain.dll:0x1001c024`–`0x1001c060`), and level 0 all the same while the
   camera's field of view is under 0.5 (its slot 17, `0x1001c066`–`0x1001c084`), where the
   square's level-1 word is 255 (on 0 of the 7488 shipped squares), or where a building's patch
   has reached it (the square's list at `+0x7b68`, `0x1001c25f`–`0x1001c29e`, which
-  `CLadnscape::Patch` fills, `0x1001edae`). From the start the volcano's square, (9, 7), stands
-  at 10 from the eye's (12, 8): level 1, where openparkan draws level 0 everywhere.
+  `CLadnscape::Patch` fills, `0x1001edae`, for every square holding a face the building's outer
+  contour meets: *inferred* from the clip it calls with a face's three corners and the contour,
+  `0x1001ed45`). From the start the volcano's square, (9, 7), stands
+  at 10 from the eye's (12, 8): level 1, ~~where openparkan draws level 0 everywhere~~. The summit
+  stands on the corner of four 106 m squares, though, and (10, 6), which holds level 0's highest
+  vertex, 160.35 at (1063.74, 735.67), stands at 8 and is drawn at level 0: from the start the
+  summit is drawn half at each level.
 - **What hides the glow is the flank, not the summit** (*measured*, `Land.msh` of map 31). From
   the start, the eye 3 m over the ground, the line over the cone touches the ground 14.9 m short of
   the effects, at 155.12, and passes 161.72 over their place, 3.2 m above them — **at both
@@ -2558,8 +2563,28 @@ the place is where they part:
 
 So the depth test and the place are the game's, the engine's comparison was made from another
 side of the cone, and from the recording's own the read hides more of the glow than the recording
-does. What lets the recording's glow stand on the peak is not established; the summit's outline is
-where the two frames part.
+does. ~~What lets the recording's glow stand on the peak is not established; the summit's outline is
+where the two frames part.~~
+
+**The pointed summit is level 1's** (*measured* 2026-12-18). The engine moves none of the map's
+vertices: about the crater it drew level 0's as stored, the highest within 25 m 160.35, and its
+ground there is that level's face; level 1 keeps no vertex above 159.22 there, the 160.35 among
+those it drops. Read against the recording's outline: at 4:19.0 its two flanks, fitted on the
+columns clear of the smoke 1 to 4 degrees either side of the apex, fall 0.55 and 0.36 of a degree a
+degree, left and right, the apex over the glow. The same outline was traced through the map's own
+faces from 136 places, every 5° of bearing from 250° to 330° about the crater and every 25 m from
+300 to 475 m, 3.5 m over the ground: with the apex within 0.4° of the crater, **level 0's flanks
+never fall faster than 0.42 and 0.27** (59 places), a rounded top, and level 1's fall 0.45 to 0.75
+and 0.28 to 0.45 from 13 places, every one at a bearing of 255° to 270°, south and a little west of
+the crater. So the recording's summit is level 1's, seen from some 20° west of the place the two
+bearings put it at, which lies on a corner where level 1's apex stands 1° off the crater. From
+those places the line over the crater passes 0.9 to 4.3 m over the effects at level 1 and 0.9 to
+5.5 m at level 0. openparkan now draws each square at the game's level for it
+(`parkan_world::terrain::Levels`), and its frame from 425 m on the bearing of 265°, at (1022.85,
+321.24), shows the pointed summit with the glow standing on it; from (1188, 356) it shows the 19
+yellow pixels that drawing the whole landscape at level 1 gave. *Not separated*: where the
+recording stood, and so whether the 214 yellow pixels it shows are the glow's whole draw from
+there, which turns on the flicker's moment as well.
 
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
