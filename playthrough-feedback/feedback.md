@@ -81,9 +81,9 @@ already match the recording.
     - Switching to a different command panel and back should go back to the design actually produced
     - In the recording (9:36) the captured Factory shows the prebuild SWW-X Warrior with no production
 - Visuals
-  - [ ] Outpost (shang03) facade is orange with an arrow emblem, should be bright yellow with a diamond emblem (briefing, 1:22)
+  - [x] Outpost (shang03) facade is orange with an arrow emblem, should be bright yellow with a diamond emblem (briefing, 1:22)
     - The emblem matches since 2026-10-01: the Outpost is Enemy 1's and wears its clan's sign, cell 6 of `PG27`, in the emblem's own diamond-shaped quad, as the recording's does; the engine drew the arrow, clan 0's, on every building
-    - Still differs: the facade is bright yellow-green in the recording and a dim olive with an orange block in the engine
+    - ~~Still differs: the facade is bright yellow-green in the recording and a dim olive with an orange block in the engine~~ Matches, set against the recording again 2026-12-18 at briefing time 52.5 s (1:22): the yellow facade (220, 220, 59) in the recording and (232, 235, 66) in the engine, the yellow-green panel by the emblem (158, 220, 70) against (167, 232, 75). It was put right with 2026-10-01's lit colour, fog and ground fixes, and not looked at since (docs/10, "The lit colour is the game's own")
   - [x] Generator (gener01) has a large yellow-green glow at its core, should be a small green light (briefing, 1:27)
     - Fixed 2026-10-01 on C03 M02 (the same `gener01` and `f_gener_ball`): a type-4 glow sizes itself by the eye's distance. Set against this recording again at briefing time 57.5 and 59 s: a small yellow-green light between the horns in both
   - [ ] Birds are rust-red, should be dark green-grey with glowing spots (4:26)

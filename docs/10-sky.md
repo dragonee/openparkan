@@ -1911,6 +1911,14 @@ matrix, mean colours over the same areas:
 | C03 M02 briefing 29 s | sky | (158, 8, 21) | (102, 20, 20) | (161, 9, 22) |
 | C03 M02 cockpit, 79 s in | sky | (169, 38, 41) | (129, 62, 53) | (157, 39, 53) |
 
+Campaign 02's Outpost (`shang03`), which the first pass on "Part 3" (UfyUzq8k2kY) had
+as a dim olive with an orange block against the recording's bright yellow-green, was
+set beside it again on 2026-12-18 at briefing time 52.5 s (1:22), and matches: its
+yellow facade (220, 220, 59) in the recording and (232, 235, 66) in the engine, the
+yellow-green panel beside its emblem (158, 220, 70) against (167, 232, 75), its shaded
+side (67, 82, 20) against (67, 82, 22), and the ground before it (35, 48, 25) against
+(35, 48, 24). What the first pass saw was the frame before these fixes.
+
 **The counter light's highlight was this engine's, not the game's** —
 *measured*. C03 M02's sun has just risen through its briefing: at 54 s the
 first light is (0.74, 0.03, 0.11) travelling north along the ground and the
@@ -2640,6 +2648,18 @@ the dust goes on falling pink. `DUST.0`'s star cells, pages 32 to 37, are worn
 by `splash5`, `plas_shoot` and `taser_shoot` — the sprites of the bullet-hit
 effects `exp_b_be`, `exp_b_cb` and `exp_b_hc`, of `exp_m_pls_b` and of
 `gunf_builder` (*measured*) — and by `SHIELD1`, which nothing names.
+
+The six cells are soft four-point starbursts, 32 texels square, a bright cross over a
+round glow, as the recording's stars are. *Measured*: each of the six bullet hits draws
+them as one sprite facing the eye (type 3, mode 0), `splash5` cycling the six cells
+50 ms apiece, over the first 0.2 or 0.3 of the effect's time, fading from 1 to 0.5;
+`exp_m_pls_b` over its whole time, `gunf_builder` from 0.01. The hero's own hits wear
+none of them: `exp_Hst_bul` and `exp_Hst_las` throw 30 `splash6` sparks each, `EFFECT4.0`
+cells 14 to 19 lying along their flight, 0.12 to 0.15 m across and 0.37 to 0.46 long,
+and one `splash1`. So the streaks openparkan draws about the hero's own shots on the
+ground near it (C03 M02, the hero under the Light Tower's fire) are those sparks, not
+the recording's stars, and a frame of the engine's `splash5` stars was not set beside
+48:05.
 
 ### Rain — *read*
 
