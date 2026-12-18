@@ -219,8 +219,36 @@ objectives screen, no map.
   (vtable `0x100e5ec0`, `0x1005e3ac`, `0x1005e3ff`), while their `+0x40` is 1, whose setter
   was not followed.
 
-What a mouse button does in state 5 is not read here: its handlers ask the `CState`
-mode and the cursor, not the state word (`0x100714d0`, `0x100716b0`).
+**No mouse button does anything either** (*read* 2026-12-18). A button takes the same three
+ways in. The hero's table and the bindings shut it out in state 5 as they shut out a key, and of
+the game's listener's slots ([42-selection.md](42-selection.md#the-mouses-way-in--read)):
+
+- **The left button going down** (slot 4, `0x100714d0`) sets the held flag and its stamp, which
+  only the band's 0.35 s test reads, and the band starts only in view state 2 (`0x10071476`). It
+  passes the click to the interface's handler (`0x1008d690`) unless the demo runs or the view
+  state is 1 with a cockpit or 6 with a building -- and **that handler swallows it while the
+  objectives screen is up** (its `+0x592`, `0x1008d6e1`–`0x1008d6ef`), answering it taken, so
+  the band's anchor is not set either. The screen is up throughout every briefing: the game's
+  set-up opens it (`0x1005e117`–`0x1005e15a`) on the two conditions a briefing needs, the
+  parameter block's `+0x154` set and the demo byte `+0xe5` clear, before the level is loaded and
+  the briefing with it (`0x1005e194` → `0x100a1d60`, which loads a save instead when `+0x154` is
+  clear, `0x100a1e24`); and only its own draw takes it down, 7 s after its first, a draw state 5
+  does not make ([35-hud.md](35-hud.md#when-it-opens-and-closes--read-and-seen)). F12, the one
+  other way, is a command, and the bindings run none in state 5.
+- **The left button coming up** (slot 5, `0x10071620`) clears the held flag and acts only on a
+  band, the cursor in state 7, which a briefing never has.
+- **The right button going down** (slot 6, `0x100716b0`) goes to the right button's handler
+  (`0x1008fb00`) in state 5, and that does the first of its seven things that applies
+  ([42-selection.md](42-selection.md#a-right-click--read)): none does. There is no band; the
+  pick mode and the selection's kind are 0, as the set-up leaves them (`0x1005c78a`,
+  `0x1005c790`) and as only a click, a band, a panel's row, a pod or a change of the interface's
+  mode sets them otherwise; and the satellite map is shut, as its constructor leaves it
+  (`0x10073169`) and as only a command, a panel's click, an order's route or the demo's
+  director opens it (the four callers of `0x100740f0`).
+- **The right button coming up and the wheel** (slots 7 and 9, `0x10065cf0`, `0x10065d90`)
+  answer 0 at once in every state.
+
+So a briefing can be skipped by Esc alone.
 
 **Ending.** The player sets its finished byte (`+0x1a4`) when the last edge
 is done, and Esc sets it at any time (`0x10070e75`). The next game frame
@@ -691,7 +719,11 @@ both in the training campaign — 22 in `CAMPAIGN.00/Mission.03`, 100 in
   that the install lets act. Pause is taken and dropped, the hero's table and the
   commands' bindings get nothing in state 5, and the rest of the game's own keys ask a
   view state, a mode or `DEBUG_KEYS_ON` that a briefing does not have
-  ([When it runs](#when-it-runs--read)). What a mouse button does there is not read.
+  ([When it runs](#when-it-runs--read)). ~~What a mouse button does there is not read.~~
+  **Read** 2026-12-18: nothing. The left press goes to the interface's handler, which swallows
+  it while the objectives screen is up, as it is throughout every briefing; the right press finds
+  no band, pick mode, selection or open map to act on; the rest answer 0
+  ([When it runs](#when-it-runs--read)).
   ~~And whether the timer the
   player reads (`ITimer` slot 2) stops when the game is paused~~ — **read**
   2026-12-13: it does, running on the game queue's clock

@@ -2758,8 +2758,11 @@ impl App {
             WindowEvent::CursorEntered { .. } => self.cursor_in = true,
             WindowEvent::MouseInput { state, button, .. } => {
                 let pressed = state == ElementState::Pressed;
-                // STAND-IN: docs/21-briefing.md#not-established -- what a mouse button does while
-                // a briefing plays is not read: none acts.
+                // No mouse button acts while a briefing plays (docs/21, "When it runs"): the left
+                // press goes to the interface's handler, which swallows it while the objectives
+                // screen is up, as it is throughout every briefing (`iron3d.dll:0x1008d6ef`); the
+                // right press finds no band, pick mode, selection or open map to act on
+                // (`0x1008fb00`); the right release and the wheel answer 0.
                 if self.briefing.is_some() {
                     return;
                 }
