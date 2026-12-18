@@ -707,6 +707,62 @@ fn c03_m02s_raider_lands_its_winged_ssm_on_the_bunker_from_afar_and_spends_none_
     assert!(short <= 2, "{short} met the rise");
 }
 
+/// A traced turret looks at its point (`Control.dll:0x10026e20`, docs/30, "What a trace does
+/// with the point"): on every turret of C03 Mission 02's units and buildings but the animals',
+/// the channels set to what the trace asks — the first value + the bearing from `TurretDirect`
+/// about `TurretCenter`'s direction, and + the point's rise over the plane square to it, each ÷
+/// its span — put the sight on a line from `TurretCenter` within half a degree of the point,
+/// wherever the point stands within the pitch channel's reach: 0.09° at most over the eight. The
+/// angles are taken from the turret's rest, not from where it looks, so what could be left is
+/// the turret's own start, which is level within a degree (docs/30, "Aiming and the camera").
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_traced_turrets_look_at_their_point_from_their_rest() {
+    let mut play = campaign_play(gamedir::C03_MISSION_02);
+    let (mut turrets, mut animals, mut asked, mut worst) = (0, 0, 0, 0.0_f32);
+    for (_, robot) in &mut play.robots {
+        let (Some(yc), Some(pc)) = (robot.rig.yaw, robot.rig.pitch) else { continue };
+        let point_of = |i: i32| usize::try_from(i).ok().and_then(|i| robot.point(i));
+        let (Some((centre, up)), Some((ahead, _))) =
+            (point_of(robot.rig.channels[yc].origin), point_of(robot.rig.channels[yc].point))
+        else {
+            continue;
+        };
+        // An animal's two yaw points stand in one place; how it aims is another question's.
+        if (ahead - centre).length_squared() < 1e-8 {
+            animals += 1;
+            continue;
+        }
+        turrets += 1;
+        let held = robot.rig.values.clone();
+        let (right, ahead) = (up.any_orthonormal_vector(), up.any_orthonormal_vector().cross(up));
+        for bearing in (0..12).map(|k| k as f32 * 30f32.to_radians()) {
+            for rise in [-5f32, 0.0, 10.0, 30.0, 60.0].map(f32::to_radians) {
+                let flat = right * bearing.cos() + ahead * bearing.sin();
+                let point = centre + (flat * rise.cos() + up * rise.sin()) * 200.0;
+                robot.rig.values.clone_from(&held);
+                robot.aim_at(point);
+                let wanted = robot.rig.wanted.expect("a trace asks both channels");
+                if !(0.0..=1.0).contains(&wanted[1]) {
+                    continue;
+                }
+                robot.rig.values[yc] = wanted[0].rem_euclid(1.0);
+                robot.rig.values[pc] = wanted[1];
+                let (origin, look) = robot.sight().unwrap();
+                let off = look.angle_between(point - origin).to_degrees();
+                asked += 1;
+                worst = worst.max(off);
+            }
+        }
+        robot.rig.values = held;
+    }
+    eprintln!(
+        "{turrets} turrets and {animals} animals, {asked} points in reach, the sight at most {worst:.2}° off"
+    );
+    assert!(turrets >= 5 && asked >= 10 * turrets, "{turrets} turrets, {asked} points");
+    assert!(worst < 0.5, "a sight {worst:.2}° off its point");
+}
+
 /// C03 Mission 02's raider outlives its own winged SSM. A hit names the object that fired it and
 /// that object's nodes take nothing of it (`Control.dll:0x1000ed4e`, docs/26, "Whose hit it is,
 /// and whom it spares"), so the 45 m, 60,000 blast of a `bm_m_04` the MWW-4 lands 25 m from

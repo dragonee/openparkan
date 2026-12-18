@@ -267,12 +267,45 @@ not a yaw and a pitch but the point itself:
   interface `0x202` slot 14. Failing, the takt writes the channels' first values there
   instead (`0x1002763b`–`0x10027683`, 1 − each on an upright turret), and steps toward
   them at the rate for the one tick, as if in `0x100`.
-- **It asks each channel for an angle.** The yaw channel's value is to be its first value
-  + the signed angle ÷ its span (`0x100275e8`), the angle between the point and its pose
-  in the plane the channel turns in (`0x10026e20`: two normalised differences, their dot
-  held to ±1, acos, signed by the triple product). The takt steps yaw, poses it through
-  `0x10022120`, and asks the same again for pitch (`0x10027925`–`0x10027933`). Neither
-  value is held to the channel's ends there: the wrap or the clamp is the step's.
+- **It asks each channel for an angle** (*read* 2026-12-18). `0x10026e20` takes an axis, an
+  origin and two points. Each point less the origin is cut to its part square to the axis
+  (`0x10005bb0`, the dot `0x10015fe0`, the scale `0x10013a60`, the divide by the axis's own
+  square `0x10023bc0`) and normalised through `g_FastProc`'s `+0x34`; the answer is the acos
+  of the two's dot, held to ±1, negative where their cross product points against the axis
+  (`0x10026f6e`–`0x1002703c`). So it is the turn about the axis from the first point to the
+  second, −π to π.
+- **The yaw is the point's bearing from `TurretDirect`.** The takt asks `0x1001b4f0` in mode 0
+  for the yaw channel's two points (`0x10027531`–`0x1002755a`) — its second, `+0x10`, for a
+  position and a direction, and its own, `+0x14`, for a position, the runtime entry keeping
+  them at `+8` and `+0xc` (`0x10008fb9`–`0x10008ff1`) — and brings the traced point into the
+  unit's frame through the body's matrix (`0x10015f20`, then `g_FastProc`'s `+0x84`, the
+  transpose with the translation off, `0x100275c2`). The axis and the origin are the second
+  point's direction and position, the first point the first's position, the second the
+  traced point. The value asked is the channel's first value + that angle ÷ its span
+  (`0x100275df`–`0x100275e8`).
+- **The pitch is the point's rise over the yaw point's level** (`0x10027826`–`0x10027933`).
+  The same routine, the same origin, but the axis is (point − origin) × the yaw axis, the
+  first point the traced point dropped onto the plane through the origin square to the yaw
+  axis, and the second the point itself: the elevation over that plane, positive on the side
+  the yaw axis points to. The value asked is the pitch channel's first value + it ÷ its span.
+  Both angles take the points as they stood before the yaw's step (`0x10027619`); the
+  `0x10022120` between the two only times the step. Neither value is held to the channel's
+  ends there: the wrap or the clamp is the step's.
+- **So a trace aims from the turret's rest, not from where it looks** (*measured*). Over every
+  controller with a turret component, the 58 of `turrets.rlb` and `r_l_06` of `bases.rlb`
+  name `TurretCenter` and `TurretDirect` for the yaw channel's two points, and on 57 of the 58
+  turrets both sit on node 0, the turret's root, which no channel plays (the hero's
+  `TurretCenter` is on its node 3). On those 57 `TurretCenter`'s direction is node 0's −y, and
+  `TurretDirect` stands along node 0's z from it once cut square to that, 0.5 to 1 m. The
+  bearing is measured from that line and the rise from that level, and each is added to the
+  channel's first value: the yaw's 0.5 on all 58, which looks ahead, and the pitch's level
+  start. In openparkan's poses, on the eight turrets
+  of C03 Mission 02's units and buildings, the values so asked put the sight within 0.09° of
+  the line from `TurretCenter` to points all round and from 5° under to 60° over, wherever the
+  pitch can reach (the install test `c03_m02s_traced_turrets_look_at_their_point_from_their_rest`).
+  The five controllers of `animals.rlb` with a turret name two points that the engine finds in
+  one place, so the routine has no line to measure from; how an animal aims is
+  [34-progression.md](34-progression.md#the-medusas--read-and-measured)'s question.
 - **It keeps a share of the aim.** `+0xf0` is 1 − the greater of the two gaps between what
   each channel has and what it is asked (`0x10027a02`–`0x10027a7d`), the gap doubled when
   the yaw channel wraps, as all 58 do, and never below 0 (`0x10027aad`). The gaps are plain

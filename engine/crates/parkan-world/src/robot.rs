@@ -29,7 +29,7 @@ use parkan_sim::solid;
 use parkan_sim::targeting::Radar;
 use parkan_sim::turret::{ARM_FOLD, ARM_UNFOLD, Rig, view};
 use parkan_sim::walker::Trail;
-use parkan_sim::wizard::{Wizard, yaw_along};
+use parkan_sim::wizard::Wizard;
 use serde::{Deserialize, Serialize};
 
 use crate::assembly::{Assembly, LoadedMesh, Part};
@@ -1426,48 +1426,75 @@ impl Robot {
     /// The turret put in `CIS_POINTTRACE` on `point` (`0x10024c51`): its yaw and pitch
     /// targets set so the sight looks at it.
     ///
-    /// The turret asks each channel for its first value + the angle ÷ its span, the yaw's from
-    /// the point in the plane its axis turns in and the pitch's after that (`0x100275e8`,
-    /// `0x10027933`, the angle `0x10026e20`), and keeps the point itself as its target
-    /// (`0x1002874d`), which no setter sees. The pitch asked is not held to the channel's ends,
-    /// which only the step does.
-    ///
-    /// STAND-IN: docs/29-weapons.md#how-the-ai-fires--read -- `0x10026e20`'s angle between the
-    /// point and the channel's pose is not transcribed: each channel is asked its value + the
-    /// angle the sight is off by ÷ the rate a small nudge of the channel turns the sight, the
-    /// aim being linear in the value (docs/30).
+    /// The turret asks each channel for its first value + an angle ÷ its span
+    /// ([`parkan_sim::turret::trace_values`], `0x100275e8`, `0x10027933`, the angle
+    /// `0x10026e20`): the yaw's about `TurretCenter`'s direction from `TurretDirect` to the
+    /// point, the pitch's the point's rise above the plane square to that direction through
+    /// `TurretCenter`. Both points are the yaw channel's, taken as the turret stands before the
+    /// step. It keeps the point itself as its target (`0x1002874d`), which no setter sees. The
+    /// values asked are not held to the channels' ends, which only the step does.
     pub fn aim_at(&mut self, point: Vec3) {
-        let Some((origin, direction)) = self.sight() else { return };
+        let Some((origin, _)) = self.sight() else { return };
         self.rig.traced = Some(point - origin);
         self.rig.traced_x = Some(point.x);
+        let (Some(yc), Some(pc)) = (self.rig.yaw, self.rig.pitch) else { return };
+        let (yaw, pitch) = (self.rig.channels[yc], self.rig.channels[pc]);
+        let index = |i: i32| usize::try_from(i).ok();
+        let (Some((centre, up)), Some((ahead, _))) =
+            (index(yaw.origin).and_then(|i| self.point(i)), index(yaw.point).and_then(|i| self.point(i)))
+        else {
+            return;
+        };
+        let wanted = if (ahead - centre).length_squared() > 1e-8 {
+            parkan_sim::turret::trace_values(&yaw, &pitch, centre, up, ahead, point)
+        } else {
+            self.nudged_values(point)
+        };
+        for (axis, channel) in [yaw, pitch].into_iter().enumerate() {
+            let v = wanted[axis];
+            let v = if channel.flags & control::CHANNEL_WRAP != 0 {
+                v.rem_euclid(1.0)
+            } else {
+                v.clamp(0.0, 1.0)
+            };
+            self.rig.aim[axis] = if self.rig.upright { 1.0 - v } else { v };
+        }
+        self.rig.wanted = Some(wanted);
+    }
+
+    /// What the trace asks of an animal's channels, whose yaw channel's two points stand in
+    /// one place, so that `0x10026e20` has no line to measure from.
+    ///
+    /// STAND-IN: docs/34-progression.md#the-medusas--read-and-measured -- how an animal's gun
+    /// aims is not read: each channel is asked its value + the angle the sight is off by ÷ the
+    /// rate a small nudge of the channel turns the sight, the aim being linear in the value.
+    fn nudged_values(&mut self, point: Vec3) -> [f32; 2] {
         let mut wanted = [0.0_f32; 2];
         for (axis, channel) in [(0, self.rig.yaw), (1, self.rig.pitch)] {
             if let Some(c) = channel {
                 wanted[axis] = self.rig.values[c];
             }
         }
+        let Some((origin, direction)) = self.sight() else { return wanted };
         let want = point - origin;
-        let yaw = |d: Vec3| yaw_along(d).unwrap_or(0.0);
+        let yaw = |d: Vec3| parkan_sim::wizard::yaw_along(d).unwrap_or(0.0);
         let rise = |d: Vec3| d.z.atan2(d.truncate().length());
         for (axis, channel) in [(0, self.rig.yaw), (1, self.rig.pitch)] {
             let Some(c) = channel else { continue };
             let angle = |d: Vec3| if axis == 0 { yaw(d) } else { rise(d) };
-            let wraps = self.rig.channels[c].flags & control::CHANNEL_WRAP != 0;
             let now = self.rig.values[c];
             let nudge = if now > 0.99 { -0.01 } else { 0.01 };
             self.rig.values[c] = now + nudge;
             let nudged = self.sight().map_or(direction, |s| s.1);
             self.rig.values[c] = now;
             let rate = parkan_sim::machine::wrap_angle(angle(nudged) - angle(direction)) / nudge;
-            if rate.abs() < 1e-3 {
-                continue;
+            if rate.abs() >= 1e-3 {
+                let v = now + parkan_sim::machine::wrap_angle(angle(want) - angle(direction)) / rate;
+                let wraps = self.rig.channels[c].flags & control::CHANNEL_WRAP != 0;
+                wanted[axis] = if wraps { v.rem_euclid(1.0) } else { v };
             }
-            let v = now + parkan_sim::machine::wrap_angle(angle(want) - angle(direction)) / rate;
-            wanted[axis] = if wraps { v.rem_euclid(1.0) } else { v };
-            let v = if wraps { v.rem_euclid(1.0) } else { v.clamp(0.0, 1.0) };
-            self.rig.aim[axis] = if self.rig.upright { 1.0 - v } else { v };
         }
-        self.rig.wanted = Some(wanted);
+        wanted
     }
 
     /// A chassis node's pose in the unit's frame, the chassis playing its frames as the

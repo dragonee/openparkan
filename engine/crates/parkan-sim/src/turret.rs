@@ -61,6 +61,51 @@ pub fn step_toward(value: f32, target: f32, rate: f32, dt: f32, wrap: bool) -> f
     if wrap { out - out.floor() } else { out }
 }
 
+/// The angle the trace asks a channel to turn by (`Control.dll:0x10026e20`): `from` and `to`,
+/// each less `origin` and less its share along `axis`, normalised; the angle between the two,
+/// their dot held to ±1, negative where their cross product points against `axis` (and positive
+/// where it lies across it).
+pub fn plane_angle(axis: Vec3, origin: Vec3, from: Vec3, to: Vec3) -> f32 {
+    let square = axis.dot(axis);
+    let flat = |p: Vec3| {
+        let d = p - origin;
+        let along = if square > 0.0 { axis * (d.dot(axis) / square) } else { Vec3::ZERO };
+        (d - along).normalize_or_zero()
+    };
+    let (u, v) = (flat(from), flat(to));
+    let angle = u.dot(v).clamp(-1.0, 1.0).acos();
+    if u.cross(v).dot(axis) < 0.0 { -angle } else { angle }
+}
+
+/// The values a turret in `CIS_POINTTRACE` asks of its yaw and pitch channels for `point`
+/// (`Control.dll:0x10027470`, `0x100275da`–`0x100275e8` and `0x10027826`–`0x10027933`), all in
+/// one frame: `centre` and `up` are the yaw channel's second point's position and direction
+/// (`TurretCenter`), `ahead` its own point's position (`TurretDirect`), both as the turret
+/// stands before the tick's step. Each is the channel's first value + an angle ÷ its span:
+///
+/// - the yaw's, about `up`, from `ahead` to the point;
+/// - the pitch's, the point's rise above the plane through `centre` square to `up`: the angle
+///   about (point − centre) × `up` from the point dropped onto that plane to the point itself.
+///
+/// So both are angles from the turret's own rest, not from where it looks now; neither is held
+/// to its channel's ends, which the step does.
+pub fn trace_values(
+    yaw: &Channel,
+    pitch: &Channel,
+    centre: Vec3,
+    up: Vec3,
+    ahead: Vec3,
+    point: Vec3,
+) -> [f32; 2] {
+    let ask = |c: &Channel, angle: f32| if c.span != 0.0 { c.initial + angle / c.span } else { c.initial };
+    let turn = plane_angle(up, centre, ahead, point);
+    let d = point - centre;
+    let square = up.dot(up);
+    let dropped = if square > 0.0 { point - up * (d.dot(up) / square) } else { point };
+    let rise = plane_angle(d.cross(up), centre, dropped, point);
+    [ask(yaw, turn), ask(pitch, rise)]
+}
+
 fn settle(channel: &Channel, value: f32) -> f32 {
     if channel.flags & CHANNEL_WRAP != 0 { value - value.floor() } else { value.clamp(0.0, 1.0) }
 }
@@ -852,5 +897,43 @@ mod tests {
         // The frame the camera hands on is the same one.
         let (l, u) = view(look, look, [0.5; 3]);
         assert!((l - look.normalize()).length() < 1e-6 && (u - up.normalize()).length() < 1e-6);
+    }
+
+    /// `Control.dll:0x10026e20`: the angle in the plane square to the axis, negative where the
+    /// cross product runs against it. A point to the right of ahead (+x of +y, about +z) is a
+    /// quarter turn back; a share of either along the axis changes nothing.
+    #[test]
+    fn the_trace_angle_is_signed_by_the_cross_product_against_the_axis() {
+        let q = std::f32::consts::FRAC_PI_2;
+        let at = |to: Vec3| plane_angle(Vec3::Z, Vec3::ZERO, Vec3::Y, to);
+        assert!((at(Vec3::X) + q).abs() < 1e-6);
+        assert!((at(-Vec3::X) - q).abs() < 1e-6);
+        assert!((at(Vec3::new(5.0, 0.0, 40.0)) + q).abs() < 1e-6, "its rise along the axis is dropped");
+        assert!((plane_angle(-Vec3::Z, Vec3::ZERO, Vec3::Y, Vec3::X) - q).abs() < 1e-6, "a hung axis");
+        assert!((at(-Vec3::Y).abs() - PI).abs() < 1e-6);
+    }
+
+    /// The values the trace asks (`0x100275e8`, `0x10027933`): the first value + the yaw from
+    /// `TurretDirect` about `TurretCenter`'s direction, and the first value + the point's rise
+    /// over the plane square to it, whatever the channels hold now.
+    #[test]
+    fn the_trace_asks_each_channel_its_first_value_and_the_angle_from_the_turrets_rest() {
+        let yaw = Channel { span: TAU, initial: 0.5, flags: 3, ..channel(1, 49.0, 53.0, 0.5, 0.5, 3) };
+        let pitch = Channel { span: PI / 2.0, initial: 0.111, ..channel(2, 55.0, 57.0, 0.111, 0.5, 0) };
+        let centre = Vec3::new(0.0, -0.58, 2.0);
+        let ahead = centre + Vec3::Y * 0.5;
+        // 45° to the right and 10° up from TurretCenter.
+        let run = 100.0_f32;
+        let point = centre + Vec3::new(run, run, (2.0_f32).sqrt() * run * 10f32.to_radians().tan());
+        let [y, p] = trace_values(&yaw, &pitch, centre, Vec3::Z, ahead, point);
+        assert!((y - (0.5 - 0.125)).abs() < 1e-5, "{y}");
+        assert!((p - (0.111 + 10f32.to_radians() / (PI / 2.0))).abs() < 1e-5, "{p}");
+        // Below the plane the rise is negative, and the value runs under the channel's first.
+        let [_, low] =
+            trace_values(&yaw, &pitch, centre, Vec3::Z, ahead, centre + Vec3::new(0.0, 50.0, -50.0));
+        assert!((low - (0.111 - 0.5)).abs() < 1e-5, "{low}");
+        // Hung, the direction is -z: the same point is a turn the other way, and below.
+        let [hy, hp] = trace_values(&yaw, &pitch, centre, -Vec3::Z, ahead, point);
+        assert!((hy - (0.5 + 0.125)).abs() < 1e-5 && hp < 0.111, "{hy} {hp}");
     }
 }

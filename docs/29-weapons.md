@@ -1596,6 +1596,15 @@ goes is another matter:
 frame ([24-motion.md](24-motion.md#not-established)). Before them 9 landed, the raider 255 to 268 m
 off, which left the recording's 290 outside; it is inside now.
 
+**The turret's trace as read changes none of it** (*measured* 2026-12-18). With the raider's turret
+asking its channels the bearing and the rise from its rest
+([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)), in place of the nudge
+that stood in for `0x10026e20`, 24 draws of the raider's stream — stepped on by 0 to 23 before the
+raid — come out exactly as they did under the nudge, launch, loss and strike: the two put the
+raider's sight on the same line, the read within 0.09° of its point on each of the mission's
+eight turrets (its three animals' are still nudged, their two yaw points standing in one place).
+Which way the first pair goes is the raider's path's, not its aim's.
+
 **The first pair and the raider's swing** (*measured* 2026-12-05, on the install test's draw of that
 day). A missile leaves at its shooter's
 velocity, and openparkan's raider swings as it tops the rise. On the install test's draw it
@@ -1868,7 +1877,9 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
     Still open: **whether the game's raider tops the rise swinging off its aim**, as
     openparkan's does on those 17 — the recording's one raid lost none, and its missile flew
-    405 m in 9.7 s where the read takes 10.2.
+    405 m in 9.7 s where the read takes 10.2. Not the turret's doing: the angle routine
+    `0x10026e20`, read 2026-12-18, leaves every one of 24 draws as it was
+    ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
 - ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
   it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,
   `0x1000cea8`), the velocity is kept in the round's frame (`+0x1c8`), and each step turns it
