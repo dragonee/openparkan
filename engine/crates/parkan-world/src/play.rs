@@ -930,8 +930,10 @@ fn launches(
             // pitch channel has no point, the tushkan's, the bird's and the medusa's, is handed
             // none (`Control.dll:0x10028130`), so its shot does not converge and the round leaves
             // along its barrel point's own direction (`0x1002a316`-`0x1002a34c`), on the node the
-            // pitch channel tilts. What the trace asks of that pitch channel is not followed
-            // (`0x10027826`-`0x10027933`), so such a gun fires straight at the traced point.
+            // pitch channel tilts to the traced point's rise (`0x10027826`-`0x10027933`) and the
+            // body carries round. What turns an animal's body to its target is not read, and the
+            // engine's face elsewhere while they fight, so such a gun fires straight at the
+            // traced point.
             let traced = owner.is_some().then_some(robot.target_point).flatten();
             let falls = robot.guns.get(g).is_some_and(|gun| gun.falls);
             // The sight's convergence is for a mode-0 round: a lobbed one leaves along its

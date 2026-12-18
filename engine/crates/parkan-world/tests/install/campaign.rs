@@ -169,6 +169,29 @@ fn c01_m02s_medusa_shot_by_the_hero_turns_on_it() {
     }
     assert!(turned, "shot, it attacks the hero: {:?}", play.robots[r].1.behaviour.task());
 
+    // Its turret traces the hero as any turret does, from `TurretCenter` and `TurretDirect`: its
+    // pitch channel, which names no point, is asked the hero's rise and tilts the `GP` node its
+    // gun's barrel point hangs on, so the barrel looks at the hero's height (docs/34, "How its
+    // gun aims"). Its yaw channel poses nothing; the body faces as it will.
+    let mut off = Vec::new();
+    for _ in 0..(5 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let robot = &play.robots[r].1;
+        let Some((muzzle, barrel)) = robot.gun_muzzle(0, 0) else { continue };
+        let want = play.hero.collision_centre() - muzzle;
+        let rise = |d: glam::Vec3| d.z.atan2(d.truncate().length()).to_degrees();
+        off.push(rise(barrel) - rise(want));
+    }
+    assert!(play.robots[r].1.rig.wanted.is_some(), "the trace asks its channels");
+    off.sort_by(f32::total_cmp);
+    let median = off[off.len() / 2];
+    eprintln!(
+        "the barrel's rise off the hero's: median {median:.1}°, {:.1}° to {:.1}°",
+        off[0],
+        off[off.len() - 1]
+    );
+    assert!(median.abs() < 3.0, "the barrel looks at the hero's height: {median:.1}° off");
+
     // Its own gun's shot group runs on the effect its load group made (docs/13, "Who runs an
     // action 11"): action 10 plays `sht_anl_*` once through, and the action 11 beside it lets it
     // fall back into its own mode as that end passes.

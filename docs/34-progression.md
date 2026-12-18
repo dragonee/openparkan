@@ -869,22 +869,57 @@ turret. The pitch channel tilts a `GP` node that carries no geometry (all its sl
 and on the medusa and the bird `GP` hangs straight off node 0. On the spiders the bite's
 barrel channel and the three that take its value (`0x40`) play the fangs, frames 46 to 48.
 
-**How its gun aims** (*read*, and narrowed). The turret hands each gun the yaw channel's
+**How its gun aims** (*read* 2026-12-18). The turret hands each gun the yaw channel's
 second point and the pitch channel's point as its sight (`0x10028130`: `+0x114` and
 `+0x110`). The shot converges on what the sight meets only where neither is −1
 (`0x1002a316`–`0x1002a32b`); otherwise the round leaves its barrel's control point along that
 point's own direction (`0x1002a302`–`0x1002a310`). On the tushkan, the bird and the medusa the
 pitch channel names no point, so the round goes where `GP`, tilted by the pitch channel's
-value, points it, and across the ground where the body faces. What the turret's trace asks of
-a pitch channel with no point is not followed: in `CIS_POINTTRACE` the only control points it
-fetches are the yaw channel's two (`0x10027545`, `0x1002755a`), and the pitch's angle
-(`0x10027826`–`0x10027933`) works from those.
+value, points it, and across the ground where the body faces.
+
+**What the trace asks of the channels is what it asks of any turret's.** In `CIS_POINTTRACE`
+the takt fetches the yaw channel's two points and no other (`0x10027545`, `0x1002755a`): the
+pitch's angle takes `TurretCenter`'s position and direction and the traced point, and nothing of
+the pitch channel but its first value and span (`0x10027826`–`0x10027933`), so a pitch channel
+with no point is asked as one with a point is
+([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)). Nor do the two yaw
+points stand in one place on three of the five (*measured*, `animals.rlb`'s `.cpt`):
+
+| animal | `TurretCenter`, its direction | `TurretDirect` from it | the yaw asked |
+|---|---|---|---|
+| the tushkan | on node 6, +z | 0.28 m along −y | its bearing ÷ 1 rad |
+| the bird | on node 0, −z | 2.76 m along −y | the same |
+| the medusa | on node 0, −z | 0.79 m along −x | the same |
+| the two spiders | on node 0, +z | none: both at the origin | 1.5708, a quarter turn of a 1-rad span, whatever the point |
+
+On a spider the first point less the origin is nothing, and every build of `g_FastProc`'s
+normalise leaves nothing as it is: the x87 table gives a large finite reciprocal
+(`Ngi32.dll:0x100246b0`), the 3DNow! and P6 builds put 1 for a square of 0 (`0x1001bd10`,
+`0x1001fdd0`), and the two SSE builds hold the square to `0x02200000` before `rsqrtss`
+(`0x1001d7b0`, `0x1001d7f0`). So the dot is 0, the angle its acos, π/2, and positive, the cross
+being nothing (`0x10027013`): the spider's yaw is asked 0 + π/2 ÷ 1, which its step wraps to
+0.5708. The yaw channels pose nothing on any of the five, so what the yaw asks moves nothing; it
+counts only in the share of the aim the fight module reads, its gap closing as the channel steps
+to it. **The pitch is the traced point's rise over `TurretCenter`'s level**, + 0.275 on a span of
+1.919 rad on the three, + 0.5 on 2.442 on the spiders, whose pitch channel is a follower.
+
+*Measured on openparkan's engine*, the three with no sight attacking the hero from about 60 m off,
+20 s each: the barrel's rise is within a median 0.5° of the line to the hero on the medusa
+(C01 M02; −5.4° to 2.9°), 1.7° on the bird and 2.6° on the tushkan (C02 M03; the tushkan's
+gait swings it −22° to 19°). So the pitch the trace asks tilts `GP` to the target's height. But
+openparkan's animals face elsewhere while they fight, the barrel's bearing 99° to 121° off the
+hero's at the median, and **what turns an animal's body to its target is not read**: its yaw
+channel poses nothing, and a walk's heading is the motion's
+([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)).
 
 **The engine** poses an animal's channels so since 2026-12-18
 (`c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_their_states`);
 it had played the chassis's states on every node, and posed the gun's points through a turret
 part's chain at rest, which put the tushkan's and the spiders' a head's or a neck's sway off.
-Its animals still fire straight at the point the fire control traces.
+Its trace asks every animal's channels as read (`c01_m02s_medusa_shot_by_the_hero_turns_on_it`,
+the medusa's barrel at the hero's height), where it had asked the three with no sight nothing
+and the spiders by a nudge. Its three with no sight still fire straight at the traced point,
+not along the barrel, since their bodies do not face it.
 
 **Destroying both** empties `Anml`'s count, which completes the bonus
 objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt

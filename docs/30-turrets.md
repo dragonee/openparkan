@@ -303,9 +303,11 @@ not a yaw and a pitch but the point itself:
   of C03 Mission 02's units and buildings, the values so asked put the sight within 0.09° of
   the line from `TurretCenter` to points all round and from 5° under to 60° over, wherever the
   pitch can reach (the install test `c03_m02s_traced_turrets_look_at_their_point_from_their_rest`).
-  The five controllers of `animals.rlb` with a turret name two points that the engine finds in
-  one place, so the routine has no line to measure from; how an animal aims is
-  [34-progression.md](34-progression.md#the-medusas--read-and-measured)'s question.
+  The five controllers of `animals.rlb` with a turret are traced the same way; on the two
+  spiders `TurretDirect` stands on `TurretCenter`, so the yaw's first point is nothing, which
+  `g_FastProc`'s normalise leaves nothing, and the yaw asked is a quarter turn of its span
+  whatever the point, on a channel that poses nothing
+  ([34-progression.md](34-progression.md#the-medusas--read-and-measured), *read* 2026-12-18).
 - **It keeps a share of the aim.** `+0xf0` is 1 − the greater of the two gaps between what
   each channel has and what it is asked (`0x10027a02`–`0x10027a7d`), the gap doubled when
   the yaw channel wraps, as all 58 do, and never below 0 (`0x10027aad`). The gaps are plain

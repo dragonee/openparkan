@@ -936,4 +936,23 @@ mod tests {
         let [hy, hp] = trace_values(&yaw, &pitch, centre, -Vec3::Z, ahead, point);
         assert!((hy - (0.5 + 0.125)).abs() < 1e-5 && hp < 0.111, "{hy} {hp}");
     }
+
+    /// A spider's `TurretDirect` stands on its `TurretCenter` (`a_l_04`, `a_l_05`), so the first
+    /// point cut square to the axis is nothing. Every build of `g_FastProc`'s normalise leaves
+    /// nothing as it is (`Ngi32.dll:0x100246b0` and four more), so the dot is 0, the angle π/2,
+    /// and positive, the cross being nothing: the yaw asked is its first value + π/2 ÷ its span,
+    /// wherever the point stands. The pitch takes nothing of `TurretDirect`, and is as before.
+    #[test]
+    fn a_trace_whose_yaw_points_stand_in_one_place_asks_a_quarter_turn_whatever_the_point() {
+        let yaw = Channel { span: 1.0, initial: 0.0, flags: 5, ..channel(2, -1.0, -1.0, 0.0, 1.0, 5) };
+        let pitch = Channel { span: 2.4422, initial: 0.5, flags: 8, ..channel(3, 43.0, 45.0, 0.5, 1.0, 8) };
+        let centre = Vec3::new(3.0, 4.0, 1.0);
+        for point in [Vec3::new(50.0, 0.0, 10.0), Vec3::new(-20.0, 70.0, -3.0), Vec3::new(0.0, -90.0, 30.0)] {
+            let [y, p] = trace_values(&yaw, &pitch, centre, Vec3::Z, centre, point);
+            assert!((y - std::f32::consts::FRAC_PI_2).abs() < 1e-6, "{y}");
+            let d = point - centre;
+            let rise = d.z.atan2(d.truncate().length());
+            assert!((p - (0.5 + rise / 2.4422)).abs() < 1e-5, "{p}");
+        }
+    }
 }
