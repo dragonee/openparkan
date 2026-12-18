@@ -239,9 +239,10 @@ pub enum Refusal {
 struct Piece {
     areal: usize,
     triangles: Vec<usize>,
-    /// Where the search measures it from: the areal's record centre while the areal is one
-    /// piece, else its triangles' centre.
-    centre: Vec2,
+    /// Where the search measures it from: a whole areal's record centre at height 0
+    /// (`ArealMap.dll:0x1001eab0`), and a piece of a broken areal, the game's sub-areal, as
+    /// [`sub_areal_centre`] measures its outline.
+    centre: Vec3,
     /// The pieces across its areal's edges whose areals are walkable.
     links: Vec<usize>,
 }
@@ -296,6 +297,9 @@ impl PartialOrd for Open {
 
 /// A corner nearer than this to a vertex already there joins it as a footprint is cut in.
 const SNAP: f32 = 0.05;
+/// A point cut into a footprint's edge lies on it to within this, its corners having joined
+/// vertices up to [`SNAP`] off.
+const ON_EDGE: f32 = SNAP;
 
 /// Whether `p` lies inside `polygon`, convex or not.
 fn inside(polygon: &[Vec2], p: Vec2) -> bool {
@@ -305,6 +309,78 @@ fn inside(polygon: &[Vec2], p: Vec2) -> bool {
         let crosses = (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
         within != crosses
     })
+}
+
+/// Where a sub-areal's corners' mean lies outside it, its centre is the first of `CENTRE_TRIES`
+/// points drawn in the square `CENTRE_REACH` about the mean that lies inside, and then of
+/// `CENTRE_TRIES_FAR` in the square `CENTRE_REACH_FAR` about it (`ArealMap.dll:0x100135f5`-
+/// `0x100136f0`).
+pub const CENTRE_TRIES: usize = 100;
+pub const CENTRE_REACH: f32 = 30.0;
+pub const CENTRE_TRIES_FAR: usize = 200;
+pub const CENTRE_REACH_FAR: f32 = 100.0;
+
+/// `ArealMap.dll`'s own `rand()` (`0x1002e4b2`), from which a sub-areal's centre is drawn: a
+/// 32-bit state stepped by 214013 and 2531011, answering its bits 16 to 30.
+///
+/// STAND-IN: docs/24-motion.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured --
+/// the module's one state starts at 1 and its timers, its migration areals and every link pass
+/// over a broken areal step it too, so which draws a centre takes is not followed: each cutting
+/// of the map here draws from 1.
+#[derive(Clone, Copy, Debug)]
+struct CentreDraws(u32);
+
+impl Default for CentreDraws {
+    fn default() -> Self {
+        Self(1)
+    }
+}
+
+impl CentreDraws {
+    fn next(&mut self) -> f32 {
+        self.0 = self.0.wrapping_mul(0x343fd).wrapping_add(0x269ec3);
+        ((self.0 >> 16) & 0x7fff) as f32
+    }
+}
+
+/// A sub-areal's centre from its outline's corners: their mean, height and all
+/// (`ArealMap.dll:0x10013503`-`0x100135c3` as its areal is cut, and again at every link pass over
+/// it, `0x10023ee4`-`0x10023f98`); or, where the mean falls outside the outline (the crossing
+/// test `0x10017b90`), the first point drawn about it that lies inside ([`CENTRE_TRIES`]), at the
+/// mean's height; the mean where none does (`0x100135c6`-`0x10013712`). None for no corners.
+fn sub_areal_centre(outline: &[Vec3], draws: &mut CentreDraws) -> Option<Vec3> {
+    if outline.is_empty() {
+        return None;
+    }
+    let mean = outline.iter().copied().sum::<Vec3>() / outline.len() as f32;
+    let flat: Vec<Vec2> = outline.iter().map(|p| p.truncate()).collect();
+    if inside(&flat, mean.truncate()) {
+        return Some(mean);
+    }
+    for (tries, reach) in [(CENTRE_TRIES, CENTRE_REACH), (CENTRE_TRIES_FAR, CENTRE_REACH_FAR)] {
+        for _ in 0..tries {
+            let x = mean.x + reach - draws.next() / 32767.0 * reach * 2.0;
+            let y = mean.y + reach - draws.next() / 32767.0 * reach * 2.0;
+            if inside(&flat, Vec2::new(x, y)) {
+                return Some(Vec3::new(x, y, mean.z));
+            }
+        }
+    }
+    Some(mean)
+}
+
+/// A footprint's box across the ground, [`SNAP`] wider all round.
+fn hole_box(hole: &[Vec2]) -> (Vec2, Vec2) {
+    let lo = hole.iter().copied().fold(Vec2::splat(f32::MAX), Vec2::min);
+    let hi = hole.iter().copied().fold(Vec2::splat(f32::MIN), Vec2::max);
+    (lo - Vec2::splat(SNAP), hi + Vec2::splat(SNAP))
+}
+
+/// Whether `p` lies on the segment from `a` to `b`, within `slack`.
+fn on_segment(a: Vec2, b: Vec2, p: Vec2, slack: f32) -> bool {
+    let e = b - a;
+    let t = ((p - a).dot(e) / e.length_squared().max(1e-12)).clamp(0.0, 1.0);
+    (a + e * t).distance(p) < slack
 }
 
 /// What a segment being cut in meets next from the vertex it has reached.
@@ -425,24 +501,17 @@ impl Graph {
                     }
                 }
             }
-            pieces.push(Piece { areal, triangles: members, centre: Vec2::ZERO, links: Vec::new() });
+            pieces.push(Piece { areal, triangles: members, centre: Vec3::ZERO, links: Vec::new() });
         }
-        let mut count = vec![0usize; self.map.areals.len()];
-        for piece in &pieces {
-            count[piece.areal] += 1;
-        }
-        for piece in &mut pieces {
-            piece.centre = if count[piece.areal] == 1 {
-                Vec2::from(self.map.areals[piece.areal].centre)
+        let mut draws = CentreDraws::default();
+        let boxes: Vec<(Vec2, Vec2)> = self.holes.iter().map(|hole| hole_box(hole)).collect();
+        for (p, piece) in pieces.iter_mut().enumerate() {
+            let record = Vec2::from(self.map.areals[piece.areal].centre).extend(0.0);
+            piece.centre = if self.broken[piece.areal] {
+                let outline = self.outline(&piece.triangles, p, &piece_of, &boxes);
+                sub_areal_centre(&outline, &mut draws).unwrap_or(record)
             } else {
-                let (mut sum, mut area) = (Vec2::ZERO, 0.0);
-                for &t in &piece.triangles {
-                    let tri = &self.triangles[t];
-                    let a = (tri.flat(1) - tri.flat(0)).perp_dot(tri.flat(2) - tri.flat(0)).abs() / 2.0;
-                    sum += tri.centroid() * a;
-                    area += a;
-                }
-                if area > 0.0 { sum / area } else { Vec2::from(self.map.areals[piece.areal].centre) }
+                record
             };
         }
         for piece in &mut pieces {
@@ -461,6 +530,70 @@ impl Graph {
         self.piece_of = piece_of;
     }
 
+    /// Piece `p`'s outline as the game traces a sub-areal (`GenerateSubAreal`,
+    /// `ArealMap.dll:0x1000fe00`): the outer boundary of its triangles `members`, counter-clockwise,
+    /// with the points the tracer has. It walks the areal's outline forward and the footprint's
+    /// back, and keeps every point it passes, each crossing of the two once: so a corner of the
+    /// areal, a corner of a footprint, and a point where a footprint's edge crosses the areal's
+    /// edge or another footprint's. The points where a footprint's edge was cut into the areal's
+    /// own triangles are none of these, and go.
+    fn outline(&self, members: &[usize], p: usize, piece_of: &[usize], boxes: &[(Vec2, Vec2)]) -> Vec<Vec3> {
+        // Each edge with no triangle of the piece across it, by the vertex it leaves.
+        let mut leaving: std::collections::BTreeMap<usize, Vec<(usize, Vec3)>> = Default::default();
+        for &t in members {
+            let tri = &self.triangles[t];
+            for k in (0..3).filter(|&k| tri.across[k].is_none_or(|u| piece_of[u] != p)) {
+                leaving.entry(tri.vertices[k]).or_default().push((tri.vertices[(k + 1) % 3], tri.corners[k]));
+            }
+        }
+        let mut loops: Vec<Vec<Vec3>> = Vec::new();
+        while let Some((&start, _)) = leaving.iter().find(|(_, edges)| !edges.is_empty()) {
+            let mut run = Vec::new();
+            let mut at = start;
+            while let Some((next, point)) = leaving.get_mut(&at).and_then(|edges| edges.pop()) {
+                run.push(point);
+                at = next;
+                if at == start {
+                    break;
+                }
+            }
+            loops.push(run);
+        }
+        let area = |run: &[Vec3]| -> f32 {
+            (0..run.len()).map(|k| run[k].truncate().perp_dot(run[(k + 1) % run.len()].truncate())).sum()
+        };
+        let Some(outer) = loops.into_iter().max_by(|a, b| area(a).total_cmp(&area(b))) else {
+            return Vec::new();
+        };
+        let Some(&first) = members.first() else { return Vec::new() };
+        let areal = &self.map.areals[self.triangles[first].areal];
+        let polygon: Vec<Vec2> = areal.vertices.iter().map(|v| Vec2::new(v[0], v[1])).collect();
+        let n = polygon.len();
+        let kept = |q: Vec2| {
+            if polygon.iter().any(|c| c.distance(q) < SNAP) {
+                return true;
+            }
+            let on_areal = (0..n).any(|k| on_segment(polygon[k], polygon[(k + 1) % n], q, ON_EDGE));
+            let mut footprints = 0;
+            for (hole, &(lo, hi)) in self.holes.iter().zip(boxes) {
+                if q.cmplt(lo).any() || q.cmpgt(hi).any() {
+                    continue;
+                }
+                let m = hole.len();
+                if hole.iter().any(|c| c.distance(q) < SNAP) {
+                    return true;
+                }
+                if (0..m).any(|k| on_segment(hole[k], hole[(k + 1) % m], q, ON_EDGE)) {
+                    footprints += 1;
+                }
+            }
+            (on_areal && footprints > 0) || footprints > 1
+        };
+        // A sliver whose points the test above cannot tell keeps them all.
+        let traced: Vec<Vec3> = outer.iter().copied().filter(|q| kept(q.truncate())).collect();
+        if traced.len() < 3 { outer } else { traced }
+    }
+
     /// Cut the statics' `footprints` out of the walkable areals, as the areal map does for a
     /// tree or a stone, whose footprint is its box, and for a building, whose footprint is its
     /// contour (`M_ISystemArealMap::OnAddStatic`, `ArealMap.dll:0x10022580`, `0x1000f660`): each a
@@ -469,13 +602,15 @@ impl Graph {
     /// lies wholly inside keeps a hole a walk goes round. Every footprint of a map is cut in one
     /// call: a second would find the ground under the first already gone.
     ///
-    /// STAND-IN: docs/24-motion.md#not-established -- the sub-areals' shapes (`0x1000fe00`),
-    /// the holes' own list and the inflated contours are not followed: the footprints' edges are
-    /// cut into the triangles, what lies inside goes, and each areal's triangles that still hang
-    /// together make a piece. A piece is measured from its areal's record centre while the areal
-    /// is one piece, and from its triangles' centre once it falls apart, where a sub-areal is
-    /// measured from its vertices' average. Two footprints that overlap stay two holes here,
-    /// where the game makes one contour of their union.
+    /// A piece of an areal a footprint broke is the game's sub-areal, measured from the corners
+    /// the game traces it by ([`Graph::outline`], [`sub_areal_centre`]).
+    ///
+    /// STAND-IN: docs/24-motion.md#the-local-path--read -- the holes' own list and the inflated
+    /// contours are not followed: the footprints' edges are cut into the triangles, what lies
+    /// inside goes, and each areal's triangles that still hang together make a piece, which a
+    /// walk crosses through its triangles. Two footprints that overlap stay two holes here, where
+    /// the game makes one contour of their union; and a sub-areal's corners take their heights
+    /// from the areal's own, where the game asks the landscape under each (`0x10011b70`).
     pub fn carve(&mut self, footprints: &[Vec<Vec2>]) {
         if footprints.is_empty() {
             return;
@@ -707,6 +842,19 @@ impl Graph {
         &self.holes
     }
 
+    /// Each piece of a broken areal, the game's sub-areal: its areal, the outline the game traces
+    /// it by, and the centre the search measures it from.
+    pub fn sub_areals(&self) -> Vec<(usize, Vec<Vec3>, Vec3)> {
+        let boxes: Vec<(Vec2, Vec2)> = self.holes.iter().map(|hole| hole_box(hole)).collect();
+        (0..self.pieces.len())
+            .filter(|&p| self.broken[self.pieces[p].areal])
+            .map(|p| {
+                let piece = &self.pieces[p];
+                (piece.areal, self.outline(&piece.triangles, p, &self.piece_of, &boxes), piece.centre)
+            })
+            .collect()
+    }
+
     /// The areal under `(x, y)`.
     pub fn areal_at(&self, x: f32, y: f32) -> Option<usize> {
         self.map.areal_at(self.bounds, x, y)
@@ -866,11 +1014,12 @@ impl Graph {
         Some(at.extend(z))
     }
 
-    /// A node's centre, as the search's estimate measures from it: a piece's centre at height 0,
-    /// a vertex's point.
+    /// A node's centre, as the search's estimate measures from it in three dimensions
+    /// (`Behavior.dll:0x100431eb`-`0x1004320d`): a piece's centre, a whole areal's at height 0
+    /// and a sub-areal's at its corners' mean height, and a vertex's point.
     fn node_centre(&self, node: Node, ways: &[Way]) -> Vec3 {
         match node {
-            Node::Piece(p) => self.pieces[p].centre.extend(0.0),
+            Node::Piece(p) => self.pieces[p].centre,
             Node::Vertex(w, v) => ways[w].points[v],
         }
     }
@@ -932,7 +1081,8 @@ impl Graph {
                 Node::Piece(p) => {
                     let piece = &self.pieces[p];
                     for &q in &piece.links {
-                        out.push((Node::Piece(q), piece.centre.distance(self.pieces[q].centre) + AREAL_STEP));
+                        let span = piece.centre.truncate().distance(self.pieces[q].centre.truncate());
+                        out.push((Node::Piece(q), span + AREAL_STEP));
                     }
                     out.extend(exits.get(&p).into_iter().flatten().map(|&x| (x, EXIT_STEP)));
                 }
@@ -1778,10 +1928,10 @@ mod tests {
         sound(&graph);
         assert!((cover(&graph, 12) - 64.0).abs() < 1e-3, "{}", cover(&graph, 12));
         assert!((cover(&graph, 11) - 100.0).abs() < 1e-3);
-        // The areal is still one piece, measured from its record centre.
+        // The areal is still one piece, a sub-areal measured from its own corners' mean.
         let pieces: Vec<_> = graph.pieces.iter().filter(|p| p.areal == 12).collect();
         assert_eq!(pieces.len(), 1);
-        assert_eq!(pieces[0].centre, Vec2::new(25.0, 25.0));
+        assert_eq!(pieces[0].centre, Vec3::new(25.0, 25.0, 0.0));
         assert!(graph.in_footprint(25.0, 25.0) && !graph.in_footprint(21.0, 25.0));
         assert!(graph.usable(25.0, 25.0), "the areal is still walkable");
 
@@ -1807,7 +1957,7 @@ mod tests {
         sound(&graph);
         let middle: Vec<_> = graph.pieces.iter().filter(|p| p.areal == 4).collect();
         assert_eq!(middle.len(), 2, "{middle:?}");
-        let mut centres: Vec<Vec2> = middle.iter().map(|p| p.centre).collect();
+        let mut centres: Vec<Vec2> = middle.iter().map(|p| p.centre.truncate()).collect();
         centres.sort_by(|a, b| a.x.total_cmp(&b.x));
         assert!(centres[0].distance(Vec2::new(11.0, 15.0)) < 1e-3, "{centres:?}");
         assert!(centres[1].distance(Vec2::new(19.0, 15.0)) < 1e-3, "{centres:?}");
@@ -1833,6 +1983,33 @@ mod tests {
             &mut fixed(0.0),
         );
         assert_eq!(route, Err(Refusal::NoWay));
+    }
+
+    #[test]
+    fn a_cut_areal_is_measured_from_the_mean_of_the_corners_its_outline_is_traced_by() {
+        // A footprint takes the top right of the square [20, 30]²: what is left is an L of six
+        // corners, two of them the crossings and one the footprint's own, whatever points its edges
+        // were cut into the square's triangles at (`ArealMap.dll:0x1000fe00`).
+        let mut graph = Graph::new(squares(5, 5, &[]));
+        graph.carve(&[rectangle([24.0, 27.0], [35.0, 35.0])]);
+        sound(&graph);
+        let l: Vec<_> = graph.pieces.iter().filter(|p| p.areal == 12).collect();
+        assert_eq!(l.len(), 1);
+        let mean = Vec3::new(148.0 / 6.0, 154.0 / 6.0, 0.0);
+        assert!(l[0].centre.distance(mean) < 1e-4, "{}", l[0].centre);
+        // Neither the record's centre, (25, 25), nor the L's own centre of area.
+        assert!(l[0].centre.truncate().distance(Vec2::new(25.0, 25.0)) > 0.5);
+        assert!(l[0].centre.truncate().distance(Vec2::new(14.561 + 10.0, 14.232 + 10.0)) > 0.5);
+
+        // A bite from the side leaves a C whose corners' mean, (25.5, 25), lies in the bite: the
+        // centre is then the first point drawn in the 60 m square about it that lies inside,
+        // the third pair the module's `rand()` gives from 1 (`0x100135f5`-`0x1001366e`).
+        let mut graph = Graph::new(squares(5, 5, &[]));
+        graph.carve(&[rectangle([22.0, 23.0], [35.0, 27.0])]);
+        let c: Vec<_> = graph.pieces.iter().filter(|p| p.areal == 12).collect();
+        assert_eq!(c.len(), 1);
+        let drawn = Vec3::new(55.5 - 19169.0 / 32767.0 * 60.0, 55.0 - 15724.0 / 32767.0 * 60.0, 0.0);
+        assert!(c[0].centre.distance(drawn) < 1e-3, "{} against {drawn}", c[0].centre);
     }
 
     #[test]

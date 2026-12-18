@@ -1392,6 +1392,7 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
     };
     let from = at(&play);
     let goal = Vec3::new(1048.0, 526.0, 0.0);
+    let seed = play.walk_seed;
     let legs = route(&mut play, t, from, goal);
     assert!(!legs.is_empty() && !crosses(from, &legs), "round the stone: {legs:?}");
     let carved = play.graph.take();
@@ -1401,9 +1402,13 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
     let dir = parkan_world::terrain::map_dir(&game, &map_path).unwrap();
     let land = arealmap::load(&gamedir::resolve(&dir, "Land.map").unwrap()).unwrap();
     play.graph = Some(parkan_sim::path::Graph::new(land));
+    // The same draws as the search above, whatever it took of them: with them, and with seven
+    // other seeds tried, the way on the uncut map runs over the stone.
+    let after = std::mem::replace(&mut play.walk_seed, seed);
     let uncut = route(&mut play, t, from, goal);
     assert!(crosses(from, &uncut), "on the areal map alone, over it: {uncut:?}");
     play.graph = carved;
+    play.walk_seed = after;
 
     // On its patrol it passes the stone within 25 s, never more than a stride's curve inside a
     // footprint.
@@ -1419,4 +1424,66 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
     let end = at(&play);
     assert!(end.y < 950.0, "past the stone: {end}");
     assert!(deepest <= 1.5, "{deepest} m inside a footprint");
+}
+
+/// A piece of an areal a tree, a stone or a building broke is the game's sub-areal, and the search
+/// measures it from the mean of the corners `GenerateSubAreal()` traces it by
+/// (`ArealMap.dll:0x1000fe00`), or, where that mean lies outside it, from the first point drawn
+/// about it that lies inside (`0x100134d0`, and every link pass, `0x10023eaf`-`0x100240f9`). Over
+/// the 28 missions with a hero, 1589 sub-areals, 1041 of them an areal still in one piece; the
+/// mean of 228 lies outside the piece, and one sliver of 74 m² takes none of the 300 draws and
+/// keeps it.
+#[test]
+#[ignore = "needs the game install"]
+fn a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by() {
+    use parkan_formats::mission;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let root = game.join("MISSIONS");
+    let with_data = |d: &std::path::Path| d.is_dir() && d.join("data.tma").exists();
+    let mut dirs: Vec<_> =
+        std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)).collect();
+    for campaign in std::fs::read_dir(root.join("CAMPAIGN")).unwrap().map(|e| e.unwrap().path()) {
+        if campaign.is_dir() {
+            dirs.extend(
+                std::fs::read_dir(&campaign).unwrap().map(|e| e.unwrap().path()).filter(|d| with_data(d)),
+            );
+        }
+    }
+    let inside = |outline: &[glam::Vec2], p: glam::Vec2| {
+        let n = outline.len();
+        (0..n).fold(false, |within, k| {
+            let (a, b) = (outline[k], outline[(k + 1) % n]);
+            within != ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y))
+        })
+    };
+    let (mut missions, mut total, mut whole, mut drawn, mut missed) = (0, 0, 0, 0, 0);
+    for dir in &dirs {
+        let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), &dir.display().to_string())
+            .unwrap();
+        let Some(play) = parkan_world::play::Play::load(&game, &m).unwrap() else { continue };
+        let graph = play.graph.as_ref().expect("a map");
+        missions += 1;
+        let subs = graph.sub_areals();
+        for (a, outline, centre) in &subs {
+            assert!(outline.len() >= 3, "{} areal {a}", dir.display());
+            total += 1;
+            whole += usize::from(subs.iter().filter(|s| s.0 == *a).count() == 1);
+            let flat: Vec<glam::Vec2> = outline.iter().map(|p| p.truncate()).collect();
+            let mean = outline.iter().copied().sum::<glam::Vec3>() / outline.len() as f32;
+            if inside(&flat, mean.truncate()) {
+                assert!(centre.distance(mean) < 1e-3, "{} areal {a}: {centre} against {mean}", dir.display());
+            } else {
+                drawn += 1;
+                // A sliver no draw lands in keeps the mean.
+                let kept = centre.distance(mean) < 1e-3;
+                missed += usize::from(kept);
+                assert!(kept || inside(&flat, centre.truncate()), "{} areal {a}: {centre}", dir.display());
+                assert!((centre.truncate() - mean.truncate()).abs().max_element() <= 100.0);
+                assert_eq!(centre.z, mean.z);
+            }
+        }
+    }
+    eprintln!("{missions} missions, {total} sub-areals, {whole} whole, {drawn} drawn, {missed} missed");
+    assert_eq!((missions, total, whole, drawn, missed), (28, 1589, 1041, 228, 1));
 }

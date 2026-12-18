@@ -5281,9 +5281,11 @@ starting from the whole areal:
    edge along the footprint gets no neighbour. The tracer names itself in its two
    panics, *"GenerateSubAreal(): Logical Error"* (`0x100100ea`, `0x1001024e`), and
    steps round the two contours through trees of their points, its other panics
-   being *MTree::FindPrev* and *FindNext* errors (`0x1001032a`, `0x100103fc`); which
+   being *MTree::FindPrev* and *FindNext* errors (`0x1001032a`, `0x100103fc`). ~~Which
    points a traced polygon keeps, and so where its vertices' average falls, is not
-   read (2026-12-15). A sub-areal the footprint lies
+   read (2026-12-15).~~ **It keeps every point it passes** (*read* 2026-12-18,
+   [below](#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
+   A sub-areal the footprint lies
    wholly inside is kept whole, the footprint a hole in it. So **a stone in
    the middle of an areal leaves the links as they were**. A sub-areal inside
    the footprint is dropped.
@@ -5295,10 +5297,73 @@ The footprint lies in no sub-areal, so it is not walkable.
 **Links.** A broken areal gets no links of its own. A sub-areal's edge links
 only where it lies on one of the areal's own edges. It links to the walkable
 areal across, or, if that areal is broken, to its sub-areal whose edge ends
-match within 2.0. The cost is the distance between the centres + 1, and a
+match within 2.0. The cost is the distance between the centres across the
+ground + 1 (`0x10017660`, which reads x and y alone), and a
 sub-areal's centre is its vertices' average. A point on a broken areal
 resolves to its sub-areal, else to a hole, else to an inflated contour
 (`0x10024110`).
+
+##### Which points a sub-areal keeps, and where its centre falls — *read*, and *measured*
+
+*Read* 2026-12-18. `Divide` hands `GenerateSubAreal()` the sub-areal S it cuts, with S's
+points at its `+0x5c` and the neighbour across each of its edges at `+0x70`, the footprint P,
+and for each contour one tree per edge of the points where the two cross, filled by
+`0x1000f880`: a crossing strictly inside both edges, or at an end by a rule on the two
+directions' cross product, so that a crossing at a corner is counted once (`0x1000fa02`–
+`0x1000fad4`), and two edges in line logged *"Lines are parallel... warning"*. From an
+unvisited crossing (`0x100111e6`–`0x10011308`), on S or on P by the sign of the two edges'
+cross product (`0x10011413`–`0x10011458`), the tracer (`0x1000fe00`):
+
+- **on S, walks forward**: pushes the crossing it stands on, with the neighbour across S's edge
+  there, and marks it visited (`0x10010045`–`0x10010104`); goes on to the next crossing on that
+  edge, or past the edge's end, pushing the corner there with the next edge's neighbour, to the
+  first crossing of a later edge (`0x1001010a`–`0x10010212`); marks that one visited and steps
+  across to P at its twin (`0x10010214`–`0x10010295`);
+- **on P, walks back**: pushes the crossing with no neighbour, −1 (`0x1000fe4b`–`0x1000fedd`),
+  and goes to the crossing before it on that edge, or past the edge's start, pushing P's corner
+  there with −1, to the last crossing of an earlier edge (`0x1000fedd`–`0x1000fff9`); then
+  steps across to S at its twin (`0x1000fffb`–`0x10010040`);
+- and stops on coming back to the crossing it began at (`0x10010299`–`0x100102ad`), logging
+  *"GenerateSubAreal(): Logical Error"* on meeting a visited crossing again.
+
+So a traced sub-areal is the polygon of S − P with every point the walk passes: each crossing
+once, S's corners outside P, and P's corners inside S, in order, and nothing dropped, merged or
+added. A sub-areal reset to the whole areal takes the areal's own corners (`0x10022acd`–
+`0x10022adb` → `0x10025b10`), so a broken areal left in one piece, a stone wholly inside it, is
+a sub-areal of the areal's corners.
+
+**Its centre is those points' mean, unless that falls outside it** (`0x100134d0`, at the end of
+the rebuild, `0x10011b10`; and the same code again at the end of every link pass over the broken
+areal, `0x10023eaf`–`0x100240f9`). The rebuild first sets each point's height from the
+landscape, its slot 8 asked at the point's x and y (`0x10011b70`), and the centre is the mean of
+the points in x, y **and z**. Where the
+mean lies outside the sub-areal's outline (the crossing test `0x10017b90`, the holes not asked),
+the centre is the first of up to 100 points drawn by the module's own `rand()` (`0x1002e4b2`,
+from 1, also stepped by its timers, its migration areals and every link pass) uniformly over the
+square 30 m about the mean, `mean + 30 − r ÷ 32767 × 60` on each axis, that lies inside; failing
+those, of up to 200 over the square 100 m about it; failing all 300, the mean (`0x100135c6`–
+`0x10013712`). The height stays the mean's. A whole areal's centre is its record's, at height 0
+(`0x1001eab0`), and the record's centre lies within 0.07 m of its corners' mean on all 34662
+areals (*measured*, 2 cm at the median and 1 mm or less on only 65). The estimate measures in
+three dimensions (`Behavior.dll:0x100431eb`–`0x1004320d`), so it sees a sub-areal at its ground's
+height and a whole areal at 0; the links' cost does not.
+
+*Measured on openparkan's engine*, which cuts the footprints into the areals' triangles and now
+traces each piece's outline back to these points, over the 28 missions with a hero: 1589
+sub-areals, 1041 of them an areal left in one piece; the mean of **228** lies outside its piece,
+and of those one sliver of 74 m² takes none of the 300 draws. Of the 1041 left in one piece, the
+centre stands a median 12.0 m from the record's, 37.7 m at the ninetieth percentile and 114 m at
+most, where a stone wholly inside would move it 0.07 m at most (`a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by`).
+
+**The engine** (2026-12-18) measures a piece of a broken areal as this: the mean of its outline's
+corners, a corner of the areal or of a footprint or a point where a footprint's edge crosses the
+areal's or another footprint's, the points where a footprint's edge was cut into the areal's own
+triangles left out, and where the mean falls outside it, the first point drawn as above. It drew
+the areal's record centre while the areal was one piece and its triangles' centre of area once it
+fell apart. The draws are the module's `rand()` from 1 at each cutting of the map, a stand-in for a
+state the game steps elsewhere too, and a corner's height is the areal's own, not the landscape's.
+On Mission 03 this shortens the transport's walks from 401.7 and 403.1 m to 397.8 and 397.1 m and
+its round from 87.6 to 86.5 s ([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
 
 **Waypoints from a sub-areal** (`Behavior.dll:0x100377d6`). Where the line to
 the goal crosses the edge, the point is the crossing. Otherwise it is an end
@@ -5562,8 +5627,12 @@ patrol runs past it.
   2026-12-18: the one under the goal itself, which `MWalker::SetTarget` and `AppendTarget` ask the
   areal map for (`Behavior.dll:0x1003bd8a`–`0x1003bdd7`); the engine's goal carries it now
   ([Which place it passes over](#the-local-path--read)). Still open: the contour walk itself,
-  which the engine does not follow, and which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
-  keeps, and so where a sub-areal's centre falls.
+  which the engine does not follow. ~~Which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
+  keeps, and so where a sub-areal's centre falls~~ — **read** 2026-12-18: every point its walk
+  passes, forward along the sub-areal and back along the footprint, each crossing once; and the
+  centre is their mean in three dimensions, or the first of up to 300 points drawn about it that
+  lies inside where the mean does not, as the engine now measures a piece of a broken areal
+  ([Which points a sub-areal keeps](#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
   ~~How a walker in a hole walks out of it, and what it does with a goal in
   one~~ — **read**: from the nearest corner, 5 along the two edges' outward normals
   at 7 m/s, once idle; a goal in one is no node of the search, which fails
@@ -5585,9 +5654,11 @@ patrol runs past it.
   ~~Whether the search measures a sub-areal from its centre~~ — **read**: the estimate
   (`0x100431c0`, through `0x100430d0`) asks the areal map's slot `0xc8`
   (`ArealMap.dll:0x1001ea60`) for a node's centre, a whole areal's the record's and a
-  sub-areal's by its own index, its vertices' average, above; the engine measures a piece
+  sub-areal's by its own index, its vertices' average, above; ~~the engine measures a piece
   from the record while its areal is one piece and from its triangles' centre once cut
-  apart, a stand-in.
+  apart, a stand-in~~ — since 2026-12-18 it measures every piece of a broken areal as the game
+  does
+  ([Which points a sub-areal keeps](#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
   ~~How the walker drops the points a
   unit has passed (`MWalker::ClearMoverReachedPoint`, `0x1003cfd0`)~~ — **read**,
   and that routine is the branch `UseWizard = 1` does not take: `0x1003c5c0` does

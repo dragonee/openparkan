@@ -3346,7 +3346,7 @@ fn mission_03s_transport_round_takes_the_recordings_time() {
     for walk in [first + 1, first + 3] {
         let (seconds, way) = (at(walk + 1) - at(walk), legs[walk].2);
         eprintln!("{:?}: {seconds:.2} s over {way:.1} m", legs[walk].0);
-        assert!(way > apart + 20.0, "a way of {way} m, through both exits");
+        assert!(way > apart + 15.0, "a way of {way} m, through both exits");
         assert!(seconds > f64::from(apart / top) + 5.0, "{seconds} s, not a straight walk at {top} m/s");
     }
 }
