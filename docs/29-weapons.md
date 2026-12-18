@@ -1619,7 +1619,9 @@ sight is on the raider from 823 s on:
   reading. The range readout agrees: 412 m at 824 s and 384 m at 826 s, 14 m/s, the most it
   closes at in the 13 s. **So the pair leaves at 824.5 s with the hull within about 10° of its
   aim**, 0.2 s after it came round, and openparkan's raider, 43° off as its first
-  leaves on the install test's draw, is late to come round, not wrong to swing.
+  leaves on the install test's draw, ~~is late to come round, not wrong to swing~~ swings at the
+  same place and launches before it does (*measured* 2026-12-18,
+  [below](#the-line-every-gun-waits-on--read-and-measured)).
 
 So the 365 to 390 m this page and the queue carried was *derived* from the strike with the
 raider's speed wrong and the missile's wrong, and the launch is 405 m. This is one raid. A scan
@@ -1683,7 +1685,21 @@ path rather than its missile, is not established.~~ **It swings, and is round by
 ([above](#the-line-every-gun-waits-on--read-and-measured)), so the game's first pair leaves with
 about a quarter of the speed across its axis that openparkan's does, or less. What makes
 openparkan's late — where its raider tops the rise against its launch, or how fast its hull
-comes round — is its path and its drive, not established. The clamp this page once read sent every
+comes round — is its path and its drive, not established. ~~What makes openparkan's late~~
+**Nothing does: it launches early** (*measured* 2026-12-18, the raid played as the install test
+plays it, the raider's hull, range and walk read every tenth of a second, over the install
+test's draw of the walker's search and six more, `walk_seed` 1 to 6). The engine's raider walks
+the leg into its path's corner at (286, 797) with its hull 43° off its aim, and at the corner
+swings onto the next leg, toward (293, 858), in 0.3 to 0.4 s to 7° to 9° off, between about 418
+and 413 m: the recording's swing, 40° to 60° to 3° to 6° in 0.4 s, comes between about 413 and
+408 m (823.9 to 824.3 s on the range readout), within 5 m of it and the same in speed and size.
+What differs is the first pair: on six of the seven draws it leaves at 417.8 to 419.3 m, just
+as the swing begins, and on the seventh at 434.3 m on the leg before it, 43° off; the recording's
+leaves at 405 m, 0.2 s after its swing. So the engine's pair goes across the raider's velocity
+because it leaves a second or so earlier than the game's, 5 to 7 m after the line clears at 425
+to 423 m, where the game's waits 18 m. Which of the read's waits — the 7 s lock from the score
+first passing, the launcher's timer of 0.5 to 2 s, the half second of the stroke — runs longer in
+the game is not established. The clamp this page once read sent every
 missile off at 45 along its aim and lost the first pair on 3 of 32 draws; it was a misread
 ([The round's start](#the-rounds-start)).
 
@@ -1949,10 +1965,17 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     2026-12-18): on the bunker's target panel the raider's hull stands 40° to 60° across its
     turret to 823.9 s and within about 10° of its aim from 824.3 s, and the pair leaves at 824.5 s.
     Not the turret's doing: the angle routine `0x10026e20`, read 2026-12-18, leaves every one of
-    24 draws as it was. Still open: **why openparkan's raider is still 43° off as its first pair
+    24 draws as it was. ~~Still open: **why openparkan's raider is still 43° off as its first pair
     leaves** — where it tops the rise against its launch, or how fast its hull comes round, its
-    path's and its drive's — and the recording's one raid is the only one found
-    ([What the recording has of the raid](#the-line-every-gun-waits-on--read-and-measured)).
+    path's and its drive's~~ — **its swing is not late, its launch is early** (*measured*
+    2026-12-18, the engine played a tenth of a second at a time over seven draws of the walker's
+    search): on six the hull swings from 43° off to 8° at its path's corner between 418 and 413 m,
+    in 0.3 to 0.4 s, where the recording's swings in 0.4 s between about 413 and 408 m to 3° to
+    6°, and on those six the first leaves at 417.8 to 419.3 m, as the swing begins; on the seventh
+    it leaves at 434.3 m with the hull still 43° off. Still open: what holds the game's launch to
+    405 m, 18 m after the line clears, where the read's waits let the engine's go 410 to 434 m off
+    on every draw measured; and the recording's one raid is the only one found
+    ([The first pair and the raider's swing](#the-line-every-gun-waits-on--read-and-measured)).
 - ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
   it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,
   `0x1000cea8`), the velocity is kept in the round's frame (`+0x1c8`), and each step turns it
