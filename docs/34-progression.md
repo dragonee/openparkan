@@ -907,10 +907,9 @@ to it. **The pitch is the traced point's rise over `TurretCenter`'s level**, + 0
 20 s each: the barrel's rise is within a median 0.5° of the line to the hero on the medusa
 (C01 M02; −5.4° to 2.9°), 1.7° on the bird and 2.6° on the tushkan (C02 M03; the tushkan's
 gait swings it −22° to 19°). So the pitch the trace asks tilts `GP` to the target's height. But
-openparkan's animals face elsewhere while they fight, the barrel's bearing 99° to 121° off the
-hero's at the median, and **what turns an animal's body to its target is not read**: its yaw
-channel poses nothing, and a walk's heading is the motion's
-([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)).
+openparkan's animals faced elsewhere while they fought, the barrel's bearing 99° to 121° off the
+hero's at the median, and ~~what turns an animal's body to its target is not read~~ it is
+read now: its walk ([below](#what-turns-an-animals-body--read-and-measured)).
 
 **The engine** poses an animal's channels so since 2026-12-18
 (`c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_their_states`);
@@ -918,14 +917,57 @@ it had played the chassis's states on every node, and posed the gun's points thr
 part's chain at rest, which put the tushkan's and the spiders' a head's or a neck's sway off.
 Its trace asks every animal's channels as read (`c01_m02s_medusa_shot_by_the_hero_turns_on_it`,
 the medusa's barrel at the hero's height), where it had asked the three with no sight nothing
-and the spiders by a nudge. Its three with no sight still fire straight at the traced point,
-not along the barrel, since their bodies do not face it.
+and the spiders by a nudge. ~~Its three with no sight still fire straight at the traced point,
+not along the barrel, since their bodies do not face it.~~ Since 2026-12-18 their rounds leave
+along the barrel, an animal's attack takes its target's own place on three picks in ten and picks
+again on its own timers, as read
+(`an_animal_goes_straight_at_its_target_on_three_picks_in_ten_and_re_picks_sooner`).
 
 **Destroying both** empties `Anml`'s count, which completes the bonus
 objective with `T02_I04`. A dead medusa leaves the count at `Anml`'s first takt
 after it dies, its owner word then 65534
 ([What takes an object off](#what-takes-an-object-off-the-clans-own-takt--read));
 the recording below shows it happen.
+
+#### What turns an animal's body — *read*, and *measured*
+
+**Nothing aims it at its target: its walk alone turns it** (*read* 2026-12-18).
+
+- **A unit the AI drives turns by the Wizard's spin.** The Wizard writes (0, 0, s) through
+  `IControl` slot 4 each takt, s turning the hull toward the heading of its movement curve
+  (`Wizard.dll:0x10003750`, [24-motion.md](24-motion.md#how-the-ai-drives-a-machine--read-and-measured)),
+  and its 21 slots (`0x1000c190`) are its messages, its takt, movement points and their clearing,
+  and no-ops (`0x10002b20`): none takes a heading or a point to look at. In the three modules the AI runs in, nothing else turns
+  a unit: of the calls at `+0x10` (slot 4) and `+0x48` (slot 18, `SetNormAngle`) that may be on
+  interface `0xa` (`analysis/slotcalls.py 0xa 4`, `0xa 18`), `Wizard.dll` has its one, `ai.dll`
+  none, and of `Behavior.dll`'s 14 at `+0x10` ten take their object in `ecx`, push three words or
+  pass a value in a register, and are no spin, and four are a network mirror's motion (`0x1001fc00`, reached from `MBehaviour`
+  slot 7, `0x1000cad0`, only for a behaviour with bit `0x10` of `+0xa04`, `bMirror`); none at
+  `+0x48`. Outside them the calls that may be on it are the player's input rows
+  (`World3D.dll:0x1000fb40`), the gun's shot on the round it spawns (`Control.dll:0x1002a59a`),
+  set-up and draw code, and `iron3d.dll`'s game-message callback (`0x1005fa50`), which was not
+  followed. The turret lock, which brings a hull round under its turret, is a driven unit's
+  alone ([30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
+- **Where an animal's attack walks** (`0x10027f80`). Against a unit, its target's place less the
+  direction to it × 50 to 100 and up to 80 to either side, as any attacker's; but an animal
+  (type bit `0x20000000`) draws first, and under 0.3 of `rand()` ÷ 32767 takes **the target's
+  place itself** (`0x100281c8`–`0x100281f4`). It picks again every 5 to 10 s while it fights
+  and every 4 to 8 s while it nears (`0x10027091`–`0x100270c0`, `Attack_Nearing_ChangeTrajectory`
+  not doubled), where any other unit's two are 8 to 16
+  ([31-packages.md](31-packages.md#the-attack-tick-by-tick--read)).
+- **It shoots only while it walks.** The fire control does nothing for an animal whose walker is
+  idle (`0x10024069`).
+
+So an animal that fights from afar flies toward its target, its body within the angle that its
+point's 80 m aside makes, and its round, leaving along the barrel, goes that way at the target's
+height. Within about 100 m its points fall beside it or behind it, three picks in ten excepted,
+and it spits where its body faces. The tushkan, the bird and the medusa aim nothing across the
+ground but by walking.
+
+*Measured on openparkan's engine* since 2026-12-18: C01 M02's medusa, shot from 60 m and
+attacking the hero for 30 s, spits nine times, every round within 0.01° of its barrel, across the
+ground a median 76° off the hero, 5° to 137°
+(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`).
 
 ### Seen in a recording
 
@@ -2548,6 +2590,11 @@ sits 11.8 dB under its file: music and sounds come out alike, as the equal
   ([The medusas](#the-medusas--read-and-measured)). ~~And how an animal's gun aims, its pitch
   channel having no point~~ — **narrowed**: with no pitch point the gun has no sight and does
   not converge, and its round leaves along its barrel point's own direction, on the `GP` the
-  pitch channel tilts (`0x10028130`, `0x1002a316`–`0x1002a34c`). Left: what the trace asks of
+  pitch channel tilts (`0x10028130`, `0x1002a316`–`0x1002a34c`). ~~Left: what the trace asks of
   that pitch channel (`0x10027826`–`0x10027933`), so the engine still fires an animal's gun
-  straight at the traced point.
+  straight at the traced point.~~ **Read** 2026-12-18, the trace's half by the twenty-sixth round:
+  the pitch is asked the target's rise as on any turret; ~~and what turns an animal's body to its
+  target~~ — nothing aims it but its walk, whose points an animal takes on its target's own place
+  three times in ten, and it shoots only while it walks
+  ([What turns an animal's body](#what-turns-an-animals-body--read-and-measured)). The engine
+  fires its rounds along the barrel now.

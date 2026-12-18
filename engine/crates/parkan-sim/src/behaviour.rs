@@ -61,6 +61,13 @@ pub const ATTACK_ASIDE: f32 = 80.0;
 pub const ATTACK_MAX_FIRE_DISTANCE: f32 = 200.0;
 pub const ATTACK_SPEED: (f32, f32) = (0.7, 0.3);
 pub const ATTACK_TIMER_MS: (f64, f64) = (8000.0, 8000.0);
+/// An animal's attack timers (`0x10027091`-`0x100270c0`): fighting 5 s and up to 5 more, nearing
+/// `Attack_Nearing_ChangeTrajectory`'s 4 and 4, not doubled as every other unit's are, ms.
+pub const ATTACK_ANIMAL_FIGHTING_MS: (f64, f64) = (5000.0, 5000.0);
+pub const ATTACK_ANIMAL_NEARING_MS: (f64, f64) = (4000.0, 4000.0);
+/// The share of an animal's picks that take its target's own place for the point
+/// (`0x100281c8`-`0x100281f4`).
+pub const ATTACK_ANIMAL_STRAIGHT: f32 = 0.3;
 /// A building target's points lie this far inside its sphere (`0x10027580`).
 pub const ATTACK_BUILDING_INSIDE: (f32, f32) = (20.0, 5.0);
 /// The attack's tries at a point.
@@ -1930,6 +1937,10 @@ impl Behaviour {
                             }
                         }
                         point
+                    } else if senses.animal && self.random() < ATTACK_ANIMAL_STRAIGHT {
+                        // An animal goes straight at its target on 30% of its picks: its walk,
+                        // the one thing that turns its body, heads for the target itself.
+                        victim.position
                     } else {
                         let toward = (victim.position - at).with_z(0.0).normalize_or(Vec3::Y);
                         let aside = Vec3::new(-toward.y, toward.x, 0.0);
@@ -1948,7 +1959,14 @@ impl Behaviour {
                         1.0
                     };
                     walk = Walk::To(point, speed);
-                    next = self.timer(now, ATTACK_TIMER_MS);
+                    next = self.timer(
+                        now,
+                        match (senses.animal, fighting) {
+                            (false, _) => ATTACK_TIMER_MS,
+                            (true, true) => ATTACK_ANIMAL_FIGHTING_MS,
+                            (true, false) => ATTACK_ANIMAL_NEARING_MS,
+                        },
+                    );
                     self.fire = FireMode::Fixed(id);
                 }
                 // An animal fires on its target from within 200, and on the nearest hostile contact
@@ -2970,6 +2988,51 @@ mod tests {
         // The target dies: the attack ends and the unit stops again.
         idle.takt(&senses(&[], 1000.0, Vec3::ZERO, true));
         assert_eq!(idle.task(), Task::Stop);
+    }
+
+    #[test]
+    fn an_animal_goes_straight_at_its_target_on_three_picks_in_ten_and_re_picks_sooner() {
+        let near = Seen { hostile: true, ..unit(9, 150.0, 0.0) };
+        let far = Seen { hostile: true, ..unit(9, 400.0, 0.0) };
+        let mut b = Behaviour::new(7);
+        b.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(9) });
+        let (mut straight, mut picks) = (0, 0);
+        let mut now = 0.0;
+        for _ in 0..2000 {
+            let t = b.takt(&Senses { animal: true, ..senses(&[near], now, Vec3::ZERO, true) });
+            let Walk::To(point, _) = t.walk else { panic!("{t:?}") };
+            picks += 1;
+            if point == near.position {
+                straight += 1;
+            } else {
+                assert!(
+                    (50.0..=100.0).contains(&point.x) && point.y.abs() <= 80.0,
+                    "50–100 short, up to 80 aside: {point}"
+                );
+            }
+            // Within 200 of its point it fights, and picks again 5 to 10 s on.
+            let Task::Attack { fighting: true, next_ms, .. } = b.task() else { panic!("{:?}", b.task()) };
+            assert!((now + 5000.0..=now + 10_000.0).contains(&next_ms), "{}", next_ms - now);
+            now += 100.0;
+        }
+        let share = straight as f32 / picks as f32;
+        assert!((0.27..0.33).contains(&share), "{straight} of {picks}");
+        // Beyond 200 of its point it nears, and picks again 4 to 8 s on.
+        let mut b = Behaviour::new(7);
+        b.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(9) });
+        for k in 0..200 {
+            let now = f64::from(k) * 100.0;
+            b.takt(&Senses { animal: true, ..senses(&[far], now, Vec3::ZERO, true) });
+            if let Task::Attack { fighting: false, next_ms, .. } = b.task() {
+                assert!((now + 4000.0..=now + 8000.0).contains(&next_ms), "{}", next_ms - now);
+            }
+        }
+        // Any other unit's timer is 8 to 16 s whichever it does.
+        let mut other = Behaviour::new(7);
+        other.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(9) });
+        other.takt(&senses(&[far], 0.0, Vec3::ZERO, true));
+        let Task::Attack { next_ms, .. } = other.task() else { panic!() };
+        assert!((8000.0..=16_000.0).contains(&next_ms), "{next_ms}");
     }
 
     fn capturer<'a>(seen: &'a [Seen], places: &'a [Places], at: Vec3, idle: bool) -> Senses<'a> {

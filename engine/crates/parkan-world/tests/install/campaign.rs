@@ -222,6 +222,69 @@ fn c01_m02s_medusa_shot_by_the_hero_turns_on_it() {
     assert_eq!(own(&mut play).0, header);
 }
 
+/// A medusa's gun has no sight: its pitch channel names no point, so its shot does not converge
+/// on what a sight meets and the round leaves along the barrel point's own direction
+/// (`Control.dll:0x1002a302`-`0x1002a32b`), the way its body faces across the ground with `GP`
+/// tilted to the hero's rise. Nothing but its walk turns that body (docs/34, "What turns an
+/// animal's body"): the attack's points lie short of the hero along the line to it, up to 80 m
+/// aside, or on the hero itself on 30% of an animal's picks.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
+    use parkan_sim::behaviour::Task;
+    use parkan_world::play::CLASS_ANIMAL;
+
+    let mut play = campaign_play(gamedir::C01_MISSION_02);
+    let medusa = play.units.iter().position(|u| u.type_word & CLASS_ANIMAL != 0).expect("a medusa");
+    let r = play.robots.iter().position(|(t, _)| *t == medusa).expect("the medusa is a robot");
+    let at = play.battle.combat.targets[medusa].position;
+    assert!(play.stand_at(at.x + 60.0, at.y, 0.0));
+    for _ in 0..60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let kinds = &play.battle.combat.kinds;
+    let kind = play
+        .hero
+        .rounds
+        .iter()
+        .flatten()
+        .copied()
+        .find(|&k| kinds[k].name.starts_with("bl_"))
+        .expect("the hero's laser");
+    let from = play.hero.collision_centre() + glam::Vec3::Z * 2.0;
+    let at = play.battle.combat.targets[medusa].centre;
+    play.battle.combat.fire(kind, None, from, at - from, glam::Vec3::ZERO, 1.0, None);
+    let mut seen = std::collections::HashSet::new();
+    let (mut off_barrel, mut off_hero) = (Vec::new(), Vec::new());
+    for _ in 0..(30 * 60) {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        if !matches!(play.robots[r].1.behaviour.task(), Task::Attack { .. }) {
+            continue;
+        }
+        let Some((_, barrel)) = play.robots[r].1.gun_muzzle(0, 0) else { continue };
+        let hero = play.hero.collision_centre();
+        for round in play.battle.combat.rounds.iter().filter(|x| x.owner == Some(medusa)) {
+            if seen.insert(round.id) {
+                off_barrel.push(round.forward.angle_between(barrel).to_degrees());
+                let across = |v: glam::Vec3| v.truncate().normalize_or_zero();
+                off_hero
+                    .push(across(round.forward).angle_to(across(hero - round.position)).abs().to_degrees());
+            }
+        }
+    }
+    assert!(off_barrel.len() >= 5, "it spits: {off_barrel:?}");
+    off_hero.sort_by(f32::total_cmp);
+    eprintln!(
+        "{} spits, the most off its barrel {:.2}°; across the ground off the hero a median {:.0}°, {:.0}° to {:.0}°",
+        off_barrel.len(),
+        off_barrel.iter().copied().fold(0.0, f32::max),
+        off_hero[off_hero.len() / 2],
+        off_hero[0],
+        off_hero[off_hero.len() - 1]
+    );
+    assert!(off_barrel.iter().all(|&a| a < 2.0), "along its barrel: {off_barrel:?}");
+}
+
 /// The Iron Monster's third objective, the enemy's heavy warbot destroyed: the player's script
 /// ticks it once function 52 answers `ERROR` for logical id 22, the `21bwlk1`, which it does
 /// only once the dead unit has been deleted; until then its owner word reads 65534 (docs/26, "A
