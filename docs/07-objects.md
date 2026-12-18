@@ -1746,7 +1746,19 @@ instead (`0x100a2bd0`, [17-saves.md](17-saves.md#loading--read-and-seen)).
 - The emblem on the HUD reads the same field, so after a load every clan's is
   emblem 0 (*derived*; not looked for).
 - Every sighting above of a clan's own cell is on a fresh start, and so is the
-  captured warbot's (Part 6, the mission's first run).
+  captured warbot's (Part 6, the mission's first run) — ~~not re-checked for a load
+  before it~~, **checked** 2026-12-18. Part 6 starts the mission from the campaign's
+  list (*THE FLAME OF LOGY*, *The Convoy* chosen at 0:34), and between its loading
+  screen and 7:50 no load comes: the game area's mean brightness, every frame at
+  60 a second, falls to a loading screen's (under 22 of 255) only on the mission's
+  own load (0:40–0:48) and at three black cuts of the briefing (1:26.7, 1:40.5,
+  1:47.8), all before play begins at 1:52. The same measure finds Part 2's quick
+  load at 6:32.4–6:33.0 (its least 16.2), the control. So the arrow at 7:30 is the
+  taker's own sign on a fresh start: the hero's clan 0, whose sign the fresh start
+  makes 0 (`0x100a2420`), handed to the warbot with the clan by the capture
+  (`0x100355a0`), as it is to a building. The engine does the same: a captured
+  unit's `insignia` is its new clan's index. The other recordings were not swept
+  for loads.
 - **The engine** keeps a clan's index as its sign across its own load
   (`parkan_world::Play::insignia`), which the game does not.
 
