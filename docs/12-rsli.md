@@ -528,6 +528,15 @@ own, and keep the cell in the middle where they grow with the page.
   pieces at each of the three screen sizes, 7 on the designer's load rows; a frame
   of training mission 1 shows the weapons list's names 6 down
   ([Where a line stands in a row](#where-a-line-stands-in-a-row--read-measured-and-seen)).
+- **Where a row puts its words across.** The text box primitive rounds half of the
+  box's width less the words' over sx to even (`0x1009a07f`–`0x1009a08b`), the bar
+  truncates half of the box's width times sx, rounded, less the words', in pixels,
+  and divides it by sx (`0x1009a491`–`0x1009a4ae`, `0x1009a5f7`–`0x1009a608`), and
+  the designer's load row takes 320 less half the words' width truncated
+  (`0x10046052`–`0x10046060`), which the engine now does; the engine's `centred`
+  truncates for the other two, so a box whose half-difference ends in .5 on an odd
+  whole number puts its words a unit left of the game's. Not set against the
+  engine site by site.
 - **The fixed-pitch and justified modes.** Text-out takes a cell width and a
   flag (`0x10010e63`–`0x10010eae`, `[esp+0x13]`) and will centre each glyph in a
   cell of at least header word 0; which callers pass them is not read.
