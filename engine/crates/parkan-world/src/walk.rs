@@ -121,6 +121,7 @@ impl Play {
         if due == Takt::Full {
             let robot = &mut self.robots[r].1;
             robot.walk_done = robot.trail.idle();
+            robot.task_takt_ms = Some(now);
         }
         Some(due)
     }

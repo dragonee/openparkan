@@ -45,12 +45,14 @@ pub enum Leg {
     Waiting,
 }
 
-/// One transport's round: its leg, its mine and its storage.
+/// One transport's round: its leg, its mine and its storage, and when its task's takt last ran
+/// (the task's `+0x50`, `0x1003202a`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Round {
     pub leg: Leg,
     pub mine: usize,
     pub storage: usize,
+    pub takt_ms: f64,
 }
 
 /// `round` back in state 0, its mine and storage kept.
@@ -99,23 +101,33 @@ impl Play {
         })?;
         let storage = *self.nearest_buildings(clan, STORAGE, at).first()?;
         let leg = if self.economy.held(t) > 0.0 { Leg::ToStorage } else { Leg::ToMine };
-        Some(Round { leg, mine, storage })
+        Some(Round { leg, mine, storage, takt_ms: 0.0 })
     }
 
-    /// Every transport on its round this tick of `dt` seconds.
-    pub fn tick_transports(&mut self, dt: f32) {
+    /// Every transport whose task's takt runs this tick on its round.
+    ///
+    /// The task's takt is its unit's full takt, which runs on the unit's timer alone, every 448
+    /// to 896 ms (`Behavior.dll:0x10005148`, the stack's takt at `0x10005228` and `0x1000526d`),
+    /// and it moves 100 a second of the time since its last (`0x1003200e`-`0x1003202d`, the
+    /// task's `+0x50`). So a transport whose walker is done is put to its loading or unloading at
+    /// the next full takt (`0x1003252c`), and the ore starts to move at the one after.
+    pub fn tick_transports(&mut self) {
         let mut rounds = std::mem::take(&mut self.economy.rounds);
-        let transports: Vec<usize> = self
+        let transports: Vec<(usize, Option<f64>)> = self
             .robots
             .iter()
             .filter(|(t, r)| {
                 self.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
                     && matches!(r.behaviour.task(), Task::Transport { .. })
             })
-            .map(|(t, _)| *t)
+            .map(|(t, r)| (*t, r.task_takt_ms))
             .collect();
-        rounds.retain(|t, _| transports.contains(t));
-        for t in transports {
+        rounds.retain(|t, _| transports.iter().any(|(rt, _)| rt == t));
+        for (t, takt_ms) in transports {
+            let Some(now) = takt_ms.filter(|&now| rounds.get(&t).is_none_or(|r| r.takt_ms != now)) else {
+                continue;
+            };
+            let dt = rounds.get(&t).map_or(0.0, |r| ((now - r.takt_ms) / 1000.0) as f32);
             let round = match rounds.get(&t).copied() {
                 Some(r)
                     if self.battle.combat.targets.get(r.mine).is_some_and(|x| x.alive)
@@ -149,7 +161,7 @@ impl Play {
                 _ => round,
             };
             if round.leg == Leg::Planning {
-                rounds.insert(t, round);
+                rounds.insert(t, Round { takt_ms: now, ..round });
                 continue;
             }
             let arrived = matches!(self.task_of(t), Some(Task::Transport { arrived: true, .. }));
@@ -229,7 +241,7 @@ impl Play {
                     Leg::Planning | Leg::Loading | Leg::Unloading => self.hold_transport(t),
                 }
             }
-            rounds.insert(t, round);
+            rounds.insert(t, Round { takt_ms: now, ..round });
         }
         self.economy.rounds = rounds;
     }

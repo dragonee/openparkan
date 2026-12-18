@@ -478,7 +478,9 @@ the own panel's unit while aboard.
   steps aside at a quarter of its speed to a point by its mine's first exit and waits there
   until there is more than 0.5, and goes round again; with no mine or storage the task
   ends. It passes over a building still hidden by its construction, and stands while the
-  one it heads for runs its sphere (docs/32, "Transporting ore"). On Mission 03 it carries
+  one it heads for runs its sphere (docs/32, "Transporting ore"). Its round moves on its
+  unit's 448 to 896 ms takt alone, the ore from the takt after the one that finds its walker
+  done (docs/23, "A transport's round"). On Mission 03 it carries
   2,000 from the new mine to the Small Warehouse, and the Ore row reads 56%.
 - The cursor picks as docs/42 reads it, in the world through the command camera and on the
   open satellite map: a click selects one of the player's units or buildings (turning an

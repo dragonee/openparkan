@@ -2943,7 +2943,7 @@ impl Play {
         // their doors, their places, their takts (docs/21, "The world meanwhile").
         self.tick_buildings(now);
         self.tick_places(now);
-        self.tick_economy(now, (dt_ms / 1000.0) as f32);
+        self.tick_economy(now);
         if !self.paused {
             self.tick_factories(dt_ms);
             self.tick_research(now);

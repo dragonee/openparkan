@@ -427,9 +427,9 @@ impl Play {
         }
     }
 
-    /// The economy's tick at `now`, `dt` seconds after the last: every building's takt and power
-    /// tick that is due, the mines' takt, and every clan's distribution step that is due.
-    pub fn tick_economy(&mut self, now: f64, dt: f32) {
+    /// The economy's tick at `now`: every building's takt and power tick that is due, the mines'
+    /// takt, each transport's task takt that has run, and every clan's distribution step that is due.
+    pub fn tick_economy(&mut self, now: f64) {
         self.join_sites();
         self.building_takts(now);
         // A building's power tick (`Control.dll:0x1002d340`), the tick a unit runs: its batteries
@@ -493,7 +493,7 @@ impl Play {
         if self.paused {
             return;
         }
-        self.tick_transports(dt);
+        self.tick_transports();
         let clans: BTreeSet<i64> =
             self.economy.sites.iter().filter_map(|s| self.units.get(s.target).and_then(|u| u.clan)).collect();
         for clan in clans {

@@ -1323,7 +1323,12 @@ after reaching it.
 | from the exit to the place | 5.1 s | 5.4 s |
 
 The engine stands at the exit alone, where the recording's mark stands again a pixel
-pair on, and the sums agree. Nothing read is missing at the exits:
+pair on, and the sums agree. Since 2026-12-18, with its Wizard sampling a state step ahead
+and its round run on its task's takt ([below](#a-transports-round--read-and-seen)), it
+comes to rest about 3 m short of the exit and takes the vertex at speed, so the test now
+takes the exit as the first time within 4 m, a map pixel's reach: 2.2 and 1.1 s over the
+last 20 m, 2.6 s within 4 m, and 5.3 and 5.5 s from the exit to the place's work starting.
+Nothing read is missing at the exits:
 - no link of either hall way carries a gate (`fortif.rlb`: the tails of the mine's
   4–5 and 5–3 and of the storage's 0–3, 3–1 and 1–2 are all −1);
 - a walker waits on a vertex another unit has booked only in an escape
@@ -1366,12 +1371,47 @@ leg to about a third.
   the engine, where the mark's first pixel is up to 5 m of travel.
 
 So of the round's 3.9 s, about 2 s is the stand at the places, mostly before the unloading
-starts. About 1.9 s is the one stand short of the storage's exit. What makes the game's
-transport stand at its place before it unloads is not established. The read has a machine
-at rest stand 0.7 s more, for its walker's last point's two copies, and up to a takt timer
-after that before its task is told ([24-motion.md](24-motion.md#a-legs-points-and-their-times--read)).
-The engine's body comes into the place behind its walker's points, at speed, and its task
-is told as it stops. The test above pins the land, 12 to 15.5 s a crossing.
+starts. About 1.9 s is the one stand short of the storage's exit. ~~What makes the game's
+transport stand at its place before it unloads is not established.~~ The test above pins the
+land, 12 to 15.5 s a crossing.
+
+**What holds it at its place is its task's takt** (*read* 2026-12-18). A unit's task runs only
+when its unit's timer fires. The unit takt (`Behavior.dll:0x10005110`, `MBehaviour` slot 56)
+tests the timer `+0x938` first (`0x10005148`) and, when it has not run out, goes straight to the
+walker's own (`0x100052c5`); only past it does it run the task stack's takt (`0x10034a30`, called
+at `0x10005228` and `0x1000526d`), which runs the head task's. The timer is 448 ms and up to 448
+more, drawn again as it fires ([24-motion.md](24-motion.md#a-legs-points-and-their-times--read)).
+The stack's two other callers are a building's takt (`0x100054fd`) and the behaviour's own for a
+head task of type 24 (`0x10004db5`). So the transport's takt (`0x10032000`):
+
+- **puts it to its work at one takt.** Heading for the storage, it asks whether the walker is
+  idle (`0x1003dd80`) and whether the unit's place is the storage's unloading vertex, the
+  storage pick's `+0x64` and `+0x68`; with both it sets state 4 and returns (`0x10032613`–
+  `0x1003264e`). The mine's is the same with `+0x58`, `+0x5c` and state 2 (`0x100324e9`–
+  `0x1003252c`). Nothing else is done at that takt.
+- **moves ore from the next.** Each takt it moves 100 a second of the time since its last, its
+  `+0x50` (`0x1003200e`–`0x1003202d`; the stack writes the same field after each takt it keeps,
+  `0x10034a6d`), so the first ore goes 448 to 896 ms after the state is set, all of that time's
+  share at once, and every share after it the same way.
+
+So a transport that comes to rest stands its walker's 0.7 s of rest points, then up to a timer's
+run for its task to see the walker done, then a whole one before any ore moves: 1.1 to 2.5 s from
+the body stopping to the Ore bar starting (*derived*), against the recording's 0.8 to 1.0 s from
+the mark settling on its last 5 m pixel, which a body slowing onto its place reaches before it is
+still. Leaving is the same takt: the one that empties or fills sends it off.
+
+**The engine** (2026-12-18) runs a transport's round at its unit's full takt alone, moving 100 a
+second of the time since the last; it ran it every frame. With the Wizard's samples a step ahead
+([24-motion.md](24-motion.md#how-the-ai-drives-a-machine--read-and-measured)) its body comes to
+rest 1.4 m off each place, its walker is seen done 0.27 to 0.5 s later, and the bar starts 1.0
+and 1.3 s after the body stops, where it started within a frame. It leaves 0.77 s after the
+unloading ends. Its round is **87.6 s** place to place and **67.1 s** from one unloading's end to
+the next's start (`mission_03s_transport_round_takes_the_recordings_time`), walking 24.4 s to the
+mine and 22.5 s to the storage. The approaches, the exit now the first time within 4 m of it, a
+map pixel's reach: the last 20 m before the mine's exit take 2.2 s, it is within 4 m of each exit
+2.6 s, and the place's work starts 5.3 s after the mine's exit and 5.5 s after the storage's. Of
+the round's 3.4 s short of the recording, the stand short of the storage's exit is 1.9 and is not
+the place's.
 
 ### The ore a place moves by itself — *read*
 
@@ -1732,8 +1772,16 @@ construction slows research.
   3.9 s (91.0 against 87.1, place to place), about 2 s is at the places: the recording stands
   1.4 to 1.8 s longer at the storage, 0.8 to 1.0 s of it between the mark settling and the
   Ore bar starting, and 0.4 to 0.9 s longer at the mine. The engine's transport unloads within
-  a frame of stopping, having come in at 11.7 m/s. Left: what holds the game's transport at
-  its place before the transfer begins, against the read's 0.7 s of settling and a takt timer
+  a frame of stopping, having come in at 11.7 m/s. ~~Left: what holds the game's transport at
+  its place before the transfer begins, against the read's 0.7 s of settling and a takt timer.~~
+  **Read** 2026-12-18: its task's takt, which runs only on its unit's 448 to 896 ms timer
+  (`Behavior.dll:0x10005148`, the stack's takt at `0x10005228`). The takt that finds the walker
+  done on the place sets the state and does nothing more (`0x1003264e`); the ore moves from the
+  next, 100 a second of the time since the last (`0x1003200e`–`0x1003202d`). So 0.7 s of rest
+  points, up to a timer's run and a whole one: 1.1 to 2.5 s from rest to the bar, as read. The
+  engine ran the round every frame; it now runs it on the unit's full takt, and its bar starts
+  1.0 and 1.3 s after its transport stops. Its round is 87.6 s against the recording's 91.0, the
+  1.9 s stand short of the storage's exit still not seen
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13

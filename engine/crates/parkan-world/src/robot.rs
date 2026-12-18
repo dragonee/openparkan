@@ -438,6 +438,9 @@ pub struct Robot {
     /// Whether its walker had nothing left to do at its last full takt, which is when its tasks
     /// look (`Behavior.dll:0x1003dd80`).
     pub walk_done: bool,
+    /// When its last full takt ran: the unit's timer (`+0x938`, `Behavior.dll:0x10005148`), on
+    /// which alone its task stack's takt runs (`0x10005228`, `0x1000526d`, `0x10034a30`).
+    pub task_takt_ms: Option<f64>,
     /// Whether the last walk it was told was refused.
     pub walk_refused: bool,
     /// The walk its walker holds, the goal and speed at `MWalker` `+0xb8` and `+0xdc`, which it
@@ -943,6 +946,7 @@ impl Robot {
             wizard: Wizard::default(),
             trail: Trail::default(),
             walk_done: true,
+            task_takt_ms: None,
             walk_refused: false,
             walk: None,
             walking_out: false,
