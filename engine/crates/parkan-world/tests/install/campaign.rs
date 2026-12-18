@@ -2503,7 +2503,12 @@ fn c03_m02s_capture_want_stands_and_its_flyer_is_drawn_and_never_built() {
     // The control: left alone, the clan's factory goes on making warbots.
     let mut left = campaign_play_at(gamedir::C03_MISSION_02, Some(0));
     assert_eq!(robots(&left), 2, "it is placed with two");
+    // The hero, which takes the generator after the wait, waits 150 m west of where it is
+    // placed: some draws of the walkers' search bring one of clan 5's animals onto it there.
+    let start = left.hero.walker.body.position;
+    assert!(left.stand_at(start.x - 150.0, start.y, 0.0));
     run(&mut left, 240);
+    assert!(left.battle.combat.hero.as_ref().is_some_and(|h| h.alive), "the hero lives to take it");
     assert_eq!(robots(&left), 6, "and fills its six minds: one free bot and three paid");
     // With no mind free its want is answered `ST_SOLVED` as it starts, so a capture now raises
     // no build at all: the capture problem stands alone.

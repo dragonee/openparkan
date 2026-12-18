@@ -1219,7 +1219,10 @@ fn a_small_warbots_refit_passes_mission_03s_bunker_by_for_the_factorys_ground_le
     let Task::Reload { dock: Some((id, index)), .. } = task(&play) else { panic!("{:?}", task(&play)) };
     let picked = *docks.iter().find(|d| (d.id, d.index) == (id, index)).expect("a listed dock");
     let mut docked = None;
-    for k in 0..240 {
+    // Under half its life it crawls at about 2.6 m/s, and the search's draw may send it round to
+    // the factory's other exit: since the broken areals' pieces are measured as read (docs/24,
+    // "Which points a sub-areal keeps") the test's draw does, and it docks 254 s in.
+    for k in 0..360 {
         tick(&mut play, 1.0);
         let p = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
         assert!(p.distance(bunker_dock) > 5.0, "it never walks down into the bunker");
