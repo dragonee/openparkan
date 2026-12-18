@@ -4627,11 +4627,12 @@ behind its points, is handed a point whose velocity is 1.6 m/s across of its 18;
 and is in its stand anchor by 8.7 s, where from 10.8 s it stands with 6 to 18 m/s written, since
 the run anchor 107 of `a_a_l1.ctl` has no edge in or out of the cost table (all 109 of each
 1,000,000) and nothing else applies past its walk anchors' 6 m/s. And on hard *Brute Force*'s
-monsters fight it out otherwise, leaving its S-7f with more life than the neutral warbot's rockets
-and shells take before they run dry, or than the hero takes on foot after them.
+monsters fought it out otherwise, leaving its S-7f with more life than the neutral warbot's rockets
+and shells take before they run dry, or than the hero takes on foot after them; that was the engine
+of 2026-12-15, whose Wizard sampled a frame ahead (below).
 
 **The heights are not what holds a tushkan** (*measured* 2026-12-15). With every walking
-animal's points at the walker's 15, as the stand-in below has them, the tushkans stand all the
+animal's points at the walker's 15, as the stand-in had them, the tushkans stand all the
 same, later: over 600 s of each of the 14 campaign missions the install tests play, the measure
 of [What a wall does to a walk](#what-a-wall-does-to-a-walk--measured-and-a-stand-in) finds three
 units standing with more than 5 m/s written, C02 M03's three tushkans, where with the read's
@@ -4679,13 +4680,34 @@ recording does not tell the read from the stand-in. The tushkans' missions, *Bal
 and *The Lost Key*, are not near any recording's way: Part 3's hero starts 1,300 m from the
 tushkans and *The Lost Key* is not in the let's play.
 
-**The engine departs from the read here** (a stand-in): a walking animal's points take every
+~~**The engine departs from the read here** (a stand-in): a walking animal's points take every
 other walker's 15, a flying animal's the read's 45 to 95. It no longer stands for anything about
 the tushkans. What raising the points does besides is what keeps it: *Brute Force*'s hard fight
 goes so that its install test is won neither by the neutral warbot nor by the hero on foot after
 it, and two of the program's three quick-load tests on C03 M02 draw a picture after the load that
 differs from the one saved, the difference first met on 2026-12-15 with the lobsters raised and
-not established.
+not established.~~ — **dropped** 2026-12-18.
+
+**The engine does as read** (2026-12-18). The walker raises every point of a unit whose Type is
+`0x20000000` and nothing else, walking or flying, 30 and up to 50 more over its 15
+(`c02_m03s_tushkans_and_c03_m02s_lobsters_walk_to_points_45_to_95_m_up`: over their first minute
+C02 M03's three tushkans are handed 111 to 141 points each and C03 M02's two small lobsters 141 and
+144, every one 45.3 to 94.5 m over the ground the behaviour finds under it; the large lobster is
+handed none in that minute). Neither thing that kept the stand-in comes back on today's engine,
+whose Wizard is timed by the state step:
+
+- ***Brute Force*'s fight.** The large lobster, `l_arah`, is one of its three monsters. Raised, and
+  played as its install test plays it (*measured* on openparkan's engine, by a test of this round's
+  that is not kept), the lobster is the first to go on all three levels, `41_mons` the last, and
+  the neutral warbot hunts it down and the mission is won: on hard the lobster is gone by 108 s,
+  `41_trans` by 278 s, and the warbot ends `41_mons` from 80 m. At the stand-in's 15 the hard fight
+  ends the same way sooner, the lobster gone by 98 s and `41_trans` by 208 s.
+- **The quick loads.** All seven of the program's save tests pass raised, the three quick loads on
+  C03 M02 among them, and so do the install's save tests that play C03 M02 on after a load and the
+  sweeps of campaigns 2 to 5.
+
+What made either go otherwise on 2026-12-15 is not followed: both were met before the Wizard's dt
+was read as a state step, and neither is met since.
 
 ### The global path — *read*, and *measured*
 
@@ -5629,10 +5651,10 @@ patrol runs past it.
   ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). The
   farther of the recording's medusas hangs at least 42 m over the ground before any fight
   ([34-progression.md](34-progression.md#the-medusas--read-and-measured)).
-- **Whether the game's walking animals walk to points 45 to 95 m up.** As read they
+- ~~**Whether the game's walking animals walk to points 45 to 95 m up.** As read they
   are given them, and the leg's three-dimensional direction makes a walk out of a stop all
   climb; the engine gives a walking animal a walker's 15 instead
-  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)). *Narrowed* 2026-12-15:
+  ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).~~ *Narrowed* 2026-12-15:
   all 11 the missions place are given them, the animal's test at `0x10040f52` being an equality
   that all 29 placed animals meet, and the climb never reaches the planner, `0x3030` zeroing a
   walker's up axis; the height reaches a walker only through the leg's direction and time. Nor is
@@ -5643,9 +5665,15 @@ patrol runs past it.
   applies of the 8 anchors the planner tries (`Control.dll:0x1000524c`), and no edge of the cost
   table reaches it, so the stand plays again until what is written falls under 6. With the
   Wizard's dt read as a state step, the engine's tushkans on C02 M02 and C02 M03 stand so from
-  their first walk; *derived* for the game. Still left: a recording that tells the read from the
+  their first walk; *derived* for the game. ~~Still left: a recording that tells the read from the
   stand-in, which *The Convoy*'s small lobsters do not, and why, raised, C04 M01's hard fight and
-  two quick loads on C03 M02 go as they do
+  two quick loads on C03 M02 go as they do~~ — **done** 2026-12-18: the engine gives all 11 the
+  read's heights, and the stand-in is gone. Raised on today's engine, whose Wizard is timed by the
+  state step, *Brute Force* is won on all three levels as its install test plays it, the large
+  lobster the first of its monsters to go, and all seven of the program's save tests pass, the
+  three quick loads on C03 M02 among them; what made both go otherwise on 2026-12-15, before that
+  timing was read, is not followed. No recording tells a raised walk from a level one, and none
+  needs to: the read stands without the stand-in
   ([A walking animal's points](#a-flyers-walk-points--read-and-measured)).
 - ~~Whether the walker's clear (`0x1003c540`) also empties the points the Wizard
   already holds. `ClearWizardPath` is logged at `0x10040e3b`.~~ — **read** 2026-10-31:

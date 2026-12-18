@@ -3132,6 +3132,45 @@ fn c02_m01s_bird_walks_on_and_c02_m02s_tushkans_stand_only_in_their_stand_anchor
     }
 }
 
+/// The walker raises a walking animal's points as it does a flyer's: its height call is gated by
+/// the place's `+0x14` alone, with no `CanFly` test, and its animal's 30 and up to 50 more go to a
+/// Type equal to `0x20000000` (`Behavior.dll:0x1003a726`, `0x10040f52`), which all 11 walking
+/// animals the missions place carry. So every point the Wizard of C02 M03's three tushkans and of
+/// C03 M02's two small lobsters holds in their first minute stands 45 to 95 m over the ground the
+/// behaviour finds under it; `0x3030` keeps the climb out of what the machine is asked. C03 M02's
+/// large lobster is given no walk in that minute.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m03s_tushkans_and_c03_m02s_lobsters_walk_to_points_45_to_95_m_up() {
+    use parkan_world::play::CLASS_ANIMAL;
+
+    for (mission, count, walking) in [(gamedir::C02_MISSION_03, 3, 3), (gamedir::C03_MISSION_02, 3, 2)] {
+        let mut play = campaign_play_at(mission, Some(0));
+        let walkers: Vec<usize> = (0..play.robots.len())
+            .filter(|&r| play.units[play.robots[r].0].type_word == CLASS_ANIMAL && !play.robots[r].1.flyer)
+            .collect();
+        assert_eq!(walkers.len(), count, "{mission}: its walking animals");
+        let mut over: Vec<Vec<f32>> = vec![Vec::new(); walkers.len()];
+        for tick in 0..60 * 60 {
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+            if tick % 30 != 0 {
+                continue;
+            }
+            for (k, &r) in walkers.iter().enumerate() {
+                let points: Vec<glam::Vec3> = play.robots[r].1.wizard.points().map(|p| p.position).collect();
+                over[k].extend(points.iter().map(|p| p.z - play.flight_ground(p.x, p.y)));
+            }
+        }
+        let given = over.iter().filter(|h| !h.is_empty()).count();
+        assert_eq!(given, walking, "{mission}: the walking animals given points in their first minute");
+        for (k, heights) in over.iter().enumerate().filter(|(_, h)| !h.is_empty()) {
+            let (low, high) = heights.iter().fold((f32::MAX, f32::MIN), |(l, h), &z| (l.min(z), h.max(z)));
+            eprintln!("{mission}: animal {k}, {} points seen, {low:.1} to {high:.1} m up", heights.len());
+            assert!(low >= 45.0 - 0.01 && high <= 95.0 + 0.01, "{mission}: animal {k}, {low} to {high} m up");
+        }
+    }
+}
+
 /// The route C02 M03's placed unit 7, id 33, takes from its start to the far end of its patrol
 /// runs by the read past unit 16's gun at (885, 1398) on about half of its draws: each waypoint
 /// stands where the straight line to the goal crosses the next areal's edge, so the walk keeps

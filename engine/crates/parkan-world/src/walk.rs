@@ -26,27 +26,21 @@ struct World<'a> {
     play: &'a mut Play,
     unit: usize,
     flyer: bool,
+    /// Whether the unit's Type is `CLASS_ANIMAL` and nothing else, the walker's test for an
+    /// animal's heights (`Behavior.dll:0x10040f52`, a `cmp`), which all 29 placed animals meet.
     animal: bool,
 }
 
 impl Ways for World<'_> {
     /// The walker's height for a point whose place does not keep its own (`Behavior.dll:0x10040f20`):
     /// the ground under it and 15, and for an animal 30 and up to 50 more ([`Play::flight_height`]).
-    ///
-    /// STAND-IN: docs/24-motion.md#a-flyers-walk-points--read-and-measured -- the walker raises a
-    /// walking animal's points too, its call gated by the place's `+0x14` alone (`0x1003a726`,
-    /// `0x1003ac3f`, `0x1003aefe`) and its animal's test an equality all 29 placed animals meet
-    /// (`0x10040f52`). A walker feels them only through the leg's direction and time, both taken
-    /// in three dimensions (`0x1003a74b`-`0x1003a7f5`), `0x3030` zeroing its climb. They are not
-    /// what holds C02 M03's tushkans, which stand at 15 too, in their stand anchor with more than
-    /// `a_a_l1.ctl`'s walk anchors' 6 m/s written, which as read no state takes: of the anchors the
-    /// planner tries only the run's box holds it, and no edge reaches it (`Control.dll:0x1000524c`,
-    /// docs/24, "A walking animal's points"). Raised, *Brute
-    /// Force*'s hard fight leaves its S-7f more life than the neutral warbot and the hero take, and
-    /// two quick loads on C03 M02 draw a picture unlike the one saved. Until both are worked, a
-    /// walking animal's points take every other walker's 15.
+    /// A walker's points are raised as a flyer's are, the call gated by the place's `+0x14` alone
+    /// (`0x1003a726`, `0x1003ac3f`, `0x1003aefe`), so a tushkan's and a lobster's stand 45 to 95 m
+    /// up too; a walker feels them only through its leg's direction and time, both taken in three
+    /// dimensions (`0x1003a74b`-`0x1003a7f5`), `0x3030` zeroing its climb (docs/24, "A walking
+    /// animal's points").
     fn height(&mut self, at: Vec3) -> f32 {
-        self.play.flight_height(at.x, at.y, self.animal && self.flyer)
+        self.play.flight_height(at.x, at.y, self.animal)
     }
 
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool> {
@@ -222,7 +216,8 @@ impl Play {
             };
             let (mut trail, mut wizard) =
                 (std::mem::take(&mut robot.trail), std::mem::take(&mut robot.wizard));
-            let mut world = World { play: self, unit: t, flyer, animal };
+            let heights = self.units[t].type_word == CLASS_ANIMAL;
+            let mut world = World { play: self, unit: t, flyer, animal: heights };
             trail.takt(&mut wizard, &machine, flyer, animal, &mut world);
             let robot = &mut self.robots[r].1;
             (robot.trail, robot.wizard) = (trail, wizard);

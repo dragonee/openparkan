@@ -208,6 +208,11 @@ impl Wizard {
         self.points.len()
     }
 
+    /// The points held, the one being run to at their head.
+    pub fn points(&self) -> impl Iterator<Item = &Point> {
+        self.points.iter()
+    }
+
     /// Slot 17: points appended to those held, and the stop dropped. The segment running, a
     /// hold's too, runs to its end first.
     pub fn give(&mut self, points: impl IntoIterator<Item = Point>) {
