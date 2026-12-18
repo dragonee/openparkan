@@ -1637,9 +1637,51 @@ bit 0 [07-objects.md](07-objects.md#nodes-slots-and-levels-of-detail) reads as t
   result's `+4` (`AniMesh.dll:0x10007ef0`, `0x100080ee`–`0x10008107`, `0x1000d1d2`). So a unit, an
   animal or the hero on a building's inside floor is drawn without the sun's two lights, and one
   on a bridge's deck, a roof or the landscape with them. Of `fortif.rlb`'s 15562 walkable level-0
-  faces, **8242** are on interior nodes (*measured*). What the landscape answers the attach with
-  is not read; a unit on open ground is sunlit in every recording. No other attach that names a
-  node was enumerated.
+  faces, **8242** are on interior nodes (*measured*).
+- **The landscape answers no node** (*read*). Its walk-face query fills the answer with the
+  landscape's own id at `+0` — its game object's slot 9 (`Terrain.dll:0x10022527`) — and **−1 at
+  `+4`** (`0x1002253c`, stored at `0x1002257c`), where a mesh puts the node.
+  `PlaceObjectOnWorldFace` turns away only a part of −2 (`0x10025ff1`), so a machine on open
+  ground becomes the landscape's child at joint −1. The landscape's slot 4 is
+  `CGameObject::AttachChild` (`0x1008a7a0`, in its vtable `0x1009a468`): it hands the joint to
+  the child's `SetParent` (`AniMesh.dll:0x10017510`, kept at `+0xc` and answered by slot 16,
+  `0x10017ea0`) and then sends the child event 6. The agent's handler clears the byte
+  (`0x10007303`) and **returns on a joint of −1** (`0x10007321`–`0x10007324`) before it asks the
+  parent for `IAnimation`. So a unit, an animal or the hero on open ground takes the sun's two
+  lights, as every recording shows it.
+- **No other attach names a node** (*read*, with its control). An object is hung on another only
+  through `IGameObject` slot 4, `AttachChild`. Its three copies, in `Terrain.dll` (`0x1008a7a0`),
+  `AniMesh.dll` (`0x10017580`) and `MisLoad.dll`, each send the child event 6, and a building
+  hands the call to its agent (`Terrain.dll:0x100569f0`). The install has **1074** calls through
+  `+0x10` and **353** of them push three arguments, most of them containers' and hall ways' own
+  slot 4. Two ways in separate the attaches from the rest.
+  - **What makes an object.** `World3D.dll` exports `CreateObject` (`0x10007cb0`),
+    `AddObjectToGame` (`0x10007ea0`) and `AddNewObjectToGame` (`0x10008310`). Each takes a parent
+    and a joint and attaches there (`0x10007d56`, `0x10007f93`, `0x10008473`). Their **16** call
+    sites, 10 in `iron3d.dll`, 4 in `Control.dll` and 2 in `ArealMap.dll`, pass **−1 at every
+    one**. That covers the landscape and the sky, with no parent; scenery, on the landscape; every
+    unit and building `CreateObjectFromScheme` makes, on the root (`ArealMap.dll:0x10015536`,
+    `0x10015a9a`); a round, on the root; and the cameras and the model views. A factory's host
+    building and creation vertex go into the new unit's walker place, not into its attach.
+  - **What moves one.** A call at `+0x14`, `DetachChild`, within 80 instructions before a
+    three-argument call at `+0x10` in the same function, finds **23** sites. Five of them are
+    attaches: `PlaceObjectOnWorldFace`, with the face's part (above); `AddObjectToGame`'s and
+    `AddMirrorObjectToGame`'s (`World3D.dll:0x10007f93`, `0x100093f6`), with their caller's
+    joint and a network message's; and `Behavior.dll`'s two re-hangs at −1, `0x10014556` and the
+    teleport's `0x100145eb`
+    ([31-packages.md](31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured)).
+    The other 18 are container inserts and hall-way vertex reads. The control is that this search
+    finds the two attaches already read.
+  - **A loaded game** hangs each object on the parent its saved id names, at the saved joint
+    (`LoadObject`, `World3D.dll:0x1000a0da`). So a unit saved on an interior floor loads sunless,
+    and a network mirror is hung at whatever joint its host sent.
+
+  So only the ground contact sets the byte: on a building's face, at the face's node. A teleport
+  inside a building re-hangs the unit at −1 and clears the byte until the next contact hangs it
+  on its floor again (*derived*). **The engine does as read**. A unit on the landscape is sunlit,
+  and one standing on a face of an interior node is not
+  (`mission_04::the_hero_on_a_buildings_interior_floor_takes_no_sunlight_and_on_its_pod_floor_does`,
+  `motion::the_hero_on_mission_01s_bridge_deck_hangs_on_the_bridge_and_takes_the_sun`).
 - **Who passes `0x400`** (*read*, with a control). Of the install's **345** calls through a
   `+0x2c` slot, **3** have an immediate carrying `0x400` in the twelve instructions before them,
   all in `iron3d.dll`: `0x1003605c` with `0x5f0`, the placement ghost (`0x10035f50`, from the
@@ -3278,6 +3320,14 @@ Read one slot either way, none of the seven name witnesses agrees.
   the child of the node its face is on — so a unit or the hero inside a building takes no
   sunlight; and the draws that pass `0x400` are the placement ghost, a panel's view and the
   model views, 3 of the install's 345 calls through `+0x2c`
+  ([above](#what-a-light-does-to-a-surface--read-and-measured)).
+  ~~Still open: what the landscape answers the attach with, and any attach that names a node
+  other than the ground's.~~ Answered: the landscape names **no node**. Its walk-face answer
+  carries −1 at `+4` (`Terrain.dll:0x1002253c`), and the agent's handler returns on a joint of
+  −1 before it asks for `IAnimation` (`AniMesh.dll:0x10007324`), so open ground is sunlit. And
+  nothing else names one. The 16 calls that make an object pass −1. Of the 23 detach-then-attach
+  sites, the attaches are the ground contact's placement, two re-hangs at −1 and the
+  creators'. A loaded game re-hangs each object at its saved joint. The engine did as read
   ([above](#what-a-light-does-to-a-surface--read-and-measured)).
 - ~~**What lights the masts of C03 M02's Large Factory lavender.**~~ — the sun's second
   light, on their diffuse alone; the yellow-orange of their other side is the highlight of
