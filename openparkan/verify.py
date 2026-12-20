@@ -31541,7 +31541,7 @@ def check_building_parts_and_spheres(check, game: Path) -> None:
             continue
         m = objmesh.parse(fortif.read(members[name[:-4] + ".msh"]), name)
 
-        def glass(node):
+        def glass(node, m=m):
             index = m.nodes[node].slot_index[0]
             if index == objmesh.NO_SLOT or index >= len(m.slots):
                 return False
@@ -31549,7 +31549,8 @@ def check_building_parts_and_spheres(check, game: Path) -> None:
             return any(m.face_flags[t] == 0x20 and bt.flags & objmesh.BATCH_TWO_SIDED
                        for bt in m.batches[slot.first_batch:slot.first_batch + slot.batch_count]
                        for t in range(bt.triangles[0], sum(bt.triangles)))
-        entry = next((i for i, ent in enumerate(pod.entries) if glass(ctrl.channels[ent].node)), None)
+        entry = next((i for i, ent in enumerate(pod.entries)
+                      if glass(ctrl.channels[ent].node)), None)
         if entry is None:
             continue
         ch = ctrl.channels[pod.entries[entry]]
@@ -31562,7 +31563,8 @@ def check_building_parts_and_spheres(check, game: Path) -> None:
           and all(5.5 <= v <= 5.9 for v in lifts[:18]) and lifts[18] == 8.68
           and pods["fr_l_gener"][:2] == (False, 5.76) and pods["fr_m_mtp"][:2] == (False, -8.76)
           and pods["fr_l_mine"][3] == control.CHANNEL_INVERT
-          and {s for s, v in pods.items() if v[2] == 1} == {"fr_b_plant", "fr_l_plant", "fr_m_plant"},
+          and {s for s, v in pods.items() if v[2] == 1}
+          == {"fr_b_plant", "fr_l_plant", "fr_m_plant"},
           f"how far over its open end the shut end holds the canopy, where the mesh rests at the "
           f"open end: {lifts}; fr_l_gener rests shut, {pods['fr_l_gener'][1]} over its open end; "
           f"fr_m_mtp rests shut and opens {-pods['fr_m_mtp'][1]} upward; the Small Mine's channel "
