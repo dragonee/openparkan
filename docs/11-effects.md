@@ -4117,3 +4117,17 @@ Read one slot either way, none of the seven name witnesses agrees.
   on the whole island alike. And what the red is that climbs through each 250 ms
   stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
   light over 2.25 m (same section).
+- **Whether a burst's particle faces the eye as a stream's does** (raised 2026-12-20). A stream's
+  particle is drawn facing the eye in its own matrix, stretched by its size on each axis
+  ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured), "The column was the
+  engine's streak"), and openparkan has drawn it so since. Counted the same day, 537 of the 696
+  mode-0 bursts, in 283 effects, can draw x and y apart, at an end or by their jitter; on a frame
+  not built from three control points openparkan still draws such a burst's particle as a streak
+  along its frame's first axis, as it drew a stream's. The burst's own draw is not read.
+- **What a round a blast destroys in the air plays** (raised 2026-12-20). openparkan plays its
+  explosion's slot 0 (`Event::Blown`). A round the bubble stops writes its contact record over the
+  static (0, −2, −1, −1, −1) the initialiser sets (`Control.dll:0x1000d8c0`), and a record without
+  a face gives surface 10, the `.exp`'s slot 11, the shield's stars (`0x10011487`, `0x1001150b`;
+  [10-sky](10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)). Whether a
+  round destroyed in the air is left holding that static, and so throws the stars too, is not
+  traced.

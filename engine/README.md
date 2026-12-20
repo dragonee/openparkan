@@ -1799,8 +1799,11 @@ is **what is still unknown**, and each of its rows has a line in
 [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md). Research that closes a row moves it
 to one of the other two, or takes it out if the engine already does as read.
 
-| milestone | what is unknown | stand-in | see |
-|---|---|---|---|
+**Nothing is in it since 2026-12-20**, when the thirtieth round closed its last five rows: how the
+game rounds at a square's edge, which legs of a walk the local path runs on, what a walker waits for
+at a door whose node is gone, the fields of a save left unnamed, and whether a pod's canopy keeps out
+a tall unit ([COMPLETED-QUESTIONS](../COMPLETED-QUESTIONS.md#the-rounds)). A new unknown starts the
+table again, with the columns milestone, what is unknown, stand-in and see.
 
 ### Read since the stand-in was written
 
