@@ -5862,6 +5862,17 @@ whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
   the run as it comes onto the deck at about 28 s and holds the second half's last two vertices,
   (27, 1) and (27, 0), from 41.5 s until its Wizard's clock passes them at 49.5 and 50.0 s, and the
   second sets off from the bridge's foot at about 52 s.
+
+  **Where it waits** (*measured on openparkan's engine*, 2026-12-20). Every shipped mission played
+  150 s with no input, a unit counted as waiting while a live clan mate holds a vertex of its run,
+  an escaping one not: three units in two missions wait, all warbots on patrol crossing a bridge
+  behind a patrol mate. On C02 M03, unit 17 stands 14.6 s at (1311, 1053) while unit 49 crosses the
+  bridge of buildings 22 and 23, and unit 48 waits 6.2 s at the foot of 24 and 25 while unit 5 is on
+  it, walking out the points it had; on C03 M01, unit 26 stands 17.8 s at (613, 1371) while unit 24
+  crosses the bridge of buildings 0 and 1. No other mission waits in those 150 s. So the change moves
+  C02 M01's wingmen and these patrols; with a player's orders it can move any two of one clan sent
+  over one bridge or through one building's hall way within a run of each other: transports at one
+  mine or storage, units out of one factory, a squad sent through a pod or a gate.
 - **A head or a start on a hall way** goes to the hall-way leg (`0x10038ebf`, `0x10038ece`).
 - **A walker's head in another areal than the start's** is queued locally as it is, with no
   outline and no test of distance (`0x10038ed7`–`0x10038f3c`, walker `+0x28` clear).
