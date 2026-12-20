@@ -400,7 +400,7 @@ and each owner hands it on with its argument untouched:
 
 | the owner | where message `0x1c` goes |
 |---|---|
-| an agent: a unit, a round, a tree or a stone — and a building's, the agent it aggregates, which its own `CBuilding::SendMsg` is taken to pass the message to (*inferred*, not followed) | its sub-code table (`AniMesh.dll:0x1000157d`, table `0x10001964`) sends it to its control system (`+0x158`), to `+0x15c` and to **its effect manager at `+0x174`** (`0x100015ba`–`0x100015f9`) |
+| an agent: a unit, a round, a tree or a stone — and a building's, the agent it aggregates, which its own `CBuilding::SendMsg` ~~is taken to pass the message to (*inferred*, not followed)~~ passes the message to: **read** 2026-12-20, the building's slot 13 hands every interface-6 message, sub-code and argument untouched, to slot 13 of its agent at `+0x30` (`Terrain.dll:0x10057b30`–`0x10057b55`), and goes on to its own handler only for sub-codes 1, `0x14` and `0x80000020` ([03-terrain.md](03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)) | its sub-code table (`AniMesh.dll:0x1000157d`, table `0x10001964`) sends it to its control system (`+0x158`), to `+0x15c` and to **its effect manager at `+0x174`** (`0x100015ba`–`0x100015f9`) |
 | the landscape | to the manager at its `+0x7be8` (`Terrain.dll:0x1001f0b1`–`0x1001f0d2`) |
 | the atmosphere | to the manager at its `+0x17c` (`Terrain.dll:0x100702ff`–`0x10070320`) |
 

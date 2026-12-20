@@ -744,5 +744,28 @@ both in the training campaign — 22 in `CAMPAIGN.00/Mission.03`, 100 in
 - **Whether a variation is audible over the briefing's voices.** They are
   chirps and frog calls a few dB up from nothing, and the recording was not
   measured for them.
+- **How C01 M02's stop 5 leaves its place.** Its edge is a `spline` of 10.529 s from
+  (806.8, 146.9, 136.4) into stop 6, a `continuous` stop whose own edge is a `jump`, so
+  its end tangent is 0 and the start tangent alone is in question. The engine, following
+  [Every frame of the path](#every-frame-of-the-path-exactly--read), starts it at edge 4's
+  arriving velocity, the 12.6 m/s along â + b̂, times 4.059 s for "*T V*₁ at its end" and
+  times 10.529 s again: (−331.0, −264.6, 333.0), which swings the eye south-west and up to
+  z 186.9 before it comes down to stop 6. The recording does not: in "Let's Play - Parkan:
+  Iron Strategy, Part 1" (9_rcJkRzgZQ, 3840 × 2160), from 368.4 to 376.4 s, the eye holds
+  z 140.3 to 141.8 and reaches the same (692.9, 244.4, ~140.5) by about 375.1 s. Those eyes are
+  170 frames' (every frame of 368.38 to 369.48 and 370.82 to 371.98 s, and every quarter
+  second to 376.4 s), each fitted to the four green sign lights on the bridge's pylons
+  (test points (496.8, 418.4), (533.8, 419.6), (493.4, 520.5), (530.4, 521.7), z 146.3)
+  through 1.04 rad about the picture's middle, no roll, to 0.2 to 1.5 pixels; the two red
+  lamps the fit leaves out land 2 to 4 pixels from their glows
+  ([03-terrain.md](03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured),
+  "Seen in a recording"). With the edge's start put at 365.13 s, the jump's darkest frame
+  (376.93 s) less half its 2.549 s and the 10.529, a Hermite with a zero end tangent fits
+  them to 1.33 m rms with a start tangent of (55.1, −85.9, 25.5), 105 m along (0.52, −0.82,
+  0.24), near edge 4's own chord, stop 5's camera less stop 4's, along (0.56, −0.81, 0.18);
+  the engine's tangent is 35.7 m rms off, and a zero one 7.28 m (*measured*). Not read: what
+  `0x10030a10` hands the edge into stop 5, and what the velocity is when the edge ends and
+  `0x100308a0` takes it for the next, against this; the reading above was not gone over
+  again.
 
 Everything above is re-derived by `uv run openparkan verify`.
