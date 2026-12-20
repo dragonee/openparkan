@@ -322,3 +322,65 @@ def test_a_control_chunk_reads_its_damaged_nodes_its_components_and_its_owner_wo
     c = save.control_chunk(control(components=[(2, gun), (1, turret), (0, item)], owner=1, sign=1))
     assert [len(b) for _, b in c.components] == [20, 24, 16] and c.owner == 1
     assert save.control_chunk(control()[:-1]) is None, "a chunk a byte short is not one"
+
+
+def test_a_control_chunks_tail_is_the_batteries_fill_and_the_request_code():
+    # A round's, with no battery: the device manager answers false and the writer's own
+    # argument slot is written, the save's kind 0 under the to-file byte 1.
+    c = save.control_chunk(control())
+    assert c.fill_word == save.NO_FILL and c.fill is None and c.request == 0
+    blob = control()[:-16] + struct.pack("<fIII", 0.75, 0, 1, 1)
+    c = save.control_chunk(blob)
+    assert c.fill == 0.75 and (c.request, c.owner, c.sign) == (0, 1, 1)
+
+
+def test_a_component_head_is_its_state_word_its_level_and_what_it_emits():
+    # A gun whose clip changed: its state, its level, the names it emits, then its own.
+    names = name("weapon.rlb", 32) + name("bf_b_01", 32)
+    body = struct.pack("<IIf", 0x1410000, 0x200, 0.5) + names + struct.pack("<if", 12, 0.5)
+    head = save.component_head(body)
+    assert (head.change, head.state, head.level) == (0x1410000, 0x200, 0.5)
+    assert head.emits == ("weapon.rlb", "bf_b_01")
+    c = save.control_chunk(control(components=[(0, body)]))
+    assert c.heads[0].state == 0x200 and c.heads[0].emits == ("weapon.rlb", "bf_b_01")
+    plain = save.component_head(struct.pack("<IIff", 0x1010000, save.COMPONENT_STATE_DEFAULT,
+                                            1.0, 0.25))
+    assert plain.state == save.COMPONENT_STATE_DEFAULT and plain.emits is None
+
+
+class _Record:
+    def __init__(self, type_id: int, tag: str = "") -> None:
+        self.type_id, self.tag = type_id, tag
+
+
+def test_a_components_index_is_its_controllers_record_then_its_external_parts():
+    chassis = [_Record(19, "slot"), _Record(15, "slot"), _Record(3)]
+    gun, clip, battery = [_Record(2)], [_Record(2, "clip")], [_Record(19, "i_pws")]
+    table = {"R_L_01": ("BTLU", chassis), "e_gun": ("EXTO", gun),
+             "i_pws": ("INTO", battery), "clip": ("INTO", clip)}
+    parts = [save.Part("objects.rlb", "i_pws", 0, 0, 1),     # fills the chassis's slot 0
+             save.Part("objects.rlb", "e_gun", 0, 4, 2),     # appends its record
+             save.Part("objects.rlb", "clip", 2, 0, 3)]      # the gun's own slot 0
+    records = save.component_records("R_L_01", parts, table.get)
+    assert [made.type_id for made, _ in records] == [19, 15, 3, 2]
+    assert [again.tag for _, again in records] == ["i_pws", "slot", "", "clip"]
+    assert save.component_records("nothing", parts, table.get) is None
+
+
+def test_a_behaviours_logic_orders_and_resources_are_read_word_for_word():
+    data = struct.pack("<IIiII", 0, save.LOGIC_SAVE, 25, 0x1008000, 1)
+    logic = save.logic(data)
+    assert (logic.unset, logic.kind, logic.logical_id, logic.type, logic.clan) == (
+        0, save.LOGIC_SAVE, 25, 0x1008000, 1)
+    # A patrol by place, as a script gives it, behind the word nothing writes.
+    packet = struct.pack("<IiII", 4, 100, 0, 0x202) + struct.pack("<2f", 496.0, 717.0)
+    packet = packet.ljust(0x110, b"\0") + struct.pack("<5fif", 0, 1, 2, 3, 0, -1, 0)
+    packet += struct.pack("<4f", 0.7, 0.5, 0.8, 0.5)
+    assert len(packet) == save.ORDER_PACKET
+    record = save.order(struct.pack("<I", 0) + packet)
+    assert (record.order, record.parameter, record.target_kind) == (4, 100, 0x202)
+    assert record.place == (496.0, 717.0) and record.unit == -1 and record.radius == 0
+    assert record.centre == (1.0, 2.0, 3.0)
+    assert [round(f, 2) for f in record.floats] == [0.7, 0.5, 0.8, 0.5]
+    ore = save.resource(struct.pack("<IIff", 0, save.ORE_PROPERTY, 2000.0, 176.5))
+    assert (ore.property, ore.most, ore.value) == (save.ORE_PROPERTY, 2000.0, 176.5)

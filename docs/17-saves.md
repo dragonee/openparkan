@@ -288,22 +288,23 @@ uint8     +0x5b0, invulnerability (property 162)
 (int32 node, float life) for every node whose life is not its maximum, or whose
           stage has just changed (status 0x200, which the writer clears); then -1
 (int32 index, component) for every component, the last first; then -1
-uint32    a word of the item manager's slot 4
-uint32    +0x1ac
+float     the batteries' fill, the device manager's figure 1
+uint32    the request code +0x1ac
 uint32    the owner word +0x550
 uint32    the clan's sign +0x554
 ```
 
 (`0x100177b5`–`0x10017b08`.) A component writes itself through its slot 14: first its
-change word with `0x1010000` set, and by its bits a word (`+0x50`, `0x10000`), a float
-(`+0x4c`, `0x1000000`), two floats (`0x200000`), 64 bytes (`0x800000`) and 64 more
-(`0x400000`) (`0x10021f70`); then what its class adds — a float for the plain item and the
+change word with `0x1010000` set, and by its bits its **state word** (`+0x50`, `0x10000`),
+its **level** (`+0x4c`, `0x1000000`), two floats (`+0xc` and `+0x10`, `0x200000`), the 64
+bytes at `+0x54` (`0x800000`) and the two 32-byte names its slot 8 answers (`0x400000`)
+(`0x10021f70`); then what its class adds — a float for the plain item and the
 engine, radar and class 26 (`0x10020840`), the rounds left and the capacitor for a gun
 (`0x10029b50`), 8, 12 and 4 bytes by bits `0x40000`, `0x80000` and `0x100000` for a turret
 (`0x10027fd0`), a sector mask and a float a sector by bit `0x20000` for a fight shield
 (`0x10025950`), and nothing for the rest (`0x10021f70` itself is their slot 14). The load
-hands each node's life back through the change of life and runs its stage
-(`0x10017b30`, calling `0x10010f30` and `0x10011220`).
+puts each back where it came from (`0x10022040`), and hands each node's life back through
+the change of life and runs its stage (`0x10017b30`, calling `0x10010f30` and `0x10011220`).
 
 *Measured* (`openparkan verify`, `save.control_chunk`): **184 of 184** model objects'
 control chunks read to their last byte so, their **1,622** component entries walked by
@@ -311,6 +312,72 @@ those sizes, each entry's index one below the last's. The owner word is the clan
 object had: `0xffff` on 37 of 37 scenery pieces, which belong to none, and `0xfffe` on
 the 36 rounds whose node 0 is at 0, every one of them, the rest of the 47 their clan's 0
 or 1.
+
+#### Which component an index is — *read*, and *measured*
+
+An entry's index is its place in the control system's component list, and the list is
+the model's own controller's section-4 records and then each external part's, in the part
+list's order: a part's load appends every record of its `.ctl` (`Control.dll:0x10009045`).
+An internal part adds none. It is index *attach* past the first component of the part it
+hangs off (`AniMesh.dll:0x100039d9`, through the interface `0x202` slot 17,
+`Control.dll:0x1002ecc0`), and that component is parsed again from the internal part's
+record, keeping its node (`0x1002d890`). A building's `objects.rlb` record names its
+agent's, `bu_l_gener` behind `fr_l_gener`, and the controller is the agent's.
+*Measured* (`save.component_records`): on **100 of 100** units and buildings the list is as
+long as the chunk's components, and all **652** internal parts land on a slot of their own
+class.
+
+#### The state word and the level — *read*, and *measured*
+
+**`+0x50` is the component's state word**, the input layer's `CIS_` value it was last set
+to ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)),
+or the default its class's constructor gave it: 0 from the base (`Control.dll:0x100218f1`),
+5 from the plain item over it (`0x10020832`), `0x20` from a fight shield (`0x100254b5`),
+`0x200` from a turret or a camera (`0x10027103`, `0x1002345f`), `0x2000` from a detect shield
+(`0x1002647e`). **`+0x4c` is its level**, the share of its
+channel's want the power tick last gave it ([23-economy.md](23-economy.md)), which the base
+starts at 1.0 (`0x100218ee`) and slot 6 sets only while the state is not 0 and the node not
+destroyed (`0x10021890`); a gun's own slot 6 makes it the capacitor over its value 1. Over the
+1,603 components of the 100 units and buildings, by the class each index was made from:
+
+| class | state | components |
+|---|---|---:|
+| 1, turret | `0x200` `CIS_MANUALCONTROL`, `0x400` `CIS_POINTTRACE` | 8, 59 |
+| 2, gun | 0, `0x200` `CIS_SINGLEFIGHT` | 190, 1 |
+| 4, camera | `0x200` | 67 |
+| 9, fight shield | `0x20` `CIS_SWITCHON` | 83 |
+| 10, detect shield | `0x2000` `CIS_INFRARED_OFF`, `0x1000` `CIS_INFRARED_ON` | 48, 9 |
+| 15, repair | 0, `0x20` | 94, 3 |
+| 19, battery | `0x20` | 164 |
+| 3, 5, 8, 21, 26 | 5, the plain item's | 559 |
+| 12, 24, 25, 27, 29, 30 | 0 | 254 |
+| 13, computer | 0, 5 | 35, 29 |
+
+The 9 detect shields in `0x1000` are camouflage switched on, and no component of another class
+holds `0x1000` or `0x2000`. Every level lies in 0 to 1.
+
+**The `0x400000` names are what the component emits**: its record's archive and member,
+on all **201** that carry them — 130 guns, 59 fight shields and 12 of class 30 — and so the
+201 references in control chunks the scan counted ([below](#the-member-references)).
+
+#### The tail's first two words — *read*, and *measured*
+
+**The first is the batteries' fill.** The control system asks itself for interface `0x204`,
+its device manager, into `+0x38` (`Control.dll:0x1000797d`), and the writer takes the
+manager's slot 4, the figure getter, for figure 1 (`0x10017aa4`–`0x10017ab3`): over every
+battery, class 19, the capacity times the level, summed, over the capacities summed, or 1.0 if
+one capacity is negative, a generator's (`0x1002b42b`–`0x1002b4e6`). The writer keeps the
+figure at `+0x658` too, and a fill that moves more than 0.2 from it sets the change bit `0x40`
+(`0x100176e8`–`0x10017716`). With no battery the getter answers false and writes nothing
+(`0x1002b9dc`), and the word is what the writer's out slot held: its kind argument, 0 for a
+save, with the to-file byte 1 written over its low byte (`0x10017768`) — `0x00000001`.
+*Measured*: the batteries' capacities and the levels saved beside them give the word on
+**100 of 100** units and buildings, to 10⁻⁵, the capacity being the internal part's that fills
+the slot (the slot's own record misses on one); all **84** rounds and scenery pieces, which
+carry no battery, hold `0x00000001`. **The second is the request code** a state waits for,
+which `IControl` slot 19 sets and the constructor starts at 0
+([24-motion.md](24-motion.md#a-states-use-count-and-its-request-code--read-and-measured)):
+0 on **184 of 184**.
 
 ### The wizard's two chunks and the behaviour's four — *read*, and *measured*
 
@@ -324,15 +391,91 @@ every word 3 and the write byte set, 2 mode 2.
 
 **The behaviour** (`Behavior.dll:0x100094d0`, its interface `0x26` slot 3, the network's
 `GetSynchroData` too) writes four, each named by its own log line: *"Logic Data
-collected"*, 20 bytes from `+0xa84`, whose third word is the object's logical id and fourth
-its Type; *"Orders collected"*, the order list copied 316 bytes an order into 320-byte
-records; *"Resource data collected"*, 16 bytes for each entry of the list at `+0x5ec`; and
-the *"Name letters"*, the name the unit is shown by. Each is written only while its own
-float gate is not 0 (`+0xa64`, `+0xa68`, `+0xa6c`). Over the 100: 58 of the 58 whose
+collected"*, 20 bytes from `+0xa84`; *"Orders collected"*, the order list copied 316 bytes
+an order into 320-byte records; *"Resource data collected"*, 16 bytes for each entry of the
+list at `+0x5ec`; and the *"Name letters"*, the name the unit is shown by. The offsets are
+the interface's, which sits at the behaviour's `+8`. A save asks for everything, the request
+0 the world's writer passes (`World3D.dll:0x10009c3c`), and gets all four
+(*"Full information wanted"*, `0x10009901`); the float gates `+0xa60` to `+0xa6c`, one a chunk,
+hold back only the network's request 2. Over the 100: 58 of the 58 whose
 logical id the mission placed carry that placement's Type; orders 0 on 60, one on 39, two on
-1; one resource record each, opening `00000000 00010002` on all 100 and two floats after;
-and a name on 98 (*Human*, *LFW-7 Warrior*, *Small Generator*, *Ruins*), none on a
-bridge's two halves.
+1; one resource record each; and a name on 98 (*Human*, *LFW-7 Warrior*, *Small Generator*,
+*Ruins*), none on a bridge's two halves. The load hands the four back to the same
+interface's slot 4, `SetState` (`0x10009b60`).
+
+#### Every word of the behaviour's chunks — *read*, and *measured*
+
+**The logic data** is five words:
+
+| word | what | written at |
+|---|---|---|
+| 0 | nothing | — |
+| 1 | the kind of copy: 3 a save's, 1 the network's | `0x1000993e`, `0x1000994a`, `0x100095c9` |
+| 2 | the logical id, `+0xaf0` | `0x1000992b` |
+| 3 | the Type, `+0xaf4` | `0x10009921` |
+| 4 | the clan: what slot 17 answers (`0x10009290`), the clan word it asks its object for | `0x10009936` |
+
+`SetState` switches on the kind. On 3 it gives the behaviour the logical id (slot 11), the clan
+(slot 16, `SetClan`) and the Type (slot 13), and it stops the game with *"Behaviour panic: Load
+signal before TimeInitialization"* unless its flag word holds flag 1 and not flag 2, the
+behaviour's *initialised* ([16-research.md](16-research.md#how-often-a-buildings-takt-runs--read))
+(`0x10009c0c`–`0x10009c43`). On 1 it does the same and makes the behaviour a mirror
+(`0x10009e70`); on 2, which this writer never sends, it sets only what differs (`0x10009c4f`).
+**Word 0 is written by nothing** (*read*): the writer stores the four after it, the
+constructor passes from the name at `+0xa78` to the order array at `+0xa98` without touching
+it, and `SetState` does not read it. The control is the same search for the words after it,
+which finds each one's store: `[reg + 0xa84]` is only the writer's own `lea` of the chunk's
+start (`0x100095b8`, `0x1000995c`), and no store reaches it through `+0xa80`, `+0xa88` or the
+behaviour's own `+0xa8c` either. The object is the module's `operator new`'s (`0x10002f46`,
+`HeapAlloc` with flags 0, `0x1004e423`), so the word is what the heap held. *Measured*: kind 3
+on **100 of 100**, word 0 0 on 100, and word 4 the control chunk's owner word on **100 of 100**.
+
+**An order record is a word nothing writes, then the order as its giver built it.** The writer
+copies each 316-byte order of the list, `+0xa0c` long at `+0xa14`, to `+4` of its record
+(`0x100099b5`–`0x100099c4`); the array's own element constructor starts at `+4` too
+(`0x10013fd5`), and `SetState` copies from `+4` into a second list, `+0xac0`, and flags it
+(`0x10009ccd`, `0x10009d06`). The 316 bytes
+are [31-packages.md](31-packages.md#the-wingman-menu-from-first-person--read-and-measured)'s
+packet, which `MakeNewOrder` files as given (`0x100045b8`):
+
+| at | field |
+|---|---|
+| `+0` | the `ORDER_` number |
+| `+4` | its parameter |
+| `+8` | a word both packet constructors set to 0 (`iron3d.dll:0x1007d00a`, `ai.dll:0x1000433e`), which the task factory hands every task's slot 5 to keep at the task's `+0x28` (`0x1003445d`, `0x10001630`) |
+| `+0xc` | the target kind, `0x201` to `0x205` |
+| `+0x10` | the target, 256 bytes: a logical id or a type mask in its first word, a place's x and y, or a design's file name |
+| `+0x110` | the task's limit: seconds, a circle's centre and radius, a unit's logical id and a radius ([A task's limits](31-packages.md#a-tasks-limits--read)) |
+| `+0x12c` | a script's `fSuccess`, `fSurvive`, `fTime` and `fIndependence` |
+
+*Measured* over the **41**: the first word 0 on all; `+8` 0 on all; an `ORDER_` number on all —
+patrol 17 (11 by logical id, 6 by a place), mine 5, capture 5, construct 3 by a design's name
+(a `.dat`), shutdown 3 with a target kind of 0, repair 2, migrate 2, attack, transport, leave and
+follow one each. None carries a limit — no seconds, radius 0, unit −1, on 41 of 41 — so the
+circle's centre, which neither packet constructor writes (`iron3d.dll:0x1007d021`–`0x1007d033`
+store `+0x110`, `+0x120`, `+0x124` and `+0x128` only), holds whatever its stack held:
+`0x0019fc50`, a main-thread stack address, `0xcdcdcd01`, the debug heap's fill, and is never
+read. The four floats are the constructors' 0, 0, 0, 1.0 on 18, all 0 on 17, and a script's on 6.
+
+**A load gives the orders again, less three** (*read*). The behaviour's next takt finds the flag,
+logs *"Restored OrderList"*, clears its task stack (`0x10004f81`) and gives each order of the
+second list back through its own `AddOrder` with insert mode 1, `INSERT_ORDER_TO_END`
+(`0x10004f94`–`0x10004fc7`), so each starts afresh, as `AddOrder` starts any (*derived*).
+**An order 7, 18 or 24 is passed over** (`0x10004fa0`–`0x10004fad`): a
+builder's build, its construction sphere and an upgrade do not come back. None of the 41 saved
+orders is one.
+
+**A resource record is a word nothing writes, then the ore.** The list at `+0x5ec` is the
+property list the behaviour's slots 18 and 19 keep, 24 bytes an entry, the id at `+0`, the most
+at `+8` and the value at `+0x14` ([16-research.md](16-research.md#the-ore-a-centre-takes--read));
+the writer copies the three to `+4`, `+8` and `+0xc` (`0x10009a4d`–`0x10009a5d`) of an array
+its allocator does not construct (`0x100112a0`), and the load hands them to slot 18 in turn
+(`0x10009d48`–`0x10009d56`). The one property every behaviour holds is the ore, `0x2000100`:
+the default capacity puts it there (`0x100087af`). *Measured*: one record of property
+`0x2000100` on **100 of 100**, word 0 0 on all; the most is `Mine_MaxOre` 500, `Storage_MaxOre`
+4000 or `Transport_MaxOre` 2000 on all 17 mines, stores, transports and builders, the build's
+request on 3 factories, and 0 on the rest; and what each holds is 0 to 3,977, but −540 on one
+builder.
 
 ## The AI state — *read* and *measured*
 
@@ -427,8 +570,9 @@ and all 1342 resolve** into the archive they name, the game's own lookup
 folding case (`objects.rlb` holds `r_l_03` where a save says `R_L_03`).
 
 Every one of the 1342 now has a home in the parse: **184 record heads** (the
-128-byte form), **906 part records**, **201 in control chunks** and **51
-design components**. The narrow form's measured stride — 812 of 1152 gaps
+128-byte form), **906 part records**, **201 in control chunks** — the names a
+component emits, under its bit `0x400000`
+([above](#the-state-word-and-the-level--read-and-measured)) — and **51 design components**. The narrow form's measured stride — 812 of 1152 gaps
 exactly 76 — was the part lists, diluted by the other two populations.
 
 ## Three ways in that did not work
@@ -654,11 +798,10 @@ other ([below](#the-engines-own-saves)), and the game goes on.
 
 ## The engine's own saves
 
-**openparkan does not read or write the game's saves.** Every section of a `.sav`
-is read now but the chunks a unit's, a building's, a round's and a scenery piece's
-owners write — the control chunk past its first 32 bytes, the wizard's two and the
-behaviour's four ([Not established](#not-established)) — so it could neither rebuild
-a game from one nor write one the game would load. It has a format of its own, whose
+**openparkan does not read or write the game's saves.** Every word of a `.sav` is
+read now, to the chunks its objects' owners write ([above](#the-control-chunk--read-and-measured)),
+but the engine has no way to rebuild a game from one or to write one the game would
+load, and has not been given one. It has a format of its own, whose
 files have the game's names and stand in the player's own folder: `SAVE/slot1.sav`
 to `slot7.sav`, the first six the save page's and the seventh F7's. Nothing is
 written into the install, with `--save-to-game` either, for the saves there are
@@ -729,16 +872,28 @@ walked in an order its hash would pick, which no two runs share.
   log lines, 100 of 100
   ([The control chunk](#the-control-chunk--read-and-measured),
   [The wizard's and the behaviour's](#the-wizards-two-chunks-and-the-behaviours-four--read-and-measured)).
-  **Narrowed**: walked to the byte, not every field named. What the 320-byte order record
+  ~~**Narrowed**: walked to the byte, not every field named. What the 320-byte order record
   and the 16-byte resource record hold, the logic data's first, second and last words, the
   item manager's word in the tail and the component head's `+0x50` and `+0x4c` are not
-  read. ~~A building's extra 4-byte chunk and a
+  read.~~ **Read** 2026-12-20: an order record is a word nothing writes and then the
+  316-byte packet its giver built, 41 of 41 with no limit; a resource record a word nothing
+  writes and the ore property `0x2000100`, its most and what it holds, 100 of 100; the logic
+  data's first word one nothing writes, its second the kind of copy, 3 a save's, and its last
+  the clan, the owner word on 100 of 100; the tail's first word the batteries' fill, which
+  their capacities and levels give on 100 of 100, `0x00000001` where there are none, and the
+  word after it the request code; and a component's `+0x50` its state word and `+0x4c` its
+  level, the detect shields' camouflage states on 57 of 57 and no other class, with an index
+  that is its controller's record or its external part's on 100 of 100
+  ([Which component an index is](#which-component-an-index-is--read-and-measured),
+  [Every word of the behaviour's chunks](#every-word-of-the-behaviours-chunks--read-and-measured)).
+  ~~A building's extra 4-byte chunk and a
   research tree's three.~~ **Read** 2026-12-18: the building's object state, its
   `+0xb8`, 1 on 39 of 40 and 2 on a bridge's flagged half; and the tree's researched
   items, every item's progress and its clan's index, 20 of 20 — with the sky's one
   chunk, its place in its day cycle, 6 of 6
-  ([The world](#the-world--read-and-measured)). The 8-byte step of a scenery
-  piece's or round's control chunk is the smallest handle left.
+  ([The world](#the-world--read-and-measured)). ~~The 8-byte step of a scenery
+  piece's or round's control chunk is the smallest handle left.~~ Read with the rest of the
+  control chunk, above.
 - ~~**The clan word** before each mind list (`clan record + 0x10`, 1 to 57).
   The next handle is whoever writes that field.~~ **Read** 2026-12-18: how many
   units the clan has named, the count a unit's name takes its number from

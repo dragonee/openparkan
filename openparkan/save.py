@@ -49,9 +49,13 @@ records -- archive, member, the parent part's id, the node or slot on it, the
 part's own id; the model's chunk is the object's scale; the control system's
 opens on a flags word, the orientation as a quaternion and the position, and
 goes on to its state, every node whose life is not its maximum, its
-components and its owner word (``control_chunk``); the wizard writes an empty
-chunk and its 36-byte state, the behaviour its logic data, orders, resource
-data and name.
+components -- each its state word and its level first -- and a tail of the
+batteries' fill, the request code, the owner word and the sign
+(``control_chunk``); the wizard writes an empty chunk and its 36-byte state, the
+behaviour its logic data (the kind of copy, the logical id, the Type and the
+clan), its orders (each the 316-byte packet its giver built), its ore property
+and its name.  A word at the head of the logic data, of each order and of each
+resource record is one nothing writes.
 
 That is how a save refers to archive members: **1342 references**, and the
 old scan that found them by shape is kept (``references``) because every one
@@ -156,23 +160,48 @@ CONTROL_SMALL = 143
 #:   -1 (``0x100179b9``-``0x10017a34``) -- the 8-byte step;
 #: - every component from the last to the first, as its index and what its own
 #:   slot 14 writes, then -1 (``0x10017a39``-``0x10017a9a``);
-#: - a word from the item manager's slot 4, ``+0x1ac``, the **owner word**
+#: - **the batteries' fill**, the request code ``+0x1ac``, the **owner word**
 #:   ``+0x550`` and the clan's sign ``+0x554`` (``0x10017aa4``-``0x10017b08``).
 CONTROL_FLAGS = 0x10000FF0
 CONTROL_NODES = 119
 NODE_STEP = 8
 CONTROL_TAIL = 16
+#: The tail's first word is what the device manager -- interface ``0x204``, which
+#: the control system asks itself for into ``+0x38`` (``Control.dll:0x1000797d``) --
+#: answers through its slot 4 for figure 1 (``0x1002b410``): the charge of every
+#: battery, class 19, over their capacity, each battery's charge its capacity
+#: times its level ``+0x4c``, or 1.0 when one capacity is negative, a generator's.
+#: The writer keeps the figure at ``+0x658`` too, and a fill that moves more than
+#: 0.2 from it sets change bit ``0x40`` (``0x100176e8``-``0x10017716``).  Where
+#: there are no batteries, a round's or a scenery piece's, the get answers false
+#: and writes nothing, so the word is the writer's own argument slot: the save's
+#: kind 0 with the to-file byte 1 over its low byte (``0x10017768``) -- ``NO_FILL``.
+NO_FILL = 0x00000001
 #: What every component's slot 14 writes first (``Control.dll:0x10021f70``): its
 #: change word, which a save to file ORs with ``0x1010000``, and then by its bits
-#: ``0x10000`` a word (``+0x50``), ``0x1000000`` a float (``+0x4c``),
-#: ``0x200000`` two floats, ``0x800000`` 64 bytes and ``0x400000`` 64 more.  A
-#: class adds its own after it: the plain item and the engine, radar and class 26
-#: a float (``0x10020840``), a gun its rounds and its capacitor (``0x10029b50``),
-#: a turret 8, 12 and 4 bytes by its bits ``0x40000``, ``0x80000`` and
-#: ``0x100000`` (``0x10027fd0``), a fight shield a sector mask and a float a
-#: sector by its bit ``0x20000`` (``0x10025950``); the rest nothing.
-COMPONENT_HEAD_BITS = ((0x10000, 4), (0x1000000, 4), (0x200000, 8), (0x800000, 64),
-                       (0x400000, 64))
+#: ``0x10000`` its **state word** ``+0x50``, the input layer's ``CIS_`` value it
+#: was last set to or its class's default, ``COMPONENT_STATE_DEFAULT`` on the plain
+#: item; ``0x1000000`` its **level** ``+0x4c``, the share of its channel's want
+#: the power tick last gave it (a battery's, its charge over its capacity; a
+#: gun's, its capacitor over its value 1), 1 until a tick sets it, which it does
+#: only while the state is not 0 (``0x10021890``); ``0x200000`` two floats
+#: (``+0xc``, ``+0x10``); ``0x800000`` the 64 bytes at ``+0x54``; and ``0x400000``
+#: the two 32-byte names its slot 8 answers, the archive and member it emits.  The
+#: load puts each back where it came from (``0x10022040``).  A class adds its own
+#: after it: the plain item and the engine, radar and class 26 a float
+#: (``0x10020840``), a gun its rounds and its capacitor (``0x10029b50``), a turret
+#: 8, 12 and 4 bytes by its bits ``0x40000``, ``0x80000`` and ``0x100000``
+#: (``0x10027fd0``), a fight shield a sector mask and a float a sector by its bit
+#: ``0x20000`` (``0x10025950``); the rest nothing.
+COMPONENT_STATE, COMPONENT_LEVEL, COMPONENT_NAMES = 0x10000, 0x1000000, 0x400000
+COMPONENT_HEAD_BITS = ((COMPONENT_STATE, 4), (COMPONENT_LEVEL, 4), (0x200000, 8),
+                       (0x800000, 64), (COMPONENT_NAMES, 64))
+#: The plain item's state word, which its constructor sets over the base's 0
+#: (``Control.dll:0x10020832``, ``0x100218f1``) and every class that sets none of
+#: its own keeps; the base starts the level at 1.0 (``0x100218ee``).
+COMPONENT_STATE_DEFAULT = 5
+#: ``CICLS_POWERSTOR``, the batteries the tail's fill is taken over.
+BATTERY_CLASS = 19
 
 #: An objective: 255 bytes of text and two words (``iron3d.dll:0x1006b180``).
 #: The first word is the state the script sets -- 1 complete, -1 failed, 0
@@ -201,6 +230,9 @@ PART_RECORD = 76
 PART_PARENT, PART_ATTACH, PART_ID = 64, 68, 72
 #: The id a part's ``parent`` holds when it hangs off the object itself.
 ROOT_PART = 0
+#: The ``objects.rlb`` tag of a part bolted to a node, whose controller's records
+#: join the object's; an ``INTO`` part fills a slot instead.
+EXTERNAL_PART = "EXTO"
 
 #: Chunk 0's owners, in the order their counts are written
 #: (``AniMesh.dll:0x10001c20``).
@@ -336,6 +368,37 @@ def ai_state(blob: bytes, words: int) -> AiState:
 
 
 @dataclass(frozen=True)
+class ComponentHead:
+    """What every component's slot 14 writes first (``Control.dll:0x10021f70``)."""
+
+    #: The change word, with ``0x1010000`` set on a save to file.
+    change: int
+    #: The state word ``+0x50``, a ``CIS_`` value or the class's default.
+    state: int | None
+    #: The level ``+0x4c``: the share of its channel's want it was last given.
+    level: float | None
+    #: The archive and member it emits, where bit ``COMPONENT_NAMES`` is set.
+    emits: tuple[str, str] | None
+
+
+def component_head(body: bytes) -> ComponentHead:
+    """The head of one component entry's bytes, as its change word lays it out."""
+    change = struct.unpack_from("<I", body, 0)[0]
+    at, state, level, emits = 4, None, None, None
+    for bit, size in COMPONENT_HEAD_BITS:
+        if not change & bit:
+            continue
+        if bit == COMPONENT_STATE:
+            state = struct.unpack_from("<I", body, at)[0]
+        elif bit == COMPONENT_LEVEL:
+            level = struct.unpack_from("<f", body, at)[0]
+        elif bit == COMPONENT_NAMES:
+            emits = (_text(body[at:at + NAME_FIELD]), _text(body[at + NAME_FIELD:at + size]))
+        at += size
+    return ComponentHead(change, state, level, emits)
+
+
+@dataclass(frozen=True)
 class Control:
     """A control system's save chunk, as ``CONTROL_FLAGS`` lays it out."""
 
@@ -344,11 +407,25 @@ class Control:
     nodes: tuple[tuple[int, float], ...]
     #: The component entries, each its index and its bytes, last component first.
     components: tuple[tuple[int, bytes], ...]
-    #: The item manager's word, ``+0x1ac``, the owner word and the sign.
-    word: int
-    value: int
+    #: The batteries' fill as a float's bits, or ``NO_FILL`` on an object with none.
+    fill_word: int
+    #: The request code ``+0x1ac`` a state waits for (``IControl`` slot 19).
+    request: int
+    #: The owner word ``+0x550`` and the clan's sign ``+0x554``.
     owner: int
     sign: int
+
+    @property
+    def fill(self) -> float | None:
+        """The batteries' charge over their capacity; None where there are none."""
+        if self.fill_word == NO_FILL:
+            return None
+        return struct.unpack("<f", struct.pack("<I", self.fill_word))[0]
+
+    @property
+    def heads(self) -> dict[int, ComponentHead]:
+        """Each component's head, by its index in the control system's list."""
+        return {index: component_head(body) for index, body in self.components}
 
 
 def _component_extra(word: int, rest: bytes) -> tuple[int, ...]:
@@ -403,8 +480,44 @@ def control_chunk(blob: bytes) -> Control | None:
     end = at + sum(4 + len(b) for _, b in entries) + 4
     if end + CONTROL_TAIL != len(blob):
         return None
-    word, value, owner, sign = struct.unpack_from("<4I", blob, end)
-    return Control(flags, tuple(nodes), tuple(entries), word, value, owner, sign)
+    fill, request, owner, sign = struct.unpack_from("<4I", blob, end)
+    return Control(flags, tuple(nodes), tuple(entries), fill, request, owner, sign)
+
+
+def component_records(member: str, parts: Sequence[Part], ctl) -> list[tuple] | None:
+    """The ``.ctl`` records behind each index of a model's control-chunk components.
+
+    ``ctl(member)`` answers an ``objects.rlb`` member's tag and its controller's
+    section-4 records (``control.Component``), or None where it has none.  The list
+    is the model's own records, then each external part's, in the part list's
+    order: a part's load appends every record (``Control.dll:0x10009045``).  An
+    internal part adds none: it is index ``attach`` past the first component of the
+    part it hangs off (``AniMesh.dll:0x100039d9``, the interface ``0x202`` slot 17
+    ``Control.dll:0x1002ecc0``), and that component is parsed again from the
+    internal part's record, keeping its node (``0x1002d890``).  So each index
+    answers two records: the one it was made from, and the one it was last
+    parsed from.  *Measured*: on all 100 units and buildings of the six saves the
+    list is as long as the chunk's components, and all 652 internal parts fill a
+    slot of their own class.
+    """
+    found = ctl(member)
+    if found is None:
+        return None
+    made = [(record, ROOT_PART) for record in found[1]]
+    for p in parts:
+        found = ctl(p.member)
+        if found is not None and found[0] == EXTERNAL_PART:
+            made += [(record, p.id) for record in found[1]]
+    parsed = [record for record, _ in made]
+    for p in parts:
+        found = ctl(p.member)
+        if found is None or found[0] == EXTERNAL_PART or not found[1]:
+            continue
+        first = next((i for i, (_, owner) in enumerate(made) if owner == p.parent), None)
+        if first is None or not 0 <= first + p.attach < len(made):
+            return None
+        parsed[first + p.attach] = found[1][0]
+    return [(record, again) for (record, _), again in zip(made, parsed, strict=True)]
 
 
 #: The wizard's two chunks (``Wizard.dll:0x100020e0``): the first written empty,
@@ -412,13 +525,30 @@ def control_chunk(blob: bytes) -> Control | None:
 #: bytes at ``+0x1f8``, the write-enable byte and three more, the mode ``+0x1fc``
 #: and the seven group words ``+0x200``-``+0x218``.
 WIZARD_STATE = 36
-#: The behaviour's four (``Behavior.dll:0x100094d0``), named by the writer's own
-#: log lines: its "Logic Data", 20 bytes from ``+0xa84`` -- among them the
-#: object's logical id and its Type; its "Orders", 320 bytes each; its "Resource
-#: data", 16 bytes each; and its "Name letters", the name it is shown by.
+#: The behaviour's four (``Behavior.dll:0x100094d0``, entered on its interface
+#: ``0x26`` at ``+8``, whose offsets these are), named by the writer's own log
+#: lines: its "Logic Data", 20 bytes from ``+0xa84``; its "Orders", 320 bytes
+#: each; its "Resource data", 16 bytes each; and its "Name letters", the name it
+#: is shown by.  The load hands all four back to the same interface's slot 4,
+#: ``SetState`` (``0x10009b60``).
 BEHAVIOUR_LOGIC = 20
 BEHAVIOUR_ORDER = 320
 BEHAVIOUR_RESOURCE = 16
+#: The logic data's second word, the kind of copy: 3 for a save, the request 0
+#: the world's writer passes (``0x1000993e``, ``World3D.dll:0x10009c3c``), and 1
+#: for the network's, requests 1 and 2 (``0x1000994a``, ``0x100095c9``).
+#: ``SetState`` switches on it: 3 sets the logical id, the clan and the Type, and
+#: stops the game with *"Behaviour panic: Load signal before TimeInitialization"*
+#: unless the flag word holds flag 1 and not flag 2, initialised (``0x10009c0c``-
+#: ``0x10009c43``); 1 does the same and makes the behaviour a mirror
+#: (``0x10009e70``); 2 sets only what differs (``0x10009c4f``).
+LOGIC_SAVE, LOGIC_NETWORK = 3, 1
+#: An order as a giver builds it and the behaviour's list keeps it, 316 bytes
+#: (``0x10004b80``'s list, stride ``0x13c``); a saved record is a word nothing
+#: writes and then this packet (``0x100099b5``-``0x100099c4``).
+ORDER_PACKET = 316
+#: The ore property, ``0x2000100``: the 16-byte resource record's id.
+ORE_PROPERTY = 0x2000100
 
 
 @dataclass(frozen=True)
@@ -431,21 +561,134 @@ class Wizard:
 
 
 @dataclass(frozen=True)
+class Logic:
+    """The behaviour's logic data, 20 bytes from its interface's ``+0xa84``."""
+
+    #: The first word, which nothing writes: the writer fills the four after it
+    #: (``0x10009921``-``0x1000994a``), the constructor passes over it and
+    #: ``SetState`` does not read it.  The object is the module's ``operator new``'s
+    #: (``0x10002f46``, ``HeapAlloc`` with no zeroing flag, ``0x1004e423``).
+    unset: int
+    #: ``LOGIC_SAVE`` or ``LOGIC_NETWORK``.
+    kind: int
+    #: The object's logical id (``+0xaf0``) and its Type (``+0xaf4``).
+    logical_id: int
+    type: int
+    #: The clan, what the behaviour's slot 17 answers (``0x10009290``): the clan
+    #: word it asks its object for (that object's slot 11), the control chunk's
+    #: owner word, which the load gives back to slot 16, ``SetClan``
+    #: (``0x10009c2f``).
+    clan: int
+
+
+def logic(blob: bytes) -> Logic:
+    """The 20-byte logic data."""
+    unset, kind, ident, kind_type, clan = struct.unpack("<IIiII", blob)
+    return Logic(unset, kind, ident, kind_type, clan)
+
+
+@dataclass(frozen=True)
+class Order:
+    """One 320-byte record of the behaviour's orders: a word, then the packet.
+
+    The packet's fields are those the two packet constructors set
+    (``iron3d.dll:0x1007d000``, ``ai.dll:0x10004330``) and function 15 fills
+    (docs/31-packages.md), which ``MakeNewOrder`` files as given
+    (``Behavior.dll:0x100045b8``).
+    """
+
+    #: The record's first word: the writer copies the packet in after it, the
+    #: array's element constructor starts at the word after it
+    #: (``0x10013fd5``), and ``SetState`` copies from after it (``0x10009ccd``).
+    unset: int
+    #: The ``ORDER_*`` number and its parameter.
+    order: int
+    parameter: int
+    #: ``+8``, 0 from both constructors, which the task factory hands every task's
+    #: slot 5 to keep at its ``+0x28`` (``0x1003445d``, ``0x10001630``).
+    task_word: int
+    #: ``TARGET_BY_LOGIC_ID`` ... ``TARGET_BY_NAME``, and the 256 bytes it reads:
+    #: a logic id or a type mask in the first word, a place's x and y, or a name.
+    target_kind: int
+    target: bytes
+    #: The task's limit (``+0x110``, docs/31-packages.md): seconds, a circle's
+    #: centre and radius, a unit's logical id and a radius about it.  A zero
+    #: radius tests no circle, and neither constructor writes the centre.
+    time: float
+    centre: tuple[float, float, float]
+    radius: float
+    unit: int
+    unit_radius: float
+    #: A script's ``fSuccess``, ``fSurvive``, ``fTime`` and ``fIndependence``,
+    #: 0, 0, 0 and 1.0 from both constructors; no task is handed them.
+    floats: tuple[float, float, float, float]
+
+    @property
+    def target_id(self) -> int:
+        return struct.unpack_from("<i", self.target, 0)[0]
+
+    @property
+    def place(self) -> tuple[float, float]:
+        return struct.unpack_from("<2f", self.target, 0)
+
+    @property
+    def target_name(self) -> str:
+        return _text(self.target)
+
+
+def order(record: bytes) -> Order:
+    """One saved 320-byte order record."""
+    unset, kind, parameter, task_word, target_kind = struct.unpack_from("<IIiII", record, 0)
+    time, *centre, radius = struct.unpack_from("<5f", record, 4 + 0x110)
+    unit, unit_radius = struct.unpack_from("<if", record, 4 + 0x124)
+    floats = struct.unpack_from("<4f", record, 4 + 0x12C)
+    return Order(unset, kind, parameter, task_word, target_kind, record[0x14:0x114],
+                 time, tuple(centre), radius, unit, unit_radius, floats)
+
+
+@dataclass(frozen=True)
+class Resource:
+    """One 16-byte record of the behaviour's resource data.
+
+    The writer copies each 24-byte entry of the property list slots 18 and 19
+    keep (``Behavior.dll:0x100092c0``, ``0x100093e0``) into three words after one
+    it does not write (``0x10009a4d``-``0x10009a5d``), on an array its allocator
+    does not construct (``0x100112a0``); the load hands the three to slot 18
+    (``0x10009d48``-``0x10009d56``).
+    """
+
+    #: The first word, which nothing writes.
+    unset: int
+    #: The property's id: ``ORE_PROPERTY`` on every behaviour.
+    property: int
+    #: The entry's ``+8`` and ``+0x14``: the most the property holds -- a mine's,
+    #: a store's or a transport's capacity, a factory's or a centre's request --
+    #: and what it holds.
+    most: float
+    value: float
+
+
+def resource(record: bytes) -> Resource:
+    """One saved 16-byte resource record."""
+    return Resource(*struct.unpack("<IIff", record))
+
+
+@dataclass(frozen=True)
 class Behaviour:
     """The behaviour's four chunks."""
 
-    logic: bytes
-    orders: int
-    resources: int
+    logic: Logic
+    orders: tuple[Order, ...]
+    resources: tuple[Resource, ...]
     name: str
 
     @property
     def logical_id(self) -> int:
-        return struct.unpack_from("<i", self.logic, 8)[0]
+        return self.logic.logical_id
 
     @property
     def type(self) -> int:
-        return struct.unpack_from("<I", self.logic, 12)[0]
+        return self.logic.type
 
 
 @dataclass(frozen=True)
@@ -618,11 +861,16 @@ def _owners(data: bytes, chunks: Sequence[Chunk], counts: bytes):
         if len(state) == WIZARD_STATE and chunks[at + 1].size == 0:
             mode, *groups = struct.unpack_from("<8i", state, 4)
             wizard = Wizard(state[0], mode, tuple(groups))
-        logic, orders, resources, name = (blob(c) for c in chunks[at + 3:at + 7])
-        if (len(logic) == BEHAVIOUR_LOGIC and len(orders) % BEHAVIOUR_ORDER == 0
+        raw, orders, resources, name = (blob(c) for c in chunks[at + 3:at + 7])
+        if (len(raw) == BEHAVIOUR_LOGIC and len(orders) % BEHAVIOUR_ORDER == 0
                 and len(resources) % BEHAVIOUR_RESOURCE == 0):
-            behaviour = Behaviour(logic, len(orders) // BEHAVIOUR_ORDER,
-                                  len(resources) // BEHAVIOUR_RESOURCE, name.decode("latin-1"))
+            behaviour = Behaviour(
+                logic(raw),
+                tuple(order(orders[i:i + BEHAVIOUR_ORDER])
+                      for i in range(0, len(orders), BEHAVIOUR_ORDER)),
+                tuple(resource(resources[i:i + BEHAVIOUR_RESOURCE])
+                      for i in range(0, len(resources), BEHAVIOUR_RESOURCE)),
+                name.decode("latin-1"))
     return control, wizard, behaviour
 
 

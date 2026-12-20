@@ -21109,6 +21109,167 @@ def check_research(check, game: Path) -> None:
           f"{max(sum(1 for t in trees if t.edges == e) for e in totals)}")
 
 
+def _check_save_fields(check, game: Path, parsed, units) -> None:
+    """The words of a save's chunks the walk to the byte left unnamed (docs/17-saves.md)."""
+    behaving = [o for o in units if o.behaviour is not None and o.control is not None]
+
+    # The logic data: a word nothing writes, the kind of copy (3, a save's), the logical id,
+    # the Type and the clan the behaviour's slot 17 asks the object for -- its owner word.
+    logic = [o.behaviour.logic for o in behaving]
+    clans = sum(o.behaviour.logic.clan == o.control.owner for o in behaving)
+    check("saves: a behaviour's logic data is the copy's kind, the logical id, the Type and "
+          "the clan",
+          logic and all(x.unset == 0 and x.kind == save.LOGIC_SAVE for x in logic)
+          and clans == len(behaving),
+          f"{sum(x.kind == save.LOGIC_SAVE for x in logic)}/{len(logic)} hold the kind "
+          f"{save.LOGIC_SAVE}, a save's (Behavior.dll:0x1000993e), and "
+          f"{sum(x.unset == 0 for x in logic)}/{len(logic)} 0 in the word before it, which "
+          f"nothing writes; the last word is the control chunk's owner word on "
+          f"{clans}/{len(behaving)}")
+
+    # The orders: a word nothing writes, then the 316-byte packet as its giver built it.
+    known = set(packages.ORDERS.values()) | {packages.RESEARCH_BY_ID, packages.MIGRATE,
+                                             packages.RESEARCH_BY_NAME, packages.SPHERE}
+    kinds = {packages.TARGET_BY_LOGIC_ID, packages.TARGET_BY_PLACE, packages.TARGET_BY_TYPE,
+             packages.TARGET_NOT_DEFINED, packages.TARGET_BY_NAME}
+    records = [r for o in behaving for r in o.behaviour.orders]
+    names = {v: k.removeprefix("ORDER_ROBOT_").removeprefix("ORDER_BUILDING_")
+             for k, v in packages.ORDERS.items()} | {packages.MIGRATE: "MIGRATE"}
+    shapes = Counter((names.get(r.order, r.order), r.target_kind) for r in records)
+    unlimited = sum(r.time == 0 and r.radius == 0 and r.unit == -1 and r.unit_radius == 0
+                    for r in records)
+    targets_ok = sum(
+        (r.target_kind != packages.TARGET_BY_PLACE
+         or all(0 < v < 4096 for v in r.place))
+        and (r.target_kind != packages.TARGET_BY_NAME
+             or r.target_name.lower().endswith(".dat"))
+        for r in records)
+    check("saves: an order record is a word nothing writes and the packet its giver built",
+          records and all(r.unset == 0 and r.task_word == 0 and r.order in known for r in records)
+          and all(r.target_kind in kinds or r.target_kind == 0 for r in records)
+          and unlimited == targets_ok == len(records),
+          f"{len(records)} records: the first word 0 on "
+          f"{sum(r.unset == 0 for r in records)}, the packet's order an ORDER_ number on "
+          f"{sum(r.order in known for r in records)} -- "
+          + ", ".join(f"{n} {k:#x} on {c}" for (n, k), c in sorted(shapes.items(), key=str))
+          + f"; a place's x and y on the map and a name a .dat on {targets_ok}; no time, circle "
+          f"or unit limit on {unlimited}, so the limit's centre, which neither packet "
+          f"constructor writes, is never read")
+
+    # The resource data: one record of the ore property, its most and what it holds.
+    mine, store = 0x80000004, 0x80000008            # Behavior.dll:0x10008790's cases
+    capacity = {mine: profiles.MINE_MAX_ORE, store: profiles.STORAGE_MAX_ORE,
+                objects.TYPE_TRANSPORT: profiles.TRANSPORT_MAX_ORE,
+                objects.TYPE_BUILDER: profiles.TRANSPORT_MAX_ORE}
+    ore = [(o.behaviour.type, r) for o in behaving for r in o.behaviour.resources]
+    at_capacity = sum(r.most == capacity[t] for t, r in ore if t in capacity)
+    holders = sum(t in capacity for t, _ in ore)
+    asking = sum(r.most > 0 for t, r in ore if t not in capacity)
+    check("saves: a resource record is the ore property, its most and what it holds",
+          ore and all(r.unset == 0 and r.property == save.ORE_PROPERTY for _, r in ore)
+          and at_capacity == holders,
+          f"{sum(r.property == save.ORE_PROPERTY for _, r in ore)}/{len(ore)} records are "
+          f"property {save.ORE_PROPERTY:#x} after a 0 nothing writes; the most is Mine_MaxOre, "
+          f"Storage_MaxOre or Transport_MaxOre on {at_capacity}/{holders} mines, stores, "
+          f"transports and builders, a request on {asking} other buildings and 0 on the rest; "
+          f"what they hold runs {min(r.value for _, r in ore):g} to "
+          f"{max(r.value for _, r in ore):g}")
+
+    # The control chunk's components by class, and the tail's first word. A component's index
+    # is its place in the list the model's controller and its parts' made.
+    rlb = objects.ObjectLibrary(game / "objects.rlb")
+    archives: dict[str, NResArchive] = {}
+    cache: dict[str, tuple | None] = {}
+
+    def ctl(member: str):
+        if member.lower() in cache:
+            return cache[member.lower()]
+        record = rlb.get(member)
+        found = None
+        if record is not None:
+            slots = record.slots
+            if slots and slots[0].library.lower() == "objects.rlb" and rlb.get(slots[0].member):
+                slots = rlb.get(slots[0].member).slots      # a building's agent record
+            ref = next((s for s in slots if s and s.suffix == "ctl"), None)
+            found = (record.tag, ())
+            if ref is not None:
+                archive = archives.setdefault(ref.library.lower(),
+                                              NResArchive.open(game / ref.library))
+                entry = next((e for e in archive if e.name.lower() == ref.member.lower()), None)
+                found = (record.tag, control.parse(archive.read(entry)).components
+                         if entry else ())
+        cache[member.lower()] = found
+        return found
+
+    machines = [o for s in parsed for o in s.objects
+                if o.control is not None and o.kind in (save.KIND_BUILDING, save.KIND_UNIT)]
+    listed = fills = internal = own_class = names = named = 0
+    states: dict[int, Counter] = defaultdict(Counter)
+    levels: list[float] = []
+    for o in machines:
+        records = save.component_records(o.member, o.parts, ctl)
+        heads = o.control.heads
+        if records is None or len(records) != len(heads):
+            continue
+        listed += 1
+        capacity_, charge, generator = 0.0, 0.0, False
+        for index, (made, again) in enumerate(records):
+            head = heads[index]
+            states[made.type_id][head.state] += 1
+            levels.append(head.level if head.level is not None else math.nan)
+            if again is not made:
+                internal += 1
+                own_class += again.type_id == made.type_id
+            if head.emits is not None:
+                names += 1
+                named += (head.emits[0].lower(), head.emits[1].lower()) == (
+                    again.resource.library.lower(), again.resource.member.lower())
+            if again.type_id == save.BATTERY_CLASS and head.level is not None:
+                generator |= again.values[0] < 0
+                capacity_ += again.values[0]
+                charge += again.values[0] * head.level
+        want = 1.0 if generator else charge / capacity_ if capacity_ > 0 else None
+        fill = o.control.fill
+        fills += want is not None and fill is not None and abs(fill - want) < 1e-5
+    small = [o for s in parsed for o in s.objects
+             if o.control is not None and o.kind in save.SMALL_KINDS]
+    requests = Counter(o.control.request for s in parsed for o in s.objects if o.control)
+    check("saves: a control chunk's tail opens on the batteries' fill and the request code",
+          machines and listed == fills == len(machines)
+          and all(o.control.fill_word == save.NO_FILL for o in small)
+          and set(requests) == {0},
+          f"{listed}/{len(machines)} units' and buildings' components are their controller's "
+          f"records and their external parts', and on {fills} the tail's first word is their "
+          f"batteries' charge over capacity -- each battery's capacity times its level, 1.0 "
+          f"beside a generator -- as the device manager's figure 1 answers it "
+          f"(Control.dll:0x1002b410); the {len(small)} rounds and scenery pieces, with no "
+          f"battery, hold {save.NO_FILL:#010x} on "
+          f"{sum(o.control.fill_word == save.NO_FILL for o in small)}, the writer's own "
+          f"argument slot; the request code +0x1ac is 0 on {requests.get(0, 0)} of "
+          f"{sum(requests.values())}")
+
+    cis = set(controls.CIS.values()) | {save.COMPONENT_STATE_DEFAULT}
+    detect = controls.CICLS["CICLS_DETECTSHIELD"]
+    infrared = {controls.CIS["CIS_INFRARED_ON"], controls.CIS["CIS_INFRARED_OFF"]}
+    shields = sum(states[detect].values())
+    elsewhere = sum(n for k, c in states.items() if k != detect
+                    for v, n in c.items() if v in infrared)
+    every = sum(sum(c.values()) for c in states.values())
+    table = "; ".join(f"class {k}: " + ", ".join(f"{v:#x} on {n}" for v, n in sorted(c.items()))
+                      for k, c in sorted(states.items()))
+    check("saves: a component's head is its state word and its level",
+          every and internal and own_class == internal and named == names
+          and all(v in cis for c in states.values() for v in c)
+          and sum(n for v, n in states[detect].items() if v in infrared) == shields
+          and elsewhere == 0 and all(0.0 <= x <= 1.0 for x in levels),
+          f"{every} components each write the state word +0x50 and the level +0x4c "
+          f"(Control.dll:0x10021f70); the {internal} internal parts each fill a slot of their "
+          f"own class on {own_class}; every state is a CIS_ value or the plain item's "
+          f"{save.COMPONENT_STATE_DEFAULT} -- {table} -- the detect shields' INFRARED_OFF "
+          f"and INFRARED_ON on none of another class; every level is in 0..1; and the "
+          f"{names} names of bit 0x400000 are the record's own emitted member on {named}")
+
+
 def check_saves(check, game: Path) -> None:
     """Save games: SAVE/*.sav and the slot index beside them."""
     paths = save.saves(game)
@@ -21327,11 +21488,11 @@ def check_saves(check, game: Path) -> None:
             kind = by_id[b.logical_id].properties.get("Type")
             typed += kind is not None and int(kind.value) & 0xFFFFFFFF == b.type
     modes = Counter(w.mode for w in wizards)
-    orders = Counter(b.orders for b in behaviours)
+    orders = Counter(len(b.orders) for b in behaviours)
     check("saves: the wizard's two chunks and the behaviour's four",
           units and len(wizards) == len(units) == len(behaviours) and placed
           and typed == placed
-          and all(b.resources == 1 and b.name.isprintable() for b in behaviours),
+          and all(len(b.resources) == 1 and b.name.isprintable() for b in behaviours),
           f"{len(wizards)}/{len(units)} wizards write an empty chunk and the 36 bytes at "
           f"+0x1f8 (Wizard.dll:0x100020e0), modes "
           + ", ".join(f"{m} on {n}" for m, n in sorted(modes.items()))
@@ -21341,6 +21502,8 @@ def check_saves(check, game: Path) -> None:
           + f", one 16-byte resource record each, a printable name on "
           f"{sum(bool(b.name) for b in behaviours)} and none on the rest, and "
           f"{typed}/{placed} whose logical id the mission placed carry that placement's Type")
+
+    _check_save_fields(check, game, parsed, units)
 
     # The three words after the designs are the interface's own save (iron3d.dll:0x10063130):
     # a 1, then the logical ids of the unit and the building of the stack's first mode-1
