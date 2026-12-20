@@ -2958,9 +2958,9 @@ read = false
 module = "Terrain.dll"
 at = "0x10019400"
 kind = "function"
-name = "CLandscape::EndCheckMaxBasementAngle"
-doc = "the binary's own assertion text"
-read = false
+name = "CLandscape release: the collision manager, sound object, light manager and 3D sound through their slot 1; asserts EndCheckMaxBasementAngle was called"
+read = true
+doc = "docs/22-settings.md"
 
 [[entry]]
 module = "Terrain.dll"
