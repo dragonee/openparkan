@@ -1519,6 +1519,17 @@ loader takes every `*.dat` the directory lists with no test of the name
 Whether the recording is of another build of the game is not something the
 install can answer.
 
+**Nor do the recordings name a stored design** (*seen* 2026-12-20, looked at once). The one
+design screen on hand is *training mission 2*'s, the Large Factory's, from 1:48 to 2:50 every
+4 s, 16 frames: its two panels list parts by name and code (*Large Rocket Lr (LAL365)*,
+*ARMOUR LA.Mk1* to *Mk3*, the large engines, battery, shield generator, detector, repair unit and
+sensor modules), its sheet names the design being made by its class alone, *LFW-X Warrior*, and
+the factory's panel after it shows that one design and the batch's controls. No list of stored
+designs, no file name and no directory comes up, and a design the store holds is shown by its
+class and count, as every unit's name is ([35-hud.md](35-hud.md#name-and-status--read-and-seen)):
+`AI_L1` and `32_l1` would both be *LWW*. So the recordings, as far as this goes, cannot tell the
+store's files apart either.
+
 The two recordings also agree on every count they share: *MTW-3*, *LWW-8*,
 *MWW-21*. ~~Whether Part 6.5 starts from a save of Part 6's is not established.~~
 **It does not** (*seen*): Part 6.5 opens on the campaign menu at 0:08, picks *The
@@ -2695,6 +2706,10 @@ capturer — which is why the table stops one call deep.
   seven. What remains is whether the recorded game's `UNITS\UNITS\AI\` holds
   them, which the install cannot say ([`Enm1`'s builds,
   against the read](#enm1s-builds-against-the-read--read-measured-and-not-explained)).
+  *Looked at once* 2026-12-20: the one design screen on hand, *training mission 2*'s, names parts
+  and the design's class, *LFW-X Warrior*, and no stored design, file or directory, and the game
+  names a unit by its class and count alone, so no recording on hand can tell the store's files
+  apart ([Nor do the recordings name a stored design](#enm1s-builds-against-the-read--read-measured-and-not-explained)).
   ~~And whether `Enm1` builds the small flyers the read gives it once it has lost a
   building.~~ It wants them and cannot make them: the capture takes its ore or its
   factory ([The capture want, run](#the-capture-want-run--read-run-and-seen)).
