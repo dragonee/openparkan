@@ -22,6 +22,7 @@ pub mod hit;
 pub mod hq;
 pub mod input;
 pub mod insertion;
+pub mod local;
 pub mod machine;
 pub mod motion;
 pub mod orders;

@@ -1675,7 +1675,8 @@ fn mission_03s_transport_carries_2000_ore_from_the_mine_to_the_small_warehouse()
     };
     let mut loaded_at = None;
     let mut seconds: f32 = 0.0;
-    while play.economy.held(storage) < 2000.0 && seconds < 180.0 {
+    // Its shares of 100 a second sum to the 2,000 to within a float's rounding.
+    while play.economy.held(storage) < 1999.9 && seconds < 180.0 {
         play_for(&mut play, 0.5, |p| watch(p, &mut words));
         seconds += 0.5;
         if loaded_at.is_none() && play.economy.held(transport) >= 2000.0 {

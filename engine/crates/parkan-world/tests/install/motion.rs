@@ -267,7 +267,7 @@ fn the_ai_is_kept_off_a_face_past_the_cone_by_the_areals_it_walks_with_no_brake_
         .find(|&(a, b)| {
             (60.0..300.0).contains(&a.distance(b))
                 && steep(&play, a, b)
-                && graph.route(a, b, &[], None, 1.5, 2, &mut || 0.0).is_ok()
+                && graph.route(a, b, &[], None, false, 2, &mut || 0.0).is_ok()
         })
         .expect("two places with a rise past the cone between them");
 
@@ -1431,8 +1431,9 @@ fn c02_m02s_laser_walker_walks_round_the_central_stone_and_never_climbs_it() {
 /// (`ArealMap.dll:0x1000fe00`), or, where that mean lies outside it, from the first point drawn
 /// about it that lies inside (`0x100134d0`, and every link pass, `0x10023eaf`-`0x100240f9`). Over
 /// the 28 missions with a hero, 1589 sub-areals, 1041 of them an areal still in one piece; the
-/// mean of 228 lies outside the piece, and one sliver of 74 m² takes none of the 300 draws and
-/// keeps it.
+/// mean of 228 lies outside the piece, and each of those finds a point inside among the draws that
+/// follow the map load's own (a sliver of 74 m² took none of the 300 when the draws began at 1 at
+/// each cutting).
 #[test]
 #[ignore = "needs the game install"]
 fn a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by() {
@@ -1485,7 +1486,7 @@ fn a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by(
         }
     }
     eprintln!("{missions} missions, {total} sub-areals, {whole} whole, {drawn} drawn, {missed} missed");
-    assert_eq!((missions, total, whole, drawn, missed), (28, 1589, 1041, 228, 1));
+    assert_eq!((missions, total, whole, drawn, missed), (28, 1589, 1041, 228, 0));
 }
 
 /// No unit the AI may send to take a building is too tall for a control pod's canopy. The capture

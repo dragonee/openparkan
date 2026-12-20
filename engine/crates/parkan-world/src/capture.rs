@@ -11,7 +11,7 @@ use parkan_formats::hallway::{self, HallWay, LINK_FLYER_ONLY, LINK_SHUT, Link, P
 use parkan_formats::mission::KIND_BUILDING;
 use parkan_sim::behaviour::{Places, Task};
 use parkan_sim::orders::{self, Order};
-use parkan_sim::path::{CORNER_CLEARANCE, ESCAPE_SPEED, ESCAPE_SPEED_ANIMAL, LEAVE_SPEED, Refusal, Way};
+use parkan_sim::path::{ESCAPE_SPEED, ESCAPE_SPEED_ANIMAL, LEAVE_SPEED, Refusal, Way};
 use parkan_sim::walker::{OnWay, Place};
 use serde::{Deserialize, Serialize};
 
@@ -47,6 +47,8 @@ pub(crate) struct Over {
     pub(crate) ways: Vec<Way>,
     pub(crate) on: Option<OnWay>,
     pub(crate) size: u8,
+    /// Whether the unit flies, and so walks no local path (walker `+0x28`).
+    pub(crate) flyer: bool,
 }
 
 impl Over {
@@ -296,7 +298,7 @@ impl Play {
         self.graph.as_ref()?;
         let (buildings, ways): (Vec<usize>, Vec<Way>) = self.hall_ways(flyer).into_iter().unzip();
         let on = held.and_then(|(b, v)| Some((buildings.iter().position(|&x| x == b)?, v)));
-        Some(Over { buildings, ways, on, size })
+        Some(Over { buildings, ways, on, size, flyer })
     }
 
     /// The walker's global search for robot target `t` from `from` to `goal` on the ground
@@ -314,9 +316,9 @@ impl Play {
         let over = self.search_over(t)?;
         let Play { graph, walk_seed, .. } = self;
         let found =
-            graph.as_ref()?.route(from, goal, &over.ways, over.on, CORNER_CLEARANCE, over.size, &mut || {
-                xorshift(walk_seed)
-            });
+            graph
+                .as_ref()?
+                .route(from, goal, &over.ways, over.on, over.flyer, over.size, &mut || xorshift(walk_seed));
         Some(found.map(|places| over.named(places)))
     }
 
@@ -340,7 +342,7 @@ impl Play {
             vertex,
             &over.ways,
             over.on,
-            CORNER_CLEARANCE,
+            over.flyer,
             over.size,
             &mut || xorshift(walk_seed),
         );

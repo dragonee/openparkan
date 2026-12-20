@@ -1454,6 +1454,26 @@ unloading's end to the next's start (`mission_03s_transport_round_takes_the_reco
 4.5 s short of the recording's 91.0, where it was 3.4. The approaches are as they were, 2.5 and
 2.7 s within 4 m of each exit.
 
+**The contour's walk holds nothing there** (*measured on openparkan's engine* 2026-12-20). With
+the local path run as read ([24-motion.md](24-motion.md#the-local-path--read)) and a whole
+areal's centre the one the map's load leaves
+([24-motion.md](24-motion.md#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)),
+the round's walks are 401.3 m to the mine and 400.2 m to the storage, in 24.5 and 22.7 s, and the
+round **87.8 s** place to place and 67.4 s from one unloading's end to the next's start
+(`mission_03s_transport_round_takes_the_recordings_time`), 3.2 s short of the recording's.
+Played 300 s on each of eight draws of the walker's search, 24 walks to the storage, 16 of them
+from the mine, the transport never stands 0.3 s or more under 1 m/s between 4 and 40 m of the
+exit (a test of this round's that is not kept). On each of eight draws the way the search plans
+in from the open land puts its waypoint on areal 76's edge into areal 67, at (683.9, 859.3) or
+(688.9, 857.1), 8 m from the recording's stand, and then the exit's approach in areal 67's piece
+at (663.1, 853.5); the line between them clears the ring, so the generator queues nothing on it.
+So the contour walk, as read and with the engine's stand-ins, does not hold the transport there.
+Left: what the global path queues about a step into a broken areal besides its waypoint, which
+the engine does not follow (`Behavior.dll:0x10036f6f` on; for a step out of a sub-areal, a point
+either side of the edge, `0x10037dea`–`0x100381d5`), and whether the game's local path runs on
+that leg at all, which the areal map's answer for the waypoint, on the edge two areals share,
+decides.
+
 ### The ore a place moves by itself — *read*
 
 Beside the transport's own task, the building's place tick
@@ -1837,6 +1857,14 @@ construction slows research.
   leaves the open land for the areals about the ring, whose contour the game's local path runs
   and the engine does not. That the contour holds it is *inferred*. With the sub-areals measured
   as read the engine's round is 86.5 s, 4.5 s short
+  ([A transport's round](#a-transports-round--read-and-seen)). *Narrowed a third time*
+  2026-12-20: the contour's walk is read and in the engine, and holds nothing there. The way in
+  runs from a waypoint 8 m from the stand to the exit's approach clear of the ring, so the
+  generator queues nothing on it, and over eight draws, 24 walks to the storage, the transport
+  stands nowhere between 4 and 40 m of the exit; the round is 87.8 s, 3.2 s short. Left: what
+  the global path queues about a step into a broken areal besides its waypoint
+  (`Behavior.dll:0x10036f6f` on, `0x10037dea`–`0x100381d5`), and whether the game runs the local
+  path on that leg at all, which the areal map's answer for the waypoint decides
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13

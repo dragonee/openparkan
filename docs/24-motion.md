@@ -4818,7 +4818,9 @@ So the only link across either canyon runs over the deck.
 
 1. It is A\*, its open list ordered by the cost so far plus the distance from
    a node's centre to the goal's (`0x100431c0`); an areal's centre is its
-   record's `+0`..`+8`, at height 0.
+   record's `+0`..`+8`, at height 0, as the map's load leaves it: a record whose centre lies
+   outside its areal has a drawn point written over it
+   ([below](#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
 2. Each link's new cost is (the cost so far + the link's) × (1 + `rand()` ÷
    32767 × 0.7). The 0.7 is the graph's `+0x38` (`0x1003642b`, `0x10042e0b`).
    The factor compounds along the path.
@@ -5405,10 +5407,35 @@ areals (*measured*, 2 cm at the median and 1 mm or less on only 65). The estimat
 three dimensions (`Behavior.dll:0x100431eb`–`0x1004320d`), so it sees a sub-areal at its ground's
 height and a whole areal at 0; the links' cost does not.
 
+**Nothing seeds the draws, and the map's load takes the first of them** (*read* 2026-12-20). The
+module's `rand()` keeps its state at `0x1003ffcc`, 1 in the file, and its own two instructions
+are the state's only references (`0x1002e4b2`, `0x1002e4c2`): no `srand` is linked in, and none of
+the module's imports is one. The control is the same search in the five other modules that link a
+`rand()`: `Terrain.dll` and `iron3d.dll` each have a third reference, a store from their
+`srand` (`0x1008e986`, `0x100b47ca`), and `World3D.dll`, `ai.dll` and `Behavior.dll`, like this
+module, none. `ArealMap.dll` is a static import of `iron3d.dll`, which `iron_3d.exe` loads once as
+it starts (`0x401080`) and frees only as it ends (`0x401328`), so the state is 1 as the game
+starts and runs on through every mission of the run. **The first draws are the map's load's**: as
+it reads each areal (`0x1001e2cb`), the load tests the record's centre against the areal's own
+outline (`0x1001e30a`, the crossing test `0x10017b90`) and, where it lies outside, draws exactly
+as for a sub-areal, 100 points over the 30 m square and 200 over the 100 m one, and writes the
+first inside over the record's centre (`0x1001e39b`); failing all 300 it leaves the record's
+(`0x1001e317`–`0x1001e44b`). The link pass the load ends with (`0x1001e657`) draws only in its
+pass over a broken areal's sub-areals (`0x10023eaf`–`0x100240f9`), of which there are none yet.
+*Measured*, over the 33 maps: **the record's centre lies outside its areal on 1029 of the 34,662, 274 of them
+walkable**, and 18 slivers, 4 of them walkable, take none of the draws
+(`every_areal_whose_record_centre_lies_outside_it_is_measured_from_a_point_drawn_inside`). So a
+whole areal's centre, which the links' cost and the estimate read, is the drawn point on those
+1011, and the first mission of a run cuts its first static with the state where its 1029 areals'
+draws left it. What a later mission starts from is the earlier missions' draws, their timers'
+(`0x1002d530`, `0x1002d570`), their migration areals' (`0x1002227f`) and a pick at `0x1000bdfb`,
+which the engine does not follow.
+
 *Measured on openparkan's engine*, which cuts the footprints into the areals' triangles and now
 traces each piece's outline back to these points, over the 28 missions with a hero: 1589
 sub-areals, 1041 of them an areal left in one piece; the mean of **228** lies outside its piece,
-and of those one sliver of 74 m² takes none of the 300 draws. Of the 1041 left in one piece, the
+and of those one sliver of 74 m² took none of the 300 draws from 1, and takes one since the draws
+follow the load's (2026-12-20). Of the 1041 left in one piece, the
 centre stands a median 12.0 m from the record's, 37.7 m at the ninetieth percentile and 114 m at
 most, where a stone wholly inside would move it 0.07 m at most (`a_broken_areals_pieces_are_measured_from_the_corners_the_game_traces_them_by`).
 
@@ -5417,10 +5444,17 @@ corners, a corner of the areal or of a footprint or a point where a footprint's 
 areal's or another footprint's, the points where a footprint's edge was cut into the areal's own
 triangles left out, and where the mean falls outside it, the first point drawn as above. It drew
 the areal's record centre while the areal was one piece and its triangles' centre of area once it
-fell apart. The draws are the module's `rand()` from 1 at each cutting of the map, a stand-in for a
-state the game steps elsewhere too, and a corner's height is the areal's own, not the landscape's.
+fell apart. ~~The draws are the module's `rand()` from 1 at each cutting of the map, a stand-in for a
+state the game steps elsewhere too.~~ Since 2026-12-20 a whole areal's centre is the one the load
+leaves, drawn from 1 areal by areal as above, and each cutting draws on from where the load left
+the state, as a run's first mission's first cutting does: a stand-in still for the order the game
+cuts its statics in and for every later mission of a run. A corner's height is the areal's own,
+not the landscape's.
 On Mission 03 this shortens the transport's walks from 401.7 and 403.1 m to 397.8 and 397.1 m and
 its round from 87.6 to 86.5 s ([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
+With the local path run as read and a whole areal's centre the load's (2026-12-20) they are 401.3
+and 400.2 m and the round 87.8 s, and the transport still stands nowhere short of the storage's
+exit.
 
 **Waypoints from a sub-areal** (`Behavior.dll:0x100377d6`). Where the line to
 the goal crosses the edge, the point is the crossing. Otherwise it is an end
@@ -5517,6 +5551,13 @@ an obstacle contour (`0x10039365`, `0x10039337`).
 1. **Each pass** tests the line from start to finish against the outline and every
    obstacle (`0x100223b0`, which counts crossings and logs an odd count as an error) and
    keeps the nearest crossing. A flyer takes no contours (walker `+0x28`, `0x10039156`).
+   *Read* 2026-12-20: a contour is hit only where the line crosses it **twice or more**
+   (`0x1003921f`, `0x100393cd`), so a line that ends inside an obstacle does not hit it. The
+   crossing test (`0x10022060`) takes both ends of the line and of each edge inclusively and
+   passes over an edge within 10⁻⁶ of parallel; it hands back the first crossing along the
+   line and its edge, the last and its edge (`0x100224ca`–`0x10022520`). The outline is tested
+   first and taken whatever its distance; an obstacle replaces it only where its first
+   crossing lies strictly nearer the start (`0x1003941a`–`0x10039426`).
 2. **A clear line** queues the finish locally, moves the start to it, and takes the
    global finish again (`0x100394cb`–`0x10039571`).
 3. **A hit** chooses a way about that contour by which run is shorter
@@ -5538,13 +5579,50 @@ an obstacle contour (`0x10039365`, `0x10039337`).
    both ways (`0x1003959a`, `0x100395c6`) and keeps the way whose sum is the smaller
    in size (`0x100395cb`–`0x100395f9`). So about its outline the generator goes the way
    that sweeps the smaller angle about that point, and about an obstacle the shorter way.
+   *Read* 2026-12-20, in full:
+   - **What the runs are handed.** The point is the first crossing; the second point the
+     last. Back round the contour runs from the first crossing's edge's own corner to the
+     corner after the last crossing's edge; on round it, from the corner after the first
+     crossing's edge to the last crossing's edge's own corner (`0x10039576`–`0x1003963e`,
+     an edge k running from corner k to k + 1). The outline's sum has a third term the
+     2026-12-18 reading left out: before the corners, the angle from the second point to
+     the first corner (`0x100227c4`–`0x100228c0`), so it is the winding of the loop the
+     second point, the corners and the second point again make about the first. The
+     outline goes on round where that sum is no larger in size than back round's
+     (`0x100395fb`, `test ah, 0x41`), an obstacle only where its length is strictly the
+     shorter (`0x10039649`, `test ah, 5`).
+   - **Where the corners stop.** Going back, from the first crossing's edge's own corner,
+     and going on, from the corner after it, the walk steps to the next corner while the
+     start lies on the side of the edge it steps along that the contour faces: (c − s) ×
+     (c − c₋₁) for a corner c reached going back, (c − s) × (c₊₁ − c) going on, times +1
+     for an obstacle and −1 for the outline, below 0 (`0x10039652`–`0x10039716`,
+     `0x10039976`–`0x10039a44`). So it stops at the corner past which the start sees no
+     more of an obstacle, or round which an outline's notch opens; and at most once round.
 4. **The new finish stands off that corner by the sum of the unit normals of its two
-   edges** (`0x100397b4`–`0x1003986c`), √2 at a right angle, less on a shallow corner. It
-   is logged, not moved, if that falls out of the outline or into an obstacle
-   (`0x100398d3`, `0x10039910`).
+   edges** (`0x100397b4`–`0x1003986c`), √2 at a right angle, less on a shallow corner:
+   each edge made a unit across the ground (`0x10021150`, z set to 0) and turned to its
+   right for an obstacle, to its left for the outline, so out of a counter-clockwise
+   obstacle and into the outline. ~~It is logged, not moved, if that falls out of the outline
+   or into an obstacle (`0x100398d3`, `0x10039910`).~~ **Where that point falls out of the
+   outline or into an obstacle, the generator walks the contour instead** (*read*
+   2026-12-20). The log clears a flag (`0x100398de`, `0x1003991c`), and with it clear
+   (`0x10039944`) it queues the first crossing (`0x10039a49`–`0x10039ac1`); then the
+   contour's corners, each pushed off by its two edges' normals as above; then the last
+   crossing (`0x10039fdf`–`0x1003a044`); and starts again 1 mm past the last crossing, on
+   from the first (`0x1003a047`–`0x1003a0ea`, "Hardly generated vNowStart"), making for the
+   global finish. **The corners walked are not the way it chose, as read.** Going on, they
+   are those from the corner after the first crossing's edge up to, and not including, the
+   last crossing's edge's own corner (`0x10039ad6`–`0x10039d5a`); going back, from the last
+   crossing's edge's own corner down to, and not including, the corner after the first
+   crossing's edge (`0x10039d5f`–`0x10039fd9`). Of the corners the way on passes between the
+   two crossings, the walk on queues all but the last and the walk back all but the first, in
+   reverse; neither queues the corners of the way back. Across a square from one side to the
+   opposite, the way on passing two corners, either walk queues one of them.
 5. It ends when the start is within 3 of the global finish across the ground
    (`0x1003a1f0`), and after 100 passes logs *"Infinite Cycle detected in LocalPath
-   generator"* and queues the finish straight (`0x1003a27f`).
+   generator"* and queues the finish straight (`0x1003a27f`), **taking back what it queued
+   in the meantime** (*read* 2026-12-20): the local queue's slot 5 drops everything past
+   the count it held as the generator began, `[esp+0x16c]` (`0x1003a3bd`–`0x1003a3d5`).
 
 **Which place it passes over** (*read* 2026-12-18). The takt runs the generator only when the
 leg cutter (`0x1003a480`) finds nothing left in the local queue (`0x1003d6b7`–`0x1003d719`). It
@@ -5607,8 +5685,22 @@ rounds a corner the same 1.4 m off as a small one, and the collision pass answer
 rest. What it takes for a corner is the footprint's, which is a tree's whole box, so
 the trunk stands well inside.
 
-The engine walks the piece's triangles pulled straight rather than this, a stand-in, and
-keeps the read's √2 off a corner of ground it may not cross.
+**The engine** (2026-12-20) runs the generator as read before each place of a walker's walk on
+the ground (`parkan_sim::local`), in place of the walk through the piece's triangles pulled
+straight it ran before: inside the outline the game traces the piece by, round every footprint
+that meets the areal, or inside the whole areal's polygon with none; and a flyer's not at all
+(`the_outline_is_rounded_at_the_corner_of_its_notch_pushed_in`,
+`an_obstacle_is_rounded_by_its_shorter_side_off_each_corner_the_start_sees_past`,
+`a_corner_pushed_into_another_obstacle_has_the_contour_walked_from_crossing_to_crossing`). Three
+things stand in. **A crossing at the line's own ends is not counted**: the game counts both
+inclusively, and a leg's start and its finish are waypoints on the outline's edges, put a hair to
+one side or the other by the float each was rounded to; counted, both would make every leg from
+edge to edge a hit at its start. **A start on the edge of the place's areal runs it too**, where
+the game runs it only for a start the areal map finds in that areal (`0x10038edc`); such a start
+is the waypoint before, on the edge the two areals share, and a step out of a sub-areal queues a
+point either side of that edge first (`0x10037dea`–`0x100381d5`), which the engine does not.
+And **the pieces are the triangles that hang together**, two footprints that overlap staying two
+obstacles, where the game makes one contour of their union.
 
 A walker whose place is in a hole or an inflated contour logs "Leave Obstacle !!!!!!!!"
 and fetches that contour to walk out of ([Walking out](#walking-out--read)).
@@ -5683,8 +5775,16 @@ patrol runs past it.
   radius. ~~Which areal the goal carries into the local path's 3 m test~~ — **read**
   2026-12-18: the one under the goal itself, which `MWalker::SetTarget` and `AppendTarget` ask the
   areal map for (`Behavior.dll:0x1003bd8a`–`0x1003bdd7`); the engine's goal carries it now
-  ([Which place it passes over](#the-local-path--read)). Still open: the contour walk itself,
-  which the engine does not follow. ~~Which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
+  ([Which place it passes over](#the-local-path--read)). ~~Still open: the contour walk itself,
+  which the engine does not follow.~~ **Read** 2026-12-20 and in the engine: a contour is hit
+  where the line crosses it twice or more, the corners walked stop where the start sees the next
+  edge from the contour's own side, and where the corner pushed off falls out of the outline or
+  into an obstacle the generator queues the first crossing, the corners between, as read not
+  those of the way it chose, and the last crossing, and starts 1 mm past it; after 100 passes it
+  takes back what it queued ([The local path](#the-local-path--read)). Left: which legs it runs
+  on, the gate being the areal map's answer for a start on the edge two areals share, and what
+  the global path queues about that edge besides the waypoint (`0x10037dea`–`0x100381d5`,
+  `0x10036f6f` on), read in part. ~~Which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
   keeps, and so where a sub-areal's centre falls~~ — **read** 2026-12-18: every point its walk
   passes, forward along the sub-areal and back along the footprint, each crossing once; and the
   centre is their mean in three dimensions, or the first of up to 300 points drawn about it that

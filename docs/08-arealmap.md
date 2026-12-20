@@ -132,6 +132,18 @@ pentagons, and a tail up to 14 vertices. Big polygons cover open ground and the
 decomposition refines sharply along cliffs, the river canyon and the coastline
 — the shape of the terrain is visible in the mesh.
 
+### The centre is the load's, not always the record's — *read*, and *measured*
+
+The record's centre lies within 0.07 m of its corners' mean on every areal, and on 1029 of the
+34,662 that mean lies outside the areal, 274 of them walkable. The loader does not keep those: as
+it reads each areal it tests the record's centre against the areal's own outline
+(`ArealMap.dll:0x1001e30a`) and, where it lies outside, writes over it the first of up to 300
+points drawn about it by the module's `rand()` that lies inside (`0x1001e317`–`0x1001e44b`); 18
+slivers, 4 of them walkable, take none and keep the record's. Nothing seeds that `rand()`, so the
+draws begin at 1 as the game starts
+([24-motion.md](24-motion.md#which-points-a-sub-areal-keeps-and-where-its-centre-falls--read-and-measured)).
+The walker's search measures a whole areal from this centre.
+
 ## Verified by
 
 Six checks in `uv run openparkan verify`, over all 33 maps:
