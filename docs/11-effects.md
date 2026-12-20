@@ -2135,8 +2135,9 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
 - **An explosion's light on the ground, alone, is in training mission 1** ("training mission 1
   line of fire", 9wNogdbFvec, 30 frames a second). It was found by this round's work on the lake
   ([03-terrain.md](03-terrain.md), "The lake's red at 150 s is a target's explosion"). At 147.73,
-  149.83 and 150.77 s the island's grass turns orange, on in one frame and off in one, for exactly
-  **18 frames, 0.6 s** each time. The sky beside it stays at (174–182, 167–174, 215–221). 0.6 s is
+  149.83 and 150.77 s the island's grass turns orange, on in one frame and off in one, for **17 or
+  18 frames, 0.57 to 0.6 s**, each time: the lake work counts 17, its table's grass 18, an edge
+  frame part-lit. The sky beside it stays at (174–182, 167–174, 215–221). 0.6 s is
   the window `aim_exp_S` and `aim_exp_L` give their light, 0 to 0.2 of 3 s from (2, 1, 0); of the
   618 light blocks only `exp_leaf`'s shares both. The audio has `Exp_anl_06.wav`, which only the
   two dummies' explosions play, at 149.97 s (the lake work's match). In the second of the three no
@@ -4061,8 +4062,8 @@ Read one slot either way, none of the seven name witnesses agrees.
   no pool at 11:14. The orange is the flyer's own red laser's bolt, a band that widens toward the
   cockpit, 80 px to 21 px down the view, with nothing off it past 160 px and nothing about its end.
   An explosion's light on the ground alone is in training mission 1, at 147.73, 149.83 and
-  150.77 s. Each time the island's grass is lit for 18 frames, the 0.6 s window of the dummies'
-  `aim_exp_S` and `aim_exp_L` light: on at once, highest at 0.2 s and falling to the end, as the
+  150.77 s. Each time the island's grass is lit for 17 or 18 frames, within a frame of the 0.6 s
+  window of the dummies' `aim_exp_S` and `aim_exp_L` light: on at once, highest at 0.2 s and falling to the end, as the
   read's falling colour and growing range give
   ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)). Still
   open: openparkan's frame from training mission 1's place at 149.8 s, which wants where the hero
