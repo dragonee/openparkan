@@ -2492,6 +2492,51 @@ fn c03_m01s_plant_blown_apart_throws_lumps_of_its_own_materials() {
     assert!(lumps.iter().all(|m| wear.contains(m)), "{lumps:?} of {wear:?}");
 }
 
+/// The crater glow "Let's Play - Parkan: Iron Strategy, Part 5" (PfAg6zSe-yM) shows at 4:19 is
+/// C03 M01's second volcano's, the `s_tree_33` at (745.86, 580.96), seen from (1110.5, 366.8),
+/// where the satellite map and the radar put the hero (docs/11, "The recording looks at the
+/// other volcano"). Its `tree_light_33b` is a stream, and a stream's particle is a mode-0 sprite
+/// in its own matrix (`Effect.dll:0x1001158d`): from there each puff faces the eye and is its
+/// (8, 8, 5)-to-(10, 10, 7) size, each axis within its jitter, across and up -- wider than it is
+/// tall, as the recording's glow is, and not the streak along `Exp_X` that stood twice as tall
+/// as it was wide (docs/11, "The column was the engine's streak").
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_crater_glow_faces_part_5s_eye_its_size_across_and_up() {
+    use parkan_formats::mission::KIND_VEGETATION;
+    use parkan_world::fx::Owner;
+
+    let mut play = campaign_play(gamedir::C03_MISSION_01);
+    play_for(&mut play, 2.0, |_| {});
+    let second = (0..play.units.len())
+        .find(|&t| {
+            play.units[t].kind == KIND_VEGETATION
+                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_33")
+                && (play.battle.combat.targets[t].position.truncate() - glam::Vec2::new(745.86, 580.96))
+                    .length()
+                    < 1.0
+        })
+        .expect("the second volcano");
+    let eye = glam::Vec3::new(1110.5, 366.8, 42.0);
+    let now = play.hero.time_ms;
+    let glow = play.fx.owned(Owner::Building(second, 2)).next().expect("its tree_light_33b");
+    assert_eq!(glow.effect.name, "tree_light_33b");
+    let mut sprites = Vec::new();
+    glow.sprites_from(now, Some(eye), true, &mut sprites);
+    assert!(sprites.len() >= 10, "its ring of 12 is out: {}", sprites.len());
+    let (mut wide, mut tall) = (0.0, 0.0);
+    for s in &sprites {
+        let [across, up, _] = s.matrix.expect("turned through its own matrix");
+        assert!(across.z.abs() < 1e-3, "across lies level: {across:?}");
+        assert!(up.z.abs() > 0.8 * up.length(), "up stands up, the eye 11 degrees under it: {up:?}");
+        assert!((5.5..=12.5).contains(&across.length()), "8 to 10 across, within the jitter: {across:?}");
+        assert!(up.z.abs() <= 8.0, "5 to 7 up, within the jitter: {up:?}");
+        wide += across.length();
+        tall += up.z.abs();
+    }
+    assert!(wide > 1.2 * tall, "wider than it is tall: {wide} across against {tall} up, summed");
+}
+
 /// The smoke and fire a load group hangs on a building, a tree or a stone run their streams
 /// at the pace their blocks give, as every other effect's do: each manager is handed the one
 /// game clock, once a pass (docs/11, "Who hands a manager its time"), and in "Let's Play -
