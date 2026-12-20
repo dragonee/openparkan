@@ -2250,7 +2250,18 @@ could; what it is, and whether it is the canopy, is not established.
   alone. Of the tower's load-group effects the one red light that is not kept to its owner is
   `f_recharge_r`'s, kind 7: (3, 0.6, 0.6), a range of 0 to 5 times the frame's first axis,
   `rech_d_i`'s 5.56, so to 27.8 m, falling off as x + x². Its lamps, `f_smalllight_r` on
-  `Sign_Bound1` and `Sign_Bound2`, are kind 6 and stand outside on `o01`. The hero's own are
+  `Sign_Bound1` and `Sign_Bound2`, are kind 6 and stand outside on `o01`.
+  **Owner-only is the object itself, not its children** (*read* 2026-12-20). The mesh's draw
+  hands the shade its own interface (`AniMesh.dll:0x10014dbe`–`0x10014dd0`). The gather asks that
+  object alone for its light manager (`QueryInterface` `0xe`, `Terrain.dll:0x100472f9`–`0x10047317`),
+  passes over a registered manager whose lights are all owner-only unless the object registered
+  with it is the one drawn (`0x10047619`–`0x10047631`), and keeps an owner-only light only on the
+  same test (`0x10047a52`–`0x10047a62`): pointer against pointer, and no parent or child is asked
+  for anywhere in the walk. So a hero standing in the tower, its child, takes none of the
+  tower's lamps, and openparkan matches an owner-only light to its owner's instances alone
+  (`parkan_render::frame::PointLight::owner`). Nor is any lamp of the tower red near the dock:
+  the two red ones stand outside, 24.6 and 27.3 m from the dock's points, and reach 7 m. The
+  hero's own are
   `hero_helm_light`, warm (1, 0.8, 0.5) over 0.15 to 0.35 m, and the guns' flashes, whose
   `hero_redlaser` (3, 0.2, 0.2) burns only while the laser's barrel plays.
 - **Narrowed, not closed.** The dock's glow is the only red the read lets reach the hero in that
@@ -6462,8 +6473,11 @@ patrol runs past it.
   ~~What Part 4's red is~~ — **narrowed** 2026-12-20, *seen* at 60 frames a second: the hero's own
   cockpit shell, lit red, on the valley Light Tower's dock and in the corridor beyond, in both of
   the recording's visits; not the pod, two rooms on, whose canopy is green, nor a shield or a
-  warning. The one red light the read lets reach the hero there is the dock's glow,
-  `f_recharge_r`'s; but the dock serves only its clan's units and allies', and this hero is
+  warning; nor a lamp of the tower's, whose owner-only lights light the tower alone and not a
+  child standing in it (`Terrain.dll:0x100472f9`–`0x10047317`, `0x10047619`–`0x10047631`,
+  `0x10047a52`), its red ones outside and 24.6 m and more from the dock. The one red light the read
+  lets reach the hero there is the dock's glow, `f_recharge_r`'s; but the dock serves only its
+  clan's units and allies', and this hero is
   neither, its light is a 3 s ping-pong where the red holds steady for 3.2 s, and its sound, which
   fills the track over Part 6's dock, is not heard in Part 4's. What lights the shell is not
   established
