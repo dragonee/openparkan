@@ -199,6 +199,15 @@ pub struct Contact {
     /// unit every order (`Behavior.dll:0x10004aef`-`0x10004b15`).
     #[serde(default)]
     pub negative_battery: bool,
+    /// Whether its unit takt has taken away its leave to be ordered, behaviour flag `0x800`:
+    /// it does so once the live forward top speed it copies is under 0.5 m/s or not above its
+    /// triple 2's forward (`Behavior.dll:0x10005295`-`0x100052b3`), and gives it back once the
+    /// speed is up again (`0x100051e9`). The constructor sets it (`0x10003c95`), so a unit whose
+    /// unit takt does not run keeps it. `MBehaviour::AddOrder` refuses a unit without it every
+    /// order (`0x10004b25`), as it refuses a Tiny Tower (docs/24, "Flag `0x800` is the unit's
+    /// leave to be ordered").
+    #[serde(default)]
+    pub leave_lost: bool,
 }
 
 impl Default for Contact {
@@ -210,6 +219,7 @@ impl Default for Contact {
             speed: 0.0,
             order: None,
             negative_battery: false,
+            leave_lost: false,
         }
     }
 }
@@ -599,6 +609,12 @@ impl Progress {
     /// ([`Contact::negative_battery`]).
     pub fn negative_battery(&self, id: i32) -> bool {
         self.units.iter().any(|u| u.id == id && u.contact.negative_battery)
+    }
+
+    /// Whether the unit of logical id `id` has lost its leave to be ordered
+    /// ([`Contact::leave_lost`]).
+    pub fn leave_lost(&self, id: i32) -> bool {
+        self.units.iter().any(|u| u.id == id && u.contact.leave_lost)
     }
 
     /// The order now at the head of the list of the object of logical id `id`: an order that

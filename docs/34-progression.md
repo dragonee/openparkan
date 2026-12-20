@@ -1873,8 +1873,9 @@ unit that is not a building on two tests of its own, and otherwise what `MakeNew
 
 Unit 14, a Large Wheel Chs L-32 with four winged SSMs, is no Tiny Tower, and a single game is no
 editor and has no mirrors; so a living unit 14 is refused the bunker only with its drive brought
-under 0.5 m/s, its wheels shot away or its power gone, or if its task list will not start an
-attack on it, which nothing seen suggests (*derived*).
+under 0.5 m/s, or if its task list will not start an attack on it, which nothing seen suggests
+(*derived*). Its wheels shot away set it burning to death; its drive under 0.5 m/s is its body
+under 4.5% ([below](#the-convoys-two-raids--read-and-measured), 2026-12-20).
 
 **What the engine does** (*measured* 2026-12-18 on openparkan's engine, the easy level, the hero
 idle at his start). Left wholly alone, the second raid is silent a third way: unit 15's raid brings
@@ -1885,7 +1886,8 @@ m/s at its least; it is sent at the bunker, function 15 answers 1 and I02 is sai
 (`c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_warns`). So the
 recording's silence asks for something done to unit 14 before 22:08: lost, or its drive under
 0.5 m/s. Which of the two is not seen; the engine would warn for the second, its function 15 still
-answering 1 for a unit without its leave (M12 in `engine/README.md`).
+answering 1 for a unit without its leave (M12 in `engine/README.md`; since 2026-12-20 it refuses
+one, below).
 
 **The second warning is not in Part 6.5 at all** (*measured* 2026-12-20, by its sound). I02's voice,
 `C03M02_I02.wav` in `voices.lib`, was cross-correlated with the whole of both recordings' sound
@@ -1907,6 +1909,67 @@ back ([15-behaviour.md](15-behaviour.md#what-else-a-superai-built-anew-starts-fr
 13:18, after its I01, fails at 13:54 and loads at 13:57.1, and I01 is not heard again, so the save
 held the first raid's latch -- and I02 is said at 22:32.39. So the load does not refuse unit 14,
 and Part 6.5's silence is play: unit 14 lost by the second timer, or its drive under 0.5 m/s.
+
+**A drive under 0.5 m/s is a unit at death's door** (*read*, *derived*, and *run*). Unit 14's
+live top is 11.14 m/s (its 95 km/h × the engine's 0.7 × (1 + 0.206) ÷ 2, the spare payload as
+openparkan weighs it), so its unit takt takes
+the leave away only when E falls under 0.045 of whole. E is the engine's drive times its node's
+condition times the running gear's mean life ([24-motion.md](24-motion.md#what-sets-the-live-limits--read)).
+- **Through the wheels it burns.** A machine with running gear is critical once the gear nodes'
+  life fractions sum to *n* ÷ 2 − 1 or less, and then loses a tenth a second of the life it had
+  ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)); unit
+  14's six gear nodes summed under 0.27 are far past that. On the engine, its six wheels held at a
+  hundredth of their 750 from 5 s in, unit 14 was dead by 20 s.
+- **Through the engine it is its body**, the engine sitting on node 0: under 4.5% of its 3,000 hit
+  points, 135. Its large repair unit, which the AI switches on below half its life with its battery
+  over 30% ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)),
+  puts at most 50 hit points a second back, node 0 first, and the next unit takt gives the leave
+  back.
+
+So "only held" asks for unit 14 alive at the takt with its body within a few hits of death,
+where "dead" asks for nothing more than what happened to every other enemy robot of the mission:
+the bonus objective, every robot of both enemies lost, completes at 33:32.
+
+**What the satellite map shows about unit 14's post at the timer** (*seen* 2026-12-20, the 4K
+frames' map read every half second, a mark placed to its layout pixel, 6.6 m). From 21:56 the
+player flies an SFB-8 Builder to Enemy 2's generator, and from 22:13 to 22:27, about when the timer
+passes, it stays 117 to 172 m from unit 14's post. Hostile marks show to 221 m from it on the same
+side, (803, 135) at 22:15.5, so the post is inside what it sees. **No mark stands at the post.**
+Three of Enemy 2's ground units move about it:
+- one keeps within 40 m of (893, 146), the place `Init` sends unit 8 to patrol, which draws its
+  points within 60 m ([31-packages.md](31-packages.md#the-patrol-tick-by-tick--read)), from 22:16
+  to 23:30 and again at 33:04–33:23, where the target panel names it *LTW-1 Warrior*, unit 8's name;
+  its mark goes at 33:23.5, and "Enemy unit destroyed" follows at 33:24.40, the last enemy robot;
+- one comes west from x 1,300 by Enemy 2's factory to x 849 and turns back, at 14.7 to 17.3 m/s
+  (22:05–22:10), and one comes from the west at 13.1 to 16.4 m/s (22:21–22:25).
+
+Unit 14 drives at 11.14 m/s at most, the slowest of Enemy 2's four (8 at 14.60, 9 at 15.65, 15 at
+14.33, on the engine's figures, *measured*), and the control is Part 6's: after I02 its *LWW-3*,
+the panel naming it with *Dangerous!* from 24:09.5, closes on the bunker at 491, 474, 443 and 412
+m at 24:09.5–24:18, its mark going 100 m in 10.5 s, 8.9 to 10.2 m/s. So none of the three is unit
+14, and unit 14 was neither at its post nor anywhere the builder saw from 22:13 to 22:27.
+
+**Every enemy unit lost says so** (*read*, *heard*). As a unit's record goes (`iron3d.dll:0x100751a0`)
+the player's clan's plays `VOICE_UNIT_LOST` and another clan's `VOICE_ENEMY_DESTROY`,
+`vr_eu_destr.wav`, when that clan's kind word (the record's `+0x730`) is not 0
+(`0x1007545d`–`0x100754cd`): any enemy robot lost anywhere, seen or not. The control is Part 6:
+its *SWW-8* blows up in front of the bunker's guns at 24:07–24:09, its mark goes at 24:09.0 and the
+voice is at 24:09.43; its *LWW-3* falls to the hero at 30:49.5 and the voice is at 30:50.59. Part
+6.5's voice, scanned the same way (normalised correlation 0.37 to 0.90), says it at 9:00.00,
+9:48.99 (*MTW-3*, which the target panel trades for *MTW-4* at 9:49), 10:18.90, 10:40.15, 10:48.70,
+19:29.26, 19:55.86, 20:06.99 (*SWW-5*, which leaves the panel at 20:05), 20:22.30, 21:51.96 and
+22:13.17 before the timer, and at none before 9:00; and *LWW-3* is named on no target panel of
+Part 6.5 from 13:39 to 34:00, read twice a second wherever the cockpit was up (*MTW-1* to *-4* are,
+at 8:40–11:20, and *LTW-1*, *MTW-2*, *SWW-5*, *LWW-8* and *-9*). Which of the nine unnamed losses,
+if any, was unit 14 is not seen.
+
+**What the engine does now** (*run* 2026-12-20). It refuses a unit without its leave: function 15
+answers 0, and no order goes to it, once the unit's live forward top is under 0.5 m/s or not above
+its triple 2's, where its unit takt runs (`function_15_is_refused_by_a_unit_without_its_leave_to_be_ordered`).
+With unit 14's engine at a hundredth and its timer brought forward, the bunker standing, it is
+refused the bunker and the factory and I02 is not said; with the engine whole, 1 and said
+(`c03_m02s_second_raider_without_its_drive_is_refused_its_orders_and_the_raid_says_nothing`). So the
+engine is silent for both of the ways left.
 
 ## The last six missions, and what wins each — *derived*, and played here
 

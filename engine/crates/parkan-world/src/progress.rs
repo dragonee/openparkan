@@ -585,15 +585,15 @@ impl Answers<'_> {
     ///
     /// STAND-IN: docs/34-progression.md#what-the-scripts-ask--read-and-measured-1 -- the
     /// engine judges here only the refusals it can see from the progression: `AddOrder`'s float
-    /// test, a build an idle factory cannot start for want of a mind, a task that will not take
-    /// its target, and any order but 18 to a building whose construction sphere runs, as its
-    /// contact last read it. A unit without its leave to be ordered (behaviour flag `0x800`) and
-    /// a factory's refusal of the design it draws answer 1.
+    /// test and its leave to be ordered, a build an idle factory cannot start for want of a
+    /// mind, a task that will not take its target, and any order but 18 to a building whose
+    /// construction sphere runs, as its contact last read it. A factory's refusal of the design
+    /// it draws answers 1.
     fn give(&mut self, id: i32, order: Order, insert: u32) -> u32 {
         if !self.progress.knows(id) {
             return ORDER_NO_UNIT;
         }
-        if self.float_test_refuses(id) {
+        if self.float_test_refuses(id) || self.leave_refuses(id) {
             return ORDER_REFUSED;
         }
         let head = self.progress.contact(id).and_then(|c| c.order);
@@ -623,6 +623,15 @@ impl Answers<'_> {
         c.type_word & parkan_sim::behaviour::BUILDING_BIT == 0
             && c.type_word != TYPE_ANIMAL
             && self.progress.negative_battery(id)
+    }
+
+    /// `AddOrder`'s second test (`Behavior.dll:0x10004b1f`-`0x10004b48`): a unit that is not a
+    /// building and has lost its leave to be ordered, its drive under 0.5 m/s as its unit takt
+    /// last saw it, is refused, and the order goes nowhere (docs/34, "What refuses a living
+    /// unit its order").
+    fn leave_refuses(&self, id: i32) -> bool {
+        let Some(c) = self.progress.contact(id) else { return false };
+        c.type_word & parkan_sim::behaviour::BUILDING_BIT == 0 && self.progress.leave_lost(id)
     }
 
     /// Whether the object of logical id `id` takes `order`, as far as the progression can
@@ -2216,6 +2225,41 @@ mod tests {
         assert_eq!(p.contact(warbot).and_then(|c| c.order), Some(orders::GO), "its head from the call");
         let (s, _, orders) = run(&mut p, 0, vec![go("dX")]);
         assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_TAKEN), 1), "the animal");
+    }
+
+    /// `AddOrder`'s leave to be ordered (`Behavior.dll:0x10004b25`): a warbot whose unit takt
+    /// has taken it away, its drive under 0.5 m/s, is refused every order, and none goes to it;
+    /// the same warbot with its drive back takes the next. C03 M02's second raid tests each of its
+    /// three answers `== 1`, so it says nothing for a living raider so crippled (docs/34, "The
+    /// Convoy's two raids").
+    #[test]
+    fn function_15_is_refused_by_a_unit_without_its_leave_to_be_ordered() {
+        let go = call(
+            15,
+            "dT",
+            &[
+                "d1",
+                "d2",
+                "INSERT_ORDER_REPLACE",
+                "d0",
+                "f0",
+                "f0",
+                "f0",
+                "f0",
+                "TARGET_BY_PLACE",
+                "dX",
+                "dY",
+            ],
+        );
+        let mut p = Progress::new(&[], &[], []);
+        p.join(1, 1, WARBOT, Vec3::ZERO, 0.0);
+        p.refresh(1, Contact { leave_lost: true, ..Contact::default() });
+        let (s, _, orders) = run(&mut p, 0, vec![go.clone()]);
+        assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_REFUSED), 0), "crippled: 0, and no order");
+        assert_eq!(p.contact(1).and_then(|c| c.order), None);
+        p.refresh(1, Contact::default());
+        let (s, _, orders) = run(&mut p, 0, vec![go]);
+        assert_eq!((s.dword("dT"), orders.len()), (Some(ORDER_TAKEN), 1), "its drive back: 1");
     }
 
     const TOWER_MEDIUM: u32 = 0x8010_0000;

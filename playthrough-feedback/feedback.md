@@ -273,6 +273,11 @@ Parts 3 and 4 again, is the small light of the recording.
   - [x] As on Mission 01, F7's quick save does nothing: the recording saves at 8:38, 12:57, 13:18 and on, and after the failure loads the save (13:55.8–13:57.1)
     - Corrected 2026-10-01: the key is F8, not the panel's L. The failed panel gives way to ten frames of *"Exiting..."* and the loading screen with no shell screen between, which is exit code 4's path; L opens the shell's load-game screen. The reloads with no failure before them, at 26:14.5 here and at 7:22.9, 7:50.1 and 13:39.0 in Part 6.5, are quick loads too
     - Fixed 2026-10-01 with Mission 01's
+  - [x] Part 6.5 never says the second raid's warning, I02, where Part 6 says it at 22:32
+    - Heard 2026-12-20: `C03M02_I02.wav` correlated with the whole of each recording's sound is at 22:32.39 here (0.429) and nowhere in Part 6.5 (best 0.061), whose I01 (13:18.93, 0.185) and I03 (36:11.22, 0.267) are each heard once
+    - Not the load between the raids (docs/34, "The Convoy's two raids"; docs/15, "What else a SuperAI built anew starts from"): a behaviour built by a load starts with its leave to be ordered and takes its saved orders back at its first takt, and this recording does the same thing, a save after I01 loaded at 13:57.1, and still says I02
+    - So unit 14 was lost by the timer, or alive with its body under 4.5% of its life; its wheels shot away would have set it burning to death. Part 6.5's satellite map, from the builder 117 to 172 m off at 22:13–22:27, shows nothing at its post, and the three units about it are unit 8 on its patrol (*LTW-1*, the last enemy robot, lost at 33:24) and two faster than unit 14 drives; *LWW-3* is on no target panel of Part 6.5. Which enemy loss, if any, was unit 14 is not seen: "Enemy unit destroyed" sounds for every one, eleven times before the timer
+    - Fixed 2026-12-20 in the engine's half: its function 15 answered 1 for a unit without its leave to be ordered, and now refuses one, so the engine stays silent for a crippled raider as for a lost one
 - Visuals
   - [x] The target panel never says *"Dangerous!"*
     - The recording's raider reads *"MWW-4 Warrior"* over a red *"Dangerous!"* at 13:44 and 13:49.5–13:53.5, and the LWW-3 at 30:45

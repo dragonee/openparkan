@@ -760,7 +760,7 @@ first takt is at once for the same reason.
 in the word at `+0xa04` (`0x10003c95`, stored at `0x10003ca1`) -- the leave to be ordered, `0x800`,
 among them ([24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)).
 The save does not carry that word and does not need to. The behaviour's first takt gives the saved
-orders back through `AddOrder` ([17-saves.md](17-saves.md)) at `0x10004faf`, before it calls the unit
+orders back through `AddOrder` ([17-saves.md](17-saves.md)) at `0x10004fb5`, before it calls the unit
 takt (slot 56, its one call at `0x100050bf`) that would take the leave away from a drive under
 0.5 m/s, so every order but a build, a construction sphere and an upgrade is taken again. The node
 lives come back through the change of life (`Control.dll:0x10017b30` → `0x10010f30`), which asks for

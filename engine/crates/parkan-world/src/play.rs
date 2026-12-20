@@ -204,6 +204,9 @@ pub struct Driving {
     pub telepresence: bool,
 }
 
+/// The live forward top speed, m/s, under which a unit's takt takes away its leave to be
+/// ordered (`Behavior.dll:0x100595c0`, docs/24).
+pub const LEAVE_SPEED: f32 = 0.5;
 /// `ORDER_ROBOT_UPGRADE`, which keeps a unit from being taken over (docs/40).
 pub const ORDER_UPGRADE: i32 = 24;
 /// A unit the hero boards: size class 4, a `b` chassis (docs/39, "Boarding").
@@ -2368,6 +2371,24 @@ impl Play {
         let Some(us) = us else { return false };
         let Some(other) = other.filter(|&c| c != us) else { return false };
         self.word(us, other) == Some(RELATION_ALLIED)
+    }
+
+    /// Whether robot `t` has lost its leave to be ordered, behaviour flag `0x800`. Its unit takt
+    /// (slot 56, `Behavior.dll:0x10005110`) keeps the flag: set while the live forward top speed
+    /// it copies is at least 0.5 m/s and above its triple 2's forward (`0x100051e9`), cleared
+    /// once that fails (`0x100052b0`). The constructor sets it (`0x10003c95`), so a robot whose
+    /// unit takt does not run keeps it: the hero, whose takt bit is forced off; a bot the player
+    /// drives at auto-driver level 0 (`iron3d.dll:0x10074ff0`); and a neutral clan's, which runs
+    /// no takt at all (`Behavior.dll:0x10005070`; docs/26, "When the decision runs").
+    fn leave_lost(&self, t: usize) -> bool {
+        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(unit) = self.units.get(t) else { return false };
+        let driven = self.driving.as_ref().is_some_and(|d| d.target == t) && robot.auto_driver == 0;
+        if unit.type_word == ROBOT_HERO || driven || !self.thinks(unit.clan) {
+            return false;
+        }
+        let (top, floor) = (robot.walker.limits.top_speed[1], robot.walker.controller.triples[1][1]);
+        top < LEAVE_SPEED || top <= floor
     }
 
     /// Whether clan `clan`'s objects run their behaviour: every clan's but a neutral one's,
@@ -6292,6 +6313,7 @@ impl Play {
                         .or_else(|| factory.filter(|f| !f.idle()).map(|_| orders::CONSTRUCT))
                         .or_else(|| self.centre_order(t)),
                     negative_battery: unit.designation.negative_battery,
+                    leave_lost: self.leave_lost(t),
                 },
             ));
         }

@@ -681,6 +681,72 @@ fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_
     assert!(matches!(task, Some(Task::Attack { target: Some(id), .. }) if id == bunker_id), "{task:?}");
 }
 
+/// The other way Part 6.5 can have left I02 unsaid with unit 14 alive: its drive under 0.5 m/s.
+/// Its unit takt then takes away its leave to be ordered, behaviour flag `0x800`
+/// (`Behavior.dll:0x100052b0`), and `AddOrder` refuses it every order (`0x10004b25`); the second
+/// raid tests each of its three answers `== 1`, so it says nothing (docs/34, "The Convoy's two
+/// raids"). Here unit 14's engine is taken to a hundredth of its drive, which leaves every node
+/// whole, and its timer is brought to the next takt with the player's bunker standing: `fn71`
+/// finds the bunker as it would, function 15 answers 0, no order goes to the raider and no
+/// message is said, and the raider lives. The control is the same run with its engine whole.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m02s_second_raider_without_its_drive_is_refused_its_orders_and_the_raid_says_nothing() {
+    const UNASKED: u32 = 77;
+    for crippled in [true, false] {
+        let mut play = campaign_play_at(gamedir::C03_MISSION_02, Some(0));
+        let raider = play.units.iter().position(|u| u.logical_id == 14).expect("unit 14");
+        let bunker = play.units.iter().position(|u| u.logical_id == i32::MIN | 1).expect("the bunker");
+        let enemy = play.progression.as_ref().unwrap().others.iter().position(|o| o.clan == 2).expect("Enm2");
+        if crippled {
+            let robot = play.robots.iter_mut().find(|(t, _)| *t == raider).map(|(_, r)| r).expect("a robot");
+            for (drive, _) in &mut robot.heft.engines {
+                *drive *= 0.01;
+            }
+        }
+        let mut timer_set = false;
+        let mut seconds = 0.0;
+        loop {
+            play.update_input();
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+            seconds += 1.0 / 60.0;
+            let p = play.progression.as_mut().unwrap();
+            let clock = p.others[enemy].takt.clock();
+            // Twenty seconds in, the clan has taken unit 14's contact on its takts: bring the
+            // second timer to the next one.
+            // `dT5` is the raid's own, written by its function 15 calls alone: a mark in it shows
+            // whether any was made.
+            if !timer_set && seconds > 20.0 {
+                p.others[enemy].script.set_dword("dTime2", clock);
+                p.others[enemy].script.set_dword("dT5", UNASKED);
+                timer_set = true;
+            }
+            if p.others[enemy].script.dword("df1") == Some(1) {
+                break;
+            }
+            assert!(seconds < 60.0, "the second raid ran by now");
+        }
+        let p = play.progression.as_ref().unwrap();
+        let script = &p.others[enemy].script;
+        let (answered, said) = (script.dword("dT5"), script.dword("dT6"));
+        let speed = p.progress.contact(14).map_or(f32::NAN, |c| c.speed);
+        eprintln!("crippled {crippled}: unit 14's live top {speed:.2} m/s, fn15 {answered:?}, dT6 {said:?}");
+        assert!(play.battle.combat.targets[bunker].alive, "the bunker stands for fn71 to find");
+        assert_ne!(answered, Some(UNASKED), "function 15 was asked");
+        assert!(play.battle.combat.targets[raider].alive, "unit 14 lives");
+        if crippled {
+            assert!(speed < 0.5 && p.progress.leave_lost(14), "{speed} m/s");
+            assert_eq!(answered, Some(0), "AddOrder refuses it");
+            assert_eq!(said, Some(0), "no order taken, so I02 is not said");
+            let task = play.robots.iter().find(|(t, _)| *t == raider).map(|(_, r)| r.behaviour.task());
+            assert!(!matches!(task, Some(parkan_sim::behaviour::Task::Attack { .. })), "{task:?}");
+        } else {
+            assert_eq!(answered, Some(1), "the control: its engine whole, the order is taken");
+            assert_eq!(said, Some(1), "and I02 is said");
+        }
+    }
+}
+
 /// C03 Mission 02's bonus objective, the enemy's mobile forces destroyed: `c3m2p`'s `Mission`
 /// completes it once `fn31(1, CLASS_ROBOT)` and `fn31(2, CLASS_ROBOT)` are both 0, and reopens
 /// it with `OBJECTIVE_PROGRESS` when clan 1 has a robot again -- its node 60 asks Enemy 1's
