@@ -2239,6 +2239,15 @@ scene's eye sees and the mirrored eye does not are unlit in the scene while, in 
 two beacons both eyes see burn; and the ground, not the sheet, cut the first one's line, as the
 read lets anything the effect's test strikes
 ([11-effects.md](11-effects.md#how-often-the-point-is-tested-and-what-the-ray-meets--read)).
+A line the sheet itself cuts, a lamp whose reflection falls on the liquid, is not met in a
+recorded frame: from the fitted eyes every lamp's line crosses the plane over land, and of five
+briefings over a liquid that the Let's Play plays (C01 M02 to M04, C03 M01 and M04), swept every
+0.25 s along the engine's own flythrough, the only lamps whose lines meet a sheet alone are
+*The Silver Eye*'s (C03 M01, Part 5), 550 to 670 m off, where in the frame looked at (80.5 s)
+the red fog leaves the towers barely outlined and the falling dust is a lamp's colour, *not
+measured*; that the sheet stops the effect's ray from below is read and measured on its own
+([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured), "From under the
+ground").
 The engine was right and does not change: under the install's `REFLECTION_SHIFTED` it asks what
 its 256-pixel mirror draws from the mirrored eye, as read
 (`scene::tests::the_arrivals_bridge_lamps_go_dark_as_the_mirrored_eye_answers`).
