@@ -2700,7 +2700,7 @@ stands 12.5° left of the sight (208 px of 947.2 to the radian, 1440 wide), and 
 0.7 to 1.2° further left than the fit puts the second crater. The target panel's 84 m and 159 m
 are the factory's 80 m and 162 m across the ground from the 4:19.0 and 4:25.0 places, its node
 sphere higher. openparkan's frame from (1110.5, 366.8), turned to 137.8° and the mission 162 s
-old (its objectives screen opens at 1:37), draws what the recording's does: the volcano left of
+old (its objectives screen opens at about 1:37), draws what the recording's does: the volcano left of
 the sight with the lower hill to its right, the unit just right of the sight, the radar's marks
 where the recording's are. The recording's sight is pitched 3 to 5° under level: the crater
 stands 55 to 90 px higher in its frames than in openparkan's levelled ones.
@@ -2713,10 +2713,11 @@ heading with the mission as old:
 | | 4:19.0 | 4:19.5 | 4:20.0 | 4:23.0 | 4:24.5 | 4:25.0 | 4:25.5 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | the recording | 262 | 260 | 322 | 475 | 392 | 429 | 485 |
-| openparkan | 252 | 250 | 263 | 339 | 340 | 459 | 450 |
+| openparkan, as it drew a stream then | 252 | 250 | 263 | 339 | 340 | 459 | 450 |
+| openparkan now (below) | 262 | 240 | 320 | 389 | 423 | 625 | 518 |
 
-0.71 to 1.07 of it. At 4:08.0, from the map's place (1082.5, 251.7) facing the same volcano 473 m
-off, the recording has **183** and openparkan **186**. The frames left out are those the
+0.71 to 1.07 of it then, and 0.82 to 1.46 now. At 4:08.0, from the map's place (1082.5, 251.7)
+facing the same volcano 473 m off, the recording has **183** and openparkan had **186**. The frames left out are those the
 recording's order menu covers, 4:20.25 to 4:22.5, where the glow under it reads 87 to 124, and
 three engine runs in which the hero, stood on one spot from the mission's start, was killed.
 *Control on the encoding*: the HUD's orange gauge bars, (255, 180, 80) over their art, have a
