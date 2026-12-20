@@ -1774,7 +1774,8 @@ building's cells and the push-out holds it at a shut door the walk leaves out; a
 exit's approach carry the areal the walk leaves. It was right on four: the valley tower's repair, the
 countdown, the prologue's sky as read (wrong after all, the twenty-seventh round found: its layers
 slide), and the raider, whose swing is late and not wrong (neither, the twenty-eighth round found: it
-swings where the game's does, and its first pair leaves early). The unknown
+swings where the game's does, and its first pair leaves early; nor early, the twenty-ninth found, the
+recording's launch being one of the engine's draws). The unknown
 stand-ins go from 10 to 7: the shadow, the knocked-off node and the walkers' heights leave, the
 breath's row now rests on the player's account alone, and the animal's row comes down to what turns
 its body. *Read since* goes from 58 to 57, the door's row leaving and the mirror's growing; *Settled*
@@ -1934,7 +1935,8 @@ against the same scan finding `smine01` on four missions.
 
 **The engine changed in five places.** A burnt-out building's pod fires and its taker gets the record
 and the emblem, the owner word staying `0xfffe` (`Play::shell_clans`), where the engine handed the
-shell its taker's clan. The water's mirror draws only after a frame whose scene met a liquid's face,
+shell its taker's clan (overturned by the twenty-ninth round: the pod's node copies its hull's, so a
+shell's pod never opens). The water's mirror draws only after a frame whose scene met a liquid's face,
 on Mission 01 after 1222 of 2328 land views, and its lamps are asked from the scene's eye in the
 others (`Sight::meets_liquid`). The landscape is drawn square by square at the level the game's draw
 picks (`terrain::Levels`), and C03 M01's volcano comes to the point its recording shows. A sub-areal
@@ -1950,7 +1952,9 @@ and the canopy, which nothing lowers for a unit outside.
   was that run's phase on the machine's clock, nothing writing the `+8` it was measured from;
 - the twenty-sixth round's raider: its swing is neither late nor wrong, coming at its path's corner
   within 5 m of the recording's, and its first pair leaves early, at 417.8–419.3 m where the game's
-  leaves at about 405 m;
+  leaves at about 405 m (corrected in turn by the twenty-ninth round: those seven plays drew the same
+  two waits, and over 24 draws of the raider's own stream its first pair leaves 404.5 to 438.8 m off,
+  the recording's 405 m among them);
 - the canopy's *small wheeled warrior of 5.84 m*: the engine's figure of 2026-10-10; `24swele1` stands
   3.56 m today, and every tiny and small ground model the missions place stands 2.56 to 4.07 m, under
   every canopy;
@@ -1988,6 +1992,96 @@ walks the cells level by level now, filing the same faces in the same order. The
 tests passed in 220 s and its 1282 in `quick`; 409 tests and 1178 of 1178 checks passed, `rustfmt`
 and `ruff` were clean, and clippy 1.98 with `-D warnings`. The branches took 39, 41, 45 and 57
 minutes.
+The twenty-ninth round was worked on **2026-12-20** on all 21 lines but the network protocol, which
+the player left out; five were rows of the README's table of unknowns (the patch's squares, the
+type-10 lump, the local path, saves and the canopy). None was stale, the queue having been set
+against the engine two days before. Four branches, each owning whole docs:
+- the sky, the water and the ground's draw: camouflage, the lake's red, the lamp under the mirror, the
+  patch's squares and the landscape's managers ([07-objects](docs/07-objects.md),
+  [03-terrain](docs/03-terrain.md), [22-settings](docs/22-settings.md));
+- effects and the screen: the type-10 lump, the volcano's place, the sparkles, the effect light, the
+  text box and `data.tma`'s word ([11-effects](docs/11-effects.md), [10-sky](docs/10-sky.md),
+  [12-rsli](docs/12-rsli.md), [04-missions](docs/04-missions.md));
+- motion and the AI: the local path, the canopy, Mission 03's transport, the `AI_*` designs and C04
+  M02's capturer ([24-motion](docs/24-motion.md), [08-arealmap](docs/08-arealmap.md),
+  [23-economy](docs/23-economy.md), [15-behaviour](docs/15-behaviour.md),
+  [31-packages](docs/31-packages.md));
+- combat, the Convoy and the saves: the raider, the hero's death in C02 M04, a shell's nodes of 0 hit
+  points, the second raid and the saves' chunks ([29-weapons](docs/29-weapons.md),
+  [26-damage](docs/26-damage.md), [27-ownership](docs/27-ownership.md), [17-saves](docs/17-saves.md)).
+
+**Nine closed and twelve stayed**, rewritten to say what is left. Closed: which squares a building's
+patch lists, what the landscape does with its managers, the type-10 lump, the text box, `data.tma`'s
+word, the raider's launch, a shell's nodes of 0 hit points, the `AI_*` designs and C04 M02's capturer,
+the last not reproduced. Two remainders are queued as lines of their own: how the game rounds at a
+square's edge when the patch asks of a square a face only touches, and what a walker waits for at a
+door whose node is gone, a new row of unknowns. Three did not move: the lamp under the mirror, the
+hero's death in C02 M04 and the second raid. The queue goes from 22 lines to 15.
+
+**Six negatives carry controls.** Nothing in the read moves the lake's red alone, every term of the
+sum checked — the material's specular, the textures' channels, the blend, the fog and the mirror's
+sky — and the green the same fog would move is the control. `ArealMap.dll`'s `rand()` is never seeded,
+its state having only the routine's two references, against `Terrain.dll`'s and `iron3d.dll`'s, which
+have a third, their `srand`. The game never draws `splash5`, no file but the effect library naming the
+six effects that wear it, against `exp_b_bul`, `gunf_builder` and `hero_prifle` found where they are
+named. No node outside `fortif.rlb`'s 221 of 0 hit points carries the loader's statuses 4 or 8, 0 of
+the install's other 1,691. No recording names a stored design, the one design screen naming parts,
+*the control*, and the design only by its class. And no single-threshold rule over 19 counts of a
+`data.tma` gives its word on more than 28 of 29 missions.
+
+**The engine changed in seven places.** A building's nodes of 0 hit points take no hit and copy their
+parents' fraction or stage, so a building's interior goes with its hull at half its life, a shell's
+doors, pods and masts stop, and a shell's pod never opens. A walker's local path makes for the corner
+of a contour its start sees past (`local.rs`), as `Behavior.dll`'s generator does, and an areal whose
+record's centre lies outside it is measured from the point the map's load draws inside it, 1029 of
+34,662. A building's patch lists every square whose closed box one of its laid faces meets, asked in
+single floats, 761 squares where the engine kept 516. A lump falls and turns at each draw that reaches
+its instance, standing still out of view and stepping twice when the mirror draws it too, and a
+node's explosion's lumps take its object's own lights. A text box rounds its words' half-room to even
+and a bar truncates it, at 30 sites. A headless run given a screenshot draws it, which it never had.
+And an effect passes over a stream, a burst or a sound whose emitter is gone. It was right on the
+landscape's managers, the raider, whose first pair leaves after its hull has come round, as the
+recording's does, on 7 of 24 draws, and the capturer.
+
+**Eight premises were corrected**, each where it stands:
+- the twenty-eighth round's *a shell's pod fires*: the pod's node of 0 hit points copies its hull's
+  stage, which a shell has lost, so the pod never opens and no clan takes a shell, and its engine
+  change goes with it;
+- the twenty-eighth round's *the raider launches early*: its seven plays stepped the walker's search
+  and drew the same two waits, and over 24 draws of the raider's own stream its first pair leaves 404.5
+  to 438.8 m off, the recording's 405 m among them;
+- the twenty-eighth round's *inferred*, that the walk about the storage's ring holds Mission 03's
+  transport: the leg in clears the ring, and the generator queues nothing on it;
+- docs/24's *a corner outside the outline is logged and not moved*: the generator queues the first
+  crossing, the corners between and the last, and walks again from 1 mm past it, and the twenty-eighth
+  round's winding sum lacked its third term;
+- the stars about a shot at 48:05, taken for `splash5`'s four-point bursts of `DUST.0`: they are
+  six-rayed, as the plasma streams' cells are, `splash5` is never drawn, and the crash the
+  twenty-seventh round met rendering it was its probe's own;
+- the twenty-sixth to twenty-eighth rounds' *the outer frames never left the cockpit*: a headless run
+  wrote no picture, and three rounds looked at an old one;
+- the canopy's *the view leaves the cockpit at 21:47.5*: it does not, and the red stays across the
+  foot of the view as the hero turns, going as he walks off the pad;
+- and the patch's stand-in, every square holding a level-0 face the outer contour meets: the game asks
+  its laid faces of each square's closed box, which lists 245 more.
+
+The unknown stand-ins stay at 5: the lump's row leaves, its lights read, and the door's joins; the
+patch's comes down to the rounding and the saves' to the fields left unnamed. *Read since* goes from
+59 to 58, the lump's lights joining and its clocks and the loader's statuses leaving, both in the
+engine; *Settled* from 20 to 19, the frame rate the lump turns at leaving now the engine turns it at
+its own.
+
+The coordinator re-read export 203's name, address and bounds and the 0.0001 the patch hands it, the
+loader's tests for statuses 4 and 8 and the stage's copy of the parent's fraction and stage,
+`ArealMap.dll`'s `rand()` state and the load's draw, the network list's `missions/multi.` and the text
+box's halving, and relabelled `analysis/known.toml`'s `0x10019400`, the landscape's release, named
+after an assertion it holds.
+
+**The merged tree passed every check at once.** `winnable::` played its 13 missions to their ends in
+216 s, the building's interior going with its hull and the walk about a contour in; the engine's 62
+slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 checks passed,
+`rustfmt` and `ruff` were clean, and clippy 1.98 with `-D warnings`. The branches took 49, 58, 69 and
+74 minutes.
 
 ## Sky and rendering
 
@@ -3049,6 +3143,25 @@ minutes.
   (`0x1006ff6e`–`0x1006ffe1`), as the engine has it. The engine's `App::sky_seconds` is unchanged; a
   STAND-IN in `scene::sky_layers` and a row in the README's *Settled* say the phase is the machine's
   ([10-sky](docs/10-sky.md#where-the-clock-starts)).
+- [x] ~~[M1] Which squares a building's patch lists, each of which the landscape's draw keeps at
+  level 0 at any distance~~ — closed 2026-12-20, read and measured, **and the engine wrong**: every
+  square whose closed box one of the faces the building's insertion laid meets. `CLadnscape::Patch`
+  (`Terrain.dll:0x1001e580`) asks, of every square, each face this building's insertion laid, its
+  pieces and its footing, filed as (−1, i) (`0x10011e4d`), handing export 203 the square's centre,
+  the reciprocals of the cell's sides and 0.0001 for z (`0x1001ed12`–`0x1001ed45`); the map's own
+  faces copied back below its count are not asked. Export 203 is `mrnParaIntersectsPoly`
+  (`Ngi32.dll:0x10001c80`), a triangle against a box of ±0.5 with its faces counted in (`0x10001460`,
+  `0x10001300`, the bounds at `0x100311f0`), so the box is the square's own, closed and 10,000 tall.
+  Over the 167 placed buildings of 27 maps that lists 761 squares, 514 overlapped inside the box and
+  247 touched only within a millimetre of an edge, where single-float rounding of a corner on the cell
+  line decides, 3,208 of 9,602 such pairs coming out in; the engine's rule, every square holding a
+  level-0 face the outer contour meets, listed 516, those 514 and two of KM_14's under an inner ring no
+  laid face reaches. `terrain::Levels::reaches` now asks each laid face in single floats, and
+  `every_placed_buildings_patch_lists_each_square_its_laid_faces_meet` pins the counts. The rounding
+  is queued: single precision is *inferred*, and 47 squares hang on faces no corner decides
+  ([03-terrain](docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)).
+  *Coordinator re-read*: export 203's name and address, its bounds of −0.5 and 0.5, and the 0.0001
+  pushed at `0x1001ed14`.
 
 ## Effects and sound
 
@@ -3539,6 +3652,27 @@ minutes.
   it draws none. The stand-in and its *Read since* row go
   ([11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
   *Coordinator re-read*: the near and far fetched through the prim buffer at `+0x220`.
+- [x] ~~[M4] A type-10 lump's remainders: whose lights light it, its owner's interior and its
+  owner-only lights not followed; and the 1 → 0 block~~ — closed 2026-12-20, read and measured, **the
+  engine wrong on both its clocks and fixed**. Its material, its lighting by the table's normals, its
+  list and its two clocks were read on 2026-11-10 and three times 2026-12-17 and 2026-12-18. The
+  twenty-ninth round put the clocks in: the burst draw (`Effect.dll:0x10001300`) adds the last
+  update's step to each live group's fall clock (`0x10001525`) and hands each particle the level lets
+  through (`0x100015eb`–`0x10001612`) to slot 0, which turns a lump by its own small angle
+  (`0x100016a4`, `0x1000bc49`), and the instance reaches its emitters only inside the drawing
+  camera's six planes and under level 8 (`0x10007e0a`–`0x10007e7b`). The engine now asks each frame
+  which instances its camera and the water's mirror draw (`Play::effects_drawn`) and steps each as
+  drawn (`Instance::drawn_at`): `exp_b_be`'s 20 lumps fall 7.5 m in a second with the camera on them
+  and not at all with its back turned (`a_lump_out_of_view_neither_falls_nor_turns_and_one_in_view_does`).
+  Whose lights: an explosion's own lights light everything, all 322 light blocks in the 352 effects the
+  144 `.exp` files name being kind 5, where the owner-only kinds are 1, 12 robots' engine effects, and
+  6, 167 effects of interior lamps, signs and breath; a node's explosion now keeps its object
+  (`fx::Exploded`), and its lumps take that object's owner-only lights, and no sun where it stands on an
+  interior node (`AniMesh.dll:0x10007300`). What the engine still does otherwise — a round's lumps
+  without the round's own owner-only lights, and a light taken by its reach at each corner where the
+  game's gather takes it by the owner's sphere — is read, and a row of the README's *Read since*; and
+  no recording shows a block whose fade runs 1 → 0, so that it holds whole to the end rests on the
+  read ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
 
 ## Motion, ground and controls
 
@@ -4898,6 +5032,11 @@ minutes.
   *Coordinator re-read*: the setter's two compares with `0xfffe` at `0x1000f1f0`.
 - [x] ~~What a pod does with a shell~~ — closed 2026-12-18, read and measured, **and the engine
   wrong**: it fires, and a taker gets its record and its emblem while its owner word stays `0xfffe`.
+  **Overturned 2026-12-20** by the twenty-ninth round: it never opens. The pod's node and the floor
+  under it are of 0 hit points, but such nodes copy their parent's life fraction or stage
+  (`Control.dll:0x1001130e`–`0x10011344`), and on all 21 pods the chain runs up to a node with hit
+  points, which a shell has lost; this entry read the life change's early return and not the copy
+  (Turrets, *What a burnt-out shell's turret and running parts do*, below). As it was closed:
   Nothing on the pod's way asks the building's life: `CBuilding`'s slot 13 hands every message 1 to
   its `SendMsg` (`Terrain.dll:0x10057b30`), and the only owner word it asks is the occupant's
   (`0x100574e0`); a building's death writes the word and stops (`Control.dll:0x100110ab`), so the
@@ -4930,6 +5069,46 @@ minutes.
   (`0x100604c4`) sets a parentless unit's matrix through slots 12 and 8, keeping its rotation. The
   same sweep finds the Wizard's spin (`Wizard.dll:0x10003883`), *the control*
   ([34-progression](docs/34-progression.md#what-turns-an-animals-body--read-and-measured)).
+- [x] ~~[M8] Why the engine's raider launches its first pair early~~ — closed 2026-12-20, measured,
+  **the engine right and the twenty-eighth round's premise corrected**: it does not. Traced tick by
+  tick, the engine's chain is the read's: the 7 s lock starts at the round's 500 m gate, 499.6 m off,
+  and runs out at 437.6 m; only then does a launcher's score pass, so each launcher's timer of 0.5 to
+  2 s is drawn there, and the pair leaves about 0.3 s into the stroke after the first runs out. The
+  twenty-eighth round's seven plays stepped the walker's search, not the behaviour's stream, so all
+  seven drew the same two waits, 1,435 and 1,579 ms. Over 24 draws of the raider's own stream the lock
+  ends 433.0 to 444.0 m off and the first pair leaves 404.5 to 438.8 m off: on 7 after the hull has
+  come round, 404.5 to 415.1 m off and 0.7° to 10.6° from its aim, draw 7 at 404.5 m and 10.1° as the
+  recording's does, and on 17 earlier, 412.7 to 438.8 m off and 14° to 45° from it. No wait is
+  shortened; where the game's lock started is not seen, the recording showing no range before 823 s
+  ([29-weapons](docs/29-weapons.md#the-line-every-gun-waits-on--read-and-measured)).
+- [x] ~~What a burnt-out shell's turret and running parts do while a node of 0 hit points holds them
+  up, and the engine's own nodes of 0 hit points~~ — closed 2026-12-20, read and measured, **the
+  engine wrong, and the line's premise and the twenty-eighth round's "a shell's pod fires" both
+  overturned**: no node of 0 hit points holds anything up. The game never damages one, a change of
+  life that leaves it where it was returning early (`Control.dll:0x10010fbf`–`0x10010fca`); but all
+  221 carry the loader's statuses 4 or 8, mesh flag `0x400` giving 4 and `0x1` without `0x80` giving 8
+  (`0x1000f9d0`, `0x1000f9e3`), 213 both, 4 the one and 4 the other, and none of the install's other
+  1,691 nodes either, *the control*. At every stage a node of status 4 copies its parent's life
+  fraction and one of status 8 its stage (`0x1001130e`–`0x10011344`). All 221 have one stage and none
+  is never hidden, so one that copies the stage is hidden, handing its children minus their life, as
+  soon as its parent leaves its first: of the 217 that copy it, 192 copy a hull of two stages and 4 one
+  of three, so a building's interior goes when its hull reaches its damaged block at half its life,
+  and the other 21 go only with their hull. A shell keeps its 56 never-hidden nodes; 280 of the 282
+  components on the 30 building controllers read a fraction that is 0 there, so every door, pod,
+  second computer, rotor, ring, hub and mast stops (`0x10020900`, `0x10021820`); and no turret hangs
+  under a node of 0 hit points, 96 of the 97 the assemblies bolt on, the 97th `fr_l_tele`'s, which has
+  no record in `objects.rlb`. On all 21 pods the chain of copies runs up to a node with hit points,
+  which a shell has lost: **a shell's pod never opens, and no clan takes a shell**. The engine
+  destroyed any node a positive hit reached and every child of a destroyed node outright; `Life::lose`
+  now does nothing that leaves the life as it was, a child is handed minus its life, `Life::copying`
+  takes the two statuses from the mesh flags, a node's condition reads its fraction, and a building's
+  running items and its pod ask their node before they step. A unit test and three install tests pin
+  it, all failing on the old engine, `mission_02s_shell_never_opens_its_pod` taking the place of the
+  twenty-eighth round's two. A door that steps on after its node is gone is a stand-in, and what a
+  walker waits for there is queued ([26-damage](docs/26-damage.md#hit-points--read-and-measured),
+  [27-ownership](docs/27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured)).
+  *Coordinator re-read*: the loader's two tests at `0x1000f9d0` and `0x1000f9e3`, and the copy of the
+  parent's `+0x14` and `+0x18` at `0x1001130e`–`0x10011344`.
 
 ## Damage, sensors and ownership
 
@@ -5616,6 +5795,25 @@ minutes.
   (`single_02s_enemies_send_their_builders_to_the_free_lode_nearest_their_base`, which fails with
   function 40 unanswered). Only `scream` calls it, so only the free-play maps move, and Single.01's
   enemy never asks ([15-behaviour](docs/15-behaviour.md#the-place-list--read)).
+- [x] ~~Whether the recorded game's `UNITS\UNITS\AI\` holds the ten `AI_*` designs~~ — closed
+  2026-12-20, **answered as far as the install and the recordings go, negatively**: neither can say.
+  The ranking without the `AI_*` files gives every kind recorded on C03 M02 and neither kind that is
+  not, and in this install `AI_L1.dat` and `AI_L2.dat` are byte for byte `32_l1.dat` and `32_l2.dat`,
+  the loader testing no name (`ai.dll:0x10010686`–`0x10010715`), all 79 files dated the copy's (narrowed
+  2026-10-10). The twenty-ninth round looked at the one design screen the recordings hold, training
+  mission 2 at 1:48–2:50, 16 frames: it names the parts, by name and code, and the design only by its
+  class (*LFW-X Warrior*), showing no stored design, file or folder; units are named by class and
+  count, so `AI_L1` and `32_l1` both read *LWW*. The same frames name the parts, *the control*. The
+  engine draws as read, from this install's files
+  ([15-behaviour](docs/15-behaviour.md#enm1s-builds-against-the-read--read-measured-and-not-explained)).
+- [x] ~~What held C04 M02's capturer at its landing corner, 66 m from the generator, for about ten
+  minutes~~ — closed 2026-12-20, **not reproduced**. Generator 14's twelve landing corners stand 58.1
+  to 62.7 m from its centre, and from all twelve a way in is found for two of clan 2's SFW Warriors, so
+  none is refused (2026-12-18). Played once more to its win by the winnable script, on medium, in
+  release, with the local path's walk about a contour in, the mission was won at 1,613 s with five
+  landings of 25.9, 27.9, 49.5, 8.6 and 18.3 s, none open at the win; the stall was seen once, on
+  2026-12-13, on an engine since changed in the base's radius, the sub-areals and the walk
+  ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
 
 ## Mission progression
 
@@ -6036,6 +6234,42 @@ minutes.
   its font is drawn at scale 1, 8 px at 1024 × 768 where it drew 10. Two tests that failed before pin
   it. Its remainder, the text box rounding across to even where the engine truncates, is queued
   ([12-rsli](docs/12-rsli.md#where-a-line-stands-in-a-row--read-measured-and-seen)).
+- [x] ~~What the landscape does with the managers its constructor makes: its collision manager, its
+  3D sound and its own light manager (`Terrain.dll:0x10017253`)~~ — closed 2026-12-20, read, **the
+  engine right**. The collision manager (`+0x7bf0`, `CreateCollManager`, answering `0x203`) is the
+  world's: a collision object joins the first ancestor that answers `0x203` (`Control.dll:0x1001fe40`),
+  the landscape is the tree's root, and the takt steps it between its two broadcasts
+  (`World3D.dll:0x10006c87`–`0x10006cb8`). The 3D sound (`+0x7bf8`, `niGet3DSound`, `Ngi32.dll`'s
+  export 306) makes a sound object (`+0x7bf4`) handed out as `0x109`, and the light manager (`+0x7bfc`)
+  is handed out as `0xe`; an effect manager binds its owner's `0xe` and `0x109` (`Effect.dll:0x10003fcc`,
+  `0x10003fdb`), so lightning's flash and thunder go through the landscape's own. Methods on the
+  landscape's `+4` interface read each field four bytes lower; so read, `Initialize` hands message 4 to
+  the areal map, the collision manager, the effect manager, the sound object and the light manager
+  (`0x1001fd08`–`0x1001fd88`), which puts the light manager on the shade's list every gather walks
+  (`0x1007ffa0`, the shade's slot 10). The engine already runs the world's and each building's
+  collision passes, lights and plays lightning, and needs none of it as a manager of its own
+  ([22-settings](docs/22-settings.md#what-the-landscape-does-with-its-other-managers--read)).
+- [x] ~~What the word after `data.tma`'s map path was for — it marks the free-play maps, but
+  `Single.02` disagrees with every reading~~ — closed 2026-12-20, **as what the files cannot answer**.
+  Nothing reads it (closed 2026-09-18, with a control). The network game's map list
+  (`iron3d.dll:0x1000e360`, through `0x10022220`) builds only `missions/multi.NN` and reads
+  `max_players_qty` from a `multiplayer` object that only the six Multi missions' `mission.cfg`
+  carry, for 2, 2, 2, 2, 3 and 4 players, so the game takes `Single.01` for a single mission; and over
+  19 counts of each `data.tma`, the 256 rules of one threshold agree with the word on at most 28 of 29
+  missions, the best, *more than one player clan*, broken by `Single.01`
+  ([04-missions](docs/04-missions.md#datatma)).
+- [x] ~~Which of the engine's centred rows are the game's text box, which rounds its words' place
+  across to even, and which its bar, which truncates~~ — closed 2026-12-20, read, **the engine wrong
+  and fixed**. All 16 callers of the text box (`iron3d.dll:0x10099f60`) round half the room left over
+  to even, through `fistp` under the processor's rounding to nearest (`0x1009a07f`–`0x1009a08b`), and
+  all 12 of the bar truncate, `cdq` and `sar` (`0x1009a491`–`0x1009a4ae`, `0x1009a5f7`–`0x1009a608`);
+  the gauges, the panels and the designer's prompts centre their own words and round the whole place
+  to even. Of the engine's sites, 11 now take `Ink::boxed`, 11 `Ink::barred` and 8 a rounding
+  `Ink::centred`, one, why a save failed, being the engine's own text; the radar's range figure, which
+  rounded away from zero, and the designer's hint, which floored, are fixed too. Mission 01's missile
+  rounds, `"   4"`, stand at 582 where they stood at 581
+  ([12-rsli](docs/12-rsli.md#where-a-row-puts-its-words-across--read-and-measured)).
+  *Coordinator re-read*: the halving, `fistp` and the `cdq`/`sar` at `0x1009a07f`–`0x1009a0a2`.
 
 ## Mission 02, *The Constructor*
 
