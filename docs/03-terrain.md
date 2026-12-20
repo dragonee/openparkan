@@ -2168,7 +2168,10 @@ Mission 01's recording (960 × 720):
   column, mirrored about y ≈ 412, soft-edged and a little shorter.
 - The open lake beside it is **(162, 248, 253)**, against a horizon sky of
   (174, 167, 215) at the top left: cyan like `WATER_M`'s diffuse, and brighter
-  in green than the sky it would reflect.
+  in green than the sky it would reflect. That frame is lit by a target's
+  explosion: three boxes of that water read (154–181, 238–255, 251–254) at
+  150.1 s and (106–124, 190–226, 248–253) at 150.6 s, unlit
+  ([below](#the-lakes-red-at-150-s-is-a-targets-explosion--measured-and-read)).
 - At 240 s the water under the island's cliff is a dark teal band, **smeared
   in vertical streaks** (mean (34, 55, 53) over x 40–300, y 440–470) — the
   cliff's image, blurred and displaced.
@@ -2178,7 +2181,8 @@ Mission 01's recording (960 × 720):
   bursts mirror in the water.** At 148.3 s, down x 476–480, two dark bursts
   stand over the far shore from y 330 to 390, above its sand (390–415) and its
   edge (420); the water under the edge is (26, 31, 60) from 425 to 440, where
-  the open water at 445 is (137, 220, 241). The autocannon's count falls from
+  the open water at 445 is (137, 220, 241), in the last frame of the first
+  explosion's light. The autocannon's count falls from
   482 to 467 over those seconds with the sight on a target at the shore.
 
 ~~A planar mirror, soft and wavering: what a 256 texture over a 1095 × 1276
@@ -2227,9 +2231,88 @@ most about 124 the specular aside, where `REFLECTION` gives 238 to 251
 plant is a building, in both masks; no unit or round was found mirrored in that
 series, which would be the same discrimination as Mission 01's.
 
+### The lake's red at 150 s is a target's explosion — *measured*, and *read*
+
+**The frame the lake's 0.9 was measured on is lit.** Taken at the recording's own
+rate, 30 frames a second, from 145 to 160 s, decoded by its own matrix (BT.601,
+limited range), the open water keeps one colour for seconds at a time and leaves
+it three times, each for **17 frames, 0.57 s**: from 147.77 to 148.30 s, from
+149.83 to 150.37 s and from 150.77 to 151.30 s. In each its red rises by 29 to 43
+and its green by 19 to 26 over the first one to six frames, the island's ground
+turns orange with it, and in the frame after the last both are back; the sky
+does not move. Means over the open water (every pixel greener and bluer than it
+is red by 40, the two dials and the radar left out), over the island's ground and
+over the sky at the top left:
+
+| frames | the open water | its red ÷ the sky's | red ÷ green | the island's ground | the sky |
+|---|---|---|---|---|---|
+| 276 unlit, 148.43–158.87 s | (115–129, 212–228, 239–249) | 0.66–0.72 | 0.525–0.572 | (105–114, 102–108, 40–53) | (174–182, 167–174, 215–221) |
+| 51 in the three windows | (129–158, 223–238, 240–247) | 0.73–0.90 | 0.56–0.70 | (132–172, 117–140, 53–64) | (175–179, 170–173, 216–219) |
+| the read, unlit ([below](#not-established)) | (123–134, 228–255, 255) | 0.69–0.75 | 0.52–0.53 | | |
+
+The 150-s frame is the middle window's, and the (157, 242, 252) and (156, 248,
+253) set against the read were taken in it. **Unlit, the water is the read's**:
+its red 0.66 to 0.72 of the sky's where the read gives 0.69 to 0.75, and its red
+over its green — which neither the microtexture's texel nor the mirror's
+brightness moves, `WATER0.0`–`WATER9.0` being grey — 0.53 to 0.57 against the
+read's 0.52 to 0.53, `WATER_M`'s lit (0.530, 1, 1) by a mirror of nine tenths of
+the sky over a tenth of `WATER` lit.
+
+**The light is a target's explosion's** (*measured*). No gun fires in the last
+two windows: the autocannon's count stands at 467 from 148.1 to 152.3 s, the
+plasma rifle's at 150 and the missiles' at 4. The island's ground gains 1.6 to
+1.8 times as much red as green. Of the 110 light blocks in `effects.rlb` that
+start at (2, 1, 0), three are lit for 0.6 s: `aim_exp_S` and `aim_exp_L`, 0 to
+0.2 of a 3-s effect, (2, 1, 0) running down to (0.5, 0.3, 0) — what Mission 01's
+dummies explode with ([11-effects.md](11-effects.md#mission-01s-effects--measured))
+— and `exp_leaf`. Of `effects.rlb`'s effects the two `aim_exp` alone play
+`Exp_anl_06.wav`, and **the recording plays it at 149.97 s**, 0.14 s into the
+middle window: the sound's first quarter second meets the recording's at a
+normalised correlation of 0.44, where the 99.9th percentile of the same
+correlation over the minute from 120 s is 0.21 and its best in the first and
+third windows 0.20 and 0.25. The control is the cannon's `H_fire_cannon.wav`,
+which the same search finds at 147.71 s (0.53), as the cannon's count falls from
+469 to 468. The first and third windows' sound is not separated, and their light
+is *inferred* to be the same.
+
+**The light reaches the doubled pass** — *read*. The cell draw keeps every point
+light whose range box meets a cell in that cell's list
+([11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)),
+and the microtexture's item, a copy of the liquid's (`0x1002be70`, called at
+`0x1002b89b`), takes the liquid item's light count and array whole (`+0x120`,
+`+0x124`; `0x1002bf98`–`0x1002bfb0`). The flush that files it then hands the
+batch to `EmulatePointLights` under `EmulatePointLight` and the face's `0x200`
+(`0x10043a9f`–`0x10043ac7`), whose disc — the light's colour over its length,
+(0.89, 0.45, 0) for (2, 1, 0), added — is filed in group 1's layer 3, under the
+liquid's tenth at layer 12 and the doubling at 13. On `WATER_M` the sun has
+already held green and blue at 1, so a light's diffuse raises red alone and its
+overflow goes to the specular; and a disc under the tenth and the doubling comes
+out with its red at 0.68 of itself and its green at 1.29, about equal in the
+sum. That is the lit water's gain in green beside its red, where the ground's is
+mostly red (*derived*, not computed for the explosion's place and reach).
+
+**The video lifts no red** (*measured*). Decoded the same way, the target
+panel's dummy at 143 s, a saturated green, is (40, 162, 41) at its median, where
+the read gives (40, 162, 40)
+([35-hud.md](35-hud.md#what-mode-2-does-with-the-colour--read-measured-and-seen));
+a matrix read under the other standard would move it to about (50, 183, 45) or
+(31, 143, 38), and a range read wrong its red to 28 or 50. Nor does the game set
+a gamma ramp: `IID_IDirectDrawGammaControl` and `IID_IDirectDrawColorControl` lie
+in the GUID tables of `Ngi32.dll` (`0x10031308`, `0x100312f8`), `World3D.dll` and
+`Net.dll`, and nothing references them, where the same search finds
+`IID_IDirectDraw7` and `IID_IDirect3D7` beside them pushed twice each
+(`Ngi32.dll:0x10004ca5`, `0x1000652e`; `0x10004cca`, `0x10008e85`); and no module
+imports a routine whose name holds *gamma*.
+
+openparkan lights a liquid's twin with the frame's point lights as the read does
+(`parkan-render`'s `terrain.wgsl`, `point_lights`). It draws `REFLECTION_SHIFTED`,
+as the install's ini has it, so this mode's colour is not drawn, and nothing in
+it changes.
+
 ### Not established
 
-- **The lake's brightness.** Phase 10 multiplies the reflection by the lit
+- ~~**The lake's brightness.**~~ — *measured*: it is the read's (at the end).
+  Phase 10 multiplies the reflection by the lit
   colour, so the water can be no brighter than what it reflects but for what
   the shade moves into the specular: a lit channel past 1 adds up to 0.8 of
   itself after the texture
@@ -2292,9 +2375,18 @@ series, which would be the same discrimination as Mission 01's.
     ([10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)), the sky the
     recording shows above the lake, which is what was put under the doubling.
 
-  So the read's 0.7 is `WATER_M`'s red by the light, and what keeps the recording's at 0.9 is
+  So the read's 0.7 is `WATER_M`'s red by the light, ~~and what keeps the recording's at 0.9 is
   outside what is read here: the recording machine's device or its capture (*not
-  established*).
+  established*).~~ and **so is the recording's** (*measured* 2026-12-20). The 150-s frame is
+  lit by a target's explosion: the lake leaves its colour for 0.57 s three times between 147.77
+  and 151.30 s, its red rising by 29 to 43 and the island's ground turning orange with it, while
+  the sky stands still, and the recording plays `aim_exp`'s `Exp_anl_06.wav` 0.14 s into the
+  window that holds 150 s. In the 276 unlit frames from 148.43 to 158.87 s the open water is
+  (115–129, 212–228, 239–249), its red 0.66 to 0.72 of the sky's and its red over its green 0.53
+  to 0.57, where the read gives (123–134, 228–255, 255), 0.69 to 0.75 and 0.52 to 0.53; lit it
+  reaches 0.90. The video lifts no red — the target panel's green dummy is (40, 162, 41) against
+  the read's (40, 162, 40) — and the game sets no gamma ramp
+  ([The lake's red at 150 s](#the-lakes-red-at-150-s-is-a-targets-explosion--measured-and-read)).
 - ~~**How the recordings' machine draws a liquid**~~ — *read*, and *narrowed*
   to which mode that machine ran (**Read**, at the end). C03 M01's lava
   at briefing time 38 s ("Let's Play - Parkan: Iron Strategy, Part 5",
