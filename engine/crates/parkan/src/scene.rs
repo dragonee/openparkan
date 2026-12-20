@@ -1696,11 +1696,11 @@ pub fn place_own_view(
 mod tests {
     use super::*;
 
-    /// Mission 01's second bridge, its lamps lit, the night not over. The water's mirror draws
-    /// first and its answer stands for the scene (docs/03-terrain.md, "A sprite that goes without
-    /// the depth test"); the mirror asks only what it draws, and a sign light's 1.74-m sphere
-    /// draws in its 256 pixels within 34 m of its eye. The red sign light on the bridge's east
-    /// pylon, at (809, 771, 6.3):
+    /// Mission 01's second bridge, its lamps lit, the night not over, 1.5 s in, past the lamp's
+    /// rim alone. The water's mirror draws first and its answer stands for the scene
+    /// (docs/03-terrain.md, "A sprite that goes without the depth test"); the mirror asks only
+    /// what it draws, and a sign light's 15.89-m sphere draws in its 256 pixels within 313 m of
+    /// its eye. The red sign light on the bridge's east pylon, at (809, 771, 6.3):
     ///
     /// - from 3 m over the lake south-east of it, at (825, 748), is in view, and the mirrored
     ///   eye's line to it meets the water sheet: it is lost from the scene;
@@ -1708,13 +1708,15 @@ mod tests {
     ///   has it in view: it is drawn.
     ///
     /// The engine asked both from the scene's eye before. A sweep of 2501 such eyes about the two
-    /// bridges changes 560 answers, all four red sign lights' and no other lamp's.
+    /// bridges changes 8532 answers, every one of the ten lamps': each green sign light is lost
+    /// from 1086 to 1203 of them, the two small lights from 834 and 910, and each red sign light
+    /// gained at 435 to 507.
     #[test]
     #[ignore = "needs the game install"]
     fn a_lamp_is_seen_in_the_scene_as_the_water_mirror_answered() {
         use parkan_world::fx::Owner;
         let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01 --skip-briefing --ticks 5";
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01 --skip-briefing --ticks 90";
         let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
         let loaded = load(&game, args.mission()).unwrap();
         let world = world(&game, &loaded, &mut |_| {}).unwrap();
@@ -1745,6 +1747,90 @@ mod tests {
                 play.point_seen(owner, lamp, point, eye, Some(&mirror), &mirrors),
                 now,
                 "from {eye}, after the mirror"
+            );
+        }
+    }
+
+    /// The Arrival's two bridges (C01 M02) from where the Let's Play's briefing stands at 370.97 s
+    /// ("Part 1", 9_rcJkRzgZQ, 3840 × 2160): the eye (743.4, 193.9, 141.7) looking along
+    /// (−0.670, 0.741, −0.048), fitted to the four green sign lights on the pylons through the
+    /// briefing's 1.04 rad (docs/03-terrain.md, "A sprite that goes without the depth test").
+    /// The scene's eye sees all three lamps below. The line from the mirrored eye is cut short of
+    /// the near bridge's east green, by a rise of the ground, and of its deck lamp, by a
+    /// building's faces, the ground being clear; it reaches the far bridge's deck lamp.
+    ///
+    /// The recording, whose machine ran `REFLECTION`, shows the east green dark from 369.07 to
+    /// 371.48 s with its pylon's top in plain view, the deck lamp dark throughout and the far one
+    /// lit throughout. `REFLECTION`'s mirror is the screen's size, so its levels are the scene's
+    /// and it asks all three. The install's `REFLECTION_SHIFTED`, which the engine draws, asks
+    /// the green from the mirrored eye too, and the 7.94-m deck lamp, under 10 pixels in its 256,
+    /// from the scene's.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_arrivals_bridge_lamps_go_dark_as_the_mirrored_eye_answers() {
+        use parkan_world::fx::{Mirror, Owner, Planes};
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.02 --skip-briefing --ticks 90";
+        let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
+        let loaded = load(&game, args.mission()).unwrap();
+        let world = world(&game, &loaded, &mut |_| {}).unwrap();
+        let mut play = play(&game, &loaded, &args, &mut |_| {}).unwrap().unwrap();
+        crate::rehearse(&mut play, &loaded, &args);
+        let lamp = |name: &str, at: Vec3| {
+            play.fx
+                .instances
+                .iter()
+                .find(|(_, i)| i.effect.name == name && i.test_point().is_some_and(|p| p.distance(at) < 1.0))
+                .map(|(o, i)| (*o, i, i.test_point().unwrap()))
+                .unwrap_or_else(|| panic!("{name} at {at}"))
+        };
+        let east_green = lamp("f_signlight_g", Vec3::new(533.8, 419.6, 146.3));
+        let near_deck = lamp("f_smalllight_r", Vec3::new(498.8, 468.9, 135.8));
+        let far_deck = lamp("f_smalllight_r", Vec3::new(528.4, 471.1, 135.8));
+
+        let forward = Vec3::new(-0.6703, 0.7405, -0.0483).normalize();
+        let right = Vec3::Z.cross(forward).normalize();
+        let eye = parkan_world::hero::Eye {
+            position: Vec3::new(743.4, 193.9, 141.7),
+            forward,
+            up: forward.cross(right),
+            fov_x: 1.04,
+            near: 3.0,
+            far: 700.0,
+        };
+        let shifted = mirror(&world, true, eye.position, eye.fov_x, (1920, 1440)).expect("map 11 has water");
+        // `REFLECTION`: the scene's camera mirrored in the water plane, over the whole screen.
+        let level = world.terrain.water.expect("map 11 has water").level;
+        let flip = glam::Mat4::from_translation(Vec3::new(0.0, 0.0, 2.0 * level))
+            * glam::Mat4::from_scale(Vec3::new(1.0, 1.0, -1.0));
+        let screen = Mirror {
+            eye: Vec3::new(eye.position.x, eye.position.y, 2.0 * level - eye.position.z),
+            planes: Planes::of(crate::camera::first_person(&eye, 4.0 / 3.0) * flip),
+            lens: parkan_sim::effects::Lens::new(1920.0, eye.fov_x),
+        };
+        let every = |_: Owner| true;
+        let in_mirror = |owner: Owner| owner_in_mirror(&play, owner);
+        for (name, (owner, instance, point), drawn, as_shifted) in [
+            ("the east green", east_green, false, false),
+            ("the near deck lamp", near_deck, false, true),
+            ("the far deck lamp", far_deck, true, true),
+        ] {
+            // Lit, the night not over: the ball and the glow open past the lamp's rim.
+            let radius = instance.sphere(play.hero.time_ms).map_or(0.0, |(_, r)| r);
+            assert!(radius > 7.0, "{name} is lit: {radius}");
+            assert!(
+                play.point_seen(owner, instance, point, eye.position, None, &every),
+                "{name}, from the eye"
+            );
+            assert_eq!(
+                play.point_seen(owner, instance, point, eye.position, Some(&screen), &every),
+                drawn,
+                "{name}, after REFLECTION's mirror"
+            );
+            assert_eq!(
+                play.point_seen(owner, instance, point, eye.position, Some(&shifted), &in_mirror),
+                as_shifted,
+                "{name}, after REFLECTION_SHIFTED's"
             );
         }
     }

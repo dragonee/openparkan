@@ -2082,10 +2082,13 @@ So the camera that first draws an instance after each manager tick answers for e
 it in that tick. Under `REFLECTION_SHIFTED` the reflection draw is a frame's first
 ([When it draws](#when-it-draws--read)), so for an instance in a manager the mirror draws,
 inside its frustum and big enough at its level, **the mirrored eye answers, for the mirror and
-for the scene alike** (*derived*): a beacon whose point the mirrored eye sees across the water
-would draw nothing in the scene either. ~~No recording was set against that.~~ One was, and it
-does not separate the two ([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured),
-"Set against a recording").
+for the scene alike** (*derived*, and *seen* 2026-12-20): a beacon whose point the mirrored eye
+cannot see draws nothing in the scene either. ~~No recording was set against that.~~ ~~One was,
+and it does not separate the two~~ The Let's Play's *The Arrival* separates them, at 4K: a green
+sign light on a bridge's pylon goes dark for 2.4 s with its pylon's top in plain view, as the
+mirrored eye's line to it is cut
+([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured), "Seen in a
+recording").
 
 **What lets the scene draw after the mirror, and what it leaves** — *read* 2026-12-18, where
 the step above was *derived*. A mesh draws once until it is let go: its draw returns at once
@@ -2117,24 +2120,57 @@ mirror's answer does:
   crosses the water plane inside the box; under `REFLECTION`, for one whose reflection lies in
   the scene's view.
 
+**Nothing between asks again** (*read*, 2026-12-20). The test waits for the manager's clock,
+`+0x38`, to pass the instance's next time, `+0x30` (`0x10007ea1`–`0x10007eaf`). The clock is
+written by the manager's message 28 alone (`Effect.dll:0x10003d6e`), and once as it is bound,
+message 4 (`0x10004008`); the next time by the instance's making (`0x100074ad`) and by the test
+(`0x10008011`); and the answer, bit 3 of `+0xa0`, by the test alone (`0x10007f8c`–`0x10007f92`):
+the instance's other stores to `+0xa0` set or clear its bits `0x40`, `0x20`, `0x10`, `0x100` and
+1 (`0x100079a3`, `0x100079c1`, `0x10007b52`, `0x10007ded`, `0x10007e93`, `0x1000816b`,
+`0x1000819a`, `0x10008287`), its making writes `0x40` whole (`0x10007502`), and the module's
+other two are the manager's own field (`0x10003b8e`) and a stream's (`0x10011ccb`). Message 28 is
+sent with a constant from one place in the install, the takt (`World3D.dll:0x10006cdc`–
+`0x10006ce1`): a search of every module for a `push 0x1c` followed by a `push 6` returns it
+alone, where the same search for the takt's other send, `push 1` then `push 6`, returns that one
+(`0x10006c6a`). Its owners pass it on in a register
+([11-effects.md](11-effects.md#who-hands-a-manager-its-time--read-and-seen)), a building as an
+agent does: `CBuilding`'s slot 13 hands every interface-6 message on to its agent
+(`Terrain.dll:0x10057b30`–`0x10057b55`). And between the reflection draw and the world's draw
+`CCamera::Render` runs the depth clear, the `0x800` pass and `sendEndOfRender`
+(`0x100845aa`–`0x1008474f`), and no takt. So the scene's draw of an instance the mirror asked
+finds the clock where the mirror found it, and the instance's next time at that same clock, and
+asks nothing: what was *derived* from the first two steps is now read through.
+
 So under the install's `REFLECTION_SHIFTED` a lamp on a building, a bridge's `f_signlight_g`
 among them, whose reflection falls on the water is not drawn in the scene while the frame mirrors
 (*derived*, from the read). ~~No recording was set against it: both series ran `REFLECTION`, where
-the same goes for every class.~~
+the same goes for every class.~~ Under `REFLECTION`, which the Let's Play ran, it is *seen*
+([below](#a-sprite-that-goes-without-the-depth-test--read-and-measured), "Seen in a recording").
 
-**How often that is** (*measured*, 2026-12-18). The mirror asks only what it draws, and its
-256 pixels over the scene's field are a quarter of a 1024-pixel screen's: a sign light's
-sphere, 1.74 m, is drawn there within 34 m of the mirrored eye, `f_smalllight_r`'s 0.87 m within
-17, a building's lamp being cut under 10 pixels
-([11-effects.md](11-effects.md#an-instances-level--read-and-measured)). The mirrored eye stands as
-far under the water as the eye over it, so a lamp high on a pylon never comes that near. Over
-2501 eyes 3 m above the lake, the ground or the deck about Mission 01's two bridges (x 740 to
-840, y 560 to 800, every 2.5 and 4 m), the mirror changes **560** of the beacons' answers, every
-one a red sign light's, the four at 6.3 m on the pylons: **27** lost, seen from the eye and not
-from the mirrored eye, whose line meets the sheet, and **533** gained, hidden from the eye by the
-bridge's deck or the ground and seen from below. No green sign light at 24.8 m, no small light
-and no unit's lamp changes. openparkan asks the mirror's eye for every instance the mirror
-draws: a manager of the landscape, the atmosphere, a building, a tree or a stone, its owner in
+**How often that is** (*measured* 2026-12-18, **remeasured** 2026-12-20 with the lamps
+open). The mirror asks only what it draws, and its 256 pixels over the scene's field are a
+quarter of a 1024-pixel screen's, a building's lamp being cut under 10 pixels
+([11-effects.md](11-effects.md#an-instances-level--read-and-measured)). ~~A sign light's sphere,
+1.74 m, is drawn there within 34 m of the mirrored eye, `f_smalllight_r`'s 0.87 m within 17~~ —
+those were the spheres of the lamps' rims alone, 83 ms into the mission, before the ball and the
+glow open ([11-effects.md](11-effects.md#a-lamp-burns-by-night--read-measured-and-seen)). Open,
+1.5 s in, a sign light's sphere is **15.89 m**, drawn in the mirror's 256 pixels within 313 m of
+the mirrored eye, and a small light's 7.94 m, within 156. ~~The mirrored eye stands as far under
+the water as the eye over it, so a lamp high on a pylon never comes that near. Over 2501 eyes 3
+m above the lake, the ground or the deck about Mission 01's two bridges (x 740 to 840, y 560 to
+800, every 2.5 and 4 m), the mirror changes **560** of the beacons' answers, every one a red sign
+light's, the four at 6.3 m on the pylons: **27** lost, seen from the eye and not from the
+mirrored eye, whose line meets the sheet, and **533** gained, hidden from the eye by the bridge's
+deck or the ground and seen from below. No green sign light at 24.8 m, no small light and no
+unit's lamp changes.~~ Over the same 2501 eyes 3 m above the lake, the ground or the deck about
+Mission 01's two bridges (x 740 to 840, y 560 to 800, every 2.5 and 4 m), the mirror changes
+**8532** of the beacons' answers, every one of the ten lamps': each of the four green sign lights
+at 24.8 m is lost from 1086 to 1203 of the eyes and gained at 41 to 63, the two small lights lost
+from 834 and 910, and each of the four red sign lights at 6.3 m gained at 435 to 507, hidden from
+the eye by the deck or the ground and seen from below, and lost from 13 to 38. The control is the
+same sweep 83 ms in, which gives the 560 again, 27 lost and 533 gained, all the red sign lights'.
+No unit's lamp changes: the radar lights' and blinkers' have no sphere at either moment.
+openparkan asks the mirror's eye for every instance the mirror draws: a manager of the landscape, the atmosphere, a building, a tree or a stone, its owner in
 the mirror's planes, the instance's sphere inside them and short of its far plane of 700, and
 drawn at a level under 8 in its 256 pixels (`parkan_world::play::Play::sprites_after_mirror`);
 ~~it mirrors in every frame of a map with water, where the game waits for a water face to have
@@ -2155,11 +2191,57 @@ in openparkan. But the same frame of openparkan's coded by `x264` at a CRF of 28
 lights as well, +1 and +2, where 18 and 23 keep +10, and the recording runs at 1.25 Mbit/s: its
 coding is enough to explain them away. The second bridge's two green lights, which only the
 eye sees, are past the fog in both.
-*Looked for once more*, 2026-12-20, for a recording at a better rate: none is on hand. The
+*Looked for once more*, 2026-12-20, for a recording at a better rate: ~~none is on hand~~. The
 seven `.mkv` recordings, the four training missions and the three *Tricky Tellus* ones, are all
 960 × 720 at 30 frames a second and run at 0.67 to 1.58 Mbit/s (`ffprobe`); the fastest,
 *Tricky Tellus* mission 2 on map 11, which has water, is a quarter above training mission 1's
-1.25. So whether a lamp the mirrored eye cannot see goes unlit in the scene stays *derived*.
+1.25. ~~So whether a lamp the mirrored eye cannot see goes unlit in the scene stays *derived*.~~
+The Let's Play's twelve `.webm` recordings, Parts 1 to 10, 4.5 and 6.5, were not among them: they
+are **3840 × 2160 at 60 frames a second, 11.2 to 15.1 Mbit/s**, tagged BT.709 (`ffprobe`), each
+frame's 2880 × 2160 on the right the game's 4:3 picture at 1.5 times the 1920 × 1440 it ran at,
+and one of them separates it.
+
+**Seen in a recording** (*measured*, 2026-12-20). *The Arrival*'s briefing ("Let's Play - Parkan:
+Iron Strategy, Part 1", 9_rcJkRzgZQ, 12.5 Mbit/s; C01 M02 on map 11, its lamps lit until the
+stop at 47 s) looks over the lake at the two halves of its bridge, buildings 12 and 11, from 366
+to 376 s. The eyes are the recording's, fitted to its picture: the engine's flythrough does not
+stand there, its camera on that stop climbing to 186.9 where the recording's holds at 140.3 to
+141.8 on its way to the same last place, (692.9, 244.4). Each frame's eye comes from the four
+green sign lights on the pylons, their glows' centres against their test points through the
+briefing's 1.04 rad about the picture's middle, to 0.2 to 1.5 pixels; the two red lamps the fit
+leaves out fall 2 to 4 pixels from their glows (372.1 s); and a free field of view fits 1.049 ±
+0.007 over 44 frames. From every one of the 213 fitted frames, 368.38 to 371.98 s at 60 a second,
+the scene's eye has the first three lamps below in view, and the fourth from all but a few early
+ones, where its line grazes an edge:
+
+| lamp | test point | the recording | the mirrored eye's line |
+|---|---|---|---|
+| near half's east green, `f_signlight_g` | (533.8, 419.6, 146.3) | **dark from 369.07 to 371.48 s**, lit before and after: green over the larger of red and blue at most 78 to 105 in the 13 pixels about it while it burns, −28 to −36 while it does not | cut from 368.77 to 371.17 s, by a rise of the ground it meets from in front, at (636.6, 308.9, 121.6) from the eye at 370.97 s |
+| its west green | (496.8, 418.4, 146.3) | lit, 81 to 114, but dark from 370.68 to 370.80 s | cut, on and off, from 370.52 to 370.72 s, from eyes drawn between the fitted ones over the frames the fit loses with the lamp |
+| near half's deck lamp, `f_smalllight_r` | (498.8, 468.9, 135.8) | **dark in all 213**: red over the larger of green and blue at most 9 to 18 | cut at every eye, and a metre above and below every one: the landscape's own segment to it is clear, the query with the buildings is not |
+| far half's deck lamp, `f_smalllight_r` | (528.4, 471.1, 135.8) | lit in all 213, 67 to 197 | clear at every eye |
+
+The east green's pylon top stands bare against the sky through the 2.42 s it is dark, and the
+lamp goes out and comes back from one frame to the next, as a beacon does. The line from the
+mirrored eye is cut over 2.42 s too, 0.30 s earlier at both ends. That line grazes the rise, and
+the eyes' heights are good to about half a metre: the same eyes a metre lower put the cut's end
+at the very frame the lamp comes back, 371.48 s, and its start at 368.92 s. The deck lamp and its
+twin are the same effect at the same height on the two halves' decks, 30 m apart.
+
+openparkan from the eye fitted at 370.97 s (`--look`, at a size that gives the briefing's 1.04
+rad across) lands on the recording's picture pylon for pylon, and draws the east green dark as
+well — at 308 m a sign light's 15.89 m is drawn in the 256-pixel mirror, which asks it — and the
+deck lamp lit, +103 in red where the recording has +16: at 368 m a small light's 7.94 m is
+under 10 pixels in 256, so `REFLECTION_SHIFTED` asks it from the scene's eye. The recording's
+machine ran `REFLECTION` ([below](#what-the-recording-shows--measured)), whose mirror is the
+screen's size and asks both. So **the scene keeps the mirror's answer** (*seen*): two beacons the
+scene's eye sees and the mirrored eye does not are unlit in the scene while, in the same frames,
+two beacons both eyes see burn; and the ground, not the sheet, cut the first one's line, as the
+read lets anything the effect's test strikes
+([11-effects.md](11-effects.md#how-often-the-point-is-tested-and-what-the-ray-meets--read)).
+The engine was right and does not change: under the install's `REFLECTION_SHIFTED` it asks what
+its 256-pixel mirror draws from the mirrored eye, as read
+(`scene::tests::the_arrivals_bridge_lamps_go_dark_as_the_mirrored_eye_answers`).
 
 **From under the ground the ground is passed, and the water is not.** The landscape's
 segment test (`GetFirstIntersectedFace`, `0x100205c0`, its cell test `0x1001dbe0`) runs the one-sided
