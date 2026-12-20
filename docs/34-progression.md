@@ -1944,7 +1944,8 @@ Three of Enemy 2's ground units move about it:
   (22:05–22:10), and one comes from the west at 13.1 to 16.4 m/s (22:21–22:25).
 
 Unit 14 drives at 11.14 m/s at most, the slowest of Enemy 2's four (8 at 14.60, 9 at 15.65, 15 at
-14.33, on the engine's figures, *measured*), and the control is Part 6's: after I02 its *LWW-3*,
+14.33, on the engine's figures, *measured*) -- faster only lighter by the parts it had lost, 0.13 m/s for each
+tonne of its 70 t payload, so by some 15 t for the slower of the other two -- and the control is Part 6's: after I02 its *LWW-3*,
 the panel naming it with *Dangerous!* from 24:09.5, closes on the bunker at 491, 474, 443 and 412
 m at 24:09.5–24:18, its mark going 100 m in 10.5 s, 8.9 to 10.2 m/s. So none of the three is unit
 14, and unit 14 was neither at its post nor anywhere the builder saw from 22:13 to 22:27.
