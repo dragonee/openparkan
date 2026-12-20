@@ -19,17 +19,11 @@ pub const STEP_PAST: f32 = 0.001;
 /// (`0x100220ac`, `0x10021167`, `0x10022723`).
 const TINY: f32 = 1e-6;
 
-/// A crossing of a line nearer its own ends than this is the line's own end lying on a contour.
-///
-/// STAND-IN: docs/24-motion.md#the-local-path--read -- the game counts a crossing at either end of
-/// the line inclusively (`0x10022435`-`0x10022477`), and a leg's start and its finish lie on the
-/// outline's edges, where the float a waypoint was rounded to puts them a hair to one side or the
-/// other; the engine counts neither.
-const OWN_END: f32 = 1e-3;
-
 /// Where the line from `start` to `finish` crosses a closed contour (`0x100223b0`): how many times,
 /// and its first and last crossing along the line, each with the edge it lies on (edge `k` runs
-/// from corner `k` to `k + 1`).
+/// from corner `k` to `k + 1`). A crossing at either end of the line counts, as at either end of an
+/// edge (`0x10022435`-`0x10022477`): a leg's ends lie off the outline, a step's points being moved
+/// across the edge it crosses into the areal each carries (`Behavior.dll:0x100370b0`-`0x10037433`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Crossings {
     count: usize,
@@ -42,7 +36,6 @@ struct Crossings {
 fn crossings(contour: &[Vec2], start: Vec2, finish: Vec2) -> Option<Crossings> {
     let n = contour.len();
     let span = finish - start;
-    let length = span.length();
     let (mut count, mut first, mut last) = (0, None::<(f32, usize)>, None::<(f32, usize)>);
     for (k, &a) in contour.iter().enumerate() {
         let edge = contour[(k + 1) % n] - a;
@@ -54,9 +47,6 @@ fn crossings(contour: &[Vec2], start: Vec2, finish: Vec2) -> Option<Crossings> {
         let t = (a - start).perp_dot(edge) / denominator;
         let u = (a - start).perp_dot(span) / denominator;
         if !(0.0..=1.0).contains(&t) || !(0.0..=1.0).contains(&u) {
-            continue;
-        }
-        if t * length < OWN_END || (1.0 - t) * length < OWN_END {
             continue;
         }
         count += 1;
@@ -266,7 +256,7 @@ mod tests {
     #[test]
     fn a_clear_line_queues_nothing_before_the_place() {
         let outline = square([0.0, 0.0], [10.0, 10.0]);
-        let path = local_path(Vec2::new(0.0, 5.0), Vec2::new(10.0, 2.0), &outline, &[]);
+        let path = local_path(Vec2::new(0.5, 5.0), Vec2::new(9.8, 2.0), &outline, &[]);
         assert_eq!(path, Some(vec![]));
         // Within 3 m it is not run at all (`0x100390a3`-`0x100390fd`).
         assert_eq!(local_path(Vec2::new(1.0, 1.0), Vec2::new(2.0, 2.0), &outline, &[]), Some(vec![]));
@@ -274,14 +264,14 @@ mod tests {
 
     #[test]
     fn an_obstacle_is_rounded_by_its_shorter_side_off_each_corner_the_start_sees_past() {
-        // A stone [4, 6] × [3, 8] across the line from (0, 5) to (10, 5): round below it, from the
+        // A stone [4, 6] × [3, 8] across the line from (0.5, 5) to (9.5, 5): round below it, from the
         // crossing (4, 5) by its corners (4, 3) and (6, 3) to (6, 5), is 6 m, against 8 round
         // above. The start sees the stone's left face alone, so it makes for the corner (4, 3),
         // pushed out by its two edges' normals to (3, 2); from there the line on cuts the stone's
         // lower right, and the way round turns at (6, 3), pushed out to (7, 2).
         let outline = square([0.0, 0.0], [10.0, 10.0]);
         let stone = square([4.0, 3.0], [6.0, 8.0]);
-        let path = local_path(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0), &outline, &[&stone]).unwrap();
+        let path = local_path(Vec2::new(0.5, 5.0), Vec2::new(9.5, 5.0), &outline, &[&stone]).unwrap();
         assert_eq!(path, vec![Vec2::new(3.0, 2.0), Vec2::new(7.0, 2.0)]);
     }
 
@@ -309,16 +299,20 @@ mod tests {
         let outline = square([0.0, 0.0], [10.0, 10.0]);
         let stone = square([4.0, 3.0], [6.0, 8.0]);
         let pebble = square([2.5, 1.5], [3.5, 2.5]);
-        let path = local_path(Vec2::new(0.0, 5.0), Vec2::new(10.0, 5.0), &outline, &[&stone, &pebble]);
+        let path = local_path(Vec2::new(0.5, 5.0), Vec2::new(9.5, 5.0), &outline, &[&stone, &pebble]);
         assert_eq!(path, Some(vec![Vec2::new(4.0, 5.0), Vec2::new(3.0, 2.0), Vec2::new(6.0, 5.0)]));
     }
 
     #[test]
-    fn a_crossing_at_the_lines_own_ends_is_not_counted() {
-        // From one edge of a square to the opposite one: the line meets the outline only at its
-        // own ends, and goes straight.
+    fn a_crossing_at_the_lines_own_ends_is_counted() {
+        // From one edge of a square to the opposite one the line meets the outline at its own two
+        // ends, and both count (`0x10022435`-`0x10022477`); a step's points lie inside, 0.2 m and
+        // more off the edge they were moved across, and meet nothing.
         let outline = square([0.0, 0.0], [10.0, 10.0]);
         let (from, to) = (Vec2::new(0.0, 3.0), Vec2::new(10.0, 7.0));
+        let c = crossings(&outline, from, to).expect("both ends");
+        assert_eq!((c.count, c.near, c.near_edge, c.far, c.far_edge), (2, from, 3, to, 1));
+        let (from, to) = (Vec2::new(0.5, 3.0), Vec2::new(9.8, 7.0));
         assert_eq!(crossings(&outline, from, to), None);
         assert_eq!(local_path(from, to, &outline, &[]), Some(vec![]));
     }

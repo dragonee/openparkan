@@ -4541,12 +4541,15 @@ soon as that parent leaves its first stage — on 48 of the 56, at their hull's 
 never-hidden hull of two stages; the Large Ruin's four under a hull of one stage, and the Small
 Generator's four under its node 0, at the building's death.
 
-**Booking a vertex stops nobody but an escape.** The walker looks whether a unit of its
-own clan holds one of the next places (`0x10040f90`, asked at `0x10038ea8` and
-`0x1003a418`), and waits **only where its own head task is order 20, the escape**
-(`0x10041086`). It books the two places next in its queue and the run of hall-way places
-after them (`0x100410c0`, *"LockNextPath"*), and gives each back as it passes. Any other
-unit walks on over a vertex another holds.
+~~**Booking a vertex stops nobody but an escape.**~~ **Booking a vertex stops everyone but an
+escape** (*read again* 2026-12-20, [The local path](#the-local-path--read)). The walker looks
+whether a unit of its own clan holds one of the next places (`0x10040f90`, asked at `0x10038ea8`
+and `0x1003a418`), and waits ~~**only where its own head task is order 20, the escape**~~ for any
+head task but type `0x14`, order 20, the escape (`0x10041089`, `jne` to the answer 1). It books
+the two places next in its queue and the run of hall-way places after them (`0x100410c0`,
+*"LockNextPath"*), and gives each back as it passes. ~~Any other unit walks on over a vertex
+another holds.~~ An escaping unit walks on over a vertex another holds. The engine still waits for
+an escape alone, a stand-in ([The local path](#the-local-path--read)).
 
 **The engine** does all of this (`parkan-sim`'s `walker`). Until 2026-12-20 it stepped a door
 whatever its node's life and asked a gate only whether the building counted the door open, so a
@@ -5058,11 +5061,82 @@ searched at all on open ground: `SetTarget` copies `CanFly` into walker
 `+0x28` (`0x1003bb94`) and queues the goal straight (`0x10036915`). It clears
 `+0x28` when either place is on a building (`0x1003bfcc`).
 
-**The waypoints** (`0x10036a80`). Each step from one areal into the next puts
+**The waypoints** (`0x10036a80`). Each step from one areal into the next finds
 a point on an edge the two share. Where the straight line to the goal crosses
 that edge, the point is the crossing. Otherwise it is one of the edge's ends
 moved 3 along it (`0x10036cc5`): the one that makes the way through it,
-from the last point to the goal, shortest.
+from the last point to the goal, shortest. The line runs from where the walk
+stands, which after a step is the point it queued last (below), and the edges
+asked are the whole areal's own with the next areal across, whether or not that
+areal is broken (`0x10036aeb`). A crossing is taken whatever came before it, and
+an end where its way through is shorter than the best so far, which a crossing
+counts from itself to the goal alone (`0x10036ba6`–`0x10036c8c`, `0x10036d99`).
+
+**The waypoint is not queued: a point either side of it is** (*read* 2026-12-20,
+`0x10036f6f`–`0x10037436`). This page had it queued with the step's first areal.
+From a whole areal the step goes on:
+
+1. **The second crossing search** (`0x10036f9e`–`0x10037082`). The way from
+   where the walk stands to the waypoint is tested against every other edge of
+   the areal, both ends of each included (`0x10022060`). Where it crosses one, the
+   walk asks every building in the game queue's class-3 list for its contour,
+   variable `0x203`, and whether the way meets one of its edges or has an end
+   inside it (`0x100418c0`, the edge test `0x100416b0`, a crossing within both
+   segments' boxes). A tree's or a stone's box is not asked. With both, it logs
+   *"bCrosBadAreal:0"* and **queues the areal's corners**, from the one nearest
+   where the walk stands towards the waypoint's edge, each 1 m in along the unit
+   normal of the chord between the corners either side, up to and not including
+   the edge's own first corner, so that the way back round queues the edge's other
+   end and the way on does not (`0x1003743b`–`0x100377d1`). It goes
+   on round, by rising index, where the edges from that corner to the edge's end
+   come to less than the other way's sum, and **that sum is two edges**: the one
+   behind the nearest corner and the one behind the waypoint's edge, the loop
+   stepping straight to the edge's own corner where it should step to the corner
+   before (`0x100375a8`, `mov esi, ebp` with `ebp` the edge). So an areal round
+   which the honest way back is shorter is walked round the long way.
+2. **A point either side** (`0x10037088`–`0x10037436`). The waypoint is moved
+   along the edge's left normal, into the areal, by 0.2, 0.4, … while below 2,
+   to the first the areal's polygon holds (`0x100214a0`), or to the last tried,
+   and queued with the areal's id. Every shipped areal turns counter-clockwise
+   (*measured*: all 34,662), so the left of an edge is its own areal. Then the
+   waypoint is moved the other way by 0.5, 0.7, … while below 3, to the first
+   the next areal's own polygon holds, whether that areal is broken or not, and
+   queued with the next areal's id and, for a sub-areal, its index. The walk
+   measures the next step from this second point. Both points are queued at
+   height 0 and with no rest mark.
+
+From a sub-areal the step is the same in kind (`0x100377d6`–`0x100381ef`,
+[below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)): its
+waypoint, the walk round the sub-areal, `0x10041a00`, from where the walk stands to
+the waypoint, and the two points, the first from 0.2 while below 2 inside the
+sub-areal and the second from 0.2 while below 4 inside the next sub-areal, or the
+next areal where that is whole.
+
+**The walk round a sub-areal** (`0x10041a00`, *read* 2026-12-20). It does nothing
+for a whole areal (`0x10041a26`). Where the way from its start to its end meets an
+edge of the sub-areal (`0x100416b0`) and a building's contour (`0x100418c0`), it
+queues the sub-areal's corners from the one nearest the start, the shorter way round
+by the edges' lengths both ways, to the corner it is handed, or, handed none, the
+one nearest the end, not including it (`0x10041b3f`–`0x10041c92`). Each is pushed in
+along the unit normal of the chord between its neighbours by **the last** of −3,
+−2.79, … below 6 that leaves it inside the sub-areal's polygon, so as deep as 5.82
+m (`0x10041cff`–`0x10041e6b`); failing all, by the first of 100 points drawn about
+the corner by `rand()`, each axis moved by ±1 and never within 0.2 of 0, that lies
+inside (`0x10041e85`–`0x10041f3d`); failing those, 0.1 in (`0x10041f97`). Each is
+queued at height 0 with the sub-areal's ids. Three places ask it: a step out of a
+sub-areal, handed the corner at its waypoint's edge (`0x10037e74`); a step onto a
+hall way's exit, to the exit's approach (`0x10038511`); and the goal, where its node
+is a sub-areal (`0x10038cb1`–`0x10038d15`). The polygon the corners are pushed into
+holes nothing: a sub-areal a building lies wholly inside is the areal's own
+corners, and a corner may be pushed into the building.
+
+**The engine** does all of this since 2026-12-20 (`Graph::cross`, `round_whole`,
+`round_piece`; `a_step_queues_a_point_either_side_of_its_waypoint_and_none_on_the_edge`,
+`a_way_that_leaves_a_whole_areal_across_a_building_goes_round_its_corners_the_two_edge_way`,
+`a_way_out_of_a_piece_that_meets_a_building_goes_round_the_pieces_corners_pushed_deepest_in`),
+its building contours the ones it cuts the areals by. It queued the waypoint itself.
+Its `rand()` is not the game's (a stand-in it has for the search's draws), and a
+piece's edges are its triangles' ([The local path](#the-local-path--read)).
 
 **Off a non-walkable areal** (`0x1003dde0`). A walker idle on an areal with
 word 0 logs "Cannot leave Non-Walkable Areal" (`0x1003e2dc`). It then tries 50
@@ -5203,8 +5277,10 @@ each other, and two walks to one pod may come in by different doors.
    (`ArealMap.dll:0x1000a348`).
 2. **Its approach is 3 beyond the exit, on the line from that vertex**: the exit + 3 × the
    unit vector from the vertex to the exit, in three dimensions (`0x10038381`–`0x10038490`).
-3. It routes to the approach across the areal, going round the areal's own contour where
-   the straight line leaves it (`0x10041a00`, through `0x100416b0` and `0x100418c0`).
+3. It routes to the approach across the areal: from a sub-areal, round the sub-areal's
+   corners where the way meets a building's contour (`0x10041a00`, through `0x100416b0` and
+   `0x100418c0`, [The global path](#the-global-path--read-and-measured)); from a whole areal,
+   straight, the local path taking the leg.
 4. It queues the approach twice, the second carrying the building and vertex. A place with
    a building goes to the hall-way trajectory (`0x1003a4ff` → `0x1003fde0`, *"TrajectoryInBuilding"*),
    which takes its position from the vertex itself (`0x1003fe6a`), so the unit then walks
@@ -5418,7 +5494,13 @@ no static is made whole (`0x10007920`).
 starting from the whole areal:
 
 1. The footprint joins the areal's holes. One inside a hole becomes that
-   hole; one crossing a hole becomes their union.
+   hole; one crossing a hole becomes their union. *Measured* over the 28 missions
+   with a hero, 90 pairs of the 564 footprints meet on a walkable areal they both
+   break, on 106 areals, in 53 runs. The engine has made each run one hole for the
+   local path since 2026-12-20, the outer contour of their union traced from a
+   corner outside the other and turning at each crossing of their edges
+   (`footprints_that_meet_on_an_areal_are_one_hole_the_outer_contour_of_their_union`);
+   it kept them two.
 2. A sub-areal the footprint crosses is replaced by what is left of it
    outside the footprint, traced as one or more polygons (`0x1000fe00`). An
    edge along the footprint gets no neighbour. The tracer names itself in its two
@@ -5440,7 +5522,24 @@ The footprint lies in no sub-areal, so it is not walkable.
 **Links.** A broken areal gets no links of its own. A sub-areal's edge links
 only where it lies on one of the areal's own edges. It links to the walkable
 areal across, or, if that areal is broken, to its sub-areal whose edge ends
-match within 2.0. The cost is the distance between the centres across the
+match within 2.0 (*read* 2026-12-20: each end against the other's opposite end,
+`0x10023a99`–`0x10023af6`, the sub-areal's edge listed against the areal's at
+`+0x70`). **A whole areal links to a broken neighbour only across an edge that
+holds one sub-areal** (*read* 2026-12-20, `0x100232fd`–`0x10023357`): it looks the
+twin edge up in the broken areal's table of edges (`+0x78`, 20 bytes an edge), and
+where that edge's count of sub-areal edges is not 1, a footprint having cut it in
+two, it logs *"!!! Logical Error: Non-BrokenAreal's edge … is equal to BrokenEdge
+of BrokenAreal …"* and links nothing across it. The sub-areals either side still
+link to it, so the edge is crossed out of the broken areal and not into it. A
+whole areal with two edges on one neighbour links to it once
+(`0x1002335f`–`0x100233b9`). A footprint that cuts an edge in two straddles it, so
+it breaks the areal on the near side as well: *measured* over the 28 missions with a
+hero, none of the 2400 edges from a whole walkable areal onto a broken one holds other
+than one run outside the footprints, where a footprint across an edge between two
+squares gives that edge two (`footprints_that_meet_on_an_areal_are_one_hole_the_outer_contour_of_their_union`,
+the control). **The engine** shuts such an edge as read, and otherwise links a piece to
+the pieces its triangles touch across the areal's edges (a stand-in,
+[The local path](#the-local-path--read)). The cost is the distance between the centres across the
 ground + 1 (`0x10017660`, which reads x and y alone), and a
 sub-areal's centre is its vertices' average. A point on a broken areal
 resolves to its sub-areal, else to a hole, else to an inflated contour
@@ -5540,10 +5639,19 @@ With the local path run as read and a whole areal's centre the load's (2026-12-2
 and 400.2 m and the round 87.8 s, and the transport still stands nowhere short of the storage's
 exit.
 
-**Waypoints from a sub-areal** (`Behavior.dll:0x100377d6`). Where the line to
-the goal crosses the edge, the point is the crossing. Otherwise it is an end
-moved 0.2 × the edge's length in. A second point is pushed into the next
-node, 0.2 at a time up to 2.
+**Waypoints from a sub-areal** (`Behavior.dll:0x100377d6`). The edges asked are the
+sub-areal's whose neighbour entry names the next node's areal and, where the next node
+is a sub-areal, its index too (`0x10037935`–`0x1003794d`).
+Where the line to the goal crosses the edge, the point is the crossing. Otherwise it
+is an end moved 0.2 × the edge's length in, and an edge whose fifth is under 0.05 m
+gives none (`0x10037b17`–`0x10037b2c`). ~~A second point is pushed into the next
+node, 0.2 at a time up to 2.~~ *Read* 2026-12-20 (`0x10037dea`–`0x100381ef`): the
+waypoint is not queued. The walk round the sub-areal goes first, from where the walk
+stands to the waypoint; then a point 0.2, 0.4, … while below 2 into the sub-areal's
+own polygon, with its ids; then one 0.2, 0.4, … while below 4 into the next
+sub-areal's polygon, or the next areal's where that is whole, with the next node's
+ids, from which the next step measures
+([The global path](#the-global-path--read-and-measured)).
 
 #### A building is a static too — *read*, and *measured*
 
@@ -5714,6 +5822,22 @@ hands it, for its start, the trajectory's last record with the areal the areal m
 (slot `0xc0`, `0x1003d540`–`0x1003d63f`); the finish is the global queue's head, `+0xf4`, copied
 whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
 
+- **A place a clan mate holds** (*read* 2026-12-20). The generator's first test, before any
+  other (`0x10038ea8`; and `0x1003a418` for a hall-way head), asks `0x10040f90` whether any of the
+  global queue's next two places, or of the run of hall-way places after them, is a hall-way
+  vertex (`MHallWay` slot 9) held by another unit, and with one returns having cut nothing
+  (`0x1003a453`). It passes over a holder of another clan (`0x1004106a`), and a holder of the
+  walker's own clan only where the walker's head task is type `0x14`, the escape
+  (`0x10041086`–`0x10041089`): every other walker waits for it. The places are held as a run
+  only from a hall-way head (`LockNextPath`, `0x100410c0`, called at `0x1003a423`), and handed back
+  as the dropper passes them ([Dropping the points a unit has passed](#dropping-the-points-a-unit-has-passed--read)).
+  So a walker on open ground two places short of a building another of its clan is booked into
+  runs out its points and stands until the run is free. **The engine** does not (a stand-in): it
+  asks on a hall-way leg alone, waits for an escape alone, and takes a vertex as held by any trail
+  with it among its next places, where the game keeps one holder a vertex. Put in as read on that
+  account, it held C02 M01's two wingmen off the bridge each for the other
+  (`c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon`); what hands a
+  booking back when a walk is set afresh or its unit dies is not read.
 - **A head or a start on a hall way** goes to the hall-way leg (`0x10038ebf`, `0x10038ece`).
 - **A walker's head in another areal than the start's** is queued locally as it is, with no
   outline and no test of distance (`0x10038ed7`–`0x10038f3c`, walker `+0x28` clear).
@@ -5744,17 +5868,36 @@ whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
   2, 4, 5, 8, 9 or 10, else −1 (`0x1003bd8a`–`0x1003bdd7`, `0x1003c215`–`0x1003c259`), and its
   `+0x10` the sub-areal's index for a type of 2 or 5, else −1 (`0x1003bdd3`–`0x1003bdf3`,
   `0x1003c275`). The task's own record is copied in with its `+0xc` first and then overwritten;
-  the walk helper every task walks through hands −1 there anyway (`0x10001960`). A goal in a
-  sub-areal has a point queued before it (`0x10038cb1`–`0x10038d15`).
+  the walk helper every task walks through hands −1 there anyway (`0x10001960`). ~~A goal in a
+  sub-areal has a point queued before it (`0x10038cb1`–`0x10038d15`).~~ Before a goal in a
+  sub-areal the walk goes round the sub-areal's corners where the way to it meets a building's
+  contour (`0x10038cb1`–`0x10038d15`, the walk round, `0x10041a00`), and not at all for a walk
+  whose walker `+0x28` is set (`0x10038b16`).
 
 So a walker passes over a waypoint or an approach within 3 m where the areal map finds the last
 leg's end in the areal the walk was in on its way there, and walks a short leg to one where it
 finds it in the next. The goal is passed over so near only where the areal map finds the last
-leg's end in the goal's own areal. The engine does so since 2026-12-18, and a flyer passes over any so near
-(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_flyer_any`); ~~it
+leg's end in the goal's own areal. The engine does so since 2026-12-18, and ~~a flyer~~ a walk given
+straight (below) passes over any so near
+(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_straight_walk_any`); ~~it
 passes over the walk's last place within 3 m whatever its areal, as before (a stand-in, the
 goal's areal not read)~~ and since the same day its goal carries the areal under it, so a walker
 walks a short leg to a goal within 3 m in another areal than its last leg's end.
+
+**So the generator runs on every leg inside one areal, and never across an edge** (*read*
+2026-12-20). A step queues no point on the edge it crosses but one either side of it, each with the
+areal it was moved into, and a point the areal's polygon holds by 0.2 m and more
+([The global path](#the-global-path--read-and-measured)). The leg to the first starts in the areal
+it carries, and the generator runs; the hop to the second starts in the areal before, and goes as it
+is; the leg from the second starts in the areal it carries again. Neither end of a leg the generator
+takes lies on its outline, so the crossings it counts at a line's ends are none. Only a scan that
+finds no point inside within its run, 1.8 m into the areal left or 2.9 m (3.8 m from a sub-areal)
+into the next, leaves a point outside, and the hop or the leg after it then goes straight. And the
+flag every test of a flyer asks is walker `+0x28`, not `CanFly` (`0x10038ed7`, `0x10039156`,
+`0x10038b16`), which `SetTarget` clears wherever the search runs (`0x1003bfcc`): **a flyer whose walk
+was searched is a walker to the local path**, its contours taken and its places passed over as a
+walker's, and only one given straight, from open ground to open ground, has them all passed over
+within 3 m. The leg cutter's 20 m cuts are the chassis profile's `CanFly` (`0x1003a5e5`).
 
 *Measured on openparkan's engine*, played as *Brute Force*'s install test plays it on the medium
 level: with the pass-over the neutral warbot's hunt of `41_mons` from 150 m takes 2.6 to 6.2
@@ -5772,19 +5915,22 @@ the trunk stands well inside.
 **The engine** (2026-12-20) runs the generator as read before each place of a walker's walk on
 the ground (`parkan_sim::local`), in place of the walk through the piece's triangles pulled
 straight it ran before: inside the outline the game traces the piece by, round every footprint
-that meets the areal, or inside the whole areal's polygon with none; and a flyer's not at all
+that meets the areal, or inside the whole areal's polygon with none
 (`the_outline_is_rounded_at_the_corner_of_its_notch_pushed_in`,
 `an_obstacle_is_rounded_by_its_shorter_side_off_each_corner_the_start_sees_past`,
-`a_corner_pushed_into_another_obstacle_has_the_contour_walked_from_crossing_to_crossing`). Three
-things stand in. **A crossing at the line's own ends is not counted**: the game counts both
-inclusively, and a leg's start and its finish are waypoints on the outline's edges, put a hair to
-one side or the other by the float each was rounded to; counted, both would make every leg from
-edge to edge a hit at its start. **A start on the edge of the place's areal runs it too**, where
-the game runs it only for a start the areal map finds in that areal (`0x10038edc`); such a start
-is the waypoint before, on the edge the two areals share, and a step out of a sub-areal queues a
-point either side of that edge first (`0x10037dea`–`0x100381d5`), which the engine does not.
-And **the pieces are the triangles that hang together**, two footprints that overlap staying two
-obstacles, where the game makes one contour of their union.
+`a_corner_pushed_into_another_obstacle_has_the_contour_walked_from_crossing_to_crossing`).
+~~Three things stand in. **A crossing at the line's own ends is not counted** [...]. **A start on
+the edge of the place's areal runs it too**, where the game runs it only for a start the areal map
+finds in that areal (`0x10038edc`) [...].~~ Since the second 2026-12-20 pass it runs it only where
+the areal map finds the leg's start in the place's areal, counts a crossing at a line's ends as the
+game does (`a_crossing_at_the_lines_own_ends_is_counted`), and queues each step's two points, so
+neither stand-in is left; and a flyer whose walk it searches walks the local path as a walker
+(`a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_straight_walk_any`),
+where it walked none; and footprints that meet on an areal are one obstacle, the outer contour of
+their union, as the game keeps them, where they were two. One thing stands in still: **the pieces
+are the triangles that hang together**, so a piece links to every piece its triangles touch across
+the areal's edges, and a piece's edges, which a step's waypoint lies on, are its triangles' edges,
+where the game's are its traced outline's.
 
 A walker whose place is in a hole or an inflated contour logs "Leave Obstacle !!!!!!!!"
 and fetches that contour to walk out of ([Walking out](#walking-out--read)).
@@ -5865,10 +6011,27 @@ patrol runs past it.
   edge from the contour's own side, and where the corner pushed off falls out of the outline or
   into an obstacle the generator queues the first crossing, the corners between, as read not
   those of the way it chose, and the last crossing, and starts 1 mm past it; after 100 passes it
-  takes back what it queued ([The local path](#the-local-path--read)). Left: which legs it runs
+  takes back what it queued ([The local path](#the-local-path--read)). ~~Left: which legs it runs
   on, the gate being the areal map's answer for a start on the edge two areals share, and what
   the global path queues about that edge besides the waypoint (`0x10037dea`–`0x100381d5`,
-  `0x10036f6f` on), read in part. ~~Which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
+  `0x10036f6f` on), read in part.~~ **Read** 2026-12-20 and in the engine: every leg inside one
+  areal and none across an edge. A step queues no point on the edge it crosses, only the waypoint
+  moved 0.2 m and more back into the areal it leaves and 0.5 m (0.2 from a sub-areal) and more on
+  into the next, each with the areal it lies in (`0x100370b0`–`0x10037433`,
+  `0x10037ea9`–`0x100381ec`); before them, where the way to the waypoint leaves a whole areal and
+  meets a building's contour, the areal's corners 1 m in, the way round chosen by a sum that
+  measures two edges the other way (`0x1003743b`–`0x100377d1`, "bCrosBadAreal"), and, out of a
+  sub-areal, onto an exit and to a goal on one, its corners pushed in as deep as 5.82 m where the
+  way meets a building (`0x10041a00`). So no leg the generator takes starts or ends on its outline,
+  and a crossing at a line's own ends, which it counts, does not arise. A flyer whose walk is
+  searched is a walker to the generator, whose tests are walker `+0x28`, cleared wherever the
+  search runs (`0x1003bfcc`) ([The global path](#the-global-path--read-and-measured),
+  [The local path](#the-local-path--read)). The pieces of a broken areal are read too: overlapping
+  footprints are one hole, the outer contour of their union, which the engine now keeps (90 pairs
+  on 106 areals of the 28 missions), and a whole areal links to a broken one only across an edge
+  that holds one sub-areal (`ArealMap.dll:0x10023316`), which no shipped edge fails; the engine
+  still makes the pieces of the triangles that hang together, a stand-in, and the line is closed.
+  ~~Which vertices the sub-areal tracer (`ArealMap.dll:0x1000fe00`)
   keeps, and so where a sub-areal's centre falls~~ — **read** 2026-12-18: every point its walk
   passes, forward along the sub-areal and back along the footprint, each crossing once; and the
   centre is their mean in three dimensions, or the first of up to 300 points drawn about it that

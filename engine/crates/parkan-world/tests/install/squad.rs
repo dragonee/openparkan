@@ -2408,10 +2408,15 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
 
     let mut says = Vec::new();
     // The recording takes the factory 89.5 s after the order, 7 s more than the flight and the
-    // walk in: those it spends at the corner walking out of the factory's hole.
+    // walk in: those it spends at the corner walking out of the factory's hole. Since its walk in,
+    // which the search gives with walker `+0x28` clear, takes the local path as a walker's
+    // (`Behavior.dll:0x1003bfcc`, `0x10039156`; docs/24, "The local path"), it goes round the
+    // factory's hole the generator's way and is 15 m off the corner 7.6 s after reaching it, and
+    // the factory is its 85.4 s on (run alone; the engine's figure moves with the tests run beside
+    // it in one process).
     let corner = glam::Vec2::new(734.3, 892.0);
     for (building, id, objective, pace) in [
-        (plant, play.units[plant].logical_id, 1, 86.0..96.0),
+        (plant, play.units[plant].logical_id, 1, 85.0..96.0),
         (centre, play.units[centre].logical_id, 2, 55.0..95.0),
     ] {
         let (mut landed, mut was, mut taken) = (None, false, None);
@@ -2464,7 +2469,7 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
             let way = out - corner;
             let bearing = way.x.atan2(way.y).to_degrees().rem_euclid(360.0);
             assert!((170.0..215.0).contains(&bearing) && way.length() < 15.0, "walked out to {out}");
-            assert!((8.0..15.0).contains(&(off - reached)), "at the corner {reached:.1} to {off:.1} s");
+            assert!((7.0..15.0).contains(&(off - reached)), "at the corner {reached:.1} to {off:.1} s");
         } else {
             // From the factory's pod it goes straight in, the landing flag standing since it
             // walked into the factory (`Behavior.dll:0x1003036b`). The recording's leaves by exit

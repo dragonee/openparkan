@@ -157,6 +157,12 @@ pub struct Trail {
     pub off: u32,
     /// When each takt timer is due: the unit's full takt, and the walker's own between.
     due: [f64; 2],
+    /// Walker `+0x28`: the walk was given straight, `CanFly` copied in and left set by
+    /// `MWalker::SetTarget` for a flyer bound from open ground to open ground
+    /// (`Behavior.dll:0x1003bb94`, `0x1003bfcc`, `0x10036915`). The local path's pass-over asks
+    /// this, not `CanFly`: a flyer whose walk was searched has it clear, and is a walker to it.
+    #[serde(default)]
+    pub straight: bool,
 }
 
 /// The points the Wizard has passed since the walker last looked: where the last of them stood,
@@ -305,7 +311,8 @@ impl Trail {
             None => {
                 // A walker's place in another areal than the one the areal map finds under the
                 // last leg's end is walked to as it is (`0x10038ed7`-`0x10038f3c`); one in that
-                // areal, and any of a flyer's, is passed over within 3 m of it across the ground,
+                // areal, and any of a walk given straight, `+0x28` set, is passed over within 3 m
+                // of it across the ground,
                 // nothing queued for it (`0x100390a3`-`0x100390fd`, `0x1003a207`-`0x1003a23f`).
                 // A waypoint and an exit's approach carry the areal the walk is in on its way to
                 // them, the step's first, so a walker passes over one so near in its own areal;
@@ -315,7 +322,8 @@ impl Trail {
                 // where the last leg ends in the same areal.
                 let near = (place.position - from.point.position).truncate().length() <= NEAR_PLACE;
                 let passed = near
-                    && (flyer || place.areal.is_some() && ways.areal(from.point.position) == place.areal);
+                    && (self.straight
+                        || place.areal.is_some() && ways.areal(from.point.position) == place.areal);
                 if !passed {
                     self.open_leg(&from, &place, end, machine.turn_rate, flyer, ways);
                 }
@@ -415,6 +423,13 @@ impl Trail {
     ) {
         // The whole run of vertices ahead has to be free for a unit that waits for one
         // (`0x10040f90`).
+        //
+        // STAND-IN: docs/24-motion.md#the-local-path--read -- the game asks before every leg, over
+        // the next two places and the run of hall-way places after them (`0x10038ea8`), on the
+        // holder each vertex keeps, booked as a run from a hall-way head and handed back as it is
+        // passed (`0x100410c0`, `0x1003c5c0`); a trail here books what lies ahead of it, two trails
+        // the same vertices, so only a hall-way leg asks, and [`Ways::held`] waits for an escape
+        // alone.
         if self.places.iter().take_while(|p| p.on.is_some()).any(|p| p.on.is_some_and(|v| ways.held(v))) {
             return;
         }
@@ -593,19 +608,26 @@ mod tests {
     }
 
     #[test]
-    fn a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_flyer_any() {
+    fn a_walker_passes_over_a_place_within_three_metres_in_the_areal_it_carries_and_a_straight_walk_any() {
         // `Behavior.dll:0x10038ed7`-`0x10038f3c`, `0x100390a3`-`0x100390fd`: the world's areal 0
         // lies under x < 100. A waypoint 2 m on that carries the areal the machine stands in is
-        // passed over; one that carries the next areal is walked to; any 2 m on is a flyer's.
+        // passed over; one that carries the next areal is walked to, a flyer's too where its walk
+        // was searched; any 2 m on is passed over on a walk given straight, walker `+0x28` set.
         let from = machine(Vec3::new(0.0, 0.0, 15.0), Vec3::Y, 0.0);
         let near = |areal| Place { areal: Some(areal), ..Place::at(Vec3::new(0.0, 2.0, 0.0)) };
         let goal = Place::at(Vec3::new(0.0, 40.0, 0.0));
-        for (areal, flyer, kept) in [(0, false, false), (1, false, true), (1, true, false)] {
+        for (areal, flyer, straight, kept) in [
+            (0, false, false, false),
+            (1, false, false, true),
+            (1, true, false, true),
+            (1, true, true, false),
+        ] {
             let mut w = Trail::default();
             w.set([near(areal), goal], 10.0);
+            w.straight = straight;
             let points = cut(&mut w, &from, flyer, &mut World::default());
             let at_near = points.iter().any(|p| p.position.truncate() == glam::Vec2::new(0.0, 2.0));
-            assert_eq!(at_near, kept, "areal {areal}, flyer {flyer}: {points:?}");
+            assert_eq!(at_near, kept, "areal {areal}, flyer {flyer}, straight {straight}: {points:?}");
         }
         // The walk's last place, the goal, carries the areal under itself: within 3 m it is passed
         // over in the areal the machine stands in, and walked to in another.

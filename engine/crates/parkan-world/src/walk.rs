@@ -75,8 +75,14 @@ impl Ways for World<'_> {
         }
     }
 
-    /// Only an escaping unit waits, and only for its own clan's (`Behavior.dll:0x10041060`,
-    /// `0x10041086`): anyone else walks on over a vertex another holds.
+    /// Only an escaping unit waits, and only for its own clan's.
+    ///
+    /// STAND-IN: docs/24-motion.md#the-local-path--read -- the game's walker waits for its own
+    /// clan's for any head task but the escape, order 20, which walks on (`Behavior.dll:0x10041068`-
+    /// `0x10041089`: a holder of another clan is passed over, one of its own makes the check answer
+    /// 1 for any head task but type `0x14`). Here a vertex is held by any trail with it ahead
+    /// ([`Trail::books`](parkan_sim::walker::Trail::books)), so two walkers onto one hall way would
+    /// each hold the other's; the game keeps one holder a vertex.
     fn held(&mut self, on: OnWay) -> bool {
         let play = &*self.play;
         let escaping = play
@@ -254,23 +260,28 @@ impl Play {
         // A goal carries the areal under itself (`0x1003bd8a`-`0x1003bdd7`).
         let straight =
             |goal: Vec3, level: bool, areal: Option<usize>| vec![Place { level, areal, ..Place::at(goal) }];
-        let (found, share) = match walk {
+        // Walker `+0x28`, `CanFly` copied in (`0x1003bb94`), stays set only where no search runs
+        // for a flyer, bound from open ground to open ground (`0x1003bfc4`-`0x1003bfcc`).
+        let flyer = robot.flyer;
+        let (found, share, given_straight) = match walk {
             Walk::Keep | Walk::Clear => return,
             Walk::To(goal, share) | Walk::Level(goal, share) => {
                 let level = matches!(walk, Walk::Level(..));
                 let areal = self.graph.as_ref().and_then(|g| g.areal_at(goal.x, goal.y));
-                let found =
-                    self.walker_search(t, at, goal).unwrap_or_else(|| Ok(straight(goal, level, areal)));
-                (found, share)
+                match self.walker_search(t, at, goal) {
+                    Some(found) => (found, share, false),
+                    None => (Ok(straight(goal, level, areal)), share, flyer),
+                }
             }
             Walk::Inside(id, goal, share) => {
                 let areal = self.graph.as_ref().and_then(|g| g.areal_at(goal.x, goal.y));
                 let b = self.units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING);
                 let found = b.and_then(|b| self.search_in(t, b, at, goal));
-                (found.unwrap_or_else(|| Ok(straight(goal, true, areal))), share)
+                (found.unwrap_or_else(|| Ok(straight(goal, true, areal))), share, false)
             }
         };
         let robot = &mut self.robots[r].1;
+        robot.trail.straight = given_straight;
         (robot.walk_done, robot.walk_refused) = (false, false);
         match found {
             Ok(places) => {

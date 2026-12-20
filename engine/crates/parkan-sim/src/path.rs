@@ -69,6 +69,40 @@ pub const LEAVE_SPEED: f32 = 7.0;
 /// A walk onto a hall way's exit from the areals makes first for a point this far beyond the
 /// exit, on the line from the first vertex it links to (`Behavior.dll:0x100383c7`-`0x10038466`).
 pub const EXIT_APPROACH: f32 = 3.0;
+/// A step from one areal into the next queues no point on the edge they share, but one either
+/// side of it: the waypoint moved across the edge, into the areal it leaves and into the next,
+/// by the first of a run of distances that leaves the point inside, this far apart; where none
+/// does, by the last tried (`Behavior.dll:0x100370b0`-`0x10037433` from a whole areal,
+/// `0x10037ea9`-`0x100381ec` from a sub-areal).
+pub const CROSS_STEP: f32 = 0.2;
+/// The run into the areal left, from either kind: from 0.2 while below 2 (`0x10037092`,
+/// `0x10037235`; `0x10037e98`, `0x10037fe6`).
+pub const CROSS_BACK: (f32, f32) = (0.2, 2.0);
+/// The run into the next areal from a whole one: from 0.5 while below 3 (`0x1003726d`,
+/// `0x10037410`), inside the next areal's own polygon whether or not it is broken.
+pub const CROSS_ON: (f32, f32) = (0.5, 3.0);
+/// The run into the next areal from a sub-areal: from 0.2 while below 4 (`0x10038065`,
+/// `0x100381c0`), inside the next sub-areal, or the next areal where it is whole.
+pub const CROSS_ON_PIECE: (f32, f32) = (0.2, 4.0);
+/// An edge of a sub-areal the line to the goal does not cross takes no waypoint where a fifth of
+/// its length is under this (`0x10037b17`-`0x10037b2c`).
+pub const PIECE_EDGE_LEAST: f32 = 0.05;
+/// A corner of a whole areal its walk round queues stands this far inside, along the unit normal
+/// of the chord between the corners either side of it (`0x100375e0`-`0x10037787`).
+pub const ROUND_IN: f32 = 1.0;
+/// A corner of a sub-areal its walk round queues is pushed in along the same normal by the last
+/// of these that leaves it inside: from −3 by 0.21 while below 6 (`Behavior.dll:0x10041cff`,
+/// `0x10041e52`-`0x10041e6b`).
+pub const ROUND_PIECE: (f32, f32, f32) = (-3.0, 0.21, 6.0);
+/// With none, the first of this many points drawn about the corner that lies inside, each axis
+/// moved by `rand()` to ±1 but not within [`ROUND_DRAW_LEAST`] of 0 (`0x10041e85`-`0x10041f3d`);
+/// with none of those, [`ROUND_LAST`] in (`0x10041f97`).
+pub const ROUND_DRAWS: usize = 100;
+pub const ROUND_DRAW_LEAST: f32 = 0.2;
+pub const ROUND_LAST: f32 = 0.1;
+/// Two lines are parallel below this, to the crossing tests a step asks (`Behavior.dll:0x10022094`,
+/// `0x10041717`).
+const PARALLEL: f32 = 1e-6;
 
 /// A triangle of an areal: its corners counter-clockwise, and across each edge (corner k to
 /// k + 1) the triangle there.
@@ -255,8 +289,13 @@ pub struct Graph {
     broken: Vec<bool>,
     /// The footprints cut out, each counter-clockwise.
     holes: Vec<Vec<Vec2>>,
-    /// The footprints that meet each walkable areal, a broken areal's holes.
+    /// The footprints that meet each walkable areal.
     holes_of: Vec<Vec<usize>>,
+    /// A broken areal's holes as the game keeps them: its footprints, each that meets another
+    /// joined into one contour with it ([`unite`]), indices into [`Graph::contours`].
+    obstacles_of: Vec<Vec<usize>>,
+    /// The holes the broken areals keep, one for each run of footprints that meet on an areal.
+    contours: Vec<Vec<Vec2>>,
     /// Each areal's centre as the map's load leaves it ([`load_centre`]).
     centres: Vec<Vec2>,
     /// The module's `rand()` as the map's load leaves it ([`CentreDraws`]).
@@ -264,6 +303,9 @@ pub struct Graph {
     pieces: Vec<Piece>,
     /// Each triangle's piece.
     piece_of: Vec<usize>,
+    /// The buildings' contours, which a step's walk round its areal asks whether the way to its
+    /// waypoint meets ([`Graph::set_rings`]).
+    rings: Vec<Vec<Vec2>>,
 }
 
 /// A node of the search: a piece of an areal, or a way's vertex.
@@ -412,6 +454,130 @@ fn meet(a: &[Vec2], b: &[Vec2]) -> bool {
             .any(|i| (0..b.len()).any(|j| crosses(a[i], a[(i + 1) % a.len()], b[j], b[(j + 1) % b.len()])))
 }
 
+/// Where the line from `p` to `q` crosses the edge from `a` to `b` (`Behavior.dll:0x10022060`):
+/// how far along the edge and how far along the line, each from 0 to 1, ends included; none where
+/// either falls outside that or the two are within [`PARALLEL`] of each other.
+fn crossing(p: Vec2, q: Vec2, a: Vec2, b: Vec2) -> Option<(f32, f32)> {
+    let (line, edge, from) = (q - p, b - a, p - a);
+    let det = line.perp_dot(edge);
+    if det.abs() <= PARALLEL {
+        return None;
+    }
+    let (along_edge, along_line) = (line.perp_dot(from) / det, edge.perp_dot(from) / det);
+    ((0.0..=1.0).contains(&along_edge) && (0.0..=1.0).contains(&along_line))
+        .then_some((along_edge, along_line))
+}
+
+/// Whether the segments from `p` to `q` and from `a` to `b` meet (`Behavior.dll:0x100416b0`): the
+/// point where their lines cross lies within both segments' boxes, edges included; never where the
+/// lines are within [`PARALLEL`] of each other.
+fn segments_meet(p: Vec2, q: Vec2, a: Vec2, b: Vec2) -> bool {
+    let (d, e) = (q - p, b - a);
+    let det = d.perp_dot(e);
+    if det.abs() < PARALLEL {
+        return false;
+    }
+    let x = p + d * ((a - p).perp_dot(e) / det);
+    let within = |s: Vec2, t: Vec2| x.cmpge(s.min(t)).all() && x.cmple(s.max(t)).all();
+    within(p, q) && within(a, b)
+}
+
+/// `v` made a unit across the ground, or nothing where it is too short to have a direction
+/// (`Behavior.dll:0x10021070`).
+fn unit(v: Vec2) -> Vec2 {
+    if v.length_squared() <= 1e-12 { Vec2::ZERO } else { v.normalize() }
+}
+
+/// The left of direction `d`: into a counter-clockwise polygon from its edge, as every shipped
+/// areal turns (*measured*: all 34,662), and as a step moves its points
+/// (`Behavior.dll:0x100370ee`-`0x1003714c`).
+fn left(d: Vec2) -> Vec2 {
+    Vec2::new(-d.y, d.x)
+}
+
+/// The point a step queues off its waypoint `w`, along `normal` by the first distance of the run
+/// `(first, below)`, [`CROSS_STEP`] apart, that `inside` takes; by the last tried where none does.
+fn scan(w: Vec2, normal: Vec2, (first, below): (f32, f32), inside: impl Fn(Vec2) -> bool) -> Vec2 {
+    let mut s = first;
+    loop {
+        let p = w + normal * s;
+        s += CROSS_STEP;
+        if inside(p) || s >= below {
+            return p;
+        }
+    }
+}
+
+/// The outer contour of two counter-clockwise polygons that meet, counter-clockwise: from a corner
+/// of `a` outside `b`, forward along whichever it is on, turning onto the other at every point
+/// where their edges cross. `a` where `b` lies inside it, `b` where `a` lies inside `b`, and none
+/// where they do not meet or the walk does not close.
+fn unite(a: &[Vec2], b: &[Vec2]) -> Option<Vec<Vec2>> {
+    // Each polygon's corners with the crossings put in along each edge: (point, the crossing's
+    // index, or none for a corner).
+    let mut crossings: Vec<Vec2> = Vec::new();
+    let mut on_a: Vec<Vec<(f32, usize)>> = vec![Vec::new(); a.len()];
+    let mut on_b: Vec<Vec<(f32, usize)>> = vec![Vec::new(); b.len()];
+    for (i, &p) in a.iter().enumerate() {
+        let q = a[(i + 1) % a.len()];
+        for (j, &r) in b.iter().enumerate() {
+            let s = b[(j + 1) % b.len()];
+            let (d, e) = (q - p, s - r);
+            let det = d.perp_dot(e);
+            if det.abs() <= 1e-9 {
+                continue;
+            }
+            let t = (r - p).perp_dot(e) / det;
+            let u = (r - p).perp_dot(d) / det;
+            if (0.0..1.0).contains(&t) && (0.0..1.0).contains(&u) {
+                let k = crossings.len();
+                crossings.push(p + d * t);
+                on_a[i].push((t, k));
+                on_b[j].push((u, k));
+            }
+        }
+    }
+    if crossings.is_empty() {
+        let within = |x: &[Vec2], y: &[Vec2]| x.iter().all(|&p| inside(y, p));
+        return if within(b, a) {
+            Some(a.to_vec())
+        } else if within(a, b) {
+            Some(b.to_vec())
+        } else {
+            None
+        };
+    }
+    let ring = |poly: &[Vec2], on: &mut [Vec<(f32, usize)>]| -> Vec<(Vec2, Option<usize>)> {
+        let mut out = Vec::new();
+        for (i, &corner) in poly.iter().enumerate() {
+            out.push((corner, None));
+            on[i].sort_by(|x, y| x.0.total_cmp(&y.0));
+            out.extend(on[i].iter().map(|&(_, k)| (crossings[k], Some(k))));
+        }
+        out
+    };
+    let rings = [ring(a, &mut on_a), ring(b, &mut on_b)];
+    let at: Vec<[usize; 2]> = (0..crossings.len())
+        .map(|k| [0, 1].map(|r| rings[r].iter().position(|&(_, c)| c == Some(k)).expect("put in")))
+        .collect();
+    let start = rings[0].iter().position(|&(p, c)| c.is_none() && !inside(b, p))?;
+    let (mut r, mut i) = (0, start);
+    let mut out = Vec::new();
+    for _ in 0..rings[0].len() + rings[1].len() + 1 {
+        let (p, crossing) = rings[r][i];
+        out.push(p);
+        if let Some(k) = crossing {
+            r = 1 - r;
+            i = at[k][r];
+        }
+        i = (i + 1) % rings[r].len();
+        if r == 0 && i == start {
+            return Some(out);
+        }
+    }
+    None
+}
+
 /// A footprint's box across the ground, [`SNAP`] wider all round.
 fn hole_box(hole: &[Vec2]) -> (Vec2, Vec2) {
     let lo = hole.iter().copied().fold(Vec2::splat(f32::MAX), Vec2::min);
@@ -486,6 +652,8 @@ impl Graph {
         let centres = map.areals.iter().map(|a| load_centre(a, &mut draws)).collect();
         let mut graph = Self {
             holes_of: vec![Vec::new(); map.areals.len()],
+            obstacles_of: vec![Vec::new(); map.areals.len()],
+            contours: Vec::new(),
             map,
             bounds,
             triangles,
@@ -496,9 +664,18 @@ impl Graph {
             draws,
             pieces: Vec::new(),
             piece_of: Vec::new(),
+            rings: Vec::new(),
         };
         graph.finish();
         graph
+    }
+
+    /// The buildings' contours, their variable `0x203`, which the walk asks of every building in
+    /// the game queue's class-3 list whether a way meets it (`Behavior.dll:0x100418c0`): a way to
+    /// a step's waypoint that leaves its areal and meets one is walked round the areal's corners
+    /// ([`Graph::round_whole`], [`Graph::round_piece`]). A tree's or a stone's box is not asked.
+    pub fn set_rings(&mut self, rings: Vec<Vec<Vec2>>) {
+        self.rings = rings.into_iter().filter(|r| r.len() >= 3).collect();
     }
 
     /// The vertices, and the pieces each areal's triangles make, worked out afresh.
@@ -554,20 +731,98 @@ impl Graph {
             };
         }
         self.draws = draws;
+        // A whole areal links to a broken neighbour only across an edge that holds one sub-areal
+        // (`ArealMap.dll:0x100232fd`-`0x10023357`); the sub-areals still link back to it.
+        let mut shut: HashMap<(usize, usize), bool> = HashMap::new();
         for piece in &mut pieces {
             let mut links = Vec::new();
+            let whole = !self.broken[piece.areal];
             for &t in &piece.triangles {
-                for &u in self.triangles[t].across.iter().flatten() {
+                let tri = &self.triangles[t];
+                for (k, u) in tri.across.iter().enumerate() {
+                    let Some(&u) = u.as_ref() else { continue };
                     let (q, there) = (piece_of[u], self.triangles[u].areal);
-                    if there != piece.areal && self.walkable(there) && !links.contains(&q) {
-                        links.push(q);
+                    if there == piece.areal || !self.walkable(there) || links.contains(&q) {
+                        continue;
                     }
+                    if whole && self.broken[there] {
+                        let (p0, p1) = (tri.flat(k), tri.flat(k + 1));
+                        let edge = self.map.areals[piece.areal].edges.iter().enumerate().find_map(
+                            |(e, &(n, twin))| {
+                                let polygon = &self.map.areals[piece.areal].vertices;
+                                let (a0, a1) = (Vec2::new(polygon[e][0], polygon[e][1]), {
+                                    let v = polygon[(e + 1) % polygon.len()];
+                                    Vec2::new(v[0], v[1])
+                                });
+                                (usize::try_from(n).ok() == Some(there)
+                                    && on_segment(a0, a1, p0, ON_EDGE)
+                                    && on_segment(a0, a1, p1, ON_EDGE))
+                                .then(|| usize::try_from(twin).ok())
+                                .flatten()
+                            },
+                        );
+                        let refused = edge.is_none_or(|twin| {
+                            *shut.entry((there, twin)).or_insert_with(|| self.edge_runs(there, twin) != 1)
+                        });
+                        if refused {
+                            continue;
+                        }
+                    }
+                    links.push(q);
                 }
             }
             piece.links = links;
         }
         self.pieces = pieces;
         self.piece_of = piece_of;
+    }
+
+    /// How many sub-areal edges areal `a`'s edge `e` holds: its runs outside every footprint cut
+    /// out of the areal, as the broken areal's table of edges counts them (`ArealMap.dll`, the
+    /// areal's `+0x78`, 20 bytes an edge, its count at `+4`).
+    fn edge_runs(&self, a: usize, e: usize) -> usize {
+        let polygon = &self.map.areals[a].vertices;
+        let n = polygon.len();
+        let (p, q) = (
+            Vec2::new(polygon[e][0], polygon[e][1]),
+            Vec2::new(polygon[(e + 1) % n][0], polygon[(e + 1) % n][1]),
+        );
+        let holes: Vec<&Vec<Vec2>> = self.holes_of[a].iter().map(|&h| &self.holes[h]).collect();
+        let mut cuts = vec![0.0f32, 1.0];
+        for hole in &holes {
+            let m = hole.len();
+            for (j, &r) in hole.iter().enumerate() {
+                let t = hole[(j + 1) % m];
+                let (d, f) = (q - p, t - r);
+                let det = d.perp_dot(f);
+                if det.abs() <= 1e-9 {
+                    continue;
+                }
+                let along = (r - p).perp_dot(f) / det;
+                let u = (r - p).perp_dot(d) / det;
+                if (0.0..=1.0).contains(&along) && (0.0..=1.0).contains(&u) {
+                    cuts.push(along);
+                }
+            }
+        }
+        cuts.sort_by(f32::total_cmp);
+        let outside = |s: f32| {
+            let x = p.lerp(q, s);
+            !holes.iter().any(|h| inside(h, x))
+        };
+        let mut runs = 0;
+        let mut open = false;
+        for w in cuts.windows(2) {
+            if w[1] - w[0] <= 1e-6 {
+                continue;
+            }
+            let out = outside((w[0] + w[1]) / 2.0);
+            if out && !open {
+                runs += 1;
+            }
+            open = out;
+        }
+        runs
     }
 
     /// Piece `p`'s outline as the game traces a sub-areal (`GenerateSubAreal`,
@@ -646,12 +901,17 @@ impl Graph {
     /// the game traces it by ([`Graph::outline`], [`sub_areal_centre`]), and walked across inside
     /// that outline, round every footprint that meets the areal ([`Graph::local_points`]).
     ///
+    /// The holes a broken areal keeps for its local path are its footprints with each run of those
+    /// that meet joined into one contour ([`Graph::join_holes`]).
+    ///
     /// STAND-IN: docs/24-motion.md#the-local-path--read -- the footprints' edges are cut into the
     /// triangles, what lies inside goes, and each areal's triangles that still hang together make
-    /// a piece, where the game divides the areal's polygon. Two footprints that overlap stay two
-    /// holes here, where the game makes one contour of their union; and a sub-areal's corners
-    /// take their heights from the areal's own, where the game asks the landscape under each
-    /// (`0x10011b70`).
+    /// a piece, where the game divides the areal's polygon: so a piece links to the pieces its
+    /// triangles touch across the areal's edges, and a step's waypoint lies on a triangle's edge,
+    /// where the game links a sub-areal by its own edges on the areal's, and a whole areal to a
+    /// broken one only across an edge that holds one sub-areal (`ArealMap.dll:0x10023316`); and a
+    /// sub-areal's corners take their heights from the areal's own, where the game asks the
+    /// landscape under each (`0x10011b70`).
     pub fn carve(&mut self, footprints: &[Vec<Vec2>]) {
         if footprints.is_empty() {
             return;
@@ -681,6 +941,7 @@ impl Graph {
                 }
             }
         }
+        self.join_holes();
         for f in &polygons {
             let corners: Vec<Option<Vec3>> = f.iter().map(|&p| self.insert_point(p)).collect();
             for k in 0..corners.len() {
@@ -718,6 +979,49 @@ impl Graph {
     }
 
     /// Every areal the grid lists over the box from `lo` to `hi`.
+    /// Each broken areal's holes as `MBrokenAreal::Divide` keeps them (`ArealMap.dll:0x10010b10`):
+    /// a footprint joins the areal's holes, one inside a hole becomes that hole and one that meets
+    /// a hole becomes their union. So each run of the areal's footprints that meet one another is
+    /// one contour, the outer contour of their union ([`unite`]); a pair whose union does not trace
+    /// stays two. The same run on several areals is one contour.
+    fn join_holes(&mut self) {
+        let mut runs: HashMap<Vec<usize>, Vec<usize>> = HashMap::new();
+        let mut contours: Vec<Vec<Vec2>> = Vec::new();
+        let mut obstacles_of = vec![Vec::new(); self.map.areals.len()];
+        for (a, list) in self.holes_of.iter().enumerate() {
+            let mut left: Vec<usize> = list.clone();
+            while let Some(first) = left.first().copied() {
+                left.remove(0);
+                let mut members = vec![first];
+                let mut joined = vec![self.holes[first].clone()];
+                loop {
+                    let next = left.iter().position(|&h| joined.iter().any(|c| meet(c, &self.holes[h])));
+                    let Some(k) = next else { break };
+                    let h = left.remove(k);
+                    members.push(h);
+                    let hole = &self.holes[h];
+                    match joined
+                        .iter()
+                        .position(|c| meet(c, hole))
+                        .and_then(|i| Some((i, unite(&joined[i], hole)?)))
+                    {
+                        Some((i, union)) => joined[i] = union,
+                        None => joined.push(hole.clone()),
+                    }
+                }
+                members.sort_unstable();
+                let indices = runs.entry(members).or_insert_with(|| {
+                    let start = contours.len();
+                    contours.extend(joined);
+                    (start..contours.len()).collect()
+                });
+                obstacles_of[a].extend(indices.iter().copied());
+            }
+        }
+        self.contours = contours;
+        self.obstacles_of = obstacles_of;
+    }
+
     fn areals_over(&self, (lo, hi): (Vec2, Vec2)) -> Vec<usize> {
         let (low, high) = self.bounds;
         let (across, down) = (self.map.cells_across.max(1), self.map.cells_down.max(1));
@@ -986,7 +1290,11 @@ impl Graph {
     /// The places a walker passes from `from` to `goal` on the ground, the last `goal` itself.
     /// The search starts from [`Graph::start_node`], `on` the vertex of `ways` the unit counts
     /// itself at, and ends at the piece under `goal`. `random` gives a number in 0..1 for each
-    /// link tried; a `flyer` walks no local path ([`Graph::walk`]).
+    /// link tried, and for a corner of a walk round a sub-areal that finds no depth inside
+    /// ([`Graph::round_piece`]). A flyer's walk is searched only with walker `+0x28` clear, its
+    /// `CanFly` copy, which `MWalker::SetTarget` clears where the unit or the goal is on a
+    /// building and with it set goes straight (`Behavior.dll:0x1003bfc4`-`0x1003bfcc`,
+    /// `0x10036915`): so whatever searches it walks it as a walker's ([`Graph::walk`]).
     ///
     /// A goal in a hole is no node of the search (`Behavior.dll:0x10043220` answers 0 for its
     /// kinds 8, 9 and 10, and the search refuses a null end at `0x1002092e`), so the walker finds
@@ -999,7 +1307,6 @@ impl Graph {
         goal: Vec3,
         ways: &[Way],
         on: Option<OnWay>,
-        flyer: bool,
         size: u8,
         random: &mut dyn FnMut() -> f32,
     ) -> Result<Vec<Place>, Refusal> {
@@ -1018,7 +1325,7 @@ impl Graph {
         // The goal carries the areal the areal map finds under it, as `MWalker::SetTarget` files
         // it (`Behavior.dll:0x1003bd8a`-`0x1003bdd7`), which the local path's 3 m test asks.
         let goal = Place { areal: Some(areal), ..Place::at(goal) };
-        Ok(self.walk(&nodes, from, goal, ways, flyer))
+        Ok(self.walk(&nodes, from, goal, ways, random))
     }
 
     /// What the search's way from `from` to vertex `vertex` of way `way` costs, as a refit's
@@ -1055,7 +1362,6 @@ impl Graph {
         vertex: usize,
         ways: &[Way],
         on: Option<OnWay>,
-        flyer: bool,
         size: u8,
         random: &mut dyn FnMut() -> f32,
     ) -> Result<Vec<Place>, Refusal> {
@@ -1063,7 +1369,7 @@ impl Graph {
         let start = self.start_node(from, ways, on)?;
         let (nodes, _) =
             self.search(start, Node::Vertex(way, vertex), ways, size, random).ok_or(Refusal::NoWay)?;
-        Ok(self.walk(&nodes, from, Place::vertex(goal, (way, vertex)), ways, flyer))
+        Ok(self.walk(&nodes, from, Place::vertex(goal, (way, vertex)), ways, random))
     }
 
     /// Where a walker idle in a hole goes ("Leave Obstacle", `Behavior.dll:0x1003e81d`), and so
@@ -1072,7 +1378,7 @@ impl Graph {
     /// edges (`0x1003e9a2`-`0x1003ea92`). None outside every hole.
     pub fn leave_hole(&self, from: Vec3) -> Option<Vec3> {
         let p = from.truncate();
-        let hole = self.holes.iter().find(|f| inside(f, p))?;
+        let hole = self.contours.iter().chain(&self.holes).find(|f| inside(f, p))?;
         let n = hole.len();
         let k = (0..n).min_by(|&a, &b| hole[a].distance(p).total_cmp(&hole[b].distance(p)))?;
         let outward = |a: Vec2, b: Vec2| {
@@ -1239,79 +1545,325 @@ impl Graph {
         None
     }
 
-    /// The waypoint for a step from piece `a` into piece `b`, from `at` bound for `goal`
-    /// (`Behavior.dll:0x10036a80`): on an edge of `a` that `b` lies across, where the straight
-    /// line to the goal crosses it, else either end of it moved along it across the ground at
-    /// the end's own height, 3 on a whole areal's edge and a fifth of its length on a piece's
-    /// (`0x100377d6`); of those, the one that makes the way through it shortest.
-    fn edge_point(&self, a: usize, b: usize, at: Vec3, goal: Vec3) -> Option<Vec3> {
-        let (from, to) = (at.truncate(), goal.truncate());
-        let (areal_a, areal_b) = (self.pieces[a].areal, self.pieces[b].areal);
-        let edges: Vec<(Vec3, Vec3, f32)> = if !self.broken[areal_a] && !self.broken[areal_b] {
-            let areal = &self.map.areals[areal_a];
-            let n = areal.vertices.len();
-            (0..n)
-                .filter(|&e| areal.neighbour(e) == Some(areal_b))
-                .map(|e| (Vec3::from(areal.vertices[e]), Vec3::from(areal.vertices[(e + 1) % n]), EDGE_INSET))
-                .collect()
-        } else {
-            self.pieces[a]
-                .triangles
-                .iter()
-                .flat_map(|&t| {
-                    let tri = &self.triangles[t];
-                    (0..3)
-                        .filter(|&k| tri.across[k].is_some_and(|u| self.piece_of[u] == b))
-                        .map(|k| {
-                            let (p, q) = (tri.corners[k], tri.corners[(k + 1) % 3]);
-                            (p, q, (q - p).truncate().length() * PIECE_EDGE_INSET)
-                        })
-                        .collect::<Vec<_>>()
-                })
-                .collect()
-        };
-        edges
-            .into_iter()
-            .flat_map(|(p, q, inset)| {
-                let (span, edge) = (to - from, (q - p).truncate());
-                let denominator = span.perp_dot(edge);
-                let crossing = (denominator.abs() > 1e-9)
-                    .then(|| {
-                        let along = (p.truncate() - from).perp_dot(span) / denominator;
-                        let ahead = (p.truncate() - from).perp_dot(edge) / denominator;
-                        ((0.0..=1.0).contains(&along) && (0.0..=1.0).contains(&ahead))
-                            .then(|| p.lerp(q, along))
-                    })
-                    .flatten();
-                let inset = (edge.normalize_or_zero() * inset).extend(0.0);
-                match crossing {
-                    Some(c) => vec![c],
-                    None => vec![p + inset, q - inset],
-                }
-            })
-            .min_by(|x, y| {
-                let through = |c: &Vec3| c.truncate().distance(from) + c.truncate().distance(to);
-                through(x).total_cmp(&through(y))
-            })
+    /// A whole areal's own polygon, across the ground.
+    fn polygon(&self, a: usize) -> Vec<Vec2> {
+        self.map.areals[a].vertices.iter().map(|v| Vec2::new(v[0], v[1])).collect()
     }
 
-    /// The places along `nodes` from `from` to `goal`: each step's waypoint, a vertex's own
-    /// place, and the goal. The first node gives none of its own, whatever it is
+    /// The outline a step into piece `p` is moved inside: a piece of a broken areal's traced
+    /// outline, or a whole areal's own polygon.
+    fn outline_of(&self, p: usize) -> Vec<Vec2> {
+        let piece = &self.pieces[p];
+        if self.broken[piece.areal] && piece.outline.len() >= 3 {
+            piece.outline.clone()
+        } else {
+            self.polygon(piece.areal)
+        }
+    }
+
+    /// The point `p` at the height of the ground under it, or `z` where no triangle lies there.
+    fn on_ground(&self, p: Vec2, z: f32) -> Vec3 {
+        p.extend(self.triangle_at(p).map_or(z, |t| self.triangles[t].height(p)))
+    }
+
+    /// The waypoint of a step out of whole areal `a` into areal `b`, from `at` bound for `goal`
+    /// (`Behavior.dll:0x10036a80`-`0x10036f69`), and the edge of `a` it lies on. Of `a`'s own edges
+    /// with `b` across, whether or not `b` is broken: where the line from `at` to the goal crosses
+    /// one, the crossing, taken whatever came before; else either end moved [`EDGE_INSET`] along
+    /// it, taken where it makes the way from `at` through it to the goal shorter than the best so
+    /// far, which a crossing counts from itself to the goal alone.
+    fn whole_crossing(&self, a: usize, b: usize, at: Vec3, goal: Vec3) -> Option<(Vec3, usize)> {
+        let areal = &self.map.areals[a];
+        let n = areal.vertices.len();
+        let (from, to) = (at.truncate(), goal.truncate());
+        let mut best: Option<(Vec3, usize, f32)> = None;
+        for e in (0..n).filter(|&e| areal.neighbour(e) == Some(b)) {
+            let (p, q) = (Vec3::from(areal.vertices[e]), Vec3::from(areal.vertices[(e + 1) % n]));
+            if let Some((along, _)) = crossing(from, to, p.truncate(), q.truncate()) {
+                let c = p.lerp(q, along);
+                best = Some((c, e, c.truncate().distance(to)));
+                continue;
+            }
+            let inset = (unit((q - p).truncate()) * EDGE_INSET).extend(0.0);
+            for end in [p + inset, q - inset] {
+                let through = end.truncate().distance(from) + end.truncate().distance(to);
+                if best.is_none_or(|(_, _, s)| through < s) {
+                    best = Some((end, e, through));
+                }
+            }
+        }
+        best.map(|(w, e, _)| (w, e))
+    }
+
+    /// The waypoint of a step out of piece `a` of a broken areal into piece `b`, from `at` bound
+    /// for `goal` (`Behavior.dll:0x100377d6`-`0x10037de4`), and the edge it lies on, its ends
+    /// counter-clockwise about `a`: on an edge of `a` with `b` across it, where the line to the
+    /// goal crosses it, else either end moved a fifth of the edge's length along it, an edge whose
+    /// fifth is under [`PIECE_EDGE_LEAST`] taking none; of those, the one that makes the way
+    /// through it shortest.
+    fn piece_crossing(&self, a: usize, b: usize, at: Vec3, goal: Vec3) -> Option<(Vec3, Vec2, Vec2)> {
+        let (from, to) = (at.truncate(), goal.truncate());
+        let edges: Vec<(Vec3, Vec3)> = self.pieces[a]
+            .triangles
+            .iter()
+            .flat_map(|&t| {
+                let tri = &self.triangles[t];
+                (0..3)
+                    .filter(|&k| tri.across[k].is_some_and(|u| self.piece_of[u] == b))
+                    .map(|k| (tri.corners[k], tri.corners[(k + 1) % 3]))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        let mut best: Option<(Vec3, Vec2, Vec2, f32)> = None;
+        for (p, q) in edges {
+            let (p2, q2) = (p.truncate(), q.truncate());
+            if let Some((along, _)) = crossing(from, to, p2, q2) {
+                let c = p.lerp(q, along);
+                best = Some((c, p2, q2, c.truncate().distance(to)));
+                continue;
+            }
+            let fifth = (q2 - p2).length() * PIECE_EDGE_INSET;
+            if fifth < PIECE_EDGE_LEAST {
+                continue;
+            }
+            let inset = (unit(q2 - p2) * fifth).extend(0.0);
+            for end in [p + inset, q - inset] {
+                let through = end.truncate().distance(from) + end.truncate().distance(to);
+                if best.is_none_or(|(.., s)| through < s) {
+                    best = Some((end, p2, q2, through));
+                }
+            }
+        }
+        best.map(|(w, p, q, _)| (w, p, q))
+    }
+
+    /// Whether the way from `p` to `q` meets a building's contour (`Behavior.dll:0x100418c0`): one
+    /// of its edges, or either end inside it.
+    fn meets_ring(&self, p: Vec2, q: Vec2) -> bool {
+        self.rings.iter().any(|ring| {
+            let n = ring.len();
+            (0..n).any(|k| segments_meet(p, q, ring[k], ring[(k + 1) % n]))
+                || inside(ring, p)
+                || inside(ring, q)
+        })
+    }
+
+    /// The corners of a whole areal's `polygon` a step walks round before its waypoint on edge `e`,
+    /// where the way from `at` to it leaves the areal and meets a building's contour
+    /// (`Behavior.dll:0x1003743b`-`0x100377d1`, logged "bCrosBadAreal:0"): from the corner nearest
+    /// `at`, one way round towards the edge, up to and not including the edge's own first corner,
+    /// so the way back round queues the edge's other end and the way on does not, each
+    /// [`ROUND_IN`] inside along the unit normal of the chord between the corners either side. It goes on round where the edges from that corner to the edge's end are
+    /// shorter than the two edges it measures the other way: the one behind that corner and the
+    /// one behind the edge, the loop stepping straight to the edge's own corner
+    /// (`0x100375a8`, where the walk round a sub-areal steps to the corner before).
+    fn round_whole(&self, polygon: &[Vec2], at: Vec2, e: usize) -> Vec<Vec2> {
+        let n = polygon.len();
+        let Some(c) = (0..n).min_by(|&i, &j| polygon[i].distance(at).total_cmp(&polygon[j].distance(at)))
+        else {
+            return Vec::new();
+        };
+        let (next, prev) = (|i: usize| (i + 1) % n, |i: usize| (i + n - 1) % n);
+        let mut on = 0.0;
+        let mut i = c;
+        loop {
+            on += polygon[i].distance(polygon[next(i)]);
+            if i == e {
+                break;
+            }
+            i = next(i);
+        }
+        let mut back = polygon[c].distance(polygon[prev(c)]);
+        if c != e {
+            back += polygon[e].distance(polygon[prev(e)]);
+        }
+        let forward = on < back;
+        let step = |i: usize| if forward { next(i) } else { prev(i) };
+        let mut out = Vec::new();
+        let mut i = c;
+        while i != e {
+            out.push(polygon[i] + left(unit(polygon[next(i)] - polygon[prev(i)])) * ROUND_IN);
+            i = step(i);
+        }
+        out
+    }
+
+    /// The corners of piece `p`'s outline the walk from `from` to `to` goes round before it
+    /// (`Behavior.dll:0x10041a00`), on a step out of it to its waypoint, on a step onto a hall way's
+    /// exit to the exit's approach, and on the goal's own piece to the goal; none for a whole
+    /// areal, which it is not asked of. Where the way meets an edge of the outline and a
+    /// building's contour ([`Graph::meets_ring`]): from the outline's corner nearest `from`, the
+    /// shorter way round to `target`, the corner at the edge the waypoint lies on, or else the one
+    /// nearest `to`, not including it; each pushed in along the unit normal of the chord between
+    /// the corners either side by the last of [`ROUND_PIECE`] that leaves it inside, else the first
+    /// of [`ROUND_DRAWS`] points drawn about it that lies inside, else [`ROUND_LAST`].
+    fn round_piece(
+        &self,
+        p: usize,
+        from: Vec2,
+        to: Vec2,
+        target: Option<usize>,
+        random: &mut dyn FnMut() -> f32,
+    ) -> Vec<Vec2> {
+        let piece = &self.pieces[p];
+        let outline = &piece.outline;
+        let n = outline.len();
+        if !self.broken[piece.areal] || n < 3 {
+            return Vec::new();
+        }
+        let nearest =
+            |x: Vec2| (0..n).min_by(|&i, &j| outline[i].distance(x).total_cmp(&outline[j].distance(x)));
+        let (Some(target), Some(c)) = (target.or_else(|| nearest(to)), nearest(from)) else {
+            return Vec::new();
+        };
+        let met = (0..n).any(|k| segments_meet(outline[k], outline[(k + 1) % n], from, to));
+        if !met || !self.meets_ring(from, to) {
+            return Vec::new();
+        }
+        let (next, prev) = (|i: usize| (i + 1) % n, |i: usize| (i + n - 1) % n);
+        let (mut on, mut back) = (0.0, 0.0);
+        let mut i = c;
+        loop {
+            on += outline[i].distance(outline[next(i)]);
+            if i == target {
+                break;
+            }
+            i = next(i);
+        }
+        let mut i = c;
+        loop {
+            back += outline[i].distance(outline[prev(i)]);
+            if i == target {
+                break;
+            }
+            i = prev(i);
+        }
+        let forward = on < back;
+        let step = |i: usize| if forward { next(i) } else { prev(i) };
+        let mut out = Vec::new();
+        let mut i = c;
+        while i != target {
+            let corner = outline[i];
+            let normal = left(unit(outline[next(i)] - outline[prev(i)]));
+            let (first, by, below) = ROUND_PIECE;
+            let mut s = first;
+            let mut deepest = None;
+            while s < below {
+                if inside(outline, corner + normal * s) {
+                    deepest = Some(s);
+                }
+                s += by;
+            }
+            let point = deepest.map(|s| corner + normal * s).or_else(|| {
+                let mut draw = || loop {
+                    let r = random() * 2.0 - 1.0;
+                    if r.abs() >= ROUND_DRAW_LEAST {
+                        return r;
+                    }
+                };
+                (0..ROUND_DRAWS).find_map(|_| {
+                    let x = corner.x + draw();
+                    let q = Vec2::new(x, corner.y + draw());
+                    inside(outline, q).then_some(q)
+                })
+            });
+            out.push(point.unwrap_or(corner + normal * ROUND_LAST));
+            i = step(i);
+        }
+        out
+    }
+
+    /// The places a step from piece `a` into piece `b` queues, from `at` bound for `goal`
+    /// (`Behavior.dll:0x10036a80`-`0x10037436` from a whole areal, `0x100377d6`-`0x100381ef` from
+    /// a sub-areal), and where the walk then stands. Its waypoint on the edge between them
+    /// ([`Graph::whole_crossing`], [`Graph::piece_crossing`]) is queued not itself but as two
+    /// points, one moved across the edge into `a` by the first of [`CROSS_BACK`] that lies inside
+    /// it and one into `b` by the first of [`CROSS_ON`] from a whole areal, [`CROSS_ON_PIECE`] from a
+    /// sub-areal, that lies inside `b`, the second where the next step measures from. The first
+    /// carries `a`'s areal, the second `b`'s, so the local path runs on the leg to each point inside
+    /// one areal and not on the hop across the edge (`0x10038edc`). Before them, the corners of `a`
+    /// where the way to the waypoint leaves it and meets a building's contour
+    /// ([`Graph::round_whole`], [`Graph::round_piece`]).
+    fn cross(
+        &self,
+        a: usize,
+        b: usize,
+        at: Vec3,
+        goal: Vec3,
+        random: &mut dyn FnMut() -> f32,
+    ) -> Option<Vec<Place>> {
+        let (areal_a, areal_b) = (self.pieces[a].areal, self.pieces[b].areal);
+        let from = at.truncate();
+        let carrying = |areal: usize, p: Vec3| Place { areal: Some(areal), ..Place::at(p) };
+        let mut out = Vec::new();
+        let (w, normal, back_inside, on, on_inside) = if self.broken[areal_a] {
+            let (w, p, q) = self.piece_crossing(a, b, at, goal)?;
+            let outline = &self.pieces[a].outline;
+            // The corner the outline's edge under the waypoint starts at.
+            let n = outline.len();
+            let edge = (0..n).min_by(|&i, &j| {
+                let d = |k: usize| {
+                    let (s, t) = (outline[k], outline[(k + 1) % n]);
+                    let u =
+                        ((w.truncate() - s).dot(t - s) / (t - s).length_squared().max(1e-12)).clamp(0.0, 1.0);
+                    (s + (t - s) * u).distance(w.truncate())
+                };
+                d(i).total_cmp(&d(j))
+            });
+            for corner in self.round_piece(a, from, w.truncate(), edge, random) {
+                out.push(carrying(areal_a, self.on_ground(corner, at.z)));
+            }
+            (w, left(unit(q - p)), self.outline_of(a), CROSS_ON_PIECE, self.outline_of(b))
+        } else {
+            let (w, e) = self.whole_crossing(areal_a, areal_b, at, goal)?;
+            let polygon = self.polygon(areal_a);
+            let n = polygon.len();
+            // The second crossing search (`0x10036f9e`-`0x10037082`): the way to the waypoint
+            // across another edge of the areal.
+            let leaves = (0..n)
+                .filter(|&i| i != e)
+                .any(|i| crossing(from, w.truncate(), polygon[i], polygon[(i + 1) % n]).is_some());
+            if leaves && self.meets_ring(from, w.truncate()) {
+                for corner in self.round_whole(&polygon, from, e) {
+                    out.push(carrying(areal_a, self.on_ground(corner, at.z)));
+                }
+            }
+            let normal = left(unit(polygon[(e + 1) % n] - polygon[e]));
+            (w, normal, polygon, CROSS_ON, self.polygon(areal_b))
+        };
+        let back = scan(w.truncate(), normal, CROSS_BACK, |p| inside(&back_inside, p));
+        let on = scan(w.truncate(), -normal, on, |p| inside(&on_inside, p));
+        out.push(carrying(areal_a, self.on_ground(back, w.z)));
+        out.push(carrying(areal_b, self.on_ground(on, w.z)));
+        Some(out)
+    }
+
+    /// The places along `nodes` from `from` to `goal`: what each step queues ([`Graph::cross`]), a
+    /// vertex's own place, and the goal. The first node gives none of its own, whatever it is
     /// (`Behavior.dll:0x100369b3`, the walk from the second), so a unit planned again part way
     /// along a way goes on from where it stands. A step from the areals onto an exit passes its
     /// approach first ([`Way::approach`]), and the walk comes to rest at both
     /// (`0x10038570`, the one record queued twice); one off an exit passes the exit's own point
-    /// once more, as a place on the ground (`0x100385c0`-`0x10038722`).
+    /// once more, as a place on the ground (`0x100385c0`-`0x10038722`). The way to an exit's
+    /// approach, and to a goal on a piece of a broken areal, goes round the piece's corners where
+    /// it meets a building's contour ([`Graph::round_piece`], `0x10038511`, `0x10038d15`).
     ///
-    /// Before each place on the ground a walker takes its local path there from the place before
-    /// ([`Graph::local_points`]); a flyer's takes no contour (walker `+0x28`, `0x10039156`), and
-    /// goes straight.
-    fn walk(&self, nodes: &[Node], from: Vec3, goal: Place, ways: &[Way], flyer: bool) -> Vec<Place> {
-        let leg = |out: &mut Vec<Place>, at: Vec3, to: Place| {
-            if !flyer {
-                out.extend(self.local_points(at, &to).into_iter().map(Place::at));
-            }
+    /// Before each place on the ground the walk takes its local path there from the place before
+    /// ([`Graph::local_points`]), a flyer's as a walker's: the generator takes no contour only
+    /// with walker `+0x28` set (`0x10039156`), and a walk the search gives has it clear
+    /// ([`Graph::route`]).
+    fn walk(
+        &self,
+        nodes: &[Node],
+        from: Vec3,
+        goal: Place,
+        ways: &[Way],
+        random: &mut dyn FnMut() -> f32,
+    ) -> Vec<Place> {
+        let leg = |out: &mut Vec<Place>, at: &mut Vec3, to: Place| {
+            out.extend(self.local_points(*at, &to).into_iter().map(Place::at));
             out.push(to);
+            *at = to.position;
         };
         let mut out = Vec::new();
         let mut at = from;
@@ -1322,17 +1874,21 @@ impl Graph {
         for pair in nodes.windows(2) {
             match (pair[0], pair[1]) {
                 (Node::Piece(a), Node::Piece(b)) => {
-                    let Some(point) = self.edge_point(a, b, at, goal.position) else { continue };
-                    let areal = Some(self.pieces[a].areal);
-                    leg(&mut out, at, Place { areal, ..Place::at(point) });
-                    at = point;
+                    let Some(places) = self.cross(a, b, at, goal.position, random) else { continue };
+                    for place in places {
+                        leg(&mut out, &mut at, place);
+                    }
                     across = Some(b);
                 }
-                (Node::Piece(_), Node::Vertex(w, v)) => {
+                (Node::Piece(p), Node::Vertex(w, v)) => {
                     let exit = ways[w].points[v];
                     let approach = ways[w].approach(v).unwrap_or(exit);
                     let areal = across.map(|p| self.pieces[p].areal);
-                    leg(&mut out, at, Place { rest: true, areal, ..Place::at(approach) });
+                    for corner in self.round_piece(p, at.truncate(), approach.truncate(), None, random) {
+                        let place = Place { areal, ..Place::at(self.on_ground(corner, at.z)) };
+                        leg(&mut out, &mut at, place);
+                    }
+                    leg(&mut out, &mut at, Place { rest: true, areal, ..Place::at(approach) });
                     out.push(Place { rest: true, ..Place::vertex(exit, (w, v)) });
                     at = exit;
                     across = None;
@@ -1349,7 +1905,14 @@ impl Graph {
                 }
             }
         }
-        leg(&mut out, at, goal);
+        if let (Some(&Node::Piece(g)), None) = (nodes.last(), goal.on) {
+            let areal = Some(self.pieces[g].areal);
+            for corner in self.round_piece(g, at.truncate(), goal.position.truncate(), None, random) {
+                let place = Place { areal, ..Place::at(self.on_ground(corner, at.z)) };
+                leg(&mut out, &mut at, place);
+            }
+        }
+        leg(&mut out, &mut at, goal);
         out
     }
 
@@ -1359,42 +1922,28 @@ impl Graph {
     ///
     /// The generator runs only where the areal map finds `at` in the areal the place carries
     /// (slot `0xc0`, `0x1003d540`-`0x1003d63f`; `0x10038edc`-`0x10038ee8`): a place in another, or
-    /// carrying none, is queued as it is. Its outline is the polygon of the sub-areal `at` lies
-    /// in, with every hole of the areal for obstacles, or the whole areal's polygon with none
-    /// (`0x10038fae`-`0x100390a1`). Where it gives up after a hundred passes it takes back what it
+    /// carrying none, is queued as it is. A step's two points lie either side of the edge it
+    /// crosses, each carrying the areal it lies in ([`Graph::cross`]), so the generator runs on
+    /// every leg inside one areal and on none across an edge. Its outline is the polygon of the
+    /// sub-areal `at` lies in, with every hole of the areal for obstacles, or the whole areal's
+    /// polygon with none: so on an unbroken areal, and at a start the areal map finds in no
+    /// sub-areal of a broken one, its hole or its contour (`0x1003d647`-`0x1003d667`,
+    /// `0x10038fae`-`0x100390a1`). Where it gives up after a hundred passes it takes back what it
     /// queued, and the place is queued straight (`0x1003a3c5`-`0x1003a3ef`).
-    ///
-    /// STAND-IN: docs/24-motion.md#the-local-path--read -- a start on the edge the place's areal
-    /// shares with the one before runs it too. Such a start is the waypoint before, which the
-    /// game's rounding puts a hair to one side of the edge or the other, and a step out of a
-    /// sub-areal queues a point either side of its edge first (`0x10037dea`-`0x100381d5`), which
-    /// the engine does not.
     fn local_points(&self, at: Vec3, to: &Place) -> Vec<Vec3> {
         let p = at.truncate();
-        let Some(areal) = to.areal.filter(|&a| {
-            self.areal_at(at.x, at.y) == Some(a)
-                || self
-                    .of_areal
-                    .get(a)
-                    .is_some_and(|own| own.iter().any(|&t| self.triangles[t].holds(p, ON_EDGE)))
-        }) else {
+        let Some(areal) = to.areal.filter(|&a| self.areal_at(at.x, at.y) == Some(a)) else {
             return Vec::new();
         };
-        let own = &self.of_areal[areal];
-        let under = own.iter().copied().find(|&t| self.triangles[t].holds(p, 1e-3)).or_else(|| {
-            own.iter().copied().min_by(|&x, &y| {
-                let d = |t: usize| self.triangles[t].nearest(p).distance_squared(p);
-                d(x).total_cmp(&d(y))
-            })
-        });
+        let under = self.of_areal[areal].iter().copied().find(|&t| self.triangles[t].holds(p, 1e-3));
         let piece = under.map(|t| &self.pieces[self.piece_of[t]]);
         let whole: Vec<Vec2>;
         let (outline, obstacles): (&[Vec2], Vec<&[Vec2]>) = match piece {
             Some(piece) if self.broken[areal] && piece.outline.len() >= 3 => {
-                (&piece.outline, self.holes_of[areal].iter().map(|&h| &self.holes[h][..]).collect())
+                (&piece.outline, self.obstacles_of[areal].iter().map(|&h| &self.contours[h][..]).collect())
             }
             _ => {
-                whole = self.map.areals[areal].vertices.iter().map(|v| Vec2::new(v[0], v[1])).collect();
+                whole = self.polygon(areal);
                 (&whole, Vec::new())
             }
         };
@@ -1617,31 +2166,146 @@ mod tests {
     }
 
     #[test]
-    fn a_walk_crosses_each_edge_where_the_line_to_the_goal_does_or_three_from_an_end() {
+    fn a_step_queues_a_point_either_side_of_its_waypoint_and_none_on_the_edge() {
+        // Along a row the line from where the walk stands to the goal crosses each edge, and the
+        // step moves that crossing 0.2 back into the areal it leaves and 0.5 on into the next
+        // (`Behavior.dll:0x100370b0`-`0x10037433`), each carrying its own areal; the next step
+        // measures from the second.
         let graph = Graph::new(squares(5, 1, &[]));
         let (from, goal) = (Vec3::new(5.0, 2.0, 0.0), Vec3::new(45.0, 8.0, 7.0));
-        let legs = graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
-        // Along a row the line to the goal crosses every edge where it meets it.
-        let line = (goal - from).truncate().normalize();
-        assert_eq!(legs.len(), 5, "{legs:?}");
-        assert_eq!(legs.last(), Some(&goal));
-        assert!(
-            legs.iter().all(|p| line.perp_dot((*p - from).truncate()).abs() < 1e-3),
-            "on the line: {legs:?}"
-        );
+        let places = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).unwrap();
+        assert_eq!(places.len(), 9, "{places:?}");
+        assert_eq!(places[8].position, goal);
+        let mut at = from;
+        for k in 0..4 {
+            let (back, on) = (&places[2 * k], &places[2 * k + 1]);
+            let x = 10.0 * (k + 1) as f32;
+            let y = at.y + (goal.y - at.y) * (x - at.x) / (goal.x - at.x);
+            assert!(back.position.truncate().distance(Vec2::new(x - 0.2, y)) < 1e-3, "{k}: {places:?}");
+            assert!(on.position.truncate().distance(Vec2::new(x + 0.5, y)) < 1e-3, "{k}: {places:?}");
+            assert_eq!((back.areal, on.areal), (Some(k), Some(k + 1)));
+            at = on.position;
+        }
         // On a grid the search takes a staircase, and an edge the line misses is crossed 3 from
-        // the end nearer the way on.
+        // the end nearer the way on: each pair stands 0.7 apart across an edge, the waypoint 0.2
+        // from the first.
         let graph = Graph::new(squares(5, 5, &[]));
         let (from, goal) = (Vec3::new(5.0, 5.0, 0.0), Vec3::new(45.0, 35.0, 7.0));
-        let legs = graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
         assert_eq!(legs.last(), Some(&goal));
-        let on_edge = |p: &Vec3| p.x % 10.0 == 0.0 || p.y % 10.0 == 0.0;
-        assert!(legs[..legs.len() - 1].iter().all(on_edge), "{legs:?}");
-        assert!(legs.windows(2).all(|w| w[0].x <= w[1].x), "{legs:?}");
+        let waypoints: Vec<Vec3> = legs[..legs.len() - 1]
+            .chunks(2)
+            .map(|pair| {
+                assert!((pair[1].distance(pair[0]) - 0.7).abs() < 1e-3, "{pair:?}");
+                pair[0] + (pair[1] - pair[0]) * (0.2 / 0.7)
+            })
+            .collect();
+        let on_edge = |p: &Vec3| (p.x / 10.0).fract().abs() < 1e-3 || (p.y / 10.0).fract().abs() < 1e-3;
+        assert!(waypoints.iter().all(on_edge), "{waypoints:?}");
         let inset = |p: &Vec3| {
             [p.x % 10.0, p.y % 10.0].iter().any(|&r| (r - 3.0).abs() < 1e-3 || (r - 7.0).abs() < 1e-3)
         };
-        assert!(legs.iter().any(inset), "{legs:?}");
+        assert!(waypoints.iter().any(inset), "{waypoints:?}");
+    }
+
+    #[test]
+    fn a_way_that_leaves_a_whole_areal_across_a_building_goes_round_its_corners_the_two_edge_way() {
+        // An L of ground wrapped round a square that is not, a building's contour in the square,
+        // and a square of ground above the L's top arm. From the lower arm to the square above,
+        // the line to the goal crosses the top edge at (8.1, 20), and the way there leaves the L
+        // across the notch and meets the building (`Behavior.dll:0x10036f9e`-`0x1003706d`,
+        // `0x100418c0`): the step walks the L's corners from the one nearest the unit, (20, 0).
+        // On round, to the top edge, is 40 m; the other way the loop measures the edge behind
+        // that corner and the edge behind the top edge's own corner alone, 20 and 10
+        // (`0x10037541`-`0x100375aa`), and so goes back round, by (20, 0), (0, 0) and (0, 20),
+        // each 1 m in along the normal of the chord between its neighbours.
+        let outside = (NO_NEIGHBOUR, NO_NEIGHBOUR);
+        let square = |lo: [f32; 2], hi: [f32; 2]| {
+            [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]]
+                .map(|[x, y]| [x, y, 0.0])
+                .to_vec()
+        };
+        let l = Areal {
+            centre: [5.0, 5.0],
+            area: 300.0,
+            vertices: [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [10.0, 10.0], [10.0, 20.0], [0.0, 20.0]]
+                .map(|[x, y]| [x, y, 0.0])
+                .to_vec(),
+            edges: vec![outside, outside, (1, 0), (1, 3), (2, 0), outside],
+            flags: [1, 0, 4, 0],
+        };
+        let notch = Areal {
+            centre: [15.0, 15.0],
+            area: 100.0,
+            vertices: square([10.0, 10.0], [20.0, 20.0]),
+            edges: vec![(0, 2), outside, outside, (0, 3)],
+            flags: [0, 0, 4, 0],
+        };
+        let above = Areal {
+            centre: [5.0, 25.0],
+            area: 100.0,
+            vertices: square([0.0, 20.0], [10.0, 30.0]),
+            edges: vec![(0, 4), outside, outside, outside],
+            flags: [1, 0, 4, 0],
+        };
+        let map = ArealMap {
+            areals: vec![l, notch, above],
+            cells_across: 1,
+            cells_down: 1,
+            cells: vec![vec![0, 1, 2]],
+        };
+        let mut graph = Graph::new(map);
+        let (from, goal) = (Vec3::new(18.0, 4.0, 0.0), Vec3::new(5.0, 25.0, 0.0));
+        let w = Vec2::new(18.0 - 13.0 * 16.0 / 21.0, 20.0);
+        let near = |a: Vec3, b: Vec2| a.truncate().distance(b) < 1e-3;
+        // With no building the step queues its two points, and the local path takes the leg to the
+        // first round the notch's corner (10, 10), pushed into the L.
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
+        assert_eq!(legs.len(), 4, "{legs:?}");
+        assert!(near(legs[0], Vec2::new(9.0, 9.0)), "{legs:?}");
+        assert!(near(legs[1], w - Vec2::new(0.0, 0.2)) && near(legs[2], w + Vec2::new(0.0, 0.5)), "{legs:?}");
+        // With one, the L's corners first.
+        graph.set_rings(vec![rectangle([12.0, 12.0], [18.0, 18.0])]);
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
+        let (a, b) = (1.0 / 5f32.sqrt(), 2.0 / 5f32.sqrt());
+        let round = [Vec2::new(20.0 - a, b), Vec2::new(0.5f32.sqrt(), 0.5f32.sqrt()), Vec2::new(b, 20.0 - a)];
+        assert_eq!(legs.len(), 6, "{legs:?}");
+        for (k, corner) in round.iter().enumerate() {
+            assert!(near(legs[k], *corner), "{k}: {legs:?}");
+        }
+        assert!(near(legs[3], w - Vec2::new(0.0, 0.2)) && near(legs[4], w + Vec2::new(0.0, 0.5)), "{legs:?}");
+        assert_eq!(legs[5], goal);
+    }
+
+    #[test]
+    fn a_way_out_of_a_piece_that_meets_a_building_goes_round_the_pieces_corners_pushed_deepest_in() {
+        // A building's contour [13, 17] × [5, 15] bites into the top of the middle square of a row
+        // of three: the square is left a U. From the left square to the right one, the way from
+        // the step into the U to its waypoint on the far edge, (20, 7), meets the building, so the
+        // walk goes round the U's corners from the one nearest it, (10, 10), the shorter way to the
+        // edge, 30 m by (10, 0) against 40 by the bite (`Behavior.dll:0x10041a00`). Each is pushed
+        // in along the normal of the chord between its neighbours by the last of −3, −2.79, ... 5.82
+        // that leaves it inside the U: (10, 10) by 3.09, the next lying in the bite, and (10, 0) by
+        // 5.82. A step out of a sub-areal moves its second point from 0.2 on, not 0.5
+        // (`0x10038065`).
+        let mut graph = Graph::new(squares(3, 1, &[]));
+        let ring = rectangle([13.0, 5.0], [17.0, 15.0]);
+        graph.carve(std::slice::from_ref(&ring));
+        let (from, goal) = (Vec3::new(5.0, 7.0, 0.0), Vec3::new(25.0, 7.0, 0.0));
+        let without = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
+        graph.set_rings(vec![ring.clone()]);
+        let with = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
+        let at = |legs: &[Vec3], p: Vec2| legs.iter().position(|q| q.truncate().distance(p) < 2e-3);
+        let first = Vec2::new(10.0, 10.0) + Vec2::new(10.0, -3.0) / 109f32.sqrt() * 3.09;
+        let second = Vec2::new(10.0, 0.0) + Vec2::new(1.0, 1.0) * 0.5f32.sqrt() * 5.82;
+        let order: Vec<Option<usize>> =
+            [Vec2::new(10.5, 7.0), first, second, Vec2::new(19.8, 7.0), Vec2::new(20.2, 7.0)]
+                .map(|p| at(&with, p))
+                .to_vec();
+        assert!(order.iter().all(Option::is_some), "{order:?}: {with:?}");
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}: {with:?}");
+        assert!(at(&without, first).is_none() && at(&without, second).is_none(), "{without:?}");
+        assert_eq!(with.last(), Some(&goal));
     }
 
     #[test]
@@ -1649,11 +2313,11 @@ mod tests {
         let wall = [10, 11, 12, 13, 14];
         let graph = Graph::new(squares(5, 5, &wall));
         let from = Vec3::new(5.0, 25.0, 0.0);
-        let route = |goal: Vec3| graph.route(from, goal, &[], None, false, 2, &mut fixed(0.5));
+        let route = |goal: Vec3| graph.route(from, goal, &[], None, 2, &mut fixed(0.5));
         assert_eq!(route(Vec3::new(25.0, 25.0, 0.0)), Err(Refusal::Goal), "on the wall");
         assert_eq!(route(Vec3::new(75.0, 25.0, 0.0)), Err(Refusal::Goal), "off the map");
         assert_eq!(route(Vec3::new(45.0, 25.0, 0.0)), Err(Refusal::NoWay), "beyond the wall");
-        let on_wall = graph.route(Vec3::new(25.0, 5.0, 0.0), from, &[], None, false, 2, &mut fixed(0.5));
+        let on_wall = graph.route(Vec3::new(25.0, 5.0, 0.0), from, &[], None, 2, &mut fixed(0.5));
         assert_eq!(on_wall, Err(Refusal::Stranded));
     }
 
@@ -1664,14 +2328,16 @@ mod tests {
         let map = squares(5, 5, &wall);
         let graph = Graph::new(map.clone());
         let (from, goal) = (Vec3::new(5.0, 5.0, 0.0), Vec3::new(45.0, 5.0, 0.0));
-        let legs =
-            graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).expect("a way round");
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).expect("a way round");
         assert_eq!(legs.last(), Some(&goal));
         assert!(keeps_off(&map, from, &legs, &wall), "{legs:?}");
         // Into the gap and out of it over the edges x = 20 and x = 30 of its row, 3 above the
-        // wall's ends, since the line to the goal crosses neither.
-        let (into, out) = (Vec3::new(20.0, 43.0, 0.0), Vec3::new(30.0, 43.0, 0.0));
-        assert!(legs.contains(&into) && legs.contains(&out), "{legs:?}");
+        // wall's ends, since the line to the goal crosses neither: each waypoint queued as a point
+        // 0.2 back from the edge and one 0.5 on.
+        for x in [20.0, 30.0] {
+            let pair = [Vec3::new(x - 0.2, 43.0, 0.0), Vec3::new(x + 0.5, 43.0, 0.0)];
+            assert!(legs.windows(2).any(|w| w == pair), "{x}: {legs:?}");
+        }
     }
 
     #[test]
@@ -1703,7 +2369,7 @@ mod tests {
             ArealMap { areals: vec![l, corner], cells_across: 1, cells_down: 1, cells: vec![vec![0, 1]] };
         let graph = Graph::new(map);
         let (from, goal) = (Vec3::new(18.0, 2.0, 0.0), Vec3::new(2.0, 18.0, 0.0));
-        let legs = graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
         assert_eq!(legs.last(), Some(&goal));
         let mut at = from;
         for &p in &legs {
@@ -1735,10 +2401,8 @@ mod tests {
             half(Vec3::new(35.0, 25.0, 0.0), Vec3::new(26.0, 25.0, 5.0)),
         ];
         let (from, goal) = (Vec3::new(5.0, 5.0, 0.0), Vec3::new(45.0, 5.0, 0.0));
-        let legs = graph
-            .route(from, goal, &ways, None, false, 2, &mut fixed(0.0))
-            .map(points)
-            .expect("over the deck");
+        let legs =
+            graph.route(from, goal, &ways, None, 2, &mut fixed(0.0)).map(points).expect("over the deck");
         let on = |p: Vec3| legs.iter().position(|&q| q == p).unwrap_or(usize::MAX);
         let order =
             [on(ways[0].points[0]), on(ways[0].points[1]), on(ways[1].points[1]), on(ways[1].points[0])];
@@ -1747,16 +2411,16 @@ mod tests {
         assert!(keeps_off(&map, ways[1].points[0], &legs[order[3] + 1..], &wall));
         // Halves 50 apart do not join.
         let apart = [ways[0].clone(), half(Vec3::new(35.0, 25.0, 0.0), Vec3::new(74.0, 25.0, 5.0))];
-        assert_eq!(graph.route(from, goal, &apart, None, false, 2, &mut fixed(0.0)), Err(Refusal::NoWay));
+        assert_eq!(graph.route(from, goal, &apart, None, 2, &mut fixed(0.0)), Err(Refusal::NoWay));
         // The search's first node gives no point (`Behavior.dll:0x100369b3`), so a unit on the deck
         // walks on to the next vertex whichever side of the one it counts itself at it stands,
         // and never back to that one; a goal over the deck is refused, the wall being under it.
         for x in [25.5, 27.0] {
             let from = Vec3::new(x, 25.0, 5.0);
-            let aboard = graph.route(from, goal, &ways, Some((1, 1)), false, 2, &mut fixed(0.0));
+            let aboard = graph.route(from, goal, &ways, Some((1, 1)), 2, &mut fixed(0.0));
             assert_eq!(aboard.map(|l| l[0]), Ok(Place::vertex(ways[1].points[0], (1, 0))), "on from {x}");
         }
-        let onto = graph.route(from, Vec3::new(25.0, 25.0, 5.0), &ways, None, false, 2, &mut fixed(0.0));
+        let onto = graph.route(from, Vec3::new(25.0, 25.0, 5.0), &ways, None, 2, &mut fixed(0.0));
         assert_eq!(onto, Err(Refusal::Goal));
     }
 
@@ -1782,10 +2446,8 @@ mod tests {
 
         let ways = [way];
         let from = Vec3::new(25.0, 5.0, 0.0);
-        let legs = graph
-            .route_into(from, 0, 1, &ways, None, false, 2, &mut fixed(0.0))
-            .map(points)
-            .expect("a way in");
+        let legs =
+            graph.route_into(from, 0, 1, &ways, None, 2, &mut fixed(0.0)).map(points).expect("a way in");
         assert_eq!(
             legs[legs.len() - 4..],
             [Vec3::new(25.0, 12.0, 0.0), ways[0].points[0], ways[0].points[1], ways[0].points[1]],
@@ -1793,15 +2455,7 @@ mod tests {
         );
         // From the vertex inside, out by the exit's own point, with no approach.
         let out = graph
-            .route(
-                ways[0].points[1],
-                Vec3::new(5.0, 5.0, 0.0),
-                &ways,
-                Some((0, 1)),
-                false,
-                2,
-                &mut fixed(0.0),
-            )
+            .route(ways[0].points[1], Vec3::new(5.0, 5.0, 0.0), &ways, Some((0, 1)), 2, &mut fixed(0.0))
             .map(points)
             .expect("a way out");
         assert_eq!(out[0], ways[0].points[0], "{out:?}");
@@ -1831,16 +2485,13 @@ mod tests {
         // Straight, by the near exit it is 2 + 28.3 = 30.3 and by the far one 32.5 + 3 = 35.5.
         let from = Vec3::new(5.0, 7.0, 0.0);
         let legs = graph
-            .route_into(from, 0, 2, std::slice::from_ref(&way), None, false, 2, &mut fixed(0.0))
+            .route_into(from, 0, 2, std::slice::from_ref(&way), None, 2, &mut fixed(0.0))
             .map(points)
             .unwrap();
         assert!(legs.contains(&way.points[3]) && !legs.contains(&way.points[0]), "{legs:?}");
         // A unit too big for the vertex's gate finds no way in at all.
         let gated = Way { flags: vec![a, b, 0, a], ..way };
-        assert_eq!(
-            graph.route_into(from, 0, 2, &[gated], None, false, 3, &mut fixed(0.0)),
-            Err(Refusal::NoWay)
-        );
+        assert_eq!(graph.route_into(from, 0, 2, &[gated], None, 3, &mut fixed(0.0)), Err(Refusal::NoWay));
     }
 
     #[test]
@@ -1860,7 +2511,7 @@ mod tests {
         let (from, goal) = (Vec3::new(5.0, 25.0, 0.0), Vec3::new(45.0, 25.0, 0.0));
         let over = |middle: u32, size: u8, unit: u8| {
             let ways = [deck(middle, size)];
-            graph.route(from, goal, &ways, None, false, unit, &mut fixed(0.0)).is_ok()
+            graph.route(from, goal, &ways, None, unit, &mut fixed(0.0)).is_ok()
         };
         // A vertex with neither flag passes only size class 2 or less -- the shipped pods' case.
         assert!(over(0, 4, 2));
@@ -1875,7 +2526,7 @@ mod tests {
         assert!(!over(VERTEX_BUILDING_SIZE, 3, 4));
         // And on a node that shows its damage it passes nobody, who may yet walk off it.
         let damaged = |k: usize| Way { closed: (0..3).map(|v| v == k).collect(), ..deck(VERTEX_ANY_SIZE, 4) };
-        let way = |from: Vec3, on, k| graph.route(from, goal, &[damaged(k)], on, false, 1, &mut fixed(0.0));
+        let way = |from: Vec3, on, k| graph.route(from, goal, &[damaged(k)], on, 1, &mut fixed(0.0));
         assert!(way(from, None, 3).is_ok());
         assert_eq!(way(from, None, 1), Err(Refusal::NoWay));
         assert!(way(Vec3::new(25.0, 25.0, 5.0), Some((0, 1)), 1).is_ok());
@@ -1950,7 +2601,7 @@ mod tests {
         assert!(graph.usable(25.0, 25.0), "the areal is still walkable");
 
         let (from, goal) = (Vec3::new(5.0, 25.0, 0.0), Vec3::new(45.0, 25.0, 0.0));
-        let legs = graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
         assert_eq!(legs.last(), Some(&goal));
         assert!(!enters(from, &legs, &stone, 1e-3), "{legs:?}");
         // Round the stone's corners, off them by the clearance or half the way past them.
@@ -1966,13 +2617,10 @@ mod tests {
             legs.contains(&Vec3::new(21.0, 29.0, 0.0)) && legs.contains(&Vec3::new(29.0, 29.0, 0.0)),
             "{legs:?}"
         );
-        // The other way, the leg into the stone's areal starts on its edge, which the areal map
-        // finds in the areal before; it goes round all the same (a stand-in).
-        let legs = graph.route(goal, from, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
+        // The other way, the leg across the stone's areal starts from the step's point 0.5 inside
+        // it, which the areal map finds there, and goes round as read.
+        let legs = graph.route(goal, from, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
         assert!(!enters(goal, &legs, &stone, 1e-3), "{legs:?}");
-        // A flyer walks no local path.
-        let legs = graph.route(from, goal, &[], None, true, 2, &mut fixed(0.0)).map(points).unwrap();
-        assert!(enters(from, &legs, &stone, 1e-3), "{legs:?}");
     }
 
     #[test]
@@ -2030,7 +2678,7 @@ mod tests {
         assert!((cover(&graph, 3) - 70.0).abs() < 1e-3 && (cover(&graph, 4) - 40.0).abs() < 1e-3);
 
         let (from, goal) = (Vec3::new(5.0, 15.0, 0.0), Vec3::new(25.0, 15.0, 0.0));
-        let legs = graph.route(from, goal, &[], None, false, 2, &mut fixed(0.0)).map(points).unwrap();
+        let legs = graph.route(from, goal, &[], None, 2, &mut fixed(0.0)).map(points).unwrap();
         assert_eq!(legs.last(), Some(&goal));
         assert!(!enters(from, &legs, &stone, 1e-3), "{legs:?}");
 
@@ -2038,15 +2686,8 @@ mod tests {
         let mut graph = Graph::new(squares(3, 1, &[]));
         graph.carve(&[rectangle([13.0, -5.0], [17.0, 15.0])]);
         sound(&graph);
-        let route = graph.route(
-            Vec3::new(5.0, 5.0, 0.0),
-            Vec3::new(25.0, 5.0, 0.0),
-            &[],
-            None,
-            false,
-            2,
-            &mut fixed(0.0),
-        );
+        let route =
+            graph.route(Vec3::new(5.0, 5.0, 0.0), Vec3::new(25.0, 5.0, 0.0), &[], None, 2, &mut fixed(0.0));
         assert_eq!(route, Err(Refusal::NoWay));
     }
 
@@ -2078,6 +2719,55 @@ mod tests {
     }
 
     #[test]
+    fn footprints_that_meet_on_an_areal_are_one_hole_the_outer_contour_of_their_union() {
+        // Two stones in the square [20, 30]², the second over the first's right edge: the areal
+        // keeps one hole, traced from the first's corner (22, 22) forward, turning at each
+        // crossing of their edges (`ArealMap.dll:0x10010b10`, "Divide").
+        let (a, b) = (rectangle([22.0, 22.0], [26.0, 28.0]), rectangle([24.0, 24.0], [28.0, 27.0]));
+        let union = [
+            [22.0, 22.0],
+            [26.0, 22.0],
+            [26.0, 24.0],
+            [28.0, 24.0],
+            [28.0, 27.0],
+            [26.0, 27.0],
+            [26.0, 28.0],
+            [22.0, 28.0],
+        ]
+        .map(|[x, y]| Vec2::new(x, y))
+        .to_vec();
+        assert_eq!(unite(&a, &b), Some(union.clone()));
+        // One inside the other is that one; two apart are none.
+        assert_eq!(unite(&a, &rectangle([23.0, 23.0], [25.0, 25.0])), Some(a.clone()));
+        assert_eq!(unite(&a, &rectangle([40.0, 40.0], [41.0, 41.0])), None);
+        let mut graph = Graph::new(squares(5, 5, &[]));
+        graph.carve(&[a.clone(), b.clone(), rectangle([2.0, 2.0], [4.0, 4.0])]);
+        sound(&graph);
+        assert_eq!(
+            graph.obstacles_of[12].iter().map(|&h| graph.contours[h].clone()).collect::<Vec<_>>(),
+            [union]
+        );
+        assert_eq!(graph.obstacles_of[0].len(), 1);
+        // An edge a footprint crosses in its middle holds two runs of sub-areal edge, which shuts
+        // a whole areal across it (`ArealMap.dll:0x10023316`); and the footprint breaks the areal
+        // on the near side too, so no whole areal is left to shut: areal 12's edge 3, x = 20,
+        // against areal 7's edge 1.
+        let mut cut = Graph::new(squares(5, 5, &[]));
+        cut.carve(&[rectangle([18.0, 24.0], [22.0, 26.0])]);
+        assert_eq!((cut.edge_runs(12, 3), cut.edge_runs(12, 0), cut.edge_runs(7, 1)), (2, 1, 2));
+        assert!(cut.broken[7] && cut.broken[12]);
+        // The local path goes round the one contour: from below the stones to above them along
+        // x = 27, the line cuts the union and the walk makes for its corner (28, 24) pushed out,
+        // where with the two apart it would push the second stone's corner (24, 24) into the first.
+        let legs = graph
+            .route(Vec3::new(27.0, 21.0, 0.0), Vec3::new(27.0, 29.0, 0.0), &[], None, 2, &mut fixed(0.0))
+            .map(points)
+            .unwrap();
+        assert!(!enters(Vec3::new(27.0, 21.0, 0.0), &legs, &a, 1e-3), "{legs:?}");
+        assert!(!enters(Vec3::new(27.0, 21.0, 0.0), &legs, &b, 1e-3), "{legs:?}");
+    }
+
+    #[test]
     fn a_goal_in_a_footprint_is_no_node_of_the_search_and_a_walker_in_one_walks_out_past_its_corner() {
         let mut graph = Graph::new(squares(5, 5, &[]));
         let stone = rectangle([22.0, 22.0], [28.0, 28.0]);
@@ -2090,7 +2780,7 @@ mod tests {
         // (`Behavior.dll:0x10043220`, `0x1002092e`).
         let from = Vec3::new(5.0, 25.0, 0.0);
         assert_eq!(
-            graph.route(from, Vec3::new(23.0, 25.0, 0.0), &[], None, false, 2, &mut fixed(0.0)),
+            graph.route(from, Vec3::new(23.0, 25.0, 0.0), &[], None, 2, &mut fixed(0.0)),
             Err(Refusal::NoWay)
         );
 
@@ -2098,13 +2788,13 @@ mod tests {
         // along the sum of the two edges' outward unit normals (`0x1003e9a2`-`0x1003ea92`).
         let inside = Vec3::new(23.0, 25.0, 0.0);
         assert_eq!(
-            graph.route(inside, Vec3::new(5.0, 25.0, 0.0), &[], None, false, 2, &mut fixed(0.0)),
+            graph.route(inside, Vec3::new(5.0, 25.0, 0.0), &[], None, 2, &mut fixed(0.0)),
             Err(Refusal::Obstacle)
         );
         let out = graph.leave_hole(Vec3::new(23.0, 24.0, 0.0)).expect("a way out");
         assert!((out.truncate() - Vec2::new(17.0, 17.0)).length() < 1e-3, "{out}");
         assert_eq!(graph.leave_hole(Vec3::new(10.0, 10.0, 0.0)), None, "in no hole");
-        assert!(graph.route(out, Vec3::new(5.0, 25.0, 0.0), &[], None, false, 2, &mut fixed(0.0)).is_ok());
+        assert!(graph.route(out, Vec3::new(5.0, 25.0, 0.0), &[], None, 2, &mut fixed(0.0)).is_ok());
     }
 
     #[test]

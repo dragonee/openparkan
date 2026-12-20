@@ -599,7 +599,7 @@ fn mission_04s_teleport_is_never_search_and_captures_and_no_way_on_the_ground_cl
     {
         let graph = play.graph.as_ref().unwrap();
         assert!(graph.usable(middle.x, middle.y) && graph.usable(upper.x, upper.y), "both walkable");
-        let way = |a, b| graph.route(a, b, &[], None, false, 2, &mut || 0.0).is_ok();
+        let way = |a, b| graph.route(a, b, &[], None, 2, &mut || 0.0).is_ok();
         assert!(!way(middle, upper) && !way(upper, middle), "and no way between them");
         // The control: over the middle plateau itself there is one.
         assert!(way(middle, spot(&play, 780.0, 900.0)), "the middle plateau joins up");

@@ -76,6 +76,17 @@ refused a goal on one that does not; the engine's strings call the others
 *Non-Walkable*. Only 3% to 53% of a map's area is walkable. See
 [24-motion.md](24-motion.md#the-global-path--read-and-measured).
 
+**A whole areal links to a broken one only across an edge that holds one sub-areal**
+(*read* 2026-12-20, `ArealMap.dll:0x100232fd`–`0x10023357`). The broken areal keeps a
+table of its own edges (`+0x78`, 20 bytes an edge) listing the sub-areal edges that lie
+on each; where the twin of the whole areal's edge lists other than one, the link pass logs
+*"!!! Logical Error: Non-BrokenAreal's edge … is equal to BrokenEdge of BrokenAreal …"*
+and links nothing across it, though the sub-areals still link back. A footprint that cuts
+an edge in two straddles it and so breaks the areal on the other side too, and *measured*
+over the 28 missions with a hero, none of the 2400 edges from a whole walkable areal onto a
+broken one is cut so
+([24-motion.md](24-motion.md#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured)).
+
 **An areal links to a building's exits only when its links are made again with
 the building standing** (*read*). The pass that links an areal
 (`ArealMap.dll:0x10023240`) also links it to every building exit over it, and it

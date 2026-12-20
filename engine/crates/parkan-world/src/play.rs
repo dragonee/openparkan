@@ -6010,7 +6010,7 @@ impl Play {
             let mut draw = seed;
             let goal = Vec3::new(x, y, from.z);
             let mut random = || crate::capture::xorshift(&mut draw);
-            g.route(from, goal, &o.ways, o.on, o.flyer, o.size, &mut random).is_ok()
+            g.route(from, goal, &o.ways, o.on, o.size, &mut random).is_ok()
         };
         let grazing = &self.grazing;
         // A building's construction sphere, which an upgrade's point is drawn about (`IBuilding`

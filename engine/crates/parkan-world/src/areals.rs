@@ -30,12 +30,14 @@ impl Statics {
         Self { land: map.map(Graph::new), scenery, buildings: BTreeMap::new() }
     }
 
-    /// The map's areals cut about everything filed, where the map has any.
+    /// The map's areals cut about everything filed, where the map has any, and the buildings'
+    /// contours, which a walk's step asks whether its way meets (`Behavior.dll:0x100418c0`).
     pub(crate) fn cut(&self) -> Option<Graph> {
-        let filed = self.buildings.values().map(|(_, ring)| ring);
-        let footprints: Vec<Vec<Vec2>> = self.scenery.iter().chain(filed).cloned().collect();
+        let filed: Vec<Vec<Vec2>> = self.buildings.values().map(|(_, ring)| ring.clone()).collect();
+        let footprints: Vec<Vec<Vec2>> = self.scenery.iter().chain(&filed).cloned().collect();
         let mut graph = self.land.clone()?;
         graph.carve(&footprints);
+        graph.set_rings(filed);
         Some(graph)
     }
 

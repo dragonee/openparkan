@@ -47,8 +47,6 @@ pub(crate) struct Over {
     pub(crate) ways: Vec<Way>,
     pub(crate) on: Option<OnWay>,
     pub(crate) size: u8,
-    /// Whether the unit flies, and so walks no local path (walker `+0x28`).
-    pub(crate) flyer: bool,
 }
 
 impl Over {
@@ -298,7 +296,7 @@ impl Play {
         self.graph.as_ref()?;
         let (buildings, ways): (Vec<usize>, Vec<Way>) = self.hall_ways(flyer).into_iter().unzip();
         let on = held.and_then(|(b, v)| Some((buildings.iter().position(|&x| x == b)?, v)));
-        Some(Over { buildings, ways, on, size, flyer })
+        Some(Over { buildings, ways, on, size })
     }
 
     /// The walker's global search for robot target `t` from `from` to `goal` on the ground
@@ -316,9 +314,7 @@ impl Play {
         let over = self.search_over(t)?;
         let Play { graph, walk_seed, .. } = self;
         let found =
-            graph
-                .as_ref()?
-                .route(from, goal, &over.ways, over.on, over.flyer, over.size, &mut || xorshift(walk_seed));
+            graph.as_ref()?.route(from, goal, &over.ways, over.on, over.size, &mut || xorshift(walk_seed));
         Some(found.map(|places| over.named(places)))
     }
 
@@ -336,16 +332,10 @@ impl Play {
         let over = self.search_over(t)?;
         let Some((way, vertex)) = over.vertex_near(b, goal) else { return Some(Err(Refusal::Goal)) };
         let Play { graph, walk_seed, .. } = self;
-        let found = graph.as_ref()?.route_into(
-            from,
-            way,
-            vertex,
-            &over.ways,
-            over.on,
-            over.flyer,
-            over.size,
-            &mut || xorshift(walk_seed),
-        );
+        let found =
+            graph
+                .as_ref()?
+                .route_into(from, way, vertex, &over.ways, over.on, over.size, &mut || xorshift(walk_seed));
         Some(found.map(|places| over.named(places)))
     }
 

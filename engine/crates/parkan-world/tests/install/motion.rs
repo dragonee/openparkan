@@ -267,7 +267,7 @@ fn the_ai_is_kept_off_a_face_past_the_cone_by_the_areals_it_walks_with_no_brake_
         .find(|&(a, b)| {
             (60.0..300.0).contains(&a.distance(b))
                 && steep(&play, a, b)
-                && graph.route(a, b, &[], None, false, 2, &mut || 0.0).is_ok()
+                && graph.route(a, b, &[], None, 2, &mut || 0.0).is_ok()
         })
         .expect("two places with a rise past the cone between them");
 
