@@ -2031,3 +2031,146 @@ fn mission_01s_hero_lays_its_shadow_down_the_light_onto_the_ground() {
     let listed = shadow::listed(land, std::array::from_fn(|k| hits.get(k).and_then(|h| h.triangle)));
     assert!(hits.iter().all(|h| h.triangle.is_some_and(|f| listed.contains(&f))));
 }
+
+/// Which squares a building's patch lists, which the landscape's draw keeps at level 0 at any
+/// distance (docs/03, "Which squares a building's patch lists"): every square whose box, closed,
+/// one of the faces the building's insertion laid meets, its pieces and its footing, as
+/// `Ngi32.dll`'s export 203 answers in single floats. Over the 167 placed buildings of 27
+/// missions that is 761 squares. Every square a laid face overlaps by more than a millimetre
+/// inside its box is among them, 514; the other 247 a laid face reaches only within a millimetre
+/// of their edge, where the rounding of a corner on the edge decides, and it puts 3208 of the
+/// 9602 such face-and-square pairs in. The engine's stand-in before, every square holding a
+/// level-0 face the outer contour meets, listed 516: the 514 and two squares of KM_14 whose faces
+/// all lie inside a building's inner ring, where no laid face reaches.
+#[test]
+#[ignore = "needs the game install"]
+fn every_placed_buildings_patch_lists_each_square_its_laid_faces_meet() {
+    use parkan_formats::{landmesh, mission};
+    use parkan_sim::ground::Ground;
+    use parkan_world::assembly::Assembly;
+    use parkan_world::basement;
+
+    // Whether a triangle and a rectangle, across the ground, share a point.
+    fn meets(t: [[f64; 2]; 3], lo: [f64; 2], hi: [f64; 2]) -> bool {
+        let rect = [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]];
+        let span = |points: &[[f64; 2]], n: [f64; 2]| {
+            points
+                .iter()
+                .map(|v| v[0] * n[0] + v[1] * n[1])
+                .fold((f64::MAX, f64::MIN), |(a, b), d| (a.min(d), b.max(d)))
+        };
+        let mut axes = vec![[1.0, 0.0], [0.0, 1.0]];
+        axes.extend((0..3).map(|e| [t[(e + 1) % 3][1] - t[e][1], t[e][0] - t[(e + 1) % 3][0]]));
+        axes.into_iter().all(|n| {
+            let ((a, b), (c, d)) = (span(&t, n), span(&rect, n));
+            b >= c && d >= a
+        })
+    }
+    // Whether a triangle and a polygon, across the ground, share ground.
+    fn overlaps(t: [[f64; 2]; 3], ring: &[[f64; 2]]) -> bool {
+        let inside = |p: [f64; 2], ring: &[[f64; 2]]| {
+            (0..ring.len()).fold(false, |odd, i| {
+                let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+                odd ^ ((a[1] > p[1]) != (b[1] > p[1])
+                    && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+            })
+        };
+        let cross = |o: [f64; 2], a: [f64; 2], b: [f64; 2]| {
+            (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        };
+        let crossing = |p, q, r, s| {
+            (cross(r, s, p) > 0.0) != (cross(r, s, q) > 0.0)
+                && (cross(p, q, r) > 0.0) != (cross(p, q, s) > 0.0)
+        };
+        t.iter().any(|&p| inside(p, ring))
+            || ring.iter().any(|&p| inside(p, &t))
+            || (0..3).any(|i| {
+                (0..ring.len()).any(|j| crossing(t[i], t[(i + 1) % 3], ring[j], ring[(j + 1) % ring.len()]))
+            })
+    }
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let (mut missions, mut buildings, mut listed, mut within, mut beside, mut held, mut held_only) =
+        (0, 0, 0, 0, 0, 0, 0);
+    let (mut pairs, mut decided_by_rounding, mut high) = (0, 0, 0f32);
+    for dir in every_mission(&game) {
+        let raw = std::fs::read(gamedir::resolve(&dir, "data.tma").unwrap()).unwrap();
+        let Ok(m) = mission::parse(&raw, &dir.display().to_string()) else { continue };
+        let map = terrain::map_dir(&game, &m.map_path).unwrap();
+        let land = landmesh::load(&gamedir::resolve(&map, "Land.msh").unwrap()).unwrap();
+        let footings = basement::footings(&mut assembly, &m, &land);
+        if footings.is_empty() {
+            continue;
+        }
+        missions += 1;
+        buildings += footings.len();
+        let size = [land.grid[0], land.grid[1]];
+        let squares = size[0] * size[1];
+        let (lo, _) = land.bounds();
+        let mut levels = terrain::Levels {
+            lo: [lo[0], lo[1]],
+            cell: land.cell_size(),
+            size,
+            patched: vec![false; squares],
+            ..Default::default()
+        };
+        // The stand-in's rule: a square holding a level-0 face the outer contour meets.
+        let mut holds = vec![false; squares];
+        for f in &footings {
+            let ring: Vec<[f64; 2]> = f.outline.iter().map(|p| p.map(f64::from)).collect();
+            for (s, c) in land.cells[..squares].iter().enumerate() {
+                let run = usize::from(c.first)..usize::from(c.first) + usize::from(c.count);
+                holds[s] |= land.faces[run].iter().any(|face| {
+                    overlaps(
+                        face.vertices.map(|v| [0, 1].map(|a| f64::from(land.positions[usize::from(v)][a]))),
+                        &ring,
+                    )
+                });
+            }
+        }
+        let mut g = Ground::new(land.clone());
+        g.set_cuts(footings.into_iter().map(basement::cut).collect());
+        let laid: Vec<[[f32; 2]; 3]> =
+            g.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y])).collect();
+        high = g.overlay().laid.iter().flat_map(|l| l.corners).fold(high, |h, c| h.max(c.z.abs()));
+        levels.patch(laid.iter().copied());
+        // A square whose box a laid face overlaps by more than a millimetre inside it.
+        let mut inside = vec![false; squares];
+        for t in &laid {
+            let t = t.map(|p| p.map(f64::from));
+            for (s, inside) in inside.iter_mut().enumerate() {
+                let (x, y) = (s / size[1], s % size[1]);
+                let lo = [x as f64 * f64::from(levels.cell[0]), y as f64 * f64::from(levels.cell[1])];
+                let hi = [lo[0] + f64::from(levels.cell[0]), lo[1] + f64::from(levels.cell[1])];
+                let near = meets(t, [lo[0] - 1e-3, lo[1] - 1e-3], [hi[0] + 1e-3, hi[1] + 1e-3]);
+                let deep = meets(t, [lo[0] + 1e-3, lo[1] + 1e-3], [hi[0] - 1e-3, hi[1] - 1e-3]);
+                *inside |= deep;
+                if near && !deep {
+                    pairs += 1;
+                    decided_by_rounding += usize::from(levels.reaches(t.map(|p| p.map(|v| v as f32)), x, y));
+                }
+            }
+        }
+        for ((&p, &inside), &holds) in levels.patched.iter().zip(&inside).zip(&holds) {
+            listed += usize::from(p);
+            within += usize::from(p && inside);
+            beside += usize::from(p && !inside);
+            held += usize::from(holds);
+            held_only += usize::from(holds && !p);
+            assert!(!inside || p, "{}: a square a laid face lies in is listed", dir.display());
+            assert!(!inside || holds, "{}: and held a face the contour meets", dir.display());
+        }
+    }
+    eprintln!(
+        "{missions} missions, {buildings} buildings: {listed} squares listed, {within} within, {beside} \
+         beside; the stand-in's {held}, {held_only} of them not listed; {decided_by_rounding} of {pairs} \
+         face-and-square pairs at an edge in; laid corners within {high} of z 0"
+    );
+    assert_eq!((missions, buildings), (27, 167));
+    assert_eq!((listed, within, beside), (761, 514, 247));
+    assert_eq!((held, held_only), (516, 2));
+    assert_eq!((decided_by_rounding, pairs), (3208, 9602));
+    // The box is 10,000 tall: every laid corner lies well within it.
+    assert!(high < 5000.0, "{high}");
+}

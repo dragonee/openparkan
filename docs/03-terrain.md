@@ -1312,11 +1312,83 @@ each square at the game's level for it (2026-12-18): a square's level-0 cell is
 `cells[x × down + y]` and its level-1 cell that plus the square count, on all
 7488 shipped squares, whose cells' boxes are laid column by column; and level 1
 wears no pair, liquid or bed that level 0 does not, on any of the 33 maps
-(*measured*), so the one set of groups draws either.
+(*measured*), so the one set of groups draws either. A square a building's patch
+has reached stays at level 0
+([below](#which-squares-a-buildings-patch-lists--read-and-measured)).
 
 An earlier deduplication pass — keep the first face of each set of triangles
 with identical positions — is gone. It removed exactly the 46186 the
 simplifier had not touched and kept every one that flickered.
+
+### Which squares a building's patch lists — *read*, and *measured*
+
+A square a building's patch has reached is drawn at level 0 at any distance: the
+draw keeps level 0 on a square whose list at `+0x7b68` is not empty
+(`Terrain.dll:0x1001c25f`–`0x1001c29e`). **The patch lists a building on every
+square whose box, closed, one of the faces its insertion laid meets** (*read*
+2026-12-20).
+
+`CLadnscape::Patch()` (`0x1001e580`) is handed the insertion's new corners and
+faces and its list of (old face, new face) pairs (`0x10014518`). The landscape
+keeps one 8-byte record per face slot, the face's address and the number of the
+patch that put it there (`+0x278`), the map's own faces first; the landscape is
+patch 0 itself, its constructor setting the count to 1 (`0x10017410`). The
+insertion lists each face its two builders made as (−1, *i*) once both have run
+(`0x10011e4d`–`0x10011e72`), the faces round the cut it copies back over their
+own slots as (*n*, copy) ([above](#how-the-laid-faces-are-linked--read-and-measured)).
+The patch writes a deleted face's slot with its own number, below `0x1000`
+(`0x1001e68d`–`0x1001e6b1`), a copy over its slot (`0x1001e636`–`0x1001e687`) and
+a new face into a free slot past the map's own (`0x1001ea84`–`0x1001eb10`), each
+tagged with its number. Then, for every square, it asks every slot past the map's
+own that holds a face of this patch (`0x1001ec31`–`0x1001ec64`) of `Ngi32.dll`'s
+export 203 with the face's three corners (`0x1001ecb3`–`0x1001ed10`), the square's
+centre at z 0, its origin plus (*i* + ½) squares (`0x1001eb7c`–`0x1001ebdd`), the
+reciprocals of a square's sides the constructor keeps (`+0x14` and `+0x18` of the
+grid record, `0x10017c3f`–`0x10017c78`), 0.0001 for z, and no flags
+(`0x1001ed12`–`0x1001ed45`). A yes adds the face to the square's own list
+(`0x1001eed0`, at `0x1001ed6f`) and, the first time for that square, the building
+to the list the draw asks (`0x1001edf0`, at `0x1001edae`).
+
+**Export 203 is `mrnParaIntersectsPoly`** (`Ngi32.dll:0x10001c80`; 205 beside it
+is `mrnCubeIntersectsPoly` and 202 `mrnPointInPoly`). It moves each corner by the
+centre and multiplies it by the three scales (`0x10001cb2`–`0x10001ce9`), takes
+the face's normal from its corners when it is handed none (`0x10001cfa`–`0x10001dbd`),
+and asks a box of half a unit about the origin: a corner within 0.5 on every axis
+answers yes, corners all beyond one of the box's faces, edges or corners answer no
+(`0x10001460`, the ±0.5 at `0x100311f0` and `0x100311f8`), and otherwise the
+face's edges are tried against the box and then the box's diagonal against the
+face (`0x10001300`). So the box is the square's own, **closed** — a corner at
+exactly 0.5 is in it — and 10,000 tall, which every laid corner lies well inside
+(the furthest 397 from z 0, *measured*).
+
+So what is asked is the faces the insertion laid, its pieces outside the outer
+contour and its footing, and nothing else. The map's own faces round the cut,
+copied back over slots below the map's count, are not asked; an earlier
+building's piece copied back is, and lies on squares that building listed.
+
+*Measured* with openparkan's insertion over **all 167** buildings the missions
+place, on 27 maps, each mission's in its order: the patches list **761 squares**.
+**514** are those a laid face overlaps by more than a millimetre inside the box.
+The other **247** a laid face reaches only within a millimetre of the box's edge,
+as a piece does whose corner is one of the landscape's own on the line between two
+cells. Exactly, the box being closed, every such square would be listed, 371 of
+them. In single floats a corner on that line, moved to a square's centre and
+scaled, comes to 0.5 or just past it as its bits fall, and **3208 of the 9602**
+face-and-square pairs that meet within a millimetre of an edge come out in
+(`every_placed_buildings_patch_lists_each_square_its_laid_faces_meet`).
+
+openparkan listed every square holding a level-0 face the outer contour meets
+before (*inferred*): **516**, the 514 and two squares of KM_14 whose faces all lie
+under a building's inner ring, which no laid face reaches. It now lists as read
+(`terrain::Levels::reaches`), rounding the centre and each scaled corner to a
+single float at each step. Two things in that are not the game's own. The
+precision is the device's: `Ngi32.dll` hands DirectDraw `DDSCL_FPUSETUP` with every
+cooperative level it sets (`0x10006676`), under which Direct3D keeps the processor
+in single precision (*inferred*); with the centre rounded once instead, 84 squares
+of the 761 change. And a face no corner decides is settled exactly, where the export
+tries its edges and the diagonal in floats; 47 squares hang on such faces. The
+corners the engine computes itself, where the contour crosses a face's edge, are
+its own bits and not the game's.
 
 ## Water reflects — *read*, and *measured*
 

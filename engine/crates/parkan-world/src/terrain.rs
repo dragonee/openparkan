@@ -94,6 +94,9 @@ pub struct Terrain {
     /// The landscape square by square at both its levels, for drawing each at the one the game's
     /// draw picks ([`Levels::choose`]).
     pub levels: Levels,
+    /// Every building let in so far, as the ground's insertion takes it: what the patch asks of
+    /// the squares is the faces each insertion laid ([`Levels::reaches`]).
+    pub inserted: Vec<parkan_sim::ground::Cut>,
 }
 
 /// The square the game's landscape draw gives level 1 from: one whose squared distance in squares
@@ -120,12 +123,9 @@ pub struct Levels {
     /// each square's two runs in `indices`, level 0's and level 1's.
     pub runs: Vec<Vec<[std::ops::Range<u32>; 2]>>,
     /// The squares a building's patch has reached, drawn at level 0 whatever their distance: the
-    /// patch puts a building on a square's list (`CLadnscape::Patch`, `0x1001edae`), and the draw
+    /// patch puts a building on a square's list (`CLadnscape::Patch`, `0x1001edae`) once one of
+    /// the faces its insertion laid meets the square's box ([`Levels::reaches`]), and the draw
     /// keeps level 0 on a square whose list is not empty (`0x1001c25f`–`0x1001c29e`).
-    ///
-    /// STAND-IN: docs/11-effects.md#bolts-streams-and-fades--read-and-measured -- which squares the
-    /// patch lists is *inferred* from the clip it calls with a face's three corners and the
-    /// contour (`0x1001ed45`): here, every square holding a level-0 face the outer contour meets.
     pub patched: Vec<bool>,
 }
 
@@ -176,54 +176,77 @@ impl Levels {
         (indices, ranges)
     }
 
-    /// Mark the squares a building whose outer contour is `outline` patches: those holding a
-    /// level-0 face the contour meets.
-    fn patch(&mut self, land: &LandMesh, outline: &[[f32; 2]]) {
+    /// Whether a face whose corners lie at `corners` across the ground meets square `(x, y)` as
+    /// the patch asks it (docs/03-terrain.md, "Which squares a building's patch lists").
+    ///
+    /// The patch hands `Ngi32.dll`'s export 203, `mrnParaIntersectsPoly`, the face's three
+    /// corners, the square's centre at z 0, and the reciprocals of a square's sides with 0.0001
+    /// for z (`Terrain.dll:0x1001eb7c`–`0x1001ed45`); the export moves each corner to the centre
+    /// and scales it so (`Ngi32.dll:0x10001cb2`–`0x10001ce9`) and asks whether the triangle
+    /// meets the box from −0.5 to 0.5 on each axis, its faces included (`0x10001460`,
+    /// `0x10001300`). So the box is the square's own, closed, and 10,000 tall. The centre and the
+    /// scaled corners are rounded to single floats at each step as the game's are, so a face that
+    /// only touches the square's edge is in or out as the rounding puts its corner.
+    ///
+    /// STAND-IN: docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured --
+    /// the single precision is the device's (*inferred*), and a face that no corner decides,
+    /// none within the box and not all beyond one side, is settled exactly here, where the export
+    /// settles it by its edges and the box's diagonal in floats.
+    pub fn reaches(&self, corners: [[f32; 2]; 3], x: usize, y: usize) -> bool {
+        let at = [x, y];
+        let centre: [f32; 2] =
+            [0, 1].map(|a| (at[a] as f32 * self.cell[a] + self.lo[a]) + self.cell[a] / 2.0);
+        let scale: [f32; 2] = [0, 1].map(|a| 1.0 / self.cell[a]);
+        let t = corners.map(|p| [0, 1].map(|a| (p[a] - centre[a]) * scale[a]));
+        if t.iter().any(|p| p.iter().all(|v| v.abs() <= 0.5)) {
+            return true;
+        }
+        if (0..2).any(|a| t.iter().all(|p| p[a] > 0.5) || t.iter().all(|p| p[a] < -0.5)) {
+            return false;
+        }
+        // Neither: the triangle and the box share a point unless one of the triangle's edges
+        // parts them.
+        let t = t.map(|p| p.map(f64::from));
+        let square = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+        let span = |points: &[[f64; 2]], n: [f64; 2]| {
+            points
+                .iter()
+                .map(|v| v[0] * n[0] + v[1] * n[1])
+                .fold((f64::MAX, f64::MIN), |(lo, hi), d| (lo.min(d), hi.max(d)))
+        };
+        (0..3).all(|e| {
+            let (p, q) = (t[e], t[(e + 1) % 3]);
+            let n = [q[1] - p[1], p[0] - q[0]];
+            let ((lo, hi), (blo, bhi)) = (span(&t, n), span(&square, n));
+            hi >= blo && bhi >= lo
+        })
+    }
+
+    /// List every square one of `faces` reaches, the faces across the ground that the buildings'
+    /// insertions laid: the patch asks each laid face of every square
+    /// (`CLadnscape::Patch`, `0x1001eb1b`–`0x1001edb7`), and a square one meets lists its building.
+    pub fn patch(&mut self, faces: impl IntoIterator<Item = [[f32; 2]; 3]>) {
         let squares = self.size[0] * self.size[1];
         self.patched.resize(squares, false);
-        for (patched, cell) in self.patched.iter_mut().zip(&land.cells) {
-            let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
-            *patched |= land.faces.get(run).unwrap_or_default().iter().any(|f| {
-                let corners = f.vertices.map(|v| {
-                    let p = land.positions[usize::from(v)];
-                    [p[0], p[1]]
-                });
-                overlaps(&corners, outline)
-            });
-        }
-    }
-}
-
-/// Whether a triangle and a polygon, in plan, share any of their ground: a corner of either
-/// inside the other, or an edge of each crossing.
-fn overlaps(triangle: &[[f32; 2]; 3], polygon: &[[f32; 2]]) -> bool {
-    let inside = |p: [f32; 2], ring: &[[f32; 2]]| {
-        let mut odd = false;
-        for i in 0..ring.len() {
-            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
-            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
-                odd = !odd;
+        for corners in faces {
+            // A face meets no square further off than one beside those its corners lie in.
+            let span = |a: usize| {
+                let at = |v: f32| ((v - self.lo[a]) / self.cell[a]).floor();
+                let lo = corners.iter().map(|p| at(p[a])).fold(f32::MAX, f32::min) - 1.0;
+                let hi = corners.iter().map(|p| at(p[a])).fold(f32::MIN, f32::max) + 1.0;
+                let last = self.size[a].saturating_sub(1) as f32;
+                (lo.clamp(0.0, last) as usize)..=(hi.clamp(0.0, last) as usize)
+            };
+            for x in span(0) {
+                for y in span(1) {
+                    let s = self.square(x, y);
+                    if s < squares && !self.patched[s] && self.reaches(corners, x, y) {
+                        self.patched[s] = true;
+                    }
+                }
             }
         }
-        odd
-    };
-    let cross =
-        |o: [f32; 2], a: [f32; 2], b: [f32; 2]| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    let crossing = |p: [f32; 2], q: [f32; 2], r: [f32; 2], s: [f32; 2]| {
-        let (d1, d2) = (cross(r, s, p), cross(r, s, q));
-        let (d3, d4) = (cross(p, q, r), cross(p, q, s));
-        (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
-    };
-    if polygon.len() < 3 {
-        return false;
     }
-    triangle.iter().any(|&p| inside(p, polygon))
-        || polygon.iter().any(|&p| inside(p, triangle))
-        || (0..3).any(|i| {
-            (0..polygon.len()).any(|j| {
-                crossing(triangle[i], triangle[(i + 1) % 3], polygon[j], polygon[(j + 1) % polygon.len()])
-            })
-        })
 }
 
 impl Terrain {
@@ -267,9 +290,12 @@ impl Terrain {
 
     /// The footings' faces, grouped by the pair they wear, after everything drawn already.
     fn lay(&mut self, footings: &[crate::basement::Footing], store: &mut TextureStore) -> Result<()> {
-        for footing in footings {
-            self.levels.patch(&self.land, &footing.outline);
-        }
+        // Each insertion's laid faces, its pieces and its footing, those a later one took out
+        // again among them: each was asked of the squares when it was laid.
+        self.inserted.extend(footings.iter().cloned().map(crate::basement::cut));
+        let mut ground = parkan_sim::ground::Ground::new(self.land.clone());
+        ground.set_cuts(self.inserted.clone());
+        self.levels.patch(ground.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y])));
         let mut buckets: BTreeMap<(u8, u8), Vec<&crate::basement::Facet>> = BTreeMap::new();
         for facet in footings.iter().flat_map(|f| f.faces.iter().chain(f.apron.iter())) {
             buckets.entry((facet.tex1, facet.tex2)).or_default().push(facet);
@@ -406,7 +432,7 @@ pub fn build(map_dir: &Path, store: &mut TextureStore) -> Result<Terrain> {
     }
     let water = water_box(&land);
     let levels = levels(&land, &keys);
-    Ok(Terrain { land, vertices, indices, groups, water, cuts: Vec::new(), levels })
+    Ok(Terrain { land, vertices, indices, groups, water, cuts: Vec::new(), levels, inserted: Vec::new() })
 }
 
 /// The pair, liquid, bed and microtexture flags a face's group is keyed by.
@@ -502,13 +528,24 @@ mod tests {
     }
 
     #[test]
-    fn a_face_is_patched_where_the_contour_meets_it() {
-        let ring = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]];
-        assert!(overlaps(&[[2.0, 2.0], [3.0, 2.0], [2.0, 3.0]], &ring), "inside");
-        assert!(overlaps(&[[-5.0, -5.0], [20.0, -5.0], [-5.0, 20.0]], &ring), "around it");
-        assert!(overlaps(&[[5.0, -5.0], [6.0, -5.0], [5.5, 5.0]], &ring), "a corner in it");
-        assert!(overlaps(&[[-1.0, 5.0], [11.0, 4.0], [11.0, 6.0]], &ring), "across it, no corner in");
-        assert!(!overlaps(&[[12.0, 0.0], [20.0, 0.0], [12.0, 8.0]], &ring), "beside it");
+    fn a_laid_face_patches_every_square_whose_closed_box_it_meets() {
+        // 10 m squares from the origin: square (1, 1) runs from 10 to 20 on both axes.
+        let mut levels = grid();
+        assert!(levels.reaches([[12.0, 12.0], [13.0, 12.0], [12.0, 13.0]], 1, 1), "within it");
+        assert!(levels.reaches([[0.0, 0.0], [40.0, 0.0], [0.0, 40.0]], 1, 1), "over it, no corner in");
+        assert!(levels.reaches([[5.0, 15.0], [25.0, 14.0], [25.0, 16.0]], 1, 1), "across it, no corner in");
+        // A corner on its edge is in it: the box is closed.
+        assert!(levels.reaches([[20.0, 15.0], [25.0, 15.0], [25.0, 18.0]], 1, 1), "a corner on its edge");
+        assert!(levels.reaches([[5.0, 15.0], [10.0, 12.0], [10.0, 18.0]], 1, 1), "an edge along its own");
+        assert!(!levels.reaches([[21.0, 15.0], [25.0, 15.0], [25.0, 18.0]], 1, 1), "beside it");
+        // Beyond a corner of the box, though no one side has the three corners beyond it.
+        assert!(!levels.reaches([[21.0, 30.0], [30.0, 21.0], [30.0, 30.0]], 1, 1), "off its corner");
+        assert!(levels.reaches([[15.0, 22.0], [22.0, 15.0], [30.0, 30.0]], 1, 1), "over its corner");
+        // A face lying in square (1, 1) with an edge on the line x = 20 reaches square (2, 1) too.
+        levels.patched = vec![false; 16];
+        levels.patch([[[15.0, 12.0], [20.0, 12.0], [20.0, 18.0]]]);
+        let listed: Vec<usize> = (0..16).filter(|&s| levels.patched[s]).collect();
+        assert_eq!(listed, vec![levels.square(1, 1), levels.square(2, 1)]);
     }
 
     #[test]

@@ -2535,9 +2535,9 @@ the place is where they part:
   camera's field of view is under 0.5 (its slot 17, `0x1001c066`–`0x1001c084`), where the
   square's level-1 word is 255 (on 0 of the 7488 shipped squares), or where a building's patch
   has reached it (the square's list at `+0x7b68`, `0x1001c25f`–`0x1001c29e`, which
-  `CLadnscape::Patch` fills, `0x1001edae`, for every square holding a face the building's outer
-  contour meets: *inferred* from the clip it calls with a face's three corners and the contour,
-  `0x1001ed45`). From the start the volcano's square, (9, 7), stands
+  `CLadnscape::Patch` fills, `0x1001edae`, for every square whose closed box one of the faces
+  the building's insertion laid meets,
+  [03-terrain.md](03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)). From the start the volcano's square, (9, 7), stands
   at 10 from the eye's (12, 8): level 1, ~~where openparkan draws level 0 everywhere~~. The summit
   stands on the corner of four 106 m squares, though, and (10, 6), which holds level 0's highest
   vertex, 160.35 at (1063.74, 735.67), stands at 8 and is drawn at level 0: from the start the
