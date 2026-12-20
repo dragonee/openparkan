@@ -2175,6 +2175,22 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   1.1 to 2.5 times the recording's red at the peak. Which part blew up, how far out and at what
   size are not fixed; at a part's own size the engine's light would lay its red on the whole
   island alike, which the recording's does not.
+
+  **Two reads leave the engine as it is** (*read* 2026-12-20). The size: the damage stage fills a
+  sphere block from the node (`Control.dll:0x1001153c`–`0x10011578`, its radius at `+0x9c`),
+  multiplies it by the `.exp`'s radius unless the object is a round (`0x10011744`–`0x1001175f`),
+  and hands the product to the effect manager as the instance's scale on all three axes
+  (`0x1001186d`–`0x10011897`). A light's range is taken through that matrix, so a knocked-off
+  part's blast light reaches 6 × 2 × 15 × its sphere at first, as openparkan has it. The falloff:
+  the point-light routine tests d² against the range squared (`Ngi32.dll:0x100165bb`), dots the
+  byte normal with the unnormalised way to the light and passes over what is not above 0
+  (`0x1001663d`), takes 1/d by `rsqrtss` (`0x10016661`), x = (range − d) × 1/range
+  (`0x1001667c`–`0x10016683`), a₀ + a₁ x + a₂ x² (`0x1001669a`–`0x100166ac`), and adds diffuse ×
+  colour × falloff × (n · L) × 1/d to the vertex (`0x10016762`–`0x10016787`). That is
+  `point_lights` in `terrain.wgsl` term for term, and the disc is drawn as read above. So the gap
+  stands on the place, about 20 m along its line, and on which part blew up: by the read a part
+  with M_targ's 6.4–7.6 m spheres would light the island alike, and the recording's red is +6 at
+  its far left.
 - **A gun's flash is not seen as a pool either.** In Part 6 at 48:23–48:28 the player is in *MWW-24
   Warrior*, its target 246 to 265 m off, and at every shot of its cannon the near ground under the
   game view goes red. The cannon is `gun_can152_fx`'s: `gun_can_03.wav` is in the audio at
