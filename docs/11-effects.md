@@ -2098,23 +2098,71 @@ an `and` with `0x200`). **That word is face field 0** — *read*, and *measured*
 So every face the cell draw reaches lets the disc on, a footing's among them, and only the
 setting below turns it off. openparkan lays the disc over the shipped faces and over the
 footings' bands; a cut face's pieces outside a building's contour it still takes whole or not
-at all, by where the face's centre falls. *Seen* on C03 M02 ("Let's Play - Parkan: Iron Strategy, Part 6",
--yNnsqudMzw, 11:14): an orange pool of light on the ground about a warbot as it is hit.
+at all, by where the face's centre falls.
 *Rendered* 2026-12-20: `exp_b_st_mis`, what `fm_h_01.exp` (radius 15) plays on stone, started on
 the ground 60 m ahead of the hero on C03 M02's opening night, its light's reach 15 × the radius ×
 the header's 0.3, 67.5 m, running down to a third over 0.7 of its 3.5 s, drawn 1440 × 1080 against
 the same frame without it: the ground about it and the hill's face behind it gain (+56, +45, +23)
 on average at 100 ms, (+25, +20, +12) at 300 ms and (+7, +12, +4) at 600 ms, an orange pool; the
-ground off to the left, past its reach, and the sky nothing. A recording whose hit light is
-clearer than 11:14 was looked for in Part 6.5 (9SBZOCWv_vE), all 147 705 of its frames brought to
-96 × 54 and the game view's mean set against its running median: its strongest orange flashes,
-19:39.8–19:40.6 and 29:06.35, turn the whole view yellow for a second, the sky with it, which no
-point light lights (*inferred*), so what fills them is an explosion's sprites before the eye and
-not its light on the ground. A recording frame of the light alone is not established. The
+ground off to the left, past its reach, and the sky nothing. The
 shade's `+0xcc4`, which every call also waits on, is settings entry 3, **`EmulatePointLight`**
 (`0x10046c7a`, the page's values at `0x100a6cac`): 1 as compiled, 1 again under the two
 upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005fe23`,
 `0x1005fea7`); the install's 2 leaves it on.
+
+**What the recordings show of it** — *measured*, 2026-12-20.
+
+- **Part 6 at 11:14 shows no light's pool** ("Let's Play - Parkan: Iron Strategy, Part 6",
+  -yNnsqudMzw). This page had there "an orange pool of light on the ground about a warbot as it is
+  hit". The player flies *SFC-2 Comm. Center*, its target panel on
+  *MTW-3 Warrior* at 34 m at 674.5 s, and the orange is a **red laser's bolt**. It is a straight
+  band, red over a yellow core as `NE_Laser_R` lies over `NE_Laser_Y`, and it widens toward the
+  cockpit's top edge as a beam of one width does seen from its own gun: on the 960 × 720 game
+  view at 673.83 s it is 80 px across 50 px under the top and 21 px at its far end, 320 px lower,
+  where it meets the ground short of the warbot. Over 673.93–674.03 s, where the band crosses the
+  warbot, the green-over-blue excess, which takes the orange and leaves the night ground at −2 to
+  −13, is 48 to 85 within 20 px of the band's line, about 20 at 80 px and nothing past 160 px, and
+  the ground about the band's far end carries none. The bolt's hit there, `exp_l_st_las_r`,
+  lights 1 m falling to 0.1 m. What reads as the warbot lit orange is the band laid over it and the
+  warbot's own orange-and-green livery. That the gun is the flyer's own red laser, its design's
+  small one (`e_gun_lc_03`, whose `las_l_tail_r` is 1.2 m and 0.3 m wide), is *inferred* from the
+  look and from the band's wide end at the cockpit. That laser's sound, `gun_las_01.wav`, is in
+  the audio at 670.58 and 671.81 s (NCC 0.32 and 0.30, against a 99.9th percentile of 0.13 over
+  660–690 s), and only faintly at 673.62 s (0.19). Nor is a clearer one in Part 6.5
+  (9SBZOCWv_vE): all 147 705 of its frames, read at 96 × 54 against their running median, give as
+  their strongest orange flashes 19:39.8–19:40.6 and 29:06.35, which turn the sky yellow too, so
+  they are an explosion's sprites before the eye (*inferred*).
+- **An explosion's light on the ground, alone, is in training mission 1** ("training mission 1
+  line of fire", 9wNogdbFvec, 30 frames a second). It was found by this round's work on the lake
+  ([03-terrain.md](03-terrain.md), "The lake's red at 150 s is a target's explosion"). At 147.73,
+  149.83 and 150.77 s the island's grass turns orange, on in one frame and off in one, for exactly
+  **18 frames, 0.6 s** each time. The sky beside it stays at (174–182, 167–174, 215–221). 0.6 s is
+  the window `aim_exp_S` and `aim_exp_L` give their light, 0 to 0.2 of 3 s from (2, 1, 0); of the
+  618 light blocks only `exp_leaf`'s shares both. The audio has `Exp_anl_06.wav`, which only the
+  two dummies' explosions play, at 149.97 s (the lake work's match). In the second of the three no
+  fireball is in view and a part flies overhead. Over the grass the lake work measured, its red is
+  +49 in the first frame, +64 at 0.17–0.27 s, +58 at 0.40 s, +40 at 0.53 s, +37 at 0.57 s and +3
+  at 0.60 s; at the peak it is (+64, +38, +14) over (107, 102, 49). The read's light falls from
+  (2, 1, 0) to (0.5, 0.3, 0) while its range grows from 6 to 15 times the radius. On a point 0.6
+  of the first range out it gives 0.80, 0.91, 0.75 and 0.38 of red at 0, 0.3, 0.6 and 1 of the window, before
+  the knee: on at once, highest early and falling to the end (*derived*). The recording's grass
+  has that shape. openparkan's frame from the same place is not drawn: where the hero stood at
+  149.8 s, and where the node that blew up was, are not fixed.
+- **A gun's flash is not seen as a pool either.** In Part 6 at 48:23–48:28 the player is in *MWW-24
+  Warrior*, its target 246 to 265 m off, and at every shot of its cannon the near ground under the
+  game view goes red. The cannon is `gun_can152_fx`'s: `gun_can_03.wav` is in the audio at
+  2903.40 s with NCC 0.98. The red climbs for the 15 frames of each barrel's 250 ms stroke, and
+  the gun's green tracer leaves 8 frames in, mid-stroke. It goes from +18 to +146, with green
+  rising 3 for the first 50 of red, and is cut in one frame. The shots come 1.15 s apart, the
+  gun's 250 + 900 ms. Through the climb the ground texture's contrast stays as it was (7.3 to 8.6
+  in the red channel's detail, while its mean goes from 38 to 191), so what is added is added, not
+  multiplied. The read gives that flash's light no such thing. Its colour falls (3, 2, 0.05) →
+  (0.5, 0.3, 0.01) through the stroke, and its range 10 → 3 times a frame of three 0.15 m axes
+  (`o_gun_ma_01.cpt`) times 1.5, so 2.25 m at most. openparkan does as read: through a stroke of
+  `23_m1`'s cannon it lights (2.94, 1.96, 0.05) over 2.21 m falling to (0.58, 0.36, 0.01) over
+  0.73 m. What the recording's red is is not established. The flash's `NE_Gun01` flame grows from
+  10 to 25 frame units over the stroke, and seen from behind it would be one candidate; the
+  *MWW-24*'s guns and turret are not known.
 
 **No object takes the disc** — *read*, with its control. The mesh draw calls the routine
 for a batch when `+0xcc4` is set and the batch's word carries **`0x800`** (`0x10045d38`,
@@ -4007,3 +4055,17 @@ Read one slot either way, none of the seven name witnesses agrees.
   (`Terrain.dll:0x1001a52c`–`0x1001a531`), so the word is **field 0**; it carries `0x200` on all
   275882 shipped faces and on every footing face, and nothing in the module clears it
   ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)).
+- ~~**The effect light on the ground**: the recording's orange pool about a warbot as it is hit
+  (Part 6, 11:14), its round and place not made out; openparkan's `exp_b_st_mis` rendered, and not
+  set against a recording's pool from the same place.~~ **Answered in part** 2026-12-20: there is
+  no pool at 11:14. The orange is the flyer's own red laser's bolt, a band that widens toward the
+  cockpit, 80 px to 21 px down the view, with nothing off it past 160 px and nothing about its end.
+  An explosion's light on the ground alone is in training mission 1, at 147.73, 149.83 and
+  150.77 s. Each time the island's grass is lit for 18 frames, the 0.6 s window of the dummies'
+  `aim_exp_S` and `aim_exp_L` light: on at once, highest at 0.2 s and falling to the end, as the
+  read's falling colour and growing range give
+  ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)). Still
+  open: openparkan's frame from training mission 1's place at 149.8 s, which wants where the hero
+  stood and where the node that blew up was. And what the red is that climbs through each 250 ms
+  stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
+  light over 2.25 m (same section).
