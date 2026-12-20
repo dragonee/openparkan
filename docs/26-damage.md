@@ -80,7 +80,8 @@ Each node of a model has a life, built from its `.ndp` record
   (`0x1001130e`–`0x10011344`), before the held-to-*N* compare, the rise's `.exp`, the hide at *N*
   and the walk's hand-down; none of this asks the node's life. All 221 have **one stage**, and
   none is never-hidden, so a node that copies the stage takes its last, is **hidden**, plays
-  `explode_frt_b` (no damage, 4 m) and hands each child minus its life **as soon as its parent
+  `explode_frt_b`, whose hit is worth nothing here, its damage 0 and the node's life never having
+  changed, and hands each child minus its life **as soon as its parent
   leaves its first stage**: of the 217 that copy it, 192 copy it, up their chain, from a node of
   two stages and 4 from one of three, so a building's interior goes when its hull shows its
   damaged block, at half its life, the hull's lowered `v1` roof taking its place (`fr_b_bunker`'s
