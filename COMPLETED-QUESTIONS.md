@@ -4630,7 +4630,13 @@ ten times in all.
   drew on the walk's random (`Behavior.dll:0x10042c10`), and now searches a copy; C03 M03's tank, on
   a stream that left it on areal 953, which no link leaves, now waits on the caravan's road; and C04
   M01's last monster on hard now falls to the warbot from 50 m, which its comment calls a lottery of
-  which parts the hits land on.
+  which parts the hits land on (*corrected* 2026-12-20, after the round: what ran out was the
+  warbot's battery, which nothing on a bot fills but a dock and its engines draw on first, not the
+  luck of the parts. Driven back to a set distance each round and firing 8 s at a time, it was spent
+  at round 29 on walk seed 777 with the monster's body at 16,569; driving only to come within
+  100 m and firing only while the monster is within 100 m and in the sight, it wins all three
+  levels on seven walk seeds. Every winnable search now puts the walk's random back as it found it,
+  the harness's own included).
 - [x] ~~[M15] Whether a control pod's glass canopy keeps out a medium or large unit driven into it~~ —
   closed 2026-12-20, read and measured, **the engine wrong, a stand-in**: it does not, and it is a
   wall all the same. The push's downward share is taken whole by a mover on a building's floor and
