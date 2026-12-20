@@ -152,10 +152,72 @@ cannot do without.
 | `CAtmosphere` (`0x1006ec30`, 1666 bytes) | the mission's `.ske` (*"Unable to load atmosphere data from library"*) and `.wea`; every section's day summed into one cycle (`0x1006efcd`, `+0x150`) and the clock's start (`0x1006fab0`, `+0x14c`) | [10](10-sky.md#layout--read), [10](10-sky.md#the-sibling-skywea--the-slot-index-is-the-role), [10](10-sky.md#where-the-clock-starts) |
 | | a light manager it owns (`0x1006f057`–`0x1006f062`, `+0x174`), a material manager (`0x1006f080`, `+0x178`), an effect manager (`0x1006f09c`, `+0x17c`), the shader component (`0x1006ef14`) and the 3D sound its rain loops on | [35](35-hud.md#the-sky-is-the-one-object-of-kind-7--read), [07](07-objects.md), [11](11-effects.md#how-an-effect-runs--read), [10](10-sky.md#rain--read) |
 
-What none of those documents follows is the rest of the landscape's set-up: what it
+~~What none of those documents follows is the rest of the landscape's set-up: what it
 does with the collision manager it asks for (*"Unable to obtain ICollManager
 interface"*), with the 3D sound, and with a light manager of its own
-(`CreateLightManager` at `0x10017253`) beside the atmosphere's.
+(`CreateLightManager` at `0x10017253`) beside the atmosphere's.~~ — **read**, below.
+
+### What the landscape does with its other managers — *read*
+
+**The landscape holds the world's collision manager, and a sound and a light manager for
+the effects it owns** (*read* 2026-12-20). The constructor makes them beside its effect
+manager, each with the landscape's interface at `+4` as its owner
+(`0x1001710f`–`0x100172c6`):
+
+| field | what | made by | handed out as |
+|---|---|---|---|
+| `+0x7bf0` | a collision manager | `Control.dll`'s `CreateCollManager`, asked for `0x203` (`0x1001728f`–`0x100172b1`) | `0x203` (`0x1001a28a`) |
+| `+0x7bf8` | the game's 3D sound, *"3D Sound was not initialized"* without it | `Ngi32.dll`'s export 306, `niGet3DSound` (`0x1001710f`) | — |
+| `+0x7bf4` | a sound object of the landscape's own | the 3D sound's slot 4, with 0, 0 and the landscape (`0x1001718d`) | `0x109` (`0x1001a2e0`) |
+| `+0x7bfc` | a light manager, twenty records | `CreateLightManager` with 0, 0 and the landscape (`0x10017253`, `0x1007fa40`) | `0xe` (`0x1001a2f5`) |
+
+What else the landscape asks of them goes through the methods of its interface at `+4`,
+whose `this` is the object plus four, so each reads the field four bytes lower — the trap
+of [09-method.md](09-method.md#searches-that-do-not-discriminate-so-nobody-repeats-them),
+and the shift [11-effects.md](11-effects.md#who-passes-the-draws-pass-argument--read) found
+for the effect manager. Read so:
+
+- **Message 4.** Its `Initialize` (slot 14 there, `0x1001fcd0`), which `World3D.dll` calls
+  with 0 once the object is loaded and again with the game time's word
+  ([03-terrain.md](03-terrain.md#not-established)), hands its argument on through slot 2 of the areal map,
+  the collision manager, the effect manager, the sound object and the light manager, in
+  that order (`0x1001fd08`, `0x1001fd28`, `0x1001fd48`, `0x1001fd68`, `0x1001fd88`). The 3D
+  sound is not told.
+- **Each takt.** Its slot 13 (`0x1001f030`) takes the queue's broadcast: (6, 1) goes on to
+  the effect manager, the sound object and the light manager (`0x1001f072`, `0x1001f090`,
+  `0x1001f0ae`), (6, `0x1c`) to the effect manager alone (`0x1001f0d2`).
+- **Its release** (`0x10019400`, reached from slot 22 there, `0x100193c0`) releases the
+  collision manager, the sound object, the light manager and the 3D sound, each through its
+  slot 1 (`0x10019576`, `0x10019593`, `0x100195b0`, `0x100198dd`).
+
+What each is for follows from who asks:
+
+- **The collision manager is the world's.** A collision object joins the manager of the
+  first ancestor above its owner that answers `0x203` (`Control.dll:0x1001fe40`,
+  [24-motion.md](24-motion.md#collision-between-objects--read)), and the landscape is the
+  root of the world's tree, the queue's slot 12 (`World3D.dll:0x100079d0`). The takt asks
+  the queue's slot 12 for it, asks that for `0x203` and steps the answer, its slot 3 with
+  the clock, between its two broadcasts (`World3D.dll:0x10006c87`–`0x10006cb8`): that is
+  the collision pass. A building's agent makes a manager of its own, which what stands on
+  it joins instead.
+- **The sound object and the light manager are its effects'.** An effect manager, told
+  message 4, asks its owner for `0xe` and `0x109` and keeps the answers at its `+0x28` and
+  `+0x2c` (`Effect.dll:0x10003fcc`, `0x10003fdb`), and the landscape's effect manager is
+  told first. So the lights of the landscape's effects are made in the landscape's light
+  manager, and their sounds go through its sound object; lightning's is such an effect
+  ([10-sky.md](10-sky.md#lightning--read-measured-and-seen)). Message 4 with
+  0 puts the light manager on the shade's list of managers (its slot 2, `0x1007ffa0`, the
+  shade's slot 10, `0x10046de0`), which every object's and cell's gather walks
+  ([11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)); its
+  release calls the shade's slot 11 (`0x1007ff03`). So the flash lights the world. The
+  install's one `mov edx, 0x109` before a call is that effect manager's, and the gather is
+  `Terrain.dll`'s one ask for `0xe` ([10-sky.md](10-sky.md#the-scene-colour-is-a-floor-under-every-lit-vertex--read-and-measured)).
+
+**The engine needs none of it as a manager of its own.** It runs one collision pass for the
+world and one for each building, as [24-motion.md](24-motion.md#collision-between-objects--read)
+reads them, and it lights every object and cell with lightning's flash and plays its
+thunder, as the effect's own light and sound
+([engine/README.md](../engine/README.md), M1's weather).
 
 ## The two debug files
 
@@ -257,8 +319,14 @@ the campaign looks like, not a statement about the format.
   `CreateSystemArealMap`; the camera no file, its mode being its name; the
   atmosphere `sky.ske` and `sky.wea`, with its own light, material and effect
   managers ([What the three constructors read](#what-the-three-constructors-read--read-and-where-it-is-written)).
-  Not followed: what the landscape does with its collision manager, its 3D sound
-  and a light manager of its own (`Terrain.dll:0x10017253`).
+  ~~Not followed: what the landscape does with its collision manager, its 3D sound
+  and a light manager of its own (`Terrain.dll:0x10017253`).~~ — **read**: the
+  collision manager is the world's, the one every collision object outside a
+  building joins and the takt steps between its two broadcasts; the 3D sound makes
+  a sound object of the landscape's own; and that and the light manager are what
+  the landscape's effects, lightning's, sound and light through, the light manager
+  on the shade's list from message 4. The engine needs none of it as a manager
+  ([What the landscape does with its other managers](#what-the-landscape-does-with-its-other-managers--read)).
 - ~~**What a shader component is.** `CID_SHADER` allocates and is never followed
   further; `CPrimBuffer`, `CShade`, `CAtmosphere` and `CCamera` load it.~~ —
   **read** in [10-sky.md](10-sky.md#the-colour-filter-is-the-cameras-infrared-in-the-shader-component--read):
