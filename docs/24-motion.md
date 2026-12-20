@@ -2139,6 +2139,34 @@ teleport, and C01's three are bridges, generators, bunkers, factories and a main
 the same scan of the missions finds `smine01.dat` on C02 M03, C03 M02, C04 M02 and `Single.01`.
 Part 2 of the let's play plays *Unstable Equilibrium* too and was not swept.
 
+**What the push-out does with a mover taller than the canopy's lower edge** (*derived* 2026-12-20
+from the read above, every step of it read). A mover's sphere meets the waiting canopy only in the
+pair's third step: its segment runs at the sphere's centre, which on every ground model stands under
+the 5.48 m edge, so the face query of the first step crosses no canopy face, and the second takes
+only batches flagged 8, which `0x102` is not. The push-out gathers a canopy face where its plane
+lies in front of the centre by h, 0 to r (`AniMesh.dll:0x1000e93b`, `0x1000e94d`), and, the
+centre's projection lying under the face, takes the nearest point the first edge it lies beyond
+gives (`0x1000e9a7`, `0x1000eb70`): for a face standing on its lower edge, the foot on that edge,
+s under it, at D = √(s² + h²), which must be within r. The face then pushes the sphere along the
+line from that point to its centre by r − D: **out by (r − D) h ÷ D and down by (r − D) s ÷ D**.
+So the outward share is greatest part way in and falls to nothing as the centre comes under the
+face's plane, where the face, behind it from then on, stops pushing at all; and the downward share
+is the ground's to answer. Each frame's push is taken at the end of that frame's move, so a mover
+is held at the canopy only where the outward share it meets exceeds its step, and a sphere that
+reaches far over the edge is held where one that barely does slips under: with r 2.5 and the centre
+2 m under the edge the outward share tops out at about 0.13 m, a step at 4 m/s at 30 frames a
+second. A building has no contact record, so the mover takes the whole push. What a ground walker's
+body does with the downward share was not followed here.
+
+**Part 4's red, looked at once more** (*seen* 2026-12-20, two frames a second from 21:47.4 to
+21:53.4, and four a second from 21:44.5). It does not end at 21:47.5, nor does the view leave
+the cockpit there: the hero, standing on the pad, has turned to another wall by 21:49.9, and the
+red is still across the foot of the view at the new heading, its top edge level and lower in the
+view than before. As he walks off the pad toward the doorway (21:50.4 to 21:52.4) it lowers and
+goes, and the next room shows no red. So it rings the pad under the eye on every side the hero
+faced, and he walks out through it, as a mover inside the canopy's ring, behind every face of it,
+could; what it is, and whether it is the canopy, is not established.
+
 **STAND-IN.** Whether the game keeps such a unit out of a pod is not established:
 no recording looked at shows a warbot too tall for the canopy at one, and the read stops at the
 faces.
@@ -6020,6 +6048,15 @@ patrol runs past it.
   *Unstable Equilibrium* by the clan's small warriors, none too tall, and no mission of the seven
   places a mine. Left: a unit too tall, a medium or large one driven in by the player, or one on
   a way in that runs beside the hanging canopy, at a pod in a recording
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  ~~What the push-out does with the canopy's faces for a unit taller than their lower edge~~ —
+  *derived* 2026-12-20 from the read: it pushes from the nearest point on the lower edge, out by
+  (r − D) h ÷ D and down by (r − D) s ÷ D, the outward share falling to nothing as the centre
+  comes under the face, so a mover is held only while that share outweighs its step, and one
+  whose sphere barely reaches over the edge slips under. Part 4's red, looked at to 21:53.4,
+  rings the pad under the eye at every heading the hero turns to and goes as he walks off
+  through it. Left: what the ground does with the downward share, what the red is, and a unit
+  too tall at a pod in a recording
   ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
