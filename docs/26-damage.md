@@ -191,7 +191,12 @@ Each node of a model has a life, built from its `.ndp` record
   generator's on `i05`, which copies an `o00` of 1 hit point, when the generator burns out. Of the
   units the missions place on a building, C02 M03's medium walker 28 stands on the Small
   Warehouse's floor `i09`, the same chain to its 40,000 hull, and the hero starts on a Small
-  Bunker's pod in C01 M04, C02 M03 and C04 M02. So it can take the hero at any pod (16 of the 20
+  Bunker's pod in C01 M04, C02 M03 and C04 M02. In C04 M02 the monster's `bp_b_02` bomb, 120,000
+  across 45 m, takes that bunker's hull from whole to its last stage at one blow, 138 to 142 s in
+  on openparkan's engine: a hero left on its pod in the bunker's view goes with it and the mission
+  fails (`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`), and so does one
+  walking out over the hull's own faces, node 0, the kill taking the whole maximum however whole
+  the hero is kept. So it can take the hero at any pod (16 of the 20
   missions have one; C00 M01, C01 M02, C02 M02 and C04 M01 have none), and in a bunker's view or at
   its guns, where the hero stays on the pod
   ([27-ownership.md](27-ownership.md#what-the-modes-show--read)). It is what killed the hero on

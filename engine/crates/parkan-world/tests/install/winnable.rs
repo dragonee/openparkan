@@ -728,8 +728,9 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// down, wherever they are, those sent after either generator, takes back what they took first,
 /// and sets off only once nobody has been sent for half a minute.
 ///
-/// The view is left as soon as the centre is taken: `c4m2e1`'s monster comes for the bunker from
-/// 60 s on, and once its bombs bring the bunker down the view is lost with it
+/// The view is left as soon as the centre is taken, and the bunker with it: `c4m2e1`'s monster
+/// comes for the bunker from 60 s on, and once its bombs bring the bunker down the view is lost
+/// with it, and whoever stands on it then, the hero made whole or not
 /// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
 #[test]
 #[ignore = "needs the game install"]
@@ -752,7 +753,11 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     });
     assert!(taken, "the research centre, the flyer at {}", p.at(flyer));
     assert!(p.play.mode() == Mode::Command(bunker) && p.play.roll_back() && p.play.mode() == Mode::OnFoot);
-    p.wait(3.0);
+    // Off the bunker at once: the monster's bomb brings it down some 140 s in, and whoever stands
+    // on it then is killed with the node it stands on (docs/26, "What hangs on a node").
+    p.go_out();
+    let off = p.play.hero.walker.ground.and_then(|g| g.solid).is_none_or(|(b, _)| b != bunker);
+    assert!(off, "off the bunker, at {}", p.here());
     p.say("the research centre taken");
     assert_eq!(p.objectives(), [1, 0, 0, 0, 0], "1. Capture the enemy's Research Center");
 
@@ -834,7 +839,9 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
 /// `bp_b_02` bombs, 120,000 across 45 m, take the bunker's 60,000 at a blow, the bunker becomes
 /// nobody's, and the frame's end rolls its command view back, as it does a bunker's view once the
 /// building is destroyed (`iron3d.dll:0x1005ece0`-`0x1005ed37`, docs/39, "What the frame rolls
-/// back"): the hero is on foot on the pod, nothing else having moved. It falls 138.3 s in with the
+/// back"). The hero on the pod goes with it, made whole or not: the pod stands on the pod room's
+/// interior, which copies the hull's stage, and a node whose stage changes kills every unit hung at
+/// it (docs/26, "What hangs on a node"), so the mission fails. It falls 138.3 s in with the
 /// flyers keeping a building's floors as read, and 141.2 s in with them let by, the monster's flight
 /// over the buildings on its way differing a little (docs/24, "The ground inside a building").
 #[test]
@@ -860,6 +867,7 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
     assert!(lost, "the bunker standing, the monster at {}", p.at(monster));
     assert_eq!(p.owner(building(1)), 65534, "the bunker is nobody's");
     assert_eq!(p.play.mode(), Mode::OnFoot);
+    assert!(p.play.hero.dead() && p.outcome() == Some(false), "the hero on its pod lost with it");
     let seconds = p.play.hero.time_ms / 1000.0;
     assert!((130.0..150.0).contains(&seconds), "{seconds} s");
 }
