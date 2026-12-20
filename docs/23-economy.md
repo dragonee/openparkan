@@ -1474,6 +1474,47 @@ either side of the edge, `0x10037dea`–`0x100381d5`), and whether the game's lo
 that leg at all, which the areal map's answer for the waypoint, on the edge two areals share,
 decides.
 
+**What holds it is the way through the sliver at the corner, as read** (*read*, *seen* and
+*measured on openparkan's engine* 2026-12-20). Three things were read since
+([24-motion.md](24-motion.md#the-global-path--read-and-measured)): a step queues no point on the
+edge it crosses but one 0.2 m and more back into the areal it leaves and one 0.5 m and more on
+into the next, each with its own areal, so the local path runs on every leg inside an areal; and
+no point of a walker's leg is due less than 0.2 s after the one before
+(`Behavior.dll:0x1003b12b`–`0x1003b13a`, whatever the leg's length), while the trajectory is grown
+to three points at a time on the walker's takt, 448 to 896 ms apart. The recording's stand lies in
+areal 597, the sliver 11.7 m deep between areal 76 and the storage's areal 67, 6.9 m from the
+corner where the three meet, (678.4, 861.6). A way in through 597 crosses two edges within a few
+metres of that corner, at angles of 20° and 37° to the walk, and queues four points round it:
+on one of the engine's draws (680.7, 863.6), (680.2, 864.1), (677.7, 862.0) and (677.5, 861.3),
+0.7 to 3.2 m apart. They are due 0.2 s apart, 0.8 s for what the body covers in 0.17 at 24 m/s;
+it reaches the last of them early, its trajectory has nothing past it, and it stands where it is
+until the next takt cuts the leg to the exit's approach.
+
+- *Seen*: the stand is the body's, not the map's. Read ten frames a second from 383 to 394 s,
+  every other mark on the map moves through 387.5–389.5 s, a warbot of the player's that came down
+  the same road 9 s ahead of the transport and stops 47 to 50 m south of it at about 389 s among
+  them, while the transport's holds on (699.5, 319.5). Before it, it moves 13.5 m in the half
+  second to 387.5 s; after, 10.6 m in the half second to 390.0 s.
+- *Measured on the engine*: of 400 draws of the search from the mine's loading place to the
+  storage's unloading place, 50 run through 597. Of the first walks to the storage on 100 draws,
+  6 are planned through 597, and 1 of the 6 stands, dead still at (677.9, 862.2), 20.0 m from the
+  exit, from 32.65 to 33.35 s: its Wizard runs dry at 32.60 s and is given the leg to the approach
+  at the next takt, 32.75 s. The other 5 pass at 4.7 to 8.4 m/s at their slowest. Carried onto the map, 0.1927 px a metre across and 0.179 down, with its
+  mark redrawn twice a second, that stand holds the mark on pixel (699, 320) for 1.0 to 1.5 s,
+  where the recording's holds 2.0 s on (699.5, 319.5). On four draws of the whole round, 12 walks
+  to the storage, and on 6 first walks planned elsewhere, none stands (the tests of this round's are
+  not kept: which draw takes 597 moves with every draw the play takes before it).
+- *Measured*: with the points either side of each edge the round's walks are 405.7 m to the mine
+  and 405.1 m to the storage, in 24.95 and 23.28 s, and the round **88.4 s** place to place and
+  68.4 s from one unloading's end to the next's start
+  (`mission_03s_transport_round_takes_the_recordings_time`); over four draws of the search, three
+  rounds each, 87.5 to 90.2 s, 88.5 on the mean, against the recording's 91.0.
+
+So the stand is the read's, in its place on the map. Not established: why the recording's lasts
+0.5 to 1 s longer on the map than the engine's one, and how often a walk through 597 stands, one
+in six on the engine against one recorded crossing in three; and the round's other 2 s, which
+the stand at the places once held ([above](#a-transports-round--read-and-seen)).
+
 ### The ore a place moves by itself — *read*
 
 Beside the transport's own task, the building's place tick
@@ -1861,10 +1902,19 @@ construction slows research.
   2026-12-20: the contour's walk is read and in the engine, and holds nothing there. The way in
   runs from a waypoint 8 m from the stand to the exit's approach clear of the ring, so the
   generator queues nothing on it, and over eight draws, 24 walks to the storage, the transport
-  stands nowhere between 4 and 40 m of the exit; the round is 87.8 s, 3.2 s short. Left: what
+  stands nowhere between 4 and 40 m of the exit; the round is 87.8 s, 3.2 s short. ~~Left: what
   the global path queues about a step into a broken areal besides its waypoint
   (`Behavior.dll:0x10036f6f` on, `0x10037dea`–`0x100381d5`), and whether the game runs the local
-  path on that leg at all, which the areal map's answer for the waypoint decides
+  path on that leg at all, which the areal map's answer for the waypoint decides.~~ **Read and
+  seen** 2026-12-20, in its place: a step queues no point on the edge it crosses but one either
+  side of it, and the local path runs on every leg inside an areal. The recording's stand is in
+  areal 597, the sliver at the corner where 76, 597 and 67 meet, and a way through it queues four
+  points round that corner 0.7 to 3.2 m apart, each due 0.2 s after the last
+  (`0x1003b12b`–`0x1003b13a`): the body outruns them and stands until the walker's next takt. On the
+  engine 6 of 100 first walks go through 597, and 1 of the 6 stands 0.73 s at 20 m out, 1.0 to 1.5 s
+  on the map's pixel (699, 320) against the recording's 2.0 s on (699.5, 319.5); the round is
+  88.4 s, and 87.5 to 90.2 over four draws. Left: the stand's half second to a second more on the
+  recording's map, how often a walk through 597 stands, and the round's other 2 s
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13
