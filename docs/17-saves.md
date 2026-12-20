@@ -860,6 +860,12 @@ its sign, under its dome and standing, half way through a factory's upgrade and 
 a research under way; and two minutes on in another process. Nothing a play holds is
 walked in an order its hash would pick, which no two runs share.
 
+**The game's own load does not quite.** It clears every behaviour's task stack and gives
+its orders again from the start, and a builder's build, its construction sphere and an
+upgrade it does not give at all ([above](#every-word-of-the-behaviours-chunks--read-and-measured)).
+The engine's load keeps each task as it stood; that is the row of the stand-ins table its
+saves have ([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)).
+
 ## Not established
 
 - **What most chunks hold.** The part list is read, the scale and the control
@@ -886,6 +892,14 @@ walked in an order its hash would pick, which no two runs share.
   that is its controller's record or its external part's on 100 of 100
   ([Which component an index is](#which-component-an-index-is--read-and-measured),
   [Every word of the behaviour's chunks](#every-word-of-the-behaviours-chunks--read-and-measured)).
+  Left of the packet, the smallest handle: what its `+8` is for. Both packet constructors
+  set it to 0, and function 15, which fills the order, its parameter, the target and the
+  floats, never stores to it (`ai.dll:0x10008054`, its packet at `ebp − 0x140`, nothing at
+  `ebp − 0x138`), so it is 0 on all 41 saved; the task factory hands it to
+  every task's slot 5, which keeps it at the task's `+0x28` (`0x10001630`), and none of the
+  195 methods of the 21 task vtables reads that — a displacement search, whose control is the
+  limit's `+0x2c`, which it finds read by slot 9 (`0x1000166c`). Its reader, if any, is not
+  traced.
   ~~A building's extra 4-byte chunk and a
   research tree's three.~~ **Read** 2026-12-18: the building's object state, its
   `+0xb8`, 1 on 39 of 40 and 2 on a bridge's flagged half; and the tree's researched
