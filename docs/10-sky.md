@@ -2804,6 +2804,36 @@ to 84 ms into them: its stars are four-point bursts too, but the same frames hol
 `L22` lumps and `expl1` flash, over a snow field as bright as they are, and no measure of
 those frames picked the stars out of them.
 
+**The stars are not `splash5`'s** (*measured* 2026-12-20, a negative with its control). Nothing
+plays the effects that wear it. Every file of the install searched byte by byte, case blind,
+for `exp_b_be`, `exp_b_cb`, `exp_b_hc`, their three `_metal` twins and `exp_m_pls_b` finds
+`effects.rlb` alone, which holds them; no `.exp` of the 144 names one in any of its slots; and
+no module carries a string that would make one up (`exp_`, `_metal`, `%s_`: `iron3d.dll`'s
+`splash` and `splash_param` alone). The control: the same search finds `exp_b_bul` in
+`weapon.rlb`, `gunf_builder` in `guns.rlb` and `hero_prifle` in `weapon.rlb` and `turrets.rlb`.
+So of `DUST.0`'s star cells only `taser_shoot` is ever drawn, by the builder's gun.
+
+**They are six-pointed**, and that is `EFFECT4.0`'s cells 7 to 9, the three 32-texel squares in
+its top right corner: thin white rays about a small core, as the recording's stars have
+(*seen*, 48:05.0, its game view brought to 1440 × 1080). Six materials wear those cells,
+`NE_Plzm02_B`, `_G`, `_W`, `_BD`, `_BD_1` and `RAILGUN_HIT` (*measured*, `Material.lib`), and
+the effects that throw them are streams, type 8: `NE_Plzm02_B` in 11, the plasma guns' own fire
+(`hero_prifle`, `rb_07_pcannon`, `rb_08_pcannon`, `rb_08_Cpcannon`, `rb_08_Spcannon`,
+`rl_06_pcannon`), the hero's and the monsters' plasma bolts and `B_Sphere_Main`; `NE_Plzm02_W` in
+the 36 hits on a surface of class 10, whose nine materials are `NE_SHIELD2`, `NE_SHIELD3` and
+their kin and the energy bridge's `B_A_BRIGE`. That
+the recording's stars about the muzzle and about the unit struck 12 m ahead are a plasma
+cannon's fire and its bolt's stream is *inferred*: the player's warrior's guns are not on the
+frame.
+
+*Seen* beside it: openparkan's `splash5` alone, six of it 12 m ahead on C03 M02's opening night,
+now draws (the render that crashed last round swapped a running instance's effect for its first
+emitter, [11-effects.md](11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)),
+and is a soft pink burst, not the recording's white rays — which it would not have to be, as the
+game never draws it. No engine frame of `NE_Plzm02_B`'s stars was made: a stream placed still 12
+m ahead lays its particles along no path and drew nothing to see, and the hero's plasma rifle on
+C03 M02 held its fire with no target in range.
+
 ### Rain — *read*
 
 `CRain::Draw` (`0x10076320`): a factor of **0.0065** (`0x1009beb8`), a velocity
