@@ -467,6 +467,12 @@ at **five** of the 51:
 | `0x10004b25` (`test ah, 8`), **`MBehaviour::AddOrder`**, vtable slot 3 (`0x10004a90`, vtable `0x10059250` installed at `0x10003bdd`) | without it the order is **refused**: `AddOrder` returns 0 and never reaches `MBehaviour::MakeNewOrder` (slot 28, `0x10004280`, which names itself in its own log) |
 | `0x10034579` (`test ch, 8`), the self-given task factory `0x10034510` | without it **no task is built**: the six-way switch on the reason is never reached, so no `M_Task_Attack` and no `M_Task_Reload` ([31-packages.md](31-packages.md#between-orders--read)) |
 
+One more write reaches the bit without naming it: the constructor (`0x10003600`) ORs `0xff8` into
+the word (`0x10003c95`, stored at `0x10003ca1`), so every behaviour starts with its leave, and a
+unit made by a load takes its saved orders back at its first takt, before its unit takt can take
+the leave away (*read* 2026-12-20,
+[15-behaviour.md](15-behaviour.md#what-else-a-superai-built-anew-starts-from--read-and-measured)).
+
 **Both readers let a building through.** Each falls back on the object's Type,
 `MBehaviour` `+0xafc` through slot 14 (`0x10008c50`): a Type carrying
 `0x80000000`, `CLASS_BUILDING`, passes with the flag clear (`0x10004b37`,

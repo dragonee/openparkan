@@ -755,6 +755,20 @@ it holds the heap's fill, whose high half the takt reads as negative (`0x100017b
 and each object filed takes another 1.4 s off it (`0x10001a9d`–`0x10001abc`). A fresh start's
 first takt is at once for the same reason.
 
+**A unit comes back as orderable as it went** (*read* 2026-12-20). Its behaviour is built anew by
+`CreateBehaviour` (`Behavior.dll:0x10002f40` → `0x10003600`), whose constructor sets flags `0xff8`
+in the word at `+0xa04` (`0x10003c95`, stored at `0x10003ca1`) -- the leave to be ordered, `0x800`,
+among them ([24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)).
+The save does not carry that word and does not need to. The behaviour's first takt gives the saved
+orders back through `AddOrder` ([17-saves.md](17-saves.md)) at `0x10004faf`, before it calls the unit
+takt (slot 56, its one call at `0x100050bf`) that would take the leave away from a drive under
+0.5 m/s, so every order but a build, a construction sphere and an upgrade is taken again. The node
+lives come back through the change of life (`Control.dll:0x10017b30` → `0x10010f30`), which asks for
+the live limits to be worked out again, so the drive the unit takt then copies is the saved one. With
+the script's variables, its clock and its reservations above, a load leaves a script's unit taking
+what function 15 gives it exactly when it would have taken it unsaved: C03 M02's second raid is said
+after a load between the raids in Part 6 ([34-progression.md](34-progression.md#the-convoys-two-raids--read-and-measured)).
+
 *The engine* carried the list, the radius, the planner and the takt across a load as they stood.
 It builds them anew now (`Progression::built_anew`): each list refiled with what stands, the planner
 keeping only its `PBM_BUILDING_INF_CAPTURE` problems, raised afresh, and the reservations of units

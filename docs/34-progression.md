@@ -1887,6 +1887,27 @@ recording's silence asks for something done to unit 14 before 22:08: lost, or it
 0.5 m/s. Which of the two is not seen; the engine would warn for the second, its function 15 still
 answering 1 for a unit without its leave (M12 in `engine/README.md`).
 
+**The second warning is not in Part 6.5 at all** (*measured* 2026-12-20, by its sound). I02's voice,
+`C03M02_I02.wav` in `voices.lib`, was cross-correlated with the whole of both recordings' sound
+(mono, 11,025 Hz, the normalised correlation over the voice's own length), and so were I01 and
+I03 as the control. Part 6 has each once: I01 at 12:43.97 (0.676), I02 at 22:32.39 (0.429), I03
+at 64:32.65 (0.208), against a best of 0.072 anywhere else for I02. Part 6.5 has I01 once, at
+13:18.93 (0.185, against 0.038 next), and I03 once, at 36:11.22 (0.267); its best for I02 is 0.061,
+at 4:14.45, no higher than its noise. So the second raid said nothing in the whole 41 minutes, not
+only in the window its timer was looked for in: no late timer, a clock thrown back by a load, is
+hiding it.
+
+**A load between the raids leaves unit 14 orderable** (*read*, and *seen*). Part 6.5 loads at 13:39
+the save it made at 13:36, after I01. A load builds each behaviour anew, and its constructor
+sets the leave to be ordered with the rest of `0xff8` (`Behavior.dll:0x10003c95`); its first takt
+gives the saved orders back through `AddOrder` before the unit takt could take the leave away; the
+node lives, the drive with them, the script's variables, its clock and its reservations all come
+back ([15-behaviour.md](15-behaviour.md#what-else-a-superai-built-anew-starts-from--read-and-measured),
+[17-saves.md](17-saves.md)). The control is Part 6, which does the same: it saves at 12:57 and
+13:18, after its I01, fails at 13:54 and loads at 13:57.1, and I01 is not heard again, so the save
+held the first raid's latch -- and I02 is said at 22:32.39. So the load does not refuse unit 14,
+and Part 6.5's silence is play: unit 14 lost by the second timer, or its drive under 0.5 m/s.
+
 ## The last six missions, and what wins each — *derived*, and played here
 
 C03 M03 and M04, C04 M01 and M02, C05 M01 and M02, from their own scripts, objectives and
