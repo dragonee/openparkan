@@ -2041,6 +2041,19 @@ fn enter_in_telepresence_aboard_an_hq_opens_its_view_on_top_and_esc_comes_back_t
 
 /// Robot `unit` stood on building `b`'s pod, as [`parkan_world::play::Play::stand_on_pod`] stands
 /// the hero: over the pod's node, on the floor under the top of its zone.
+///
+/// A flyer is stood where its ground contact holds it, its sphere's centre the contact's radius
+/// over the floor: a state without bit 4 is lifted to there and never pulled down
+/// (`Control.dll:0x1001b3c3`, docs/24, "Holding the body on the ground"). Stood lower, on its
+/// feet, it is lifted in the next contact, and the walker has meanwhile taken its stop where it
+/// was put, half its velocity on (`Behavior.dll:0x1003d7f0`): a point under the flyer that it can
+/// never reach, toward which the Wizard writes a descent it cannot make. As that stop falls due
+/// within a state step the Wizard begins a segment toward it at every takt, its span shrinking
+/// to a millisecond (`Wizard.dll:0x10001de9`-`0x10001ded`, `0x10002df6`-`0x10002dfc`; a stop
+/// within 0.5 m of the one standing keeps that one, `0x10001f1a`), and samples its velocity a
+/// half step on, far past the span's end (`0x1000326c`-`0x10003289`): 1060 m/s up and 67 across
+/// at 2.5 s here, which the machine holds to its top speed axis by axis
+/// (`Control.dll:0x100158d0`-`0x100158f2`), flinging the flyer 6 m out of the pod's zone.
 fn put_on_pod(play: &mut parkan_world::play::Play, unit: usize, b: usize) {
     let building = play.buildings.iter().find(|x| x.target == b).expect("a pod");
     let part = &play.battle.combat.targets[b].parts[building.part];
@@ -2049,6 +2062,14 @@ fn put_on_pod(play: &mut parkan_world::play::Play, unit: usize, b: usize) {
     let floor = play.ground.below(centre.x, centre.y, high - 0.5).expect("the pod's floor").point.z;
     let (_, robot) = play.robots.iter_mut().find(|(t, _)| *t == unit).unwrap();
     put(&mut robot.walker, &play.ground, centre.with_z(floor + 1.0));
+    if robot.flyer {
+        let w = &mut robot.walker;
+        let lift = floor + w.radius - w.sphere_centre().z;
+        if lift > 0.0 {
+            w.put(w.body.position + glam::Vec3::Z * lift);
+            w.from = (w.body.position, w.body.yaw);
+        }
+    }
 }
 
 /// Frames of play until `done` holds, for at most `seconds`: whether it held.

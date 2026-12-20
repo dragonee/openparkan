@@ -429,6 +429,31 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_stop_the_machine_cannot_reach_is_run_at_ever_faster_as_it_falls_due() {
+        // A flyer held 2.36 m over the stop it was given (C04 M02's, put on a pod under the
+        // height its contact lifts it to), a state step of 250 ms and a takt each frame. Within a
+        // step of the stop's time the Wizard begins a segment toward it at every takt, from where
+        // the machine is to the stop's own time (`Wizard.dll:0x10001de9`-`0x10001ded`,
+        // `0x10002df6`-`0x10002dfc`), and samples it half a step on whatever its span
+        // (`0x1000326c`-`0x10003289`): past the span's end the cubic runs on, so the velocity it
+        // writes grows without bound as the stop falls due, then a hold of a second follows.
+        let stop =
+            Point { position: Vec3::ZERO, velocity: Vec3::ZERO, heading: Vec3::Y, time_ms: 2533.0, flags: 1 };
+        let mut w = Wizard::default();
+        w.stop_at(stop);
+        let held = Vec3::new(0.0, 0.0, 2.36);
+        let (mut now, mut z) = (1883.0, Vec::new());
+        while now < 2600.0 {
+            z.push((now, w.takt(now, held, Vec3::Y, 250.0, RATE).velocity.z));
+            now += DT;
+        }
+        let at = |t: f64| z.iter().find(|(n, _)| *n >= t).unwrap().1;
+        assert!(at(1883.0) < 0.0 && at(1883.0) > -10.0, "a descent toward it: {}", at(1883.0));
+        assert!(at(2500.0) > 1000.0, "past its span's end the sample turns up and away: {}", at(2500.0));
+        assert!(at(2560.0).abs() < 10.0, "and the stop due, a second's segment from it: {}", at(2560.0));
+    }
+
     /// A point on the +y axis at `y`, passed at `speed` up it at `time_ms`.
     fn point(y: f32, speed: f32, time_ms: f64) -> Point {
         let velocity = Vec3::Y * speed;
