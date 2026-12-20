@@ -425,7 +425,8 @@ pub struct Sprite {
     /// a camera-facing unit square in this basis rather than on the screen, so a frame
     /// whose axes differ draws a long streak along its first when seen across it and a small
     /// one end-on ([`Frame::basis`], docs/11, "A sprite is drawn through its frame"). A burst's
-    /// and a stream's particles carry it; a type-3, 4 or 9 sprite carries its `matrix`.
+    /// particles carry it, and a stream's drawn with no eye; a type-3, 4 or 9 sprite and a
+    /// stream's particle seen from one carry their `matrix`.
     pub frame: Option<[Vec3; 3]>,
     /// The sprite's own matrix, the one its mode makes in its frame's space carried out through
     /// the frame and the size (the particle's `+0x14`, [`Instance::through`]): where the unit
@@ -502,6 +503,55 @@ pub const SPRITE_TURNED: u32 = 2;
 /// A type-3, 4 or 9 block's direction channel, lerped by the progress through the window with
 /// no exponent (`Effect.dll:0x1001077e`, the particle's slot 4).
 pub const SPRITE_DIRECTION_AT: (usize, usize) = (76, 88);
+
+/// [`Instance::through`] in any frame `scale` times as large: a type-3, 4 or 9 sprite's in its
+/// instance's, and a stream's particle's in the particle's own matrix, which carries no length
+/// and no scale (`Effect.dll:0x10012279`, [`Frame::stream_particle`]).
+pub fn through_frame(
+    frame: &Frame,
+    scale: f32,
+    mode: u32,
+    local: Vec3,
+    size: Vec3,
+    direction: Vec3,
+    eye: Option<Vec3>,
+) -> Through {
+    let axes = frame.axes.map(|a| a * scale);
+    let view = || eye.and_then(|eye| frame.local(scale, eye)).map(|eye| eye - local);
+    let d = direction;
+    let basis = match mode {
+        SPRITE_FACING => {
+            let Some(v) = view() else { return Through::Unturned };
+            let Some(v) = v.try_normalize() else { return Through::Hidden };
+            let side = side_of(v);
+            [side, v.cross(side), v]
+        }
+        SPRITE_AXIAL => {
+            let Some(v) = view() else { return Through::Unturned };
+            if v.dot(d).abs() == 1.0 {
+                return Through::Hidden;
+            }
+            match v.cross(d).try_normalize() {
+                Some(w) => [d, w, d.cross(w)],
+                None => {
+                    let side = side_of(d);
+                    [d, side, d.cross(side)]
+                }
+            }
+        }
+        SPRITE_TURNED => {
+            let side = side_of(d);
+            [side, d.cross(side), d]
+        }
+        _ => return Through::Unturned,
+    };
+    if axes.iter().any(|a| a.length_squared() <= 0.0) {
+        return Through::Unturned;
+    }
+    Through::Matrix(
+        basis.map(|b| axes[0] * (size.x * b.x) + axes[1] * (size.y * b.y) + axes[2] * (size.z * b.z)),
+    )
+}
 
 /// What a sprite's mode makes of it this frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1951,7 +2001,7 @@ impl Instance {
             if e.kind == 8 {
                 // A stream draws the particles it has out whether or not *t* is still inside
                 // its window (`Effect.dll:0x1001203e`): the window only stops it making more.
-                self.stream(i, e, seconds, level, out);
+                self.stream(i, e, seconds, level, eye, out);
             } else {
                 let Some(p) = progress(e, t) else { continue };
                 match e.kind {
@@ -1987,9 +2037,10 @@ impl Instance {
 
     /// A quad at `local` in `frame`, `size` along its axes, both times the instance's
     /// scale: stretched along the frame's first axis when the first two sizes differ, and
-    /// otherwise a rectangle facing the camera. A burst's and a stream's particles are drawn
-    /// so; a type-3, 4 or 9 sprite is drawn with its own matrix instead
-    /// ([`Instance::through`]), and falls back on this only where that cannot be worked.
+    /// otherwise a rectangle facing the camera. A burst's particles are drawn so; a type-3, 4
+    /// or 9 sprite and a stream's particle are drawn with their own matrix instead
+    /// ([`Instance::through`], [`through_frame`]), and fall back on this only where that
+    /// cannot be worked.
     ///
     /// **The frame's three axes are depth, width and height, in that order**, so a sprite
     /// spans the second and the third and never the first. The size channel's x lies along
@@ -2138,41 +2189,7 @@ impl Instance {
     /// sprite is a streak along its direction that turns about it. Mode 3 is a burst's, and
     /// no sprite block carries it (*measured*: 0 of the 2013).
     pub fn through(&self, mode: u32, local: Vec3, size: Vec3, direction: Vec3, eye: Option<Vec3>) -> Through {
-        let axes = self.frame.axes.map(|a| a * self.scale);
-        let view = || eye.and_then(|eye| self.frame.local(self.scale, eye)).map(|eye| eye - local);
-        let d = direction;
-        let basis = match mode {
-            SPRITE_FACING => {
-                let Some(v) = view() else { return Through::Unturned };
-                let Some(v) = v.try_normalize() else { return Through::Hidden };
-                let side = side_of(v);
-                [side, v.cross(side), v]
-            }
-            SPRITE_AXIAL => {
-                let Some(v) = view() else { return Through::Unturned };
-                if v.dot(d).abs() == 1.0 {
-                    return Through::Hidden;
-                }
-                match v.cross(d).try_normalize() {
-                    Some(w) => [d, w, d.cross(w)],
-                    None => {
-                        let side = side_of(d);
-                        [d, side, d.cross(side)]
-                    }
-                }
-            }
-            SPRITE_TURNED => {
-                let side = side_of(d);
-                [side, d.cross(side), d]
-            }
-            _ => return Through::Unturned,
-        };
-        if axes.iter().any(|a| a.length_squared() <= 0.0) {
-            return Through::Unturned;
-        }
-        Through::Matrix(
-            basis.map(|b| axes[0] * (size.x * b.x) + axes[1] * (size.y * b.y) + axes[2] * (size.z * b.z)),
-        )
+        through_frame(&self.frame, self.scale, mode, local, size, direction, eye)
     }
 
     /// A type-5 bolt: floor(length / +36) sprites, at least 1 and at most +20, along the
@@ -2402,7 +2419,27 @@ impl Instance {
     /// the 45 effects whose header scale is not 1, and the 32 effects that carry one and the
     /// same `NE_Plzm02_W` block, byte for byte, 0.1 m growing to 0.5, carry scales from 0.03
     /// to 3.
-    fn stream(&self, index: usize, e: &Emitter, seconds: f32, level: u32, out: &mut Vec<Sprite>) {
+    ///
+    /// **And it is a mode-0 sprite in that matrix** (*read*): the load writes 0 into the
+    /// `+0xc` of every particle of the ring (`0x1001158d`), the word the particle's draw
+    /// switches on (`0x100093ed`), and the draw is handed the particle's matrix and the eye put
+    /// into it (`0x10012279`–`0x100122df`). So the quad faces the eye in the particle's own
+    /// space and comes out stretched along that matrix's axes by the size, x by x, y by y and
+    /// z by z ([`Instance::through`]): `tree_light_33b`'s glow, (8, 8, 5) growing to
+    /// (10, 10, 7) on a frame whose third axis stands up, is 8 to 10 m across and 5 to 7 m tall
+    /// from whichever side it is seen. Drawn as a streak along the matrix's first axis where
+    /// the first two sizes differ, as this engine had it, it stood about 4 m across and 9 tall
+    /// from Part 5's place at 4:19 (docs/11, "The column was the engine's streak"). Without an eye
+    /// the particle hands the renderer its matrix stretched by the size, to face the camera in.
+    fn stream(
+        &self,
+        index: usize,
+        e: &Emitter,
+        seconds: f32,
+        level: u32,
+        eye: Option<Vec3>,
+        out: &mut Vec<Sprite>,
+    ) {
         let Some(stream) = self.streams.iter().find(|s| s.emitter == index) else { return };
         let ring = word(e, 36).max(1) as f32;
         let turn = stream.interval.max(SHORTEST_INTERVAL) * ring;
@@ -2428,7 +2465,16 @@ impl Instance {
             } else {
                 age.powf(rate)
             };
-            out.push(self.quad_at(1.0, e, &q.frame, local, size, alpha, since, phase.clamp(0.0, 1.0)));
+            let mut sprite = self.quad_at(1.0, e, &q.frame, local, size, alpha, since, phase.clamp(0.0, 1.0));
+            match through_frame(&q.frame, 1.0, SPRITE_FACING, local, size, Vec3::ZERO, eye) {
+                Through::Matrix(m) => sprite.matrix = Some(m),
+                // Nothing is drawn where the eye stands on the particle (`0x1000943e`).
+                Through::Hidden => continue,
+                Through::Unturned => {
+                    sprite.frame = Some(std::array::from_fn(|i| q.frame.axes[i] * size.to_array()[i]));
+                }
+            }
+            out.push(sprite);
         }
     }
 }
@@ -4051,6 +4097,61 @@ mod tests {
             (152, 1.0),
         ];
         with_word(block(8, 248, &floats, "smoke"), 36, 3)
+    }
+
+    /// A stream's particle is a mode-0 sprite in its own matrix (`Effect.dll:0x1001158d`
+    /// writes 0 into every ring particle's mode): it faces the eye there and comes out stretched
+    /// by its size along that matrix's axes, x by x, y by y and z by z. A glow sized (8, 10, 5)
+    /// on a frame whose third axis stands up is 10 across and 5 tall seen along the frame's x,
+    /// and 8 across and 5 tall seen along its y -- never a streak along x of length 8, which
+    /// seen down x stood 10 tall and nothing across (`tree_light_33b`, docs/11, "The column was
+    /// the engine's streak").
+    #[test]
+    fn a_streams_particle_faces_the_eye_in_its_own_matrix_stretched_by_its_size() {
+        let floats = [
+            (16, 0.0),
+            (20, 1.0),
+            (24, 0.1),
+            (28, 0.1),
+            (4, 1.0),
+            (8, 1.0),
+            (12, 1.0),
+            (136, 8.0),
+            (140, 10.0),
+            (144, 5.0),
+            (148, 8.0),
+            (152, 10.0),
+            (156, 5.0),
+        ];
+        let glow = with_word(block(8, 248, &floats, "smoke_y_add"), 36, 4);
+        let mut fx = Instance::new(
+            effect(TIME_MANUAL, 0.0, 0, vec![glow]),
+            Frame::along(Vec3::ZERO, Vec3::X, 1.0),
+            3.0,
+            0.0,
+            None,
+            1,
+        );
+        fx.value = 0.5;
+        fx.update(0.0);
+        fx.update(100.0);
+        fx.update(450.0);
+        let seen = |eye: Vec3| {
+            let mut out = Vec::new();
+            fx.sprites_from(450.0, Some(eye), false, &mut out);
+            assert!(!out.is_empty());
+            out.iter().map(|s| s.matrix.expect("turned through its own matrix")).collect::<Vec<_>>()
+        };
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-3;
+        for [across, up, _] in seen(Vec3::new(-100.0, 0.0, 0.0)) {
+            // The instance's scale of 3 does not reach it.
+            assert!(close(across.length(), 10.0) && close(across.z, 0.0), "{across:?}");
+            assert!(close(up.length(), 5.0) && close(up.x, 0.0) && close(up.y, 0.0), "{up:?}");
+        }
+        for [across, up, _] in seen(Vec3::new(0.0, -100.0, 0.0)) {
+            assert!(close(across.length(), 8.0) && close(across.z, 0.0), "{across:?}");
+            assert!(close(up.length(), 5.0), "{up:?}");
+        }
     }
 
     #[test]

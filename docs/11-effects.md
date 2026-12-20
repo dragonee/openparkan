@@ -2554,7 +2554,9 @@ frames at 60 a second, the relative wobble taken about a half-second running mea
 
 So the glow is **about half as wide** as the recording's, 4.6 m against 8.7, and its brightness
 wobbles **about 1.3 times** as much at a matched hour — not the three times the first note had — and neither
-has "almost nothing" at 12.5 Hz. What makes the width is not established. One difference shows
+has "almost nothing" at 12.5 Hz. ~~What makes the width is not established.~~ — the engine drew a
+stream's particles as streaks where the read has them face the eye in their own matrix
+([below](#bolts-streams-and-fades--read-and-measured), "The column was the engine's streak"). One difference shows
 in the frames: openparkan's glow is cut by the volcano's own top. `tree_light_33a` hangs on
 `Exp`, (0.5, −0.5, −0.371) on node 0, and `tree_light_33b` on `ExpB`, (0.5, −0.5, 0.05) on node
 1, which sits 0.421 under node 0; so both stand at −0.371, and at the placed scale of 3, 1.11 m
@@ -2724,11 +2726,35 @@ So the tenth was the wrong volcano: the first, seen from the arc, and the second
 recording. The depth test, the effects' place and the summit's level are the game's on both, and
 the engine's glow is as bright as the recording's from where the recording stood.
 
-**What still differs is its shape** (*measured*). At the same threshold, between the 3rd and
+**What still differed was its shape** (*measured*). At the same threshold, between the 3rd and
 97th percentiles, on the same seven frames, the recording's yellow is **16 to 25 px across and
-16 to 26 tall**, **7.0 to 9.0 m** across at the radar's distances, and openparkan's **10 to 15
+16 to 26 tall**, **7.0 to 9.0 m** across at the radar's distances, and openparkan's, as it drew a
+stream then, **10 to 15
 across and 22 to 39 tall**, 4.5 to 6.1 m: about 0.65 of the width, and a column 1.6 to 2.8 times
 as tall as it is wide where the recording's is 0.8 to 1.4.
+
+**The column was the engine's streak** (*read*, and *measured* 2026-12-20). A stream's particle
+is a mode-0 sprite in its own matrix ([below](#bolts-streams-and-fades--read-and-measured),
+"And the particle is a mode-0 sprite in it"), and openparkan drew every particle whose x and y
+sizes differ as a streak along that matrix's first axis instead, x long and y wide, turned
+toward the eye. Each of `tree_light_33b`'s and of `tree_light_33a`'s flame's particles draws its
+own size jitter on each axis, so every one of them was a streak: on the volcano the matrix's first
+axis is `Exp_X`'s (1, 0, 0) turned by the placed 0.219 rad, which the view at 4:19 looks along
+within 40°, so the glow's 8 to 10 m along it showed half of themselves across and its 8 to 10 m
+of width stood up. Drawn as the read has it:
+
+| at 4:19.0 | frames | yellow pixels | across | tall | tall ÷ across |
+|---|---:|---:|---:|---:|---:|
+| the recording, 4:19.0–4:20.0 at 60 a second | 60 | 219–313, 261 | 15–18, 17 | 14–26, 17 | 0.82–1.64, 1.00 |
+| openparkan, its matrix turned (ticks 9720–9774) | 10 | 227–301, 271 | 14–16, 15 | 15–28, 22 | 0.99–1.90, 1.41 |
+| openparkan as it was, one frame | 1 | 252 | 10 | 27 | 2.70 |
+
+the 5th and 95th percentiles and the median, in pixels at 1440 × 1080, the recording's frames
+brought to that size from 4K as before. On the seven frames along the walk openparkan's yellow is
+now 14 to 20.5 px across, 6.3 to 7.8 m, against the recording's 7.0 to 9.0, and at 4:08.0 from the
+map's place 11 to 12 px and 130 to 179 pixels over five frames against the recording's 6 to 13
+and 102 to 202 over 14. What is left is a median 2 px narrower and 5 px taller at 4:19, within
+both spreads; bringing openparkan's frames up to the video's 2855 px and back moves neither.
 
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
@@ -2776,6 +2802,20 @@ and the 32 effects that carry one and the same `NE_Plzm02_W` block, byte for byt
 spark trail 0.1 m growing to 0.5 — carry header scales from 0.03 to 3; by the read the
 trail is the same size behind all of them. A frame of the other hand turns the second
 axis round: it is the third crossed with the first, not the frame's own second.
+
+**And the particle is a mode-0 sprite in it** (*read* 2026-12-20). The load writes 0 into the
+`+0xc` of every particle of the ring (`0x1001158d`, its material's handle beside it at `+0x10`),
+which is the word the particle's draw switches on
+([above](#a-sprites-mode--read-measured-and-seen)), and the draw hands that routine the
+particle's matrix and the eye put into it (`0x10012279`–`0x100122df`). So a stream's particle
+faces the eye **in its own matrix's space** and comes out stretched by its size along that
+matrix's axes, x along the first, y the second and z the third, as every mode-0 sprite comes out
+of its frame: on a still effect whose frame's third axis stands up, x and y size it across and z
+up, from whichever side it is seen. *Measured*: **183** of the 237 streams, in 111 effects, give
+x and y apart — 38 at an end and 181 by a jitter, which each axis draws for itself — and 62 give z
+apart from x. openparkan drew those 183 as streaks along the particle's first axis, x long and y
+wide, turned toward the eye; it draws them as the read has them now
+([above](#bolts-streams-and-fades--read-and-measured), "The column was the engine's streak").
 
 **A fade value.** A burst particle hands the renderer
 **+8 + (+12 − +8) × age^+16** (`0x100013c2`), a stream particle
