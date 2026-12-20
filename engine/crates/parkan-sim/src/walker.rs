@@ -64,17 +64,22 @@ pub struct Place {
     /// the goal's own for the goal. None for a place the search did not give one.
     #[serde(default)]
     pub areal: Option<usize>,
+    /// A point of the local path, which the generator queues itself as it takes the global
+    /// queue's head (`Behavior.dll:0x10038e00`, the local queue `+0xfc`); the global queue's
+    /// places are the others, and only they are asked whether a clan mate holds them.
+    #[serde(default)]
+    pub local: bool,
 }
 
 impl Place {
     /// A place on the ground.
     pub fn at(position: Vec3) -> Self {
-        Self { position, level: false, rest: false, on: None, areal: None }
+        Self { position, level: false, rest: false, on: None, areal: None, local: false }
     }
 
     /// A vertex of a hall way.
     pub fn vertex(position: Vec3, on: OnWay) -> Self {
-        Self { position, level: false, rest: false, on: Some(on), areal: None }
+        Self { position, level: false, rest: false, on: Some(on), areal: None, local: false }
     }
 }
 
@@ -108,8 +113,12 @@ pub trait Ways {
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool>;
     /// Open the door that link names (`MHallWay` slot 16).
     fn open(&mut self, building: usize, from: usize, to: usize);
-    /// Whether a unit this one waits for holds vertex `on`.
+    /// Whether a unit this one waits for holds vertex `on`: one of its own clan, for a unit whose
+    /// head task is not the escape (`0x10041068`-`0x10041089`).
     fn held(&mut self, on: OnWay) -> bool;
+    /// Whether any other unit holds vertex `on`, which `LockNextPath` then books not
+    /// (`0x10041154`-`0x10041168`).
+    fn taken(&mut self, on: OnWay) -> bool;
     /// Where vertex `on` stands.
     fn vertex(&mut self, on: OnWay) -> Option<Vec3>;
     /// The areal the areal map finds under `at` (slot `0xc0`, `0x1003d540`-`0x1003d63f`).
@@ -163,6 +172,13 @@ pub struct Trail {
     /// this, not `CanFly`: a flyer whose walk was searched has it clear, and is a walker to it.
     #[serde(default)]
     pub straight: bool,
+    /// The hall-way vertices the unit holds (`MHallWay` slots 9 and 10, the holder each vertex
+    /// keeps): booked as a run from a hall-way head, each only where no other holds it
+    /// (`LockNextPath`, `0x100410c0`), and given back as the dropper passes it (`0x1003c654`,
+    /// `0x1003c706`-`0x1003c785`) and all together as the walk is set afresh, the unit's place
+    /// written or the queues emptied (`0x100411e0`).
+    #[serde(default)]
+    holds: Vec<OnWay>,
 }
 
 /// The points the Wizard has passed since the walker last looked: where the last of them stood,
@@ -193,14 +209,21 @@ impl Trail {
         self.places.iter()
     }
 
-    /// Whether the unit holds hall-way vertex `on` (`MHallWay` slots 9 and 10): the one it counts
-    /// itself at, one its trajectory goes to, or one of the run ahead of it, which it books as it
-    /// comes within two places of it and gives back as it passes (`0x100410c0`, `0x1003c5c0`).
+    /// Whether the unit holds hall-way vertex `on` (`MHallWay` slot 9 answers its id).
     pub fn books(&self, on: OnWay) -> bool {
-        let ahead = self.places.iter().enumerate().take_while(|(k, p)| *k < 2 || p.on.is_some());
-        self.on == Some(on)
-            || self.records.iter().any(|r| r.on == Some(on))
-            || ahead.map(|(_, p)| p.on).any(|o| o == Some(on))
+        self.holds.contains(&on)
+    }
+
+    /// The vertices of the places the generator asks after, from the global queue's head: its
+    /// next two places and the run of hall-way places after them (`0x10040f90`, `0x100410c0`:
+    /// the loop goes on while a place has a building, or while it is one of the first two).
+    pub fn run_ahead(&self) -> impl Iterator<Item = OnWay> + '_ {
+        self.places
+            .iter()
+            .filter(|p| !p.local)
+            .enumerate()
+            .take_while(|(k, p)| *k < 2 || p.on.is_some())
+            .filter_map(|(_, p)| p.on)
     }
 
     /// Which takt is due at `now_ms` (`0x10005148`, `0x100052cb`): the unit's, else the walker's,
@@ -215,6 +238,9 @@ impl Trail {
     /// A walk through `places` at `speed` (`MWalker::SetTarget`, the queues and the trajectory
     /// emptied first): its next takt stops the machine and starts it afresh, at once.
     pub fn set(&mut self, places: impl IntoIterator<Item = Place>, speed: f32) {
+        // Everything it holds is given back first (`0x100411e0`, called at `0x1003bc5d`; and from
+        // the clear, `0x1003c57e`, and the place written, `0x1003c4e6`, which come here too).
+        self.holds.clear();
         self.places = places.into_iter().collect();
         self.records.clear();
         self.speed = speed;
@@ -237,11 +263,17 @@ impl Trail {
     /// Drop the points `wizard` has passed (`0x1003c5c0`): the last of them becomes where the
     /// unit counts itself. None when none was.
     pub fn pass(&mut self, wizard: &Wizard) -> Option<Passed> {
+        // The place it was holding goes back first (`0x1003c654`), then each place of the stretch
+        // dropped (`0x1003c706`-`0x1003c785`).
+        if let Some(on) = self.on {
+            self.holds.retain(|&h| h != on);
+        }
         let n = self.records.len().checked_sub(wizard.held()).filter(|&n| n > 0)?;
         let last = self.records[n - 1];
         let on_way = last.on.is_some() || self.on.is_some();
         self.on = last.on;
-        self.records.drain(..n);
+        let dropped: Vec<OnWay> = self.records.drain(..n).filter_map(|r| r.on).collect();
+        self.holds.retain(|h| !dropped.contains(h));
         Some(Passed { position: last.point.position, on_way })
     }
 
@@ -289,9 +321,28 @@ impl Trail {
             .give(self.records.iter().skip(held).map(|r| Point { flags: r.point.flags | flags, ..r.point }));
     }
 
-    /// One more place cut into points, or none while the unit has to wait.
+    /// One more place cut into points, or none while the unit has to wait. Taking a place of the
+    /// global queue, the generator first asks whether a unit it waits for ([`Ways::held`]) holds
+    /// one of the next two places or of the run of hall-way places after them, and cuts nothing
+    /// while one does (`0x10040f90`, asked at `0x10038ea8` and `0x1003a418`). With a head on a hall
+    /// way, or a start, it then books that run for itself, each vertex no other unit holds
+    /// (`LockNextPath`, `0x1003a423`; `0x10041152`-`0x100411b7`).
     fn grow(&mut self, machine: &Machine, flyer: bool, animal: bool, ways: &mut dyn Ways) {
         let place = self.places[0];
+        if !place.local {
+            let ahead: Vec<OnWay> = self.run_ahead().collect();
+            if ahead.iter().any(|&v| ways.held(v)) {
+                return;
+            }
+            let start_on_way = self.records.back().map_or(self.on, |r| r.on).is_some();
+            if place.on.is_some() || start_on_way {
+                for v in ahead {
+                    if !self.holds.contains(&v) && !ways.taken(v) {
+                        self.holds.push(v);
+                    }
+                }
+            }
+        }
         let from = self.records.back().copied().unwrap_or(Record {
             point: Point {
                 position: machine.position,
@@ -421,18 +472,6 @@ impl Trail {
         flyer: bool,
         ways: &mut dyn Ways,
     ) {
-        // The whole run of vertices ahead has to be free for a unit that waits for one
-        // (`0x10040f90`).
-        //
-        // STAND-IN: docs/24-motion.md#the-local-path--read -- the game asks before every leg, over
-        // the next two places and the run of hall-way places after them (`0x10038ea8`), on the
-        // holder each vertex keeps, booked as a run from a hall-way head and handed back as it is
-        // passed (`0x100410c0`, `0x1003c5c0`); a trail here books what lies ahead of it, two trails
-        // the same vertices, so only a hall-way leg asks, and [`Ways::held`] waits for an escape
-        // alone.
-        if self.places.iter().take_while(|p| p.on.is_some()).any(|p| p.on.is_some_and(|v| ways.held(v))) {
-            return;
-        }
         let (vertex, speed) = (place.position, self.speed);
         let mut leg = vertex - from.point.position;
         if let Some((building, last)) = from.on.filter(|(b, _)| *b == on.0) {
@@ -522,6 +561,7 @@ mod tests {
         open: bool,
         asked: usize,
         held: Option<OnWay>,
+        taken: Option<OnWay>,
     }
 
     impl Ways for World {
@@ -536,6 +576,9 @@ mod tests {
         }
         fn held(&mut self, on: OnWay) -> bool {
             self.held == Some(on)
+        }
+        fn taken(&mut self, on: OnWay) -> bool {
+            self.taken == Some(on) || self.held == Some(on)
         }
         fn vertex(&mut self, on: OnWay) -> Option<Vec3> {
             Some(Vec3::new(0.0, 10.0 * on.1 as f32, 15.0))
@@ -700,10 +743,56 @@ mod tests {
             t += dt;
         }
         assert!(w.idle() && (at.y - 30.0).abs() < 0.5, "through and at vertex 3: {at} at {t}");
-        // An escaping unit waits where a clan mate holds a vertex ahead (`0x10040f90`).
+        // A unit waits where one it waits for holds a vertex ahead (`0x10040f90`).
         let mut w = Trail { on: Some((7, 2)), ..Trail::default() };
         w.set(vertices().into_iter().skip(3), 10.0);
         let mut taken = World { held: Some((7, 3)), ..World::default() };
         assert!(cut(&mut w, &machine(at, Vec3::Y, 0.0), false, &mut taken).is_empty() && !w.idle());
+    }
+
+    #[test]
+    fn a_walker_books_the_run_from_a_hall_way_head_and_gives_each_vertex_back_as_it_passes_it() {
+        // Two places on the ground and then building 7's vertices 1 to 3. From the ground the
+        // walker books nothing; once the global queue's head is a vertex it books the run ahead
+        // (`LockNextPath`, `0x1003a423`), each only where no other unit holds it, and the dropper
+        // hands each back as the Wizard passes it (`0x1003c706`-`0x1003c785`).
+        let ground = |y: f32| Place::at(Vec3::new(0.0, y, 15.0));
+        let mut w = Trail::default();
+        w.set(
+            [ground(-30.0), ground(-20.0), ground(-10.0), vertices()[1], vertices()[2], vertices()[3]],
+            10.0,
+        );
+        let mut world = World { taken: Some((7, 3)), ..World::default() };
+        let start = machine(Vec3::new(0.0, -40.0, 15.0), Vec3::Y, 0.0);
+        w.takt(&mut Wizard::default(), &start, false, false, &mut world);
+        assert!(w.holds.is_empty(), "nothing booked from the ground: {:?}", w.holds);
+        w.grow(&start, false, false, &mut world);
+        assert_eq!(w.holds, [(7, 1), (7, 2)], "the run but the vertex another holds");
+        // The Wizard past the first vertex's point: it goes back, the second stays held.
+        let first = w.records.iter().position(|r| r.on == Some((7, 1))).expect("cut");
+        let mut ahead = Wizard::default();
+        ahead.give(w.records.iter().skip(first + 1).map(|r| r.point));
+        w.pass(&ahead);
+        assert_eq!(w.holds, [(7, 2)]);
+        // A walk set afresh gives everything back (`0x100411e0`, from `SetTarget` at `0x1003bc5d`).
+        w.set([ground(0.0)], 10.0);
+        assert!(w.holds.is_empty());
+    }
+
+    #[test]
+    fn a_walker_waits_for_its_clan_mates_vertex_among_its_next_two_places_but_not_its_local_points() {
+        // The generator's first test asks the global queue's next two places and the hall-way
+        // run after them (`0x10040f90`, `0x10038ea8`): a vertex two global places on stops it,
+        // whatever local points lie before them, and one three places on does not.
+        let ground = |y: f32| Place::at(Vec3::new(0.0, y, 15.0));
+        let local = |y: f32| Place { local: true, ..ground(y) };
+        let held = || World { held: Some((7, 3)), ..World::default() };
+        let start = machine(Vec3::new(0.0, -40.0, 15.0), Vec3::Y, 0.0);
+        let mut w = Trail::default();
+        w.set([ground(-30.0), local(-25.0), local(-15.0), vertices()[3]], 10.0);
+        assert!(cut(&mut w, &start, false, &mut held()).is_empty() && !w.idle());
+        let mut w = Trail::default();
+        w.set([ground(-30.0), ground(-20.0), ground(-10.0), vertices()[3]], 10.0);
+        assert!(!cut(&mut w, &start, false, &mut held()).is_empty());
     }
 }

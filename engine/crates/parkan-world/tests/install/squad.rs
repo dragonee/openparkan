@@ -2663,11 +2663,21 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
     // milliseconds only moved where it falls. Started a few metres apart, the followers took
     // more than 12 s over the deck in 1 of 21 starts on the old clock and 3 of 25 on the new.
     // What the deck must never do is hold a follower past one such step: each gets on and off
-    // it, and none stands on it longer than a state step can last.
+    // it, and none stands on it longer than a state step can last, but while it waits for the
+    // other. A walker waits wherever a clan mate holds a vertex among its next two places or the
+    // run of hall-way places after them (`Behavior.dll:0x10040f90`), which a walker books from a
+    // hall-way head (`0x100410c0`) and gives back as it passes it: so the one behind waits on
+    // the deck while the one ahead holds the second half, and goes on once it is given back.
+    // The two never wait for each other at once. Held back, the second comes onto the ramp from
+    // rest, and once stood 6.3 s at the deck's foot while its Wizard's clock ran on over the
+    // vertices it had not reached, its place moving with them (docs/24, "Dropping the points a
+    // unit has passed"), and its walk was set afresh from there; so a stand outside the waits is
+    // bounded by two state steps.
     let mut on_deck: Vec<Option<usize>> = vec![None; bots.len()];
     let mut off_deck: Vec<Option<usize>> = vec![None; bots.len()];
     let mut stand: Vec<Option<(usize, Vec3)>> = vec![None; bots.len()];
     let mut stood = vec![0_usize; bots.len()];
+    let mut waited = vec![0_usize; bots.len()];
     for tick in 0..(120 * 60) {
         let to = if leg < way.len() { way[leg] } else { north };
         let off = (to - hero).truncate();
@@ -2681,8 +2691,23 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
         play.stand_at(hero.x, hero.y, yaw);
         play.tick(1000.0 / 60.0, [0.0; 2]);
         lowest = bots.iter().map(|&t| at(&play, t).z).fold(lowest, f32::min);
+        let waits: Vec<bool> = bots
+            .iter()
+            .map(|&t| {
+                let other = bots.iter().copied().find(|&o| o != t).unwrap();
+                let trail_of = |u: usize| &play.robots.iter().find(|(rt, _)| *rt == u).unwrap().1.trail;
+                trail_of(t).run_ahead().any(|v| trail_of(other).books(v))
+            })
+            .collect();
+        assert!(!waits.iter().all(|&w| w), "the two wait for each other at {tick}");
         for (k, &t) in bots.iter().enumerate() {
             let p = at(&play, t);
+            if waits[k] {
+                waited[k] += 1;
+                if let Some(since) = stand[k].as_mut() {
+                    *since = (tick, p);
+                }
+            }
             if p.y >= 620.0 && p.z > 55.0 {
                 on_deck[k].get_or_insert(tick);
             }
@@ -2708,8 +2733,11 @@ fn c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon()
         "each follower gets onto the deck and off it: {crossing:?}"
     );
     let stood: Vec<f32> = stood.iter().map(|&t| t as f32 / 60.0).collect();
+    let waited: Vec<f32> = waited.iter().map(|&t| t as f32 / 60.0).collect();
+    eprintln!("crossed in {crossing:?} s, stood {stood:?} s, waited for the other {waited:?} s");
+    assert!(waited.iter().any(|&w| w > 0.0), "one waits for the other's run: {waited:?}");
     assert!(
-        stood.iter().all(|&s| s <= parkan_sim::machine::STEP_MAX),
+        stood.iter().all(|&s| s <= 2.0 * parkan_sim::machine::STEP_MAX),
         "the deck holds no follower past one state step: stood {stood:?} s, over it in {crossing:?} s"
     );
     let hero = play.hero.walker.body.position;

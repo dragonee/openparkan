@@ -75,27 +75,33 @@ impl Ways for World<'_> {
         }
     }
 
-    /// Only an escaping unit waits, and only for its own clan's.
-    ///
-    /// STAND-IN: docs/24-motion.md#the-local-path--read -- the game's walker waits for its own
-    /// clan's for any head task but the escape, order 20, which walks on (`Behavior.dll:0x10041068`-
-    /// `0x10041089`: a holder of another clan is passed over, one of its own makes the check answer
-    /// 1 for any head task but type `0x14`). Here a vertex is held by any trail with it ahead
-    /// ([`Trail::books`](parkan_sim::walker::Trail::books)), so two walkers onto one hall way would
-    /// each hold the other's; the game keeps one holder a vertex.
+    /// A unit waits for its own clan's, unless its head task is the escape, order 20, which walks
+    /// on over a vertex another holds (`Behavior.dll:0x10041068`-`0x10041089`: a holder of another
+    /// clan is passed over, one of its own makes the check answer 1 for any head task but type
+    /// `0x14`). A destroyed unit holds nothing, its walker emptied (`0x1003c540`, `0x100411e0`).
     fn held(&mut self, on: OnWay) -> bool {
         let play = &*self.play;
         let escaping = play
             .robots
             .iter()
             .any(|(t, r)| *t == self.unit && matches!(r.behaviour.task(), Task::Leave { .. }));
-        escaping
+        !escaping
             && play.robots.iter().any(|(t, r)| {
                 *t != self.unit
                     && play.units[*t].clan == play.units[self.unit].clan
                     && play.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
                     && r.trail.books(on)
             })
+    }
+
+    /// Any other unit's, whatever its clan (`0x10041154`-`0x10041168`).
+    fn taken(&mut self, on: OnWay) -> bool {
+        let play = &*self.play;
+        play.robots.iter().any(|(t, r)| {
+            *t != self.unit
+                && play.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
+                && r.trail.books(on)
+        })
     }
 
     fn vertex(&mut self, (building, vertex): OnWay) -> Option<Vec3> {

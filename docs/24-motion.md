@@ -4554,8 +4554,9 @@ and `0x1003a418`), and waits ~~**only where its own head task is order 20, the e
 head task but type `0x14`, order 20, the escape (`0x10041089`, `jne` to the answer 1). It books
 the two places next in its queue and the run of hall-way places after them (`0x100410c0`,
 *"LockNextPath"*), and gives each back as it passes. ~~Any other unit walks on over a vertex
-another holds.~~ An escaping unit walks on over a vertex another holds. The engine still waits for
-an escape alone, a stand-in ([The local path](#the-local-path--read)).
+another holds.~~ An escaping unit walks on over a vertex another holds. ~~The engine still waits
+for an escape alone, a stand-in.~~ The engine books and waits as read since the second 2026-12-20
+pass ([The local path](#the-local-path--read)).
 
 **The engine** does all of this (`parkan-sim`'s `walker`). Until 2026-12-20 it stepped a door
 whatever its node's life and asked a gate only whether the building counted the door open, so a
@@ -5838,12 +5839,29 @@ whole (`0x10038e38`–`0x10038ea1`), its areal in `+0xc`.
   only from a hall-way head (`LockNextPath`, `0x100410c0`, called at `0x1003a423`), and handed back
   as the dropper passes them ([Dropping the points a unit has passed](#dropping-the-points-a-unit-has-passed--read)).
   So a walker on open ground two places short of a building another of its clan is booked into
-  runs out its points and stands until the run is free. **The engine** does not (a stand-in): it
-  asks on a hall-way leg alone, waits for an escape alone, and takes a vertex as held by any trail
-  with it among its next places, where the game keeps one holder a vertex. Put in as read on that
-  account, it held C02 M01's two wingmen off the bridge each for the other
-  (`c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon`); what hands a
-  booking back when a walk is set afresh or its unit dies is not read.
+  runs out its points and stands until the run is free. A booking is exclusive: `LockNextPath`
+  books only a vertex no other unit holds, and logs *"\*\*\* MWalker::LockNextPath(): Logical
+  error"* for one another holds (`0x10041152`–`0x1004117d`). **What gives a booking back** (*read*
+  2026-12-20): the dropper, the place the walker held and each place of the stretch it drops
+  (`0x1003c654`, `0x1003c706`–`0x1003c785`), and `0x100411e0`, which frees every vertex the walker
+  holds itself, its own place and the first four places of the global queue, of the local queue
+  and of the trajectory with the run of hall-way places after each (slot 10 with −1 where slot 9
+  answers its own id), and which `MWalker::SetTarget` (`0x1003bc5d`), the place written outright
+  (`0x1003c4e6`), the walker's clears (`0x1003c57e`, `0x1003dc99`, which a death runs) and the
+  dropper's plans made again (`0x1003c8d5`, `0x1003ceb2`) all call; `MWalker::UnLockOne`
+  (`0x10041520`) gives back one, the walker's own place, at the dropper's tail. ~~**The engine**
+  does not (a stand-in)~~ **The engine** does this since the second 2026-12-20 pass: each unit's
+  walk keeps the vertices it holds, booked from a hall-way head where no other unit holds them and
+  given back as passed and whenever its walk is set afresh, and every walker but an escaping one
+  waits for its clan mate's (`a_walker_books_the_run_from_a_hall_way_head_and_gives_each_vertex_back_as_it_passes_it`,
+  `a_walker_waits_for_its_clan_mates_vertex_among_its_next_two_places_but_not_its_local_points`).
+  It took a vertex as held by any trail with it ahead and waited for an escape alone; put in as
+  read on that account the rule held C02 M01's two wingmen off the bridge each for the other. Now
+  the second waits 22 s on the first's run and both cross, the two never waiting at once
+  (`c02_m01s_wingmen_follow_the_hero_over_the_bridge_and_keep_out_of_the_canyon`): the first books
+  the run as it comes onto the deck at about 28 s and holds the second half's last two vertices,
+  (27, 1) and (27, 0), from 41.5 s until its Wizard's clock passes them at 49.5 and 50.0 s, and the
+  second sets off from the bridge's foot at about 52 s.
 - **A head or a start on a hall way** goes to the hall-way leg (`0x10038ebf`, `0x10038ece`).
 - **A walker's head in another areal than the start's** is queued locally as it is, with no
   outline and no test of distance (`0x10038ed7`–`0x10038f3c`, walker `+0x28` clear).

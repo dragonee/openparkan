@@ -1861,7 +1861,9 @@ impl Graph {
         random: &mut dyn FnMut() -> f32,
     ) -> Vec<Place> {
         let leg = |out: &mut Vec<Place>, at: &mut Vec3, to: Place| {
-            out.extend(self.local_points(*at, &to).into_iter().map(Place::at));
+            out.extend(
+                self.local_points(*at, &to).into_iter().map(|q| Place { local: true, ..Place::at(q) }),
+            );
             out.push(to);
             *at = to.position;
         };
