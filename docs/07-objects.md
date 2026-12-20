@@ -1894,8 +1894,28 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
 - **On an AI's machine**: two of the player's wingmen in training mission 1, at
   242 to 245 s, both on a MK1
   ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
-- *Not seen*: a camouflaged machine from outside on a floor or a bridge, and
-  any enemy in the ground's texture (not looked for again this round). ~~*Not
+- ~~*Not seen*: a camouflaged machine from outside on a floor or a bridge~~ — **seen**
+  2026-12-20, on a building's deck. In "training mission 2 The constructor" (VUOXXTEuxeQ),
+  331.75 to 336 s, the LFW-2 Warrior the hero has just stepped out of, *[no order]*, stands
+  on the Small Hangar's deck (`shang01`, `fr_l_angar`), where it set down at 328–331 s,
+  6 to 18 m off: grey and dark all
+  over, (26, 28, 34) on its faces at 332.0, mottled grey like plate or stone seen from below
+  it at 334–335, and nothing of the vivid blue and yellow of its own skin, which it shows at
+  248.0 leaving the factory, 32 m off. Its two lamps' glare stays, as the hero's streak does.
+  It wore camouflage while the player flew it (the lamp lit from 256 to 331.5 s), and a
+  machine let go keeps its shield as it stands
+  ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
+  Which of the deck's batches it wears, `B_PLT_02` at 9.4–9.8 m or `B_PLT_07`, was not
+  read, nor was openparkan set against it. *Not seen* still: **any enemy in the ground's
+  texture** — *swept* 2026-12-20. Every keyframe of the twelve 4K Parts, one each 5.07 s,
+  4,239, had its lamp row read: 2,619 carry the HUD, 302 of them with the third lamp lit,
+  and every one of those is a view from a cockpit, the hero's or a boarded flyer's. The
+  seven `.mkv` recordings were read twice a second, 6,607 samples, 2,597 lit, and looked at
+  every 3 s: two views from outside, the training hero at 220 s and this flyer. No enemy in
+  them wears the ground. Training mission 1's spider `tut1_e1`, which the rule hides at
+  201 m (a MK1 shield and a radar, the hero in reach and nobody within 150 m), stands behind
+  the cliff, its marker in the rock (239–257 s). A machine 150 m off is a few pixels at the
+  size swept; finding one is a look at each approach at full size, which is what is left. ~~*Not
   established*: what the dark patch with a white highlight is, where the
   hero's backpack lights sit, in every camouflaged frame of training mission 1
   — *narrowed* 2026-12-20 (below) to the deflector's box alone: the streak is an
@@ -1961,10 +1981,12 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
     (`openparkan.sky.body_direction`). A face like the box's back takes at most 0.13 to 0.20
     of it, at the one heading that turns it to the sun, and the radar's up to 0.92.
   - **So the box shows the scene colour's floor.** The sky's slot 20 is (40, 40, 40) through
-    the day, and the ground under the hero is `L00`, white diffuse and no ambient
-    (`Material.lib`), on `L00.0`, whose mean is (102, 99, 37): an unlit face is 0.157 of
-    that, **(16, 16, 6)**, and the recording's box is (19, 18, 9). The radar's piece, lit,
-    shows the texture whole, (109, 105, 44).
+    the day, and the olive grass at the hero's start is `L00` (what the engine's hero wears
+    there, below), white diffuse and no ambient (`Material.lib`), on `L00.0`, whose mean is
+    (102, 99, 37): an unlit face in it is 0.157 of that, **(16, 16, 6)**, and the recording's
+    box is (19, 18, 9). The radar's piece, lit, shows the texture whole, (109, 105, 44).
+    Which face the recording's hero stands on at 218.8 s was not read; its lit colour is
+    `L00.0`'s within 7 levels.
   - **Flat because it is dark.** The ground's texture's spread of 14.5 at full light is 2.3
     at the floor; the recording's flattest 26 × 40 windows on the box read 1.4 to 2.2.
   - **The same frame's other faces turned from the sun are as dark and as flat**, the
@@ -2048,9 +2070,11 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
     not fire, and nothing else that can move a hero's shield did. The key itself is not in
     the recording: no keyboard is in frame, and the audio's high band (over 3 kHz) is at its
     floor, under 0.25 × 10⁻³, from 13:34.80 to 13:35.28, where a mono burst starts, 3 to
-    6 kHz for 0.1 s and then 0.3 to 1 kHz for 0.16 s, 0.1 s after the lamp; it is not the
-    cue `VOICE_CHAMELEON_SYS_OFF` (`vc_010.wav`, 2.2 s), which the game plays at any change
-    of the lamp (`iron3d.dll:0x100a5508`) and which the audio does not clearly hold.
+    6 kHz for 0.1 s and then 0.3 to 1 kHz for 0.16 s, 0.1 s after the lamp. The cue the
+    game plays at any change of the lamp, `VOICE_CHAMELEON_SYS_OFF` (`vc_010.wav`, 2.2 s;
+    `iron3d.dll:0x100a5508`), is not clearly in the audio: its best match is 0.20 at the
+    burst, and at training mission 1's own switch, 220.43 s, no cue of the four matches over
+    0.09, so the recordings' mix may not carry the cues at all.
   - The engine does the same: a hero's camouflage goes out on its key or on the power test,
     and the shaft does nothing to it.
 
