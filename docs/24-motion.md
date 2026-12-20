@@ -3073,6 +3073,10 @@ The hit then does its damage like any other.
   ([26-damage.md](26-damage.md#the-query-record-and-what-a-round-excludes--read-and-measured)),
   so any door face that carries none of them is struck, and its node opens its
   door, whatever its triangle flags.
+- **Enough of them take the door.** Its node has hit points of its own, 3,500 to 100,000 in its
+  `.ndp`, and a hit's damage goes on after it has opened the door. A door whose node is gone
+  stays as it stood, hidden, and every hall-way link through it is open from then on ([A leg
+  inside a building](#a-leg-inside-a-building-and-its-doors--read-and-measured)).
 
 **No door is locked in play** (*read*, as a search). `IBuilding` slot 6
 (`0x1005b2f0`) locks a door: bit 1 of its `+0x58` and a value at `+0x60`, where
@@ -4495,6 +4499,48 @@ Factory's 65–58 with node 16 and the Large research centre's two ways onto its
 18 and 23 among them, and the 18 a flyer alone may cross are gates too, passable to a
 flyer at once.
 
+**What a gate asks of its door is its item** (*read* 2026-12-20). Slot 15 (`0x1000b140`) hands
+the link to `0x10009cb0` with the building's `IItemManager`, interface `0x202`, which the hall
+way asks its owner for on its message 4 (`0x1000a97c`, *"HallWay panic: Cannot receive
+ItemManager"*); a walker's pair and a flyer's are weighed the same way. The link's item is
+asked its class (slot 7): 12 goes to the door's test, `0x10009b40`, and 11 to an elevator's,
+which nothing ships (0 of the install's 1066 components are class 11; 56 are class 12). The
+door's test answers one bit, and the link passes where its mask holds it:
+- **1, open and still**: the item not moving — slot 10 answers a door's `+0x9c`, which its
+  update sets to 1 while it steps and to 0 when it stops at an end (`Control.dll:0x1002eb03`,
+  `0x10020972`, `0x10020ad0`) — and its progress, property `0x71`, the item's `+0x94`, rounding
+  to 1;
+- 2, shut and still: not moving, its progress rounding to anything else;
+- 4 and 8, opening and closing: moving, its switch word's bits 1 or 2 (slot 5, property
+  `0x600`).
+
+So the gate waits on the item, not on `CBuilding`'s count of the door, and not on where the
+leaf stands. **A door whose node is gone is open and still.** The last thing the test asks, and
+the first it weighs, is property `0x52` (`ArealMap.dll:0x10009b9c`), which `IItemManager` slot
+3 turns into the component query's `0x400` (`Control.dll:0x1002e68c`), and that into the life
+system's node query 1 on the component's own node (`0x1002bc3c`): its life fraction, the node
+record's `+0x14` (`0x1000dc8f`), the very value the item's update asks before it steps
+(component slot 2, `0x10021820`). Where it reads 0 the test takes the item as still and its
+progress as 1 (`0x10009bb3`–`0x10009bc2`), whatever the item holds. So a link through a door
+whose node is gone passes at once: the unit's points run out short of it as at any gate, the
+next takt plans the link, and slot 16 never asks the door to open. The door stays as it stood,
+its item doing nothing while that fraction reads 0 (`0x10020900`) whatever word an opener sends
+it, and `CBuilding`, which counts a door open or shut only as its word clears, never sees it
+reach either end again. Its node is hidden as it goes, and the push-out's visitor passes a
+hidden node over (`AniMesh.dll:0x1000dfe0`, its flag 1, as the walk-face query's does at
+`0x1000ce90`), so the doorway is clear.
+
+**A door's node goes while its building stands** (*measured* over `fortif.rlb`). All 56 door
+components stand on nodes with hit points of their own, in their `.ndp`s 5,000 on 45, 3,500 on
+the Small Generator's four leaves, 10,000 on the three factories' front doors `i05` and 100,000
+on the Large Ruin's four. None copies its parent (their mesh flags are `0xd1` on 56 of 56), and
+every one hangs from a node of 0 hit points that copies its parent's fraction and stage, up to
+a hull ([26-damage.md](26-damage.md#hit-points--read-and-measured)). So a door goes either way:
+a hit that takes its own hit points, or its parent's walk, which hands it minus its life as
+soon as that parent leaves its first stage — on 48 of the 56, at their hull's damaged block, a
+never-hidden hull of two stages; the Large Ruin's four under a hull of one stage, and the Small
+Generator's four under its node 0, at the building's death.
+
 **Booking a vertex stops nobody but an escape.** The walker looks whether a unit of its
 own clan holds one of the next places (`0x10040f90`, asked at `0x10038ea8` and
 `0x1003a418`), and waits **only where its own head task is order 20, the escape**
@@ -4502,7 +4548,17 @@ own clan holds one of the next places (`0x10040f90`, asked at `0x10038ea8` and
 after them (`0x100410c0`, *"LockNextPath"*), and gives each back as it passes. Any other
 unit walks on over a vertex another holds.
 
-**The engine** does all of this (`parkan-sim`'s `walker`).
+**The engine** does all of this (`parkan-sim`'s `walker`). Until 2026-12-20 it stepped a door
+whatever its node's life and asked a gate only whether the building counted the door open, so a
+warbot sent through a door shot dead waited for the hidden leaf to sink: from 3 m short of
+Mission 02's vertex 65 to past the west side door's leaf in 4.4 s, as at a whole one. Now a
+door's item asks its node before it steps, and a gate passes where its door's node reads 0
+(`Building::gate_passes`): the leaf stays shut and the warbot is through in 2.4 s, the stand
+any gate's run-out points make, where the whole door holds it 4.5 s
+(`a_warbot_taking_mission_02s_factory_goes_straight_through_the_west_door_whose_node_is_gone`).
+For a living door the engine's gate still asks the building's count. That turns open in the
+tick the item stops at its open end, as the game's test does, but goes as the building switches
+the item off, where the game's test reads open until the item's next step moves it.
 
 ### The heading curve — *read*
 

@@ -476,6 +476,19 @@ impl Building {
         self.doors.iter().any(|d| d.phase == Phase::Open && d.nodes.contains(&node))
     }
 
+    /// Whether the door that plays node `node` lets a hall-way link through that asks it to be
+    /// open and still, the mask every shipped gate carries (`ArealMap.dll:0x10009b40`, asked by
+    /// `MHallWay` slot 15): an item whose own node's life fraction reads 0 is taken as still at
+    /// the open end, whatever it holds (`0x10009b9c`-`0x10009bc2`, property `0x52`, its node's
+    /// fraction), and any other as its building counts it. So a link through a door whose node is
+    /// gone is open at once, and the door, whose item no longer steps, is never asked to move.
+    pub fn gate_passes(&self, part: &Part, node: usize) -> bool {
+        self.doors
+            .iter()
+            .filter(|d| d.nodes.contains(&node))
+            .any(|d| d.phase == Phase::Open || !self.item_alive(part, &d.item))
+    }
+
     /// Open the door that plays node `node`, as the hall-way link that names the node asks
     /// (`MHallWay` slot 16, `ArealMap.dll:0x1000b170`, through `IBuilding` slot 14): one shut or
     /// closing starts opening, and one opening or open is left as it is.
@@ -581,12 +594,14 @@ impl Building {
             }
         }
         let motion = Motion::default();
-        for d in &mut self.doors {
-            // STAND-IN: docs/26-damage.md#not-established -- the game's item update stops a door
-            // whose node's life fraction reads 0 (`Control.dll:0x10020900`, `0x10021820`), as it
-            // does the running items above; a door steps on here, since what a walker routed
-            // through a door whose node is gone then waits for is not read.
-            d.item.tick(now_ms, &motion, true);
+        // A door's item does nothing while its node's life fraction reads 0
+        // (`Control.dll:0x10020900`, `0x10021820`), so a door whose node is gone stays as it
+        // stood, whatever word it is sent, and the building, which counts it open or shut only
+        // as its item stops, never sees it reach either end again. A hall way's gate passes it
+        // all the same ([`Building::gate_passes`]).
+        let alive: Vec<bool> = self.doors.iter().map(|d| self.item_alive(part, &d.item)).collect();
+        for (d, alive) in self.doors.iter_mut().zip(alive) {
+            d.item.tick(now_ms, &motion, alive);
             match d.phase {
                 Phase::Opening if d.item.stopped() => {
                     d.phase = Phase::Open;
@@ -605,10 +620,12 @@ impl Building {
     }
 
     /// Whether `item`'s component's node still has life, which its update asks before it steps
-    /// (component slot 2, `Control.dll:0x10021820`: its node's life fraction is not 0). A node of
-    /// 0 hit points keeps its fraction at 1 for ever, so the 21 pods and every second computer,
-    /// all on such nodes, run on in a shell, where the nine class-26 records and the two masts,
-    /// on nodes node 0's walk takes, stop with it (docs/26-damage.md, "Hit points").
+    /// (component slot 2, `Control.dll:0x10021820`: its node's life fraction is not 0), and the
+    /// hall way's door test asks as property `0x52` (`ArealMap.dll:0x10009b9c`). A node of 0 hit
+    /// points reads the fraction it copies up its chain, so 280 of the 282 building components
+    /// stop on a shell; every door's node has hit points of its own, 3,500 to 100,000, and stops
+    /// its door once they are gone, by a hit or by its parent's walk (docs/26-damage.md, "Hit
+    /// points"; docs/24-motion.md, "A leg inside a building, and its doors").
     fn item_alive(&self, part: &Part, item: &Item) -> bool {
         let node = self.controller.components.get(item.component).and_then(|c| usize::try_from(c.node).ok());
         node.is_none_or(|n| crate::play::node_share(part.life.as_ref(), n).0 > 0.0)

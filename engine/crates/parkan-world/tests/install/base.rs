@@ -482,6 +482,110 @@ fn c03_m02s_large_walker_walks_out_of_the_large_factory_it_is_made_in() {
     eprintln!("the door open {opened:.1} s in; on open ground at {at}, 60 m off, {seconds:.1} s in");
 }
 
+/// What a warbot ordered to take Mission 02's Large Factory from the west met at its west side
+/// door `i21`, node 16, of 5,000 hit points.
+#[derive(Debug)]
+struct WestDoor {
+    /// Whether the door's channel ever moved, and whether the building ever counted it open.
+    moved: bool,
+    opened: bool,
+    /// The seconds from the warbot's first coming within 3 m of the gate's outer vertex, 65,
+    /// to its first passing the leaf, at world x 367.
+    at_gate: Option<f32>,
+    /// When the factory was the player's, in seconds.
+    taken: Option<f32>,
+}
+
+/// An SSW-X of the player's set down west of Mission 02's Large Factory and ordered to capture
+/// it, with the west side door's node first shot to 0 where `dead`. Its way in runs the hall way's
+/// link 65-58, which names the door with mask 1 (docs/24, "The way to the pod").
+fn capture_by_the_west_door(dead: bool) -> WestDoor {
+    use parkan_sim::orders::{CAPTURE, Order, Target};
+    use parkan_world::factory::Project;
+
+    let (mut play, factory, t) = mission_02s_factory();
+    let id = play.units[t].logical_id;
+    let west = play.buildings[factory].doors.iter().position(|d| d.nodes == [16]).expect("the west door i21");
+    let pod = play.capture_places().into_iter().find(|p| p.id == id).and_then(|p| p.pod).expect("its pod");
+    if dead {
+        let life = play.battle.combat.targets[t].parts[0].life.as_mut().expect("it takes damage");
+        assert!(life.hit(16, 1.0e9), "the door's 5,000 hit points taken");
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let life = play.battle.combat.targets[t].parts[0].life.as_ref().unwrap();
+        assert!(life.nodes[16].destroyed && life.nodes[16].hidden(), "the door gone: {:?}", life.nodes[16]);
+        assert!(!play.shells.contains(&t) && play.battle.combat.targets[t].alive, "the factory stands");
+    }
+    let project = Project {
+        path: "UNITS\\UNITS\\PREBLD\\tut3_p1.dat".into(),
+        name: "SSW-X Warrior".into(),
+        type_word: 0x0100_4000,
+        chassis_size: 2,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let spot = clear_ground(&play, glam::Vec3::new(310.0, 790.0, 160.0), glam::Vec3::new(-2.0, 0.0, 0.0));
+    let z = play.ground.below(spot.x, spot.y, 1.0e5).map_or(spot.z, |h| h.point.z);
+    let unit = play.spawn(&project, play.player_clan, spot.with_z(z + 1.0), 0.0).expect("the SSW-X");
+    for _ in 0..60 {
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let at = |play: &parkan_world::play::Play| {
+        play.robots.iter().find(|(r, _)| *r == unit).unwrap().1.walker.body.position
+    };
+    let from = at(&play);
+    let way = way_in(&mut play, unit, t, from, pod);
+    let (outer, inner) = (glam::Vec2::new(363.75, 789.39), glam::Vec2::new(369.87, 789.24));
+    let near = |p: &glam::Vec3, v: glam::Vec2| p.truncate().distance(v) < 0.5;
+    let through = way.windows(2).any(|w| near(&w[0], outer) && near(&w[1], inner));
+    assert!(through, "the way in runs 65-58, through the west door: {way:?}");
+
+    let order = Order { code: CAPTURE, parameter: 0, target: Target::LogicId(id) };
+    play.robots.iter_mut().find(|(r, _)| *r == unit).unwrap().1.behaviour.order(&order);
+    let door = |play: &parkan_world::play::Play| play.buildings[factory].doors[west].clone();
+    let rest = door(&play).item.now;
+    let (mut moved, mut opened, mut came, mut passed, mut taken) = (false, false, None, None, None);
+    for tick in 0..(90 * 60) {
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let (d, p, s) = (door(&play), at(&play), tick as f32 / 60.0);
+        moved |= d.item.now != rest;
+        opened |= d.phase == parkan_world::buildings::Phase::Open;
+        if came.is_none() && p.truncate().distance(outer) < 3.0 {
+            came = Some(s);
+        }
+        if came.is_some() && passed.is_none() && p.x > 367.0 {
+            passed = Some(s);
+        }
+        if play.units[t].clan == Some(play.player_clan) {
+            taken = Some(s);
+            break;
+        }
+    }
+    WestDoor { moved, opened, at_gate: came.zip(passed).map(|(c, p)| p - c), taken }
+}
+
+/// A door whose node is gone stays as it stood, and a link through it is open at once (docs/24,
+/// "A leg inside a building, and its doors"). The item update does nothing while the door's node's
+/// life fraction reads 0 (`Control.dll:0x10020900`, `0x10021820`), and the hall way's door test
+/// takes an item whose node reads 0 as still at its open end (`ArealMap.dll:0x10009b9c`-
+/// `0x10009bc2`), so the warbot routed through it does not wait for it. With the door whole, the
+/// control, the warbot comes to the gate, the door opens for it in 2.25 s and it waits on that.
+#[test]
+#[ignore = "needs the game install"]
+fn a_warbot_taking_mission_02s_factory_goes_straight_through_the_west_door_whose_node_is_gone() {
+    let whole = capture_by_the_west_door(false);
+    let gone = capture_by_the_west_door(true);
+    eprintln!("whole: {whole:?}\ngone: {gone:?}");
+    assert!(whole.moved && whole.opened && whole.taken.is_some(), "the whole door opens for it: {whole:?}");
+    assert!(!gone.moved && !gone.opened, "the door whose node is gone stays as it stood: {gone:?}");
+    assert!(gone.taken.is_some(), "and the factory is taken through it: {gone:?}");
+    let (waited, went) = (whole.at_gate.unwrap(), gone.at_gate.unwrap());
+    assert!(went < waited - 1.5, "it does not wait at the gate: {went} s against {waited} s");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn a_shot_at_mission_02s_factory_door_passes_the_black_doorway_in_front_of_it_and_opens_it() {

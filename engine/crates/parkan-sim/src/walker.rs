@@ -103,7 +103,8 @@ pub trait Ways {
     /// The height a point over `at` is given ([`Place::level`] false).
     fn height(&mut self, at: Vec3) -> f32;
     /// Whether the link from vertex `from` to vertex `to` of building `building` can be walked
-    /// now: none where it names no door, else whether its door stands open.
+    /// now: none where it names no door, else whether its door stands open and still, which a
+    /// door whose node is gone always does (`ArealMap.dll:0x10009b40`).
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool>;
     /// Open the door that link names (`MHallWay` slot 16).
     fn open(&mut self, building: usize, from: usize, to: usize);

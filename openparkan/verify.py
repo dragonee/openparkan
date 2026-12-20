@@ -11100,6 +11100,10 @@ def check_combat(check, game: Path) -> None:
 #: The largest size class that may capture a building (``Behavior.dll:0x100301a9``).
 CAPTURE_SIZE = 2
 
+#: The component class a hall-way gate asks an elevator's test of, where 12 asks a door's
+#: (``ArealMap.dll:0x10009ce7``, ``0x10009d07``).
+ELEVATOR_TYPE = 11
+
 
 def _hall_ways(game: Path) -> dict[str, objmesh.PathGraph | None]:
     fortif = NResArchive.open(game / "fortif.rlb")
@@ -11200,6 +11204,52 @@ def check_hall_way_gates(check, game: Path) -> None:
           and all(e[0] == e[4] for e in doors),
           f"{asks[1, 1]} doors, {asks[0, 0xFFFFFFFF]} a flyer alone may cross, "
           f"{asks[0xFFFFFFFF, 0xFFFFFFFF]} clear")
+
+    # The gate's door test takes an item whose node's life fraction reads 0 as open and still
+    # (ArealMap.dll:0x10009b9c-0x10009bc2).  A door's node has hit points of its own and copies
+    # nothing; above it, nodes of 0 hit points that copy their parent's fraction (mesh flag 0x400)
+    # and stage (1 without 0x80) run up to a hull, whose stage takes them, and the door, with it.
+    def copies(flags: int) -> tuple[bool, bool]:
+        return bool(flags & 0x400), bool(flags & 1 and not flags & 0x80)
+
+    fortif = NResArchive.open(game / "fortif.rlb")
+    members = {e.name.lower(): e for e in fortif}
+    points: Counter[float] = Counter()
+    hulls: Counter[tuple[int, bool]] = Counter()
+    own = under = 0
+    for name in sorted(n for n in members if n.endswith(".ctl")):
+        base = name[:-4]
+        model = objmesh.parse(fortif.read(members[base + ".msh"]), base)
+        table = objects.parse_damage(fortif.read(members[base + ".ndp"]), base)
+        for part in control.parse(fortif.read(members[name])).components:
+            if part.type_id != control.DOOR_TYPE:
+                continue
+            door, hit_points = model.nodes[part.node], table[part.node].durability
+            points[hit_points] += 1
+            own += hit_points > 0 and copies(door.flags) == (False, False)
+            p, copying = door.parent, True
+            while p < len(model.nodes) and table[p].durability == 0:
+                copying &= copies(model.nodes[p].flags) == (True, True)
+                p = model.nodes[p].parent
+            under += copying and p < len(model.nodes)
+            if p < len(model.nodes):
+                hull = model.nodes[p]
+                hulls[_stage_count(hull), bool(hull.flags & NODE_NEVER_HIDDEN)] += 1
+    # The same sweep over every controller in the install finds the 56 doors, and no elevator.
+    classes = Counter(
+        part.type_id
+        for path in all_archives(game) for archive in [NResArchive.open(path)]
+        for e in archive if e.name.lower().endswith(".ctl")
+        for part in control.parse(archive.read(e)).components)
+    check("fortif.rlb: a door's node has hit points of its own, under nodes of 0 copying a hull",
+          points == {5000.0: 45, 3500.0: 4, 10000.0: 3, 100000.0: 4} and own == under == 56
+          and hulls == {(2, True): 48, (1, True): 4, (0, False): 4}
+          and (classes.total(), classes[control.DOOR_TYPE], classes[ELEVATOR_TYPE])
+          == (1066, 56, 0),
+          f"{sum(points.values())} doors on nodes of {dict(points)} hit points, {own} copying "
+          f"nothing and {under} under nodes of 0 that copy fraction and stage, up to hulls of "
+          f"(stages, never hidden) {dict(hulls)}; of the install's {classes.total()} components "
+          f"{classes[control.DOOR_TYPE]} are doors and {classes[ELEVATOR_TYPE]} elevators")
 
 
 def check_batch_word_and_collision_flags(check, game: Path) -> None:

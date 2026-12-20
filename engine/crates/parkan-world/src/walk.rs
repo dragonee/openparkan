@@ -43,16 +43,23 @@ impl Ways for World<'_> {
         self.play.flight_height(at.x, at.y, self.animal)
     }
 
+    /// `MHallWay` slot 15 (`ArealMap.dll:0x10009cb0`): a door gate passes where its door stands
+    /// open and still, or its node is gone ([`crate::buildings::Building::gate_passes`]).
     fn door(&mut self, building: usize, from: usize, to: usize) -> Option<bool> {
         let gates = self.play.link_gates(building, from, to)?;
         if gates == [Gate::Clear; 2] {
             return None;
         }
-        let doors = self.play.buildings.iter().find(|b| b.target == building);
+        let play = &*self.play;
+        let doors = play.buildings.iter().find(|b| b.target == building);
+        let part =
+            |b: &crate::buildings::Building| play.battle.combat.targets.get(b.target)?.parts.get(b.part);
         let passes = |gate: Gate| match gate {
             Gate::Clear => true,
             Gate::Never => false,
-            Gate::Door(node) => doors.is_some_and(|b| b.open_door_node(node as usize)),
+            Gate::Door(node) => {
+                doors.is_some_and(|b| part(b).is_some_and(|p| b.gate_passes(p, node as usize)))
+            }
         };
         Some(passes(gates[0]) || (self.flyer && passes(gates[1])))
     }

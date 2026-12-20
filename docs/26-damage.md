@@ -2276,6 +2276,14 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   `fr_l_tele` has no record in `objects.rlb`), and 280 of the 282 building components read a
   fraction that is 0 on a shell, so every item stops, pods included. openparkan took any node a
   hit reached and never copied; it copies now, and a building's own items ask their node
-  ([Hit points](#hit-points--read-and-measured)). Not put in the engine: a **door's** item stepping
+  ([Hit points](#hit-points--read-and-measured)). ~~Not put in the engine: a **door's** item stepping
   on once its node is gone, as the game's does not (`0x10020900`); what a walker routed through
-  such a door then waits for is not read, and the engine's door steps on.
+  such a door then waits for is not read, and the engine's door steps on.~~ — **read** 2026-12-20:
+  it waits for nothing. The hall way's door test weighs the item's node's life fraction first,
+  property `0x52` (`ArealMap.dll:0x10009b9c`, `Control.dll:0x1002e68c`, `0x1002bc3c`), and takes
+  an item whose node reads 0 as still at its open end (`0x10009bb3`–`0x10009bc2`), so a link
+  through a door whose node is gone passes at once and never asks the door to open; the door
+  stays as it stood, hidden. All 56 doors stand on nodes of 3,500 to 100,000 hit points of their
+  own, and 48 go at their hull's damaged block, so a gate meets such a door in a building at half
+  its life, not only in a shell. openparkan now stops a door's item with its node and passes such
+  a gate ([24-motion.md](24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
