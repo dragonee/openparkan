@@ -4603,6 +4603,72 @@ def check_owners_of_effects(check, game: Path) -> None:
           f"tables, the control {gear['bases']} of {tables['bases']} in bases.rlb")
 
 
+def check_shield_stars(check, game: Path) -> None:
+    """A round a bubble stops plays its .exp's slot 11, which throws the white stars."""
+    path = game / "Control.dll"
+    if not path.exists():
+        return
+    at = _image_at(path.read_bytes())
+    # The static record the round's is reset to holds node -2 (0x1000d8c0), the round stopped on
+    # the bubble writes the object and the sector over it (0x1000d277, 0x1000d283), and the damage
+    # stage takes node -2 for no face (0x10011487), which gives surface 10 (0x1001150b).
+    read = (at(0x1000D8CD, 10) == bytes.fromhex("c7051c310410feffffff")
+            and at(0x1000D277, 2) == bytes.fromhex("8b17")
+            and at(0x1000D283, 3) == bytes.fromhex("895808")
+            and at(0x10011487, 4) == bytes.fromhex("837f04fe")
+            and at(0x1001150B, 8) == bytes.fromhex("c74424100a000000"))
+    library = effects.EffectLibrary(game / "effects.rlb")
+    white = "ne_plzm02_w"
+    blocks: dict[bytes, list[str]] = defaultdict(list)
+    for fx in library:
+        for e in fx.emitters:
+            if e.resource.member.lower() == white:
+                blocks[e.body[:184]].append(fx.name.lower())
+    exps = slot11 = 0
+    where: Counter[str] = Counter()
+    played: set[str] = set()
+    stars = True
+    for archive_path in all_archives(game):
+        try:
+            archive = NResArchive.open(archive_path)
+        except NotAnNResArchive:
+            continue
+        for entry in archive:
+            if not entry.name.lower().endswith(".exp"):
+                continue
+            try:
+                x = effects.parse_explosion(archive.read(entry), entry.name)
+            except (ValueError, struct.error):
+                continue
+            exps += 1
+            member = x.slots[11].member.lower()
+            if member:
+                slot11 += 1
+                where[archive_path.name] += 1
+                played.add(member)
+                stars &= any(member in names for names in blocks.values())
+    # RAILGUN_HIT, the sixth material on EFFECT4.0's star cells, is named in Material.lib alone;
+    # the control is the rail gun's own fire effect, named where it is used.
+    named: dict[str, list[str]] = {"railgun_hit": [], "gun_rail_fx": []}
+    for f in sorted(game.rglob("*")):
+        if not f.is_file():
+            continue
+        blob = f.read_bytes().lower()
+        for k in named:
+            if k.encode() in blob:
+                named[k].append(f.name)
+    one = len(blocks) == 2 and sorted(len(v) for v in blocks.values()) == [4, 32]
+    check("effects.rlb: a round a bubble stops throws the white stars, whatever gun fired it",
+          read and exps == 144 and slot11 == 50 and dict(where) == {"weapon.rlb": 50} and stars
+          and len(played) == 32 and one and named["railgun_hit"] == ["Material.lib"]
+          and sorted(named["gun_rail_fx"]) == ["effects.rlb", "guns.rlb"],
+          f"Control.dll: node -2 at 0x1000d8cd and 0x10011487, surface 10 at 0x1001150b; "
+          f"{slot11} of {exps} .exp name a slot 11, {dict(where)}, playing {len(played)} "
+          f"effects, each with NE_Plzm02_W, whose blocks are "
+          f"{sorted(len(v) for v in blocks.values())} byte for byte; RAILGUN_HIT in "
+          f"{named['railgun_hit']}, the control gun_rail_fx in {named['gun_rail_fx']}")
+
+
 def check_blend_depth(check, game: Path) -> None:
     """What a blended batch writes: the alpha test's reference and the item's depth states."""
     paths = {n: game / n for n in ("Ngi32.dll", "Terrain.dll", "Effect.dll")}
@@ -31829,6 +31895,7 @@ def _checks() -> tuple:
         check_sky,
         check_render_state, check_shade, check_light_highlights, check_debris_and_the_pass,
         check_owners_of_effects,
+        check_shield_stars,
         check_blend_depth,
         check_minimap_agreement, check_arealmap,
         check_grid, check_missions, check_scale, check_objects, check_poses, check_lod,

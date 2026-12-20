@@ -2820,19 +2820,116 @@ its top right corner: thin white rays about a small core, as the recording's sta
 the effects that throw them are streams, type 8: `NE_Plzm02_B` in 11, the plasma guns' own fire
 (`hero_prifle`, `rb_07_pcannon`, `rb_08_pcannon`, `rb_08_Cpcannon`, `rb_08_Spcannon`,
 `rl_06_pcannon`), the hero's and the monsters' plasma bolts and `B_Sphere_Main`; `NE_Plzm02_W` in
-the 36 hits on a surface of class 10, whose nine materials are `NE_SHIELD2`, `NE_SHIELD3` and
-their kin and the energy bridge's `B_A_BRIGE`. That
+~~the 36 hits on a surface of class 10~~ the 32 hits of the `sh` slot and the four tasers' muzzle
+flashes (*measured* 2026-12-20, [below](#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)),
+the slot that also plays on a face of class 10, whose nine materials are `NE_SHIELD2`, `NE_SHIELD3`
+and their kin and the energy bridge's `B_A_BRIGE`. ~~That
 the recording's stars about the muzzle and about the unit struck 12 m ahead are a plasma
 cannon's fire and its bolt's stream is *inferred*: the player's warrior's guns are not on the
-frame.
+frame.~~ They are not a plasma gun's: they are white, and they are what every round a shield
+stops throws ([below](#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
+Cell 7, the one the white stars wear, has **six long rays** and two or three short ones about a
+core in the cell's upper right, the longest to the left and lower left (*measured*, its alpha on
+rings 6 to 12 texels out: six peaks at 72°, 90°, 145°, 185°, 232° and 306° from 10 out, eight or
+nine nearer the core).
 
 *Seen* beside it: openparkan's `splash5` alone, six of it 12 m ahead on C03 M02's opening night,
 now draws (the render that crashed last round swapped a running instance's effect for its first
 emitter, [11-effects.md](11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)),
 and is a soft pink burst, not the recording's white rays — which it would not have to be, as the
-game never draws it. No engine frame of `NE_Plzm02_B`'s stars was made: a stream placed still 12
+game never draws it. ~~No engine frame of `NE_Plzm02_B`'s stars was made: a stream placed still 12
 m ahead lays its particles along no path and drew nothing to see, and the hero's plasma rifle on
-C03 M02 held its fire with no target in range.
+C03 M02 held its fire with no target in range.~~ The stars are `NE_Plzm02_W`'s, and the engine's
+frames of them stand beside the recording's below.
+
+#### The stars are a round a bubble stopped — *read*, *measured* and *seen*
+
+**Every round a shield stops throws them, whatever gun fired it** (*read* 2026-12-20). A round
+the bubble stops writes its contact record as the object, node −2 and the sector, with no batch
+and no triangle (`Control.dll:0x1000d23f`–`0x1000d283`, over the static `{0, −2, −1, −1, −1}` its
+initialiser `0x1000d8c0` writes), and the damage stage gives a record with no face **surface 10**
+(`0x10011487`, `0x1001150b`): the `.exp`'s slot 11, the `sh` tag's
+([11-effects.md](11-effects.md#what-an-explosion-plays--read-and-measured)). Placement 7 turns the
+effect along the record's own vector, which the sector pick writes back as the hit less the
+bubble's centre, made a unit (`0x1002c5da`–`0x1002c601`, `0x1002c84e`, `0x1002c9fd`).
+
+- *Measured*: 50 of the 144 `.exp` name a slot 11, all in `weapon.rlb` — the bullets', the
+  cannons' and howitzers', the lasers', missiles', rockets', flame throwers', tasers' and plasma
+  rounds' — and **every one plays there an effect that throws `NE_Plzm02_W`**, one of 32
+  (`exp_Msh_bul`, `exp_m_sh_las_r`, `exp_b_sh_roc` …). The other 94 name none.
+- The 32 carry **one stream block, byte for byte**, and the tasers' four muzzle flashes the same
+  block over 0.41 to 0.6 of their second: a particle every 0.05 s falling to 0.01 over the first
+  fifth of the effect, a ring of 40, each star 0.1 m growing to 0.5 over its life and fading from
+  1 to 0.5, flying from the hit to a far end drawn within 5 m of it on each axis (+112 to +120,
+  10). The effects differ only in how long they last, 1.5, 2, 3 or 3.5 s, and so in how long the
+  stream emits.
+- `NE_Plzm02_W` is the one white material of the six, ambient (227, 241, 255), and wears cell 7
+  alone; `_B` is (153, 204, 255), `_G` (51, 255, 51), `_BD` and `_BD_1` (0, 102, 255).
+- **`RAILGUN_HIT` is never drawn** (*measured*, a negative with its control). Every file of the
+  install searched byte by byte, case blind, finds it in `Material.lib` alone; no module carries
+  `railgun` or `_hit` at all. The same search finds `gun_rail_fx` in `effects.rlb` and `guns.rlb`,
+  and `exp_Msh_bul` in `effects.rlb` and `weapon.rlb`.
+
+**The gun at 48:05 is the player's Medium Cannon** (*measured*, by its sound and its round). The
+unit firing is the player's *MWW-24 Warrior* (its own panel), on an enemy *LTW-34 Warrior*, 208 m
+off at 47:52.5 and 12 m at 48:05.0 (the target panel). Its picture names no gun — the open map
+covers the weapons list — but its report does. The recording's sound from 47:40 to 48:20,
+cross-correlated against the first 0.35 s of each of `sounds.lib`'s 30 gun and hit sounds:
+
+- `gun_can_03.wav` matches at **0.99 at 47:52.64**, as the player's barrel flashes (47:52.50 to
+  47:52.60), at 0.94 at 47:57.83 and 0.97 at 48:19.53, and at 0.48 to 0.88 eight times from 48:00
+  to 48:06. No other gun sound passes 0.42 (`gun_rail.wav`); `gun_plasma.wav` reaches 0.27 and
+  the hero's `H_fire_prifle.wav` 0.26. `hit_shld.wav`, the shield flash's, matches at 0.76 at
+  47:59.90 and 0.68 at 48:01.80.
+- `gun_can_03.wav` is the report of `gun_can152_fx` and `gun_can152How_fx` alone, which
+  `o_gun_ma_01` and `o_gun_ma_02` name — the **Medium Cannon** (`e_gun_mc_01`, *M125Can*) and the
+  Medium Howitzer (`e_gun_mc_02`) — and the fortification guns `o_gun_fa_01` and `_04`.
+- The 47:52.5 shot's tracer leaves the barrel at 47:52.55 to 47:52.60 and its hit sparks at the
+  LTW-34, 208 m off, at 47:53.10 to 47:53.15: 0.5 to 0.6 s. The cannon's `bb_m_01` flies at 300
+  m/s; the howitzer's `bb_m_02`, at 100, would take 2.1 s.
+
+So the player's rounds at 48:05 are `bb_m_01`, whose slot 11 is `exp_Msh_bul`; and the LTW-34
+answers them — `32_l2`, one of the designs its name fits, carries two rocket packs, two missile
+packs and a howitzer, whose `sh` effects last 3.5 s. Which round threw which star is *not
+separated*: the player leads three wingmen as well, *MWW-20*, *-22* and *-23* (its wingman panel,
+47:08).
+
+**What the recording shows** (*seen*, 48:02 to 48:06.5, its game view brought to 1440 × 1080).
+The stars come with the LTW-34's red shield flash, the `ENV_wave_R` disc about it (48:04.6 to
+48:04.8), and are strewn about it and in front of it, against the mountain and the sky.
+Each has six long thin rays and two or three short ones about a core in its upper right, the
+longest to the left and lower left, upright: cell 7 as a sprite facing the eye draws it. At
+48:05.0, 25 to 30 are out in the view over the panels; six measured add (123 to 169, 127 to 190,
+136 to 197) to what lies behind their cores, and their rays reach 29 to 64 px across (where they
+stand a quarter of the core's height over the ground about them). A cluster that rose with the
+blast at 48:03.6 is out by 48:04.25 and its last over the mountain gone by 48:05.5.
+
+**openparkan's frames of the same** (*measured*, headless at 1440 × 1080, the field 1.3 rad, on C03
+Mission 02's night). Until this round the engine played a bubble's stop by the struck mesh's face
+under the bolt's last segment, which a point on the bubble lies outside of, and so slot 0:
+`exp_Hmt_las` for the hero's laser, and no star at all. It plays slot 11 now, along the bubble's
+normal (`a_round_a_bubble_stops_plays_its_explosions_shield_slot_along_the_bubbles_normal`).
+
+- The hero's own autocannon round stopped on the Light Tower's bubble 14.1 m ahead plays `r_shield_g`
+  and `exp_Hsh_bul`, and its stars come out one by one from 0.2 s, **7** of them, 7 px across when
+  they leave and 42 px at the last, and are all gone at 1.4 s.
+- `exp_Msh_bul`, the player's cannon's, started 12 m ahead throws **9**, out from 0.1 s to 0.4 s,
+  0.10 m growing to 0.49 m, the last gone at 1.6 s; `exp_b_sh_roc`, a rocket's, which lasts 3.5 s,
+  throws **16**, out from 0.2 s to 0.8 s, the last gone at 2.0 s.
+- Four of the hero's rounds a quarter of a second apart, stopped on the bubble 8.8 m ahead, have
+  **25** stars out at 1.0 s after the first, 28 at 1.2 s and 21 at 1.4 s, drawn 11 to 90 px wide:
+  the recording's 48:05.0 to look at, set side by side, its 25 to 30 white rays strewn over the
+  struck unit as these are over the tower.
+- Their cores add (118 to 203, 125 to 213, 133 to 219) to the frame from 0.8 to 1.2 s, the
+  recording's range, white on the dark and pink-white over the pink sky; their rays are the
+  recording's, drawn upright from the same cell; and the same measure of their reach gives 18 to
+  33 px at 1.2 s, 10 to 16 m out, where they are drawn 23 to 42 px wide.
+
+So the engine's stars now match the recording's in their rays, colour and lifetime. The size and
+the count are of the geometry, which the recording does not give: a 0.5 m star is drawn 68 px wide
+at 7 m and 118 at 4 m, so the recording's 29 to 64 px of reach, some four fifths of the drawn width
+by the engine's frames, fit stars near their full 0.5 m 6 to 13 m out, about the LTW-34's near
+side; and its 25 to 30 are two to four hits' worth at 7 to 16 a hit.
 
 ### Rain — *read*
 

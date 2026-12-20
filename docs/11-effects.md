@@ -3421,7 +3421,10 @@ A node's damage stage plays its `.exp` (`Control.dll:0x10011220`):
    face material's class byte (`Control.dll:0x100114fd`), the same query as the
    ground contact ([24-motion.md](24-motion.md#ground-and-collision--read-and-measured)).
    A record with no face gives **10** (`0x1001150b`); no record, or an owner
-   with no manager, leaves it unset.
+   with no manager, leaves it unset. A round a bubble stops writes such a
+   record, the object, node −2 and the sector (`0x1000d23f`–`0x1000d283`), so
+   it plays slot 11, whose effect throws `NE_Plzm02_W`'s white stars on all 50
+   `.exp` that name one ([10-sky.md](10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
 2. **The slot.** Surface 0..10 plays slot surface + 1; unset, or a slot that
    does not load, plays **slot 0** (`Control.dll:0x100117d0`, `0x100117f7`).
 3. **Where.** At the node's bounding-sphere centre, with its axis picked by the
