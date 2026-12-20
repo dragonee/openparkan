@@ -982,6 +982,16 @@ down, won 1,543 s in), and every capture search's landing timed tick by tick: fo
 20 s and one 5 s old at the win; none stood landing longer. With the three earlier probes of 900
 to 1,500 s, none has brought the stall back on an engine since the base radius was read.
 
+**Not reproduced** (*measured on openparkan's engine* 2026-12-20, one play, the last). The same run
+played once more, on medium and in release as the winnable tests are, on the engine with the local
+path run as read ([24-motion.md](24-motion.md#the-local-path--read)), every robot's landing timed
+from the tick its capture search sets the flag to the tick it clears it: won at 1,613 s, the hero
+held up at the arc once, at 1,007 s, with a generator retaken on his way. Five landings, of 25.9 s (from
+103 s, at (737, 922)), 27.9 s (632 s, (265, 1480)), 49.5 s (816 s, (1315, 668)), 8.6 s (1,318 s,
+(1015, 680)) and 18.3 s (1,350 s, (922, 1279)), and none still landing at the win; the play
+peaked at 1.0 GB (a test of this round's that is not kept). So the ten-minute stall of 2026-12-13
+is not reproduced on the engine of today, by this play or by the four before it.
+
 ### What fires it, and what follows — *read*, and *derived*
 
 - **The pod.** The building's computer fires when the unit's bounding-sphere
@@ -2457,5 +2467,9 @@ captures by logic id 34 times.
   its landing corners stand, 58.1 to 62.7 m across from the generator's centre, so it was held at
   the corner before any walk in, and a search in from each of the twelve finds a way; a fourth
   probe, the run that saw it played again to its win with every landing timed, held none longer
-  than 48 s ([Sixty-six metres out](#each-tick-slot-7-0x10030300--read)). Left: what kept a
-  flyer at its corner on the engine of 2026-12-13, which no engine since has shown.
+  than 48 s ([Sixty-six metres out](#each-tick-slot-7-0x10030300--read)). ~~Left: what kept a
+  flyer at its corner on the engine of 2026-12-13, which no engine since has shown.~~ **Not
+  reproduced** 2026-12-20: the run played once more to its win at 1,613 s, on medium, in release
+  and on the engine with the local path read, five landings timed tick by tick, the longest
+  49.5 s and none open at the win. The stall was the engine's of 2026-12-13, and no engine since
+  has shown it ([Not reproduced](#each-tick-slot-7-0x10030300--read)).
