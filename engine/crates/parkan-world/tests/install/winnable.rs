@@ -8,6 +8,13 @@
 //! that nothing on the way to a win is missing, and nothing of how hard the way is. The ways are
 //! a walker's search of the areal map, and where that has none, places a player sees for himself.
 //!
+//! **Looking a way up changes nothing.** The search draws on the walker random the AI walks by
+//! (`Behavior.dll:0x10042c10`), and the harness puts it back after each of its own, as a player's
+//! eyes on the map draw on nothing of the game's: so a step more or less in the harness leaves the
+//! mission's own walks as they were. Which way the draws fall is still chance, and a plan that
+//! wins on one stream may lose on the next: `PARKAN_WALK_SEED` starts the walker random elsewhere,
+//! to play a plan on other draws than the play's own.
+//!
 //! The control is C01 M04, won here the same way and by a person before. What the same steps come
 //! to where something on the way is missing is in the tests too: an arc walked under while a
 //! generator is another clan's, and two missions lost as their scripts have it.
@@ -42,8 +49,15 @@ impl Player {
         Player::at_level(mission, 1)
     }
 
+    /// `PARKAN_WALK_SEED` starts the walker random elsewhere, to try a plan on other draws than the
+    /// play's own: a plan that wins on one stream and loses on the next wins by chance.
     fn at_level(mission: &str, level: usize) -> Player {
         let mut play = campaign_play_at(mission, Some(level));
+        if let Ok(seed) = std::env::var("PARKAN_WALK_SEED") {
+            let seed = seed.parse().expect("PARKAN_WALK_SEED is a number");
+            assert_ne!(seed, 0, "a xorshift from 0 stays there");
+            play.walk_seed = seed;
+        }
         // The engine's own keys, whatever the install or the player has made of them.
         play.set_keys(Keys::listed()).unwrap();
         let mut player = Player { play, way_in: Vec::new(), kept: Vec::new() };
@@ -164,13 +178,18 @@ impl Player {
 
     /// `search` run for a machine of the hero's size, standing nowhere in particular: the play
     /// searches for its robots alone, so one on the ground, live or wrecked, stands in.
+    ///
+    /// It leaves the play as it found it, the walker random with the rest. A search draws on that
+    /// random for each link's cost (`Behavior.dll:0x10042c10`), and every walk the AI makes after
+    /// it would go on other draws: what the player looks up is his own eyes on the map, which draw
+    /// on nothing of the game's.
     fn searched<R>(&mut self, search: impl FnOnce(&mut Play, usize) -> Option<R>) -> Option<R> {
         let stands_in = |r: &parkan_world::robot::Robot| !r.flyer && r.trail.on.is_none();
         let i = self.play.robots.iter().position(|(_, r)| stands_in(r)).expect("a machine on the ground");
         let size = std::mem::replace(&mut self.play.robots[i].1.size_class, self.play.hero.size_class);
-        let t = self.play.robots[i].0;
+        let (t, seed) = (self.play.robots[i].0, self.play.walk_seed);
         let found = search(&mut self.play, t);
-        self.play.robots[i].1.size_class = size;
+        (self.play.robots[i].1.size_class, self.play.walk_seed) = (size, seed);
         found
     }
 
@@ -211,6 +230,22 @@ impl Player {
         }
         out.reverse();
         self.follow(&out, 60, |_| false);
+        self.step_off();
+    }
+
+    /// Off the building the unit in the player's hands still stands on, straight at the nearest
+    /// open ground about it, and the next nearest where that does not get it off. A walk straight at
+    /// a point leaves it at times on a building's body outside its hall way, a roof or a ledge,
+    /// where no search starts.
+    fn step_off(&mut self) {
+        let on = |p: &Player| p.play.driven().walker.ground.is_some_and(|g| g.solid.is_some());
+        let here = self.here();
+        let mut tried = Vec::new();
+        while on(self) && tried.len() < 8 {
+            let Some(at) = self.spot(here, 120.0, |_, at| !tried.contains(&at)) else { break };
+            tried.push(at);
+            self.follow(&[at], 15, |p| !on(p));
+        }
     }
 
     /// The spot nearest `to`, within `reach`, where the areal map lets a machine walk and `ok`.
@@ -318,8 +353,45 @@ impl Player {
         (0..rounds).any(|_| {
             let at = self.at(t);
             self.go(at, near, 30);
+            // Not from a building's body: a stage its node takes, from his own fire or anyone's,
+            // kills whoever stands on it (docs/26, "What hangs on a node goes with its stage").
+            self.step_off();
             self.fire(t, 8)
         })
+    }
+
+    /// After `t` with the guns of the unit in the player's hands, sparing its batteries, which
+    /// nothing fills on a bot but a dock and which its engines draw on before its guns (docs/23,
+    /// "Bots spend power through the same code"): it drives only to come within `reach` of `t`,
+    /// and holds the button only while `t` is within `reach` and the sight is on it, until `t`
+    /// is dead or `seconds` have gone by.
+    fn spare(&mut self, t: usize, reach: f32, seconds: f64) -> bool {
+        let end = self.play.hero.time_ms + seconds * 1000.0;
+        let centre = |p: &Player| p.play.battle.combat.targets[t].centre;
+        while self.alive(t) && self.play.hero.time_ms < end {
+            if centre(self).distance(self.play.eye().position) > reach {
+                let at = self.at(t);
+                self.go(at, reach * 0.6, 20);
+            }
+            self.pick(t);
+            let mut held = false;
+            for _ in 0..8 * 60 {
+                if !self.alive(t) {
+                    break;
+                }
+                let way = centre(self) - self.play.eye().position;
+                let sight = (self.play.battle.combat.targets[t].radius * 0.5 / way.length()).atan();
+                let on = way.length() <= reach && self.play.eye().forward.angle_between(way) < sight;
+                if on != held {
+                    self.play.key("SCAN_LMOUSE", on);
+                    held = on;
+                }
+                let mouse = self.aim(way);
+                self.tick(mouse);
+            }
+            self.play.key("SCAN_LMOUSE", false);
+        }
+        !self.alive(t)
     }
 
     /// On the pod of building `b`, just taken, where the hero is in the way of whoever comes to take
@@ -702,19 +774,22 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// on the hero once the others are gone. They fight it out until one is left, and the hero finishes
 /// that one from the neutral warbot near his landing.
 ///
-/// Where the one left is `41_mons`, a flyer, the warbot hunts it from 80 m: on hard always, and on
-/// easy since a walk's goal carries its areal (2026-12-18), which moved the fight before it. With
-/// its Wizard sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it
-/// keeps moving between its points as it circles the warbot, at heights of 42 to 173 m, and from
-/// 150 m the warbot's fire took 26,000 of its 75,000 in 40 rounds on hard, and on easy did not
-/// bring it down in 40; from 80 m it comes down.
+/// The one left has been `41_mons`, a flyer, on every level and every walk seed tried. With its
+/// Wizard sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it keeps
+/// moving between its points as it circles the warbot, at heights of 42 to 173 m. Its one node
+/// whose death kills it is its body, node 0, 83,000 whole; none is flagged vital, and its turret,
+/// radar, deflector, rockets and four guns hang under the body, in the way of fire from below.
 ///
-/// On hard from 50 m, since a step queues a point either side of the edge it crosses and none on
-/// it (`Behavior.dll:0x10037088`-`0x10037436`, 2026-12-20). The fight's walks moved with that, and
-/// it ends at 207.5 s where it ended at 289.9; 41_mons is left over the warbot elsewhere, and from
-/// 80 m the warbot's fire, spent after some 45 rounds, takes 88,000 of the life of all its nodes
-/// and no vital one: from 50 m it comes down in round 24. From 40 m and from 60 m it does not, so
-/// which of its nodes the hits find is what decides it, not the reach.
+/// The warbot's fire is what runs out. Of its six guns two launchers hold 5 rounds each, and the
+/// other four fire from capacitors that its battery fills, which nothing on a bot fills but a dock
+/// and which its engines draw on first (docs/23, "Bots spend power through the same code"). So
+/// the warbot drives only to come within 100 m of the monster, and fires only while it is within
+/// 100 m and the sight is on it ([`Player::spare`]). Driven back to a set distance every round and
+/// firing 8 s each time, it was spent at round 29 on hard on walk seed 777, the body at 16,569,
+/// 21,000 of what hit gone into the parts under it; and the plan won hard on 5 of 7 walk seeds,
+/// and only from 50 m, not 40 or 60. Spared, the body takes nearly every hit, the capacitors
+/// still hold charge as it falls, and all three levels are won on the play's own walk seed and on
+/// seeds 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`), 21 of 21.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
@@ -736,12 +811,7 @@ fn brute_force(level: usize) {
     let warbot = p.by_id(11);
     assert!(p.enter(warbot) && p.play.mode() == Mode::Driving(warbot), "aboard the neutral warbot");
     let last = left(&p)[0];
-    let near = match (p.play.names[last].as_str(), level) {
-        ("41_mons", 2) => 50.0,
-        ("41_mons", _) => 80.0,
-        _ => 150.0,
-    };
-    assert!(p.hunt(last, near, 40), "the last of them, at {}", p.at(last));
+    assert!(p.spare(last, 100.0, 1500.0), "the last of them, at {}", p.at(last));
     p.wait(15.0);
     p.say("the last destroyed");
     assert_eq!((p.objectives(), p.outcome()), (vec![1], Some(true)));
@@ -779,7 +849,7 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// down, wherever they are, those sent after either generator, takes back what they took first,
 /// and sets off only once nobody has been sent for half a minute.
 ///
-/// The view is left as soon as the centre is taken, and the bunker with it: `c4m2e1`'s monster
+/// The view is left as soon as the flyer has its order, and the bunker with it: `c4m2e1`'s monster
 /// comes for the bunker from 60 s on, and once its bombs bring the bunker down the view is lost
 /// with it, and whoever stands on it then, the hero made whole or not
 /// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
@@ -798,17 +868,26 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     p.kept.push(flyer);
     p.play.select_unit_alone(flyer);
     p.play.dispatch(order(orders::CAPTURE, 0, building(6)));
+    // Out of the view and off the bunker as soon as the flyer has its order: the monster's bombs
+    // bring the bunker down from some 140 s in, whoever stands on it then killed with the node it
+    // stands on (docs/26, "What hangs on a node"), and the ramps of its broken body and its closed
+    // hall way keep in whoever is still inside.
+    assert!(p.play.roll_back() && p.play.mode() == Mode::OnFoot, "out of the bunker's view");
+    p.go_out();
+    let off = p.play.hero.walker.ground.and_then(|g| g.solid).is_none_or(|(b, _)| b != bunker);
+    assert!(off, "off the bunker, at {}", p.here());
     let taken = (0..300).any(|_| {
         p.wait(1.0);
         p.mine(centre)
     });
     assert!(taken, "the research centre, the flyer at {}", p.at(flyer));
-    assert!(p.play.mode() == Mode::Command(bunker) && p.play.roll_back() && p.play.mode() == Mode::OnFoot);
-    // Off the bunker at once: the monster's bomb brings it down some 140 s in, and whoever stands
-    // on it then is killed with the node it stands on (docs/26, "What hangs on a node").
-    p.go_out();
-    let off = p.play.hero.walker.ground.and_then(|g| g.solid).is_none_or(|(b, _)| b != bunker);
-    assert!(off, "off the bunker, at {}", p.here());
+    // The script marks it on its own takt, which may come some seconds after the take.
+    for _ in 0..15 {
+        if p.objectives()[0] == 1 {
+            break;
+        }
+        p.wait(1.0);
+    }
     p.say("the research centre taken");
     assert_eq!(p.objectives(), [1, 0, 0, 0, 0], "1. Capture the enemy's Research Center");
 
