@@ -50,9 +50,15 @@ few fields are carried through without being understood:
   calls a caller would have looked like). What it *means* is still open. It is
   1 on the six `Multi` maps and `Single.01` and 0 on the other 22, and the two
   readings that track it each break once — `Single.01` has a single player
-  clan, and `Single.02` is outside the campaign and carries 0. Whether
+  clan, and `Single.02` is outside the campaign and carries 0. ~~Whether
   `Single.01` is offered in the game's multiplayer map list would settle it,
-  and that is in `iron3d.dll`'s menu code. See
+  and that is in `iron3d.dll`'s menu code.~~ **Closed** 2026-12-20 as what the
+  files cannot answer: the network game lists `missions/multi.NN` alone
+  (`iron3d.dll:0x1000e360`, `0x10022220`) and takes its player count from a
+  `multiplayer` object that only the six `Multi` missions' `mission.cfg` carry, so
+  `Single.01` is a single mission by everything the game reads; and of 256
+  one-threshold rules over 19 counts of each `data.tma`, none agrees with the word on
+  more than 28 of the 29. See
   [04-missions.md](04-missions.md#trailer).
 
 ## Land.map leftovers

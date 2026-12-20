@@ -437,8 +437,32 @@ one and carries the word, so that reading is right on 28 of 29. No campaign
 mission carries it and no `Multi` lacks it — but `Single.02` is outside the
 campaign too and carries 0, so that reading is right on 27 of 29. Routes do
 not separate them either. With one break in each, no meaning is published
-here. The one thing that could still settle it is whether `Single.01` appears
-in the game's multiplayer map list, which lives in `iron3d.dll`'s menu code.
+here. ~~The one thing that could still settle it is whether `Single.01` appears
+in the game's multiplayer map list, which lives in `iron3d.dll`'s menu code.~~
+**It does not** — *read*. The network game's map list (`0x1000e360`) is built on
+the prefix `missions/multi.` through the walk every list takes, `"%s%02d/"` from 1
+up until a `descr` will not open (`0x10021950`, `0x10022220`), and then reads each
+entry's `mission.cfg` for its object `multiplayer` and that object's
+`max_players_qty` (`0x1000e450`); the single missions' list is the same walk on
+`missions/single.` (`0x10028f95`). So the game offers `Multi.01`…`Multi.06` for a
+network game and nothing else, and `Single.01` beside `Single.02` on the single
+screen. *Measured*: a `multiplayer` object is in the `mission.cfg` of the six `Multi`
+missions, with `max_players_qty` 2, 2, 2, 2, 3 and 4 — their `CLAN_PLAYER` clans
+exactly — and of none of the other 23.
+
+So `Single.01` is a single mission by every list and file the game reads, and
+**the word is what the files cannot answer** — *measured*. Over the 29 missions,
+19 counts of each `data.tma` — its routes, clans and clans of each type, objects,
+lodes, lodes found and lodes of type 0, zones, default AI scripts, the most and the
+fewest minds, relations, hostile and allied relations, the description's length and
+the clans with no behaviour — set against the word by every one-sided threshold, 256
+rules, agree with it on 28 at the most: *more than one player clan*, broken by
+`Single.01`. The two single missions differ in the file only by what tracks the
+word nowhere else: `Single.01` names its contents, *"Skirmish 1. Full Base, One
+opponent"*, carries 2 clans and two lodes found, and `Single.02` is *"Mission"*, the
+editor's default, with 3 clans and two of its four lodes in the older form, type 0
+with 100.0 after (as one of `CAMPAIGN.02/Mission.03`'s is). Nothing reads the word,
+so no behaviour of the game's can tell what the editor set it for.
 
 The lode table's word is passed to the lode reader, which ignores it. A save
 keeps its own copy of the lodes, 24 bytes each, read back by `0x10081750`.
