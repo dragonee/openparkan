@@ -44,84 +44,118 @@ fn mission_02s_factory_pod_captures_the_factory_and_opens_its_screen() {
     assert_eq!(p.progress.owner(0x8000_0001_u32 as i32), 0);
 }
 
-/// Mission 02's factory made a shell, its node 0 taken as the burn takes it last, and the hero
-/// then in its pod, ticked until the pod's opening takes it out of mode 0: the play, the factory,
-/// and what was said meanwhile.
-fn mission_02s_shell_entered(
-    owner: Option<i64>,
-) -> (parkan_world::play::Play, usize, Vec<parkan_world::progress::Say>) {
-    use parkan_world::play::Mode;
-
-    let (mut play, _) = mission_02_play();
+/// Mission 02's Large Factory, `fr_b_plant`, and the target it is: its pod room's nodes of 0 hit
+/// points copy their hull's stage and fraction (docs/26, "Hit points").
+fn mission_02s_factory() -> (parkan_world::play::Play, usize, usize) {
+    let (play, _) = mission_02_play();
     let factory = play.buildings.iter().position(|b| b.doors.len() == 3).unwrap();
     let t = play.buildings[factory].target;
-    if let Some(clan) = owner {
-        play.units[t].clan = Some(clan);
-    }
+    (play, factory, t)
+}
+
+/// One of the 58 nodes of 0 hit points that hold up nodes with hit points: the Large Factory's
+/// floor `i06`, node 2, under its hull `o01`, node 1, of two stages, and over its front door
+/// `i05`, node 3, of 10,000. A hit on it takes nothing (`Control.dll:0x10010fbf`), nor does the
+/// hull's loss while over half its life; at its damaged block the floor copies its stage, its last, is hidden and
+/// takes the door with it, while the pod room under the other hull `o03`, node 9, stands.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_factory_floor_of_no_hit_points_takes_no_hit_and_goes_with_the_hull_it_copies() {
+    let (mut play, _, t) = mission_02s_factory();
+    let tick = |play: &mut parkan_world::play::Play| play.tick(1000.0 / 60.0, [0.0; 2]);
+    let life = play.battle.combat.targets[t].parts[0].life.as_mut().expect("it takes damage");
+    let door = life.nodes[3].max;
+    assert_eq!((life.nodes[2].max, life.nodes[1].stages, life.nodes[2].stages), (0.0, 2, 1));
+    assert!(door > 0.0 && life.nodes[2].status & 0xc == 0xc, "{:?}", life.nodes[2]);
+    assert!(!life.hit(2, 1.0e9), "a hit on the floor takes nothing");
+    let most = life.nodes[1].max * 0.45;
+    life.lose(1, most);
+    tick(&mut play);
+    let life = play.battle.combat.targets[t].parts[0].life.as_mut().unwrap();
+    assert!(!life.nodes[2].hidden() && !life.nodes[2].destroyed && life.nodes[3].life == door);
+
+    let more = life.nodes[1].max * 0.1;
+    life.lose(1, more);
+    tick(&mut play);
+    let life = play.battle.combat.targets[t].parts[0].life.as_ref().unwrap();
+    assert_eq!(life.nodes[1].stage, 1, "the hull at its damaged block");
+    assert!(life.nodes[2].hidden() && !life.nodes[2].destroyed, "the floor hidden, not destroyed");
+    assert!(life.nodes[3].destroyed && life.nodes[3].hidden(), "and its door gone");
+    assert!(!life.nodes[25].hidden() && life.nodes[25].fraction() == 1.0, "the pod room stands");
+    assert!(!play.shells.contains(&t));
+}
+
+/// The same factory a shell, its node 0 taken as the burn takes it last: the walk takes every
+/// hull node with it, and the pod room, copying `o03`'s stage and fraction, goes too. The pod's
+/// node reads the hull's fraction of 0, so its item does not step (`Control.dll:0x10020900`,
+/// `0x10021820`) and never opens: the hero where the pod was is never taken in (docs/27, "What a
+/// pod does with a shell"), and the shell stays nobody's, its record the clan it burnt out as.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_shell_never_opens_its_pod() {
+    use parkan_world::play::Mode;
+    use parkan_world::progress::Say;
+
+    let (mut play, factory, t) = mission_02s_factory();
+    let clan = play.units[t].clan;
     let life = play.battle.combat.targets[t].parts[0].life.as_mut().expect("it takes damage");
     assert!(life.hit(0, 1.0e9), "node 0, of one hit point, taken");
     play.tick(1000.0 / 60.0, [0.0; 2]);
     assert!(play.shells.contains(&t) && play.units[t].clan.is_none(), "a shell, nobody's");
+    let life = play.battle.combat.targets[t].parts[0].life.as_ref().unwrap();
+    assert!(life.nodes[9].destroyed && !life.nodes[9].hidden(), "the hull, never hidden");
+    for n in [17, 19, 23, 25] {
+        assert!(life.nodes[n].hidden() && life.nodes[n].fraction() == 0.0, "node {n}: {:?}", life.nodes[n]);
+    }
     play.says.clear();
     let w = &mut play.hero.walker;
     w.put(glam::Vec3::new(391.28, 740.08, 146.0));
     w.follow_ground(&play.ground);
     w.from = (w.body.position, w.body.yaw);
-    let (mut tick, mut says) = (0, Vec::new());
-    while play.mode() == Mode::OnFoot && tick < 600 {
+    let mut says = Vec::new();
+    for _ in 0..600 {
         play.hero.update_input();
         play.tick(1000.0 / 60.0, [0.0; 2]);
         says.append(&mut play.says);
-        tick += 1;
+        assert_eq!(play.mode(), Mode::OnFoot);
     }
-    (play, t, says)
-}
-
-/// A burnt-out building's pod fires as a standing one's (docs/27, "What a pod does with a
-/// shell"): nothing on its way asks the building's life, and its node, of no hit points, is never
-/// destroyed. The callback compares the hero's clan with the building record's, which the death
-/// left as it was, so the hero takes the record: *"Building is captured"*, and the shell wears the
-/// player's sign. The owner word stays `0xfffe`, the setter refusing, so the shell stays
-/// nobody's: function 52 answers 65534 and the radar has it no more.
-#[test]
-#[ignore = "needs the game install"]
-fn mission_02s_shell_fires_its_pod_and_the_hero_takes_its_record_but_not_its_owner_word() {
-    use parkan_world::play::Mode;
-    use parkan_world::progress::{Say, Sender};
-
-    let (play, t, says) = mission_02s_shell_entered(None);
-    assert_eq!(play.mode(), Mode::Factory(t), "the plant's screen opens over the shell");
-    assert!(
-        says.iter().any(|s| matches!(s, Say::Text(Sender::System, text) if text == "Building is captured")),
-        "{says:?}"
-    );
-    assert_eq!(play.units[t].clan, None, "the owner word stays 0xfffe");
-    assert_eq!(play.shell_clans.get(&t), Some(&play.player_clan));
-    assert_eq!(play.insignia(t), play.player_clan as usize, "signed by its record's clan");
-    let id = play.units[t].logical_id;
-    assert_eq!(play.progression.as_ref().unwrap().progress.owner(id), 0xfffe, "function 52's answer");
-    assert!(!play.contacts()[t].alive);
-}
-
-/// The same pod with the shell the player's when it burnt out: the record's clan is the hero's,
-/// so the callback takes nothing (`iron3d.dll:0x100610c2`) and only opens it for the player.
-#[test]
-#[ignore = "needs the game install"]
-fn mission_02s_shell_of_the_players_own_opens_for_the_hero_and_is_not_taken() {
-    use parkan_world::play::Mode;
-    use parkan_world::progress::Say;
-
-    let (play, t, says) = {
-        let player = mission_02_play().0.player_clan;
-        mission_02s_shell_entered(Some(player))
-    };
-    assert_eq!(play.mode(), Mode::Factory(t));
+    let pod = play.buildings[factory].pod.as_ref().unwrap();
+    assert!(!pod.fired && pod.item.now.iter().all(|&v| v <= 0.0), "{pod:?}");
     assert!(
         !says.iter().any(|s| matches!(s, Say::Text(_, text) if text == "Building is captured")),
         "{says:?}"
     );
-    assert_eq!(play.units[t].clan, None);
-    assert_eq!(play.shell_clans.get(&t), Some(&play.player_clan));
+    assert_eq!((play.units[t].clan, play.shell_clans.get(&t).copied()), (None, clan));
+}
+
+/// A mine's running parts: its class-26 record turns the rotors from its hull `o01`, of hit points,
+/// and its second computer wraps on a node of 0 hit points that copies the same hull's fraction;
+/// each item asks its node before it steps (`Control.dll:0x10021820`). So a mine made a shell,
+/// whose walk takes the hull, stops both where they stood (docs/26, "Hit points").
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m03s_mine_made_a_shell_stops_its_rotors() {
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.02/Mission.03");
+    let b = play
+        .buildings
+        .iter()
+        .position(|b| b.running.iter().any(|i| b.controller().components[i.component].type_id == 26))
+        .expect("a mine with rotors");
+    let t = play.buildings[b].target;
+    let values = |play: &parkan_world::play::Play| -> Vec<f32> {
+        play.buildings[b].running.iter().flat_map(|i| i.now.iter().copied()).collect()
+    };
+    let before = values(&play);
+    play_for(&mut play, 0.5, |_| {});
+    assert_ne!(values(&play), before, "the rotors turn");
+    let life = play.battle.combat.targets[t].parts[0].life.as_mut().expect("it takes damage");
+    assert!(life.hit(0, 1.0e9));
+    // Each plays out the step it was in, and holds where that ends.
+    play_for(&mut play, 3.0, |_| {});
+    assert!(play.shells.contains(&t));
+    let stopped = values(&play);
+    play_for(&mut play, 2.0, |_| {});
+    assert_eq!(values(&play), stopped, "the rotors stand");
 }
 
 /// Mode 5 shows the cursor as command mode does, and in view state 1 the pick answers

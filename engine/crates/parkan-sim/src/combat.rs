@@ -354,14 +354,14 @@ impl Target {
         glam::Quat::from_xyzw(x, y, z, w).normalize()
     }
 
-    /// The share of its life node `node` of part `part` keeps: a device's condition. A node
-    /// that takes no damage is whole.
+    /// The share of its life node `node` of part `part` keeps: a device's condition, the node's
+    /// life fraction ([`crate::damage::NodeLife::fraction`]). A node that takes no damage is whole.
     pub fn condition(&self, (part, node): (usize, usize)) -> f32 {
         let Some(n) = self.parts.get(part).and_then(|p| p.life.as_ref()).and_then(|l| l.nodes.get(node))
         else {
             return 1.0;
         };
-        if n.destroyed || n.max <= 0.0 { if n.destroyed { 0.0 } else { 1.0 } } else { n.life / n.max }
+        if n.destroyed { 0.0 } else { n.fraction().clamp(0.0, 1.0) }
     }
 
     /// One node's own sphere in the world: what interface `0x20` slot 3 answers a request whose
@@ -562,7 +562,7 @@ fn follow_socket(target: &mut Target, p: usize, rose: &[Vec<usize>]) {
     let Some(life) = target.parts[p].life.as_mut() else { return };
     let Some(root) = life.nodes.first().filter(|n| !n.destroyed) else { return };
     let all = root.life;
-    life.lose(0, all.max(f32::MIN_POSITIVE));
+    life.lose(0, all);
 }
 
 /// A unit dead (`0x10011098`): out of the fight, and every part goes with node 0, which
@@ -582,7 +582,7 @@ fn kill(target: &mut Target) {
         for root in 0..life.nodes.len() {
             if life.parents[root].is_none() {
                 let all = life.nodes[root].life;
-                life.lose(root, all.max(f32::MIN_POSITIVE));
+                life.lose(root, all);
             }
         }
     }

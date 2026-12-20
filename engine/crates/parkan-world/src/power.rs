@@ -180,7 +180,8 @@ impl Power {
             let Some((p, n)) = node else { return 1.0 };
             match lives.get(p).and_then(|l| l.as_deref()).and_then(|l| l.nodes.get(n)) {
                 Some(l) if l.max > 0.0 => (l.life / l.max).clamp(0.0, 1.0),
-                Some(l) => f32::from(u8::from(!l.destroyed)),
+                Some(l) if l.destroyed => 0.0,
+                Some(l) => l.fraction(),
                 None => 1.0,
             }
         };

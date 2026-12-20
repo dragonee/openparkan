@@ -65,15 +65,41 @@ Each node of a model has a life, built from its `.ndp` record
   `0x10010f30` (12 callers, the hit, the blast, the burn, the kill and this walk among them),
   which clamps the new life to 0…maximum and returns at once when it equals the old
   (`0x10010fbf`–`0x10010fca`), before the destroyed bit, the fraction and the stage; and that
-  bit, `0x10`, has no other writer in `Control.dll` (`0x10011071`). So such a node keeps its
-  fraction at 1 and its stage at 0, is never hidden, and a destroyed parent's walk, which hands
-  each child minus its life, hands it 0 and goes no further down that branch. *Measured*: **221
+  bit, `0x10`, has no other writer in `Control.dll` (`0x10011071`). *Measured*: **221
   of the 516** `fortif.rlb` nodes carry 0 hit points, in 22 of its 30 tables, and none of the
   1,399 nodes of the other archives' 464 tables does; all 221 have level-0 geometry, and 58 of
-  them have nodes with hit points below them, which a node 0 shot dead leaves standing unless the
-  burn empties them (*derived*). What stands of a shell is its never-hidden nodes and its nodes of 0 hit points,
-  among them every pod and the floor of every pod room
-  ([27-ownership.md](27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured)).
+  them have nodes with hit points below them. ~~So such a node keeps its fraction at 1 and its
+  stage at 0, is never hidden, and a destroyed parent's walk … goes no further down that branch;
+  what stands of a shell is its never-hidden nodes and its nodes of 0 hit points, among them every
+  pod and the floor of every pod room.~~ **Corrected** 2026-12-20: **a node of 0 hit points is a
+  node that copies its parent** (*read*, and *measured*). The loader's statuses 4 and 8, from the
+  mesh flags `0x400` and `0x1` without `0x80` (`0x1000f9d0`, `0x1000f9e3`), are on **all 221**
+  (213 both, 4 status 4 alone, 4 status 8 alone) and on **no other** of the install's 1,912 nodes.
+  At every stage check, which the walk runs on each node it reaches, a status-4 node takes its
+  parent's life fraction into its own `+0x14` and a status-8 node its parent's stage
+  (`0x1001130e`–`0x10011344`), before the held-to-*N* compare, the rise's `.exp`, the hide at *N*
+  and the walk's hand-down; none of this asks the node's life. All 221 have **one stage**, and
+  none is never-hidden, so a node that copies the stage takes its last, is **hidden**, plays
+  `explode_frt_b` (no damage, 4 m) and hands each child minus its life **as soon as its parent
+  leaves its first stage**: of the 217 that copy it, 192 copy it, up their chain, from a node of
+  two stages and 4 from one of three, so a building's interior goes when its hull shows its
+  damaged block, at half its life, the hull's lowered `v1` roof taking its place (`fr_b_bunker`'s
+  `o01` drops from 10.6 to 7.2 m); the other 21 go with a hull of one stage, at its death. The four
+  of status 4 alone wait for a fraction of 0. So **what stands of a shell is its never-hidden
+  nodes alone**, 56 over the 30 meshes; every pod, every pod room's floor and every door goes
+  with the hull, whichever way node 0 died. A device on a node of 0 hit points reads the
+  fraction its chain copied: of the 282 components of the 30 building controllers, **280** read a
+  fraction that comes, through their own node or up such a chain, from a node with hit points,
+  which a shell has lost, so every door, pod, second computer, rotor, ring, hub and mast stops on a
+  shell (its item does nothing while the fraction reads 0, `0x10020900`, `0x10021820`); the other
+  two, class 25 on the medium main teleport's `i01` and `i03`, copy a stage alone and read 1 for
+  ever ([27-ownership.md](27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured)).
+  openparkan models both copies since 2026-12-20: its `Life::lose` destroyed any node a positive
+  hit reached, a node of 0 hit points included, and its walk destroyed every child of a destroyed
+  node outright, where now a change that leaves the life as it was does nothing and a child is
+  handed minus its life; and a building's own items ask their node's fraction before they step
+  (`mission_02s_factory_floor_of_no_hit_points_takes_no_hit_and_goes_with_the_hull_it_copies`,
+  `mission_02s_shell_never_opens_its_pod`, `c02_m03s_mine_made_a_shell_stops_its_rotors`).
   `iron3d.dll` compares with `0xfffe` in 37 places, and **all 37 are now
   enumerated and grouped**
   ([27-ownership.md](27-ownership.md#the-37-compares-in-iron3ddll--read)): the
@@ -168,7 +194,9 @@ records are 0x130 bytes (`+0x1a8`): `+8` the mesh node, `+0x14` a flags word,
   `0x200` → status 1, a vital node (`0x1000f9aa`, `test ah, 2`); **`0x100` →
   status 2, a node that is never hidden** (`0x1000f9bd`); `0x400` → 4 and `0x1`
   without `0x80` → 8, a node that copies its parent's life fraction or its stage
-  (`0x1000f9d0`, `0x1000f9e3`; `0x1001130e`–`0x10011344`).
+  (`0x1000f9d0`, `0x1000f9e3`; `0x1001130e`–`0x10011344`). *Measured* 2026-12-20: the two
+  are on 221 of the install's 1,912 nodes, exactly `fortif.rlb`'s nodes of 0 hit points
+  ([Hit points](#hit-points--read-and-measured)).
 
   **That query `0xe` is the mesh word, and not the runtime record's own, is
   read.** `AniMesh.dll:0x100051f0` is the node query: it strides the 0x130-byte
@@ -2225,7 +2253,7 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   invulnerable object runs no update at all
   ([13-control.md](13-control.md#critical-damage-block-entries-6-and-7--read-and-measured)).
   The engine had no burn and has it now.
-- **A node of 0 hit points, in openparkan** (queued 2026-12-18). The game never damages one
+- ~~**A node of 0 hit points, in openparkan** (queued 2026-12-18). The game never damages one
   ([Hit points](#hit-points--read-and-measured)); the engine's `Life::lose` destroys any node a
   positive hit reaches, one of 0 hit points included, and its takt destroys every child of a
   destroyed node outright rather than handing it minus its life. A shell burnt out looks the
@@ -2236,4 +2264,17 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   nodes with hit points below them, which in the engine takes those nodes down with it, and a
   building whose node 0 is shot dead without burning, whose nodes below its nodes of 0 hit
   points the engine takes too. Not put in the engine this round: what a shell's turret and its
-  running parts then do there, while its node of 0 hit points holds them up, is not followed.
+  running parts then do there, while its node of 0 hit points holds them up, is not followed.~~
+  — **read** 2026-12-20, and the line's premise with it: a node of 0 hit points is never damaged,
+  but it is never left standing either. All 221 carry the loader's status 4 or 8, and no other
+  node of the install does, so each copies its parent's fraction or stage at every stage check
+  (`0x1001130e`–`0x10011344`) and goes, hidden and handing its children minus their life, when
+  its parent leaves its first stage; nothing of a shell stands but its 56 never-hidden nodes. Its
+  turret and running parts go with it: no turret socket hangs below a node of 0 hit points (96
+  of the 97 turrets the 76 building assemblies bolt on; the 97th is `tel_l_n1.dat`'s, whose
+  `fr_l_tele` has no record in `objects.rlb`), and 280 of the 282 building components read a
+  fraction that is 0 on a shell, so every item stops, pods included. openparkan took any node a
+  hit reached and never copied; it copies now, and a building's own items ask their node
+  ([Hit points](#hit-points--read-and-measured)). Not put in the engine: a **door's** item stepping
+  on once its node is gone, as the game's does not (`0x10020900`); what a walker routed through
+  such a door then waits for is not read, and the engine's door steps on.

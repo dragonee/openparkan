@@ -207,8 +207,10 @@ pub fn part_damage(
         })
         .collect();
     let never_hidden: Vec<bool> = mesh.nodes.iter().map(|n| n.flags & NEVER_HIDDEN_NODE_FLAG != 0).collect();
-    let mut life =
-        Life::new(&nodes_table, parents, vital, volume_scale, ratio).staged(&stages, &never_hidden);
+    let flags: Vec<u16> = mesh.nodes.iter().map(|n| n.flags).collect();
+    let mut life = Life::new(&nodes_table, parents, vital, volume_scale, ratio)
+        .staged(&stages, &never_hidden)
+        .copying(&flags);
     life.building = building;
     (Some(life), blasts)
 }

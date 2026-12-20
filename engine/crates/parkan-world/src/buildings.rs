@@ -563,8 +563,9 @@ impl Building {
     pub fn tick(&mut self, now_ms: f64, part: &Part, children: &[Standing]) -> (bool, bool, Option<Fired>) {
         let before: Vec<f32> = self.channel_values();
         let before_running: Vec<f32> = self.running_values();
-        for item in &mut self.running {
-            item.tick(now_ms, &Motion::default(), true);
+        let alive: Vec<bool> = self.running.iter().map(|item| self.item_alive(part, item)).collect();
+        for (item, alive) in self.running.iter_mut().zip(alive) {
+            item.tick(now_ms, &Motion::default(), alive);
         }
         for d in &mut self.doors {
             d.held = children.iter().any(|c| {
@@ -581,6 +582,10 @@ impl Building {
         }
         let motion = Motion::default();
         for d in &mut self.doors {
+            // STAND-IN: docs/26-damage.md#not-established -- the game's item update stops a door
+            // whose node's life fraction reads 0 (`Control.dll:0x10020900`, `0x10021820`), as it
+            // does the running items above; a door steps on here, since what a walker routed
+            // through a door whose node is gone then waits for is not read.
             d.item.tick(now_ms, &motion, true);
             match d.phase {
                 Phase::Opening if d.item.stopped() => {
@@ -599,12 +604,23 @@ impl Building {
         (self.channel_values() != before, self.running_values() != before_running, fired)
     }
 
+    /// Whether `item`'s component's node still has life, which its update asks before it steps
+    /// (component slot 2, `Control.dll:0x10021820`: its node's life fraction is not 0). A node of
+    /// 0 hit points keeps its fraction at 1 for ever, so the 21 pods and every second computer,
+    /// all on such nodes, run on in a shell, where the nine class-26 records and the two masts,
+    /// on nodes node 0's walk takes, stop with it (docs/26-damage.md, "Hit points").
+    fn item_alive(&self, part: &Part, item: &Item) -> bool {
+        let node = self.controller.components.get(item.component).and_then(|c| usize::try_from(c.node).ok());
+        node.is_none_or(|n| crate::play::node_share(part.life.as_ref(), n).0 > 0.0)
+    }
+
     fn tick_pod(&mut self, now_ms: f64, part: &Part, children: &[Standing]) -> Option<Fired> {
         let inside: Vec<Child> =
             children.iter().filter(|c| self.in_zone(part, c.centre)).map(|c| c.child).collect();
         let target = self.target;
+        let alive = self.pod.as_ref().is_some_and(|p| self.item_alive(part, &p.item));
         let pod = self.pod.as_mut()?;
-        pod.item.tick(now_ms, &Motion::default(), true);
+        pod.item.tick(now_ms, &Motion::default(), alive);
         let mut fired = None;
         match pod.phase {
             Phase::Shut if now_ms - pod.closed_ms >= POD_REARM_MS => {

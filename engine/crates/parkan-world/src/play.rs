@@ -4510,11 +4510,12 @@ impl Play {
     /// building opens (`0x10062630`): selected, and its screen or its view.
     ///
     /// The clan compared is the building's record's, `+0x24` (`0x100610ad`), and a shell's still
-    /// holds the clan it had (docs/27, "What a pod does with a shell"): its pod fires as any
-    /// other, its old clan's own unit only opens it, and another's takes the record, signs and
-    /// files it and is told so, while `MBehaviour::Capture` writes the owner word through the
-    /// setter that refuses to write over `0xfffe` (`Behavior.dll:0x10008f7b`,
-    /// `Control.dll:0x1000f1f0`). So a shell stays nobody's to everything that reads the word.
+    /// holds the clan it had (docs/27, "What a pod does with a shell"): were its pod to fire, its
+    /// old clan's own unit would only open it, and another's take the record, sign and file it
+    /// and be told so, while `MBehaviour::Capture` writes the owner word through the setter that
+    /// refuses to write over `0xfffe` (`Behavior.dll:0x10008f7b`, `Control.dll:0x1000f1f0`). It
+    /// never does: the pod's node copies the fraction of a hull the shell has lost, and its item
+    /// does not step ([`crate::buildings::Building::tick`]).
     fn pod_fired(&mut self, fired: Fired) {
         let t = fired.target;
         let taker = match fired.child {
@@ -6920,7 +6921,7 @@ fn turret_alive(robot: &Robot, target: &Target) -> bool {
 pub fn node_share(life: Option<&parkan_sim::damage::Life>, node: usize) -> (f32, bool) {
     match life.and_then(|l| l.nodes.get(node)) {
         Some(l) if l.max > 0.0 => ((l.life / l.max).clamp(0.0, 1.0), l.hidden()),
-        Some(l) => (if l.destroyed { 0.0 } else { 1.0 }, l.hidden()),
+        Some(l) => (if l.destroyed { 0.0 } else { l.fraction() }, l.hidden()),
         None => (1.0, false),
     }
 }

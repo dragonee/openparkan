@@ -488,8 +488,26 @@ The cursor over a building a selected capturer can take is
 
 ### What a pod does with a shell — *read*, and *measured*
 
-**A burnt-out building's pod fires as a standing one's** (*read* 2026-12-18, every step).
-Nothing on the pod's way asks the building's life:
+**A shell's pod never opens** (*read* 2026-12-20, *correcting* the reading of 2026-12-18 struck
+below). The pod's node is one of 0 hit points, and every such node **copies its parent**: the
+loader's status 4 from the mesh flag `0x400`, which takes the parent's life fraction into the
+node's own at every stage check, and status 8 from `0x1` without `0x80`, which takes its stage
+(`Control.dll:0x1000f9d0`, `0x1000f9e3`, `0x1001130e`–`0x10011344`); all 221 such nodes carry
+one or both and no other node of the install does
+([26-damage.md](26-damage.md#hit-points--read-and-measured)). *Measured*, on all 21 pods the
+copy runs up a chain of such nodes to a node with hit points: on 19 a never-hidden hull of 35,000
+to 100,000 and two stages, five to eight links up; on the Outpost and the Medium Main Teleport the
+floor under the pod, 40,000 and 500,000, never hidden; on the generator its node 0. A shell has
+lost every node with hit points, so the pod's node reads a fraction of 0, and the item update
+does nothing while it does (`0x10020900`, component slot 2 at `0x10021820`): switched on by a
+taker in its zone, the pod's item never steps, never reports done, and the building never calls
+its callback. Its node and its floor are hidden besides: 19 of the 21 copy the hull's stage and
+take their one and last, and the other two take it from the fraction of 0. So a burnt-out
+building cannot be taken, by the hero or anyone, and nothing below happens.
+
+~~**A burnt-out building's pod fires as a standing one's** (*read* 2026-12-18, every step).
+Nothing on the pod's way asks the building's life:~~ The steps as read then, which stand but for
+the pod's node:
 
 - **The tick runs.** A shell's control system goes on, so its object goes on taking the world
   frame's message 1, and `CBuilding`'s slot 13 hands every message 1 to its own `SendMsg`
@@ -506,15 +524,17 @@ Nothing on the pod's way asks the building's life:
   component's node, the `.ctl` record's `+4`, carries **0 hit points** in the building's
   `.ndp`: 221 of the 516 `fortif.rlb` nodes do, in 22 of its 30 tables, and no node of any
   other archive does. A node of 0 hit points is never damaged
-  ([26-damage.md](26-damage.md#hit-points--read-and-measured)), so its fraction stays 1 and
-  its stage 0.
-- **The pod room's floor stands.** On all 21 that floor is the pod node's parent: of 0 hit
+  ([26-damage.md](26-damage.md#hit-points--read-and-measured)), ~~so its fraction stays 1 and
+  its stage 0~~ — *corrected* 2026-12-20: it copies its fraction and its stage from up its chain,
+  0 and the last on a shell (above).
+- ~~**The pod room's floor stands.**~~ On all 21 that floor is the pod node's parent: of 0 hit
   points on 19, and never hidden (mesh flag `0x100`) on the Outpost and the main teleport,
   whose parents hold 40,000 and 500,000. Under 715 of the 916 hall-way vertices of the 21
   there is a floor of the building within 4 m, and on all 715 it is a node of 0 hit points or a
-  never-hidden one; the other 201 stand over no floor of the building. The control is the
+  never-hidden one; the other 201 stand over no floor of the building. ~~The control is the
   same count over every walkable face of the 21 meshes: 1,476 of 12,571 lie on nodes a shell
-  loses. So a hero walks a shell's hall way to its pod as he walks a standing building's.
+  loses. So a hero walks a shell's hall way to its pod as he walks a standing building's.~~ A
+  shell keeps the never-hidden ones alone: the nodes of 0 hit points go with the hull they copy.
 
 **The callback takes the record.** It compares the taker's word with the building record's
 cached `+0x24` (`iron3d.dll:0x100610ad`–`0x100610c2`), and a death leaves `+0x24` as it was.
@@ -558,9 +578,10 @@ and marks it lost
 taker's clan, the owner word with it, so a hero at a burnt-out factory's pod made it the
 player's again (`play.rs`, `pod_fired`). Since 2026-12-18 it keeps each shell's record clan
 beside its word (`Play::shell_clans`): the shell signs with it and the pod compares with it,
-and the word stays nobody's
-(`mission_02s_shell_fires_its_pod_and_the_hero_takes_its_record_but_not_its_owner_word`,
-`mission_02s_shell_of_the_players_own_opens_for_the_hero_and_is_not_taken`).
+and the word stays nobody's. ~~Its shell's pod fired.~~ Since 2026-12-20 its nodes of 0 hit points
+copy their parents and a building's items ask their node's fraction, so a shell's pod stays shut
+with the hero in its zone and the record keeps the clan it burnt out as
+(`mission_02s_shell_never_opens_its_pod`).
 
 ### The zone's height is the pod node's parent's box — *read*, and *measured*
 
@@ -879,7 +900,8 @@ For each occupant, every tick (`0x10018c84`–`0x10019132`), these must all hold
     brings the word back: the setter refuses to write over `0xfffe` (`Control.dll:0x1000f1f0`), and
     `MBehaviour::Capture`, which a pod's firing calls ([Capture](#capture--read)), writes the word
     through that setter, so whatever a hero on the shell's pod sets off, the walk still reads
-    `0xfffe`. *Seen*: no recording on hand shows a generator burn out. *The Last Gate* (Part 10),
+    `0xfffe` — and a shell's pod sets off nothing, its node copying the dead hull's fraction of 0
+    ([What a pod does with a shell](#what-a-pod-does-with-a-shell--read-and-measured)). *Seen*: no recording on hand shows a generator burn out. *The Last Gate* (Part 10),
     the mission whose enemy sends its monster onto the generator and fails it with the
     generator destroyed, was read a frame every 5 s from its start to the field at 18:20: the
     generator stands with both its flames through the monster's fight beside it (16:40–17:35) and
@@ -1438,6 +1460,12 @@ view comes back.
   clan only opens it and another takes the record: filed with the taker until its next takt,
   told *"Building is captured"*, signed with the taker's emblem, while the word stays `0xfffe`.
   openparkan handed the shell the taker's clan and now keeps the record's apart
+  ([What a pod does with a shell](#what-a-pod-does-with-a-shell--read-and-measured)). —
+  **Corrected** 2026-12-20: it never fires. The pod's node of 0 hit points copies the fraction
+  of a hull the shell has lost (statuses 4 and 8, `Control.dll:0x1001130e`–`0x10011344`, on
+  all 221 such nodes and no other), so its item, switched on, never steps (`0x10020900`,
+  `0x10021820`); what the callback would make of a shell is read and never reached. openparkan's
+  shell pod stays shut now
   ([What a pod does with a shell](#what-a-pod-does-with-a-shell--read-and-measured)).
 - ~~What the game view's states 1, 3 and 6 show (`iron3d.dll:0x10062bc0`), and
   what `0x10033e40` refuses on a tower.~~ Answered: the eight modes and their 8 × 8

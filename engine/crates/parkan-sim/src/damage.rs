@@ -41,11 +41,30 @@ pub fn round_hit(ratio: f32, hit_points: f32, explosion_damage: f32) -> f32 {
 /// A mesh node flag the loader reads as never hidden: a building's shell
 /// (`Control.dll:0x1000f9bd`).
 pub const NEVER_HIDDEN_NODE_FLAG: u16 = 0x100;
+/// Mesh node flags the loader reads as a node that copies its parent: `0x400` its life fraction
+/// (status 4, `Control.dll:0x1000f9d0`), and `0x1` without `0x80` its stage (status 8,
+/// `0x1000f9e3`). *Measured*: 221 nodes of the install's 1,912 carry either, every one of them a
+/// `fortif.rlb` node of 0 hit points, and all 221 of those do -- 213 both, 4 the first alone and 4
+/// the second (docs/26-damage.md, "Hit points").
+pub const COPIES_FRACTION_NODE_FLAG: u16 = 0x400;
+pub const COPIES_STAGE_NODE_FLAG: u16 = 0x1;
+pub const COPIES_STAGE_UNLESS_NODE_FLAG: u16 = 0x80;
+
+/// The status bits 4 and 8 a node's mesh flags give it.
+pub fn copies(flags: u16) -> u32 {
+    let fraction = if flags & COPIES_FRACTION_NODE_FLAG != 0 { STATUS_COPIES_FRACTION } else { 0 };
+    let stage = flags & COPIES_STAGE_NODE_FLAG != 0 && flags & COPIES_STAGE_UNLESS_NODE_FLAG == 0;
+    fraction | if stage { STATUS_COPIES_STAGE } else { 0 }
+}
 
 /// A node's status bits (the life record's `+0x28`, docs/26, "What a damaged node, a
 /// destroyed part and a dead unit draw").
 pub const STATUS_VITAL: u32 = 0x1;
 pub const STATUS_NEVER_HIDDEN: u32 = 0x2;
+/// Takes its parent's life fraction at each stage check, and its parent's stage
+/// (`0x1001130e`-`0x10011344`).
+pub const STATUS_COPIES_FRACTION: u32 = 0x4;
+pub const STATUS_COPIES_STAGE: u32 = 0x8;
 pub const STATUS_DESTROYED: u32 = 0x10;
 pub const STATUS_HIDDEN: u32 = 0x20;
 /// Knocked off and flying; taken down by a part that is flying; taken down where it stood.
@@ -122,6 +141,15 @@ pub struct NodeLife {
     /// What it lost between its last two stage checks, `+0xc − +8` at the check (`0x100117ac`):
     /// the share of a rising stage's hit that is not the `.exp`'s own.
     pub lost: f32,
+    /// The life record's `+0x14` where its life does not say it: what a node that copies its
+    /// parent's life fraction took from it at the last stage check, and 1 -- the loader's
+    /// (`0x1000fa37`) -- on a node of no hit points that copies nothing, whose life never changes.
+    #[serde(default = "whole")]
+    pub copied: f32,
+}
+
+fn whole() -> f32 {
+    1.0
 }
 
 impl NodeLife {
@@ -140,14 +168,22 @@ impl NodeLife {
         self.status & (STATUS_FLYING | STATUS_CARRIED) != 0
     }
 
-    /// `N − ceil(N × life ÷ max)`, held to N (`0x10011346`–`0x10011389`); a node with no hit
-    /// points stays whole.
-    fn stage_now(&self) -> u8 {
-        if self.max <= 0.0 {
-            return 0;
+    /// Its life fraction, the life record's `+0x14`: life over maximum, written with every change
+    /// of life (`0x10010f30`), or [`NodeLife::copied`] where it copies its parent's or has no hit
+    /// points. A device on the node stops while it reads 0 (component slot 2, `0x10021820`).
+    pub fn fraction(&self) -> f32 {
+        if self.status & STATUS_COPIES_FRACTION != 0 || self.max <= 0.0 {
+            self.copied
+        } else {
+            self.life / self.max
         }
+    }
+
+    /// `N − ceil(N × fraction)`, held to N (`0x10011346`–`0x10011389`); a node with no hit
+    /// points that copies nothing stays whole.
+    fn stage_now(&self) -> u8 {
         let n = f32::from(self.stages);
-        (n - (n * self.life / self.max).ceil()).clamp(0.0, n) as u8
+        (n - (n * self.fraction()).ceil()).clamp(0.0, n) as u8
     }
 }
 
@@ -218,6 +254,7 @@ impl Life {
                     status,
                     checked: max,
                     lost: 0.0,
+                    copied: 1.0,
                 }
             })
             .collect();
@@ -237,16 +274,21 @@ impl Life {
     }
 
     /// Each node's stage count, and which nodes are never hidden.
-    ///
-    /// STAND-IN: docs/26-damage.md#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured
-    /// -- the statuses 4 and 8, a node copying its parent's life fraction or stage, are
-    /// read but not modelled; no Mission 01 node carries them.
     pub fn staged(mut self, stages: &[u8], never_hidden: &[bool]) -> Self {
         for (i, n) in self.nodes.iter_mut().enumerate() {
             n.stages = stages.get(i).copied().unwrap_or(1).max(1);
             if never_hidden.get(i).copied().unwrap_or(false) {
                 n.status |= STATUS_NEVER_HIDDEN;
             }
+        }
+        self
+    }
+
+    /// Which nodes copy their parent's life fraction or stage: each node's mesh flags
+    /// ([`copies`]).
+    pub fn copying(mut self, flags: &[u16]) -> Self {
+        for (n, &f) in self.nodes.iter_mut().zip(flags) {
+            n.status |= copies(f);
         }
         self
     }
@@ -301,12 +343,22 @@ impl Life {
     }
 
     /// `0x10010f30` past the armour: `damage` off one node, as [`Life::hit`] takes it.
+    ///
+    /// The new life is held to 0 and its maximum, and **a change that leaves it where it was
+    /// does nothing** (`0x10010fbf`–`0x10010fca`): it returns before the destroyed bit, the
+    /// fraction and the stage. So a node of 0 hit points -- 221 of `fortif.rlb`'s 516, and no
+    /// other archive's -- is never destroyed, by a hit, a blast, the burn or its parent's walk
+    /// (docs/26-damage.md, "Hit points").
     pub fn lose(&mut self, node: usize, damage: f32) -> bool {
         let Some(n) = self.nodes.get_mut(node) else { return false };
         if n.destroyed || damage <= 0.0 {
             return false;
         }
-        n.life = (n.life - damage).max(0.0);
+        let life = (n.life - damage).clamp(0.0, n.max);
+        if life == n.life {
+            return false;
+        }
+        n.life = life;
         if n.life > 0.0 {
             return false;
         }
@@ -369,10 +421,11 @@ impl Life {
     ///    nothing.
     /// 3. **The walk** from the roots down: a node that is not destroyed and was knocked off,
     ///    carried or brought down with its parent is put back on it (`0x100112e8`); a node not
-    ///    flying takes its stage; a rise plays its explosion, and the last stage hides it
-    ///    unless it is never hidden, where a fall from the last shows it again
-    ///    (`0x100118cd`–`0x100118e2`). A node whose stage rose, or which is destroyed, destroys
-    ///    each child, carried along when it is flying and down where it stands otherwise.
+    ///    flying takes its stage, its parent's fraction and stage first where it copies them; a
+    ///    rise plays its explosion, and the last stage hides it unless it is never hidden, where
+    ///    a fall from the last shows it again (`0x100118cd`–`0x100118e2`). A node whose stage
+    ///    rose, or which is destroyed, hands each child minus its life, carried along when it is
+    ///    flying and down where it stands otherwise.
     pub fn takt(&mut self, now_ms: f64) -> Vec<Change> {
         let mut changes = Vec::new();
         let (ended, flying): (Vec<_>, Vec<_>) = self.flights.iter().partition(|(_, end)| now_ms >= *end);
@@ -409,7 +462,19 @@ impl Life {
                 let n = &mut self.nodes[i];
                 n.lost = n.checked - n.life;
                 n.checked = n.life;
-                let (old, new) = (self.nodes[i].stage, self.nodes[i].stage_now());
+                // A node that copies takes its parent's fraction, then its stage, as they stand
+                // after the parent's own check (`0x1001130e`-`0x10011344`), and the copied stage
+                // is held to its own count like a worked one.
+                let parent = self.parents[i].and_then(|p| self.nodes.get(p)).copied();
+                let status = self.nodes[i].status;
+                if let Some(p) = parent.filter(|_| status & STATUS_COPIES_FRACTION != 0) {
+                    self.nodes[i].copied = p.fraction();
+                }
+                let new = match parent.filter(|_| status & STATUS_COPIES_STAGE != 0) {
+                    Some(p) => p.stage.min(self.nodes[i].stages),
+                    None => self.nodes[i].stage_now(),
+                };
+                let old = self.nodes[i].stage;
                 if new != old {
                     rose = new > old;
                     self.nodes[i].stage = new;
@@ -434,13 +499,15 @@ impl Life {
                 let children: Vec<usize> =
                     (0..self.nodes.len()).filter(|&c| self.parents[c] == Some(i)).collect();
                 for c in children {
-                    if !self.nodes[c].destroyed {
-                        self.destroy(c);
-                    }
                     let status = &mut self.nodes[c].status;
                     if *status & STATUS_FLYING == 0 {
                         *status = (*status & !(STATUS_CARRIED | STATUS_DOWN)) | mark;
                     }
+                    // Minus its life (`0x100111df`-`0x100111ed`): a child of 0 hit points takes
+                    // nothing and is put back on its parent as the walk reaches it, where it
+                    // goes, if it does, by copying its parent.
+                    let all = self.nodes[c].life;
+                    self.lose(c, all);
                 }
             }
         }
@@ -998,6 +1065,72 @@ mod tests {
         assert_eq!(g.loss(0.25), 0.0);
         let wide = glam::Vec3::new(0.0, 0.0, 2.0);
         assert!(touching(glam::Vec3::ZERO, wide, 1.5) && !touching(glam::Vec3::ZERO, wide, 1.4));
+    }
+
+    /// A Large Factory's pod room (`fr_b_plant`, docs/26, "Hit points"): the hull `o03` of 80,000
+    /// and two stages, a floor of 0 hit points under it that copies its fraction and its stage
+    /// (mesh flags `0x445`), a door of 5,000 on the floor, the pod (`0x451`) on the floor, and the
+    /// side room `o01`'s floor `i06`, which copies its fraction alone.
+    fn pod_room() -> Life {
+        let parents = vec![None, Some(0), Some(1), Some(1), Some(0)];
+        let mut life =
+            Life::new(&table(&[80_000.0, 0.0, 5_000.0, 0.0, 0.0]), parents, vec![false; 5], 1.0, 1.0)
+                .staged(&[2, 1, 1, 1, 1], &[true, false, false, false, false])
+                .copying(&[0x104, 0x445, 0xd1, 0x451, 0x400]);
+        life.building = true;
+        life
+    }
+
+    /// A node of 0 hit points is never damaged: the clamped life equals the old, so the change
+    /// returns before the destroyed bit (`0x10010fbf`-`0x10010fca`). It copies its parent instead
+    /// (`0x1001130e`-`0x10011344`): its stage, so it takes its last as soon as the hull shows its
+    /// damaged block, is hidden and hands its own children minus their life; and its fraction,
+    /// which is what a device on it reads.
+    #[test]
+    fn a_node_of_no_hit_points_is_never_damaged_and_goes_with_the_parent_it_copies() {
+        let mut life = pod_room();
+        assert_eq!((life.nodes[1].status, life.nodes[3].status, life.nodes[4].status), (0xc, 0xc, 0x4));
+        assert!(!life.hit(1, 1.0e9) && !life.hit(3, 1.0e9), "no hit takes anything");
+        assert!(loss_from_last(&mut [&mut life], &[(0, 1), (0, 3)], 1.0e9).is_empty(), "nor the burn");
+        assert!(life.takt(0.0).is_empty());
+        assert!(life.nodes.iter().all(|n| !n.destroyed && !n.hidden()));
+
+        // Over half its life the hull is whole, and so is all it holds up.
+        life.hit(0, 30_000.0);
+        assert!(life.takt(10.0).is_empty());
+        assert!((life.nodes[3].fraction() - 0.625).abs() < 1e-6, "the pod reads the hull's fraction");
+
+        // At its damaged block the floor takes its one stage: hidden, its door taken with it.
+        life.hit(0, 20_000.0);
+        let changes = life.takt(20.0);
+        for c in
+            [Change::Staged(0), Change::Staged(1), Change::Hidden(1), Change::Hidden(2), Change::Hidden(3)]
+        {
+            assert!(changes.contains(&c), "{c:?} in {changes:?}");
+        }
+        assert!(!changes.contains(&Change::Hidden(0)), "the hull is never hidden");
+        assert!(life.nodes[2].destroyed && !life.nodes[1].destroyed && !life.nodes[3].destroyed);
+        assert!(
+            (life.nodes[3].fraction() - 0.375).abs() < 1e-6,
+            "a pod still at work: {}",
+            life.nodes[3].fraction()
+        );
+        assert!(!life.nodes[4].hidden(), "a node copying the fraction alone waits for 0");
+
+        // The hull gone: every fraction below it reads 0.
+        assert!(life.hit(0, 1.0e9) && life.marked && !life.dead);
+        let changes = life.takt(30.0);
+        assert!(changes.contains(&Change::Hidden(4)), "{changes:?}");
+        assert_eq!([life.nodes[3].fraction(), life.nodes[4].fraction()], [0.0, 0.0]);
+
+        // A dock's share back shows them again at the next walk.
+        raise_life_share(&mut [&mut life], 1.0);
+        let changes = life.takt(40.0);
+        assert!(
+            changes.contains(&Change::Restored(1)) && changes.contains(&Change::Restored(4)),
+            "{changes:?}"
+        );
+        assert!(!life.nodes[1].hidden() && life.nodes[3].fraction() == 1.0);
     }
 
     /// The burn's loss comes off the last node first and node 0 last, each node emptied before
