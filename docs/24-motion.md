@@ -2255,12 +2255,18 @@ could; what it is, and whether it is the canopy, is not established.
   `hero_redlaser` (3, 0.2, 0.2) burns only while the laser's barrel plays.
 - **Narrowed, not closed.** The dock's glow is the only red the read lets reach the hero in that
   room, and it is on the dock and in the corridor from it that the red is seen, grey again as the
-  hero comes to the pod room (21:52.25). But by the read the dock serves only units of the building's clan or an
-  ally's (`Behavior.dll:0x100192ff`–`0x10019320`), and the valley tower is the Enemy's, allied to
-  the Neutral clan alone where the hero is the player's, its frame in the world drawn red, hostile,
-  at 21:50.75 and 26:00.25; and the glow is a 3 s ping-pong whose
-  range falls to nothing each sweep, where the red holds steady for 3.2 s and Part 6's dock
-  flashes. What switches it on for this hero, or what else lights the shell, is not established.
+  hero comes to the pod room (21:52.25). But by the read the dock serves only units of the
+  building's clan or an ally's (`Behavior.dll:0x100192ff`–`0x10019320`), and the valley tower is
+  the Enemy's, allied to the Neutral clan alone where the hero is the player's, its frame in the
+  world drawn red, hostile, at 21:50.75 and 26:00.25; and the glow is a 3 s ping-pong whose range
+  falls to nothing each sweep, where the red holds steady for 3.2 s and Part 6's dock flashes.
+- **And the dock's glow was not running** (*seen* in the sound tracks' spectra). It strikes
+  `f_recharge.wav` each sweep, a 2.3 s buzz of pulses 0.23 s apart over a line near 200 Hz. In
+  "Part 6" it fills the track over the hero on the bunker's dock, 28:26.2 to 28:31.0, the control;
+  in Part 4 the stretch from 21:47.6 to 21:49.6, the hero standing on the tower's dock with the
+  shell red and no one speaking, holds nothing of it, only a faint tone near 4.9 kHz that runs
+  before and after. So the light that turns the shell red is not the dock's either, and of the
+  lights the read lets reach the hero there none is red and on: what lights it is not established.
 
 **So a medium or large unit driven at a waiting canopy slides under it, unless the room's
 ceiling has it first** (*derived* 2026-12-20 from the read, and *measured* on openparkan's
@@ -6458,8 +6464,9 @@ patrol runs past it.
   the recording's visits; not the pod, two rooms on, whose canopy is green, nor a shield or a
   warning. The one red light the read lets reach the hero there is the dock's glow,
   `f_recharge_r`'s; but the dock serves only its clan's units and allies', and this hero is
-  neither, and its light is a 3 s ping-pong where the red holds steady for 3.2 s. What lights the
-  shell is not established
+  neither, its light is a 3 s ping-pong where the red holds steady for 3.2 s, and its sound, which
+  fills the track over Part 6's dock, is not heard in Part 4's. What lights the shell is not
+  established
   ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
