@@ -1695,11 +1695,23 @@ and 413 m: the recording's swing, 40° to 60° to 3° to 6° in 0.4 s, comes bet
 408 m (823.9 to 824.3 s on the range readout), within 5 m of it and the same in speed and size.
 What differs is the first pair: on six of the seven draws it leaves at 417.8 to 419.3 m, just
 as the swing begins, and on the seventh at 434.3 m on the leg before it, 43° off; the recording's
-leaves at 405 m, 0.2 s after its swing. So the engine's pair goes across the raider's velocity
-because it leaves a second or so earlier than the game's, 5 to 7 m after the line clears at 425
-to 423 m, where the game's waits 18 m. Which of the read's waits — the 7 s lock from the score
+leaves at 405 m, 0.2 s after its swing. ~~Which of the read's waits — the 7 s lock from the score
 first passing, the launcher's timer of 0.5 to 2 s, the half second of the stroke — runs longer in
-the game is not established. The clamp this page once read sent every
+the game is not established.~~ **None needs to** (*measured* 2026-12-20, traced a tick at a time):
+the seven draws stepped the walker's search and not the behaviour's stream, so all seven drew the
+same launcher waits. Traced, the chain is the read's. The lock starts as the raider comes inside
+the round's 500 m, 499.6 m off, and runs its 7 s down while the hull walks 29° to 66° off its aim
+on the legs before the corner; it runs out 437.6 m off, and only then does a launcher's score pass
+(its own factor is 1 − the lock left × π × *d* ÷ *R* till then), so each launcher's timer is asked
+there and drawn, 1,435 and 1,579 ms on that stream; the line has cleared by the time the first runs
+out, 422.7 m off, and the pair leaves 0.3 s into the stroke, 418.3 m off. So the launch falls where
+the timers do. Over 24 draws of the raider's stream, stepped 0 to 23 before the raid, the lock runs
+out 433.0 to 444.0 m off and the first leaves **404.5 to 438.8 m** off: on 7 after the hull has come
+round, 404.5 to 415.1 m off with it within 0.7° to 10.6° of its aim, and on draw 7 at 404.5 m and
+10.1° off, the recording's launch; on 17 before, 412.7 to 438.8 m off and 14° to 45° off. Two
+launchers' waits drawn at once favour an early first launch, and the recording's is late in the
+read's span, not outside it. Where the game's lock started is not seen: the recording's panel has
+no range before 823 s. The clamp this page once read sent every
 missile off at 45 along its aim and lost the first pair on 3 of 32 draws; it was a misread
 ([The round's start](#the-rounds-start)).
 
@@ -1972,9 +1984,16 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
     search): on six the hull swings from 43° off to 8° at its path's corner between 418 and 413 m,
     in 0.3 to 0.4 s, where the recording's swings in 0.4 s between about 413 and 408 m to 3° to
     6°, and on those six the first leaves at 417.8 to 419.3 m, as the swing begins; on the seventh
-    it leaves at 434.3 m with the hull still 43° off. Still open: what holds the game's launch to
+    it leaves at 434.3 m with the hull still 43° off. ~~Still open: what holds the game's launch to
     405 m, 18 m after the line clears, where the read's waits let the engine's go 410 to 434 m off
-    on every draw measured; and the recording's one raid is the only one found
+    on every draw measured; and the recording's one raid is the only one found~~ — **nothing the
+    engine shortens: the launchers' timers** (*measured* 2026-12-20). The seven draws stepped the
+    walker's search and left the behaviour's stream where it was, so every one drew the same two
+    launcher waits, 1,435 and 1,579 ms. Over 24 draws of the stream, the raider's own 0 to 23 steps
+    on, the 7 s lock runs out 433.0 to 444.0 m off, the waits are drawn there, and the first
+    leaves 404.5 to 438.8 m off: on 7 of the 24 after the hull has come round, 404.5 to 415.1 m
+    off with it 0.7° to 10.6° off its aim, one at 404.5 m and 10.1° off as the recording's; on the
+    other 17 at 412.7 to 438.8 m, 14° to 45° off. The recording's one raid lies in the read's span
     ([The first pair and the raider's swing](#the-line-every-gun-waits-on--read-and-measured)).
 - ~~Whether a guided round's velocity turns with it, or lags its heading with thrust pulling
   it round.~~ **Read**: it turns with it. The steering is a spin (`IControl` slot 4,
