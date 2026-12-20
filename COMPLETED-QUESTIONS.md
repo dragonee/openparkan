@@ -1585,7 +1585,9 @@ off only where the walker's search finds a way; functions 58 and 18, the base ra
 47's margin; a load counts function 11's buildings again; a `varset.var` default goes through the C
 runtime; and a formula is the game's shunting-yard in 4-byte floats. It was right on six: the
 reticle's dot, both view-light reads, a mine's order 10, a researched design built once a mind is
-free, the L-2f on Ballen's Crossing, and the valley tower not repairing after its turret. The
+free, the L-2f on Ballen's Crossing, and the valley tower not repairing after its turret (no
+longer shown, the thirtieth round found: the panel's arc falls from 1295.4 s, its hull near half,
+so the turret's absence does not say). The
 unknown stand-ins go from 25 to 16: the angle routine, the report codes' two rows, the lock's point,
 the knocked-off part, the mine's order 10, repair after the burn, the refit's walk-off, a `varset.var`
 default and the four flagged operators leave, the animal's row comes down to its aim, and the blast's
@@ -1771,7 +1773,8 @@ building's guns; a sound stands where its block puts it in its frame, the breath
 a blown round draws its knocked-off nodes riding on with it; an animal's turret is traced as any
 turret is; the walker raises the walking animals' points 45 to 95 m; a mover's pair walks a
 building's cells and the push-out holds it at a shut door the walk leaves out; and a waypoint and an
-exit's approach carry the areal the walk leaves. It was right on four: the valley tower's repair, the
+exit's approach carry the areal the walk leaves. It was right on four: the valley tower's repair
+(not shown after all, the thirtieth round found), the
 countdown, the prologue's sky as read (wrong after all, the twenty-seventh round found: its layers
 slide), and the raider, whose swing is late and not wrong (neither, the twenty-eighth round found: it
 swings where the game's does, and its first pair leaves early; nor early, the twenty-ninth found, the
@@ -1964,7 +1967,8 @@ and the canopy, which nothing lowers for a unit outside.
   carrying none and never damaged;
 - the twenty-seventh round's volcano: the engine flattened nothing, its rounded top being level 0, and
   the pointed summit the recording shows is level 1, seen from about 20° west of where the recording
-  was *inferred* to stand;
+  was *inferred* to stand (and of another volcano, the thirtieth round found: at 4:19 the
+  recording looks at the map's second);
 - and, outside the queue, docs/35's yellow squares on the satellite map, a guess at *ore deposits*,
   are the found lodes a save keeps, and docs/22's *what a shader component is* had been read in
   docs/10 all along.
@@ -2018,7 +2022,8 @@ square's edge when the patch asks of a square a face only touches, and what a wa
 door whose node is gone, a new row of unknowns. Three did not move: the lamp under the mirror, the
 hero's death in C02 M04 and the second raid. The queue goes from 22 lines to 15.
 
-**Six negatives carry controls.** Nothing in the read moves the lake's red alone, every term of the
+**Six negatives carry controls.** Nothing in the read moves the lake's red alone (nor need it,
+the thirtieth round found: the 0.9 was measured in a frame a dummy's explosion lit), every term of the
 sum checked — the material's specular, the textures' channels, the blend, the fog and the mirror's
 sky — and the green the same fog would move is the control. `ArealMap.dll`'s `rand()` is never seeded,
 its state having only the routine's two references, against `Terrain.dll`'s and `iron3d.dll`'s, which
@@ -2035,7 +2040,8 @@ doors, pods and masts stop, and a shell's pod never opens. A walker's local path
 of a contour its start sees past (`local.rs`), as `Behavior.dll`'s generator does, and an areal whose
 record's centre lies outside it is measured from the point the map's load draws inside it, 1029 of
 34,662. A building's patch lists every square whose closed box one of its laid faces meets, asked in
-single floats, 761 squares where the engine kept 516. A lump falls and turns at each draw that reaches
+single floats, 761 squares where the engine kept 516 (766, the thirtieth round found, the
+export's edge path read). A lump falls and turns at each draw that reaches
 its instance, standing still out of view and stepping twice when the mirror draws it too, and a
 node's explosion's lumps take its object's own lights. A text box rounds its words' half-room to even
 and a bar truncates it, at 30 sites. A headless run given a screenshot draws it, which it never had.
@@ -2056,7 +2062,8 @@ recording's does, on 7 of 24 draws, and the capturer.
   crossing, the corners between and the last, and walks again from 1 mm past it, and the twenty-eighth
   round's winding sum lacked its third term;
 - the stars about a shot at 48:05, taken for `splash5`'s four-point bursts of `DUST.0`: they are
-  six-rayed, as the plasma streams' cells are, `splash5` is never drawn, and the crash the
+  six-rayed, as the plasma streams' cells are (thrown by every round a shield stops, the thirtieth
+  round found, and the gun the player's cannon), `splash5` is never drawn, and the crash the
   twenty-seventh round met rendering it was its probe's own;
 - the twenty-sixth to twenty-eighth rounds' *the outer frames never left the cockpit*: a headless run
   wrote no picture, and three rounds looked at an old one;
@@ -2082,6 +2089,99 @@ after an assertion it holds.
 slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 checks passed,
 `rustfmt` and `ruff` were clean, and clippy 1.98 with `-D warnings`. The branches took 49, 58, 69 and
 74 minutes.
+The thirtieth round was worked on **2026-12-20** on all 14 lines but the network protocol, which the
+player again left out, one agent to a line, the player asking that each be worked until it was
+solved; the transport went with the local path, the two being one piece of `Behavior.dll`, so
+thirteen branches. Five lines were the rows left in the README's table of unknowns: the square's
+edge, the local path's legs, a door whose node is gone, a save's unnamed fields and the pod's canopy.
+None was stale, the queue having been set against the engine that morning. Each agent was sent back
+once or twice where its first report left a way untried, and a shared gate (`.cache/bin/gate`, five
+heavy slots and four decoders for the whole machine) kept thirteen of them under the Mac's memory.
+
+**Twelve closed and two stayed.** Closed: camouflage's remainders, the lake's red, the lamp under the
+mirror, the square's edge, the volcano, the local path's legs, the canopy, the door whose node is
+gone, the hero's death in C02 M04, a save's fields, the second raid's warning and the sparkles at
+48:05. Stayed, rewritten: Mission 03's transport, its stand's mechanism found, and the effect light
+on the ground, its sighting overturned and its light found elsewhere. Seven remainders are queued as
+lines of their own: what lights the hero's cockpit red in Part 4, whether a burst's particle faces the
+eye as a stream's does, what a round blown in the air plays, whether C02 M04's valley tower repaired,
+what reads an order packet's `+8`, how C01 M02's briefing leaves its stop 5, and the red under Part
+6's *MWW-24* at 48:23. The queue goes from 15 lines to 10, and **the table of unknown stand-ins is
+empty** for the first time.
+
+**The recordings were better than the queue said.** The Let's Play `.webm` Parts are 3840 × 2160 at
+60 frames a second and 11 to 15 Mbit/s, ten times the `.mkv`s' rate, which is all the twenty-ninth
+round looked at; and their sound was used as never before, the install's own sounds matched against
+it, which named a gun, a building's explosion, a dummy's blast, a raid's message never said and a
+unit's death. Five closings rest on that.
+
+**Seven negatives carry controls.** The recording's colour lifts no red, a saturated green of the
+panel decoding to the read's, and no module touches a gamma ramp, against DirectDraw 7's and
+Direct3D 7's ids pushed twice each; nothing between the mirror's pass and the scene's sprites asks a
+lamp again, message 28 pushed at one site against the takt's own `send(6, 1)` found the same way;
+neither camouflage setter put it out in the shaft, the one search finding all three senders; no task
+method reads a packet's `+8`, where it finds the limit's `+0x2c` read; Part 6.5 never says I02, where
+its I01 and I03 are found; `RAILGUN_HIT` is never drawn, against `gun_rail_fx` found; and no elevator
+ships, 0 of 1066 components against the 56 doors.
+
+**The engine changed in ten places.** A door's item asks its node before it steps, and a gate passes
+a door whose node is gone. A building's patch asks its squares in single floats in the export's own
+order, 766 squares. A round a bubble stops plays its explosion's shield slot, the stars, along the
+bubble's normal. A stream's particle faces the eye in its own matrix, stretched by its size. A step
+queues a point either side of an edge two areals share and never its waypoint, so the local path
+runs on every leg inside an areal; overlapping footprints are one hole; and a walker books a
+building's run exclusively and waits for a clan mate's. Function 15 refuses a unit whose drive is
+under 0.5 m/s. A pod's canopy is a wall to a mover, as read. A node whose stage changes kills every
+unit hung at it. And a camouflaged machine on a building's footing wears the map's layer-1 slot 0.
+It was right on the lake, the lamp, the deflector's box, the effect light's size and falloff, the
+second raid and an enemy's camouflage.
+
+**Eleven premises were corrected**, each where it stands or in the line it ends:
+- the twenty-ninth round's *the recording keeps 0.9 of the sky's red*: measured in a frame a dummy's
+  explosion lit; unlit, the lake keeps the read's 0.7;
+- the twenty-ninth round's *no recording at a better rate*: it looked at the `.mkv`s alone;
+- the twenty-seventh round's sweep of 560 changed answers about Mission 01's bridges: taken 83 ms in,
+  the lamps' rims open; fully open, 8532, for all ten lamps;
+- the twenty-ninth round's 761 squares, 247 at an edge and 47 no corner decides: 766, 252 and 52 of
+  89, the export's edge path read and single precision set, not inferred;
+- every round's volcano: at 4:19 Part 5 looks at the map's second `s_tree_33`, from where the
+  engine's glow was already the recording's within a third, and the *ten times* was the wrong one;
+- the twenty-ninth round's plasma cannon at 48:05: the stars are thrown by every round a shield
+  stops, and the gun is the player's Medium Cannon;
+- the twenty-sixth to twenty-ninth rounds' *an orange pool about a hit warbot at 11:14*: the flyer's
+  own red laser bolt;
+- four rounds' *a rocket or a laser through the door* killed C02 M04's hero: the tower did, its hull
+  passing half and the floor he was hung at stepping with it; and with it the twenty-fourth and
+  twenty-sixth rounds' *the valley tower did not repair after its turret*, which the panel no longer
+  shows;
+- the twenty-ninth round's *the deflector's box keeps out of the ground's material*: it wears it,
+  unlit, compared at the mission's first second with the sun under the horizon;
+- docs/24's *booking a vertex stops nobody but an escape*: it stops everybody but an escape;
+- and the pods' *15 of 21 wait with the canopy up*: 19 of 21, the Small Mine's channel inverted and
+  the factories' canopy their pod's second entry.
+
+The unknown stand-ins go from 5 to 0. *Read since* goes from 58 to 60, a save's own bytes and a broken
+areal's pieces joining; *Settled* stays at 19.
+
+The coordinator re-read the door test's zero at `0x10009bab`, the order records' copy, the
+end of frame's `fldcw`, the faceless record's surface 10, the stream's mode, the material override
+at `AniMesh.dll:0x10013595`, message 28's one site, the leave in the behaviour's constructor and the
+kill of what hangs at a stepping node; re-measured the lake lit and unlit; and saw the bridge's green
+go dark and *LWW-3* named under the map.
+
+**The merged tree failed four tests the branches' own checks had passed**, all of them plays
+the walk's and the kill's changes moved. The step's change broke the capture round C02 M03's mine,
+C04 M01 on hard and C03 M03, and each was found to be chance, not a departure from the read: a
+probe's search drawing on the walk's random, a tank left on an areal no link leaves, a monster
+whose last vital part the warbot's hits no longer found. The kill broke C04 M02, the monster's bomb
+taking the bunker from whole to its last stage while the hero stood on its hull, as the game would.
+Their plans were set again, C04 M01's on hard a lottery its comment owns; and every way the winnable
+harness looks up draws on the play's walk random, so the harness itself moves these runs, which is
+left for the player to decide. Then `winnable::` played its 13 missions to their ends in 176 s, the
+engine's 62 slow tests passed in 225 s and its tests in `quick` in 155 s; 414 tests and 1187 of 1187
+checks passed, `rustfmt` and `ruff` were clean, `ruff` having caught the canopy's check, and clippy
+1.98 with `-D warnings`. The thirteen agents ran from 38 minutes to about four hours, sent back
+ten times in all.
 
 ## Sky and rendering
 
@@ -3159,9 +3259,101 @@ slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 c
   laid face reaches. `terrain::Levels::reaches` now asks each laid face in single floats, and
   `every_placed_buildings_patch_lists_each_square_its_laid_faces_meet` pins the counts. The rounding
   is queued: single precision is *inferred*, and 47 squares hang on faces no corner decides
+  (*corrected* 2026-12-20 by the thirtieth round: single precision is set by the device's end of
+  frame, and asked in single floats in the export's own order the patches list 766 squares, 252
+  at an edge and 52 of the 89 no corner decides)
   ([03-terrain](docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)).
   *Coordinator re-read*: export 203's name and address, its bounds of −0.5 and 0.5, and the 0.0001
   pushed at `0x1001ed14`.
+- [x] ~~[M9] Camouflage's remainders: what keeps the deflector's box out of the ground's material,
+  which setter puts camouflage out in Part 1's shaft, and a camouflaged machine seen from outside~~ —
+  closed 2026-12-20, read, measured and seen, **the engine right on the box and wrong on a footing**.
+  Nothing keeps the box out: the descriptor slot 3 builds for each batch (`Terrain.dll:0x1004501e`)
+  takes the ground's handle in place of the material before it reads the node
+  (`AniMesh.dll:0x10013595`), and the walk skips only a node flagged 1 (`0x10014e57`), so mesh flag
+  `0x10` plays no part. It is dark because its face looks 22° below level, (0, −0.92, −0.38), with
+  training mission 1's sun 56–60° up at 218.8 s: unlit, the scene's (40, 40, 40) times `L00.0`'s mean
+  gives (16, 16, 6) against the recording's (19, 18, 9), the radar head's back and the right hand as
+  dark in the same frame, *the control*; the engine, its sky's clock at 182–212 s, draws the box
+  (16–20, 16–20, 7–9) and the radar's piece (99–124, 95–119, 37–54) against (109, 105, 44). The
+  twenty-ninth round had compared the mission's first second, the sun 2° under the horizon. In
+  Part 1's shaft the third lamp drops in one frame, 13:35.183–13:35.200, and neither candidate did it:
+  the power test would fire below 0.27 of a group's level, which would turn a full sector red, and the
+  top sector stays green over 13:34.50–13:36.48; nothing sends a detection shield a state below
+  `0x1000`, its three senders the `H` row's `0x4000`, the device manager's `0x1000`/`0x2000`
+  (`Behavior.dll:0x10019a10`) and the power test's `0x2000` (`Control.dll:0x10026561`), all found by
+  the one search. So the player's own key is *inferred*, by elimination. A camouflaged machine seen
+  from outside is training mission 2's let-go *LFW-2* at 331.75–336 s, on the Outpost's footing, not a
+  deck, its altitude 11 and the target figure 13–14 m against 14.4 computed: grey all over, (22–45,
+  24–45, 24–48), where the engine wore its own blue and yellow, a footing face having no map face;
+  the insertion stamps footing faces with layer-1 slot 0 (`Terrain.dll:0x1000d9c4`), `B_S0` on Tut_2,
+  and the engine now wears that, (29, 31, 38)
+  (`mission_02s_camouflaged_flyer_let_go_on_the_outposts_footing_wears_its_foundation`). An enemy in
+  the ground's texture is *seen* where the read sends one: *Interception*'s two gunless transports,
+  `34tbwlk1`, walk in the slope's rock in Part 7, (57, 10, 6) on (62, 11, 7), until the uncamouflaged
+  hero comes within 150 m, and turn to their own skins at checks of their own, 146.583 and 146.983 s;
+  the engine does the same
+  (`interceptions_transports_wear_the_ground_while_the_hero_is_past_150_metres_and_drop_it_inside`)
+  ([07-objects](docs/07-objects.md#what-a-camouflaged-machine-wears--read-and-seen),
+  [13-control](docs/13-control.md)). *Coordinator re-read*: the material override at
+  `AniMesh.dll:0x10013595`.
+- [x] ~~[M10] The lake's red under `REFLECTION`: what keeps the recording's red at about 0.9 of the
+  sky's where the read keeps about 0.7~~ — closed 2026-12-20, measured, **the engine right and the
+  line's premise overturned**: nothing does. The 0.9 was measured on a frame a target's explosion
+  lit. Read at its own 30 frames a second from 145 to 160 s under its own BT.601 matrix, training
+  mission 1's lake leaves its colour three times for 17 frames, 147.77–148.30, 149.83–150.37 and
+  150.77–151.30 s, its red up 29 to 43 and its green 19 to 26, the island's grass turning orange and
+  the sky not moving; the twenty-ninth round's (157, 242, 252) and (156, 248, 253) fall in the middle
+  window. Over the 276 unlit frames the open water is (115–129, 212–228, 239–249), 0.66 to 0.72 of the
+  sky's red, the read's 0.69 to 0.75. The light is the dummies': of `effects.rlb`'s 110 light blocks
+  that start at (2, 1, 0) only `aim_exp_S`, `aim_exp_L` and `exp_leaf` last 0.6 s, no gun fires in the
+  last two windows, and `Exp_anl_06.wav`, which only the two `aim_exp` play, is heard 0.14 s into the
+  middle one (0.44 against a 99.9th percentile of 0.21), the cannon's own sound found the same way at
+  147.71 s, *the control*. The liquid's light list reaches the doubled pass
+  (`Terrain.dll:0x1002bf98`–`0x1002bfb0`, `EmulatePointLights` at `0x10043a9f`–`0x10043ac7`). The
+  recording's colour pipeline lifts no red, the panel's saturated green at 143 s reading (40, 162, 41)
+  against (40, 162, 40), and no module touches a gamma ramp, its interface ids unreferenced where
+  DirectDraw 7's and Direct3D 7's are pushed twice each
+  ([03-terrain](docs/03-terrain.md#the-lakes-red-at-150-s-is-a-targets-explosion--measured-and-read)).
+  *Coordinator re-measured*: the lake at 150.0 s 0.86 of the sky's red, at 155.0 s 0.69.
+- [x] ~~[M10] Whether a lamp whose reflection falls on the water goes unlit in the scene,
+  *derived*~~ — closed 2026-12-20, *seen* and read, **the engine right and the twenty-ninth round's
+  "no recording at a better rate" withdrawn**: the Let's Play `.webm` Parts are 3840 × 2160 at 60
+  frames a second and 11.2 to 15.1 Mbit/s, where that round looked at the seven `.mkv` alone. In Part
+  1, *The Arrival*'s briefing looks at map 11's bridges from 366 to 376 s; the eye fitted to the four
+  green sign lights in each frame, 0.2 to 1.5 px, the two red lamps the fit leaves out landing 2 to
+  4 px from their glows and a free field of view coming out 1.049 ± 0.007. The near half's east green
+  (`f_signlight_g` at (533.8, 419.6, 146.3)) is dark from 369.07 to 371.48 s, out and back in one frame
+  each way, its pylon's top bare against the sky, while a rise of the ground at (636.6, 308.9, 121.6)
+  cuts the mirrored eye's line to it over 368.77 to 371.17 s, the same 2.42 s; its deck lamp, the
+  mirrored line cut by the building at every eye, is dark in all 213 fitted frames while its twin on
+  the far half, 30 m off, is lit in all 213, *the control*. The read is finished: nothing between the
+  mirror's pass and the scene's sprite pass asks again, the test waiting on the manager's clock, which
+  only message 28 writes (`Effect.dll:0x10003d6e`), pushed at one site, the takt
+  (`World3D.dll:0x10006ce1`). The engine's `REFLECTION_SHIFTED`, its 256-px mirror, loses the green
+  as the recording does and keeps the small deck lamp, which a screen-sized mirror would lose
+  (`the_arrivals_bridge_lamps_go_dark_as_the_mirrored_eye_answers`). The twenty-seventh round's sweep
+  was taken 83 ms in, the lamps' rims open: fully open at 1.5 s the mirror changes 8532 answers, for
+  all ten lamps, not 560
+  ([03-terrain](docs/03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured)).
+  *Coordinator re-seen*: at 368.8 s four green lights, at 370.2 s the second pylon's top bare.
+- [x] ~~[M1] How the game rounds at a square's edge when a building's patch asks of a square whose
+  closed box a laid face only touches~~ — closed 2026-12-20, read and measured, **the engine wrong
+  and the twenty-ninth round's counts corrected**: in single precision, set, not inferred. Each
+  module's runtime sets double precision as it starts (`Terrain.dll:0x1008f7e5`), but the render
+  device's end of frame puts single precision, round to nearest and every exception masked back
+  whenever it finds the word otherwise (`Ngi32.dll:0x10006d07`–`0x10006d3f`), `World3D.dll` keeps the
+  word about every library it loads (`0x10014acc`–`0x10014bce`), and the loading screen ends a frame
+  before the placement; of 181 `fldcw` over 13 modules every other is the runtime's, which restores
+  what it found. The export's edge path is read whole (`0x10001460`, `0x100017d0`, `0x10001300`,
+  `0x100011e0`): a corner inside, all three past one of 26 planes, each edge against the box, then the
+  box's diagonal along the normal's signs and a winding count. In single floats in that order the 167
+  placed buildings' patches list 766 squares, 514 overlapped and 252 reached within a millimetre of an
+  edge, 3245 of 9602 such pairs in, and 52 of the 89 squares no corner decides; rounding the centre
+  once, as double precision would, moves 82, and rotating the corners changes none of 117,746 answers.
+  `terrain::Levels` asks so, and the install test pins the counts
+  ([03-terrain](docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)).
+  *Coordinator re-read*: the end of frame's `fldcw` at `0x10006d3f`.
 
 ## Effects and sound
 
@@ -3673,6 +3865,25 @@ slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 c
   game's gather takes it by the owner's sphere — is read, and a row of the README's *Read since*; and
   no recording shows a block whose fade runs 1 → 0, so that it holds whole to the end rests on the
   read ([11-effects](docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
+- [x] ~~Where Part 5's recording stood over C03 M01's volcano, and its glow's brightness there~~ —
+  closed 2026-12-20, measured, **the engine wrong in the glow's shape and every earlier round's
+  volcano the wrong one**: from 4:06 to 4:26 the recording looks at the map's second `s_tree_33`, at
+  (745.86, 580.96) under a scale of 2, not the first. The satellite map, open 4:06.4–4:12.9, ties its
+  32-texel grid to the video; three buildings on the radar fit one place and heading to 0.2–1.0 m on
+  each of 28 frames, (1110.5, 366.8) facing 137.8° at 4:19.0, the factory 65.9 m off by the radar at
+  4:08 and 66.7 ± 4.7 by the map, *the control*; from there the crater stands 11.8° left of the
+  heading, 423 m off, where the recording's glow is 12.5° left, the first volcano 40° right and out
+  of view. Its brightness was never the gap: the engine's yellow there was 0.71 to 1.07 of the
+  recording's before any change, the gauge bars (181, 137, 66) against (183, 137, 66), *the control*
+  on the coding. Its shape was: `Effect.dll` draws every particle of a stream facing the eye in its
+  own matrix, stretched by its size on each axis (the load's mode 0 at `0x1001158d`, the draw
+  `0x10012279`–`0x100122df`), where the engine streaked any whose x and y sizes differ, 183 of the
+  237 streams, the crater's `tree_light_33b` a column 10 px wide and 27 tall against 16 by 17. Now
+  0.82 to 1.46 of the recording's yellow and 14–16 px across against 15–18
+  (`c03_m01s_crater_glow_faces_part_5s_eye_its_size_across_and_up`). Bursts may streak the same way,
+  queued ([11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
+  *Coordinator re-checked*: the four `s_tree_33` placements, and the bearing and range from the fitted
+  place.
 
 ## Motion, ground and controls
 
@@ -4397,6 +4608,59 @@ slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 c
   motion body's `+0xb0`, the control system's `+0x264`. The game's 25 `memcpy` calls shift lists or
   fill buffers, and `memset` is called from the runtime alone. So the renders alone set the countdown,
   as the engine runs it ([28-chassis](docs/28-chassis.md#when-the-picture-moves-between-steps--read-and-seen)).
+- [x] ~~[M8] Which legs of a walk the local path runs on~~ — closed 2026-12-20, read, **the engine
+  wrong**: every leg inside an areal and no hop across an edge. The global path never queues its
+  waypoint. From a whole areal a step tests the way to it against the areal's other edges
+  (`Behavior.dll:0x10036f9e`–`0x10037082`), queues the areal's corners 1 m in where it leaves the areal
+  and meets a building's contour, and then two points for the waypoint, one moved back into the areal
+  and one on into the next, each carrying its own areal (`0x10037088`–`0x10037436`), all 34,662 areals
+  turning counter-clockwise; from a sub-areal it first walks round the sub-areal (`0x10041a00`) and
+  queues its points either side (`0x10037dea`–`0x100381ef`). So the gate at `0x10038edc` runs the
+  generator on every leg inside an areal, and a crossing at a line's own ends never arises. A searched
+  flyer is a walker to the local path (`+0x28` clear, `0x1003bfcc`); overlapping footprints are one
+  hole, 90 pairs on 106 areals; and a whole areal links to a broken one only across an edge holding one
+  sub-areal (`ArealMap.dll:0x10023316`), 0 of 2400 shipped edges failing it. Bookings are the game's
+  too: a walker books the two places next and the hall-way run after them where no other holds them
+  (`0x100410c0`), gives each back as it passes and all whenever its walk is set afresh
+  (`0x100411e0`, `0x1003c654`, `0x10041520`), and every walker but an escaping one waits for a clan
+  mate's (`0x10040f90`, the `jne` at `0x10041089`), docs/24 having read the rule the other way; C02
+  M01's two wingmen take the bridge in turn
+  ([24-motion](docs/24-motion.md#the-local-path--read)). The step's change moved three plays
+  by chance, not by a departure from the read, and their tests were set again: a probe's own search
+  drew on the walk's random (`Behavior.dll:0x10042c10`), and now searches a copy; C03 M03's tank, on
+  a stream that left it on areal 953, which no link leaves, now waits on the caravan's road; and C04
+  M01's last monster on hard now falls to the warbot from 50 m, which its comment calls a lottery of
+  which parts the hits land on.
+- [x] ~~[M15] Whether a control pod's glass canopy keeps out a medium or large unit driven into it~~ —
+  closed 2026-12-20, read and measured, **the engine wrong, a stand-in**: it does not, and it is a
+  wall all the same. The push's downward share is taken whole by a mover on a building's floor and
+  lifted back by its ground (`Control.dll:0x1000c990`, `0x1000ca0d`–`0x1000cb62`), so only the outward
+  share moves it, (r − D) h ÷ D; a sphere that clears the pod room's ceiling reaches at most 0.52 m
+  over the ring's edge and meets a few centimetres a frame, 0.003 to 0.33 m at 60 frames a second for
+  the 27 medium models over a 5.48 m ring, far under a driving step, and all 31 large stand 6.32 m and
+  more, over every pod room's ceiling but the hangar's. C02 M04's `24mtrk1`, driven at the plateau
+  tower's pod at 18.1 m/s, meets a push of 0.026 out and 0.141 down and slides under to the pod
+  (`c02_m04s_medium_tracked_warbot_driven_at_a_light_towers_pod_slides_under_its_waiting_canopy`).
+  The engine let every mover through those faces; it now holds them as read, the step's first stop
+  asking the struck face's side (`0x1001dd42`–`0x1001dd78`). 19 of 21 pods rest with the canopy down
+  and wait with it up, not 15: the Small Mine's channel is flagged 2, the three factories' canopy is
+  the pod's second entry, and the main teleport's waits under its pad. The red in Part 4 is the
+  hero's own cockpit shell, lit; what lights it is queued
+  ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
+- [x] ~~[M8] What a walker routed through a building waits for at a door whose node is gone~~ —
+  closed 2026-12-20, read, **the engine wrong**: nothing. `MHallWay` slot 15 hands a door's link to
+  the door's test (`ArealMap.dll:0x10009b40`) through the building's `IItemManager`, which reads the
+  item, not the building's count or the leaf; the first thing it weighs is the node's life fraction,
+  property `0x52` (`Control.dll:0x1002e68c`, `0x1002bc3c`), and where that reads 0 it takes the item as
+  still and open (`0x10009bab`–`0x10009bc2`), so all 44 door links pass at once and slot 16 never asks
+  the door to open, which stays as it stood. All 56 doors stand on nodes of 3,500 to 100,000 hit
+  points of their own, flagged `0xd1`, and 48 go at their hull's damaged block, half its life; 0 of the
+  install's 1066 components are an elevator, against the 56 class-12 doors, *the control*. The engine
+  stepped a door whatever its node's life; a door's item now asks its node and a gate passes it
+  (`a_warbot_taking_mission_02s_factory_goes_straight_through_the_west_door_whose_node_is_gone`, 2.4 s
+  against 4.5 at a whole door)
+  ([24-motion](docs/24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
+  *Coordinator re-read*: the zero test and the progress of 1 at `0x10009bab`–`0x10009bc2`.
 
 ## Turrets, weapons and camera
 
@@ -5109,6 +5373,31 @@ slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 c
   [27-ownership](docs/27-ownership.md#what-a-pod-does-with-a-shell--read-and-measured)).
   *Coordinator re-read*: the loader's two tests at `0x1000f9d0` and `0x1000f9e3`, and the copy of the
   parent's `+0x14` and `+0x18` at `0x1001130e`–`0x10011344`.
+- [x] ~~Which round killed the hero in C02 M04's valley Light Tower, a rocket or a laser through the
+  door~~ — closed 2026-12-20, read, heard and measured, **the engine wrong and four rounds' premise
+  overturned**: no round did; the tower did. The hero on the pod is the tower's child, hung at the
+  pod room's floor `i08`, node 9 (the placement re-parents a unit to the face's object at its node,
+  `Terrain.dll:0x100262ee`, `0x10026314`; `SetParent` keeps the node as its joint,
+  `AniMesh.dll:0x10017560`), and whenever a node's stage changes, rising or falling, the stage check
+  (`Control.dll:0x10011220`) calls `0x10011af0` (`0x100118ac`), which lists the object's children,
+  asks each its joint and kills every one hung at that node through its life system's slot 7, minus
+  its whole maximum on node 0 with no shield or armour (`0x1000eb70`); node 0 at 0 writes `0xfffe`, and
+  the frame's record update drops the hero. Node 9 copies the hull's stage, and the hull passed half
+  its life: Part 4's whole soundtrack, matched against all 167 of `sounds.lib`'s sounds, has
+  `Exp_frt.wav` over 0.5 once, at 1313.638 s, 0.987, 0.155 s after the death view, and only a
+  building plays it, Part 6's two pod-room deaths giving it 0.17 and 0.18 s after theirs, *the
+  control*; the panel's arc falls in single frames from 1295.4 s to about 84 % by 1312 s. The six full
+  sectors, the whole figure and the rounds no ray brings within 12.27 m of a vital node all fit. The
+  engine let the hero rise onto the tower and live; `Play::kill_hung_on` now kills what hangs at a node
+  that steps (`c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_life`).
+  16 of the 20 campaign missions have a pod, and every pod but the small generator's goes so at its
+  hull's or node's half. Whether the tower repaired after 1295.4 s is queued
+  ([26-damage](docs/26-damage.md#hit-points--read-and-measured)). *Coordinator re-read*: the single
+  caller at `0x100118ac` and `0x10011af0`'s list, joint and kill. The kill moved
+  C04 M02's plan: the monster's bomb takes the player's bunker from whole to its last stage in one
+  blow at 141.983 s, and a hero still on its hull dies with it, so the plan walks him off at once;
+  left on the pod he is killed and the mission fails, as
+  `c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it` now asserts.
 
 ## Damage, sensors and ownership
 
@@ -6270,6 +6559,23 @@ slow tests passed in 218 s and its 1301 in `quick`; 410 tests and 1180 of 1180 c
   rounds, `"   4"`, stand at 582 where they stood at 581
   ([12-rsli](docs/12-rsli.md#where-a-row-puts-its-words-across--read-and-measured)).
   *Coordinator re-read*: the halving, `fistp` and the `cdq`/`sar` at `0x1009a07f`–`0x1009a0a2`.
+- [x] ~~[M12] What the fields of a save's chunks left unnamed hold~~ — closed 2026-12-20, read and
+  measured over the six saves; the engine, which loads none of the game's, untouched. A behaviour's
+  logic data is five words: one nothing writes, the kind of copy, 3 for a save on 100 of 100, the
+  logical id and Type, and the clan, slot 17's answer, the control chunk's owner word on 100 of 100
+  (`Behavior.dll:0x100094d0`, `0x10009290`); its order record is a word nothing writes and the
+  316-byte packet its giver built (`0x100099b5`, `0x10013fd5`), an `ORDER_` number on all 41, and its
+  resource record a word nothing writes and the ore property `0x2000100`, its most and what it holds,
+  `Mine_MaxOre`, `Storage_MaxOre` or `Transport_MaxOre` on all 17 holders. A control chunk's tail opens
+  on the batteries' fill, the device manager's figure 1 (`Control.dll:0x1002b410`), rebuilt from the
+  saved levels and capacities to 1e-5 on 100 of 100 and `0x00000001` on the 84 rounds and scenery
+  without a battery, then the request code `+0x1ac`, 0 on 184. A component head's `+0x50` is its state
+  and `+0x4c` its level (`0x10021f70`, `0x10022040`), every state a `CIS_` value or 5, the detect
+  shields alone holding INFRARED, 57 of 57. The game's load gives each behaviour's orders again from
+  the start through `AddOrder` and drops orders 7, 18 and 24 (`0x10004f94`–`0x10004fc7`), where the
+  engine's keeps every task. What reads an order packet's `+8` is queued
+  ([17-saves](docs/17-saves.md#every-word-of-the-behaviours-chunks--read-and-measured)).
+  *Coordinator re-read*: the order records' copy at `0x100099b5`.
 
 ## Mission 02, *The Constructor*
 
@@ -7284,6 +7590,40 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   (232, 235, 66) in the engine, the panel beside its emblem (158, 220, 70) against (167, 232, 75), and
   its shaded side and the ground before it within 2. The first pass saw the frame before the
   2026-10-01 fixes ([10-sky](docs/10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)).
+- [x] ~~The second raid's warning in Part 6.5: whether unit 14 was dead or only held~~ — closed
+  2026-12-20, *seen* and heard: dead, three minutes before its timer. The line under the commander's
+  map names what the cursor is on, in red for a hostile clan, and at 19:10.0–19:10.5 and
+  19:15.5–19:16.5 it reads ***LWW-3 Warrior [no order]*** over one hostile mark, Enemy 2's third
+  unit, its placed Large Wheel and Part 6's second raider; followed every half second on the 4K map it
+  comes up the road at 8.4 m/s, under unit 14's live 11.14, crosses the northern bridge at 6.5, stands
+  on it until 19:28.0, and is gone at 19:28.5, *Enemy unit destroyed* heard at 19:29.26, as Part 6's
+  marks go 0.4 to 1.1 s before their voices, *the control*. The unit that drove with it went on at
+  14.0 m/s or more, which unit 14 cannot. `C03M02_I02.wav`, matched against both recordings' sound,
+  is said once in Part 6 (0.429) and never in Part 6.5 (0.061 at best), where I01 (0.185) and I03 are
+  found; a load cannot have refused unit 14, its rebuilt behaviour taking the leave `0x800` in
+  `0xff8` (`Behavior.dll:0x10003c95`) before its first unit takt, and Part 6 loads after I01 and
+  still says I02. So function 15 answered 5 and the raid's `== 1` said nothing, as the engine pins
+  (`c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent`). The engine, which
+  answered 1 for a unit without its leave, now refuses one whose drive is under 0.5 m/s
+  (`c03_m02s_second_raider_without_its_drive_is_refused_its_orders_and_the_raid_says_nothing`)
+  ([34-progression](docs/34-progression.md#the-convoys-two-raids--read-and-measured)).
+  *Coordinator re-seen*: the name under the map at 19:16, and the leave at `0x10003c95`.
+- [x] ~~The sparkles about a gun and what it hits at 48:05: an engine frame of the plasma streams'
+  stars beside the recording's~~ — closed 2026-12-20, read, measured and heard, **the engine wrong and
+  the twenty-ninth round's plasma cannon overturned**: they are what every round a shield stops throws.
+  A round the bubble stops writes a contact record with no face, node −2 and its sector
+  (`Control.dll:0x1000d23f`–`0x1000d283`), which the damage stage gives surface 10, the `.exp`'s slot 11
+  (`0x10011487`, `0x1001150b`), turned along the bubble's normal; 50 of the 144 `.exp` name one, all in
+  `weapon.rlb`, and every one plays `NE_Plzm02_W`'s white six-rayed stars, one block in 32 effects.
+  The gun at 48:05 is the player's *MWW-24*'s Medium Cannon: its `gun_can_03.wav` matches at 0.99,
+  no other gun sound over 0.42, and its round crosses 208 m in 0.5–0.6 s at 300 m/s. The engine,
+  which looked for a face on the mesh, played slot 0 and no stars; it now plays slot 11 along the
+  bubble's normal, four rounds a quarter second apart giving 25–28 stars against the recording's
+  25–30, their cores adding (118–203, 125–213, 133–219) against (123–169, 127–190, 136–197)
+  (`a_round_a_bubble_stops_plays_its_explosions_shield_slot_along_the_bubbles_normal`).
+  `RAILGUN_HIT` is never drawn. What a round blown in the air plays is queued
+  ([10-sky](docs/10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
+  *Coordinator re-read*: surface 10 for a faceless record at `0x1001150b`.
 
 ## Not looked at at all
 
