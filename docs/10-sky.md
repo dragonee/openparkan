@@ -2857,8 +2857,9 @@ bubble's centre, made a unit (`0x1002c5da`–`0x1002c601`, `0x1002c84e`, `0x1002
   cannons' and howitzers', the lasers', missiles', rockets', flame throwers', tasers' and plasma
   rounds' — and **every one plays there an effect that throws `NE_Plzm02_W`**, one of 32
   (`exp_Msh_bul`, `exp_m_sh_las_r`, `exp_b_sh_roc` …). The other 94 name none.
-- The 32 carry **one stream block, byte for byte**, and the tasers' four muzzle flashes the same
-  block over 0.41 to 0.6 of their second: a particle every 0.05 s falling to 0.01 over the first
+- The 32 carry **one stream block, byte for byte**, and the tasers' four muzzle flashes another
+  that differs from it in its window alone, 0.41 to 0.6 of their second: a particle every 0.05 s
+  falling to 0.01 over the first
   fifth of the effect, a ring of 40, each star 0.1 m growing to 0.5 over its life and fading from
   1 to 0.5, flying from the hit to a far end drawn within 5 m of it on each axis (+112 to +120,
   10). The effects differ only in how long they last, 1.5, 2, 3 or 3.5 s, and so in how long the
