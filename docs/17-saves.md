@@ -334,11 +334,11 @@ to ([26-damage.md](26-damage.md#repair-a-units-own-repair-unit-switched-on-and-o
 or the default its class's constructor gave it: 0 from the base (`Control.dll:0x100218f1`),
 5 from the plain item over it (`0x10020832`), `0x20` from a fight shield (`0x100254b5`),
 `0x200` from a turret or a camera (`0x10027103`, `0x1002345f`), `0x2000` from a detect shield
-(`0x1002647e`). **`+0x4c` is its level**, the share of its
-channel's want the power tick last gave it ([23-economy.md](23-economy.md)), which the base
-starts at 1.0 (`0x100218ee`) and slot 6 sets only while the state is not 0 and the node not
-destroyed (`0x10021890`); a gun's own slot 6 makes it the capacitor over its value 1. Over the
-1,603 components of the 100 units and buildings, by the class each index was made from:
+(`0x1002647e`). **`+0x4c` is its level**, the share of its channel's want the power tick last
+gave it ([23-economy.md](23-economy.md)), which the base starts at 1.0 (`0x100218ee`) and
+slot 6 sets only while the state is not 0 and the node not destroyed (`0x10021890`); a gun's
+own slot 6 makes it the capacitor over its value 1 (`0x10029a90`). Over the 1,603 components
+of the 100 units and buildings, by the class each index was made from:
 
 | class | state | components |
 |---|---|---:|

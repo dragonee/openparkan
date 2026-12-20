@@ -183,8 +183,8 @@ NO_FILL = 0x00000001
 #: was last set to or its class's default, ``COMPONENT_STATE_DEFAULT`` on the plain
 #: item; ``0x1000000`` its **level** ``+0x4c``, the share of its channel's want
 #: the power tick last gave it (a battery's, its charge over its capacity; a
-#: gun's, its capacitor over its value 1), 1 until a tick sets it, which it does
-#: only while the state is not 0 (``0x10021890``); ``0x200000`` two floats
+#: gun's, its capacitor over its value 1, ``0x10029a90``), 1 until a tick sets
+#: it, which it does only while the state is not 0 (``0x10021890``); ``0x200000`` two floats
 #: (``+0xc``, ``+0x10``); ``0x800000`` the 64 bytes at ``+0x54``; and ``0x400000``
 #: the two 32-byte names its slot 8 answers, the archive and member it emits.  The
 #: load puts each back where it came from (``0x10022040``).  A class adds its own
