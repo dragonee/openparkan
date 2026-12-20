@@ -1895,13 +1895,19 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   242 to 245 s, both on a MK1
   ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
 - *Not seen*: a camouflaged machine from outside on a floor or a bridge, and
-  any enemy in the ground's texture (not looked for again this round). *Not
+  any enemy in the ground's texture (not looked for again this round). ~~*Not
   established*: what the dark patch with a white highlight is, where the
   hero's backpack lights sit, in every camouflaged frame of training mission 1
   — *narrowed* 2026-12-20 (below) to the deflector's box alone: the streak is an
-  effect's sprite openparkan draws there too.
+  effect's sprite openparkan draws there too.~~ — **read**, and **measured**
+  2026-12-20: the box wears the ground's material as every batch does, and is dark
+  because its faces turn down from a sun 56° to 60° up; openparkan draws it so at
+  the recording's hour ([below](#what-a-camouflaged-machine-wears--read-and-seen),
+  "Why the box is dark").
   ~~And what puts it out in Part 1 between 13:32 and 13:36, at the bunker's
-  pod~~ — **narrowed** 2026-12-18 (below): not the pod, nor the capture.
+  pod~~ — **narrowed** 2026-12-18 (below): not the pod, nor the capture; and
+  2026-12-20 not the power test, and nothing but the player's own key reaches a
+  hero's shield (below, "Which it was").
 - *Measured*, for that patch: the training hero (`tut1_p`: `r_h_02` and
   `o_tur_ha_02`) draws 164 batches, **none** with a lightmap byte, so no baked
   light stays over the ground's material; **37** of the turret's 133 carry
@@ -1917,7 +1923,8 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   `NH_RADR1` (batch 28, 4 triangles, centre y −0.39, z 0.97, normal
   (0, −0.70, 0.46)) and the deflector's `NH_DEFL1` (batch 26, 8, y −0.42,
   z 0.46), neither flagged, their (u, v) spanning their textures as the
-  hull's do. What draws them dark under the ground's material is not read.
+  hull's do. ~~What draws them dark under the ground's material is not read.~~ —
+  **read**: their faces' slope under a high sun (below, "Why the box is dark").
   *Narrowed* 2026-12-20, the engine's camouflaged hero **set against the patch**:
   openparkan draws the hero from the outer camera off screen
   (`--sight-level --tap 2:SCAN_H --outer 1 --screenshot`, below), from behind and beside
@@ -1929,10 +1936,51 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   over 35 × 35 pixels at 218.8 s. The **box** itself, the deflector's, does not in the
   recording: it is dark and flat, (19, 18, 8) with a spread of 1.9 over 26 × 40 pixels in
   the same frame, and no cyan of its own skin shows; openparkan draws it in the ground's
-  texture like the rest, as the read has every batch. What keeps that one box out of the
+  texture like the rest, as the read has every batch. ~~What keeps that one box out of the
   ground's material, and dark, is not read: its node, `Defl_m1o1`, carries the mesh flag
   `0x10` as the radar's `Radar_m1o1` above it does, and both are the turret's, so neither the
-  flag nor the mesh tells them apart. The engine is left as read.
+  flag nor the mesh tells them apart. The engine is left as read.~~ — **read**, and
+  **measured** 2026-12-20: nothing keeps it out; it is the ground's material turned from the
+  sun (next).
+- **Why the box is dark** — *read*, and *measured* 2026-12-20. **It wears the ground's
+  material, as the read has every batch.** The descriptor the draw asks of the mesh for each
+  batch (`Terrain.dll:0x1004501e`, slot 3 of interface `0x18`) takes the handle in place of
+  the material before it reads anything of the node (`AniMesh.dll:0x10013595`), and the
+  mesh's walk over its nodes passes over a node flagged 1 alone (`0x10014e57`): no flag
+  `0x10`, no node's own material, and no draw of the deflector's by another path enter it.
+  **What darkens it is which way its faces look.** Both nodes stand in their rest pose
+  unturned on the torso, which only yaws (`Turn_m1o1`; the pitch channels move the arms and
+  the guns). The deflector's face a camera behind the hero sees leans back at the top, its
+  normal (0, −0.92, −0.38), 22° below level; its sides, (±0.63 to ±0.73, −0.61 to −0.72,
+  −0.30), and its bottom, (0, −0.30, −0.95), look further down. The radar's faces look up:
+  (0, −0.82, 0.57) and (±0.73, −0.58, 0.35).
+  - **The sun is high at that hour.** Training mission 1's day is 15 minutes long and its
+    clock opens at 1:30 (`sky.ske`); the briefing fills 5.5 to 35.5 s of the recording, so
+    218.8 s of it is 183 to 213 s into the mission, 6:22 to 7:10 on the clock, and the sun,
+    up from 0:30 to 14:30, stands 0.42 to 0.48 of its way, **56° to 60° high**
+    (`openparkan.sky.body_direction`). A face like the box's back takes at most 0.13 to 0.20
+    of it, at the one heading that turns it to the sun, and the radar's up to 0.92.
+  - **So the box shows the scene colour's floor.** The sky's slot 20 is (40, 40, 40) through
+    the day, and the ground under the hero is `L00`, white diffuse and no ambient
+    (`Material.lib`), on `L00.0`, whose mean is (102, 99, 37): an unlit face is 0.157 of
+    that, **(16, 16, 6)**, and the recording's box is (19, 18, 9). The radar's piece, lit,
+    shows the texture whole, (109, 105, 44).
+  - **Flat because it is dark.** The ground's texture's spread of 14.5 at full light is 2.3
+    at the floor; the recording's flattest 26 × 40 windows on the box read 1.4 to 2.2.
+  - **The same frame's other faces turned from the sun are as dark and as flat**, the
+    control: the radar head's back, (14, 14, 5) with a spread of 2.4 over 22 × 26 px, and the
+    right hand's, (19, 15, 10) with 1.2 over 26 × 30.
+  - **openparkan draws it so** (*measured*). The frame the last round set beside the
+    recording was the mission's first second, the sun still 2° under the horizon (its arc
+    starts a tenth of a turn below and has gone 7% of the way), where the radar's piece was
+    dark too, (42, 22, 12). With the sky's clock moved on to the recording's hour, 182, 200
+    and 212 s (a probe, not kept), the hero on the olive ground at the start turned to 0 and
+    to π/2, and each batch's pixels found by drawing it again in its own skin, the box's
+    flattest 26 × 40 is **(16–20, 16–20, 7–9)**, spread 2.3 to 5.7, and the radar's piece's
+    35 × 35 **(99–124, 95–119, 37–54)**: against the recording's (19, 18, 9) and
+    (109, 105, 44). At the eight headings by eighths, at 200 s, the radar's piece is lit at
+    four, (98–125, 94–120), and dark at two, (21, 20, 7), and the box is never lighter than
+    (38, 37, 22). **The engine was right**, and nothing in it changed.
 - **What puts it out at the bunker** — *measured*, narrowed 2026-12-18, Part 1
   (9_rcJkRzgZQ) sampled ten times a second. The third lamp's mean over its icon
   falls from 96 to 63 between 13:35.0 and 13:35.5 while the repair lamp, the
@@ -1950,15 +1998,61 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   (`Control.dll:0x10026510`), whose `push 0x2000` at `0x10026561` is the only one of
   the install's 29 that is not `MEM_RESERVE` handed to `VirtualAlloc` in a module's
   runtime heap; and a state below `0x1000` goes to the generic component setter
-  (`0x10021f30`). Which of the two the shaft sets off is not established.
+  (`0x10021f30`). ~~Which of the two the shaft sets off is not established.~~ —
+  **read**, and **measured** 2026-12-20: neither (below, "Which it was").
   *Measured* 2026-12-18, against the power test: the battery is not run down there. The own
   panel's orange arc, the batteries' fill ([35-hud.md](35-hud.md#battery-the-orange-arc--read)),
   runs from 703 to 910 px down the 1080-line frame (its 314 to 408 of 480), and in the dark shaft,
   sampled twice a second from 13:30.5 to 13:39.5, its top stands at 752 px to 13:34.5 and at 754
   from 13:35.0 on: about three quarters full, and two pixels lower across the frame the lamp goes
-  out. So if it is the power test, it is the level the power tick grants the shield that falls
+  out. ~~So if it is the power test, it is the level the power tick grants the shield that falls
   under its plain draw's share, with the store that full, and that is not followed; the setter
-  stays the other candidate.
+  stays the other candidate.~~ — **followed**: that level did not fall (next).
+- **Which it was** — *read*, and *measured* 2026-12-20, frame by frame in the 4K recording.
+  At 60 frames a second the third lamp falls from 87 to 45 between **13:35.183 and
+  13:35.200**, in one frame, while the repair lamp holds at 119.5. The hero is rising out of
+  the dark into the pod room, whose floor's edge it has been passing since 13:35.0.
+  - **Not the power test.** The test takes the level the power tick hands the shield's
+    slot 6, and the tick serves channels 2 and 5 as one group at one level, which the radar,
+    the detection shield and the deflector are each handed (`Control.dll:0x1002d3f3`–
+    `0x1002d40a`, `0x1002dca0`; the deflector keeps it at `+0x4c`, `0x10021890`). The HUD's
+    six shield sectors are that same level times each sector's fill (`0x1002c430`), so
+    they watch it. The hero's shield (`hero_t`: 0.11 plain, 0.3 more worn) puts camouflage
+    out below 0.11 ÷ 0.41 = 0.27, where a full sector would draw red. Across the switch the
+    own panel's sectors do not move: all 120 frames from 13:34.50 to 13:36.48 show the full
+    top sector green, (23–31, 126–132, 24–30), and the part-full front and side ones as they
+    were. Nor could the budget fall so far: the hero's battery gives 6.8 a second full and
+    5.2 at the arc's three quarters, against 0.08 for the radar, 0.41 for the shield worn,
+    2.2 for the bubble idle and 0.6 more recharging, and 0.7 for the repair — 4.0 before
+    the guns, which are served after (`0x1002d422`).
+  - **Nothing sends a detection shield a state below `0x1000`**, so the generic setter is
+    never reached through it (*read*, as a search). What sends a class-10 component a state
+    is three things, and the search finds all three, which is its control: the input
+    tables, whose one class-10 row in `hero.tbl`, `m1.tbl` and `m2.tbl` is `H`'s
+    `CIS_CHAMELEON_INV`, `0x4000`; `Behavior.dll`'s device manager, which sends its class-10
+    list (filled at `0x10018825`) `0x1000` or `0x2000` and nothing else (`0x10019a10`); and
+    the test's own `0x2000` (`0x10026561`). Inside `Control.dll`, of the 82 calls through
+    `+0xc`, the one on a component from the device list (`+0x5b0`) is the property-`0x600`
+    setter's (`0x1002c32f`), and that property's four senders there address class 24 with 1
+    (`0x10007c7d`, `0x10031ab2`), class 15 with 0 (`0x10012c87`, the burn), and the
+    interface `0x202`'s slot 6 that the outside calls (`0x1002ed48`). Firing does not reach
+    it either: the left button's release sends `CIS_SWITCHOFF` to class 2, the guns, and the
+    lamp stays lit through every fight of "Tricky Tellus mission 2" (above).
+  - **And the device manager does not drive a hero.** Its engagement check runs only from
+    the unit takt, which runs only with the behaviour's movement flag `0x10`
+    (`Behavior.dll:0x100050aa`), and the hero's take gives every word to the player
+    ([40-command-mode.md](40-command-mode.md#telepresence-mode-2--read)). A task's start
+    sends *off* through the latch `+0xae`, which sends only a change (`0x10019a19`), and
+    which only the constructor's 0 (`0x100037c2`) and the sender write.
+  - **So it is the player's own key, `H`** (*inferred*, by elimination): the power test did
+    not fire, and nothing else that can move a hero's shield did. The key itself is not in
+    the recording: no keyboard is in frame, and the audio's high band (over 3 kHz) is at its
+    floor, under 0.25 × 10⁻³, from 13:34.80 to 13:35.28, where a mono burst starts, 3 to
+    6 kHz for 0.1 s and then 0.3 to 1 kHz for 0.16 s, 0.1 s after the lamp; it is not the
+    cue `VOICE_CHAMELEON_SYS_OFF` (`vc_010.wav`, 2.2 s), which the game plays at any change
+    of the lamp (`iron3d.dll:0x100a5508`) and which the audio does not clearly hold.
+  - The engine does the same: a hero's camouflage goes out on its key or on the power test,
+    and the shaft does nothing to it.
 
 The earlier line here, that no recording shows camouflage on, had not looked:
 the indicator is lit on 279 of 299 cockpit samples of that one recording.

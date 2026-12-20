@@ -524,6 +524,31 @@ on `r_b_02`, `r_l_02`, `r_l_05` and `r_m_02` set their progress from
 selector 12, forward speed, and six on `r_l_03` and `r_m_03` from 4, the yaw
 rate. This is the frame reaching a channel: through triple 3, never directly.
 
+### Who sets a component's state — *read*
+
+**A component's state is its `+0x50`**, the record's `+0x18` at load unless that is −1
+(`0x10021d86`), and at run time **its class's slot 3**. Three classes take some states
+themselves and hand the rest to the generic setter, which stores the word and marks the
+component changed, bit `0x10000` of `+0x34`, when it differs (`0x10021f30`): the repair
+system (`0x10022ca7`), the camera (`0x10023a9d`) and the detection shield
+(`0x100265b2`), which keeps `0x1000`, `0x2000` and `0x4000` for its camouflage and passes on
+any state with no bit of `0xf000`.
+
+- **From outside**, slot 3 is reached through the device manager's property `0x600`
+  (`0x1002c31d`): the outside calls interface `0x202` slot 6 (`0x1002ed30`, the push at
+  `0x1002ed48`), and three senders inside the module address one class each — the hero's
+  arms, class 24, with 1 (`0x10007c7d`, `0x10031ab2`), and the repair system with 0 when the
+  machine burns (`0x10012c87`, [below](#critical-damage-block-entries-6-and-7--read-and-measured)).
+  Of the module's 82 calls through `+0xc`, the setter's is the one on a component taken
+  from the device list at `+0x5b0` (`0x1002c32f`).
+- **From within**, the detection shield calls its own slot 3 with `0x2000` when its power
+  level falls under its plain draw's share (`0x10026561`).
+- **So a detection shield's state comes from three places**: `H`, the one class-10 row of
+  the three tables, with `0x4000`; `Behavior.dll`'s device manager with `0x1000` or `0x2000`
+  (`0x10019a10`); and the shield's own power test. None sends it a state below `0x1000`
+  ([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen), "Which it
+  was").
+
 ## The section-5 record — *read*, and *measured*
 
 Nine `int32`, **then** the name pair:
