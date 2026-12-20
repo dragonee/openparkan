@@ -21215,6 +21215,83 @@ def check_saves(check, game: Path) -> None:
           f"{sum(len(s.designs) for s in parsed)} designs; the mind lists' "
           f"lengths are the clans' minds words from data.tma")
 
+    # A model object's control chunk (Control.dll:0x10017750): 119 bytes of state, every node
+    # whose life is not its maximum as (index, life), its components' entries, last first,
+    # and a 16-byte tail ending on the owner word and the sign. The node steps are checked on
+    # rounds and scenery, whose node indices are their one table's.
+    models = [o for s in parsed for o in s.objects if o.counts and len(o.counts) >= 3]
+    decoded = [o for o in models if o.control is not None]
+    steps = below = 0
+    owners: Counter = Counter()
+    if (game / "objects.rlb").exists():
+        rlb = objects.ObjectLibrary(game / "objects.rlb")
+        archives: dict[str, NResArchive] = {}
+        for o in decoded:
+            if o.kind not in save.SMALL_KINDS:
+                continue
+            record = rlb.get(o.member)
+            ref = record.damage if record else None
+            if ref is None:
+                continue
+            archive = archives.setdefault(ref.library.lower(),
+                                          NResArchive.open(game / ref.library))
+            entry = next((e for e in archive if e.name.lower() == ref.member.lower()), None)
+            table = objects.parse_damage(archive.read(entry)) if entry else []
+            for index, life in o.control.nodes:
+                steps += 1
+                below += index < len(table) and life < table[index].durability
+            node0 = dict(o.control.nodes).get(0)
+            owners[(o.kind, node0 == 0.0, o.control.owner)] += 1
+    walked = sum(len(o.control.components) for o in decoded)
+    dead_rounds = sum(n for (k, dead, _), n in owners.items()
+                      if k == save.KIND_ROUND and dead)
+    dead_words = owners.get((save.KIND_ROUND, True, 0xFFFE), 0)
+    scenery = sum(n for (k, _, _), n in owners.items() if k == save.KIND_SCENERY)
+    scenery_words = sum(n for (k, _, w), n in owners.items()
+                        if k == save.KIND_SCENERY and w == 0xFFFF)
+    check("saves: a control chunk is its state, its damaged nodes, its components and "
+          "the owner word",
+          models and len(decoded) == len(models) and steps and below == steps
+          and dead_words == dead_rounds and scenery_words == scenery,
+          f"{len(decoded)}/{len(models)} model objects' control chunks read to their last byte as "
+          f"Control.dll:0x10017750 writes them, {walked} component entries among them walked by "
+          f"the sizes their classes' slot 14 writes; on rounds and scenery {below}/{steps} 8-byte "
+          f"steps are a node below its table's maximum, the {dead_rounds} rounds whose "
+          f"node 0 is at 0 hold the owner word 0xfffe on {dead_words}, and "
+          f"{scenery_words}/{scenery} scenery pieces 0xffff")
+
+    units = [o for o in models if len(o.counts) == len(save.OWNERS)]
+    wizards = [o.wizard for o in units if o.wizard is not None]
+    behaviours = [o.behaviour for o in units if o.behaviour is not None]
+    placed = typed = 0
+    for s in parsed:
+        tma = game / Path(s.mission.replace("\\", "/")) / "data.tma"
+        if not tma.exists():
+            continue
+        by_id = {p.logical_id: p for p in mission.load(tma).objects}
+        for o in s.objects:
+            b = o.behaviour
+            if b is None or b.logical_id not in by_id:
+                continue
+            placed += 1
+            kind = by_id[b.logical_id].properties.get("Type")
+            typed += kind is not None and int(kind.value) & 0xFFFFFFFF == b.type
+    modes = Counter(w.mode for w in wizards)
+    orders = Counter(b.orders for b in behaviours)
+    check("saves: the wizard's two chunks and the behaviour's four",
+          units and len(wizards) == len(units) == len(behaviours) and placed
+          and typed == placed
+          and all(b.resources == 1 and b.name.isprintable() for b in behaviours),
+          f"{len(wizards)}/{len(units)} wizards write an empty chunk and the 36 bytes at "
+          f"+0x1f8 (Wizard.dll:0x100020e0), modes "
+          + ", ".join(f"{m} on {n}" for m, n in sorted(modes.items()))
+          + f"; {len(behaviours)} behaviours their logic data, orders, resource data and "
+          f"name (Behavior.dll:0x100094d0) -- orders "
+          + ", ".join(f"{k} on {n}" for k, n in sorted(orders.items()))
+          + f", one 16-byte resource record each, a printable name on "
+          f"{sum(bool(b.name) for b in behaviours)} and none on the rest, and "
+          f"{typed}/{placed} whose logical id the mission placed carry that placement's Type")
+
     # The three words after the designs are the interface's own save (iron3d.dll:0x10063130):
     # a 1, then the logical ids of the unit and the building of the stack's first mode-1
     # record, -1 for none. A hero aboard a bot is out of the world's tree, and the world's

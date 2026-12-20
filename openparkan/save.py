@@ -47,7 +47,11 @@ owner wrote: the part list, the model, the control system, the wizard and the
 behaviour, in that order, absent owners skipped.  The part list is 76-byte
 records -- archive, member, the parent part's id, the node or slot on it, the
 part's own id; the model's chunk is the object's scale; the control system's
-opens on a flags word, the orientation as a quaternion and the position.
+opens on a flags word, the orientation as a quaternion and the position, and
+goes on to its state, every node whose life is not its maximum, its
+components and its owner word (``control_chunk``); the wizard writes an empty
+chunk and its 36-byte state, the behaviour its logic data, orders, resource
+data and name.
 
 That is how a save refers to archive members: **1342 references**, and the
 old scan that found them by shape is kept (``references``) because every one
@@ -130,10 +134,45 @@ KIND_TAGS = {KIND_BUILDING: "FORT", KIND_UNIT: "BTLU", KIND_ROUND: "BULL",
 #: The two kinds that save three chunks -- chunk 0, the scale and the control
 #: chunk.  Their control chunk is 143 bytes and grows in 8-byte steps, which
 #: is all the "450 plus a multiple of 8" ever was: 33 of 37 scenery records
-#: take no step, 46 of 47 rounds take one to three.  What an 8-byte step
-#: holds is not established.
+#: take no step, 46 of 47 rounds take one to three.  A step is a node whose
+#: life is not its maximum, or two of them a component's entry: see
+#: ``control_chunk``.
 SMALL_KINDS = (KIND_ROUND, KIND_SCENERY)
 CONTROL_SMALL = 143
+
+#: The control system's chunk (``Control.dll:0x10017750``, its interface at the
+#: object's ``+0x10``, so each field below is the object's offset).  A save to
+#: file writes its flags as ``0x10000FF0`` whatever the object's own word, and
+#: then everything those bits name:
+#:
+#: - the orientation and position (the matrix at ``+0x264``), then five
+#:   triples -- the command ``+0x1bc``, the velocity ``+0x1c8``, the spin
+#:   ``+0x1d4``, the normalised angle ``+0x1e0``, the strafe angle ``+0x1f4`` --
+#:   two bytes ``+0x35c`` and ``+0x35d`` (the latter the pending normalised
+#:   turn), two triples ``+0x33c`` and ``+0x330``, and the invulnerability byte
+#:   ``+0x5b0``: 119 bytes in all;
+#: - **every node whose life is not its maximum** (or whose stage has just
+#:   changed, status ``0x200``), as its index and its life, 8 bytes each, then
+#:   -1 (``0x100179b9``-``0x10017a34``) -- the 8-byte step;
+#: - every component from the last to the first, as its index and what its own
+#:   slot 14 writes, then -1 (``0x10017a39``-``0x10017a9a``);
+#: - a word from the item manager's slot 4, ``+0x1ac``, the **owner word**
+#:   ``+0x550`` and the clan's sign ``+0x554`` (``0x10017aa4``-``0x10017b08``).
+CONTROL_FLAGS = 0x10000FF0
+CONTROL_NODES = 119
+NODE_STEP = 8
+CONTROL_TAIL = 16
+#: What every component's slot 14 writes first (``Control.dll:0x10021f70``): its
+#: change word, which a save to file ORs with ``0x1010000``, and then by its bits
+#: ``0x10000`` a word (``+0x50``), ``0x1000000`` a float (``+0x4c``),
+#: ``0x200000`` two floats, ``0x800000`` 64 bytes and ``0x400000`` 64 more.  A
+#: class adds its own after it: the plain item and the engine, radar and class 26
+#: a float (``0x10020840``), a gun its rounds and its capacitor (``0x10029b50``),
+#: a turret 8, 12 and 4 bytes by its bits ``0x40000``, ``0x80000`` and
+#: ``0x100000`` (``0x10027fd0``), a fight shield a sector mask and a float a
+#: sector by its bit ``0x20000`` (``0x10025950``); the rest nothing.
+COMPONENT_HEAD_BITS = ((0x10000, 4), (0x1000000, 4), (0x200000, 8), (0x800000, 64),
+                       (0x400000, 64))
 
 #: An objective: 255 bytes of text and two words (``iron3d.dll:0x1006b180``).
 #: The first word is the state the script sets -- 1 complete, -1 failed, 0
@@ -297,6 +336,119 @@ def ai_state(blob: bytes, words: int) -> AiState:
 
 
 @dataclass(frozen=True)
+class Control:
+    """A control system's save chunk, as ``CONTROL_FLAGS`` lays it out."""
+
+    flags: int
+    #: The nodes whose life is not their maximum: index and life.
+    nodes: tuple[tuple[int, float], ...]
+    #: The component entries, each its index and its bytes, last component first.
+    components: tuple[tuple[int, bytes], ...]
+    #: The item manager's word, ``+0x1ac``, the owner word and the sign.
+    word: int
+    value: int
+    owner: int
+    sign: int
+
+
+def _component_extra(word: int, rest: bytes) -> tuple[int, ...]:
+    """The sizes a class may add after a component's head, by its change word."""
+    turret = sum(n for bit, n in ((0x40000, 8), (0x80000, 12), (0x100000, 4)) if word & bit)
+    shield = 1 + 4 * bin(rest[0] & 0x3F).count("1") if word & 0x20000 and rest else 0
+    return (4, 8, turret, shield, 0)
+
+
+def _components(blob: bytes, at: int, want: int) -> list[tuple[int, bytes]] | None:
+    """The component entries from ``at``, ``want`` the first index, down to the -1.
+
+    Each entry's own bytes are its head, sized by its word, and its class's extra.
+    The class is not in the chunk, so the extra is the one of the read sizes after
+    which the next index, one less, or the closing -1 follows.
+    """
+    index = struct.unpack_from("<i", blob, at)[0]
+    if index == -1:
+        return [] if want < 0 else None
+    if index != want:
+        return None
+    word = struct.unpack_from("<I", blob, at + 4)[0]
+    head = 4 + sum(n for bit, n in COMPONENT_HEAD_BITS if word & bit)
+    for extra in dict.fromkeys(_component_extra(word, blob[at + 4 + head:])):
+        end = at + 4 + head + extra
+        if end + 4 > len(blob):
+            continue
+        rest = _components(blob, end, index - 1)
+        if rest is not None:
+            return [(index, blob[at + 4:end]), *rest]
+    return None
+
+
+def control_chunk(blob: bytes) -> Control | None:
+    """A model object's control chunk, or None where it does not read as one."""
+    if len(blob) < CONTROL_NODES + 4 + 4 + CONTROL_TAIL:
+        return None
+    flags = struct.unpack_from("<I", blob, 0)[0]
+    if flags != CONTROL_FLAGS:
+        return None
+    at, nodes = CONTROL_NODES, []
+    while (index := struct.unpack_from("<i", blob, at)[0]) != -1:
+        nodes.append((index, struct.unpack_from("<f", blob, at + 4)[0]))
+        at += NODE_STEP
+        if at + 4 > len(blob):
+            return None
+    at += 4
+    first = struct.unpack_from("<i", blob, at)[0]
+    entries = _components(blob, at, first) if first != -1 else []
+    if entries is None:
+        return None
+    end = at + sum(4 + len(b) for _, b in entries) + 4
+    if end + CONTROL_TAIL != len(blob):
+        return None
+    word, value, owner, sign = struct.unpack_from("<4I", blob, end)
+    return Control(flags, tuple(nodes), tuple(entries), word, value, owner, sign)
+
+
+#: The wizard's two chunks (``Wizard.dll:0x100020e0``): the first written empty,
+#: its pointer and size 0 (``0x1000218a``-``0x10002190``); the second the 36
+#: bytes at ``+0x1f8``, the write-enable byte and three more, the mode ``+0x1fc``
+#: and the seven group words ``+0x200``-``+0x218``.
+WIZARD_STATE = 36
+#: The behaviour's four (``Behavior.dll:0x100094d0``), named by the writer's own
+#: log lines: its "Logic Data", 20 bytes from ``+0xa84`` -- among them the
+#: object's logical id and its Type; its "Orders", 320 bytes each; its "Resource
+#: data", 16 bytes each; and its "Name letters", the name it is shown by.
+BEHAVIOUR_LOGIC = 20
+BEHAVIOUR_ORDER = 320
+BEHAVIOUR_RESOURCE = 16
+
+
+@dataclass(frozen=True)
+class Wizard:
+    """The wizard's state chunk."""
+
+    writes: int
+    mode: int
+    groups: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Behaviour:
+    """The behaviour's four chunks."""
+
+    logic: bytes
+    orders: int
+    resources: int
+    name: str
+
+    @property
+    def logical_id(self) -> int:
+        return struct.unpack_from("<i", self.logic, 8)[0]
+
+    @property
+    def type(self) -> int:
+        return struct.unpack_from("<I", self.logic, 12)[0]
+
+
+@dataclass(frozen=True)
 class Part:
     """One entry of a model object's part list."""
 
@@ -330,6 +482,9 @@ class WorldObject:
     scale: tuple[float, float, float] | None = None
     orientation: tuple[float, float, float, float] | None = None
     position: tuple[float, float, float] | None = None
+    control: Control | None = None
+    wizard: Wizard | None = None
+    behaviour: Behaviour | None = None
 
     @property
     def kind(self) -> int:
@@ -451,6 +606,26 @@ class _Cursor:
         return struct.unpack("<I", self.take(4))[0]
 
 
+def _owners(data: bytes, chunks: Sequence[Chunk], counts: bytes):
+    """The control chunk, the wizard's and the behaviour's, where chunk 0 counts them."""
+    def blob(c: Chunk) -> bytes:
+        return data[c.offset:c.offset + c.size]
+    at = 1 + counts[0] + counts[1]
+    control = control_chunk(blob(chunks[at])) if counts[2] == 1 else None
+    wizard = behaviour = None
+    if len(counts) == len(OWNERS) and counts[3] == 2 and counts[4] == 4:
+        state = blob(chunks[at + 2])
+        if len(state) == WIZARD_STATE and chunks[at + 1].size == 0:
+            mode, *groups = struct.unpack_from("<8i", state, 4)
+            wizard = Wizard(state[0], mode, tuple(groups))
+        logic, orders, resources, name = (blob(c) for c in chunks[at + 3:at + 7])
+        if (len(logic) == BEHAVIOUR_LOGIC and len(orders) % BEHAVIOUR_ORDER == 0
+                and len(resources) % BEHAVIOUR_RESOURCE == 0):
+            behaviour = Behaviour(logic, len(orders) // BEHAVIOUR_ORDER,
+                                  len(resources) // BEHAVIOUR_RESOURCE, name.decode("latin-1"))
+    return control, wizard, behaviour
+
+
 def _model_fields(data: bytes, chunks: Sequence[Chunk]):
     """Chunk 0's owner counts, the part list, the scale and the placement."""
     if not chunks:
@@ -504,16 +679,19 @@ def _world(data: bytes, start: int, size: int, where: str):
         if cur.at != at + RECORD_HEAD + follows:
             raise SaveFormatError(f"{where}: object at {at} is {cur.at - at} bytes, "
                                   f"its head says {RECORD_HEAD + follows}")
+        model = bool(_text(head[RECORD_ARCHIVE:RECORD_MEMBER]))
         counts, parts, scale, orientation, position = (
-            _model_fields(data, chunks) if _text(head[RECORD_ARCHIVE:RECORD_MEMBER])
-            else (b"", (), None, None, None))
+            _model_fields(data, chunks) if model else (b"", (), None, None, None))
+        # A building holds one chunk more after its owners', its object state.
+        owned = (_owners(data, chunks, counts)
+                 if model and len(counts) >= 3 and len(chunks) >= 1 + sum(counts) else (None,) * 3)
         found.append(WorldObject(
             offset=at, id=ident,
             archive=_text(head[RECORD_ARCHIVE:RECORD_ARCHIVE + RECORD_NAME]),
             member=_text(head[RECORD_MEMBER:RECORD_MEMBER + RECORD_NAME]),
             parent=parent, parent_slot=slot, property=prop, chunks=tuple(chunks),
             counts=counts, parts=parts, scale=scale, orientation=orientation,
-            position=position))
+            position=position, control=owned[0], wizard=owned[1], behaviour=owned[2]))
     if cur.at != end:
         raise SaveFormatError(f"{where}: the world ends at {cur.at}, not {end}")
     return clock, tuple(found)

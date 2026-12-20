@@ -193,7 +193,12 @@ So the step that "separated the furniture from everything else" separates
 scenery from **rounds in flight** — the `bf_b_01`, `bp_b_04`, `bb_b_02` names
 are `BULL` records — and a name appearing with two step counts (`bp_b_03`,
 `bp_b_04`, `s_stone_13`) is two objects of that name in different states.
-What an 8-byte step holds is **not established**.
+~~What an 8-byte step holds is **not established**.~~ **Read** 2026-12-20: a step is
+**a node whose life is not its maximum**, its index and its life, or, two steps
+together, a component's entry ([The control chunk](#the-control-chunk--read-and-measured));
+on the 37 scenery pieces and 47 rounds, 45 of 45 node steps hold a life below the
+node's `.ndp` maximum — four stones chipped, 41 rounds, 36 of them at 0 — and the
+16-byte entries are the 19 rounds' seekers.
 
 The `uint16` that "rose in file order" at `+0x1be` of a scenery record was,
 on every 450-byte one, the serial of the next record's id — 450 bytes on,
@@ -260,6 +265,74 @@ of how to join them is answered by reading the record rather than by windows:
   `s_tree_55`'s saved (511.2, 163.0, 221.8) is not the mission's (509.5,
   164.2, 222.2). Trees and stones settled onto the ground is the obvious
   reading; it is a **guess**.
+
+### The control chunk — *read*, and *measured*
+
+The control system's writer is `Control.dll:0x10017750`, slot 3 of the interface the
+model holds at `+0x18c`, which sits at the object's `+0x10`: every field below is the
+object's own offset, the writer's plus `0x10` (the node records at `+0x55c`, the owner
+word at `+0x550`, as [26-damage.md](26-damage.md#hit-points--read-and-measured) has
+them). A save to file writes its flags as `0x10000ff0`, whatever the object's own word
+`+0x61c` says has changed, and then everything those bits name:
+
+```
+uint32    0x10000ff0
+float[4]  the orientation, from the matrix at +0x264
+float[3]  the position
+float[3]  x 5   the command +0x1bc, the velocity +0x1c8, the spin +0x1d4,
+                the normalised angle +0x1e0, the strafe angle +0x1f4
+uint8     +0x35c, and +0x35d, the normalised turn pending
+float[3]  x 2   +0x33c, +0x330
+uint8     +0x5b0, invulnerability (property 162)
+          -- 119 bytes to here --
+(int32 node, float life) for every node whose life is not its maximum, or whose
+          stage has just changed (status 0x200, which the writer clears); then -1
+(int32 index, component) for every component, the last first; then -1
+uint32    a word of the item manager's slot 4
+uint32    +0x1ac
+uint32    the owner word +0x550
+uint32    the clan's sign +0x554
+```
+
+(`0x100177b5`–`0x10017b08`.) A component writes itself through its slot 14: first its
+change word with `0x1010000` set, and by its bits a word (`+0x50`, `0x10000`), a float
+(`+0x4c`, `0x1000000`), two floats (`0x200000`), 64 bytes (`0x800000`) and 64 more
+(`0x400000`) (`0x10021f70`); then what its class adds — a float for the plain item and the
+engine, radar and class 26 (`0x10020840`), the rounds left and the capacitor for a gun
+(`0x10029b50`), 8, 12 and 4 bytes by bits `0x40000`, `0x80000` and `0x100000` for a turret
+(`0x10027fd0`), a sector mask and a float a sector by bit `0x20000` for a fight shield
+(`0x10025950`), and nothing for the rest (`0x10021f70` itself is their slot 14). The load
+hands each node's life back through the change of life and runs its stage
+(`0x10017b30`, calling `0x10010f30` and `0x10011220`).
+
+*Measured* (`openparkan verify`, `save.control_chunk`): **184 of 184** model objects'
+control chunks read to their last byte so, their **1,622** component entries walked by
+those sizes, each entry's index one below the last's. The owner word is the clan the
+object had: `0xffff` on 37 of 37 scenery pieces, which belong to none, and `0xfffe` on
+the 36 rounds whose node 0 is at 0, every one of them, the rest of the 47 their clan's 0
+or 1.
+
+### The wizard's two chunks and the behaviour's four — *read*, and *measured*
+
+**The wizard** (`Wizard.dll:0x100020e0`) writes its first chunk empty, pointer and size 0
+(`0x1000218a`–`0x10002190`), and its second the 36 bytes at `+0x1f8`: the write-enable byte
+the takt's writes wait on and three more, the mode `+0x1fc`, and the seven group words
+`+0x200`–`+0x218`, the unit's own first
+([24-motion.md](24-motion.md#how-the-ai-drives-a-machine--read-and-measured)). Over the 100:
+the 40 buildings mode 2 with every word 0; 54 units mode 1 with every word 1, 4 mode 3 with
+every word 3 and the write byte set, 2 mode 2.
+
+**The behaviour** (`Behavior.dll:0x100094d0`, its interface `0x26` slot 3, the network's
+`GetSynchroData` too) writes four, each named by its own log line: *"Logic Data
+collected"*, 20 bytes from `+0xa84`, whose third word is the object's logical id and fourth
+its Type; *"Orders collected"*, the order list copied 316 bytes an order into 320-byte
+records; *"Resource data collected"*, 16 bytes for each entry of the list at `+0x5ec`; and
+the *"Name letters"*, the name the unit is shown by. Each is written only while its own
+float gate is not 0 (`+0xa64`, `+0xa68`, `+0xa6c`). Over the 100: 58 of the 58 whose
+logical id the mission placed carry that placement's Type; orders 0 on 60, one on 39, two on
+1; one resource record each, opening `00000000 00010002` on all 100 and two floats after;
+and a name on 98 (*Human*, *LFW-7 Warrior*, *Small Generator*, *Ruins*), none on a
+bridge's two halves.
 
 ## The AI state — *read* and *measured*
 
@@ -647,8 +720,19 @@ walked in an order its hash would pick, which no two runs share.
 ## Not established
 
 - **What most chunks hold.** The part list is read, the scale and the control
-  chunk's first 32 bytes measured; the rest of the control chunk, the wizard's two
-  chunks and the behaviour's four are not. ~~A building's extra 4-byte chunk and a
+  chunk's first 32 bytes measured; ~~the rest of the control chunk, the wizard's two
+  chunks and the behaviour's four are not.~~ **Read** 2026-12-20: the control chunk is
+  119 bytes of the control system's state, every node whose life is not its maximum —
+  the 8-byte step — its components' entries and a tail ending on the owner word, 184 of
+  184 to the byte; the wizard's two are an empty chunk and its 36-byte state, 100 of 100;
+  the behaviour's four its logic data, orders, resource data and name, named by its own
+  log lines, 100 of 100
+  ([The control chunk](#the-control-chunk--read-and-measured),
+  [The wizard's and the behaviour's](#the-wizards-two-chunks-and-the-behaviours-four--read-and-measured)).
+  **Narrowed**: walked to the byte, not every field named. What the 320-byte order record
+  and the 16-byte resource record hold, the logic data's first, second and last words, the
+  item manager's word in the tail and the component head's `+0x50` and `+0x4c` are not
+  read. ~~A building's extra 4-byte chunk and a
   research tree's three.~~ **Read** 2026-12-18: the building's object state, its
   `+0xb8`, 1 on 39 of 40 and 2 on a bridge's flagged half; and the tree's researched
   items, every item's progress and its clan's index, 20 of 20 — with the sky's one

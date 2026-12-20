@@ -291,3 +291,34 @@ def test_an_ai_state_is_its_counts_its_entries_and_slack_nothing_writes():
     assert (state.variables, state.words, state.clock) == (3, tuple(variables), 525)
     assert state.reserved == (23, 25)
     assert state.slack == bytes([save.AI_FILL]) * save.AI_SLACK
+
+
+def control(nodes=(), components=(), owner=0xFFFE, sign=0) -> bytes:
+    """A control chunk as Control.dll:0x10017750 writes one to file."""
+    out = bytearray(struct.pack("<I", save.CONTROL_FLAGS))
+    out += bytes(save.CONTROL_NODES - 4)
+    for index, life in nodes:
+        out += struct.pack("<if", index, life)
+    out += struct.pack("<i", -1)
+    for index, body in components:
+        out += struct.pack("<i", index) + body
+    out += struct.pack("<i", -1)
+    out += struct.pack("<4I", 1, 0, owner, sign)
+    return bytes(out)
+
+
+def test_a_control_chunk_reads_its_damaged_nodes_its_components_and_its_owner_word():
+    # A round's: its node 0 at 0 and its seeker, a component of the head alone.
+    seeker = struct.pack("<IIf", 0x1010000, 0x20, 1.0)
+    blob = control(nodes=[(0, 0.0)], components=[(0, seeker)])
+    assert len(blob) == save.CONTROL_SMALL + save.NODE_STEP + 4 + len(seeker)
+    c = save.control_chunk(blob)
+    assert c.nodes == ((0, 0.0),) and c.components == ((0, seeker),)
+    assert (c.owner, c.sign) == (0xFFFE, 0)
+    # A unit's gun, a turret and a plain item, last first, each sized by what its class writes.
+    gun = struct.pack("<IIfif", 0x1010000, 1, 1.0, 12, 0.5)
+    turret = struct.pack("<IIf3f", 0x1090000, 1, 1.0, 0.0, 0.5, 0.0)
+    item = struct.pack("<IIff", 0x1010000, 1, 1.0, 0.25)
+    c = save.control_chunk(control(components=[(2, gun), (1, turret), (0, item)], owner=1, sign=1))
+    assert [len(b) for _, b in c.components] == [20, 24, 16] and c.owner == 1
+    assert save.control_chunk(control()[:-1]) is None, "a chunk a byte short is not one"
