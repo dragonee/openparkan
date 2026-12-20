@@ -1825,6 +1825,12 @@ one it holds at `+0xa4` (`Control.dll:0x1001a92d`–`0x1001a95d`).
   material, byte 5, goes to the record's `+0x58` (`0x1001adf1`–`0x1001ae06`)
   and no further. Nothing is mixed: a face under a second layer at full alpha
   still gives the first.
+- **A building's footing gives slot 0.** The faces its insertion lays between the
+  two contours are landscape faces like any, and the insertion writes each one's byte 4,
+  tex1, as 0 (`Terrain.dll:0x1000d9c4`,
+  [03-terrain.md](03-terrain.md#what-a-basement-face-wears--read-and-measured)): a machine
+  standing on one wears the map's layer-1 slot 0, on Tut_2 `B_S0` on `B_FOUND.0`, a grey
+  concrete. The pieces of the faces the outer contour cut keep their own face's pair.
 - **A mesh's is the struck batch's own** (`AniMesh.dll:0x100134d0`): the
   node's wear base with the batch's material byte (`0x100135c8`–`0x100135ce`).
   So on a building's floor, a bridge's deck or another machine it is that
@@ -1895,18 +1901,35 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   242 to 245 s, both on a MK1
   ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
 - ~~*Not seen*: a camouflaged machine from outside on a floor or a bridge~~ — **seen**
-  2026-12-20, on a building's deck. In "training mission 2 The constructor" (VUOXXTEuxeQ),
-  331.75 to 336 s, the LFW-2 Warrior the hero has just stepped out of, *[no order]*, stands
-  on the Small Hangar's deck (`shang01`, `fr_l_angar`), where it set down at 328–331 s,
-  6 to 18 m off: grey and dark all
-  over, (26, 28, 34) on its faces at 332.0, mottled grey like plate or stone seen from below
-  it at 334–335, and nothing of the vivid blue and yellow of its own skin, which it shows at
-  248.0 leaving the factory, 32 m off. Its two lamps' glare stays, as the hero's streak does.
-  It wore camouflage while the player flew it (the lamp lit from 256 to 331.5 s), and a
-  machine let go keeps its shield as it stands
+  2026-12-20, on a building's footing. In "training mission 2 The constructor"
+  (VUOXXTEuxeQ), 331.75 to 336 s, the LFW-2 Warrior the hero has just stepped out of,
+  *[no order]*, 13 to 18 m off, is grey and dark all over and nothing of the vivid blue and
+  yellow of its own skin shows, which it wears at 248.0 leaving the factory, 32 m off: its
+  turret's front (22, 24, 25) at 332.0, and at 332.75 its hull's side (27, 25, 24), its upper
+  slope (45, 45, 48) and its nose (35, 32, 34), the colour across them never more than 4 to
+  14 levels from grey. Its two lamps' glare stays, as the hero's streak does. It wore
+  camouflage while the player flew it (the lamp lit from 256 to 331.5 s), and a machine let
+  go keeps its shield as it stands
   ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
-  Which of the deck's batches it wears, `B_PLT_02` at 9.4–9.8 m or `B_PLT_07`, was not
-  read, nor was openparkan set against it. *Not seen* still: **any enemy in the ground's
+  - **It stands on the Outpost's footing, and wears `B_S0`.** Its altitude reads 11, the
+    island's ground at 151.67 under its origin 9.30 up
+    ([39-boarding.md](39-boarding.md#against-the-recording--seen)); the hex plates its
+    cockpit looks down at as it sets down (328–331 s) are the Outpost's own deck ahead of
+    it. The radar fixes the rest: south on the left and north on the right of the hero's
+    disc as it steps out, so the hero looks west at the bot, as the exit's first place, due
+    +x, has it; its target figure reads 13 m as it lands 3 m up and 14 m at 332.0, against
+    14.4 m from the exit's place standing. The engine sets it down there, at (1312, 765),
+    south-east of the Outpost and inside its outer contour, on a face of the footing.
+  - **openparkan drew it in its own skin** there: a footing face is no piece of a map face,
+    and the dress asked only a map face's or a solid's. Now it wears the footing's slot 0.
+    From the exit's place at the recording's hour (the sky's clock moved on by a probe, not
+    kept), its pixels, found against the same frame in its own skin, are **(29, 31, 38)**,
+    median luminance 24, 13 levels from grey, where its own skin was (40, 39, 73), 67 from
+    grey: the recording's grey within 8 levels, the engine's a little bluer, at about
+    10:09 on Tut_2's clock, 325 s into the mission
+    (`mission_02s_camouflaged_flyer_let_go_on_the_outposts_footing_wears_its_foundation`).
+    The hero stepped out 13 m east, past the footing's edge, wears the island's `L11`.
+  *Not seen* still: **any enemy in the ground's
   texture** — *swept* 2026-12-20. Every keyframe of the twelve 4K Parts, one each 5.07 s,
   4,239, had its lamp row read: 2,619 carry the HUD, 302 of them with the third lamp lit,
   and every one of those is a view from a cockpit, the hero's or a boarded flyer's. The
@@ -2093,7 +2116,8 @@ the frame's foot until the sight is brought down. openparkan now draws the pictu
 **The engine** dresses every machine: `parkan_world::Play::camouflage_of` names
 the material, and every batch of its nodes, its own view's and the hull another
 eye sees, takes that material's look on track 0 (`Model::wear_ground`), the
-hero's, a boarded bot's and the AI's alike.
+hero's, a boarded bot's and the AI's alike; on a building's footing, layer-1 slot 0
+(since 2026-12-20; it had been nothing there).
 
 The landscape draws through the same call with its own manager and track 0
 (`Terrain.dll:0x1001b95e`).

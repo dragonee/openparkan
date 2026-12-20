@@ -1764,6 +1764,14 @@ impl Play {
                 let land = &self.ground.land;
                 land.layer1.get(usize::from(land.faces.get(f)?.tex1)).map(String::as_str)
             }
+            // A face the insertion laid that is no piece of a map face is one of the footing's,
+            // which it stamps with layer-1 slot 0 (`Terrain.dll:0x1000d9c4`).
+            (None, None) if hit.laid.is_some() => self
+                .ground
+                .land
+                .layer1
+                .get(usize::from(crate::basement::FOUNDATION_LAYER))
+                .map(String::as_str),
             (None, None) => None,
         }
     }

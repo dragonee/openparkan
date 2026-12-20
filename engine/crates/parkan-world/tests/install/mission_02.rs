@@ -418,6 +418,49 @@ fn hover(play: &mut parkan_world::play::Play, t: usize, at: glam::Vec3, seconds:
     }
 }
 
+/// The L-2f set down by the Outpost with its camouflage on and let go, as the recording's player
+/// leaves it ("training mission 2", VUOXXTEuxeQ, 331.75-336 s), stands on the Outpost's footing,
+/// the band its insertion laid between its two contours, and wears that face's material: layer-1
+/// slot 0, which the insertion stamps on every footing face (`Terrain.dll:0x1000d9c4`), Tut_2's
+/// `B_S0` on `B_FOUND.0`. A footing face is no piece of a map face, so it used to answer nothing and
+/// the bot stood in its own blue and yellow, where the recording's is grey all over. The hero,
+/// stepped out 13 m east past the band's edge, wears the landscape face it lands on, `L11`
+/// (docs/07, "What a camouflaged machine wears").
+#[test]
+#[ignore = "needs the game install"]
+fn mission_02s_camouflaged_flyer_let_go_on_the_outposts_footing_wears_its_foundation() {
+    let (mut play, _, t) = boarded_warbot();
+    let tick = |play: &mut parkan_world::play::Play, seconds: f32| {
+        for _ in 0..(seconds * 60.0) as usize {
+            play.update_input();
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+        }
+    };
+    play.robots.iter_mut().find(|r| r.0 == t).unwrap().1.walker.put(glam::Vec3::new(1312.0, 765.0, 170.0));
+    play.key("SCAN_H", true);
+    tick(&mut play, 0.1);
+    play.key("SCAN_H", false);
+    play.key("SCAN_F", true);
+    tick(&mut play, 8.0);
+    play.key("SCAN_F", false);
+    assert!(play.roll_back(), "out by the Outpost");
+    tick(&mut play, 1.0);
+    let bot = &play.robots.iter().find(|r| r.0 == t).unwrap().1;
+    let under = bot.walker.ground.expect("the bot stands on something");
+    assert!(under.laid.is_some() && under.face.is_none() && under.solid.is_none(), "{under:?}");
+    assert_eq!(play.ground.land.layer1[0], "B_S0");
+    assert_eq!(
+        play.camouflage_of(Some(t)),
+        Some("B_S0"),
+        "let go, it keeps its camouflage and wears the footing"
+    );
+    play.key("SCAN_H", true);
+    tick(&mut play, 0.1);
+    play.key("SCAN_H", false);
+    tick(&mut play, 0.5);
+    assert_eq!(play.camouflage_of(None), Some("L11"), "the hero beside it, past the band");
+}
+
 /// The L-2f's record's `+0x98`, its agent's bounding cylinder's radius (docs/40, "r, the unit
 /// record's `+0x98`"): its six parts' boxes joined are 17.581 by 15.373 by 8.847, so the cylinder
 /// lies along x and is half the diagonal of 15.373 by 8.847 across, 8.868 -- not its chassis
