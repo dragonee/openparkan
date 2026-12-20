@@ -2078,6 +2078,11 @@ in openparkan. But the same frame of openparkan's coded by `x264` at a CRF of 28
 lights as well, +1 and +2, where 18 and 23 keep +10, and the recording runs at 1.25 Mbit/s: its
 coding is enough to explain them away. The second bridge's two green lights, which only the
 eye sees, are past the fog in both.
+*Looked for once more*, 2026-12-20, for a recording at a better rate: none is on hand. The
+seven `.mkv` recordings, the four training missions and the three *Tricky Tellus* ones, are all
+960 × 720 at 30 frames a second and run at 0.67 to 1.58 Mbit/s (`ffprobe`); the fastest,
+*Tricky Tellus* mission 2 on map 11, which has water, is a quarter above training mission 1's
+1.25. So whether a lamp the mirrored eye cannot see goes unlit in the scene stays *derived*.
 
 **From under the ground the ground is passed, and the water is not.** The landscape's
 segment test (`GetFirstIntersectedFace`, `0x100205c0`, its cell test `0x1001dbe0`) runs the one-sided
@@ -2268,6 +2273,28 @@ series, which would be the same discrimination as Mission 01's.
   and blue as the recording does, and the doubling's red, 2 × 0.377 of what
   is under it, that leaves the lake at about 0.7 of the sky's red where the
   recording keeps about 0.9. What holds the red up is not read.
+  *Narrowed again* 2026-12-20: **nothing in the read treats red apart.** The doubling's
+  red is `WATER_M`'s diffuse red, 99 of 255 on all ten of its entries (their green 212 or
+  216, their blue 255), under the main light; and each place a channel could be moved alone
+  comes to nothing (*measured* in `Material.lib`, and *read*):
+  - *a highlight*: all ten entries carry a specular of (0, 0, 0) and power 0, and no ambient
+    and no emissive, so the lighter adds no specular to the pass
+    ([10-sky.md](10-sky.md#the-lit-colour-is-the-games-own--read-and-measured)); `WATER`'s
+    one entry, (77, 106, 255), the same;
+  - *a texture's channel*: `WATER0.0` to `WATER9.0` average (181 to 182, 180 to 181, 183),
+    grey, and the pass's blend, `DESTCOLOR`/`SRCCOLOR`, takes no alpha;
+  - *the fog*: the microtexture's pass is fogged toward 127 grey, which pulls all three
+    channels toward the doubling's neutral alike — enough of it to bring red to 0.9 brings
+    green's 1.45 down to about 1.0, where the recording keeps it — and the liquid's tenth
+    toward the fog colour, (173, 167, 215), no redder than the sky;
+  - *the mirror's own colour*: under `REFLECTION` the mirror is the dome and the bodies
+    without the sky's fog quad
+    ([10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)), the sky the
+    recording shows above the lake, which is what was put under the doubling.
+
+  So the read's 0.7 is `WATER_M`'s red by the light, and what keeps the recording's at 0.9 is
+  outside what is read here: the recording machine's device or its capture (*not
+  established*).
 - ~~**How the recordings' machine draws a liquid**~~ — *read*, and *narrowed*
   to which mode that machine ran (**Read**, at the end). C03 M01's lava
   at briefing time 38 s ("Let's Play - Parkan: Iron Strategy, Part 5",
