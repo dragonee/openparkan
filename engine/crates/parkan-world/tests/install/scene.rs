@@ -2090,11 +2090,14 @@ fn mission_01s_hero_lays_its_shadow_down_the_light_onto_the_ground() {
 /// Which squares a building's patch lists, which the landscape's draw keeps at level 0 at any
 /// distance (docs/03, "Which squares a building's patch lists"): every square whose box, closed,
 /// one of the faces the building's insertion laid meets, its pieces and its footing, as
-/// `Ngi32.dll`'s export 203 answers in single floats. Over the 167 placed buildings of 27
-/// missions that is 761 squares. Every square a laid face overlaps by more than a millimetre
-/// inside its box is among them, 514; the other 247 a laid face reaches only within a millimetre
-/// of their edge, where the rounding of a corner on the edge decides, and it puts 3208 of the
-/// 9602 such face-and-square pairs in. The engine's stand-in before, every square holding a
+/// `Ngi32.dll`'s export 203 answers in single floats and in its order. Over the 167 placed
+/// buildings of 27 missions that is 766 squares. Every square a laid face overlaps by more than a
+/// millimetre inside its box is among them, 514; the other 252 a laid face reaches only within a
+/// millimetre of their edge, where the rounding of a corner on the edge decides, and it puts 3245
+/// of the 9602 such face-and-square pairs in. 89 squares no corner decides, and 52 of them are
+/// listed. Settled exactly after the corners, as the engine had them, 5 squares move; with the
+/// centre rounded once, or the corners moved and scaled in double precision, 82. Which corner of
+/// a face comes first moves no answer. The engine's first stand-in, every square holding a
 /// level-0 face the outer contour meets, listed 516: the 514 and two squares of KM_14 whose faces
 /// all lie inside a building's inner ring, where no laid face reaches.
 #[test]
@@ -2149,6 +2152,9 @@ fn every_placed_buildings_patch_lists_each_square_its_laid_faces_meet() {
     let (mut missions, mut buildings, mut listed, mut within, mut beside, mut held, mut held_only) =
         (0, 0, 0, 0, 0, 0, 0);
     let (mut pairs, mut decided_by_rounding, mut high) = (0, 0, 0f32);
+    let (mut hanging, mut hanging_listed, mut exactly, mut in_double_moves, mut centred_moves) =
+        (0, 0, 0, 0, 0);
+    let (mut asked, mut turned) = (0, 0);
     for dir in every_mission(&game) {
         let raw = std::fs::read(gamedir::resolve(&dir, "data.tma").unwrap()).unwrap();
         let Ok(m) = mission::parse(&raw, &dir.display().to_string()) else { continue };
@@ -2186,46 +2192,108 @@ fn every_placed_buildings_patch_lists_each_square_its_laid_faces_meet() {
         }
         let mut g = Ground::new(land.clone());
         g.set_cuts(footings.into_iter().map(basement::cut).collect());
-        let laid: Vec<[[f32; 2]; 3]> =
-            g.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y])).collect();
-        high = g.overlay().laid.iter().flat_map(|l| l.corners).fold(high, |h, c| h.max(c.z.abs()));
+        let laid: Vec<[[f32; 3]; 3]> =
+            g.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y, c.z])).collect();
+        high = laid.iter().flatten().fold(high, |h, c| h.max(c[2].abs()));
         levels.patch(laid.iter().copied());
-        // A square whose box a laid face overlaps by more than a millimetre inside it.
-        let mut inside = vec![false; squares];
+        // Beside the read: the faces a corner does not decide settled exactly, as the engine
+        // had them; the corners moved and scaled in double precision, as the processor would make
+        // them under a module's start-up; and the centre rounded once.
+        let (mut exact, mut doubled, mut centred) =
+            (vec![false; squares], vec![false; squares], vec![false; squares]);
+        // A square whose box a laid face overlaps by more than a millimetre inside it; one a laid
+        // face has a corner in; and one a laid face is asked of past its corners, none of them in
+        // the box and not all past one side.
+        let (mut inside, mut cornered, mut undecided) =
+            (vec![false; squares], vec![false; squares], vec![false; squares]);
+        let unit = |t: [[f32; 3]; 3]| {
+            let flat = t.map(|p| [f64::from(p[0]), f64::from(p[1])]);
+            meets(flat, [-0.5, -0.5], [0.5, 0.5])
+        };
         for t in &laid {
-            let t = t.map(|p| p.map(f64::from));
-            for (s, inside) in inside.iter_mut().enumerate() {
-                let (x, y) = (s / size[1], s % size[1]);
-                let lo = [x as f64 * f64::from(levels.cell[0]), y as f64 * f64::from(levels.cell[1])];
-                let hi = [lo[0] + f64::from(levels.cell[0]), lo[1] + f64::from(levels.cell[1])];
-                let near = meets(t, [lo[0] - 1e-3, lo[1] - 1e-3], [hi[0] + 1e-3, hi[1] + 1e-3]);
-                let deep = meets(t, [lo[0] + 1e-3, lo[1] + 1e-3], [hi[0] - 1e-3, hi[1] - 1e-3]);
-                *inside |= deep;
-                if near && !deep {
-                    pairs += 1;
-                    decided_by_rounding += usize::from(levels.reaches(t.map(|p| p.map(|v| v as f32)), x, y));
+            let flat = t.map(|p| [f64::from(p[0]), f64::from(p[1])]);
+            // A face meets no square further off than one beside those its corners lie in.
+            let span = |a: usize| {
+                let at = |v: f32| (v / levels.cell[a]).floor() as isize;
+                let lo = t.iter().map(|p| at(p[a])).min().unwrap() - 1;
+                let hi = t.iter().map(|p| at(p[a])).max().unwrap() + 1;
+                lo.max(0) as usize..=(hi.min(size[a] as isize - 1)) as usize
+            };
+            for x in span(0) {
+                for y in span(1) {
+                    let s = x * size[1] + y;
+                    let lo = [x as f64 * f64::from(levels.cell[0]), y as f64 * f64::from(levels.cell[1])];
+                    let hi = [lo[0] + f64::from(levels.cell[0]), lo[1] + f64::from(levels.cell[1])];
+                    if meets(flat, [lo[0] - 1e-3, lo[1] - 1e-3], [hi[0] + 1e-3, hi[1] + 1e-3]) {
+                        let deep = meets(flat, [lo[0] + 1e-3, lo[1] + 1e-3], [hi[0] - 1e-3, hi[1] - 1e-3]);
+                        inside[s] |= deep;
+                        if !deep {
+                            pairs += 1;
+                            decided_by_rounding += usize::from(levels.reaches(*t, x, y));
+                        }
+                    }
+                    let scaled = levels.scaled(*t, x, y);
+                    // Which corner comes first: the engine's triangulation chose, as the game's
+                    // did, counter-clockwise from above.
+                    let answer = terrain::meets_unit_box(scaled);
+                    let [a, b, c] = scaled;
+                    asked += 1;
+                    turned += usize::from(
+                        terrain::meets_unit_box([b, c, a]) != answer
+                            || terrain::meets_unit_box([c, a, b]) != answer,
+                    );
+                    let corner_in = scaled.iter().any(|p| p.iter().all(|v| v.abs() <= 0.5));
+                    let past_a_side = (0..3)
+                        .any(|a| scaled.iter().all(|p| p[a] > 0.5) || scaled.iter().all(|p| p[a] < -0.5));
+                    cornered[s] |= corner_in;
+                    undecided[s] |= !corner_in && !past_a_side;
+                    exact[s] |= corner_in || (!past_a_side && unit(scaled));
+                    // The centre is kept as a float either way; in double it is rounded once.
+                    let once = [0, 1].map(|a| (([x, y][a] as f64 + 0.5) * f64::from(levels.cell[a])) as f32);
+                    let scale = [0, 1].map(|a| 1.0 / levels.cell[a]);
+                    doubled[s] |= terrain::meets_unit_box(t.map(|p| {
+                        let [u, v] = [0, 1]
+                            .map(|a| ((f64::from(p[a]) - f64::from(once[a])) * f64::from(scale[a])) as f32);
+                        [u, v, p[2] * terrain::PATCH_HEIGHT_SCALE]
+                    }));
+                    centred[s] |= terrain::meets_unit_box(t.map(|p| {
+                        let [u, v] = [0, 1].map(|a| (p[a] - once[a]) * scale[a]);
+                        [u, v, p[2] * terrain::PATCH_HEIGHT_SCALE]
+                    }));
                 }
             }
         }
-        for ((&p, &inside), &holds) in levels.patched.iter().zip(&inside).zip(&holds) {
+        for (s, &p) in levels.patched.iter().enumerate() {
             listed += usize::from(p);
-            within += usize::from(p && inside);
-            beside += usize::from(p && !inside);
-            held += usize::from(holds);
-            held_only += usize::from(holds && !p);
-            assert!(!inside || p, "{}: a square a laid face lies in is listed", dir.display());
-            assert!(!inside || holds, "{}: and held a face the contour meets", dir.display());
+            within += usize::from(p && inside[s]);
+            beside += usize::from(p && !inside[s]);
+            held += usize::from(holds[s]);
+            held_only += usize::from(holds[s] && !p);
+            hanging += usize::from(undecided[s] && !cornered[s]);
+            hanging_listed += usize::from(undecided[s] && !cornered[s] && p);
+            exactly += usize::from(exact[s] != p);
+            in_double_moves += usize::from(doubled[s] != p);
+            centred_moves += usize::from(centred[s] != p);
+            assert!(!inside[s] || p, "{}: a square a laid face lies in is listed", dir.display());
+            assert!(!inside[s] || holds[s], "{}: and held a face the contour meets", dir.display());
+            assert!(!cornered[s] || p, "{}: a square a laid corner lies in is listed", dir.display());
         }
     }
     eprintln!(
         "{missions} missions, {buildings} buildings: {listed} squares listed, {within} within, {beside} \
          beside; the stand-in's {held}, {held_only} of them not listed; {decided_by_rounding} of {pairs} \
-         face-and-square pairs at an edge in; laid corners within {high} of z 0"
+         face-and-square pairs at an edge in; {hanging} squares no corner decides, {hanging_listed} listed; \
+         settled exactly after the corners {exactly} move, in double precision {in_double_moves}, the \
+         centre rounded once {centred_moves}; {turned} of the {asked} pairs asked move with the corner \
+         first; laid corners within {high} of z 0"
     );
     assert_eq!((missions, buildings), (27, 167));
-    assert_eq!((listed, within, beside), (761, 514, 247));
+    assert_eq!((listed, within, beside), (766, 514, 252));
     assert_eq!((held, held_only), (516, 2));
-    assert_eq!((decided_by_rounding, pairs), (3208, 9602));
+    assert_eq!((decided_by_rounding, pairs), (3245, 9602));
+    assert_eq!((hanging, hanging_listed), (89, 52));
+    assert_eq!((exactly, in_double_moves, centred_moves), (5, 82, 82));
+    assert_eq!((turned, asked), (0, 117_746));
     // The box is 10,000 tall: every laid corner lies well within it.
     assert!(high < 5000.0, "{high}");
 }

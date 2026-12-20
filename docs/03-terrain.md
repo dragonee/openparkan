@@ -1352,12 +1352,42 @@ to the list the draw asks (`0x1001edf0`, at `0x1001edae`).
 **Export 203 is `mrnParaIntersectsPoly`** (`Ngi32.dll:0x10001c80`; 205 beside it
 is `mrnCubeIntersectsPoly` and 202 `mrnPointInPoly`). It moves each corner by the
 centre and multiplies it by the three scales (`0x10001cb2`–`0x10001ce9`), takes
-the face's normal from its corners when it is handed none (`0x10001cfa`–`0x10001dbd`),
-and asks a box of half a unit about the origin: a corner within 0.5 on every axis
-answers yes, corners all beyond one of the box's faces, edges or corners answer no
-(`0x10001460`, the ±0.5 at `0x100311f0` and `0x100311f8`), and otherwise the
-face's edges are tried against the box and then the box's diagonal against the
-face (`0x10001300`). So the box is the square's own, **closed** — a corner at
+the face's normal from its corners when it is handed none, (corner 1 − corner 0) ×
+(corner 2 − corner 0) (`0x10001cfa`–`0x10001dbd`, the product at `0x10002240`), and
+asks a box of half a unit about the origin (*read* 2026-12-20, the whole of it):
+
+1. **A corner within ±0.5 on every axis says yes** (`0x10001554`–`0x100015df`, the
+   ±0.5 at `0x100311f0` and `0x100311f8`).
+2. **Every corner beyond one plane says no**: one of the box's six sides
+   (`0x100015e1`–`0x100015f1`); then one of the twelve through its edges, x + y,
+   x − y, x + z, x − z, y + z or y − z past +1 or −1 (`0x1000160a`–`0x1000178e`, the
+   ±1 at `0x100311e0` and `0x100311e8`); then one of the eight through its corners,
+   (z + y) + x, (y + x) − z, (x − y) + z or (x − y) − z past ±1.5 (`0x100017d0`,
+   `0x10031200` and `0x10031208`).
+3. **Then each edge in turn, corner 0 to 1, 1 to 2 and 2 to 0, and the first that
+   meets the box says yes** (`0x10001316`–`0x10001340`). An edge from p to q, d =
+   q − p, misses the box where both its ends lie past one side along an axis, or
+   where across an axis and d it passes wide: (pₐ d_b − p_b dₐ)² above
+   (½ (|dₐ| + |d_b|))², for (a, b) the axes after x, after y and after z in turn
+   (`0x100011e0`). The game sums dₐ by the sign of d_b and d_b by dₐ's, which is the
+   same sum but for its sign.
+4. **Then the box's diagonal along the signs of the normal is asked of the face's
+   plane** (`0x10001342`–`0x10001446`). A normal of no length says no. The diagonal
+   meets the plane at t along each axis, t = ((c₀z n_z + c₀y n_y) + c₀x n_x) ÷
+   ((|n_x| + |n_y|) + |n_z|), and a t whose (t + 0.5)(t − 0.5) is above 0 says no.
+   **The point it meets the plane at says yes if the face winds round it**
+   (`0x10001000`), seen along the normal's largest axis, the later of two that are
+   equal, its other two taken as u and v in the turn the normal's sign on it gives:
+   an edge with one end beyond the point along u and the other not counts +1 if its
+   far end is the one beyond and −1 if its near one is, where it passes the point at
+   or below it along v — by its ends where both lie to one side of the point along
+   v, the near one at or below it, and otherwise where (h_v − p_v)(q_u − p_u) is not
+   below (q_v − p_v)(h_u − p_u) in the edge's own sense. A count other than 0 is a
+   yes.
+
+Each sum, difference and product is a single float, rounded as it is made, and
+made in that order, for the processor runs in single precision there (below). So
+the box is the square's own, **closed** — a corner at
 exactly 0.5 is in it — and 10,000 tall, which every laid corner lies well inside
 (the furthest 397 from z 0, *measured*).
 
@@ -1366,29 +1396,76 @@ contour and its footing, and nothing else. The map's own faces round the cut,
 copied back over slots below the map's count, are not asked; an earlier
 building's piece copied back is, and lies on squares that building listed.
 
+**The processor runs in single precision there** (*read* 2026-12-20). Each
+module's C runtime sets it to double precision as the module starts,
+`_controlfp(_PC_53, _MCW_PC)`, the push of `0x10000` under `0x30000`
+(`Terrain.dll:0x1008f7e5`, from its start-up at `0x1008db42`; the same in each of
+the thirteen modules whose runtime carries floating point, `World3D.dll:0x10018151` and
+`Ngi32.dll:0x1002b165` among them). Three things keep it from the patch:
+
+- **The render device's end of frame sets single precision**, round to nearest and
+  every exception masked, whenever it finds the control word otherwise
+  (`Ngi32.dll:0x10006d07`–`0x10006d3f`, slot 11 of the 3D render interface, before
+  its blit or flip).
+- **`World3D.dll` reads the control word before every library it loads while the
+  game runs and restores it after**, `_control87(0, 0)` and `_control87(word, ~0)`:
+  `Terrain.dll`, `Effect.dll` and `Control.dll`, whose settings its set-up asks for
+  (`0x10014acc`–`0x10014bce`, the last through `0x100149e7`–`0x10014a4a`, and again
+  `0x1000a1c5`–`0x1000a328`), and every component `Comp.ini` names (`0x10014860`,
+  `0x10014883`), `terrain.dll` for the landscape and the buildings among them. A
+  module's start-up, which is what sets double precision, runs inside the load. The
+  one load it leaves open is the runtime's own, of `user32.dll` for its error box
+  (`0x1001eab1`).
+- **The loading screen ends a frame each time it is drawn** (`iron3d.dll:0x10069c00`,
+  slots 13 and 11 of the render interface at `0x10069e80` and `0x10069e87`), and the
+  mission's load draws it after each of its steps: after the lodes
+  (`0x100a269f`), and then at once comes the placement, buildings first
+  (`0x100a26c3`).
+
+So when a building's patch asks its squares the processor is in single precision.
+Nothing else in the game moves it: `fldcw` is in 181 places over 13 modules, and in
+none of `Net.dll`, `Joystick.dll` or the executable, and every one but the end of
+frame's is the statically linked runtime's — its `_control87`, which only the
+start-up and `World3D.dll`'s loads call, and its float-to-integer conversion and
+mathematical functions, which load the word they found before they return; and
+its `fnsave` and `fnstenv` are each put back by the same routine's `frstor` or
+`fldenv`. The same search finds the end of frame's (`0x10006d3f`), the control. No
+module starts a thread: none imports `CreateThread`, where the same search of the
+imports finds `Ngi32.dll`'s `SetThreadPriority`. What the DirectX runtime does
+inside its own calls is not in the install; the flag the game hands it with every
+cooperative level, `DDSCL_FPUSETUP` (`0x10006676`), is the one by which an
+application says it keeps single precision itself, as the end of frame does.
+
 *Measured* with openparkan's insertion over **all 167** buildings the missions
-place, on 27 maps, each mission's in its order: the patches list **761 squares**.
+place, on 27 maps, each mission's in its order: the patches list **766 squares**.
 **514** are those a laid face overlaps by more than a millimetre inside the box.
-The other **247** a laid face reaches only within a millimetre of the box's edge,
+The other **252** a laid face reaches only within a millimetre of the box's edge,
 as a piece does whose corner is one of the landscape's own on the line between two
 cells. Exactly, the box being closed, every such square would be listed, 371 of
 them. In single floats a corner on that line, moved to a square's centre and
-scaled, comes to 0.5 or just past it as its bits fall, and **3208 of the 9602**
-face-and-square pairs that meet within a millimetre of an edge come out in
+scaled, comes to 0.5 or just past it as its bits fall, and **3245 of the 9602**
+face-and-square pairs that meet within a millimetre of an edge come out in.
+**89 squares no corner decides** — no laid face has a corner in the box, and one is
+asked past its corners — and **52** of them are listed; each is reached by an edge.
+Which corner of a face comes first changes nothing: turning each face's corners
+round, so that the second or the third comes first, moves no answer of the
+117,746 pairs of a laid face and a square beside its corners'
 (`every_placed_buildings_patch_lists_each_square_its_laid_faces_meet`).
 
 openparkan listed every square holding a level-0 face the outer contour meets
 before (*inferred*): **516**, the 514 and two squares of KM_14 whose faces all lie
-under a building's inner ring, which no laid face reaches. It now lists as read
-(`terrain::Levels::reaches`), rounding the centre and each scaled corner to a
-single float at each step. Two things in that are not the game's own. The
-precision is the device's: `Ngi32.dll` hands DirectDraw `DDSCL_FPUSETUP` with every
-cooperative level it sets (`0x10006676`), under which Direct3D keeps the processor
-in single precision (*inferred*); with the centre rounded once instead, 84 squares
-of the 761 change. And a face no corner decides is settled exactly, where the export
-tries its edges and the diagonal in floats; 47 squares hang on such faces. The
+under a building's inner ring, which no laid face reaches. Then it asked the laid
+faces as read but settled a face no corner decides exactly, **761**. It now asks
+them as the export does, in single floats and in its order
+(`terrain::Levels::scaled`, `terrain::meets_unit_box`), 766. Settled exactly
+instead, 5 squares change: each is listed by an edge between two of the map's own
+corners that passes a corner of the box by about 10⁻⁸ of a side, which the single
+floats' products bring to touching it. Had the processor run in double precision,
+the centre would be rounded once, not three times: that alone moves **82** of the
+squares, and the whole move and scale made in double precision the same 82. The
 corners the engine computes itself, where the contour crosses a face's edge, are
-its own bits and not the game's.
+its own bits and not the game's; the edges that decide those 5 squares are the
+map's own.
 
 ## Water reflects — *read*, and *measured*
 

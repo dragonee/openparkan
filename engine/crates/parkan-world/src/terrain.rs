@@ -176,56 +176,42 @@ impl Levels {
         (indices, ranges)
     }
 
-    /// Whether a face whose corners lie at `corners` across the ground meets square `(x, y)` as
-    /// the patch asks it (docs/03-terrain.md, "Which squares a building's patch lists").
+    /// A face's corners as the patch hands them to `Ngi32.dll`'s export 203,
+    /// `mrnParaIntersectsPoly`, for square `(x, y)` (docs/03-terrain.md, "Which squares a
+    /// building's patch lists"): each moved by the square's centre at z 0 and multiplied by the
+    /// reciprocals of a square's sides, and by 0.0001 for z (`Terrain.dll:0x1001eb7c`–
+    /// `0x1001ed45`, `Ngi32.dll:0x10001cb2`–`0x10001ce9`), so that the square's box is the one
+    /// from −0.5 to 0.5 on each axis, 10,000 tall.
     ///
-    /// The patch hands `Ngi32.dll`'s export 203, `mrnParaIntersectsPoly`, the face's three
-    /// corners, the square's centre at z 0, and the reciprocals of a square's sides with 0.0001
-    /// for z (`Terrain.dll:0x1001eb7c`–`0x1001ed45`); the export moves each corner to the centre
-    /// and scales it so (`Ngi32.dll:0x10001cb2`–`0x10001ce9`) and asks whether the triangle
-    /// meets the box from −0.5 to 0.5 on each axis, its faces included (`0x10001460`,
-    /// `0x10001300`). So the box is the square's own, closed, and 10,000 tall. The centre and the
-    /// scaled corners are rounded to single floats at each step as the game's are, so a face that
-    /// only touches the square's edge is in or out as the rounding puts its corner.
-    ///
-    /// STAND-IN: docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured --
-    /// the single precision is the device's (*inferred*), and a face that no corner decides,
-    /// none within the box and not all beyond one side, is settled exactly here, where the export
-    /// settles it by its edges and the box's diagonal in floats.
-    pub fn reaches(&self, corners: [[f32; 2]; 3], x: usize, y: usize) -> bool {
+    /// Every step is a single float, rounded as it is made, as the game's processor makes it: the
+    /// render device's end of frame sets it to single precision (`Ngi32.dll:0x10006d07`–
+    /// `0x10006d3f`), the loading screen ends a frame after the lodes and before the placement
+    /// (`iron3d.dll:0x100a269f`, `0x100a26c3`), and the one thing that sets it back to double, a
+    /// module's start-up, is bracketed by a save and a restore wherever the game loads one at
+    /// run time (`World3D.dll:0x10014860`, `0x10014883`). The centre is the square's index times
+    /// its side, plus the origin, plus half a side (`Terrain.dll:0x1001eb82`–`0x1001eba2`), and
+    /// the reciprocal is a side's, one over it (`0x10017c3f`–`0x10017c78`).
+    pub fn scaled(&self, corners: [[f32; 3]; 3], x: usize, y: usize) -> [[f32; 3]; 3] {
         let at = [x, y];
         let centre: [f32; 2] =
             [0, 1].map(|a| (at[a] as f32 * self.cell[a] + self.lo[a]) + self.cell[a] / 2.0);
         let scale: [f32; 2] = [0, 1].map(|a| 1.0 / self.cell[a]);
-        let t = corners.map(|p| [0, 1].map(|a| (p[a] - centre[a]) * scale[a]));
-        if t.iter().any(|p| p.iter().all(|v| v.abs() <= 0.5)) {
-            return true;
-        }
-        if (0..2).any(|a| t.iter().all(|p| p[a] > 0.5) || t.iter().all(|p| p[a] < -0.5)) {
-            return false;
-        }
-        // Neither: the triangle and the box share a point unless one of the triangle's edges
-        // parts them.
-        let t = t.map(|p| p.map(f64::from));
-        let square = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
-        let span = |points: &[[f64; 2]], n: [f64; 2]| {
-            points
-                .iter()
-                .map(|v| v[0] * n[0] + v[1] * n[1])
-                .fold((f64::MAX, f64::MIN), |(lo, hi), d| (lo.min(d), hi.max(d)))
-        };
-        (0..3).all(|e| {
-            let (p, q) = (t[e], t[(e + 1) % 3]);
-            let n = [q[1] - p[1], p[0] - q[0]];
-            let ((lo, hi), (blo, bhi)) = (span(&t, n), span(&square, n));
-            hi >= blo && bhi >= lo
+        corners.map(|p| {
+            [(p[0] - centre[0]) * scale[0], (p[1] - centre[1]) * scale[1], p[2] * PATCH_HEIGHT_SCALE]
         })
     }
 
-    /// List every square one of `faces` reaches, the faces across the ground that the buildings'
-    /// insertions laid: the patch asks each laid face of every square
-    /// (`CLadnscape::Patch`, `0x1001eb1b`–`0x1001edb7`), and a square one meets lists its building.
-    pub fn patch(&mut self, faces: impl IntoIterator<Item = [[f32; 2]; 3]>) {
+    /// Whether a face whose corners lie at `corners` meets square `(x, y)` as the patch asks it:
+    /// its corners [`scaled`](Self::scaled) to the square's box, and the box asked of them as the
+    /// export asks it ([`meets_unit_box`]). The box is the square's own, closed.
+    pub fn reaches(&self, corners: [[f32; 3]; 3], x: usize, y: usize) -> bool {
+        meets_unit_box(self.scaled(corners, x, y))
+    }
+
+    /// List every square one of `faces` reaches, the faces that the buildings' insertions laid:
+    /// the patch asks each laid face of every square (`CLadnscape::Patch`,
+    /// `0x1001eb1b`–`0x1001edb7`), and a square one meets lists its building.
+    pub fn patch(&mut self, faces: impl IntoIterator<Item = [[f32; 3]; 3]>) {
         let squares = self.size[0] * self.size[1];
         self.patched.resize(squares, false);
         for corners in faces {
@@ -247,6 +233,121 @@ impl Levels {
             }
         }
     }
+}
+
+/// What the patch hands the export for z, where the reciprocals of a square's sides go for x and
+/// y: the float `0x38d1b717` (`Terrain.dll:0x1001ed14`).
+pub const PATCH_HEIGHT_SCALE: f32 = 0.0001;
+
+/// Whether a triangle meets the box from −0.5 to 0.5 on every axis, its faces included, as
+/// `Ngi32.dll`'s `mrnParaIntersectsPoly` answers it in single floats (docs/03-terrain.md, "Which
+/// squares a building's patch lists"). Each sum, difference and product is a single float rounded
+/// as it is made, and the order they are made in is the export's.
+///
+/// - A corner within the box, ±0.5 on every axis, says yes (`0x10001554`–`0x100015df`).
+/// - Every corner beyond one of the box's six planes says no; then every corner beyond one of
+///   the twelve planes through its edges, x ± y, x ± z or y ± z past ±1; then every corner beyond
+///   one of the eight through its corners, (z + y) + x, (y + x) − z, (x − y) + z or (x − y) − z
+///   past ±1.5 (`0x100015e1`–`0x100015f1`, `0x1000160a`–`0x1000178e`, `0x100017d0`).
+/// - Otherwise each edge in turn, corner 0 to 1, 1 to 2 and 2 to 0, is asked of the box
+///   ([`segment_meets_unit_box`], `0x10001316`–`0x10001340`), and the first that meets it says yes.
+/// - Otherwise the face's plane is asked of the box's diagonal that runs along the signs of the
+///   face's normal (`0x10001342`–`0x10001446`): the normal is (corner 1 − corner 0) × (corner 2 −
+///   corner 0) (`0x10001cfa`–`0x10001dbd`, `0x10002240`), and one of no length says no; the
+///   diagonal meets the plane at *t* = ((c₀z nz + c₀y ny) + c₀x nx) ÷ ((|nx| + |ny|) + |nz|) along
+///   each axis, and a *t* whose (t + 0.5)(t − 0.5) is above 0 says no; the point it meets the
+///   plane at says yes if the face winds round it ([`winds_round`], `0x10001000`).
+pub fn meets_unit_box(t: [[f32; 3]; 3]) -> bool {
+    /// Bit 2k for value k past `limit`, bit 2k + 1 for one past −`limit`.
+    fn beyond(values: &[f32], limit: f32) -> u32 {
+        values.iter().enumerate().fold(0, |code, (k, &v)| {
+            code | u32::from(v > limit) << (2 * k) | u32::from(v < -limit) << (2 * k + 1)
+        })
+    }
+    if t.iter().any(|p| p.iter().all(|v| v.abs() <= 0.5)) {
+        return true;
+    }
+    // The box's sides, the planes through its edges, and those through its corners.
+    let planes: [fn([f32; 3]) -> u32; 3] = [
+        |[x, y, z]| beyond(&[x, y, z], 0.5),
+        |[x, y, z]| beyond(&[x + y, x - y, x + z, x - z, y + z, y - z], 1.0),
+        |[x, y, z]| beyond(&[(z + y) + x, (y + x) - z, (x - y) + z, (x - y) - z], 1.5),
+    ];
+    if planes.iter().any(|code| t.iter().fold(u32::MAX, |all, &p| all & code(p)) != 0) {
+        return false;
+    }
+    if (0..3).any(|e| segment_meets_unit_box(t[e], t[(e + 1) % 3])) {
+        return true;
+    }
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let (a, b) = (sub(t[1], t[0]), sub(t[2], t[0]));
+    let normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    if normal == [0.0; 3] {
+        return false;
+    }
+    let c = t[0];
+    let along = ((c[2] * normal[2] + c[1] * normal[1]) + c[0] * normal[0])
+        / ((normal[0].abs() + normal[1].abs()) + normal[2].abs());
+    if (along + 0.5) * (along - 0.5) > 0.0 {
+        return false;
+    }
+    let hit = normal.map(|n| if n < 0.0 { -along } else { along });
+    winds_round(t, normal, hit)
+}
+
+/// Whether the segment from `p` to `q` meets the box from −0.5 to 0.5 on every axis, its faces
+/// included (`Ngi32.dll:0x100011e0`). It does not if along one axis both its ends lie past the
+/// same side of the box, nor if across one axis and the segment's own direction *d* = q − p it
+/// passes the box by more than the box's half-width there: |p × d| on the axis, (pₐ d_b − p_b dₐ),
+/// whose square is above that of (|dₐ| + |d_b|) × 0.5 (`0x1000127c`–`0x100012e5`).
+fn segment_meets_unit_box(p: [f32; 3], q: [f32; 3]) -> bool {
+    let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    if (0..3).any(|k| p[k].min(q[k]) > 0.5 || p[k].max(q[k]) < -0.5) {
+        return false;
+    }
+    (0..3).all(|k| {
+        let (a, b) = ((k + 1) % 3, (k + 2) % 3);
+        let across = p[a] * d[b] - p[b] * d[a];
+        let reach = (d[a].abs() + d[b].abs()) * 0.5;
+        reach * reach >= across * across
+    })
+}
+
+/// Whether the triangle `t` winds round `hit`, a point on its plane, as the export counts it
+/// (`Ngi32.dll:0x10001000`): seen along the normal's largest axis, the later of two that are
+/// equal, its other two taken in the turn the normal's sign on it gives, *u* then *v*. An edge
+/// from p to q with one end beyond the hit along *u* and the other not counts +1 if q is the one
+/// beyond it and −1 if p is, when it passes the hit at or below it along *v*: by its ends, if
+/// both lie on one side of the hit along *v* (p at or below it), and otherwise if
+/// (hit_v − p_v)(q_u − p_u) is not below (q_v − p_v)(hit_u − p_u) in the edge's own sense, each
+/// product rounded. A count that is not 0 is a yes.
+fn winds_round(t: [[f32; 3]; 3], normal: [f32; 3], hit: [f32; 3]) -> bool {
+    let size = normal.map(f32::abs);
+    let axis = if size[0] > size[2] {
+        if size[0] > size[1] { 0 } else { 1 }
+    } else if size[1] > size[2] {
+        1
+    } else {
+        2
+    };
+    let (u, v) =
+        if normal[axis] < 0.0 { ((axis + 2) % 3, (axis + 1) % 3) } else { ((axis + 1) % 3, (axis + 2) % 3) };
+    let count: i32 = (0..3)
+        .map(|e| {
+            let (p, q) = (t[e], t[(e + 1) % 3]);
+            let up = i32::from(hit[u] < q[u]) - i32::from(hit[u] < p[u]);
+            let passes = if (hit[v] < q[v]) == (hit[v] < p[v]) {
+                p[v] <= hit[v]
+            } else {
+                let sign = up as f32;
+                let side = (q[v] - p[v]) * (hit[u] - p[u]);
+                let edge = (hit[v] - p[v]) * (q[u] - p[u]);
+                edge * sign >= side * sign
+            };
+            if passes { up } else { 0 }
+        })
+        .sum();
+    count != 0
 }
 
 impl Terrain {
@@ -295,7 +396,7 @@ impl Terrain {
         self.inserted.extend(footings.iter().cloned().map(crate::basement::cut));
         let mut ground = parkan_sim::ground::Ground::new(self.land.clone());
         ground.set_cuts(self.inserted.clone());
-        self.levels.patch(ground.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y])));
+        self.levels.patch(ground.overlay().laid.iter().map(|l| l.corners.map(|c| [c.x, c.y, c.z])));
         let mut buckets: BTreeMap<(u8, u8), Vec<&crate::basement::Facet>> = BTreeMap::new();
         for facet in footings.iter().flat_map(|f| f.faces.iter().chain(f.apron.iter())) {
             buckets.entry((facet.tex1, facet.tex2)).or_default().push(facet);
@@ -531,21 +632,55 @@ mod tests {
     fn a_laid_face_patches_every_square_whose_closed_box_it_meets() {
         // 10 m squares from the origin: square (1, 1) runs from 10 to 20 on both axes.
         let mut levels = grid();
-        assert!(levels.reaches([[12.0, 12.0], [13.0, 12.0], [12.0, 13.0]], 1, 1), "within it");
-        assert!(levels.reaches([[0.0, 0.0], [40.0, 0.0], [0.0, 40.0]], 1, 1), "over it, no corner in");
-        assert!(levels.reaches([[5.0, 15.0], [25.0, 14.0], [25.0, 16.0]], 1, 1), "across it, no corner in");
+        let flat = |t: [[f32; 2]; 3]| t.map(|[x, y]| [x, y, 3.0]);
+        let reaches = |levels: &Levels, t| levels.reaches(flat(t), 1, 1);
+        assert!(reaches(&levels, [[12.0, 12.0], [13.0, 12.0], [12.0, 13.0]]), "within it");
+        assert!(reaches(&levels, [[0.0, 0.0], [40.0, 0.0], [0.0, 40.0]]), "over it, no corner in");
+        assert!(reaches(&levels, [[5.0, 15.0], [25.0, 14.0], [25.0, 16.0]]), "across it, no corner in");
         // A corner on its edge is in it: the box is closed.
-        assert!(levels.reaches([[20.0, 15.0], [25.0, 15.0], [25.0, 18.0]], 1, 1), "a corner on its edge");
-        assert!(levels.reaches([[5.0, 15.0], [10.0, 12.0], [10.0, 18.0]], 1, 1), "an edge along its own");
-        assert!(!levels.reaches([[21.0, 15.0], [25.0, 15.0], [25.0, 18.0]], 1, 1), "beside it");
+        assert!(reaches(&levels, [[20.0, 15.0], [25.0, 15.0], [25.0, 18.0]]), "a corner on its edge");
+        assert!(reaches(&levels, [[5.0, 15.0], [10.0, 12.0], [10.0, 18.0]]), "an edge along its own");
+        assert!(!reaches(&levels, [[21.0, 15.0], [25.0, 15.0], [25.0, 18.0]]), "beside it");
         // Beyond a corner of the box, though no one side has the three corners beyond it.
-        assert!(!levels.reaches([[21.0, 30.0], [30.0, 21.0], [30.0, 30.0]], 1, 1), "off its corner");
-        assert!(levels.reaches([[15.0, 22.0], [22.0, 15.0], [30.0, 30.0]], 1, 1), "over its corner");
+        assert!(!reaches(&levels, [[21.0, 30.0], [30.0, 21.0], [30.0, 30.0]]), "off its corner");
+        assert!(reaches(&levels, [[15.0, 22.0], [22.0, 15.0], [30.0, 30.0]]), "over its corner");
+        // A face round the box, its edges outside it on every side and the box under it.
+        assert!(reaches(&levels, [[-10.0, 0.0], [50.0, 0.0], [10.0, 60.0]]), "the box within it");
+        assert!(!reaches(&levels, [[22.0, 0.0], [50.0, 0.0], [50.0, 40.0]]), "the box beside its long edge");
         // A face lying in square (1, 1) with an edge on the line x = 20 reaches square (2, 1) too.
         levels.patched = vec![false; 16];
-        levels.patch([[[15.0, 12.0], [20.0, 12.0], [20.0, 18.0]]]);
+        levels.patch([flat([[15.0, 12.0], [20.0, 12.0], [20.0, 18.0]])]);
         let listed: Vec<usize> = (0..16).filter(|&s| levels.patched[s]).collect();
         assert_eq!(listed, vec![levels.square(1, 1), levels.square(2, 1)]);
+    }
+
+    #[test]
+    fn the_box_is_asked_in_single_floats_in_the_exports_order() {
+        // Square 3 of 46.8 m squares: its centre comes to 163.79999 rounded at each step, where
+        // 3.5 × 46.8 rounded once is 163.8, and a corner on the line between squares 3 and 4, at
+        // 187.2, is 0.50000024 of a side past the one's centre, out of its box, and 0.49999988
+        // short of the other's.
+        let levels = Levels { cell: [46.8, 46.8], size: [5, 5], ..Default::default() };
+        let on_line = [[187.2, 60.0, 0.0], [230.0, 60.0, 0.0], [230.0, 80.0, 0.0]];
+        assert_eq!(levels.scaled(on_line, 3, 1)[0][0].to_bits(), 0x3f00_0004);
+        assert_eq!(levels.scaled(on_line, 4, 1)[0][0].to_bits(), 0xbeff_fffc);
+        assert!(!levels.reaches(on_line, 3, 1), "past square 3's box by its rounding");
+        assert!(levels.reaches(on_line, 4, 1), "its corner in square 4's");
+        // z is a ten-thousandth: 400 m up is 0.04, well within the box.
+        assert_eq!(levels.scaled([[0.0, 0.0, 400.0]; 3], 0, 0)[0][2], 400.0 * PATCH_HEIGHT_SCALE);
+        assert_eq!(PATCH_HEIGHT_SCALE.to_bits(), 0x38d1_b717);
+        // Beyond the plane through an edge of the box, though not beyond one of its sides.
+        assert!(!meets_unit_box([[0.6, 0.45, 0.0], [0.45, 0.6, 0.0], [0.9, 0.9, 0.0]]));
+        // An edge that passes through the box, its corners outside.
+        assert!(meets_unit_box([[-2.0, 0.0, 0.0], [2.0, 0.1, 0.0], [0.0, 3.0, 0.0]]));
+        // A flat face of no area that no edge brings to the box: its normal has no length.
+        assert!(!meets_unit_box([[0.6, 0.6, 0.0], [0.7, 0.7, 0.0], [0.8, 0.8, 0.0]]));
+        // The box under a face's middle, found by the diagonal's point on its plane.
+        assert!(meets_unit_box([[-3.0, -3.0, 0.01], [3.0, -3.0, 0.02], [0.0, 3.0, 0.03]]));
+        assert!(
+            meets_unit_box([[-3.0, -3.0, 0.01], [0.0, 3.0, 0.03], [3.0, -3.0, 0.02]]),
+            "wound the other way"
+        );
     }
 
     #[test]
