@@ -92,6 +92,10 @@ pub const MARK_OTHER: [u8; 3] = [255, 255, 0];
 /// A shield's effect instances, and the time mode a flash plays in (`0x10025ca0`).
 pub const SHIELD_FLASHES: usize = 3;
 pub const SHIELD_FLASH_MODE: u32 = parkan_formats::fxid::TIME_ONCE;
+/// The surface a round's explosion plays on where a bubble stopped it: a contact record with no
+/// face gives 10 (`Control.dll:0x1001150b`), so the `.exp`'s slot 11, the `sh` tag's, whose
+/// effect throws `NE_Plzm02_W`'s white stars on all 50 that name one (docs/10, "Snow").
+pub const BUBBLE_SURFACE: u8 = 10;
 /// How high a flyer's walk point stands over what lies under it (`Behavior.dll:0x10040f20`, the
 /// float at `0x10059974`): a compiled 15, not the profile's `FlyNearLandHeight`, whose one
 /// reader nothing calls (docs/24, "A flyer's walk points").
@@ -6491,11 +6495,23 @@ impl Play {
     /// destroyed node's own.
     fn effects_for(&mut self, e: &Event, now: f64) {
         match e {
-            Event::Struck { round, target, part, point, .. } => {
+            Event::Struck { round, target, part, node, point } => {
                 let kind = &self.battle.combat.kinds[round.kind];
                 let Some(exp) = kind.hit.clone() else { return };
-                let (surface, axis) = match target {
-                    None => {
+                let (surface, axis) = match (target, node) {
+                    // A round a bubble stopped: its contact record is the object, node −2 and
+                    // the sector, with no face (`Control.dll:0x1000d23f`–`0x1000d283`), which
+                    // the damage stage gives surface 10 (`0x10011487`, `0x1001150b`), the
+                    // `.exp`'s slot 11; and placement 7 turns it along the record's own vector,
+                    // the unit vector from the bubble's centre to the hit the sector pick writes
+                    // back (`0x1002c5da`–`0x1002c601`, `0x1002c84e`, `0x1002c9fd`).
+                    (Some(t), None) => {
+                        let centre = self.battle.combat.target(*t).map(|x| x.bubble_sphere().0);
+                        let normal =
+                            centre.map_or(-round.forward, |c| (*point - c).normalize_or(-round.forward));
+                        (Some(BUBBLE_SURFACE), normal)
+                    }
+                    (None, _) => {
                         let face = self.ground.segment(round.previous, *point + round.forward * 0.01);
                         // A footing's faces are in no mesh, so they name no surface and the
                         // explosion stands on end, as it does on level ground.
@@ -6505,7 +6521,7 @@ impl Play {
                             hit.map_or(Vec3::Z, |t| Vec3::from_array(self.ground.land.faces[t].normal));
                         (surface, normal)
                     }
-                    Some(t) => (self.struck_class(*t, *part, round, *point), -round.forward),
+                    (Some(t), Some(_)) => (self.struck_class(*t, *part, round, *point), -round.forward),
                 };
                 // Placement 7 turns the effect to the struck face; a round's `.exp` radius is its size.
                 // Its lumps that name no material wear the round's own.

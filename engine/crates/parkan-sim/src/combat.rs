@@ -452,7 +452,8 @@ enum Struck {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Event {
-    /// A round struck a target's node, or the ground (`target` `None`).
+    /// A round struck a target's node, the ground (`target` `None`), or a target's bubble, which
+    /// stopped it (`node` `None`; `part` 0).
     Struck { round: Round, target: Option<usize>, part: usize, node: Option<usize>, point: Vec3 },
     /// An explosion went off: a round's on a hit, or its range end's.
     /// `forward` is the round's own y, the axis a placement-0 effect goes off along.

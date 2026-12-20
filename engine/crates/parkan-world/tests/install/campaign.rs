@@ -1566,6 +1566,75 @@ fn c02_m04s_light_towers_bubble_is_its_construction_sphere_and_a_round_stops_on_
     eprintln!("bubble {radius:.2} about {centre}; the agent's sphere {agent_radius:.2} about {agent}");
 }
 
+/// A round a bubble stops plays its `.exp`'s **slot 11**, the `sh` surface's: its contact
+/// record is the object, node −2 and the sector, with no face (`Control.dll:0x1000d23f`–
+/// `0x1000d283`, the static `{0, −2, −1, −1, −1}` its initialiser `0x1000d8c0` writes), and the
+/// damage stage gives such a record surface 10 (`0x10011487`, `0x1001150b`). Its axis is the
+/// record's own vector, the unit vector from the bubble's centre to the hit that the sector pick
+/// writes back (`0x1002c5da`–`0x1002c601`, `0x1002c84e`, `0x1002c9fd`). Every one of the 50
+/// `.exp` that name a slot 11 plays there an effect throwing `NE_Plzm02_W`'s white stars
+/// (docs/10, "Snow"); the hero's laser's `bl_h_01` plays `exp_Hsh_las`, where its slot 0 is
+/// `exp_Hmt_las`. C02 Mission 04's Light Tower, its bubble struck 20 m off the top.
+#[test]
+#[ignore = "needs the game install"]
+fn a_round_a_bubble_stops_plays_its_explosions_shield_slot_along_the_bubbles_normal() {
+    use glam::Vec3;
+    use parkan_formats::mission;
+    use parkan_sim::combat::Event;
+    use parkan_world::fx::Owner;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let tower = object_target(&play, &m, "mtow01.dat");
+    let (centre, radius) = play.battle.combat.targets[tower].bubble_sphere();
+
+    let laser = play.hero.robot.rounds[2].expect("the battle laser's round");
+    let muzzle = centre + Vec3::new(20.0, 0.0, 70.0);
+    play.battle.combat.fire(laser, None, muzzle, -Vec3::Z, Vec3::ZERO, 1.0, None).unwrap();
+    let mut stopped = None;
+    for _ in 0..120 {
+        for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
+            if let Event::Struck { target: Some(t), node: None, point, .. } = e
+                && t == tower
+            {
+                stopped.get_or_insert(point);
+            }
+        }
+        if stopped.is_some() {
+            break;
+        }
+    }
+    let point = stopped.expect("the bubble stops the bolt");
+    assert!((point.distance(centre) - radius).abs() < 0.2, "on the sphere: {}", point.distance(centre));
+    let started: Vec<_> = play
+        .fx
+        .instances
+        .iter()
+        .filter(|(o, i)| *o == Owner::World && i.frame.origin.distance(point) < 0.5)
+        .map(|(_, i)| i)
+        .collect();
+    let names: Vec<&str> = started.iter().map(|i| i.effect.name.as_str()).collect();
+    assert_eq!(names, ["exp_Hsh_las"], "the shield slot, not slot 0's exp_Hmt_las");
+    let normal = (point - centre).normalize();
+    let axis = started[0].frame.axes[0].normalize();
+    assert!(axis.dot(normal) > 0.999, "along the bubble's normal {normal}, not the bolt's way back: {axis}");
+
+    // Its stream throws the stars: NE_Plzm02_W, 0.1 m growing to 0.5, within 5 m of the hit.
+    for _ in 0..12 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let mut out = Vec::new();
+    for (_, i) in play.fx.instances.iter().filter(|(_, i)| i.effect.name == "exp_Hsh_las") {
+        i.sprites(play.hero.time_ms, true, &mut out);
+    }
+    let stars: Vec<_> = out.iter().filter(|s| s.material.eq_ignore_ascii_case("NE_Plzm02_W")).collect();
+    assert!(!stars.is_empty(), "the white stars are drawn 0.2 s on");
+    assert!(stars.iter().all(|s| s.centre.distance(point) < 5.0 * 3f32.sqrt() + 0.01), "{stars:?}");
+    eprintln!("{} stars 0.2 s after the hit, the bubble's normal {normal}", stars.len());
+}
+
 /// C02 Mission 04's Light Towers, taken at their pods by the hero on foot. The pod's opening
 /// for the player's own unit switches the view by the building's Type, and a medium or large
 /// tower goes to state 6, its manual control, unless its first class-1 item, the turret, has
