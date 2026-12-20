@@ -1897,7 +1897,9 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
 - *Not seen*: a camouflaged machine from outside on a floor or a bridge, and
   any enemy in the ground's texture (not looked for again this round). *Not
   established*: what the dark patch with a white highlight is, where the
-  hero's backpack lights sit, in every camouflaged frame of training mission 1.
+  hero's backpack lights sit, in every camouflaged frame of training mission 1
+  — *narrowed* 2026-12-20 (below) to the deflector's box alone: the streak is an
+  effect's sprite openparkan draws there too.
   ~~And what puts it out in Part 1 between 13:32 and 13:36, at the bunker's
   pod~~ — **narrowed** 2026-12-18 (below): not the pod, nor the capture.
 - *Measured*, for that patch: the training hero (`tut1_p`: `r_h_02` and
@@ -1916,6 +1918,21 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
   (0, −0.70, 0.46)) and the deflector's `NH_DEFL1` (batch 26, 8, y −0.42,
   z 0.46), neither flagged, their (u, v) spanning their textures as the
   hull's do. What draws them dark under the ground's material is not read.
+  *Narrowed* 2026-12-20, the engine's camouflaged hero **set against the patch**:
+  openparkan draws the hero from the outer camera off screen
+  (`--sight-level --tap 2:SCAN_H --outer 1 --screenshot`, below), from behind and beside
+  it, as training mission 1 has it at 218.6–220.3 s. Three things of the patch part. The
+  **white streak** is an effect's sprite at the back box's edge beside the launcher's tube:
+  openparkan draws it there too, the same with camouflage on and off, and in neither is it
+  in the ground's texture. The **piece above** the box, with the radar's cell, takes the
+  ground's texture in both, the recording's olive (109, 105, 44), its luminance spread 14.5
+  over 35 × 35 pixels at 218.8 s. The **box** itself, the deflector's, does not in the
+  recording: it is dark and flat, (19, 18, 8) with a spread of 1.9 over 26 × 40 pixels in
+  the same frame, and no cyan of its own skin shows; openparkan draws it in the ground's
+  texture like the rest, as the read has every batch. What keeps that one box out of the
+  ground's material, and dark, is not read: its node, `Defl_m1o1`, carries the mesh flag
+  `0x10` as the radar's `Radar_m1o1` above it does, and both are the turret's, so neither the
+  flag nor the mesh tells them apart. The engine is left as read.
 - **What puts it out at the bunker** — *measured*, narrowed 2026-12-18, Part 1
   (9_rcJkRzgZQ) sampled ten times a second. The third lamp's mean over its icon
   falls from 96 to 63 between 13:35.0 and 13:35.5 while the repair lamp, the
@@ -1945,6 +1962,15 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
 
 The earlier line here, that no recording shows camouflage on, had not looked:
 the indicator is lit on 279 of 299 cockpit samples of that one recording.
+
+**Why three rounds saw the cockpit.** A run given both `--headless` and `--screenshot`
+wrote no picture: the screenshot was drawn only without `--headless`, and the run said
+nothing of it, so a picture already at that path was read as the outer view's (found
+2026-12-20). The outer view did take: the camera stood 3.6 m behind the hero after its half
+second. It looks along the hero's own look, which starts 24.4° up, so the hero stands below
+the frame's foot until the sight is brought down. openparkan now draws the picture with
+`--headless` too
+(`a_headless_run_writes_its_screenshot_and_the_outer_camera_shows_the_camouflaged_hero`).
 
 **The engine** dresses every machine: `parkan_world::Play::camouflage_of` names
 the material, and every batch of its nodes, its own view's and the hull another

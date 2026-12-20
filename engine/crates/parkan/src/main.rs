@@ -24,7 +24,8 @@
 //!
 //! `--ticks`, `--hold` and `--mouse` play the hero for that many 60 Hz ticks
 //! holding those keys and moving the mouse by that many counts a tick, before a
-//! `--screenshot` or, with `--headless`, printing where it got to. In the window
+//! `--screenshot`, drawn off screen, or with `--headless` printing where it got to, and with
+//! both, both. In the window
 //! `--hold` keeps those keys down and `--mouse` adds its counts every tick, and
 //! `--trace` prints where the hero is every second, and the window's key, modifier and
 //! focus events, and how long its frames take. `--silent` opens no sound device.
@@ -284,7 +285,9 @@ struct Args {
     wingmen: bool,
     tilde: bool,
     /// `--outer N`: after `--ticks` play, C is pressed N times, half a second apart, so a
-    /// screenshot shows the outer camera's Nth place (5 is back in the eye).
+    /// screenshot shows the outer camera's Nth place (5 is back in the eye). The camera looks
+    /// along the hero's own look, which starts 24.4° up: `--sight-level` brings the hero into
+    /// the frame.
     outer: usize,
     /// `--zoom`: after `--ticks` (and `--outer`) play, Z is pressed and a quarter of a second
     /// plays, so a screenshot shows the view zoomed.
@@ -3022,22 +3025,30 @@ fn run() -> Result<()> {
         return frames::measure(&game, &args, seconds);
     }
     if args.headless || args.screenshot.is_some() {
-        let save = args.load.map(|slot| saves::Slots::players().numbered(slot)).transpose()?;
-        let mission = save.as_ref().map_or(args.mission(), |save| &save.head.mission);
-        let loaded = scene::load(&game, mission)?;
-        describe(mission, &loaded);
-        if let (Some(out), false) = (&args.screenshot, args.headless) {
-            return screenshot(&loaded, &game, &args, save.as_ref(), out);
-        }
-        let mut play =
-            saves::open(&game, &loaded, &args, save.as_ref())?.context("the mission has no hero to play")?;
-        rehearse(&mut play, &loaded, &args);
-        report(&play);
-        return Ok(());
+        return off_screen(&game, &args);
     }
     let mut program = program::Program::new(game, args)?;
     event_loop()?.run_app(&mut crash::Guarded(&mut program))?;
     program.outcome()
+}
+
+/// A run with no window: the mission played for `--ticks` and a `--screenshot` drawn off screen,
+/// or with `--headless` and no screenshot, where it got to printed. A screenshot is drawn
+/// whether or not `--headless` is given with it; with it the run's lines are printed as it
+/// plays.
+fn off_screen(game: &Path, args: &Args) -> Result<()> {
+    let save = args.load.map(|slot| saves::Slots::players().numbered(slot)).transpose()?;
+    let mission = save.as_ref().map_or(args.mission(), |save| &save.head.mission);
+    let loaded = scene::load(game, mission)?;
+    describe(mission, &loaded);
+    if let Some(out) = &args.screenshot {
+        return screenshot(&loaded, game, args, save.as_ref(), out);
+    }
+    let mut play =
+        saves::open(game, &loaded, args, save.as_ref())?.context("the mission has no hero to play")?;
+    rehearse(&mut play, &loaded, args);
+    report(&play);
+    Ok(())
 }
 
 fn event_loop() -> Result<EventLoop<()>> {
@@ -3118,6 +3129,45 @@ mod tests {
         std::fs::remove_file(&out).unwrap();
         assert_eq!(frame.color_type, png::ColorType::Rgba);
         (frame.width as usize, pixels)
+    }
+
+    /// `--headless` with `--screenshot` writes the picture too, drawn off screen. It wrote none
+    /// before, so a run of `--headless --tap 2:SCAN_H --outer 1` left whatever picture was
+    /// already at that path, a cockpit's. With the sight level the outer camera has the hero in
+    /// its frame, from behind and beside it, and camouflage changes its skin to the ground's:
+    /// 43,648 of the left half's 345,600 pixels differ by more than 30 between the two
+    /// (docs/07-objects.md, "What a camouflaged machine wears").
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_headless_run_writes_its_screenshot_and_the_outer_camera_shows_the_camouflaged_hero() {
+        let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let picture = |camouflage: &str| {
+            let out = std::env::temp_dir().join(format!(
+                "openparkan-outer{}-{}.png",
+                camouflage.len(),
+                std::process::id()
+            ));
+            let flags = format!(
+                "--mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.01 --skip-briefing --silent --headless \
+                 --sight-level --ticks 60 --outer 1 --size 960x720{camouflage}"
+            );
+            let mut args = args(flags.split_whitespace().map(str::to_owned)).unwrap();
+            args.screenshot = Some(out.clone());
+            off_screen(&game, &args).unwrap();
+            let mut reader = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(&out).unwrap()))
+                .read_info()
+                .unwrap();
+            let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+            reader.next_frame(&mut pixels).unwrap();
+            std::fs::remove_file(&out).unwrap();
+            pixels
+        };
+        let (worn, own) = (picture(" --tap 2:SCAN_H"), picture(""));
+        let differ = (0..720usize)
+            .flat_map(|y| (0..480usize).map(move |x| (y * 960 + x) * 4))
+            .filter(|&i| (0..3).any(|c| worn[i + c].abs_diff(own[i + c]) > 30))
+            .count();
+        assert!(differ > 40_000, "the hero's skin changes in the frame: {differ}");
     }
 
     /// C02 M03's briefing at 10 s looks 486 m across at the plant `s_tree_06` placed at
