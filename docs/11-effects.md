@@ -2504,6 +2504,12 @@ a scale that does not lean on the puffs the recording agrees with the read:
   eight frames: **39 to 62 m/s** against the read's 62.5 for a particle of the
   mean reach (44 to 81 across the jitter), 0.63 to 0.99 of it. Half pace is 31.
   This view alone does not tell the read from 0.63; the first does.
+  *Corrected* 2026-12-20: the crater this view shows is not the one on the player's base but
+  the mission's second `s_tree_33`, at (745.86, 580.96), 408 to 335 m off over 4:20.1–4:25.4
+  by the radar's places ([below](#bolts-streams-and-fades--read-and-measured), "The recording
+  looks at the other volcano"): 4.6 to 5.6 px to the metre at 3840 × 2160, where the field's
+  1.3 rad spans the game view's 2855 px. The 5.0–5.3 used lies inside that, so the speeds
+  stand to a tenth.
 - **The flame under it is the slower stream.** `tree_light_33a`'s second block
   rises 15 ± 7.5 m in 0.64 s, 12 to 35 m/s, and a puff of it followed by hand
   goes 165–175 px/s in both views, 31–35 m/s at the near view's scale: the read's
@@ -2534,6 +2540,12 @@ frames at 60 a second, the relative wobble taken about a half-second running mea
   brightness wobbles by 0.092 of its mean; 9 % of
   its 2–30 Hz power lies in 12–13 Hz, and the width's line at **12.46 Hz** holds 38 % — so the
   stream's 12.5 Hz *is* there, in the glow's size more than its brightness.
+  *Corrected* 2026-12-20: the crater is the mission's second volcano, 423 to 331 m off over the
+  run by the radar's places ([below](#bolts-streams-and-fades--read-and-measured), "The
+  recording looks at the other volcano"), where the picture holds 4.44 to 5.68 px to the metre;
+  the 33 to 49 px are then **7.4 to 8.6 m**. The height over the middle does not give the scale:
+  the crater stands 80 m over the eye, not 128, and the recording's sight is pitched 3 to 5°
+  under level.
 - **openparkan**, the hero on C03 M01's start (1310, 900.6), 294 m from the crater, sight level,
   2048 × 1536 (4.59 px to the metre there): the glow is **18 px, 3.9 m**, 8 s into the mission;
   27 px, 5.9 m, at 70 s; and **21 px, 4.6 m**, at 280 s, when the sky's clock stands where the
@@ -2590,10 +2602,15 @@ the place is where they part:
 - **Where the recording stood** (*seen*, and *inferred*). At 4:19.0 the glow is 196 px left of
   the sight and 239 px above it, on a game view 1430 px wide at 1080 lines, with a unit 75 px right
   of the sight; at 4:25.0 it is 362 px left and 343 above, the unit dead ahead and twice the
-  size; and the target panel's *Small Factory* is 83 m off, then 159 m. Taking the factory for clan
+  size; and the target panel's *Small Factory* is 83 m off, then 159 m. ~~Taking the factory for clan
   2's `splant01` and the unit for clan 4's `31mons`, the two bearings put the hero at (1188, 356)
   and (1182, 444), 408 m and then 323 m from the crater, south-south-east of it, and openparkan's
-  frame from the first place puts the unit and the crater where the recording does. There the
+  frame from the first place puts the unit and the crater where the recording does.~~ — *corrected*
+  2026-12-20: the satellite map and the radar put the hero at (1110.5, 366.8) at 4:19.0 and
+  (1049.8, 428.2) at 4:25.0, and the crater in view is another volcano's
+  ([below](#bolts-streams-and-fades--read-and-measured), "The recording looks at the other
+  volcano"); the unit was not `31mons`. What follows was measured from (1188, 356) about the
+  first volcano, and holds of that place alone. There the
   read's line passes **161.4 to 163.4** over the effects' place at the game's levels (162.7 to
   163.4 at level 0 alone): more of the glow hidden than from the start, not less. openparkan's
   frame there shows the flame's top over a flat summit and almost none of the yellow: 1 pixel with
@@ -2622,9 +2639,15 @@ those places the line over the crater passes 0.9 to 4.3 m over the effects at le
 5.5 m at level 0. openparkan now draws each square at the game's level for it
 (`parkan_world::terrain::Levels`), and its frame from 425 m on the bearing of 265°, at (1022.85,
 321.24), shows the pointed summit with the glow standing on it; from (1188, 356) it shows the 19
-yellow pixels that drawing the whole landscape at level 1 gave. *Not separated*: where the
+yellow pixels that drawing the whole landscape at level 1 gave. ~~*Not separated*: where the
 recording stood, and so whether the 214 yellow pixels it shows are the glow's whole draw from
-there, which turns on the flicker's moment as well.
+there, which turns on the flicker's moment as well.~~ — *separated* 2026-12-20: the outline above
+was traced about the first volcano, and the recording's summit is the second's, so the 13 places
+say nothing of where it stood. The second's crater stands in square (7, 5), 13 in squared squares
+from the eye's (10, 3) at 4:19.0, so it too is drawn at level 1 from there: its ground under the
+effects is 119.07 at level 1 and 120.80 at level 0, under the effects' 120.97 (`Land.msh` of map
+31). openparkan's frame from the radar's place shows that summit pointed, as the recording's
+is, and the 214 yellow pixels are the glow's whole draw from there (below).
 
 **Searched on that arc, and not found there** (*measured* 2026-12-20). openparkan's hero stood
 facing the crater at 280 s, 1430 × 1080, in 22 frames from 17 places on bearings 250° to 275°,
@@ -2641,8 +2664,71 @@ the 60-px square about them. The recording's in the same box, on its game view b
 1080, over the five frames 4:19.0 to 4:19.4: **209 to 296**, 19 to 20 px across, and 37 700 to
 47 000. Side by side, 265° and 425 m against 4:19.2, the engine's glow is a small blob mostly behind
 the apex and the recording's a bright core 20 px across standing on a broader top. So no place on
-the arc gives the recording's glow, the yellow there a tenth of it and less; where the recording
-stood, and what stands its glow on the top whole, are not established.
+the arc gives the recording's glow, the yellow there a tenth of it and less; ~~where the recording
+stood, and what stands its glow on the top whole, are not established.~~ — the arc was about the
+wrong volcano (below), and from where the recording stood the engine's glow is the recording's.
+
+**The recording looks at the other volcano** (*measured* 2026-12-20). C03 M01 places four
+`s_tree_33`: at (1059.89, 744.62, 159.62) under a placed scale of 3, the one everything above
+was measured about, and at (745.86, 580.96, 121.71) under 2, (340.63, 546.06, 139.60) under 4
+and (875.21, 1144.61, 104.72) under 2. From 4:06 to 4:26 Part 5's hero walks under the second,
+and the place comes out of the recording's own HUD twice over:
+
+- **The satellite map, 4:06.4–4:12.9.** The map is open over those seconds, the whole map north
+  up, a layout unit to 1696.69 ÷ 256 = 6.63 m
+  ([35-hud.md](35-hud.md#the-satellite-map)); its grid lines, every 32 texels, stand at 4.461
+  video pixels to the texel across and 4.455 down, which ties the texture to the video, and the
+  Small Factory's gears stand where that puts `splant01`. The hero's mark, the filled square in
+  its green outline, steps a whole unit at a time, as the read rounds it; on the frame where both
+  its x and its y step, 4:12.65, it crosses the corner (1057.1, 308.2). From 4:06.9 to 4:12.65 it
+  goes 73 m, 12.7 m/s, north-west and then north, and its heading line points north-west.
+- **The radar, 4:19.0–4:25.75.** The disc turns with the camera and lays a contact 60 × d ÷ R from
+  its middle, R the 250 its figure reads ([35-hud.md](35-hud.md#the-radar--read-and-seen)). Three
+  buildings show on it as the 5-unit squares, the Small Factory (1136.21, 291.29), the generator
+  (1271.5, 493.76) and the bunker `sbunk02` (974.27, 511.42), and the one place and heading that
+  lays all three on their marks fits them to 0.2–1.0 m (rms) on each of 28 frames at 4 a second:
+  **(1110.5, 366.8) at 4:19.0, the camera's heading 137.8° from east**, and (1042.9, 435.5) at
+  4:25.75, 96 m on at 14.3 m/s, heading 133°. The north mark's own angle gives 137.7° at 4:19.0.
+  From the map's last corner to the radar's first it is 79 m in 6.35 s. *Control*: at 4:08.0 the
+  radar holds one building, the factory, 65.9 m off; the map's mark puts it 66.7 ± 4.7 m off.
+
+From (1110.5, 366.8) the second volcano's crater stands 423 m off and 11.8° left of the heading,
+and the first's 381 m off and 40° right, outside the field's half of 37°; the recording's glow
+stands 12.5° left of the sight (208 px of 947.2 to the radian, 1440 wide), and over the 28 frames
+0.7 to 1.2° further left than the fit puts the second crater. The target panel's 84 m and 159 m
+are the factory's 80 m and 162 m across the ground from the 4:19.0 and 4:25.0 places, its node
+sphere higher. openparkan's frame from (1110.5, 366.8), turned to 137.8° and the mission 162 s
+old (its objectives screen opens at 1:37), draws what the recording's does: the volcano left of
+the sight with the lower hill to its right, the unit just right of the sight, the radar's marks
+where the recording's are. The recording's sight is pitched 3 to 5° under level: the crater
+stands 55 to 90 px higher in its frames than in openparkan's levelled ones.
+
+**From there the engine's glow is the recording's** (*measured*). The same measure as above,
+red over 200 and green over 120 in the 60-px square about the yellow's middle, on the game view
+brought to 1440 × 1080 by BT.709, and openparkan at 1440 × 1080 from each fitted place and
+heading with the mission as old:
+
+| | 4:19.0 | 4:19.5 | 4:20.0 | 4:23.0 | 4:24.5 | 4:25.0 | 4:25.5 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| the recording | 262 | 260 | 322 | 475 | 392 | 429 | 485 |
+| openparkan | 252 | 250 | 263 | 339 | 340 | 459 | 450 |
+
+0.71 to 1.07 of it. At 4:08.0, from the map's place (1082.5, 251.7) facing the same volcano 473 m
+off, the recording has **183** and openparkan **186**. The frames left out are those the
+recording's order menu covers, 4:20.25 to 4:22.5, where the glow under it reads 87 to 124, and
+three engine runs in which the hero, stood on one spot from the mission's start, was killed.
+*Control on the encoding*: the HUD's orange gauge bars, (255, 180, 80) over their art, have a
+median (183, 137, 66) in the recording's frames at 4:19 and (181, 137, 66) in openparkan's.
+
+So the tenth was the wrong volcano: the first, seen from the arc, and the second, in the
+recording. The depth test, the effects' place and the summit's level are the game's on both, and
+the engine's glow is as bright as the recording's from where the recording stood.
+
+**What still differs is its shape** (*measured*). At the same threshold, between the 3rd and
+97th percentiles, on the same seven frames, the recording's yellow is **16 to 25 px across and
+16 to 26 tall**, **7.0 to 9.0 m** across at the radar's distances, and openparkan's **10 to 15
+across and 22 to 39 tall**, 4.5 to 6.1 m: about 0.65 of the width, and a column 1.6 to 2.8 times
+as tall as it is wide where the recording's is 0.8 to 1.4.
 
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
