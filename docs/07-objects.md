@@ -1929,17 +1929,50 @@ and nothing else (`0x1001a923`): not the shield's value 3, which is 0 on a MK1.
     10:09 on Tut_2's clock, 325 s into the mission
     (`mission_02s_camouflaged_flyer_let_go_on_the_outposts_footing_wears_its_foundation`).
     The hero stepped out 13 m east, past the footing's edge, wears the island's `L11`.
-  *Not seen* still: **any enemy in the ground's
-  texture** — *swept* 2026-12-20. Every keyframe of the twelve 4K Parts, one each 5.07 s,
-  4,239, had its lamp row read: 2,619 carry the HUD, 302 of them with the third lamp lit,
-  and every one of those is a view from a cockpit, the hero's or a boarded flyer's. The
-  seven `.mkv` recordings were read twice a second, 6,607 samples, 2,597 lit, and looked at
-  every 3 s: two views from outside, the training hero at 220 s and this flyer. No enemy in
-  them wears the ground. Training mission 1's spider `tut1_e1`, which the rule hides at
-  201 m (a MK1 shield and a radar, the hero in reach and nobody within 150 m), stands behind
-  the cliff, its marker in the rock (239–257 s). A machine 150 m off is a few pixels at the
-  size swept; finding one is a look at each approach at full size, which is what is left. ~~*Not
-  established*: what the dark patch with a white highlight is, where the
+  ~~*Not seen* still: **any enemy in the ground's texture**~~ — **seen** 2026-12-20, where
+  the read says to look: on *Interception*'s convoy, in "Let's Play - Parkan: Iron Strategy,
+  Part 7" (SClHxo5ydjQ), at full size and 60 frames a second.
+  - **Where the read points.** An AI unit asks for camouflage when its radar holds a hostile,
+    none within 150 m, and its guns have been still 10 s
+    ([25-sensors.md](25-sensors.md#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)).
+    Every enemy unit the campaign places after training mission 1 carries a detection shield
+    but *Brute Force*'s lobster, an animal, and a MK1 wears the ground as well as any; so the
+    design rules none out, and the moment does. Its radar finds the hero uncamouflaged to
+    0.968 of its range (242 m for a 250 m radar, 678 m for a 700 m one) and camouflaged to
+    0.374 (0.333 for `41hero`): under
+    150 m for every radar up to 400 m, so against a camouflaged hero alone only the 450 m to
+    700 m radars of C01 M03, C02 M01 and every mission from C03 M01 on ever hide. And an armed
+    one mostly fires from as far as it finds him: of the 119 armed placements whose rounds
+    `units` reads (it reads none of the four monsters' turrets), 110 reach past their radar's
+    find of an uncamouflaged hero, so its window is the few seconds between finding him and
+    its first shot, and the 10 s after a fight goes quiet. Only three placed enemies with a
+    shield have no gun: training mission 1's spider `tut1_e1` and *Interception*'s two transports `34tbwlk1`
+    (a 700 m radar, a large MK4 shield); the five dummies have neither. Those never fire, so
+    they hide whenever a hostile is between 150 m and their radar's find, from the mission's
+    tenth second on.
+  - **Seen.** At 144.5 to 147 s the hero, his third lamp dark, walks at the two transports
+    across the red plain, his target panel on the one he targets reading 198 m at 143.0 s,
+    151 m at 146.0 and 149 m at 146.1. Both are in the ground's rock: brown and textured as the slope
+    behind them, grey stone under the lilac flash at 144.8–145.1 s, the targeted one's cargo
+    box (57, 10, 6) at 146.567 against the ground under it, (62, 11, 7). **Each turns to its
+    own blue, orange and purple whole, from one frame to the next**: the targeted one at
+    146.583 s, (85, 18, 23), 0.53 s after its panel passed 150 m, at 142 m; the other at
+    146.983 s, (88, 24, 28) from (64, 13, 11). Two checks of their own, as the read has them,
+    and as the training wingmen turned 0.5 s apart. At 151.5 s and after, fought at 4 to 47 m,
+    both are in their own skin. `tut1_e1`, which the rule hides at training mission 1's 201 m,
+    stands behind the cliff, its marker in the rock (239–257 s).
+  - **The sweep before it** found nothing, and could not have: every keyframe of the twelve
+    4K Parts, one each 5.07 s, 4,239, with its lamp row read (2,619 carry the HUD, 302 the
+    third lamp lit, all views from a cockpit), and the seven `.mkv` recordings twice a second,
+    6,607 samples; an enemy 150 m off is a few pixels at the size swept, and an armed one's
+    window a few seconds.
+  - **openparkan does it**
+    (`interceptions_transports_wear_the_ground_while_the_hero_is_past_150_metres_and_drop_it_inside`):
+    the escorts sent off, the hero 220 m north, both transports wear the map's `L20` by the
+    mission's twelfth second, and with him set 100 m off each takes its own skin at its own
+    check, 1.3 and 2.3 s on.
+
+  ~~*Not established*: what the dark patch with a white highlight is, where the
   hero's backpack lights sit, in every camouflaged frame of training mission 1
   — *narrowed* 2026-12-20 (below) to the deflector's box alone: the streak is an
   effect's sprite openparkan draws there too.~~ — **read**, and **measured**

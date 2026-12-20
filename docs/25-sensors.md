@@ -362,8 +362,12 @@ a few light glints and nothing of their own colours, and each turns to its own s
 from one frame to the next and half a second apart: the medium one to its green and white at
 244.8 s, the helicopter to its lilac at 245.3. So an AI's machine wears the ground, on a MK1
 too, and drops it at a check of its own as an enemy comes near; nobody had driven either, and
-how far each was from the spider then was not measured. *Not seen*: an enemy's machine in the
-ground's texture, or one going off a radar by it. At 15:07 to 15:10 of "Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ) an enemy
+how far each was from the spider then was not measured. ~~*Not seen*: an enemy's machine in the
+ground's texture~~ — **seen** 2026-12-20: *Interception*'s two gunless transports walk in the
+ground's rock while the uncamouflaged hero closes from 200 m, and each turns to its own skin
+whole at a check of its own once he is within 150 m, 146.583 and 146.983 s of Part 7
+([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)). *Not seen*:
+one going off a radar by it. At 15:07 to 15:10 of "Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ) an enemy
 spider 173 m off is in its own white skin, in the middle of a fight that does not show
 whether it has fired in the last 10 s; and Part 7's *Interception*, where the radar would
 show it, was looked at in a dozen frames alone, all of them fights at close quarters.
@@ -979,9 +983,10 @@ offsets above.
 - ~~What asks an AI machine's device manager to switch camouflage *on*.~~
   Answered: the unit takt's engagement check
   ([When the AI wears it](#the-detection-shield-hides-all-three-and-camouflage-hides-them-again--read-and-measured)),
-  and **seen** on two wingmen in training mission 1. An *enemy's* machine in the ground's
-  texture is still to be seen: a frame of one between 150 m and its own radar's range of an
-  uncamouflaged hero, its guns still for 10 s, would show it.
+  and **seen** on two wingmen in training mission 1, and 2026-12-20 on an enemy's:
+  *Interception*'s two transports, which have no gun, in the ground's rock until the hero is
+  within 150 m (Part 7, 144.5–146.983 s;
+  [07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)).
 - ~~The three signatures, and who the rule hides at a radar's range.~~ **Measured**: 0 of
   382 go unseen; a rim of at most 4% with the shield on, and down to 0.33 of the range under
   camouflage ([Who the rule hides](#who-the-rule-hides--measured)).

@@ -512,6 +512,80 @@ fn wingmen_standing_by_200_metres_from_an_enemy_wear_the_ground_and_drop_it_with
     }
 }
 
+/// The AI's camouflage on an enemy, as "Let's Play - Parkan: Iron Strategy, Part 7" has it in
+/// *Interception*: the two transports, `34tbwlk1` with a 700 m radar, a large MK4 shield and no
+/// gun, walk in the ground's rock while the hero, uncamouflaged, closes from 200 m, and each
+/// turns to its own skin whole at a check of its own once he is within 150 m: the one he
+/// targets 0.53 s after its panel passes 150 m (146.583 s), the other 0.4 s later. Having no
+/// gun it never fires, so the 10 s since its last shot always hold once the mission has run 10 s
+/// (docs/25, "When the AI wears it"). The escorts, whose guns would kill a hero standing alone,
+/// are sent away first; they are of the transports' clan and no hostile of theirs.
+#[test]
+#[ignore = "needs the game install"]
+fn interceptions_transports_wear_the_ground_while_the_hero_is_past_150_metres_and_drop_it_inside() {
+    use parkan_formats::mission;
+    use parkan_world::play::Play;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, "MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.03").unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.03").unwrap();
+    let mut play = Play::load(&game, &m).unwrap().expect("a hero");
+    play.load_progression(&game, &dir, &m).unwrap();
+    let enemy = m.clans.iter().position(|c| c.name == "enemy").unwrap() as i64;
+    let transports: Vec<usize> = (0..play.battle.objects.len())
+        .filter(|&t| {
+            let o = &m.objects[play.battle.objects[t]];
+            o.path.to_ascii_lowercase().ends_with("34tbwlk1.dat") && o.clan_id() == Some(enemy)
+        })
+        .collect();
+    assert_eq!(transports.len(), 2, "the convoy");
+    let clan = play.units[transports[0]].clan;
+    let escorts: Vec<usize> = play
+        .robots
+        .iter()
+        .map(|(t, _)| *t)
+        .filter(|&t| play.units[t].clan == clan && !transports.contains(&t))
+        .collect();
+    for (k, &e) in escorts.iter().enumerate() {
+        let r = play.robots.iter().position(|(t, _)| *t == e).unwrap();
+        put(
+            &mut play.robots[r].1.walker,
+            &play.ground,
+            glam::Vec3::new(200.0 + 40.0 * k as f32, 600.0, 200.0),
+        );
+    }
+    let at = |play: &Play, t: usize| play.machine(t).unwrap().walker.body.position;
+    let off =
+        |play: &Play, t: usize| at(play, t).truncate().distance(play.hero.walker.body.position.truncate());
+    let mid = (at(&play, transports[0]) + at(&play, transports[1])) / 2.0;
+    assert!(play.stand_at(mid.x, mid.y + 220.0, std::f32::consts::PI));
+    assert!(!play.camouflaged(None), "the hero's own is off, as the recording's third lamp");
+    // Nothing hides in a mission's first 10 s; the check comes at most 2.8 s on.
+    play_for(&mut play, 13.0, |_| {});
+    for &t in &transports {
+        let d = off(&play, t);
+        assert!((150.0..678.0).contains(&d), "{d} m off: on its radar, past 150 m");
+        assert!(play.camouflaged(Some(t)) && play.camouflage_of(Some(t)).is_some(), "in the ground's");
+    }
+    let hero = play.hero.walker.body.position;
+    let mid = (at(&play, transports[0]) + at(&play, transports[1])) / 2.0;
+    let to = mid + (hero - mid).with_z(0.0).normalize() * 100.0;
+    assert!(play.stand_at(to.x, to.y, std::f32::consts::PI));
+    let mut shown = [None; 2];
+    for i in 0..(4 * 60) {
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        for (k, &t) in transports.iter().enumerate() {
+            assert!(off(&play, t) < 150.0);
+            if !play.camouflaged(Some(t)) {
+                shown[k].get_or_insert(i);
+                assert_eq!(play.camouflage_of(Some(t)), None, "in its own skin");
+            }
+        }
+    }
+    let shown = shown.map(|s| s.expect("each in its own skin"));
+    assert!(shown.iter().all(|&s| f64::from(s) / 60.0 < 2.9), "each at a check of its own: {shown:?}");
+}
+
 /// A flying wingman told to follow flies to a spot at its leader's height and 5, and holds it
 /// there: follow's `SetTarget` (`Behavior.dll:0x1002b059`) builds its place with the word `+0x14`
 /// at 1 (`0x1002affc`), so the walker leaves the points on the straight line to it, where every
