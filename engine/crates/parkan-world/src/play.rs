@@ -3045,7 +3045,10 @@ impl Play {
         self.lend_hero_lives(true);
         events.extend(self.life_updates(now));
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
-        events.extend(self.battle.combat.takt_lives(now));
+        let staged = self.battle.combat.takt_lives(now);
+        let crushed = self.kill_hung_on(&staged);
+        events.extend(staged);
+        events.extend(crushed);
         self.lend_hero_lives(false);
         let hero_index = self.battle.combat.hero_index();
         for e in &events {
@@ -4367,6 +4370,48 @@ impl Play {
             }
         }
         events
+    }
+
+    /// Every unit hanging on a node whose stage changed in this takt, killed through its life
+    /// system's slot 7 (docs/26, "What hangs on a node goes with its stage"). A unit standing on
+    /// a building's face is the building's child at that face's node: `PlaceObjectOnWorldFace`
+    /// attaches it at the face record's node (`Terrain.dll:0x10026314`), which `SetParent` keeps
+    /// as its joint (`AniMesh.dll:0x10017560`). Every change of a node's stage in play, a rise or
+    /// a fall, asks the object's children for those whose joint is that node and hands each its
+    /// kill (`Control.dll:0x100118ac` → `0x10011af0`): node 0 takes the unit's whole life past its
+    /// shield and armour (`0x1000eb70`), unless it is invulnerable. So a hull leaving its first
+    /// stage kills whoever stands on its interior, whose nodes copy the hull's stage.
+    fn kill_hung_on(&mut self, changes: &[Event]) -> Vec<Event> {
+        let changed: Vec<(usize, usize, usize)> = changes
+            .iter()
+            .filter_map(|e| match *e {
+                Event::Staged { target, part, node } | Event::Restored { target, part, node } => {
+                    Some((target, part, node))
+                }
+                _ => None,
+            })
+            .collect();
+        if changed.is_empty() {
+            return Vec::new();
+        }
+        let ground = &self.ground;
+        let joint = |walker: &parkan_sim::machine::Walker| -> Option<(usize, usize, usize)> {
+            let (b, face) = walker.ground?.solid?;
+            let node = ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
+            Some((b, node.part, node.node))
+        };
+        let hung = |walker: &parkan_sim::machine::Walker| joint(walker).is_some_and(|j| changed.contains(&j));
+        let mut doomed: Vec<usize> = self
+            .robots
+            .iter()
+            .filter(|(_, r)| hung(&r.walker))
+            .map(|(t, _)| *t)
+            .filter(|&t| !self.invulnerable(t))
+            .collect();
+        if !self.hero_away() && hung(&self.hero.walker) {
+            doomed.push(self.battle.combat.hero_index());
+        }
+        doomed.into_iter().flat_map(|t| self.battle.combat.life_kill(t)).collect()
     }
 
     /// Mode 2 → 4 (`0x10063f30`): the unit let go, the selection cleared, and the camera held

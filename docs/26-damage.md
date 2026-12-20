@@ -163,6 +163,43 @@ Each node of a model has a life, built from its `.ndp` record
   `N − ceil(N × life / max)`; each step up plays the node's `.exp` explosion
   (`0x10011220`). Which block that draws, and what happens at the last stage,
   is [below](#what-a-damaged-node-a-destroyed-part-and-a-dead-unit-draw--read-and-measured).
+- **What hangs on a node goes with its stage** — *read* 2026-12-20, and *measured*. A unit
+  standing on a building's face is the building's child **hung at that face's node**: the
+  placement removes it from its parent and adds it to the face's object at the face record's
+  node (`Terrain.dll:0x100262ee`, `0x10026314`;
+  [24-motion.md](24-motion.md#finding-the-ground--read), step 7), which `SetParent` keeps as the
+  child's joint (`AniMesh.dll:0x10017560`, read back by `IGameObject` slot 16, `0x10017ea0`). A
+  building hands adding a child, removing one and listing them to its agent
+  (`Terrain.dll:0x100569f0`, `0x10056a20`, `0x10057470`). **Whenever a node's stage changes, the
+  stage check kills every child hung at it** (`Control.dll:0x100118ac` → `0x10011af0`): it lists
+  the object's children (slot 6), asks each its joint (slot 16), and for one hung at the node
+  takes its `ILifeSystem` and calls slot 7, the kill, which hands node 0 minus the unit's whole
+  maximum straight, with no shield and no armour between, unless the unit is invulnerable
+  (`0x1000eb70`, `+0x5ac`). Node 0 at 0 writes the owner word `0xfffe` (`0x10011098`), so the
+  unit is dead as by any hit, and the hero's record goes in the frame's record update
+  (`iron3d.dll:0x1007d6e0`). It runs on a rise and on a fall alike (`0x100113b2` →
+  `0x100118a9`), and every one of the check's eight callers lets it — the hit, the blast, the
+  burn, the kill, the heal and the child walk (`0x10011130`), which passes its own 1 down — so a
+  stage that falls as a node is given life back kills too. *The control*: `0x10011af0` has that
+  one caller, and a node whose stage holds skips it (`0x10011394`). *Measured*, standing the hero
+  on every pod of the install's 20 campaign missions: every pod in a building's interior stands
+  on a node of 0 hit points that copies, up a chain of status-`0xc` nodes, the stage of a hull of
+  two stages (`o01` or `o03`, 35,000 to 100,000), so **whoever stands on such a pod dies as the
+  hull passes half its life**, the bunkers', towers', plants', mines', stores' and research
+  centres' alike; the hangar's pod stands on its hull `o01` itself, 40,000 in two stages, the same;
+  the medium main teleport's on `o09`, 500,000 in two stages, at half of that node; the small
+  generator's on `i05`, which copies an `o00` of 1 hit point, when the generator burns out. Of the
+  units the missions place on a building, C02 M03's medium walker 28 stands on the Small
+  Warehouse's floor `i09`, the same chain to its 40,000 hull, and the hero starts on a Small
+  Bunker's pod in C01 M04, C02 M03 and C04 M02. So it can take the hero at any pod (16 of the 20
+  missions have one; C00 M01, C01 M02, C02 M02 and C04 M01 have none), and in a bunker's view or at
+  its guns, where the hero stays on the pod
+  ([27-ownership.md](27-ownership.md#what-the-modes-show--read)). It is what killed the hero on
+  C02 M04's valley tower pod
+  ([What a blast reaches](#what-a-blast-reaches--read)). openparkan kills so since 2026-12-20,
+  taking a unit's joint as the node of the face its ground contact holds
+  (`c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_life`); it had
+  the hero rise onto what was left of the tower and live.
 
 What the shipped tables give node 0 (*measured*):
 
@@ -861,8 +898,9 @@ not blind to one there.
 
 So **a blast is stopped by nothing but distance**:
 
-- **Which round killed the hero in C02 M04's valley Light Tower** is narrowed further (*seen*
-  and *measured* 2026-12-18), not closed. Every gun the mission places on a unit has a blast of
+- **Which round killed the hero in C02 M04's valley Light Tower** ~~is narrowed further (*seen*
+  and *measured* 2026-12-18), not closed~~ — **answered** 2026-12-20: none did; the tower's own
+  step killed it (below). Every gun the mission places on a unit has a blast of
   3.5 m or less: the medium rocket `br_m_01`, 3.5 m and 680 (two each on `24mtrk1` and
   `24mwel1`, the two that start beside the hero, and on the four `24mtrke2`), the howitzer
   `bb_m_02` and the flamer `bf_m_01`, 2.5 m; the two small walkers 65 and 90 m from the tower
@@ -952,7 +990,15 @@ So **a blast is stopped by nothing but distance**:
     (`c02_m04s_valley_tower_falls_to_its_hull_as_the_hull_passes_half_its_life`). The
     twenty-ninth round's 91.7%, which had the hull whole, was the tower after its turret and before
     the next 28,000.
-  - **What struck the hero in that tick is not established.** The hero is lost when its record
+  - **Nothing struck the hero: the tower's step killed it** (*read* 2026-12-20). The hero on the
+    pod stood on the pod room's floor, `i08`, node 9, one of the interior's nodes that copy the
+    hull's stage, and so was the tower's child hung at it. As that node took the hull's step, the
+    stage check handed each child hung at it the life system's kill
+    ([Hit points](#hit-points--read-and-measured), "What hangs on a node"), which empties node
+    0 past shield and armour and writes the owner word `0xfffe`: the first of the two ways below.
+    So the full sectors, the whole figure and a death in the tick of the tower's fall are what the
+    read gives, the one sound in the tick a building's. ~~What struck the hero in that tick is not
+    established.~~ The search that ruled a round out stands: the hero is lost when its record
     goes (`0x1007d4e0` → `0x100751a0`), and a record goes two ways: the frame's record update
     finds its owner word `0xfffe` (`iron3d.dll:0x1007d6e0`–`0x1007d729`), which only a destroyed
     node 0 or vital node writes (`Control.dll:0x10011098`) — a hit or the life system's kill; or
@@ -972,13 +1018,14 @@ So **a blast is stopped by nothing but distance**:
     no enemy within its 400 m from 1290 s on — the generator and the tower, and two of the
     player's own units 24 to 52 m off. Every blast that reaches the hero reaches the hull whole,
     whose sphere holds the whole tower, so one blast would do both, as the missile did in Part 6;
-    which blast, from what, is not established.
+    ~~which blast, from what, is not established~~ — none was needed.
 - **A unit in a building's room is reached as one in the open is.** It is the
   building's child while it stands on a face of it
   ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured)), so
   the walk comes to it through the building's slot 15, and its sphere and its
   nodes' spheres are all that is asked of it: not the roof over it, not the
-  walls, not the ground between. A blast of 45 m on a Small Bunker's roof
+  walls, not the ground between. And it dies with the node it stands on when that
+  node's stage changes ([Hit points](#hit-points--read-and-measured), "What hangs on a node"). A blast of 45 m on a Small Bunker's roof
   gives every node of a hero in the pod room, 17 m from the burst, the whole of
   it, the node's sphere lying wholly inside the blast's.
 - **The mask has the rounds' bit, and the walk comes to a round in the air**
@@ -2289,9 +2336,10 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   `KillGameObject` from `AniMesh.dll` (`0x10001602`). *Narrowed* 2026-12-20, as a search: of the
   install's 197 calls through `[eax…edx + 0x34]`, the slot the message goes through, none has 6
   and `0x16` pushed in the ten instructions before it, where the same search finds the state
-  message (6, 7) at 21; a sender that keeps either in a register or a field would not show. It
+  message (6, 7) at 21; a sender that keeps either in a register or a field would not show. ~~It
   matters now: a live unit so deleted is lost to its record as a dead one is, which is one of the
-  two ways the hero on C02 M04's valley tower pod could have been lost
+  two ways the hero on C02 M04's valley tower pod could have been lost~~ — it does not bear on
+  that hero, whom the other way took, the kill of a child hung at a node whose stage changed
   ([What a blast reaches](#what-a-blast-reaches--read)).
 - What the mesh node flag `0x10` means: it is on `ASd1`, `ASd3` and every part
   of `r_h_03`, and the life loader does not read it. It is a **broad** mark —
@@ -2379,14 +2427,18 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   own, and 48 go at their hull's damaged block, so a gate meets such a door in a building at half
   its life, not only in a shell. openparkan now stops a door's item with its node and passes such
   a gate ([24-motion.md](24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
-- **What struck the hero on C02 M04's valley tower pod** (raised 2026-12-20). It was lost in the
+- ~~**What struck the hero on C02 M04's valley tower pod** (raised 2026-12-20). It was lost in the
   tick the tower's hull left its first stage and took the tower with it, the pod room and the pod
   included ([What a blast reaches](#what-a-blast-reaches--read)): a node of it destroyed, by a hit
   or the life system's kill, or its object deleted by the message (6, `0x16`) above. Its six
   sectors were full, no round from the air comes within 12 m and no unit stood within 24 m; what
   blast went off inside its bubble, what passed it, or what sent the message, is not
   established. openparkan's hero, stood on the same pod as the hull passes half, rises onto what
-  is left of the tower and lives.
+  is left of the tower and lives.~~ — **read** 2026-12-20: the life system's kill, from the
+  tower. The hero was the tower's child hung at the pod room's floor, and a node whose stage
+  changes kills every child hung at it (`Control.dll:0x100118ac` → `0x10011af0`, slot 7); the
+  floor copies the hull's stage, so it took the hull's step at half. openparkan kills so now
+  ([Hit points](#hit-points--read-and-measured), "What hangs on a node").
 - **Whether C02 M04's valley tower repaired after 1295.4 s**, when the arc puts it under 90%
   (raised 2026-12-20). Its repair would have gone to the hull first, so the turret's absence on
   the panel no longer answers it ([Against the recording](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).

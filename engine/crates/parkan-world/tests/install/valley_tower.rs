@@ -134,3 +134,41 @@ fn c02_m04s_valley_tower_falls_to_its_hull_as_the_hull_passes_half_its_life() {
     eprintln!("{before:.3} -> {after:.3}, a shell {shell:.1} s on");
     assert!((8.0..13.0).contains(&shell), "{shell:.1} s");
 }
+
+/// What hangs on a node goes with its stage (docs/26): the hero on the valley tower's pod is the
+/// tower's child at the node of the face it stands on (`Terrain.dll:0x10026314`), one of the
+/// interior's nodes of 0 hit points, and when the hull leaves its first stage those nodes copy
+/// the step and each hands its children their kill (`Control.dll:0x100118ac` → `0x10011af0`,
+/// `ILifeSystem` slot 7): the hero is lost in that tick, its shields full, as the recording's is
+/// at 1313.48 s ("Let's Play - Parkan: Iron Strategy, Part 4"). A hit on the hull that moves no
+/// stage hangs nobody.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_life() {
+    let (mut play, tower) = valley_tower_with_the_hero_on_its_pod();
+    let joint = |play: &parkan_world::play::Play| {
+        let (b, face) = play.hero.walker.ground?.solid?;
+        let node = play.ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
+        Some((b, node.part, node.node))
+    };
+    let (b, part, node) = joint(&play).expect("the hero stands on the tower");
+    assert_eq!((b, part), (tower, 0), "on the tower's own mesh");
+    let life = play.battle.combat.targets[tower].parts[0].life.clone().unwrap();
+    assert_eq!(life.nodes[node].max, 0.0, "node {node}, one of the interior's nodes of 0 hit points");
+
+    play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 29_800.0);
+    play_for(&mut play, 0.5, |_| {});
+    assert!(!play.hero.dead(), "a hull worn without a step hangs nobody");
+    let stage = play.battle.combat.targets[tower].parts[0].life.as_ref().unwrap().nodes[0].stage;
+    assert_eq!(stage, 0);
+    play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 100.0);
+    play_for(&mut play, 1.0 / 60.0, |_| {});
+    assert!(!play.hero.dead(), "nor does a hit that leaves the hull above half");
+
+    play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 400.0);
+    play_for(&mut play, 1.0 / 60.0, |_| {});
+    let hull = play.battle.combat.targets[tower].parts[0].life.clone().unwrap();
+    assert_eq!(hull.nodes[0].stage, 1, "the hull past half");
+    assert!(hull.nodes[node].hidden(), "the node the hero stood on goes with it");
+    assert!(play.hero.dead(), "and the hero hung on it is killed in that tick");
+}
