@@ -3441,7 +3441,12 @@ onto `CLASS_BUILDING|1`, the player's bunker (nodes 8–28), and `C04M02_I01` wa
 machine might be very dangerous"*. Its `bp_b_02` bombs, 120,000 across 45 m, take 76,839 off the
 bunker's node 0 of 60,000 at the first that lands; the bunker becomes nobody's, and the frame's end
 rolls a bunker's command view back once its building is destroyed (`iron3d.dll:0x1005ece0`–`0x1005ed37`,
-[39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)): the hero is on foot on the pod. So
+[39-boarding.md](39-boarding.md#what-the-frame-rolls-back--read)): ~~the hero is on foot on the pod~~ —
+*corrected* 2026-12-20: a hero left on the pod is killed in that tick with the pod room's floor `i12`,
+node 4, which copies the hull's stage, as every unit hung at a node whose stage changes is
+(`Control.dll:0x100118ac` → `0x10011af0`,
+[26-damage.md](26-damage.md#hit-points--read-and-measured)), and the mission fails; one who walks
+off the bunker first lives. So
 **the game leaves the view there too**, whenever the raid brings the bunker down. The floors moved only
 the time of it. With the flyers keeping them the monster's flight over the buildings on its way
 differs a little: its bombs land at 138.3 s, against 141.2 s with the floors let by, and the small
