@@ -1851,7 +1851,8 @@ second's `== 1` does not. "Part 6.5" (9SBZOCWv_vE) says I01 at 13:19 and nothing
 22:08–22:33 its second timer falls in, 72 takts later at 7.3 to 7.65 s a takt, with
 its bunker standing; so by then unit 14 was gone, or had lost its leave to be ordered
 ([24-motion.md](24-motion.md#flag-0x800-is-the-units-leave-to-be-ordered--read-and-measured)),
-and which is not seen. Its post, (896.9, 128.5), is 320 m from Enemy 2's Large Factory,
+~~and which is not seen~~ -- gone: *seen* lost at the northern bridge at 19:29.26, 2026-12-20
+([below](#the-convoys-two-raids--read-and-measured)). Its post, (896.9, 128.5), is 320 m from Enemy 2's Large Factory,
 which Part 6.5's satellite map shows as the player's at 21:50 and does not show at 19:55:
 inside the 500 m an idle unit takes up a hostile from
 ([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)).
@@ -1961,8 +1962,38 @@ voice is at 24:09.43; its *LWW-3* falls to the hero at 30:49.5 and the voice is 
 19:29.26, 19:55.86, 20:06.99 (*SWW-5*, which leaves the panel at 20:05), 20:22.30, 21:51.96 and
 22:13.17 before the timer, and at none before 9:00; and *LWW-3* is named on no target panel of
 Part 6.5 from 13:39 to 34:00, read twice a second wherever the cockpit was up (*MTW-1* to *-4* are,
-at 8:40–11:20, and *LTW-1*, *MTW-2*, *SWW-5*, *LWW-8* and *-9*). Which of the nine unnamed losses,
-if any, was unit 14 is not seen.
+at 8:40–11:20, and *LTW-1*, *MTW-2*, *SWW-5*, *LWW-8* and *-9*). ~~Which of the nine unnamed
+losses, if any, was unit 14 is not seen.~~ The one at 19:29.26 is, below.
+
+**Unit 14 was dead, lost at the bridge at 19:29** (*seen* 2026-12-20). The line under the
+commander's map names the object under the cursor, red for a hostile clan
+([35-hud.md](35-hud.md#the-commanders-variant--read-and-seen)). Part 6.5's player, ordering its own
+*MWW-6 Warrior* about the northern bridge (731, 791) from the commander's map, has the cursor's
+attack octagon on one hostile mark at 19:10.0–19:10.5, the map's mark at (723, 730) and the octagon
+at (728, 744), and again at 19:15.5–19:16.5, the mark at (724, 781) and the octagon at (734, 782)
+and (722, 776), the next mark 72 m off; on all five frames the line reads, in red, ***LWW-3 Warrior
+[no order]***. That is Enemy 2's third unit, its placed Large Wheel, unit 14: Enemy 1's third is
+*MTW-3*, lost at 9:48.99, and Part 6's *LWW-3* is the second raider. Its mark, followed every half
+second, comes up the road from the south at 8.4 m/s, (723, 722) at 19:09.5 to (724, 781) at 19:16.5,
+under the 11.14 it can drive, and crosses the bridge at 6.5 m/s to (737, 814) at 19:22, while a
+second hostile unit follows it up the road at 14.4 m/s. The two marks run together on the map from
+19:22.5 to 19:25.0, two units' worth of pixels in one blot, and come apart at (724, 827) and
+(737, 801). The first goes on north-west, (724, 827) at 19:26.0 to (658, 934) at 19:34.5, 14.8 m/s
+and 14.0 at the least, which unit 14 cannot do whole, nor any lighter by less than some 20 t; so the
+second is unit 14. It stands at (737, 795) to (737, 788) from 19:26.0 to 19:28.0, its mark goes at 19:28.5, and
+"Enemy unit destroyed" is said at 19:29.26: as Part 6's *SWW-8*'s mark went 0.43 s before its voice,
+and its *LWW-3* left the target panel 1.1 s before. The player's *MWW-6 Warrior* reads
+*[attacking]* at 19:24.0–19:24.5.
+
+So when the second timer passed, 22:09 to 22:34, unit 14 had been gone for three minutes:
+function 15 found no object for its id and answered 5 to each order, and the second raid's
+`== 1` said nothing -- the way the twenty-fifth round's test pins
+(`c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent`). It was taken from its post
+with no order, 680 m up the road to the bridge, within the 1000 m an idle unit's attack may take it
+([31-packages.md](31-packages.md#which-objects-run-a-behaviour--read)); what it first took up there is
+not seen. The other losses at the bridge are not it: 19:55.86, a unit come up the road at 14.6 m/s at
+least, and 20:22.30 at 13.2 at least; and 22:13.17's comes on toward the player's base at 14.6 at
+least.
 
 **What the engine does now** (*run* 2026-12-20). It refuses a unit without its leave: function 15
 answers 0, and no order goes to it, once the unit's live forward top is under 0.5 m/s or not above
@@ -1970,7 +2001,7 @@ its triple 2's, where its unit takt runs (`function_15_is_refused_by_a_unit_with
 With unit 14's engine at a hundredth and its timer brought forward, the bunker standing, it is
 refused the bunker and the factory and I02 is not said; with the engine whole, 1 and said
 (`c03_m02s_second_raider_without_its_drive_is_refused_its_orders_and_the_raid_says_nothing`). So the
-engine is silent for both of the ways left.
+engine is silent for a crippled raider as for a lost one, and Part 6.5's raider was lost.
 
 ## The last six missions, and what wins each — *derived*, and played here
 
