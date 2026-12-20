@@ -390,14 +390,18 @@ impl Building {
     /// channel plays its node between its own two frames, and from an item's first step the
     /// node is at the channel's first: a door and the first computer are filed with word 2
     /// (`Terrain.dll:0x10058532`, `0x100585a1`), which holds the progress at 0, clears the word
-    /// and still sends every channel that 0 (`Control.dll:0x10020a87`-`0x10020b93`). *Measured*
-    /// over `fortif.rlb`'s 21 control pods: 15 play frames 1 to 3 where the mesh rests at
-    /// frame 0 (16 until 2026-12-15; `fr_l_mine` plays 0 to 1), and on each the node -- the pod's glass canopy, 12 faces flagged `0x20` on 15
-    /// of them -- rests **down** on the pod's floor, hangs 5.5 to 5.8 m **up** at the shut end
-    /// and is down again at the open one. So a pod waits with its canopy up, and "opening" for
-    /// whoever stands in its zone lowers it over them. The play poses every building once as
-    /// it loads for that, before its faces are taken: a mover's pair does not pass `0x20`
-    /// ([`parkan_sim::solid`]), and a canopy left down at rest is a glass box round the pod.
+    /// and still sends every channel that 0 (`Control.dll:0x10020a87`-`0x10020b93`), which a
+    /// channel flagged 2 plays as 1 (`0x10009950`). *Measured* over `fortif.rlb`'s 21 control
+    /// pods, each through the entry that plays its glass canopy, faces flagged `0x20` in a
+    /// two-sided batch: on 19 the canopy rests **down** on the pod's floor, hangs 5.5 to 5.9 m
+    /// **up** at the shut end (8.7 on the hangar) and is down again at the open one -- the Small
+    /// Mine's among them, its channel flagged 2, and the three factories', their second entry's;
+    /// the Small Generator's rests up, and the main teleport's waits under its pad's floor and
+    /// rises as it opens (docs/24, "A pod's canopy and a mover too tall for it"). So a pod waits
+    /// with its canopy up, and "opening" for whoever stands in its zone lowers it over them. The
+    /// play poses every building once as it loads for that, before its faces are taken: a mover's
+    /// pair does not pass `0x20` ([`parkan_sim::solid`]), and a canopy left down at rest is a
+    /// glass box round the pod.
     pub fn pose(&self, parts: &mut [Part], posed_elsewhere: impl Fn(usize) -> bool) {
         let Some(own) = parts.get(self.part) else { return };
         let (mesh, count) = (own.mesh.clone(), mesh_nodes(own));

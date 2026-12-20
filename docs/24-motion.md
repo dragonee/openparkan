@@ -1989,29 +1989,36 @@ it paired a mover with every building, which this read replaces. So all four
 bridges cross as read, twice over, and the three that flag their cap 4 need the
 flag for nothing a mover does.
 
-#### A pod's canopy and a mover too tall for it — *measured*, and a stand-in
+<a id="a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in"></a>
+#### A pod's canopy and a mover too tall for it — *measured*, and *read*
 
 The other faces flagged `0x20` are glass. Of the 260 level-0 faces that carry
 the bit alone, 26 are the energy bridge's and **234 are `B_COMP_3G`**, in
 two-sided batches whose word is `0x102`. They are a control pod's canopy: on 18
-of the 21 buildings with a pod they are on the node its **first computer**
-plays, and on the three factories on the node before it.
+of the 21 buildings with a pod they are on the node its **first computer**'s
+first entry plays, and on the three factories on the node its second entry plays,
+the one before the first's.
 
-- **A pod waits with its canopy up** (*measured*, *read*, and *seen*). The item
-  plays the node between its channel's two frames, and from its first step the
-  node is at the first of them: the filing's word 2 holds the progress at 0 and
-  the update still sends every channel that 0 (`Control.dll:0x10020a87`–
-  `0x10020b93`). On **15 of the 21** pods (*corrected* 2026-12-15 from 16, below)
-  the mesh's own rest pose has the canopy **down** on the pod's floor, which is
-  where the item's open end puts it, and the shut end hangs it up: by 5.5 to 5.8 m
-  on fourteen and by 8.7 on `fr_l_angar`. `fr_l_gener` rests up and comes down 5.8
-  the same; `fr_m_mtp` and `fr_l_mine` go the other way, 8.8 and 5.8 up as they
-  open; and the three factories' pod node does not move. So "opening" for whoever stands in the zone
-  ([27-ownership.md](27-ownership.md#capture--read)) lowers the canopy over
-  them. The recording agrees so far: the Light Tower's pad lies bare as the hero
-  comes down to it, and red closes round the view within a second of stepping
-  on ("Let's Play - Parkan: Iron Strategy, Part 4", 21:45.1–21:46.4); how the
-  red comes does not ([below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+- **A pod waits with its canopy up** (*measured*, *read*, and *seen*; *corrected*
+  2026-12-20). The item plays the node between its channel's two frames, and from
+  its first step the channel is at 0: the filing's word 2 holds the progress at 0
+  and the update still sends every channel that 0 (`Control.dll:0x10020a87`–
+  `0x10020b93`), and a channel flagged 2 plays 1 − v (`0x10009950`). Taken through
+  the entry that plays the canopy, on **19 of the 21** pods the mesh's own rest pose
+  has the canopy **down** on the pod's floor, which is where the item's open end puts
+  it, and the shut end hangs it up: by 5.52 to 5.88 m on eighteen and by 8.68 on
+  `fr_l_angar` (`openparkan verify`). `fr_l_gener` rests up and comes down 5.76 as it
+  opens; `fr_m_mtp`, the main teleport, rests and waits with its ring under its pad's
+  floor, its top 0.09 m below it, and raises it 8.76 as it opens. The 2026-12-15
+  count of 15 left out the Small Mine, whose channel plays frames 0 to 1 flagged 2,
+  so 0 puts it at frame 1, up, and the three factories, whose first entry plays a
+  node beside the canopy whose lowest point does not move. So "opening" for whoever
+  stands in the zone ([27-ownership.md](27-ownership.md#capture--read)) lowers the
+  canopy over them everywhere but at the main teleport, where it rises round them,
+  and no pod waits ringed by it. What the red is that closes round the view as the
+  hero steps onto a pad in the Light Tower ("Let's Play - Parkan: Iron Strategy,
+  Part 4", 21:45.1–21:46.4) is not the canopy and not that tower's pod
+  ([below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
 - **Read, the canopy is a wall to a mover**, like the bridge's cap, from its
   front. Standing inside it a mover is behind every face. Coming to it, the hero
   passes under: the pair's sphere, its node sphere of 1.59 about a centre 2.18
@@ -2023,7 +2030,7 @@ plays, and on the three factories on the node before it.
   side and goes round again for good. (*Measured* 2026-10-10. Standing level on the engine
   as it is on 2026-12-18, that warrior, `24swele1.dat`, has its pair's sphere 2.46 about a
   centre 1.10 m up, topping out at 3.56, and C01 M03's hero 1.59 about 1.39, at 2.98:
-  [below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in). The way down
+  [below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read). The way down
   beside the hanging canopy was not measured again.)
 
 **What more the read and the meshes say** (2026-12-15):
@@ -2053,17 +2060,23 @@ plays, and on the three factories on the node before it.
   5.48 to 5.80 m over the pad's floor, and the first face over the pad is within
   0.05 m of it on ten — 5.77 over the stores, bunkers, mines and `fr_b_tower`, 8.62
   on `fr_l_angar` — and 0.48 to 0.52 m above it on the four institutes and
-  `fr_m_tower`, the plateau's Light Tower (5.62 against 6.11).
-- **The Small Mine's pod waits ringed by its canopy** (*measured*). `fr_l_mine`'s
-  first computer plays its canopy's node over frames 0 to 1, and the node's two
-  keys stand the canopy on the floor at frame 0 and 5.8 m up from frame 1 on,
-  where `fr_b_mine` and `fr_m_mine` play frames 1 to 3 over three keys, up and down
-  again. Read so, the Small Mine (`smine01.dat`) waits with a 5.8 m ring of walls
-  facing out round its pad, through which nothing outside could reach the zone; a
-  recording of a Small Mine taken at its pod would settle the question for every
-  pod.
+  `fr_m_tower`, the plateau's Light Tower (5.62 against 6.11). *Measured* again
+  2026-12-20 over all 21, each canopy at the frame its own entry plays at 0, against
+  the highest floor (flagged 2) under its ring's centre: the lower edge stands
+  **5.48 to 5.80 m** over it on 19, the Small Mine's at 5.78 and the three factories'
+  at 5.76 to 5.79 among them, 8.67 on the hangar, and the main teleport's under its
+  floor.
+- ~~**The Small Mine's pod waits ringed by its canopy**~~ — **corrected** 2026-12-20:
+  it waits with it up like the rest. `fr_l_mine`'s first computer plays its canopy's
+  node over frames 0 to 1 and its keys stand the canopy on the floor at frame 0 and
+  5.8 m up from frame 1 on, as was said, but the channel carries flag 2, so the
+  item's 0 plays frame 1 and its 1 frame 0, the order `fr_b_mine` and `fr_m_mine`
+  reach over frames 1 to 3. So no recording of a Small Mine is needed to see whether a
+  ring keeps a unit out of a pod: none waits ringed.
 - **The recording does not show it coming down** (*seen*, "Let's Play - Parkan: Iron
-  Strategy, Part 4" at 10 frames a second from 21:44.5 to 21:47.4). The red the
+  Strategy, Part 4" at 10 frames a second from 21:44.5 to 21:47.4; *corrected*
+  2026-12-20: the pad is the tower's dock and not its pod, and the red is the hero's own
+  cockpit, [below](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)). The red the
   hero meets on the Light Tower's pad enters at the foot of the view at 21:46.3 and
   rises to about a quarter of it by 21:46.5, and its top edge stays below the eye to
   21:47.4, the walls and stairs above it untinted. A wall 5.6 m tall come down round
@@ -2082,7 +2095,8 @@ plays, and on the three factories on the node before it.
   tall round an eye lower than the 3.77 m the hero's sphere tops out at, over the eye on
   every side. What is red was not looked for further.
 - **No recording looked at shows a Small Mine at its pod** (*seen*, as a sweep,
-  2026-12-18). Three campaign missions place `smine01.dat`: *The Lost Key* (C02 M03),
+  2026-12-18; moot since the Small Mine waits with its canopy up, above). Three campaign
+  missions place `smine01.dat`: *The Lost Key* (C02 M03),
   the enemy's, which is not in the let's play; *The Dead City* (C04 M02), the player's
   own from the start, so the player has none to take; and *The Convoy* (C03 M02), the neutral clan's,
   at (1085, 1351), 105 m from the vacant LWW-2 Warrior the hero boards. The target
@@ -2161,8 +2175,31 @@ is the ground's to answer. Each frame's push is taken at the end of that frame's
 is held at the canopy only where the outward share it meets exceeds its step, and a sphere that
 reaches far over the edge is held where one that barely does slips under: with r 2.5 and the centre
 2 m under the edge the outward share tops out at about 0.13 m, a step at 4 m/s at 30 frames a
-second. A building has no contact record, so the mover takes the whole push. What a ground walker's
-body does with the downward share was not followed here.
+second. A building has no contact record, so the mover takes the whole push. ~~What a ground
+walker's body does with the downward share was not followed here.~~
+
+**What the mover does with the push down: takes it, and its contact lifts it back** (*read*
+2026-12-20). The push lands in the machine's slot 23 on message `0x1b` (`Control.dll:0x1000c990`,
+[below](#collision-between-objects--read)). In a state with bit `0x4`, which every walker's and
+every wheeled and tracked chassis's state carries, it asks the machine's object for its parent
+(slot 3) and the parent's kind (slot 11, `0x1000c9eb`–`0x1000ca08`): where that is 3, a building,
+and the push's z is 0 or under (`0x1000ca0d`–`0x1000ca1c`, against the 0.0 at `0x1003b18c`), it
+jumps to the whole push (`0x1000ca3b`–`0x1000ca3e`, to `0x1000cae2`) and adds all three of its
+parts to the body's three matrices (`0x1000cae6`–`0x1000cb62`); else it drops z and scales x and
+y by |P| ÷ |P_xy|, at most 4 (`0x1000ca44`–`0x1000cad8`). A mover at a pod's canopy stands on the
+pod room's floor, a face of the building, so it is the building's child
+([Finding the ground](#finding-the-ground--read), step 7), and the canopy's push points down: it is
+taken whole, out and down. The frame's ground contact runs after it
+([Holding the body](#holding-the-body-on-the-ground--read-and-measured)): a contact that holds the
+floor walks from it, finds the floor where it was, and the lift, the largest rise over the flag-1
+contacts, stands the body back up by what the push took it down, in the frame the push lands in —
+as it does a medium walker under C02 M03's warehouse ceiling
+([Walking into a building](#walking-into-a-building--read-and-measured)). So the step neither
+drops the downward share nor clamps it: it keeps it, and the contact undoes it. What moves the
+mover is the outward share alone, and the reading above stands — held where that share meets the
+frame's step. Off a building, on open ground, the same push would be flattened and the downward
+share turned outward, by up to four times the outward part; no pod's canopy stands over open
+ground.
 
 **Part 4's red, looked at once more** (*seen* 2026-12-20, two frames a second from 21:47.4 to
 21:53.4, and four a second from 21:44.5). It does not end at 21:47.5, nor does the view leave
@@ -2173,12 +2210,101 @@ goes, and the next room shows no red. So it rings the pad under the eye on every
 faced, and he walks out through it, as a mover inside the canopy's ring, behind every face of it,
 could; what it is, and whether it is the canopy, is not established.
 
-**STAND-IN.** Whether the game keeps such a unit out of a pod is not established:
-no recording looked at shows a warbot too tall for the canopy at one, and the read stops at the
-faces.
-The engine lets every mover through a face flagged `0x20` in a two-sided batch —
-the 234 canopy faces and nothing else — and holds the bridge's `0x100` cap to
-the read.
+**Part 4's red is the hero's own cockpit, lit red on the tower's dock** (*seen* and *read*
+2026-12-20, the 4K recording at 60 frames a second, 21:45.0 to 21:53.0 and 25:57.0 to 26:03.0).
+- **It is the cockpit shell.** Every first-person frame carries the hero's fifth slots at the foot
+  of the view ([07-objects.md](07-objects.md#the-fifth-slot-is-what-the-units-own-view-draws)), a
+  dashboard whose top edge stands at about 750 of the game view's 1080 rows, with a block at the
+  lower left (x 330 to 480). Grey-blue at 21:45.0 (the band over it (83, 71, 76)) and again at
+  21:52.25, it is the same shape in red between: the red's top edge is the dashboard's, the lower
+  left block is red, and under the HUD's rings the shell's own panels show darker red. A band of
+  it reads red over 200 at every frame from 21:46.3 to 21:49.8, and (250–253, 70–75, 60–63) at
+  every tenth of a second from 21:46.7 to 21:49.9, and the red moves in the view as the shell
+  does when the hero turns and walks. So "the red closes round the view" is the
+  shell turning red, and its "top edge under the eye" is the dashboard's.
+- **The pad is the tower's dock, not its pod.** The pod is two rooms on: at 21:51.5 the hero
+  walks toward it down the corridor, its hexagon glowing green, and at 26:01–26:03 in the second
+  visit he stands on it, the ring of green hanging over it and then the view going green as it
+  comes down. That is `B_COMP_3G`: no diffuse, an ambient of (113, 255, 113), four cells of
+  `SUN4.0` looped, blended by its alpha (source alpha over its inverse). The engine's frame of the hero on the valley tower's pod at one
+  second into C02 M04 is green the same way. The orange-floored room the red comes in is `i05`, whose
+  hall-way vertex P009, at (2.87, 24.16, −10.73) in the tower's frame, stands over the three
+  `rech_*_i` points (2.88, 24.15, −13.09) the load group hangs `f_recharge_r` on, the dock's
+  glow, id 2001; P011 and P012 lead on to the pod's P013 and P014 in `i08`.
+- **The same red comes at the same dock in the second visit**, and at another: the cockpit is
+  grey on the dock's floor at 25:59.75 and bright red half a second on, the hero walking through
+  to the corridor; and in
+  "Part 6" (-yNnsqudMzw) the hero's cockpit on the Small Bunker's dock goes red, (140, 27, 38)
+  over *The Convoy*'s red scene colour with flashes to (229–238, 55–81, 54–81) at 28:26.4,
+  28:27.9 and 28:29.1–28:29.4.
+- **Not a canopy, a shield, a panel or a warning.** The canopy is green. The tower's shield
+  effect, `f_shield_r`, has no light and draws its domes in the world. The row of indicators
+  under the radar is the same before, through and after the red: repair, infrared and camouflage
+  grey, the figure and the palm lit; and the figure beside it is the speed, 50 → 22 → 0 at
+  21:47.25, 7 at 21:49.75 as he turns, 50 by 21:51.5.
+- **What can light it there** (*read*). A light reaches the shell as it reaches any of the
+  hero's batches, from the list the shade gathers for the hero's mesh
+  ([11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)), and a light
+  flagged `0x80000000` only when the object drawn is its manager's own
+  (`Terrain.dll:0x10047a52`–`0x10047a62`): every building lamp, kind 6, lights its building
+  alone. Of the tower's load-group effects the one red light that is not kept to its owner is
+  `f_recharge_r`'s, kind 7: (3, 0.6, 0.6), a range of 0 to 5 times the frame's first axis,
+  `rech_d_i`'s 5.56, so to 27.8 m, falling off as x + x². Its lamps, `f_smalllight_r` on
+  `Sign_Bound1` and `Sign_Bound2`, are kind 6 and stand outside on `o01`. The hero's own are
+  `hero_helm_light`, warm (1, 0.8, 0.5) over 0.15 to 0.35 m, and the guns' flashes, whose
+  `hero_redlaser` (3, 0.2, 0.2) burns only while the laser's barrel plays.
+- **Narrowed, not closed.** The dock's glow is the only red the read lets reach the hero in that
+  room, and it is on the dock and in the corridor from it that the red is seen, grey again as the
+  hero comes to the pod room (21:52.25). But by the read the dock serves only units of the building's clan or an
+  ally's (`Behavior.dll:0x100192ff`–`0x10019320`), and the valley tower is the Enemy's, allied to
+  the Neutral clan alone where the hero is the player's, its frame in the world drawn red, hostile,
+  at 21:50.75 and 26:00.25; and the glow is a 3 s ping-pong whose
+  range falls to nothing each sweep, where the red holds steady for 3.2 s and Part 6's dock
+  flashes. What switches it on for this hero, or what else lights the shell, is not established.
+
+**So a medium or large unit driven at a waiting canopy slides under it, unless the room's
+ceiling has it first** (*derived* 2026-12-20 from the read, and *measured* on openparkan's
+engine). The canopy holds a mover where the outward share it meets reaches the frame's step, and
+that share is set by how far the sphere reaches over the lower edge. The ring hangs at the room's
+first face over the pad or half a metre under it (above), so a sphere that reaches more than
+0.05 m over its edge on ten pods, or 0.52 m on the other five measured, reaches the ceiling beside
+it as well, a face the pair takes as it takes any other. *Derived*, the outward
+share of a sphere of 4.38 whose centre is 4.16 under the edge — C02 M04's own medium tracked
+warbot, `24mtrk1`, at the plateau Light Tower's 5.62 m ring — tops out at 0.026 m a frame, 1.6
+m/s at 60 frames a second, and one of 7.5 reaching 0.5 m over at about 0.07, 4 m/s. Over the 66
+medium and large ground models the missions place (35 and 31, each standing level a second into
+its mission on the engine), the share against a ring at 5.48 m peaks at 0.003 to 0.33 m a frame on
+the 27 medium ones that reach over it, and against one at 5.80 m at 0.001 to 0.20 on 16; the large
+ones' peaks run to 4.8, but all 31 stand 6.32 m and more, over the first face over the pad of
+every pod room measured but the hangar's, 8.62, under which three stand (6.32 to 7.85) without
+reaching its ring at 8.67.
+- *Measured*, `24mtrk1` set down on the plateau tower's pod-room floor 10 m out on its open side
+  and driven at the pod: its sphere reaches 1.56 m over the ring's edge as it comes to the ring;
+  the canopy's push on its sphere, taken there from the tower's own faces, is the read's to the
+  millimetre, out 0.026 and down 0.141; at its 18.1 m/s, 0.30 m a frame, it slides under and
+  reaches the pod (`c02_m04s_medium_tracked_warbot_driven_at_a_light_towers_pod_slides_under_its_waiting_canopy`).
+- *Measured*, a unit taller than the room does not reach the canopy. C02 M04's medium walker,
+  `24mwlke1`, 4.07 about a centre 2.49, topping out 6.56, set down on the same room's floor, is
+  carried up out of it, ending 18.6 m over the pad; driven the small wheeled design's way into
+  C02 M03's Large Factory it is held at the foot of the ramp down into the pod room, 15.8 m from
+  the pod, and set down in that room at the pad's rim, 8.2 m from it, with the canopy let
+  through or not. What the ceiling and the rim do to it is not followed here.
+
+No recording looked at shows a unit too tall for the canopy at a pod, and none is needed to see
+what the read gives: the waiting canopy keeps out only a mover that crawls under its edge, slower
+than its outward share a frame.
+
+**The engine does as read** (2026-12-20). A face flagged `0x20` is a wall to every mover's pair
+whatever its batch, the 234 canopy faces and the energy bridge's cap alike (`parkan_sim::solid`);
+until then the engine let every mover through a face flagged `0x20` in a two-sided batch, a
+stand-in. The machine takes a downward push whole on a building's floor and its contact lifts it
+back, as it already did. And a face the building's walk strikes from behind, which it does in a
+two-sided batch, stops nothing: the pair sets the mover back only where its move runs against the
+struck face's normal, (end − start) · n under 0 (`Control.dll:0x1001dd42`–`0x1001dd78`), which the
+engine had asked only off a building. With the canopy a wall that mattered at once: Mission 04's
+helicopter, having taken the Research Center at its pod, stood inside the lowered ring for the
+whole of its escape, stopped at the glass from behind every frame; it leaves in 15 s now
+(`squad::a_click_on_the_research_centre_sends_the_helicopter_to_take_it_alone_then_it_escapes`).
 
 ### Collision between objects — *read*
 
@@ -6265,8 +6391,8 @@ patrol runs past it.
   which pushed out the agent's sphere and paired a mover with every building;
   either read alone takes it over. The engine no longer passes the bridge's
   `0x20`.
-- **Whether a control pod's glass canopy keeps out a unit too tall to pass under
-  it.** The canopy's faces are the other `0x20`, 234 of them, and read they are
+- ~~**Whether a control pod's glass canopy keeps out a unit too tall to pass under
+  it.**~~ The canopy's faces are the other `0x20`, 234 of them, and read they are
   a wall to a mover as the bridge's cap is. A pod waits with its canopy 5.5 to
   5.8 m up, the hero passes under at 3.77, and a small wheeled warrior at 5.84
   does not, turned back on a Small Tower's way down. No recording looked at
@@ -6312,6 +6438,29 @@ patrol runs past it.
   through it. Left: what the ground does with the downward share, what the red is, and a unit
   too tall at a pod in a recording
   ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  ~~What the ground does with the downward share~~ — **read** 2026-12-20: the machine on a
+  building's floor takes a push that points down whole (`Control.dll:0x1000c9eb`–`0x1000ca3e`,
+  its parent's kind 3), and the frame's ground contact lifts it back by as much, so only the
+  outward share moves it. ~~A unit too tall at a pod~~ — **derived** from it, and **measured** on
+  the engine, which now does as read: the canopy hangs at the room's first face over the pad or
+  half a metre under it, so a sphere that clears the ceiling reaches at most 0.52 m over its edge,
+  meets an outward share of a few centimetres a frame, and slides under at any driving speed —
+  C02 M04's `24mtrk1`, reaching over the plateau Light Tower's ring, takes 0.026 m a frame from it
+  at most against its 0.30 and drives to the pod; the medium walker `24mwlke1`, taller than the
+  pod rooms it was tried in, never came to a ring. So the canopy keeps out only a mover that
+  crawls under its edge. And the Small Mine
+  waits with its canopy up like the rest: its channel is flagged 2, which the 2026-12-15 reading
+  had missed; 19 of the 21 pods hang it 5.48 to 5.80 m over the pad (8.67 on the hangar) and the
+  main teleport's waits under its pad's floor
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
+  ~~What Part 4's red is~~ — **narrowed** 2026-12-20, *seen* at 60 frames a second: the hero's own
+  cockpit shell, lit red, on the valley Light Tower's dock and in the corridor beyond, in both of
+  the recording's visits; not the pod, two rooms on, whose canopy is green, nor a shield or a
+  warning. The one red light the read lets reach the hero there is the dock's glow,
+  `f_recharge_r`'s; but the dock serves only its clan's units and allies', and this hero is
+  neither, and its light is a 3 s ping-pong where the red holds steady for 3.2 s. What lights the
+  shell is not established
+  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
   2026-10-10: its **construction sphere**, in the world. Slot 12

@@ -528,22 +528,20 @@ pub const HIDDEN_EDGE: f32 = 1e-5;
 /// paired with it alone, so the far half's cap is never asked while it faces the mover
 /// (docs/24, "The cap where two halves meet"; `collision_push` in `parkan-world`).
 ///
-/// STAND-IN: docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in
-/// -- a face flagged `0x20` in a **two-sided** batch passes all the same: the 234 `B_COMP_3G`
-/// faces, batch word `0x102`, every one of them a control pod's glass canopy. Read, the canopy
-/// is a wall like the bridge's cap, and it hangs 5.48 to 5.80 m over the pod's floor while the
-/// pod waits, coming down only round an object already in its zone (`Terrain.dll:0x100577df`).
-/// Every tiny and small robot on the ground passes under it, topping out at 4.07 m at most
-/// standing level, and a small wheeled warrior met it coming down a Small Tower's ramp in
-/// 2026-10. Whether the game keeps a unit too tall out of a pod -- a medium or large one the
-/// player drives in -- is not established, no recording looked at showing one at a pod, so the
-/// canopy lets every mover by.
+/// **A control pod's canopy is a wall too**: the 234 `B_COMP_3G` faces, flagged `0x20` in
+/// two-sided batches whose word is `0x102`, upright and facing out of their ring. Every pod
+/// waits with its ring hung 5.48 to 5.80 m over its pad (8.67 on the hangar's), or, the main
+/// teleport's, under its pad's floor, and lowers it only round an object already in its zone
+/// (`Terrain.dll:0x100577df`). A mover whose sphere reaches over the ring's lower edge from
+/// outside is pushed from the edge's nearest point (`AniMesh.dll:0x1000e900`, `0x1000eb70`), out
+/// and down; on a building's floor the machine takes a push that points down whole
+/// (`Control.dll:0x1000c9eb`, [`crate::machine`]), and its ground contact lifts the drop back in
+/// the same frame, so what holds it is the outward share against its step (docs/24, "A pod's
+/// canopy and a mover too tall for it").
 fn passes(face: &SolidFace, keeps_floors: bool) -> bool {
     let floors = if keeps_floors { 0 } else { FLOOR_FACE };
-    let canopy = face.triangle_flags & SEE_THROUGH_FACE != 0 && face.batch_flags & BATCH_TWO_SIDED != 0;
     face.triangle_flags & (COLLISION_SKIPS_FACE | floors) != 0
         || face.batch_flags & COLLISION_SKIPS_BATCH != 0
-        || canopy
 }
 
 /// Whether a straight move from `start` to `end` runs into a shut face of `obstacle` — a wall
@@ -572,8 +570,10 @@ pub fn blocked(start: Vec3, end: Vec3, obstacle: &Solid) -> bool {
 /// (`Control.dll:0x1001daf0`): the push its move takes.
 ///
 /// 1. **Faces stop it.** A face its centre's segment runs into against the normal puts
-///    its end back at its start (`0x1001dd42`). The segment's filter keeps the floors for
-///    every mover (`0x1001dbad`).
+///    its end back at its start (`0x1001dd42`): the query hands back the first face it strikes,
+///    from either side in a two-sided batch, and the pair stops the mover only if its move runs
+///    against that face's normal (`0x1001dd42`-`0x1001dd78`). The segment's filter keeps the
+///    floors for every mover (`0x1001dbad`).
 /// 2. **The shape pushes it out** (`AniMesh.dll:0x1000d410`): every face within the
 ///    sphere at its end, nearest first, less those whose centroid another face hides
 ///    from the centre, adds to the push what its depth still needs, square to the push
@@ -614,9 +614,12 @@ pub fn push(
     let move_ = end - start;
     if move_.length_squared() > 0.0 {
         let stopped = match walk {
-            Some((lists, part)) => {
-                lists.first_face(obstacle, part, start, end, |f| passes(f, true)).is_some()
-            }
+            // The walk strikes a two-sided face from behind as well; the pair stops the mover
+            // only where its move runs against the struck face's normal (`0x1001dd42`-
+            // `0x1001dd78`), so one leaving a pod's lowered canopy from inside goes through it.
+            Some((lists, part)) => lists
+                .first_face(obstacle, part, start, end, |f| passes(f, true))
+                .is_some_and(|(f, _)| move_.dot(obstacle.faces[f].normal) < 0.0),
             None => {
                 let shut = obstacle.nodes.iter().filter(|n| !n.open).flat_map(|n| n.faces.clone());
                 shut.map(|f| &obstacle.faces[f]).filter(|f| !passes(f, true)).any(|face| {
@@ -934,17 +937,14 @@ mod tests {
             push(Vec3::new(3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None),
             Vec3::ZERO
         );
-        // The bridge's own batch word, 0x100, changes nothing; a control pod's canopy, the
-        // two-sided 0x102, is the one glass that lets a mover by (a stand-in, see `passes`).
-        glass.faces.iter_mut().for_each(|f| f.batch_flags = 0x100);
-        assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass));
-        glass.faces.iter_mut().for_each(|f| f.batch_flags = 0x102);
-        assert_eq!(
-            push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None),
-            Vec3::ZERO
-        );
-        assert!(!blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass));
-        assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &wall), "a wall still stops");
+        // Nor does its batch word let it by: the bridge's own 0x100, and a control pod's canopy's
+        // two-sided 0x102, which only the hider test asks about (`AniMesh.dll:0x1000d865`).
+        for word in [0x100, 0x102] {
+            glass.faces.iter_mut().for_each(|f| f.batch_flags = word);
+            assert!(blocked(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), &glass), "{word:#x}");
+            let p = push(Vec3::new(-3.0, 0.0, 0.0), Vec3::new(1.0, 0.0, 0.0), 2.0, &glass, false, None);
+            assert!((p.x - -4.0).abs() < 1e-4, "{word:#x}: {p}");
+        }
         // A doorway or portal quad is a wall whose batch word carries 8: every mover passes it.
         let mut portal = wall.clone();
         portal.faces.iter_mut().for_each(|f| f.batch_flags = 0x4108);
@@ -1007,6 +1007,50 @@ mod tests {
         // Behind the plane, or farther than the radius in front: nothing.
         assert!(touch(&t, Vec3::new(1.0, 1.0, -0.1), 2.0).is_none());
         assert!(touch(&t, Vec3::new(1.0, 1.0, 2.1), 2.0).is_none());
+    }
+
+    #[test]
+    fn a_canopy_face_over_a_spheres_centre_pushes_it_out_and_down_from_its_lower_edge() {
+        // A pod's glass: an upright face facing -x at x = 0, its lower edge 5.6 up, in a
+        // two-sided 0x102 batch; a sphere of 4.38 whose centre stands 4.16 under the edge.
+        let (r, s) = (4.38f32, 4.16f32);
+        let mut glass =
+            face(Vec3::new(0.0, -3.0, 5.6), Vec3::new(0.0, -3.0, 11.0), Vec3::new(0.0, 3.0, 5.6), 0x20);
+        glass.batch_flags = 0x102;
+        assert!(glass.normal.x < -0.999);
+        let canopy = Solid {
+            centre: Vec3::new(0.0, 0.0, 8.0),
+            radius: 6.0,
+            ground: true,
+            present: true,
+            mass: 0.0,
+            faces: vec![glass],
+            nodes: vec![SolidNode {
+                centre: Vec3::new(0.0, 0.0, 8.0),
+                radius: 6.0,
+                faces: 0..1,
+                part: 0,
+                node: 0,
+                open: false,
+                pose: None,
+            }],
+        };
+        for h in [0.3f32, 0.76, 1.2] {
+            let at = Vec3::new(-h, 0.0, 5.6 - s);
+            let p = push(at, at, r, &canopy, false, None);
+            let d = (s * s + h * h).sqrt();
+            assert!((p.x - -(r - d) * h / d).abs() < 1e-4, "out by (r - D) h / D at {h}: {p}");
+            assert!((p.z - -(r - d) * s / d).abs() < 1e-4, "down by (r - D) s / D at {h}: {p}");
+        }
+        // Behind its plane, or with the edge farther than the radius, it pushes nothing.
+        assert_eq!(
+            push(Vec3::new(0.2, 0.0, 1.44), Vec3::new(0.2, 0.0, 1.44), r, &canopy, false, None),
+            Vec3::ZERO
+        );
+        assert_eq!(
+            push(Vec3::new(-2.0, 0.0, 1.44), Vec3::new(-2.0, 0.0, 1.44), r, &canopy, false, None),
+            Vec3::ZERO
+        );
     }
 
     #[test]

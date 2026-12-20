@@ -1475,6 +1475,157 @@ fn c02_m03s_wheeled_warbot_drives_down_the_factorys_first_ramp_to_its_pod() {
     );
 }
 
+/// The plateau's Light Tower on C02 Mission 04, `mtow02`, its pod driven at by the mission's own
+/// medium tracked warbot, `24mtrk1`, the player driving it: its pair sphere, 4.38 about a centre
+/// 1.46 over its floor, tops out 5.84 up, over the tower's waiting canopy, which hangs its ring of
+/// twelve glass faces 5.62 m over the pad, and under the room's first face over the pad, 6.11
+/// (docs/24, "A pod's canopy and a mover too tall for it"). The warbot is set down on the pod
+/// room's floor 10 m out on the side the room is open to and driven straight at the pod.
+///
+/// Read, the canopy is a wall to a mover's pair: the faces are flagged `0x20`, which neither of
+/// the pair's filters passes, and their batch's `0x102` is asked only by the hider test. A face
+/// whose lower edge stands over the sphere's centre pushes from the edge's nearest point, out by
+/// (r − D) h ÷ D and down by (r − D) s ÷ D (`AniMesh.dll:0x1000e900`, `0x1000eb70`); the machine
+/// on the tower's floor takes a push that points down whole, its parent being a building
+/// (`Control.dll:0x1000c9eb`), and its ground contact stands it back on its floor in the same
+/// frame. So it is held only where the outward share meets its step. With the centre 4.16 under
+/// the edge that share tops out at 0.027 m, where the warbot's step at full speed and 60 frames a
+/// second is several times that: the canopy pushes it as it comes, and it slides under to the pod.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_medium_tracked_warbot_driven_at_a_light_towers_pod_slides_under_its_waiting_canopy() {
+    use parkan_formats::mesh::BATCH_TWO_SIDED;
+    use parkan_formats::mission;
+    use parkan_sim::solid::{COLLISION_SKIPS_FACE, SEE_THROUGH_FACE, blocked, push};
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let tower = object_target(&play, &m, "mtow02.dat");
+    let hq = (0..play.units.len())
+        .find(|&t| play.units[t].kind == parkan_formats::mission::KIND_BUILDING && t != tower)
+        .expect("another building");
+    let solid = play.ground.solids[tower].clone();
+    let canopy: Vec<usize> = (0..solid.faces.len())
+        .filter(|&f| {
+            let face = &solid.faces[f];
+            face.triangle_flags == SEE_THROUGH_FACE && face.batch_flags & BATCH_TWO_SIDED != 0
+        })
+        .collect();
+    assert_eq!(canopy.len(), 12, "a ring of twelve");
+    let corners: Vec<glam::Vec3> =
+        canopy.iter().flat_map(|&f| [solid.faces[f].a, solid.faces[f].b, solid.faces[f].c]).collect();
+    let centre = corners.iter().map(|p| p.truncate()).sum::<glam::Vec2>() / corners.len() as f32;
+    let ring = corners.iter().map(|p| p.truncate().distance(centre)).fold(f32::MAX, f32::min);
+    let edge = corners.iter().map(|p| p.z).fold(f32::MAX, f32::min);
+    let pad = play.ground.below(centre.x, centre.y, edge).expect("the pad").point.z;
+    assert!((edge - pad - 5.62).abs() < 0.05, "the ring waits 5.62 m over the pad: {}", edge - pad);
+    // The tower without the canopy, and the canopy alone.
+    let (mut rest, mut glass) = (solid.clone(), solid.clone());
+    for (f, face) in solid.faces.iter().enumerate() {
+        if canopy.contains(&f) {
+            rest.faces[f].triangle_flags |= COLLISION_SKIPS_FACE;
+        } else {
+            glass.faces[f].triangle_flags |= COLLISION_SKIPS_FACE;
+        }
+        let _ = face;
+    }
+    // The way the room is open: the first of 16 headings with the pod room's floor 10 m out and
+    // nothing but the canopy between there and the ring, either way, at 1.5 and 4 m over the pad.
+    let out = (0..16)
+        .map(|k| {
+            let a = k as f32 * std::f32::consts::TAU / 16.0;
+            glam::Vec2::new(a.cos(), a.sin())
+        })
+        .find(|d| {
+            let set = centre + *d * 10.0;
+            let floor = play.ground.below(set.x, set.y, pad + 6.0).map(|h| h.point.z);
+            floor.is_some_and(|z| (z - pad).abs() < 3.0)
+                && [1.5, 4.0].iter().all(|&up| {
+                    let (from, to) = (set.extend(pad + up), (centre + *d * (ring - 0.5)).extend(pad + up));
+                    !blocked(from, to, &rest) && !blocked(to, from, &rest)
+                })
+        })
+        .expect("an open side");
+
+    let path = "UNITS\\UNITS\\BATTLE\\24mtrk1.dat";
+    let data = parkan_formats::gamedir::resolve(&play.assembly.game, path)
+        .and_then(|p| std::fs::read(p).ok())
+        .expect("24mtrk1.dat");
+    let warbot = parkan_world::factory::Project {
+        path: path.to_owned(),
+        name: String::new(),
+        type_word: u32::from_le_bytes(data[4..8].try_into().unwrap()),
+        chassis_size: 3,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let set = centre + out * 10.0;
+    let floor = play.ground.below(set.x, set.y, pad + 6.0).unwrap().point.z;
+    let clan = play.player_clan;
+    let bot = play.spawn(&warbot, clan, set.extend(floor + 1.0), 0.0).expect("a medium tracked warbot");
+    let index = play.robots.iter().position(|(t, _)| *t == bot).unwrap();
+    put(&mut play.robots[index].1.walker, &play.ground, set.extend(floor + 3.0));
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let stood = play.robots[index].1.walker.ground.map(|g| g.point.z);
+    assert!(stood.is_some_and(|z| (z - floor).abs() < 0.5), "on the pod room's floor: {stood:?}");
+    play.enter_command(hq);
+    assert!(play.telepresence(bot, 0), "the player takes the warbot over");
+    play.key("SCAN_W", true);
+    // Driven at the pod: how far its sphere reaches over the ring's lower edge as its centre comes
+    // within the ring and its radius of the ring's centre, and its top speed.
+    let (mut nearest, mut over, mut speed) = (f32::MAX, f32::MIN, 0.0f32);
+    for _ in 0..(10 * 60) {
+        let r = &mut play.robots[index].1;
+        let c = r.pair_centre();
+        let d = c.truncate().distance(centre);
+        nearest = nearest.min(d);
+        if d < ring + r.pair.1 {
+            over = over.max(c.z + r.pair.1 - edge);
+        }
+        speed = speed.max(glam::Vec3::from_array(r.walker.body.velocity).length());
+        let to = centre - r.walker.body.position.truncate();
+        r.walker.body.yaw = (-to.x).atan2(to.y);
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let r = &play.robots[index].1;
+    let (radius, centre_up) = (r.pair.1, r.pair_centre().z - pad);
+    // The canopy alone, against the pair standing on the pad short of one of its faces, at the
+    // height over the face's plane where the outward share is greatest: what the push-out gives
+    // is the read's, out by (r − D) h ÷ D and down by (r − D) s ÷ D.
+    let face = solid.faces[canopy[0]];
+    let s_under = edge - (pad + centre_up);
+    let share = |h: f32| {
+        let d = (s_under * s_under + h * h).sqrt();
+        ((radius - d).max(0.0) * h / d, (radius - d).max(0.0) * s_under / d)
+    };
+    let h = (1..400).map(|k| k as f32 * 0.005).max_by(|a, b| share(*a).0.total_cmp(&share(*b).0)).unwrap();
+    let low: Vec<glam::Vec3> =
+        [face.a, face.b, face.c].into_iter().filter(|p| (p.z - edge).abs() < 0.01).collect();
+    assert_eq!(low.len(), 2, "a face standing on its lower edge");
+    let foot = (low[0] + low[1]) / 2.0;
+    let at = foot + face.normal * h - glam::Vec3::Z * s_under;
+    let p = push(at, at, radius, &glass, false, None);
+    let (out, down) = share(h);
+    eprintln!(
+        "ring {ring:.2}, its edge {:.2} over the pad, the room's floor {:.2}; the pair {radius:.2} about a \
+         centre {centre_up:.2} over the pad, {over:.2} over the edge at the ring; top speed {speed:.2}, \
+         {:.3} a frame; the canopy's push at h {h:.2}: {p} against the read's out {out:.3}, down {down:.3}; \
+         nearest {nearest:.2}",
+        edge - pad,
+        floor - pad,
+        speed / 60.0
+    );
+    assert!(over > 0.0, "its sphere reaches over the ring's lower edge: {over}");
+    assert!((p.dot(face.normal) - out).abs() < 1e-3 && (-p.z - down).abs() < 1e-3, "{p}");
+    assert!(out < speed / 60.0, "the outward share at most {out} a frame, under its step");
+    assert!(nearest < 1.0, "and it slides under the ring to the pod: {nearest}");
+}
+
 /// C02 Mission 03's Small Warehouse holds the warbot the mission is about, `22mwlk1`, logical
 /// id 28: a medium walker placed standing on the warehouse's floor, its feet at 36.63 on the
 /// floor face at 36.62, its origin 3.0 m over it.

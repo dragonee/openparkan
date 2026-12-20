@@ -648,11 +648,14 @@ next room's through a doorway. A room's face that stands outside the exterior is
 outside, nor the exterior's from inside a room.
 
 **Measured** (2026-12-18, the walk as read in `parkan_sim::cells::Lists::first_face`, over the
-21 shipped meshes with a cell, in their rest pose, by an install test). Each of their 37901
-faces a mover's segment does not pass, none of them two-sided, was run into along its normal
-from 0.25, 1 and 3 m in front of it. A segment that meets every shut face stops at all of
-them; the walk meets none on 360, 757 and 2729. From a quarter metre, **356 of the 360 are a
-door's**, and 4 a room cell's own. A door's node hangs under the room it closes, so the walk
+21 shipped meshes with a cell, in their rest pose, by an install test). Each of their 38129
+faces a mover's segment does not pass, 228 of them two-sided — the pods' canopies, which pass
+nothing since 2026-12-20, where the count was 37901 and none two-sided while the engine let a
+mover through them ([24-motion.md](24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read))
+— was run into along its normal from 0.25, 1 and 3 m in front of it. A segment that meets
+every shut face stops at all of them; the walk meets none on 366, 763 and 2735, 6 more than
+before at each, canopy faces. From a quarter metre, **356 of the 366 are a door's**, 4 a room
+cell's own and 6 a canopy's. A door's node hangs under the room it closes, so the walk
 meets its faces from inside that room, all 478 whose front stands in one, and from outside only
 through a doorway struck from its front: of the 506 whose front stands in no room, 150 are met
 and 356 are not. From farther off the segment starts in a wall's thickness or another room as

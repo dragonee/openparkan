@@ -409,10 +409,7 @@ fn the_cell_walk_leaves_out_a_doors_faces_from_outside_its_room() {
     use std::rc::Rc;
 
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-    let skip = |f: &SolidFace| {
-        let canopy = f.triangle_flags & 0x20 != 0 && f.batch_flags & BATCH_TWO_SIDED != 0;
-        f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0 || canopy
-    };
+    let skip = |f: &SolidFace| f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0;
     let (mut meshes, mut faces, mut two_sided) = (0, 0, 0);
     // By the distance run from: the faces not met, and of them a door's and a room cell's own.
     let mut through = [(0usize, 0usize, 0usize); 3];
@@ -472,8 +469,8 @@ fn the_cell_walk_leaves_out_a_doors_faces_from_outside_its_room() {
             }
         }
     }
-    assert_eq!((meshes, faces, two_sided), (21, 37901, 0));
-    assert_eq!(through, [(360, 356, 4), (757, 316, 441), (2729, 310, 2419)]);
+    assert_eq!((meshes, faces, two_sided), (21, 38129, 228));
+    assert_eq!(through, [(366, 356, 4), (763, 316, 441), (2735, 310, 2419)]);
     assert_eq!(doors, BTreeMap::from([((false, false), 356), ((false, true), 150), ((true, true), 478)]));
 }
 
@@ -499,11 +496,7 @@ fn the_push_out_holds_a_mover_at_a_shut_door_the_cell_walk_leaves_out() {
     use std::rc::Rc;
 
     let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
-    let skip = |f: &SolidFace| {
-        let canopy =
-            f.triangle_flags & 0x20 != 0 && f.batch_flags & parkan_formats::mesh::BATCH_TWO_SIDED != 0;
-        f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0 || canopy
-    };
+    let skip = |f: &SolidFace| f.triangle_flags & 4 != 0 || f.batch_flags & BATCH_PORTAL != 0;
     const RADIUS: f32 = 1.59;
     let (mut left_out, mut floors, mut held) = (0, 0, [0, 0]);
     let mut seen = BTreeSet::new();
