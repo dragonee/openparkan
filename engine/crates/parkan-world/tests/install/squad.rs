@@ -2896,9 +2896,18 @@ fn a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_i
 
     // The way in starts at a door the walk outside can reach (docs/24, "The way to the pod"):
     // the mine's east door stands 28 m over the terrain, up its own ramps, which the areal map
-    // does not carry, so the ground-level door on the west is taken instead.
+    // does not carry, so the ground-level door on the west is taken instead. It is asked of a copy
+    // of the play: a search draws on the play's walker random for each link's cost
+    // (`Behavior.dll:0x10042c10`), and drawn here it shifts the capture's own walk onto other
+    // draws. Asked of the play itself, the walk came to rest by the west door's approach on a
+    // walking state at 0.02 m/s, whose step runs to its 5 s clamp (`Control.dll:0x100057c1`,
+    // `0x100057d6`), and the Wizard, its dt that step (property 101), dropped every point due
+    // within 5 s (`Wizard.dll:0x10001de3`-`0x10001ded`, `0x10002d69`), the door's and the hall
+    // way's on to vertex 21, so the warbot walked on outside the hall way and stood against the
+    // mine's wall for good. From nine starts 60 m out on the pod's side, 40 degrees either way,
+    // it takes the mine in 42 to 66 s.
     let from = play.robots.iter().find(|(rt, _)| *rt == t).unwrap().1.walker.body.position;
-    let way = way_in(&mut play, t, mine, from, pod);
+    let way = way_in(&mut play.clone(), t, mine, from, pod);
     let door = way[0];
     let under = play.ground.below(door.x, door.y, door.z + 40.0).expect("ground under the door").point.z;
     assert!(door.z - under < 20.0, "a door {:.1} over the ground under it: {door}", door.z - under);

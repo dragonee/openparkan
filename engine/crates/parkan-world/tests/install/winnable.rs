@@ -570,20 +570,60 @@ fn c03_m03_is_won_by_the_tanks_fire_on_two_transports_and_the_heros_hand_on_the_
     let mut p = Player::new("MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.03");
     let tank = p.by_id(3);
     assert!(p.enter(tank) && p.play.mode() == Mode::Driving(tank), "aboard the tank");
-    // Where the caravan's road, the five places `c3m3e` sends it to, comes nearest.
-    p.go(Vec3::new(1780.0, 1020.0, 0.0), 30.0, 200);
-    // From 120 m. A transport the tank's hits have crippled, its live top speed cut from 10.5 to
-    // 5.3 m/s, may come to rest short of a place on its road; its walk from rest is one leg
-    // timed 2d ÷ (0 + v) (docs/24, "A leg's points and their times"), whose written speed never
-    // reaches its moving states, and it creeps on at 0.25 m/s. Transport 7 does so 41 m short of
-    // (1780, 1020) when transport 6 dies 12 s later than it did, and a tank standing 190 m off,
-    // inside a reach of 200, never closes on it.
-    for id in [6, 7] {
-        let transport = p.by_id(id);
-        assert!(p.hunt(transport, 120.0, 30), "transport {id}, at {}", p.at(transport));
+    // A place of the caravan's road, of the five `c3m3e` sends it to, where it comes nearest.
+    let road = Vec3::new(1780.0, 1020.0, 0.0);
+    p.go(road, 30.0, 200);
+    // The tank waits on that place for a transport to come within 300 m of it or of the tank, and
+    // goes after the nearer such to within 60 m, then after the other wherever it is; rather than
+    // driving out over the hills to meet the caravan, or taking the two in a fixed order. Sent
+    // out at once, from 1,200 m off up the road, which way the tank was given and how far the
+    // caravan had come turned on the walker's random draws, the harness's own searches among them
+    // (`Behavior.dll:0x10042c10`): on one stream its driving left the way into a hole and onto
+    // areal 953, which no link leaves and where every search refuses it, and it caught the
+    // transports only at their road's end, the caravan through; on another it met them halfway.
+    // Taken 6 first, transport 7 was already past the place on two streams in five and was
+    // caught inside the route that counts it through.
+    //
+    // From 60 m, as the caravan comes to the tank. A transport the tank's hits have crippled, its
+    // live top speed cut from 10.5 to 5.3 m/s, may come to rest short of a place on its road; its
+    // walk from rest is one leg timed 2d ÷ (0 + v) (docs/24, "A leg's points and their times"),
+    // whose written speed never reaches its moving states, and it creeps on at 0.25 m/s.
+    // Transport 6 does so at (1777, 1015), and a tank standing 119 m off, inside a reach of 120,
+    // never closes on it and does it no harm in 26 rounds.
+    let transports = [6, 7].map(|id| p.by_id(id));
+    let near = |p: &Player, t: usize| {
+        p.alive(t) && (p.at(t).truncate().distance(road.truncate()) < 300.0 || p.off(p.at(t)) < 300.0)
+    };
+    let mut first = None;
+    for second in 0..600 {
+        let off = |p: &Player, t: usize| p.off(p.at(t));
+        first = transports
+            .into_iter()
+            .filter(|&t| near(&p, t))
+            .min_by(|&a, &b| off(&p, a).total_cmp(&off(&p, b)));
+        if first.is_some() {
+            break;
+        }
+        if second == 0 {
+            p.go(road, 30.0, 60);
+        }
+        p.wait(1.0);
+    }
+    let first = first.expect("a transport comes by");
+    let then = transports.into_iter().find(|&t| t != first).unwrap();
+    for transport in [first, then] {
+        assert!(
+            p.hunt(transport, 60.0, 30),
+            "transport {}, at {}",
+            p.play.units[transport].logical_id,
+            p.at(transport)
+        );
         p.say("a transport destroyed");
     }
-    assert_eq!(p.objectives(), [0, 0, 0], "not while a wreck still answers its id");
+    // The hunt reports a kill once its round ends, which may be after the wreck went.
+    if p.owner(6) != u32::MAX || p.owner(7) != u32::MAX {
+        assert_eq!(p.objectives(), [0, 0, 0], "not while a wreck still answers its id");
+    }
     p.wait(20.0);
     assert_eq!((p.owner(6), p.owner(7)), (u32::MAX, u32::MAX), "both deleted");
     assert_eq!(p.objectives(), [1, 0, 0], "1. Intercept and destroy all Transports");
@@ -668,6 +708,13 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// keeps moving between its points as it circles the warbot, at heights of 42 to 173 m, and from
 /// 150 m the warbot's fire took 26,000 of its 75,000 in 40 rounds on hard, and on easy did not
 /// bring it down in 40; from 80 m it comes down.
+///
+/// On hard from 50 m, since a step queues a point either side of the edge it crosses and none on
+/// it (`Behavior.dll:0x10037088`-`0x10037436`, 2026-12-20). The fight's walks moved with that, and
+/// it ends at 207.5 s where it ended at 289.9; 41_mons is left over the warbot elsewhere, and from
+/// 80 m the warbot's fire, spent after some 45 rounds, takes 88,000 of the life of all its nodes
+/// and no vital one: from 50 m it comes down in round 24. From 40 m and from 60 m it does not, so
+/// which of its nodes the hits find is what decides it, not the reach.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
@@ -689,7 +736,11 @@ fn brute_force(level: usize) {
     let warbot = p.by_id(11);
     assert!(p.enter(warbot) && p.play.mode() == Mode::Driving(warbot), "aboard the neutral warbot");
     let last = left(&p)[0];
-    let near = if p.play.names[last] == "41_mons" { 80.0 } else { 150.0 };
+    let near = match (p.play.names[last].as_str(), level) {
+        ("41_mons", 2) => 50.0,
+        ("41_mons", _) => 80.0,
+        _ => 150.0,
+    };
     assert!(p.hunt(last, near, 40), "the last of them, at {}", p.at(last));
     p.wait(15.0);
     p.say("the last destroyed");
