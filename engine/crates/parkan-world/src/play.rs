@@ -5125,7 +5125,7 @@ impl Play {
         let Some(slot) = mesh.mesh.slots.get(usize::from(mesh.mesh.nodes[n].slot_index[0])) else { return };
         let node = self.hero.placement().compose(&self.hero.part_pose(p, n));
         let wear = self.hero_materials();
-        self.node_blast(&exp, &node, slot.sphere, 1.0, now, wear);
+        self.node_blast(&exp, &node, slot.sphere, 1.0, now, wear, crate::fx::Exploded::Hero);
     }
 
     /// The hero's target follows the hero: its nodes where it stands, struck while it is alive
@@ -6560,7 +6560,7 @@ impl Play {
                 let (pose, sphere, scale) = (p.nodes[*node], slot.sphere, p.scale);
                 let lost = p.life.as_ref().and_then(|l| l.nodes.get(*node)).map_or(0.0, |n| n.lost);
                 let wear = self.owner_materials(*target);
-                self.node_blast(&exp, &pose, sphere, scale, now, wear);
+                self.node_blast(&exp, &pose, sphere, scale, now, wear, crate::fx::Exploded::Target(*target));
                 // A blast `.exp` is a hit as a round's is (`0x10011794`): `ratio × damage + the life
                 // lost since the last stage check`, in its radius times the node's sphere's, about
                 // that sphere's centre. Queued, as the game queues it on the object, for the next
@@ -6587,7 +6587,9 @@ impl Play {
     }
 
     /// A destroyed node's explosion, on the node posed at `node` with its slot's `sphere`.
-    /// Placement 0 is the node's second axis; a node's size is the radius × its sphere's.
+    /// Placement 0 is the node's second axis; a node's size is the radius × its sphere's. It is
+    /// made on the object's own manager, so its lumps are lit by that object's draw (`by`).
+    #[allow(clippy::too_many_arguments)]
     fn node_blast(
         &mut self,
         exp: &Explosion,
@@ -6596,13 +6598,18 @@ impl Play {
         scale: f32,
         now: f64,
         owner: Option<Rc<[String]>>,
+        by: crate::fx::Exploded,
     ) {
         let [cx, cy, cz, r] = sphere;
         let c = node.apply([cx, cy, cz].map(|v| f64::from(v * scale)));
         let centre = Vec3::new(c[0] as f32, c[1] as f32, c[2] as f32);
         let y = parkan_formats::pose::rotate(node.rotation, [0.0, 1.0, 0.0]);
         let axis = Vec3::new(y[0] as f32, y[1] as f32, y[2] as f32);
-        self.fx.explode(exp, None, Frame::along(centre, axis, 1.0), exp.radius * r * scale, now, owner);
+        if let Some(id) =
+            self.fx.explode(exp, None, Frame::along(centre, axis, 1.0), exp.radius * r * scale, now, owner)
+        {
+            self.fx.exploded.insert(id, by);
+        }
     }
 
     /// The effects' point lights drawn on the landscape this frame (`Terrain.dll:0x1002a130`,
@@ -6786,6 +6793,57 @@ impl Play {
             |owner, instance, point| self.point_seen(owner, instance, point, eye, mirror, &mirrors),
             |owner, instance| self.owner_seen(owner, instance, &planes, &sight),
         )
+    }
+
+    /// The levels each effect instance is drawn at in a frame drawn from `eye` through
+    /// `view_proj` after `mirror`, in [`crate::fx::Fx::instances`]' order, for
+    /// [`crate::fx::Fx::drawn`]: the mirror's draw first, where it draws the instance, and then
+    /// the scene's.
+    ///
+    /// The instance's draw reaches its emitters, which step its bursts' fall and turn its lumps,
+    /// only where its owner's manager draws it -- the pass its header's `0x800` waits for, and
+    /// an owner the landscape's draw walks -- where its sphere is inside the drawing camera's six
+    /// planes, and at a level under 8 (`Effect.dll:0x10007d44`, `0x10007e0a`–`0x10007e7b`). The
+    /// mirror draws it where [`Play::point_seen`] asks from the mirror's eye.
+    pub fn effects_drawn(
+        &self,
+        eye: Vec3,
+        view_proj: glam::Mat4,
+        mirror: Option<&crate::fx::Mirror>,
+        mirrors: impl Fn(Owner) -> bool,
+    ) -> Vec<Vec<u32>> {
+        use parkan_sim::effects::LEVEL_HIDDEN;
+        let now = self.hero.time_ms;
+        let planes = crate::fx::Planes::of(view_proj);
+        let sight = crate::fx::Sight::through(crate::fx::Grid::of(&self.ground.land), eye, view_proj);
+        self.fx
+            .instances
+            .iter()
+            .map(|(owner, instance)| {
+                let mut levels = Vec::new();
+                let Some(sphere) = instance.sphere(now) else { return levels };
+                if let Some(m) = mirror
+                    && mirrors(*owner)
+                    && self.mirror_sees(*owner, instance, &m.planes)
+                    && m.holds(sphere.0, sphere.1)
+                {
+                    let level = instance.level(now, m.eye, m.lens);
+                    if level < LEVEL_HIDDEN {
+                        levels.push(level);
+                    }
+                }
+                let pass = self.owner_seen(*owner, instance, &planes, &sight);
+                if pass.is_some_and(|pass| crate::fx::draws(instance, pass))
+                    && planes.hold(sphere.0, sphere.1)
+                {
+                    let level = instance.level(now, eye, self.lens);
+                    if level < LEVEL_HIDDEN {
+                        levels.push(level);
+                    }
+                }
+                levels
+            })
+            .collect()
     }
 
     /// Whether `instance`'s tested `point` counts as in view in a frame drawn from `eye` after

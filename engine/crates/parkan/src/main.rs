@@ -794,6 +794,14 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
                 kills.push(object);
             }
         }
+        if !args.headless {
+            // A picture's ticks stand for the frames the window would have drawn through the
+            // hero's eye: the effects those frames drew fall and turn by them (docs/11, "Type 10
+            // is a lump of geometry").
+            let eye = play.eye();
+            let drawn = play.effects_drawn(eye.position, camera::first_person(&eye, aspect), None, |_| false);
+            play.fx.drawn(play.hero.time_ms, &drawn);
+        }
         if args.headless {
             // With no window, what the game says is printed.
             for say in std::mem::take(&mut play.says) {

@@ -1608,6 +1608,61 @@ fn a_shipped_debris_block_flies_on_whole_past_the_age_its_fade_reaches_0() {
     assert!(lumps.iter().all(|s| s.alpha == 1.0 && s.material == "L00"));
 }
 
+/// A lump falls and turns by the draws that reach it, and they reach an instance only inside the
+/// drawing camera's planes (`Effect.dll:0x10001525`, `0x1000bc49`, `0x10007e0a`–`0x10007e7b`):
+/// `exp_b_be`'s twenty `L22` lumps, a second on Mission 01 with the camera on them and with its
+/// back to them.
+#[test]
+#[ignore = "needs the game install"]
+fn a_lump_out_of_view_neither_falls_nor_turns_and_one_in_view_does() {
+    use glam::{Mat4, Vec3};
+    use parkan_sim::effects::Frame;
+    use parkan_world::fx::Owner;
+
+    let (play, _) = mission_01_play();
+    let hero = play.hero.eye().position;
+    let at = hero + Vec3::new(0.0, 30.0, 5.0);
+    let lens = Mat4::perspective_rh(1.04, 4.0 / 3.0, 0.5, 700.0);
+    let run = |toward: Vec3| {
+        let mut play = play.clone();
+        play.fx.instances.clear();
+        assert!(play.fx.start(
+            Owner::World,
+            "exp_b_be",
+            Frame::along(at, Vec3::Z, 1.0),
+            1.0,
+            play.hero.time_ms,
+            None
+        ));
+        let view_proj = lens * Mat4::look_at_rh(hero, toward, Vec3::Z);
+        for _ in 0..60 {
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+            let drawn = play.effects_drawn(hero, view_proj, None, |_| false);
+            play.fx.drawn(play.hero.time_ms, &drawn);
+        }
+        let now = play.hero.time_ms;
+        let mut out = Vec::new();
+        for (_, i) in &play.fx.instances {
+            i.sprites(now, true, &mut out);
+        }
+        let lumps = out.into_iter().filter(|s| !s.facets.is_empty());
+        lumps.map(|s| (s.centre, s.facets.len(), s.facets[0].corners[0] - s.centre)).collect::<Vec<_>>()
+    };
+    let (seen, behind) = (run(at), run(hero * 2.0 - at));
+    assert_eq!((seen.len(), behind.len()), (20, 20));
+    // The same lumps, at the same places along their channels: the ones looked at have fallen
+    // for a second at the block's +140 of 1.5, 1.5 × 10 ÷ 2 = 7.5 m, and the ones behind not at
+    // all.
+    let fell: Vec<f32> = seen.iter().zip(&behind).map(|(s, b)| b.0.z - s.0.z).collect();
+    assert!(fell.iter().all(|&f| (f - 7.5).abs() < 0.3), "{fell:?}");
+    // A tetrahedron does not spin, and the larger shapes do: those looked at have turned, and
+    // the same ones behind stand as they left.
+    let spinning: Vec<_> = seen.iter().zip(&behind).filter(|(s, _)| s.1 > 4).collect();
+    assert!(!spinning.is_empty(), "among twenty, one in eight is not a tetrahedron");
+    assert!(spinning.iter().all(|(s, b)| s.2.distance(b.2) > 1e-4), "{spinning:?}");
+    assert!(seen.iter().zip(&behind).filter(|(s, _)| s.1 == 4).all(|(s, b)| s.2.distance(b.2) < 1e-5));
+}
+
 /// A lump draws opaque whatever its material says: its draw writes blend mode 0 into the block
 /// it hands the shade (`Effect.dll:0x1000bdd5`). `exp_b_al_las_g`'s lumps are `NE_Gibs_Aln`,
 /// which says 4, and the effect's `water_drop_r` drops, which say 4 too, keep it (docs/07,

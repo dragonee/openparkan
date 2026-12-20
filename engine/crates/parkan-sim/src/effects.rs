@@ -680,11 +680,14 @@ struct Stream {
 }
 
 /// A type-7 or type-10 emitter's clocks: the seconds each of its groups has been out, which
-/// its fall runs on (`+0x30`, `Effect.dll:0x10001525`).
+/// its fall runs on (`+0x30`, `Effect.dll:0x10001525`), and how many times each group has been
+/// drawn at each level a lump draws at, which its lumps' spin runs on (`0x1000bc49`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Burst {
     emitter: usize,
     out: Vec<f32>,
+    #[serde(default)]
+    drawn: Vec<[u32; DEBRIS_LEVELS]>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -777,10 +780,15 @@ pub struct Instance {
     /// The one-shots started, which may still be playing.
     sounding: Vec<usize>,
     streams: Vec<Stream>,
-    /// The bursts that fall, and how long each of their groups has been out.
+    /// The bursts that fall and the lumps, and how long each of their groups has been out and
+    /// been drawn.
     bursts: Vec<Burst>,
     /// Seconds on the instance's clock, and where the effect was, at the last update.
     updated: Option<(f32, Vec3)>,
+    /// The seconds its updates have stepped since it was last drawn, which a draw adds to its
+    /// bursts' clocks ([`Self::drawn_at`]).
+    #[serde(default)]
+    step: f32,
 }
 
 /// A lerp whose parameter is given per axis, which is how a particle's channels move
@@ -1158,14 +1166,9 @@ pub fn debris_shape(kind: u32, draw: f32) -> DebrisShape {
 /// kept: the quaternion it makes is the matrix `+0xc0` the draw multiplies in (`0x1000bc49`).
 pub const DEBRIS_SPIN: f32 = std::f32::consts::FRAC_PI_4;
 
-/// How many draws a second a lump's spin is reckoned at.
-///
-/// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
-/// game turns a lump once per draw, not per second, so its tumbling follows the frame rate,
-/// which it leaves to the machine: full-screen a frame is flipped on the display's vertical
-/// blank, windowed it is not held at all (`Ngi32.dll:0x10006e1b`, `0x10006e38`); the
-/// recordings run at 60 a second.
-pub const DEBRIS_DRAWS_A_SECOND: f32 = 60.0;
+/// The levels a lump can be drawn at: its shape's detail number is 0 to 3, and the draw passes a
+/// particle over while the instance's level is the larger (`Effect.dll:0x100015eb`–`0x10001612`).
+pub const DEBRIS_LEVELS: usize = 4;
 
 /// What a block that names no material draws with where its owner has no materials of its own.
 /// Every explosion the engine plays hands its effect the exploding object's own list, so this is
@@ -1318,8 +1321,12 @@ impl Instance {
             .map(|(emitter, _)| Stream { emitter, last: 0.0, interval: 0.0, ring: VecDeque::new() })
             .collect();
         let bursts = (effect.emitters.iter().enumerate())
-            .filter(|(_, e)| matches!(e.kind, 7 | 10) && e.f(BURST_FALL_AT) != 0.0)
-            .map(|(emitter, e)| Burst { emitter, out: vec![0.0; word(e, 36).min(BURST_CAP) as usize] })
+            // A type-7 burst keeps clocks to fall by, and a type-10's to fall and turn by.
+            .filter(|(_, e)| e.kind == 10 || (e.kind == 7 && e.f(BURST_FALL_AT) != 0.0))
+            .map(|(emitter, e)| {
+                let groups = word(e, 36).min(BURST_CAP) as usize;
+                Burst { emitter, out: vec![0.0; groups], drawn: vec![[0; DEBRIS_LEVELS]; groups] }
+            })
             .collect();
         Self {
             effect,
@@ -1356,6 +1363,7 @@ impl Instance {
             streams,
             bursts,
             updated: None,
+            step: 0.0,
         }
     }
 
@@ -1457,13 +1465,9 @@ impl Instance {
     /// A particle is spaced along the path the effect moved since the last update.
     ///
     /// **A burst's** groups count the seconds they have been out, for their fall
-    /// ([`BURST_FALL_AT`]). The game adds the update's step to a group's clock as it draws it
-    /// (`0x10001525`); here the update does, whether or not the burst is in view.
-    ///
-    /// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
-    /// game's draw steps it only for an instance inside the drawing camera's planes and under
-    /// level 8 (`Effect.dll:0x10007e0a`–`0x10007e7b`), and twice in a frame the water's mirror
-    /// draws it too.
+    /// ([`BURST_FALL_AT`]), but the update does not step them: it keeps its step for the draw,
+    /// which adds it to each group's clock as it draws the group (`0x10001525`,
+    /// [`Self::drawn_at`]).
     pub fn update(&mut self, now_ms: f64) {
         if !self.on || self.hidden {
             return;
@@ -1496,7 +1500,9 @@ impl Instance {
         let origin = self.frame.origin;
         let (then, from) = self.updated.unwrap_or((seconds, origin));
         for stream in &mut self.streams {
-            let e = &self.effect.emitters[stream.emitter];
+            // The streams and bursts are made with the instance from its effect's list; an
+            // effect swapped for one with fewer emitters leaves what it does not hold alone.
+            let Some(e) = self.effect.emitters.get(stream.emitter) else { continue };
             let inside = progress(e, t).is_some();
             if !inside && stream.ring.iter().all(Option::is_none) {
                 stream.ring.clear();
@@ -1548,19 +1554,53 @@ impl Instance {
                 stream.last = seconds;
             }
         }
-        let step = (seconds - then).max(0.0);
+        self.step += (seconds - then).max(0.0);
+        self.updated = Some((seconds, origin));
+    }
+
+    /// The instance has been drawn at each of `levels` since the last time this was asked: by
+    /// the scene's camera, and by the water's mirror before it where the mirror draws it too.
+    ///
+    /// The game steps a burst group's fall clock **in the draw**: the type-7 and type-10
+    /// emitter's draw (slot 3, `Effect.dll:0x10001300`) adds the step its last update kept to
+    /// the clock of every group out and, a type-7's, not past an age of 1 (`0x1000137c`–
+    /// `0x10001392`, `0x10001525`), where the block falls at all (`0x100014c0`); and a lump
+    /// turns by its own small angle at each call of its slot 0 (`0x1000bc24`–`0x1000bc49`),
+    /// which that draw makes for every particle the level lets through (`0x100015eb`–
+    /// `0x10001612`, `0x100016a4`). The instance's draw reaches the emitters only for an
+    /// instance whose sphere is inside the drawing camera's six planes and whose level is
+    /// under 8 (`0x10007e0a`–`0x10007e7b`, `0x100080e9`–`0x100080f8`), which the caller decides:
+    /// so a burst out of view stands still in its fall and its lumps stop turning, and one the
+    /// mirror draws as well falls and turns twice in the frame. Where the game updates a drawn
+    /// effect once a frame, this adds the updates' steps since the last frame's draw, once a
+    /// level, and an instance not drawn drops them, as the game's next update replaces its
+    /// step.
+    pub fn drawn_at(&mut self, now_ms: f64, levels: &[u32]) {
+        let step = std::mem::take(&mut self.step);
+        if levels.is_empty() || !self.on || self.hidden {
+            return;
+        }
+        let t = self.t(now_ms);
+        let emitters = &self.effect.emitters;
         for burst in &mut self.bursts {
-            let e = &self.effect.emitters[burst.emitter];
+            let Some(e) = emitters.get(burst.emitter) else { continue };
             let Some(p) = progress(e, t) else { continue };
             let (groups, life) = (burst.out.len() as u32, e.f(28));
-            for (group, out) in burst.out.iter_mut().enumerate() {
+            burst.drawn.resize(burst.out.len(), [0; DEBRIS_LEVELS]);
+            for (group, (out, drawn)) in burst.out.iter_mut().zip(&mut burst.drawn).enumerate() {
                 let age = (p - burst_spawn(life, group as u32, groups)) / life;
-                if age >= 0.0 && (e.kind != 7 || age <= 1.0) {
+                let out_now = age >= 0.0 && (e.kind != 7 || age <= 1.0);
+                if !out_now {
+                    continue;
+                }
+                for &level in levels {
                     *out += step;
+                    if let Some(n) = drawn.get_mut(level as usize) {
+                        *n += 1;
+                    }
                 }
             }
         }
-        self.updated = Some((seconds, origin));
     }
 
     /// The instance's draw has reached it: with a pass argument, or with its level under 8
@@ -1689,7 +1729,7 @@ impl Instance {
             }
         }
         for &i in self.looping.iter().chain(&self.sounding) {
-            let e = &self.effect.emitters[i];
+            let Some(e) = self.effect.emitters.get(i) else { continue };
             out.push(Cue {
                 sound: String::new(),
                 position: self.sound_position(e, t),
@@ -1729,7 +1769,7 @@ impl Instance {
         std::mem::take(&mut self.looping)
             .into_iter()
             .map(|i| Cue {
-                sound: effect.emitters[i].resource.member.clone(),
+                sound: effect.emitters.get(i).map(|e| e.resource.member.clone()).unwrap_or_default(),
                 position: self.frame.origin,
                 near: 0.0,
                 far: 0.0,
@@ -2268,6 +2308,7 @@ impl Instance {
             let since = p - burst_spawn(life, group, groups);
             let age = since / life;
             let out_for = clocks.and_then(|b| b.out.get(group as usize)).copied().unwrap_or(0.0);
+            let drawn = clocks.and_then(|b| b.drawn.get(group as usize)).copied().unwrap_or_default();
             for k in 0..each {
                 // All of it is drawn at the load, shown or not, so a particle keeps what it got.
                 let spread = e.triple(68);
@@ -2283,8 +2324,11 @@ impl Instance {
                 if age < 0.0 || level as f32 > shape.detail {
                     continue;
                 }
+                // Turned once at every draw that drew it: every draw of its group at a level its
+                // detail number lets it through.
+                let draws: u32 = drawn.iter().take(shape.detail as usize + 1).sum();
                 let turn = if shape.spins {
-                    glam::Quat::from_axis_angle(axis, per_draw * out_for * DEBRIS_DRAWS_A_SECOND)
+                    glam::Quat::from_axis_angle(axis, per_draw * draws as f32)
                 } else {
                     glam::Quat::IDENTITY
                 };
@@ -3542,6 +3586,7 @@ mod tests {
         let mut fx = Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris]), frame, 10.0, 0.0, None, 3);
         for ms in (0..=2000).step_by(100) {
             fx.update(f64::from(ms));
+            fx.drawn_at(f64::from(ms), &[0]);
         }
         let mut out = Vec::new();
         fx.sprites(2000.0, false, &mut out);
@@ -3550,6 +3595,140 @@ mod tests {
         // second one and the step of 0.1 s that brought it out, which its clock takes whole.
         assert_eq!(zs.len(), 2);
         assert!((zs[0] + 7.5 * 4.0).abs() < 1e-2 && (zs[1] + 7.5 * 1.21).abs() < 1e-2, "{zs:?}");
+    }
+
+    /// The fall's clock is stepped by the draw (`Effect.dll:0x10001525`), which reaches the
+    /// emitters only for an instance in view and under level 8: a burst not drawn stands still,
+    /// and one the water's mirror draws as well takes the step twice.
+    #[test]
+    fn a_bursts_fall_stands_still_while_it_is_not_drawn_and_goes_twice_as_far_where_the_mirror_draws_it_too()
+    {
+        let floats = [
+            (20, 0.0),
+            (24, 1.0),
+            (28, 0.5),
+            (8, 1.0),
+            (12, 1.0),
+            (16, 1.0),
+            (92, 1.0),
+            (BURST_FALL_AT, 1.0),
+        ];
+        let debris = with_word(with_word(block(10, 208, &floats, "gibs"), 36, 1), 40, 1);
+        let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+        let made =
+            || Instance::new(effect(TIME_ONCE, 4.0, 0, vec![debris.clone()]), frame, 1.0, 0.0, None, 3);
+        let z = |fx: &Instance, ms: f64| {
+            let mut out = Vec::new();
+            fx.sprites(ms, false, &mut out);
+            out[0].centre.z
+        };
+        let (mut seen, mut unseen, mut mirrored) = (made(), made(), made());
+        let mut level_0 = z(&seen, 0.0);
+        for ms in (0..=1000).step_by(50) {
+            let ms = f64::from(ms);
+            for fx in [&mut seen, &mut unseen, &mut mirrored] {
+                fx.update(ms);
+            }
+            seen.drawn_at(ms, &[0]);
+            unseen.drawn_at(ms, &[]);
+            mirrored.drawn_at(ms, &[2, 0]);
+            if ms == 0.0 {
+                level_0 = z(&seen, 0.0);
+            }
+        }
+        // A second out at 1 × 10 ÷ 2 = 5 a second squared: 5 m down; drawn twice a frame, two
+        // seconds on its clock, 20 m; never drawn, where it left.
+        let fell = |fx: &Instance| level_0 - z(fx, 1000.0);
+        assert!((fell(&seen) - 5.0).abs() < 1e-3, "{}", fell(&seen));
+        assert!((fell(&mirrored) - 20.0).abs() < 1e-3, "{}", fell(&mirrored));
+        assert_eq!(fell(&unseen), 0.0);
+        // An instance drawn again after a spell unseen takes only the steps since the frame
+        // before: the game's next update replaces its step.
+        unseen.update(1050.0);
+        unseen.drawn_at(1050.0, &[0]);
+        assert!((z(&unseen, 1050.0) - (level_0 - 5.0 * 0.05 * 0.05)).abs() < 1e-4);
+    }
+
+    /// A lump turns by its own small angle at each call of its slot 0 (`Effect.dll:0x1000bc49`),
+    /// which the draw makes only for a particle its level lets through (`0x100015eb`): a
+    /// tetrahedron of the `0x20` table, detail 1, turns at levels 0 and 1 and stands at 2.
+    #[test]
+    fn a_lump_turns_once_at_each_draw_its_level_lets_it_through_and_not_by_the_clock() {
+        // Table 0x20 draws a rod or a plate under 1/16, both spinning, detail 3; over it a
+        // tetrahedron, which does not spin. Find a seed whose first lump spins.
+        let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+        let block = debris_block(1, 0x10);
+        let corners = |fx: &Instance| {
+            let mut out = Vec::new();
+            fx.sprites(100.0, false, &mut out);
+            out[0].facets[0].corners
+        };
+        let spinning = (0..200u32)
+            .map(|seed| {
+                Instance::new(effect(TIME_ONCE, 4.0, 0, vec![block.clone()]), frame, 1.0, 0.0, None, seed)
+            })
+            .find(|fx| {
+                let mut out = Vec::new();
+                fx.sprites(100.0, false, &mut out);
+                out[0].facets.len() > 4
+            })
+            .expect("an octahedron or larger among 200 seeds");
+        let mut fx = spinning.clone();
+        fx.update(0.0);
+        fx.update(100.0);
+        let still = corners(&fx);
+        // Updates alone, however long, do not turn it.
+        assert_eq!(corners(&fx), still);
+        // A draw at level 0 does.
+        fx.drawn_at(100.0, &[0]);
+        let once = corners(&fx);
+        assert_ne!(once, still);
+        // Three draws at a level past every shape's detail do not.
+        fx.drawn_at(100.0, &[7, 7, 7]);
+        assert_eq!(corners(&fx), once);
+        // Two draws in one frame turn it as two frames of one draw do.
+        let (mut a, mut b) = (spinning.clone(), spinning);
+        a.drawn_at(100.0, &[0, 0]);
+        b.drawn_at(100.0, &[0]);
+        b.drawn_at(100.0, &[0]);
+        assert_eq!(corners(&a), corners(&b));
+    }
+
+    /// The probe that drew `splash5` alone swapped a running `exp_b_be`'s effect for its first
+    /// emitter, and the update indexed the six-emitter list its bursts were made from: "the len
+    /// is 1 but the index is 3", the `L22` lumps' burst. An effect swapped for a shorter one now
+    /// leaves the streams, bursts and sounds it does not hold alone.
+    #[test]
+    fn an_instance_whose_effect_is_cut_to_its_first_emitter_updates_draws_and_sounds_without_the_rest() {
+        let floats = [
+            (20, 0.0),
+            (24, 1.0),
+            (28, 0.5),
+            (8, 1.0),
+            (12, 1.0),
+            (16, 1.0),
+            (92, 1.0),
+            (BURST_FALL_AT, 1.0),
+        ];
+        let lumps = with_word(with_word(block(10, 208, &floats, "L22"), 36, 2), 40, 3);
+        let star =
+            block(3, 200, &[(32, 0.0), (36, 0.2), (20, 1.0), (24, 1.0), (28, 1.0), (100, 1.0)], "splash5");
+        let whole = effect(TIME_ONCE, 2.5, 0, vec![star, lumps]);
+        let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+        let mut fx = Instance::new(whole.clone(), frame, 1.0, 0.0, None, 3);
+        fx.update(0.0);
+        let mut cut = (*whole).clone();
+        cut.emitters.truncate(1);
+        fx.effect = Rc::new(cut);
+        for ms in [16.0, 33.0, 50.0] {
+            fx.update(ms);
+            fx.drawn_at(ms, &[0]);
+            let _ = fx.cues(ms);
+        }
+        let mut out = Vec::new();
+        fx.sprites(50.0, false, &mut out);
+        assert!(out.iter().all(|s| s.material == "splash5" && s.facets.is_empty()), "{out:?}");
+        assert!(fx.silence().is_empty());
     }
 
     /// A debris block of one group of `each` particles, living a quarter of its window, fading

@@ -762,6 +762,38 @@ fn target_owner(target: usize) -> u32 {
     target as u32 + 2
 }
 
+/// Whose draw a lump is drawn inside, for the list it is lit with (docs/11, "Type 10 is a lump of
+/// geometry"): its explosion's object's, by the owner its owner-only lights carry
+/// ([`point_lights`]), and whether that object stands in a building's interior, where the shade
+/// passes over the sky's light manager and its sun's two (`Play::sunless`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct LumpOwner {
+    owner: u32,
+    sunless: bool,
+}
+
+impl LumpOwner {
+    /// An explosion with no object the engine follows: a round's, whose owner-only lights light
+    /// nothing here, and the world's.
+    const WORLD: LumpOwner = LumpOwner { owner: 0, sunless: false };
+
+    /// The lights that light everything, and its object's own.
+    fn points(&self, all: &[parkan_render::frame::PointLight]) -> Vec<parkan_render::frame::PointLight> {
+        all.iter().filter(|p| p.owner == 0 || (self.owner != 0 && p.owner == self.owner)).copied().collect()
+    }
+
+    /// The frame's lighting, without the sun's two inside an interior.
+    fn lighting(&self, frame: parkan_render::frame::Lighting) -> parkan_render::frame::Lighting {
+        let mut lit = frame;
+        if self.sunless {
+            for l in &mut lit.lights {
+                l.colour = [0.0; 3];
+            }
+        }
+        lit
+    }
+}
+
 /// This frame's point lights for the renderer: the effects', each with the owner it lights
 /// alone or 0 (docs/11, "What a light does to a surface").
 /// A lump's corners, facet by facet, as its first draw lit them: kept from the first time it is
@@ -770,11 +802,14 @@ fn target_owner(target: usize) -> u32 {
 /// by the normal its table gives it ([`parkan_sim::effects::Facet::normals`]) and its look's
 /// colours, through [`parkan_render::frame::lit_vertex`].
 ///
-/// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- the
-/// game lights a lump with the list its owner's draw gathered: the sun's two unless the owner
+/// The game lights a lump with the list its owner's draw gathered: the sun's two unless the owner
 /// hangs on a building's interior node, the owner's own owner-only lights, and every other light
-/// whose reach meets the owner's sphere. Here an explosion's effect is the world's, so a lump
-/// takes the sun's two and the lights that light everything, each by its reach at the corner.
+/// whose reach meets the owner's sphere; the caller hands it those ([`LumpOwner`]).
+///
+/// STAND-IN: docs/11-effects.md#type-10-is-a-lump-of-geometry--read-measured-and-seen -- a light
+/// that lights everything is taken by its reach at each corner, where the game's gather takes
+/// one whose sphere meets its owner's; and a round's lumps take none of the round's own
+/// owner-only lights.
 fn lump_colours(
     s: &parkan_sim::effects::Sprite,
     look: Option<&parkan_world::fx::Look>,
@@ -913,11 +948,30 @@ pub fn sync(
         Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
         None => Vec::new(),
     };
+    // The draws step the bursts' fall and turn the lumps (docs/11, "Type 10 is a lump of
+    // geometry"): the mirror's, where it draws an instance, and the scene's.
+    let drawn = play.effects_drawn(eye, view_proj, mirror, |owner| owner_in_mirror(play, owner));
+    play.fx.drawn(play.hero.time_ms, &drawn);
     let sprites = play.sprites_after_mirror(eye, view_proj, mirror, |owner| owner_in_mirror(play, owner));
     // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
-    // lights that light everything.
+    // lights that light everything, and where it is a node's explosion, the exploding object's
+    // own -- its owner-only lights, and none of the sun's two where it stands in an interior.
     let lighting = *renderer.lighting();
-    let everyones: Vec<_> = point_lights(play).into_iter().filter(|p| p.owner == 0).collect();
+    let points = point_lights(play);
+    let lit_as: std::collections::HashMap<u64, LumpOwner> = play
+        .fx
+        .exploded
+        .iter()
+        .map(|(&id, &by)| {
+            use parkan_world::fx::Exploded;
+            let owner = match by {
+                Exploded::Hero => LumpOwner { owner: HERO_OWNER, sunless: play.sunless(None) },
+                Exploded::Target(t) => LumpOwner { owner: target_owner(t), sunless: play.sunless(Some(t)) },
+                Exploded::Round => LumpOwner::WORLD,
+            };
+            (id, owner)
+        })
+        .collect();
     let (looks, lumps) = (&play.fx.looks, &mut play.fx.lumps);
     let quads: Vec<parkan_render::sprites::Quad> = sprites
         .into_iter()
@@ -934,7 +988,9 @@ pub fn sync(
             // corner, as a light's disc does (docs/11, "Type 10 is a lump of geometry"). Its
             // corners are lit once, at its first draw, and keep those colours.
             if !s.facets.is_empty() {
-                let lit = lump_colours(&s, looks.get(look), &lighting, &everyones, lumps);
+                let by = s.lump.and_then(|(id, _)| lit_as.get(&id)).copied().unwrap_or(LumpOwner::WORLD);
+                let lit =
+                    lump_colours(&s, looks.get(look), &by.lighting(lighting), &by.points(&points), lumps);
                 return s
                     .facets
                     .iter()
@@ -1779,5 +1835,33 @@ mod tests {
         assert_eq!(lump_colours(&lump, Some(&look), &night, &[], &mut kept), first, "kept");
         let other = Sprite { lump: Some((5, 2)), ..lump };
         assert_eq!(lump_colours(&other, Some(&look), &night, &[], &mut kept)[0][0].diffuse, [byte(0.5); 3]);
+    }
+
+    /// A node's explosion is made on its object's own manager, and its lumps are drawn in that
+    /// object's draw: lit by its owner-only lights and by no other object's, and without the sun's
+    /// two where it stands in an interior (docs/11, "Type 10 is a lump of geometry").
+    #[test]
+    fn a_lump_takes_its_exploding_objects_own_lights_and_no_sun_in_an_interior() {
+        use parkan_render::frame::{Light, Lighting, PointLight};
+
+        let sun = Lighting {
+            lights: [Light { direction: Vec3::NEG_Z, colour: [0.5; 3] }, Light::OFF],
+            ..Default::default()
+        };
+        let lamp = |owner: u32| PointLight {
+            position: Vec3::Z,
+            range: 5.0,
+            colour: [1.0; 3],
+            attenuation: [1.0, 0.0, 0.0],
+            owner,
+        };
+        let all = [lamp(0), lamp(HERO_OWNER), lamp(target_owner(3)), lamp(target_owner(4))];
+        let owners = |by: LumpOwner| by.points(&all).iter().map(|p| p.owner).collect::<Vec<_>>();
+        assert_eq!(owners(LumpOwner::WORLD), vec![0], "the lights that light everything");
+        assert_eq!(owners(LumpOwner { owner: target_owner(3), sunless: false }), vec![0, target_owner(3)]);
+        assert_eq!(owners(LumpOwner { owner: HERO_OWNER, sunless: true }), vec![0, HERO_OWNER]);
+        let inside = LumpOwner { owner: target_owner(3), sunless: true }.lighting(sun);
+        assert_eq!(inside.lights.map(|l| l.colour), [[0.0; 3]; 2]);
+        assert_eq!(LumpOwner::WORLD.lighting(sun).lights[0].colour, [0.5; 3]);
     }
 }

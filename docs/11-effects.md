@@ -804,8 +804,21 @@ drawn at a level under 8 (`0x10007e6d`–`0x10007e7b`); otherwise it returns bef
 mirror draws as well — the landscape's, a building's, a tree's or a stone's, inside the mirror's
 planes and big enough in its 256 pixels, in a frame after one whose scene met a liquid's face
 ([03-terrain.md](03-terrain.md#when-it-draws--read)) — turns twice and falls two steps that frame.
-openparkan steps the clock at each update, seen or not, and reckons the spin from it at 60 draws
-a second.
+Inside the draw the clock is stepped for each group out — a type-7's not past an age of 1, which
+type 10 clears (`0x1000137c`–`0x10001392`) — before the particles are walked, and a particle the
+level passes over (`0x100015eb`–`0x10001612`) is not handed to slot 0 (`0x100016a4`): a lump turns
+only at a draw whose level its detail number lets through, where its group falls at every draw.
+
+**openparkan does so** (2026-12-20). Each frame the scene asks which instances its camera draws
+— the owner's pass, the sphere inside the camera's six planes, the level under 8 — and which the
+water's mirror draws first, and each such draw adds the steps its updates took since the frame
+before to its groups' clocks and one to the count a lump turns by, at the level it was drawn at
+(`Play::effects_drawn`, `Instance::drawn_at`). The spin is no longer reckoned from the clock at 60
+draws a second: a lump turns once at each of openparkan's own draws, as the game's does at the
+game's. A picture's rehearsal draws nothing, so each of its ticks stands for a frame drawn through
+the hero's eye. *Run*, `exp_b_be` 30 m off on Mission 01 for a second, drawn each tick: its twenty
+`L22` lumps fall 7.5 m with the camera on them, 1.5 × 10 ÷ 2, and not at all with its back to
+them, and those that spin have turned only in the first.
 
 **It is lit once.** On its first draw it copies the material's four colours and asks the
 shade for its colours through slot 32 (`0x100290a0`, `0x1000be08`), and keeps them
@@ -840,13 +853,29 @@ made does not touch them (above). So a corner's light is the light on the direct
 lump's centre to where the table put it, the same on the three facets that meet there, and the
 device carries the colours across a facet between its corners.
 
+**Whose list that is** — *measured*. An explosion's own lights are never owner-only: the 144
+`.exp` files of the install name 352 effects, and every one of the 322 light blocks in them is of
+kind 5, which lights everything (`point_light_flags`), 158 of them in the 146 of those effects that
+throw lumps; 2 more of them throw lumps and light nothing. The owner-only lights are the owners'
+own: kind 1 in 12 effects, all of them robot engines (`eng_rb_07_light`, `eng_rl_06_main`,
+`engine_rbr_fly_m_m` and their like), and kind 6 in 167, the buildings' interior lamps (`I*`),
+the helpers' and signs' lights, the animals' breath and the balls of light. So what a node's
+explosion's lumps take from their owner's list beside every other object's is the owner's engine
+glow and its interior lamps — and, inside an interior, no sun.
+
 **What openparkan draws.** Each corner of a lump is lit once, the first frame it is drawn, by that
 arithmetic — the sun's two lights on the material's diffuse, the first leaving a highlight on its
 specular; every point light that lights everything, by its cosine and its falloff at the corner;
 the ambient added, the scene colour a floor under the sum, the knee, and what passes 1 spilled
-into the specular — and keeps those colours until its instance ends. That an explosion's lump
+into the specular — and keeps those colours until its instance ends. ~~That an explosion's lump
 takes its owner's list is not followed: the engine's explosions are the world's, so a lump inside
-a building's interior takes the sun's two, and an owner's own owner-only lights reach none.
+a building's interior takes the sun's two, and an owner's own owner-only lights reach none.~~ Since
+2026-12-20 a node's explosion keeps its object (`fx::Exploded`, the hero's or a target's), and its
+lumps take that object's owner-only lights beside those that light everything, and neither of the
+sun's two where the object stands on an interior node (`Play::sunless`). A round's lumps take the
+lights that light everything alone, as its other owner-only lights light nothing here; and a light
+is taken by its reach at the corner, where the game's gather takes one whose sphere meets the
+owner's ([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)).
 
 *Seen*: "Let's Play - Parkan: Iron Strategy, Part 8" (Q5lESz4E-dw), 3:45.2–3:45.6, where a
 blast throws stones against the sky at 4K: a solid faceted lump with a material on it, its
@@ -3770,8 +3799,10 @@ Read one slot either way, none of the seven name witnesses agrees.
   second ([A light's jitter is five draws an update](#a-lights-jitter-is-five-draws-an-update--read-and-measured));
   **read** 2026-12-18: full-screen the frame is flipped with `DDFLIP_WAIT` alone, on the display's
   vertical blank (`Ngi32.dll:0x10006e31`–`0x10006e38`), and windowed it is blitted with nothing
-  waited for (`0x10006e1b`), so the rate is the display's refresh or the machine's, and the
-  engine's 60 stays ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen));
+  waited for (`0x10006e1b`), so the rate is the display's refresh or the machine's; ~~and the
+  engine's 60 stays~~ and since 2026-12-20 openparkan turns a lump at each of its own draws, at
+  its own display's rate, as the game does at its
+  ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen));
   ~~whether a group's fall
   clock, stepped at each draw by the last update's step, ever runs ahead of the update's own —
   *narrowed* 2026-12-17: it does wherever a manager is drawn twice between two updates, and the
@@ -3787,10 +3818,18 @@ Read one slot either way, none of the seven name witnesses agrees.
   the mirror is drawn only after a frame whose scene met a liquid's face
   ([03-terrain.md](03-terrain.md#when-it-draws--read)). So a lump in a manager the mirror takes,
   inside its planes and big enough in its 256 pixels, turns twice and falls two steps a frame; and
-  one out of every view stands still. The engine steps both at each update, seen or not, which
-  stays a stand-in ([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)).
-  Not followed: whose lights a lump inside its owner's interior takes. And no recording shows a
-  block whose fade runs 1 → 0, so that it holds whole to the end rests on the read.
+  one out of every view stands still. ~~The engine steps both at each update, seen or not, which
+  stays a stand-in.~~ **In the engine** 2026-12-20: each draw of the scene's camera and of the
+  mirror steps them, and an instance out of view takes none
+  ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen)).
+  ~~Not followed: whose lights a lump inside its owner's interior takes.~~ **Followed** 2026-12-20:
+  a node's explosion's lumps take its object's owner-only lights, its engine glow or its interior
+  lamps, and no sun where the object stands on an interior node; an explosion's own 322 lights,
+  in 352 effects, are all kind 5 and light everything
+  ([Type 10 is a lump of geometry](#type-10-is-a-lump-of-geometry--read-measured-and-seen)). Left:
+  a round's lumps and the round's own owner-only lights, and a light taken by its reach at each
+  corner where the gather takes it by the owner's sphere. And no recording shows a block whose
+  fade runs 1 → 0, so that it holds whole to the end rests on the read.
   ~~How a lump's vertices take the lighter's colours.~~ Answered: by **the table's normals, each
   the undisplaced table vertex made unit**, all 60 of the six shapes', so a lump is lit as a
   rounded stone; openparkan lights each corner so once, at its first draw, and keeps the colours

@@ -21,6 +21,20 @@ use crate::textures::{Animation, LERP_AMBIENT, Phase, TextureStore};
 /// The surfaces an `.exp` names a slot for: slot surface + 1 plays on surface 0..10.
 pub const SURFACES: u8 = 11;
 
+/// Whose effect manager an explosion was made on: the exploding object's (`Control.dll:
+/// 0x100117d9`, `0x100117f7`). Its lumps are drawn inside that object's draw and lit with the
+/// list that draw gathered (docs/11, "Type 10 is a lump of geometry"); the engine's explosions
+/// hang in the world, and this is what it keeps of the object for their lumps' light.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Exploded {
+    /// The hero's own node.
+    Hero,
+    /// A node of target `t`, a unit's, a building's, a tree's or a stone's.
+    Target(usize),
+    /// A round, struck, run out or blown in the air.
+    Round,
+}
+
 /// What an instance hangs on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Owner {
@@ -382,6 +396,9 @@ pub struct Fx {
     /// Dropped with the instance.
     #[serde(skip)]
     pub lumps: HashMap<(u64, u32), Vec<[LitCorner; 3]>>,
+    /// Each explosion's object, by its instance's number ([`Fx::explode`]).
+    #[serde(default)]
+    pub exploded: HashMap<u64, Exploded>,
 }
 
 /// The wear the shade's light template is material 0 of (`Terrain.dll:0x100420c9`).
@@ -458,6 +475,7 @@ impl Fx {
             light_look: None,
             owner_materials: Vec::new(),
             lumps: HashMap::new(),
+            exploded: HashMap::new(),
         })
     }
 
@@ -602,9 +620,10 @@ impl Fx {
             kept
         });
         self.stops.extend(stops);
-        if !self.lumps.is_empty() {
+        if !self.lumps.is_empty() || !self.exploded.is_empty() {
             let live: std::collections::HashSet<u64> = self.instances.iter().map(|(_, i)| i.id).collect();
             self.lumps.retain(|(id, _), _| live.contains(id));
+            self.exploded.retain(|id, _| live.contains(id));
         }
     }
 
@@ -614,6 +633,7 @@ impl Fx {
     /// `owner` is the exploding object's own materials: a node's damage stage makes the effect on
     /// the object's own manager (`Control.dll:0x100117d9`), whose material manager is the
     /// object's (`Effect.dll:0x10003fbc`), so a lump that names no material wears one of them.
+    /// The instance's number comes back, where one started, for [`Self::exploded`].
     pub fn explode(
         &mut self,
         e: &Explosion,
@@ -622,7 +642,7 @@ impl Fx {
         size: f32,
         now_ms: f64,
         owner: Option<Rc<[String]>>,
-    ) {
+    ) -> Option<u64> {
         let by_surface = surface.filter(|&s| s < SURFACES).and_then(|s| e.slots.get(usize::from(s) + 1));
         let started = match by_surface.filter(|r| !r.member.is_empty()) {
             Some(slot) => self.start(Owner::World, &slot.member.clone(), frame, size, now_ms, None),
@@ -633,7 +653,9 @@ impl Fx {
         };
         if started && let Some((_, instance)) = self.instances.last_mut() {
             instance.owner_materials = owner;
+            return Some(instance.id);
         }
+        None
     }
 
     /// Whether an `.exp` can play a type-10 block that names no material.
@@ -864,6 +886,15 @@ impl Fx {
             out.extend(buffer.drain(..).filter_map(|s| self.looked(s)));
         }
         out
+    }
+
+    /// Each instance has been drawn at the levels `drawn` holds for it, in [`Self::instances`]'
+    /// order ([`crate::play::Play::effects_drawn`]): its bursts fall and its lumps turn by those
+    /// draws ([`Instance::drawn_at`]). An instance with none, or past the list, was not drawn.
+    pub fn drawn(&mut self, now_ms: f64, drawn: &[Vec<u32>]) {
+        for (k, (_, instance)) in self.instances.iter_mut().enumerate() {
+            instance.drawn_at(now_ms, drawn.get(k).map_or(&[], Vec::as_slice));
+        }
     }
 
     /// Every sound an instance starts by `now_ms`.
