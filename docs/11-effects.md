@@ -2147,8 +2147,34 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   (2, 1, 0) to (0.5, 0.3, 0) while its range grows from 6 to 15 times the radius. On a point 0.6
   of the first range out it gives 0.80, 0.91, 0.75 and 0.38 of red at 0, 0.3, 0.6 and 1 of the window, before
   the knee: on at once, highest early and falling to the end (*derived*). The recording's grass
-  has that shape. openparkan's frame from the same place is not drawn: where the hero stood at
-  149.8 s, and where the node that blew up was, are not fixed.
+  has that shape.
+
+  **From the same place** (*measured* 2026-12-20). The radar puts the hero there. Its magenta
+  mark, a big dummy, closes dead ahead from 164.5 to 127.5 m over 145.0–147.5 s, the heading 1.5°
+  from east by the north mark's 178.5°, and is gone at 148.0 s. The dummy is `M_targ` at
+  (1058.7, 445.7): its smoke at 149.7 s stands at x 380–390 of 960, where openparkan draws that
+  dummy from (955, 443) at −7°, the heading the north mark gives from 150.0 s on. The hero's walk
+  after 147.5 s is not measured, so the place is good to about 20 m along that line. The third
+  window, 150.77 s, is seen from a still camera (the north mark holds at −172.9°), and its flash
+  stands on the island's skyline at (460, 300), 5.3° south of east. Over the island's grass,
+  51 303 px that are grass in the frame before and in the one after, its red gains +31 in the
+  first frame, +41 at 0.17 s, +37 at 0.33 s, +29 at 0.43 s and +21 at 0.57 s. At the peak that is
+  (+41, +22, +8) over (112, 104, 48), +59 on the grass's near half against +23 on its far half,
+  and +6 at its far left.
+
+  openparkan is drawn from (955, 443) at −7° with `aim_exp_L` set off on the flash's bearing.
+  With the mission 100 s old, its grass at (94, 82, 37), the blast on the ground 80 to 260 m out
+  at the `.exp`'s radius, 15, makes the grass gain +91 to +46 at 0.18 s, the farther the less.
+  With the mission 150 s old its grass is (118, 111, 55), where the recording's is
+  (112, 104, 48); there, at the size a part's own blast takes, the radius times the part's
+  6.4–7.6 m sphere (`Control.dll:0x10011755`), it gains +104, alike over the whole island. At
+  100 s and size 15, 100 m out and 32 m up, its red runs 1.00 at 67 ms, 0.95 at
+  0.18 s, 0.81 at 0.32 s, 0.63 at 0.45 s and 0.48 at 0.55 s of its peak, where the recording's
+  runs 0.76, 1.00 at 0.17 s, 0.91 at 0.33 s, 0.70 at 0.43 s and 0.51 at 0.57 s. So the engine's
+  light on the grass falls over the window as the recording's does and ends with it, and lays
+  1.1 to 2.5 times the recording's red at the peak. Which part blew up, how far out and at what
+  size are not fixed; at a part's own size the engine's light would lay its red on the whole
+  island alike, which the recording's does not.
 - **A gun's flash is not seen as a pool either.** In Part 6 at 48:23–48:28 the player is in *MWW-24
   Warrior*, its target 246 to 265 m off, and at every shot of its cannon the near ground under the
   game view goes red. The cannon is `gun_can152_fx`'s: `gun_can_03.wav` is in the audio at
@@ -2163,7 +2189,10 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   `23_m1`'s cannon it lights (2.94, 1.96, 0.05) over 2.21 m falling to (0.58, 0.36, 0.01) over
   0.73 m. What the recording's red is is not established. The flash's `NE_Gun01` flame grows from
   10 to 25 frame units over the stroke, and seen from behind it would be one candidate; the
-  *MWW-24*'s guns and turret are not known.
+  *MWW-24*'s guns and turret are not known. It is no design the install ships: its cockpit shows
+  no struts, where `23_m1`'s and `23_m2`'s, the medium wheeled warriors `Enm1` builds, show the
+  Medium Battle Turret's. And the satellite map covers its weapons list in each of 30 frames
+  taken a second apart over 48:15–48:45.
 
 **No object takes the disc** — *read*, with its control. The mesh draw calls the routine
 for a batch when `+0xcc4` is set and the batch's word carries **`0x800`** (`0x10045d38`,
@@ -4066,7 +4095,9 @@ Read one slot either way, none of the seven name witnesses agrees.
   window of the dummies' `aim_exp_S` and `aim_exp_L` light: on at once, highest at 0.2 s and falling to the end, as the
   read's falling colour and growing range give
   ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)). Still
-  open: openparkan's frame from training mission 1's place at 149.8 s, which wants where the hero
-  stood and where the node that blew up was. And what the red is that climbs through each 250 ms
+  open: which of the dummy's parts blew up at 150.77 s, how far out and at what size. openparkan,
+  drawn from the radar's place (955, 443), lays 1.1 to 2.5 times the recording's red on the grass
+  at the peak, falling as the recording's does; at a part's own size its light would lay its red
+  on the whole island alike. And what the red is that climbs through each 250 ms
   stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
   light over 2.25 m (same section).
