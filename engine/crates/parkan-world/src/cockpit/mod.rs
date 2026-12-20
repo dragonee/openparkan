@@ -69,10 +69,24 @@ impl Ink<'_> {
         });
     }
 
-    /// `text` centred across `width` from `x`, as the game centres a string in a box:
-    /// x = int((width − its width) × 0.5 + x).
+    /// `text` in a compound piece's **text box** `width` wide from `x`, as the text box primitive
+    /// (`iron3d.dll:0x10099f60`) puts it: [`box_left`].
+    pub fn boxed(&mut self, text: &str, x: f32, width: f32, y: f32, colour: u32) {
+        let left = box_left(x, width, self.font.advance(text));
+        self.text(text, [left, y], colour);
+    }
+
+    /// `text` in a compound piece's **bar** `width` wide from `x`, as the bar primitive
+    /// (`iron3d.dll:0x1009a380`) puts it: [`bar_left`].
+    pub fn barred(&mut self, text: &str, x: f32, width: f32, y: f32, colour: u32) {
+        let left = bar_left(x, width, self.font.advance(text));
+        self.text(text, [left, y], colour);
+    }
+
+    /// `text` centred across `width` from `x` by the code that draws it itself, the gauges', the
+    /// panels' and the designer's prompts': [`rounded_left`].
     pub fn centred(&mut self, text: &str, x: f32, width: f32, y: f32, colour: u32) {
-        let left = ((width - self.font.advance(text)) * 0.5 + x).trunc();
+        let left = rounded_left(x, width, self.font.advance(text));
         self.text(text, [left, y], colour);
     }
 
@@ -92,6 +106,40 @@ impl Ink<'_> {
     pub fn piece_down(&self, tall: f32) -> f32 {
         ((tall - self.font.height()) / 2.0).trunc()
     }
+}
+
+/// Where the **text box** primitive puts words `words` wide in a box `width` wide from `x`: half
+/// of the box less the words, the words taken over the horizontal scale, rounded by `fistp` to
+/// the nearest and a half to even, and added to the pen (`iron3d.dll:0x1009a06c`–`0x1009a08b`).
+/// The weapons list's key and rounds, the wingman lines' and order rows' numbers, the resource
+/// rows' values, the page header, the order menu's strip, the satellite map's title, the help
+/// screen's tabs and the game menu's title, slots and buttons go through it (docs/12, "Where a
+/// line stands in a row").
+pub fn box_left(x: f32, width: f32, words: f32) -> f32 {
+    x + ((width - words) * 0.5).round_ties_even()
+}
+
+/// Where the **bar** primitive puts words `words` wide in a bar `width` wide from `x`: the bar's
+/// width times the scale, rounded, less the words, halved by a signed shift after `cdq`, which
+/// truncates toward zero, over the scale and rounded, which at the layout's scale of 1 leaves it
+/// whole (`iron3d.dll:0x1009a491`–`0x1009a4ae`, `0x1009a5f7`–`0x1009a608`). So words wider than
+/// the bar stand half the excess left of it, rounded toward the bar. The weapons list's names, the
+/// wingman lines' names and their orders, the resource rows' labels, the factory panel's progress,
+/// the research rows, the commander's unit, building and order rows and the line under its map go
+/// through it.
+pub fn bar_left(x: f32, width: f32, words: f32) -> f32 {
+    x + ((width - words) * 0.5).trunc()
+}
+
+/// Where the code that centres its own words puts them: the whole place, x and half of the room
+/// less the words, rounded by `fistp` to the nearest and a half to even. The altitude and speed
+/// gauges (`0x1003f787`–`0x1003f799`, `0x1003fa19`–`0x1003fa2b`), the radar's range figure
+/// (`0x100406b4`–`0x100406c6`), the panels' name, status and range (`0x100423a5`–`0x100423b5`,
+/// `0x1004247c`–`0x1004248c`, `0x10042638`–`0x1004264a`) and the designer's prompts, 320 less half
+/// the words rounded (`0x1004fd80`, `0x1004ff1c`, `0x100500bd`, `0x10050310`). Where `x` is even,
+/// as at all but the range figure's 303, that is [`box_left`]'s place.
+pub fn rounded_left(x: f32, width: f32, words: f32) -> f32 {
+    (x + (width - words) * 0.5).round_ties_even()
 }
 
 /// What the cockpit draws this frame.
@@ -408,5 +456,41 @@ impl Cockpit {
             voices,
             sounds,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_box_rounds_its_half_difference_to_even_and_a_bar_truncates_it() {
+        // A box 12 wide: words 5 wide leave 3.5, which goes to 4; 7 wide leave 2.5, which goes
+        // to 2 (`iron3d.dll:0x1009a08b`, `fistp` to the nearest and a half to even).
+        assert_eq!(box_left(623.0, 12.0, 5.0), 627.0);
+        assert_eq!(box_left(623.0, 12.0, 7.0), 625.0);
+        // The bar's `cdq`, `sub`, `sar` keeps 3 of 3.5 and 1 of 1.5.
+        assert_eq!(bar_left(400.0, 120.0, 113.0), 403.0);
+        assert_eq!(bar_left(400.0, 120.0, 117.0), 401.0);
+        // Words wider than the bar: −1.5 truncates toward the bar, to −1, where the floor of
+        // the whole place would have been 2 left.
+        assert_eq!(bar_left(400.0, 120.0, 123.0), 399.0);
+        assert_eq!(box_left(400.0, 120.0, 123.0), 398.0);
+    }
+
+    #[test]
+    fn a_gauge_rounds_the_whole_place_so_an_odd_x_turns_a_half_the_other_way() {
+        // The altitude's 226 is even: the same as a box's.
+        for words in 0..40 {
+            let w = words as f32;
+            assert_eq!(rounded_left(226.0, 28.0, w), box_left(226.0, 28.0, w));
+        }
+        // The range figure's 303 is odd: 37 less 6 is 15.5 from 303, 318.5, which goes to 318,
+        // where a box from 303 would put 303 + 16.
+        assert_eq!(rounded_left(303.0, 37.0, 6.0), 318.0);
+        assert_eq!(box_left(303.0, 37.0, 6.0), 319.0);
+        // The designer's prompt: 320 less half the words, rounded to even.
+        assert_eq!(rounded_left(0.0, 640.0, 101.0), 270.0);
+        assert_eq!(rounded_left(0.0, 640.0, 103.0), 268.0);
     }
 }

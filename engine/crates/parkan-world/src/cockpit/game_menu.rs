@@ -254,7 +254,7 @@ fn bar(cockpit: &Cockpit, ink: &mut Ink, [x, y]: [f32; 2], text: &str, colour: u
     put(cockpit, ink, "ccres_ending_text", [x, y, x + ENDING, y + PIECE_TALL]);
     let left = x + ENDING;
     put(cockpit, ink, "ccres_body_text", [left, y, left + TITLE_BOX, y + PIECE_TALL]);
-    ink.centred(text, left, TITLE_BOX, y + down(ink), colour);
+    ink.boxed(text, left, TITLE_BOX, y + down(ink), colour);
     // Direction 1: the end drawn back from the pen, mirrored.
     let pen = left + TITLE_BOX;
     put(cockpit, ink, "ccres_ending_text", [pen, y, pen - ENDING - 1.0, y + PIECE_TALL]);
@@ -300,7 +300,7 @@ fn button(
     put(cockpit, ink, &lamp, [x, y, x + LAMP, y + PIECE_TALL]);
     let (left, width) = (x + LAMP, x1 - x - LAMP);
     put(cockpit, ink, "ccres_body_text", [left, y, left + width, y + PIECE_TALL]);
-    ink.centred(text, left, width, y + down(ink), colour);
+    ink.boxed(text, left, width, y + down(ink), colour);
     let pen = left + width;
     put(cockpit, ink, &lamp, [pen, y, pen - LAMP - 1.0, y + PIECE_TALL]);
 }

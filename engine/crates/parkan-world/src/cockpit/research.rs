@@ -356,7 +356,7 @@ pub fn panel(
             );
         }
         let text = tree.and_then(|t| t.tree.items.get(item)).map(label).unwrap_or_default();
-        ink.centred(&text, ROW_BAR[0], width, y + text_down, if selected { WHITE } else { LABEL_GREY });
+        ink.barred(&text, ROW_BAR[0], width, y + text_down, if selected { WHITE } else { LABEL_GREY });
         put(cockpit, ink, "ccres_ray_ending", [ROW_BAR[1], y, ROW_BAR[1] + 6.0, y + ROW_HEIGHT], WHITE);
     }
     previews

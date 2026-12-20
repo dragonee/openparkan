@@ -347,7 +347,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink) {
         let left = x + LAMP;
         put(cockpit, ink, "ccres_body_text", [left, y, left + TAB_BOX, y + TALL], WHITE);
         let words = cockpit.string(string).to_owned();
-        ink.centred(&words, left, TAB_BOX, y + down, colour);
+        ink.boxed(&words, left, TAB_BOX, y + down, colour);
         let pen = left + TAB_BOX + ENDING;
         put(cockpit, ink, &lamp, [pen, y, pen - LAMP - 1.0, y + TALL], WHITE);
     }

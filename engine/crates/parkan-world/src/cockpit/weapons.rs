@@ -204,7 +204,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static s
         piece(ink, &mut pen, "ccres_ending_text", 5.0);
         let key_right = pen;
         let key_left = piece(ink, &mut pen, "ccres_body_text", 12.0);
-        ink.centred(&(i + 1).to_string(), key_left, key_right - key_left, y + text_down, row_colour);
+        ink.boxed(&(i + 1).to_string(), key_left, key_right - key_left, y + text_down, row_colour);
         piece(ink, &mut pen, LAMPS[lamp_index], 19.0);
         let rounds_right = pen;
         let rounds_left = piece(ink, &mut pen, "ccres_body_text", 24.0);
@@ -213,7 +213,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static s
         } else {
             format!("{:4}", gun.rounds)
         };
-        ink.centred(&rounds, rounds_left, rounds_right - rounds_left, y + text_down, row_colour);
+        ink.boxed(&rounds, rounds_left, rounds_right - rounds_left, y + text_down, row_colour);
         piece(ink, &mut pen, "ccres_separator_left_text", 5.0);
         piece(ink, &mut pen, "ccres_ray_emitter_off", 10.0);
         let bar_right = pen;
@@ -244,7 +244,7 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play) -> Vec<&'static s
             let id = HERO_GUN_NAMES.get(i).copied().unwrap_or(0);
             (cockpit.string(id).to_owned(), row_colour)
         };
-        ink.centred(&name, bar_left, bar_right - bar_left, y + text_down, name_colour);
+        ink.barred(&name, bar_left, bar_right - bar_left, y + text_down, name_colour);
         piece(ink, &mut pen, "ccres_ray_ending", 6.0);
 
         // `0x1009d5ba`–`0x1009d834`: each voice once, as its latch rises.

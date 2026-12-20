@@ -1479,3 +1479,46 @@ fn a_blown_rounds_knocked_off_wing_is_drawn_riding_on_with_it_and_nothing_else_o
     play.battle.combat.rounds.iter_mut().find(|r| r.kind == ssm).unwrap().knocked = 0;
     assert!(shown(&play).is_empty());
 }
+
+#[test]
+#[ignore = "needs the game install"]
+fn the_weapons_lists_keys_and_rounds_stand_where_the_text_box_rounds_them_and_its_names_where_the_bar_truncates()
+ {
+    use glam::Mat4;
+    use parkan_world::cockpit::{Cockpit, bar_left, box_left};
+    use parkan_world::hud::{Pages, Space};
+    use parkan_world::text::GameFont;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let (play, _) = mission_01_play();
+    let pages = Pages::open(&game).unwrap();
+    let mut cockpit = Cockpit::open(&game, &pages, &play).unwrap();
+    let (font, menu) = (GameFont::ui(&game, "GAME_FONT").unwrap(), GameFont::ui(&game, "MENU_FONT").unwrap());
+    let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+    // Each row of the list at the top right, from x 640 leftwards: a key in a text box 12 wide
+    // from 623, the rounds in one 24 wide from 580, and the name in a bar 120 wide from 445
+    // (`iron3d.dll:0x1009d4f6`, `0x1009d552`, `0x1009d59b`).
+    let runs: Vec<(String, f32)> = drawn
+        .text
+        .iter()
+        .map(|r| (r.text.clone(), (r.anchor[0] + 1.0) * 320.0, (1.0 - r.anchor[1]) * 240.0))
+        .filter(|&(_, x, y)| y < 76.0 && x > 400.0)
+        .map(|(t, x, _)| (t, x))
+        .collect();
+    let at = |t: &str| runs.iter().filter(|r| r.0 == t).map(|r| r.1).collect::<Vec<_>>();
+    // The keys, 4, 6, 7 and 6 wide in GAME_FONT: 4, 3, 2.5 and 3 in, the half going to the
+    // even 2.
+    assert_eq!([at("1"), at("2"), at("3"), at("4")].concat(), vec![627.0, 626.0, 625.0, 626.0]);
+    // The rounds. The missiles' "   4", 21 wide, leave 1.5, which the box rounds to 2: 582,
+    // where truncating it put it at 581. The cannon's " 500", 26 wide, stands out a unit left.
+    assert_eq!(at(" 500"), vec![579.0]);
+    assert_eq!(at(" 150"), vec![580.0]);
+    assert_eq!(at("INF"), vec![584.0]);
+    assert_eq!(at("   4"), vec![582.0]);
+    assert_eq!(at("   4")[0], box_left(580.0, 24.0, font.advance("   4")));
+    // The names truncate: AWB MISSILE, 69 wide, leaves 25.5 and stands 25 in.
+    assert_eq!(at("OUT OF RANGE"), vec![466.0, 466.0]);
+    assert_eq!(at("PLASMA RIFLE LS"), vec![458.0]);
+    assert_eq!(at("AWB MISSILE"), vec![470.0]);
+    assert_eq!(at("AWB MISSILE")[0], bar_left(445.0, 120.0, font.advance("AWB MISSILE")));
+}

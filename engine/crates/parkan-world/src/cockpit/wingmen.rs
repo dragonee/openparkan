@@ -61,7 +61,7 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
         let pen = &mut 0.0;
         step(cockpit, ink, "ccres_ending_text", pen, y, 5.0);
         let x = step(cockpit, ink, "ccres_body_text", pen, y, NUMBER_BOX);
-        ink.centred(&number.to_string(), x, NUMBER_BOX, y + text_down, text);
+        ink.boxed(&number.to_string(), x, NUMBER_BOX, y + text_down, text);
         step(cockpit, ink, LAMPS[lamp], pen, y, 19.0);
         let (cells, tint) = unit_icons(play, t);
         let tint = if dim { halved(tint) } else { tint };
@@ -76,7 +76,7 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
         let bar = *pen;
         life_bar(cockpit, ink, play, t, [bar, y, bar + NAME_BAR]);
         let name = cockpit.panels.names.get(t).cloned().unwrap_or_default();
-        ink.centred(&name, bar, NAME_BAR, y + text_down, text);
+        ink.barred(&name, bar, NAME_BAR, y + text_down, text);
         *pen += NAME_BAR;
         step(cockpit, ink, "ccres_ray_ending", pen, y, 6.0);
     }
@@ -94,11 +94,11 @@ pub fn draw(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
         let pen = &mut { menu_x };
         step(cockpit, ink, "ccres_ending_text", pen, y, 5.0);
         let x = step(cockpit, ink, "ccres_body_text", pen, y, NUMBER_BOX);
-        ink.centred(&(n + 1).to_string(), x, NUMBER_BOX, y + text_down, text);
+        ink.boxed(&(n + 1).to_string(), x, NUMBER_BOX, y + text_down, text);
         step(cockpit, ink, EMITTERS[1], pen, y, 10.0);
         let x = step(cockpit, ink, "ccres_ray_body", pen, y, ORDER_BAR);
         let words = cockpit.string(string).to_owned();
-        ink.centred(&words, x, ORDER_BAR, y + text_down, text);
+        ink.barred(&words, x, ORDER_BAR, y + text_down, text);
         step(cockpit, ink, "ccres_ray_ending", pen, y, 6.0);
     }
     ink.painter.pin = pin;

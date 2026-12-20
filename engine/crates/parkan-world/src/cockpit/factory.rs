@@ -191,7 +191,7 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
         let zero = value == 0;
         if !zero || blink_on {
             let colour = if zero { ZERO_RED } else { WHITE };
-            ink.centred(&format!("{value}%"), value_left, value_right - value_left, y + text_down, colour);
+            ink.boxed(&format!("{value}%"), value_left, value_right - value_left, y + text_down, colour);
         }
         piece(ink, &mut pen, "ccres_separator_left_text", 5.0);
         piece(ink, &mut pen, "ccres_ray_emitter_off", 10.0);
@@ -209,7 +209,7 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
         }
         let label = cockpit.string(label).to_owned();
         let colour = if zero { ZERO_RED } else { ICON_GREEN };
-        ink.centred(&label, bar_left, bar_right - bar_left, y + text_down, colour);
+        ink.barred(&label, bar_left, bar_right - bar_left, y + text_down, colour);
         piece(ink, &mut pen, "ccres_ray_ending", 6.0);
     }
 
@@ -230,7 +230,7 @@ pub fn header(cockpit: &mut Cockpit, ink: &mut Ink, title: u32) {
     put(ink, "ccres_ending_text", [51.0, 0.0, 56.0, ROW_HEIGHT], WHITE);
     put(ink, "ccres_body_text", [56.0, 0.0, 334.0, ROW_HEIGHT], WHITE);
     let title = cockpit.string(title).to_owned();
-    ink.centred(&title, 56.0, 278.0, text_down, WHITE);
+    ink.boxed(&title, 56.0, 278.0, text_down, WHITE);
     put(ink, "ccres_exit_button_pressed", [EXIT[0], 0.0, EXIT[2], ROW_HEIGHT], WHITE);
     put(ink, "exit_icon", [EXIT[0] + 15.0, 3.0, EXIT[0] + 28.0, 16.0], ICON_VARIANTS[2]);
     // The cursor on it hands the tooltip manager 6169 *Close* (`0x10083bc5`-`0x10083bea`).
@@ -375,7 +375,7 @@ pub fn panel(
             ink.painter.fill(Blend::Alpha, [x, y + dy, w, h], argb(colour));
         }
         let text = format!("{percent}%");
-        ink.centred(&text, BAR[0], BAR[1] - BAR[0], y + text_down, WHITE);
+        ink.barred(&text, BAR[0], BAR[1] - BAR[0], y + text_down, WHITE);
     }
     put(ink, "ccres_ray_emitter_off", [263.0, y, 252.0, y + ROW_HEIGHT], WHITE);
     let idle = f.idle();

@@ -1656,8 +1656,10 @@ fn draw_session(
             let step = (ink.font.height() + 1.0).round();
             for (i, id) in HINT.iter().enumerate() {
                 let text = cockpit.string(*id).to_owned();
+                // 325 less the words over twice the scale, rounded to even
+                // (`0x1004fa42`–`0x1004fa52`, `0x1004fbe5`–`0x1004fbfc`).
                 let w = ink.font.advance(&text);
-                ink.text(&text, [(325.0 - w / 2.0).floor(), 341.0 + step * i as f32], GREEN);
+                ink.text(&text, [325.0 - (w / 2.0).round_ties_even(), 341.0 + step * i as f32], GREEN);
             }
         }
     }

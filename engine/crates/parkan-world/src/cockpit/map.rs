@@ -148,7 +148,7 @@ fn title_bar(cockpit: &Cockpit, ink: &mut Ink) {
     put(ink, "ccres_body_text", [box_left, y, box_left + TITLE_BOX, bottom], super::WHITE);
     let title = cockpit.string(5074).to_owned();
     let down = ink.piece_down(PIECE_TALL);
-    ink.centred(&title, box_left, TITLE_BOX, y + down, TITLE_COLOUR);
+    ink.boxed(&title, box_left, TITLE_BOX, y + down, TITLE_COLOUR);
     // Direction 1: the pen moves 5 on, and the end runs back from it, mirrored.
     let pen = box_left + TITLE_BOX + ENDING;
     put(ink, "ccres_ending_text", [pen, y, pen - ENDING - 1.0, bottom], super::WHITE);
@@ -296,12 +296,12 @@ fn line_under(cockpit: &Cockpit, ink: &mut Ink, play: &Play) {
         Pointed::Building(t) => {
             life_bar(cockpit, ink, play, t, [pen, y, pen + LINE_BAR]);
             let name = play.building_name(t, &cockpit.strings);
-            ink.centred(&name, pen, LINE_BAR, y + text_down, white);
+            ink.barred(&name, pen, LINE_BAR, y + text_down, white);
         }
         Pointed::Unit(t) => {
             life_bar(cockpit, ink, play, t, [pen, y, pen + LINE_BAR]);
             let text = name_status(cockpit, play, t);
-            ink.centred(&text, pen, LINE_BAR, y + text_down, white);
+            ink.barred(&text, pen, LINE_BAR, y + text_down, white);
         }
         Pointed::Nothing => put(cockpit, ink, "ccres_ray_body", [pen, y, pen + LINE_BAR, bottom], white),
     }

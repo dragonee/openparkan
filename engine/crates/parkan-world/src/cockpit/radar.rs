@@ -220,9 +220,10 @@ pub fn draw(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, water_level: f32)
         }
     }
 
-    // The range figure.
+    // The range figure, centred in 37 from x 303 and the whole place rounded to even
+    // (`0x100406b4`–`0x100406c6`): on the odd 303 a half goes left as often as right.
     let figure = range.round().to_string();
-    let left = (303.0 + (37.0 - ink.font.advance(&figure)) / 2.0).round();
+    let left = super::rounded_left(303.0, 37.0, ink.font.advance(&figure));
     ink.text(&figure, [left, 467.0], GREEN);
 
     indicators(ink, play, page6, ui_menu, ui_menu3);

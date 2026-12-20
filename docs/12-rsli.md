@@ -506,6 +506,50 @@ and the save slot's caret a unit too tall. They take the height now; the menus'
 rows take the game's figure where the words are drawn at a size of the game's
 own, and keep the cell in the middle where they grow with the page.
 
+### Where a row puts its words across — *read*, and *measured*
+
+**Three roundings, not one.** Across, the two pen primitives part, and the code that
+centres its own words does a third thing:
+
+- **The text box** (`0x10099f60`) takes the words' width over the horizontal scale
+  from the box's width, halves it and rounds it by `fistp`, to the nearest and a half
+  to even, and adds that to the pen (`0x1009a06c`–`0x1009a08b`). A box given no width
+  makes itself 1.1 times the words, rounded (`0x1009a056`–`0x1009a068`).
+- **The bar** (`0x1009a380`) takes the bar's width times the scale, rounded, less the
+  words in pixels, and halves it with `cdq`, `sub`, `sar` (`0x1009a491`–`0x1009a4ae`),
+  which truncates toward zero; that over the scale is added to the pen and rounded
+  (`0x1009a5f7`–`0x1009a608`). At the layout's scale of 1 it is the truncated half: a
+  half dropped, and words wider than the bar standing half their excess out, rounded
+  toward it.
+- **The gauges, the panels and the designer** centre their own words and round the
+  whole place: `fistp` of x plus half the room less the words. The altitude and the
+  speed, 28 wide from 226 and 388 (`0x1003f787`–`0x1003f799`, `0x1003fa19`–`0x1003fa2b`);
+  the radar's range figure, 37 from 303 (`0x100406b4`–`0x100406c6`); a panel's name and
+  status, 138 from its edge, and its range, 31 from 112 (`0x100423a5`–`0x100423b5`,
+  `0x1004247c`–`0x1004248c`, `0x10042638`–`0x1004264a`); the designer's four prompts, 320
+  less half the words rounded (`0x1004fd80`, `0x1004ff1c`, `0x100500bd`, `0x10050310`), and
+  its hint, 325 less the words over twice the scale, rounded (`0x1004fa42`–`0x1004fa52`,
+  `0x1004fbe5`–`0x1004fbfc`). From an even x that is the box's place; the range figure's
+  303 is odd, and a half there goes left where the box's would go right.
+
+*Read*, every caller: the text box has 16 and the bar 12, and each pushes its width.
+
+| | callers, by the width pushed |
+|---|---|
+| text box | the game menu's button, its rectangle less 10 (`0x10065ed0`); its slots, its title bar and the save page's title, 215 (`0x10066137`, `0x100668fa`, `0x10066e0a`); the help screen's tabs, 179 (`0x10067dfd`); the Ore and Energy rows' values, 35 (`0x1006d73c`, `0x1006d820`); the satellite map's title, 226, and two empty boxes, 19 and 57 (`0x1007393a`, `0x10073b30`, `0x10073e9b`); the order menu's strip, 158 (`0x1007b2a0`); the commander's page header, 278 (`0x10083b13`); the number of a wingman order row, a wingman line and a gun, 12 (`0x1009c914`, `0x1009da71`, `0x1009d4f6`), and a gun's rounds, 24 (`0x1009d552`) |
+| bar | the Ore and Energy rows' labels, 205 (`0x1006d78c`, `0x1006d87c`); the line under the commander's map, 183 (`0x10073bff`, `0x10073dd7`, `0x10073f7f`); a research row, 262 (`0x1008871a`); a unit row, 248 (`0x10095db4`); a building row, to x 354 (`0x10096520`); the factory panel's progress, 136 (`0x1009772f`); an order row, 247 in the commander's menu and 150 in the wingmen's (`0x1009c8dc`, `0x1009c973`, both to `0x1009c980`); a wingman line's name, 135 (`0x1009db77`); and a gun's name, 120 (`0x1009d59b`) |
+
+*Measured*, on Mission 01's weapons list in `GAME_FONT`: the keys, 4, 6, 7 and 6 wide in
+their boxes of 12 from x 623, stand at 627, 626, 625 and 626; the rounds in theirs of 24
+from 580, `" 500"` at 579, `" 150"` at 580, `INF` at 584 and the missiles' `"   4"`, 21
+wide, at **582** — 1.5 rounded to 2, where a truncation puts it at 581; and the names in the
+bar of 120 from 445, `AWB MISSILE`, 69 wide, at 470, 25.5 truncated.
+
+The engine had one centring for all of them, the whole place truncated, which is the bar's
+for words no wider than it and a unit left of the box's and the gauges' wherever a half is
+rounded up. Each site now does as its caller does (`cockpit::box_left`, `bar_left`,
+`rounded_left`), and the designer's hint, which floored, rounds.
+
 ## Not resolved
 
 - ~~**Where a caller of text-out puts the next line.** The font offers its height
@@ -528,7 +572,7 @@ own, and keep the cell in the middle where they grow with the page.
   pieces at each of the three screen sizes, 7 on the designer's load rows; a frame
   of training mission 1 shows the weapons list's names 6 down
   ([Where a line stands in a row](#where-a-line-stands-in-a-row--read-measured-and-seen)).
-- **Where a row puts its words across.** The text box primitive rounds half of the
+- ~~**Where a row puts its words across.** The text box primitive rounds half of the
   box's width less the words' over sx to even (`0x1009a07f`–`0x1009a08b`), the bar
   truncates half of the box's width times sx, rounded, less the words', in pixels,
   and divides it by sx (`0x1009a491`–`0x1009a4ae`, `0x1009a5f7`–`0x1009a608`), and
@@ -536,7 +580,15 @@ own, and keep the cell in the middle where they grow with the page.
   (`0x10046052`–`0x10046060`), which the engine now does; the engine's `centred`
   truncates for the other two, so a box whose half-difference ends in .5 on an odd
   whole number puts its words a unit left of the game's. Not set against the
-  engine site by site.
+  engine site by site.~~ **Read, site by site**: of the engine's 31 centred lines, 11 stand
+  for the text box's 16 callers, which round the half to even, 11 for the bar's 12, which
+  truncate it, and 8 for code that centres its own words and rounds the whole place to
+  even — the altitude and speed gauges, a panel's name, status and range, and the
+  designer's prompts; one more, why a save failed, is the engine's own. With the radar's
+  range figure and the designer's hint, which the engine had rounded away from zero and
+  floored, they are the game's now. Mission 01's missiles'
+  rounds, `"   4"`, stand at 582, a unit right of where truncating put them
+  ([Where a row puts its words across](#where-a-row-puts-its-words-across--read-and-measured)).
 - **The fixed-pitch and justified modes.** Text-out takes a cell width and a
   flag (`0x10010e63`–`0x10010eae`, `[esp+0x13]`) and will centre each glyph in a
   cell of at least header word 0; which callers pass them is not read.

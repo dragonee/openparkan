@@ -885,7 +885,7 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
         pen += 10.0;
         life_bar(cockpit, ink, play, t, [pen, y, pen + UNIT_BAR]);
         let text = name_status(cockpit, play, t);
-        ink.centred(&text, pen, UNIT_BAR, y + text_down, if lit { WHITE } else { GREY });
+        ink.barred(&text, pen, UNIT_BAR, y + text_down, if lit { WHITE } else { GREY });
         pen += UNIT_BAR;
         put(cockpit, ink, "ccres_ray_ending", [pen, y, pen + 6.0, y + ROW_HEIGHT], WHITE);
     }
@@ -896,7 +896,7 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
     pen += 5.0;
     put(cockpit, ink, "ccres_body_text", [pen, top, pen + MENU_TEXT, top + ROW_HEIGHT], WHITE);
     let orders = cockpit.string(STRING_ORDERS).to_owned();
-    ink.centred(&orders, pen, MENU_TEXT, top + text_down, WHITE);
+    ink.boxed(&orders, pen, MENU_TEXT, top + text_down, WHITE);
     pen += MENU_TEXT;
     for arrow in ["scroll_up_icon", "scroll_down_icon"] {
         put(cockpit, ink, "ccres_long_button_normal", [pen, top, pen + 50.0, top + ROW_HEIGHT], WHITE);
@@ -923,7 +923,7 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
             );
         }
         let text = hq::row(command).map(|r| cockpit.string(r.string).to_owned()).unwrap_or_default();
-        ink.centred(&text, pen, MENU_BAR, y + text_down, WHITE);
+        ink.barred(&text, pen, MENU_BAR, y + text_down, WHITE);
         pen += MENU_BAR;
         put(cockpit, ink, "ccres_ray_ending", [pen, y, pen + 6.0, y + ROW_HEIGHT], WHITE);
     }
@@ -1100,7 +1100,7 @@ fn building_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, t
         pen += 10.0;
         life_bar(cockpit, ink, play, t, [pen, y, BUILDING_BAR_END]);
         let name = play.building_name(t, &cockpit.strings);
-        ink.centred(&name, pen, BUILDING_BAR_END - pen, y + text_down, if lit { WHITE } else { GREY });
+        ink.barred(&name, pen, BUILDING_BAR_END - pen, y + text_down, if lit { WHITE } else { GREY });
         put(
             cockpit,
             ink,
