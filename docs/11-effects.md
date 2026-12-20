@@ -2099,7 +2099,18 @@ So every face the cell draw reaches lets the disc on, a footing's among them, an
 setting below turns it off. openparkan lays the disc over the shipped faces and over the
 footings' bands; a cut face's pieces outside a building's contour it still takes whole or not
 at all, by where the face's centre falls. *Seen* on C03 M02 ("Let's Play - Parkan: Iron Strategy, Part 6",
--yNnsqudMzw, 11:14): an orange pool of light on the ground about a warbot as it is hit. The
+-yNnsqudMzw, 11:14): an orange pool of light on the ground about a warbot as it is hit.
+*Rendered* 2026-12-20: `exp_b_st_mis`, what `fm_h_01.exp` (radius 15) plays on stone, started on
+the ground 60 m ahead of the hero on C03 M02's opening night, its light's reach 15 × the radius ×
+the header's 0.3, 67.5 m, running down to a third over 0.7 of its 3.5 s, drawn 1440 × 1080 against
+the same frame without it: the ground about it and the hill's face behind it gain (+56, +45, +23)
+on average at 100 ms, (+25, +20, +12) at 300 ms and (+7, +12, +4) at 600 ms, an orange pool; the
+ground off to the left, past its reach, and the sky nothing. A recording whose hit light is
+clearer than 11:14 was looked for in Part 6.5 (9SBZOCWv_vE), all 147 705 of its frames brought to
+96 × 54 and the game view's mean set against its running median: its strongest orange flashes,
+19:39.8–19:40.6 and 29:06.35, turn the whole view yellow for a second, the sky with it, which no
+point light lights (*inferred*), so what fills them is an explosion's sprites before the eye and
+not its light on the ground. A recording frame of the light alone is not established. The
 shade's `+0xcc4`, which every call also waits on, is settings entry 3, **`EmulatePointLight`**
 (`0x10046c7a`, the page's values at `0x100a6cac`): 1 as compiled, 1 again under the two
 upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005fe23`,
@@ -2614,6 +2625,24 @@ those places the line over the crater passes 0.9 to 4.3 m over the effects at le
 yellow pixels that drawing the whole landscape at level 1 gave. *Not separated*: where the
 recording stood, and so whether the 214 yellow pixels it shows are the glow's whole draw from
 there, which turns on the flicker's moment as well.
+
+**Searched on that arc, and not found there** (*measured* 2026-12-20). openparkan's hero stood
+facing the crater at 280 s, 1430 × 1080, in 22 frames from 17 places on bearings 250° to 275°,
+350 to 475 m out. With its sight
+where the mission's start leaves it, pitched up, the crater stood 2 to 8° under the sight's middle
+in all 12 frames from 350 and 425 m; the recording's at 4:19.0 stands 239 px over it, with the
+plain's horizon through the sight, so the recording's hero had levelled it. From the arc the
+crater is 14 to 16° up from 425 and 475 m: every place there but the arc's western end — 250° at
+425 and 475 m, 255° at 475 m — stands on the plain at 33 to 37 m (`Land.msh` of map 31), as the recording's does. With the sight level
+(`--sight-level`), from 425 and 475 m on 255° to 275°, nine frames show the volcano as the
+recording does (the tenth looks into a building), each apex pointed, and about the apex
+**2 to 32 yellow pixels** — red over 200 and green over 120 — and 2100 to 5700 of green over 60 in
+the 60-px square about them. The recording's in the same box, on its game view brought to 1440 ×
+1080, over the five frames 4:19.0 to 4:19.4: **209 to 296**, 19 to 20 px across, and 37 700 to
+47 000. Side by side, 265° and 425 m against 4:19.2, the engine's glow is a small blob mostly behind
+the apex and the recording's a bright core 20 px across standing on a broader top. So no place on
+the arc gives the recording's glow, the yellow there a tenth of it and less; where the recording
+stood, and what stands its glow on the top whole, are not established.
 
 **Each particle draws its own far ends as it leaves** (*read*, and *seen*).
 After the number for its material's phase (`0x10011d84`) the spawn draws the
