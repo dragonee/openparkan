@@ -1,0 +1,136 @@
+//! C02 M04's valley Light Tower, where the recording's hero is lost on the pod
+//! ("Let's Play - Parkan: Iron Strategy, Part 4", 1313.48 s; docs/26, "What a blast reaches").
+
+use crate::common::{campaign_play, object_target, play_for};
+use parkan_formats::gamedir;
+
+/// The valley tower, its turret shot off as the recording's was at 1290.75 s, and the hero
+/// stood on its pod.
+fn valley_tower_with_the_hero_on_its_pod() -> (parkan_world::play::Play, usize) {
+    use parkan_formats::mission;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let tower = object_target(&play, &m, "mtow01.dat");
+    play_for(&mut play, 6.0, |_| {});
+    let (turret, socket) = play.machine(tower).and_then(|r| r.turret_life()).unwrap();
+    play.battle.combat.targets[tower].parts[turret].life.as_mut().unwrap().lose(socket, 1.0e9);
+    play_for(&mut play, 1.0, |_| {});
+    assert!(play.stand_on_pod(tower));
+    play_for(&mut play, 0.2, |_| {});
+    (play, tower)
+}
+
+/// No round from the air comes within reach of the hero on the valley tower's pod: the pod room
+/// lies 18 m under the valley floor, and a segment from 120 m out toward the hero's middle, from
+/// every direction whose start is over the ground, meets the tower's roof over the room first,
+/// 13 m over the hero and 12 m from its nearest vital node's sphere (docs/26, "What a blast
+/// reaches"). The mission's widest unit blast is 3.5 m (`br_m_01`), so no round bursting on the
+/// tower reaches the room, and none of these segments reaches the hero itself.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_valley_towers_pod_room_is_out_of_reach_of_every_round_from_the_air() {
+    use glam::Vec3;
+
+    let (play, _) = valley_tower_with_the_hero_on_its_pod();
+    let hero_index = play.battle.combat.hero_index();
+    let hero = play.battle.combat.hero.clone().unwrap();
+    let middle = hero.agent_sphere.0;
+    let vital: Vec<(Vec3, f32)> = hero
+        .parts
+        .iter()
+        .enumerate()
+        .flat_map(|(p, part)| (0..part.nodes.len()).map(move |n| (p, n)))
+        .filter(|&(p, n)| play.hero.lives.get(p).and_then(|l| l.as_ref()).is_some_and(|l| l.vital[n]))
+        .filter_map(|node| hero.slot_sphere(node))
+        .filter(|&(_, r)| r > 0.0)
+        .collect();
+    assert!(vital.len() >= 15, "the hero's vital nodes: {}", vital.len());
+    let (mut rays, mut nearest) = (0, f32::MAX);
+    for az in (0..360).step_by(6) {
+        for el in (0..=84).step_by(6) {
+            let (a, e) = ((az as f32).to_radians(), (el as f32).to_radians());
+            let from = middle + Vec3::new(e.cos() * a.cos(), e.cos() * a.sin(), e.sin()) * 120.0;
+            if play.ground.landscape_top(from.x, from.y).is_some_and(|top| from.z <= top + 1.0) {
+                continue;
+            }
+            rays += 1;
+            let hit = play.battle.combat.first_hit(&play.ground, Some(hero_index), from, middle, 0.0);
+            let (strike, _, _) =
+                hit.unwrap_or_else(|| panic!("a round from az {az} el {el} reaches the hero"));
+            let gap = vital.iter().map(|&(c, r)| c.distance(strike.point) - r).fold(f32::MAX, f32::min);
+            nearest = nearest.min(gap);
+        }
+    }
+    eprintln!("{rays} rays from the air, the nearest strike {nearest:.2} m from a vital node's sphere");
+    assert!(rays > 400, "{rays}");
+    assert!(nearest > 3.5 + 8.0, "a 3.5 m blast on the tower stays far from the hero: {nearest:.2}");
+}
+
+/// The valley tower's hull, node 0 of `fr_m_tower` (60,000 hit points, two stages), leaving its
+/// first stage at half its life takes the whole tower with it (docs/26, "Hit points"): the walk
+/// from a node whose stage rose hands every child minus its life (`Control.dll:0x100111df`), so
+/// every other node with hit points goes, and the interior's nodes of 0 hit points copy the
+/// stage and go, the pod room's floor and the pod the hero stands on among them. What is left,
+/// the hull alone, is under a fifth of the tower, which then burns: a tenth a second of the life
+/// it caught fire at, node 0 last. *Seen* in the recording's last second: the hull at about half
+/// on the target panel at 1312 s and a building node's `Exp_frt.wav` in the tick the hero is lost.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_valley_tower_falls_to_its_hull_as_the_hull_passes_half_its_life() {
+    let (mut play, tower) = valley_tower_with_the_hero_on_its_pod();
+    let hull =
+        |play: &parkan_world::play::Play| play.battle.combat.targets[tower].parts[0].life.clone().unwrap();
+    // The share of its life the tower keeps, over all its parts, as the target panel's arc reads.
+    let left = |play: &parkan_world::play::Play| {
+        let (l, f) = play.battle.combat.targets[tower]
+            .parts
+            .iter()
+            .filter_map(|p| p.life.as_ref())
+            .fold((0.0, 0.0), |(l, f), life| (l + life.total(), f + life.full()));
+        l / f
+    };
+    play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 29_800.0);
+    play_for(&mut play, 0.5, |_| {});
+    let before = left(&play);
+    assert!(hull(&play).nodes[0].stage == 0 && !hull(&play).nodes[9].hidden(), "above half: standing");
+    assert!((0.82..0.84).contains(&before), "the turret and 29,800 gone: {before:.3}");
+
+    // A blast anywhere in the tower takes the hull whole, its sphere holding the whole building.
+    play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 400.0);
+    play_for(&mut play, 1.0 / 60.0, |_| {});
+    let life = hull(&play);
+    assert_eq!(life.nodes[0].stage, 1, "the hull at its damaged block");
+    let standing: Vec<usize> =
+        (1..life.nodes.len()).filter(|&n| life.nodes[n].max > 0.0 && !life.nodes[n].destroyed).collect();
+    assert!(standing.is_empty(), "every node with hit points goes: {standing:?} stand");
+    let deflector = play.battle.combat.targets[tower]
+        .parts
+        .iter()
+        .find(|p| p.mesh.name.starts_with("u_tow_def"))
+        .unwrap();
+    assert!(
+        deflector.life.as_ref().unwrap().nodes.iter().all(|n| n.destroyed),
+        "the deflector on the hull's node 17 goes with its socket"
+    );
+    for (n, what) in [(9, "the pod room's floor"), (10, "the pod"), (11, "the pod's second node")] {
+        assert!(life.nodes[n].hidden(), "{what}, node {n}, goes with it");
+    }
+    let after = left(&play);
+    assert!(after < 0.2, "the hull alone is under a fifth: {before:.3} -> {after:.3}");
+
+    // Under a fifth it burns out, node 0 last, in about ten seconds.
+    let mut shell = None;
+    for i in 0..(15 * 60) {
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        if hull(&play).nodes[0].destroyed {
+            shell = Some(i as f32 / 60.0);
+            break;
+        }
+    }
+    let shell = shell.expect("the hull burns out");
+    eprintln!("{before:.3} -> {after:.3}, a shell {shell:.1} s on");
+    assert!((8.0..13.0).contains(&shell), "{shell:.1} s");
+}

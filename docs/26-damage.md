@@ -893,8 +893,86 @@ So **a blast is stopped by nothing but distance**:
     no frame of the panel showing it damaged. So the panel's whole figure does not ask for a
     great blast: a direct hit of 200 to 380 on one limb, after the shield and the armour, is
     enough, which a laser's 235 to 750 or a rocket's 680 is and an autocannon's 150 is not.
-    What it was — a wingman's rocket through the door after the tower, or a laser through it — is
-    not established.
+    ~~What it was — a wingman's rocket through the door after the tower, or a laser through it — is
+    not established.~~ Neither has a way in (below); and the hero's shield stands in front of both.
+  - **In the tick the hero is lost, the tower falls to its hull** (*measured* and *seen*
+    2026-12-20, *derived* where marked). Four measures of the last second meet.
+    - **Its sound.** Matched over the whole of Part 4's sound track, 2,662 s, by normalised
+      cross-correlation against the 167 members of `sounds.lib`, `Exp_frt.wav` stands above 0.5
+      once: at 1313.638 s, 0.987 over its first 0.6 s, out of half a second of near silence (RMS
+      about 100). It is a building's sound: the effects `exp_frt_b` and `exp_frt_m` alone name it,
+      and `explode_frt_b.exp` and `explode_frt_m.exp` alone name them — every `fortif.rlb` table,
+      all 18 nodes of `fr_m_tower` among them, and `parts.rlb`'s 13 building parts, the radar dishes,
+      building deflectors and mine upgrades; no module names any of the four, and `intsys.rlb`'s
+      parts, the hero's internal ones, name no explosion at all. The death view's first frame is
+      1313.483 s, so the sound comes **0.155 s after it**. *The control* is Part 6, whose two hero
+      deaths in the Small Bunker's pod room under a raid's winged missile give `Exp_frt` **0.17 and
+      0.18 s after their death views** (834.33 s after 834.150, 1482.04 s after 1481.867), the
+      missile's one blast having reached both the bunker and the hero; and whose 2417.14 s gives
+      one at a building's explosion, with play going on and nobody lost. So a building node rose a
+      stage **in the tick the hero was lost**. No launch, flight or hit of any gun is matched above 0.4 in
+      1310–1313.6 s, but Part 6's killing missile's own `hit_mis_metal.wav` is not matched either,
+      so that absence is no evidence; nor is the hero's own `Exp_rbr.wav`, heard at neither of
+      Part 6's deaths.
+    - **The white under the cockpit is the pod's.** It rises from 1313.1 s as the hero steps on;
+      the reload's take shows the same white on the same pod from 1562.5 s, before the capture
+      puts the player at the tower's gun at 1564.0 s. At 60 frames a second, 1311.0–1313.467 s,
+      nothing else crosses the view.
+    - **The hull was at half its life.** The target panel's life arc
+      ([35-hud.md](35-hud.md#total-health-the-teal-arc--read)) stands full until 1284.3 s and
+      falls in single frames: at 1284.3 and 1288.9 s after the hero's cannon (`H_fire_cannon.wav`
+      at 1283.7–1284.2 and 1288.2 s), at 1290.8 and 1291.3 s with the turret, and then at
+      1295.400, 1302.883, 1309.667 and 1311.867 s, with the hero inside and no gun of its own
+      heard. Its top stands 35 px under full after the turret and 63 px at 1312 s, of the 383
+      it spans full on the 4K frame: about 91% and 84%. And the panel draws each node by its life,
+      (0.5, 0, 0) + life × (−0.5, 0.5, 0) ([35-hud.md](35-hud.md#the-unit-in-the-middle--read-and-seen)):
+      the tower's base, its widest band, goes from red − green = −126 at 1260–1275 s, whole, to
+      −87 at 1295 s, −53 at 1302 s, −22 at 1308 s and **−9 at 1312.0 s** — by that rule a node at
+      **about 0.54 of its life** (*inferred*, the light taken to add alike to red and green). With
+      the turret's 27,506 that is 83% of the tower's 329,509, the arc's figure: what the tower lost
+      after its turret, some 28,000, went into node 0, the hull, 60,000 in two stages, which leaves
+      the first at half.
+    - **The last view is lit by a large building node's explosion.** The view at the hero's loss
+      is the command camera at the hero's x and y, 16 m over the top surface there, facing as the
+      hero faced (`iron3d.dll:0x100a4e50`, the surface `0x100a14d0`, the 16.0 at `0x100e5c8c`), and
+      it holds still: the cliff ahead and the ground under it are lit yellow-white. An
+      `exp_frt_b`'s light is (2, 1, 0) with a range of 15 × the explosion's scale, which on a
+      building node is the `.exp` radius × the node's bounding radius
+      ([11-effects.md](11-effects.md#what-an-explosion-plays--read-and-measured)): 1,985 m on the
+      hull, 290 to 880 m on the interior's nodes; a deflector node's `explode_frt_m`, 3 × 0.88,
+      lights 40 m. Part 6's two death views are lit the same way.
+
+    So (*inferred* from the four) **the hull left its first stage as the hero was lost**, and
+    (*derived*) **the tower went with it.** The walk from a node whose stage rose hands every child minus its life
+    (`Control.dll:0x100111df`): nodes 1 to 3 and 12 to 17 with hit points, the deflector on node
+    17, and the interior's nodes of 0 hit points, which copy the hull's stage
+    ([Hit points](#hit-points--read-and-measured)) — the pod room's floor, node 9, and the pod,
+    10 and 11, that the hero stood on. The hull is left alone, under a fifth, and burns out. The
+    engine does this as read: 0.826 → 0.090 in the tick, a shell 10.1 s on
+    (`c02_m04s_valley_tower_falls_to_its_hull_as_the_hull_passes_half_its_life`). The
+    twenty-ninth round's 91.7%, which had the hull whole, was the tower after its turret and before
+    the next 28,000.
+  - **What struck the hero in that tick is not established.** The hero is lost when its record
+    goes (`0x1007d4e0` → `0x100751a0`), and a record goes two ways: the frame's record update
+    finds its owner word `0xfffe` (`iron3d.dll:0x1007d6e0`–`0x1007d729`), which only a destroyed
+    node 0 or vital node writes (`Control.dll:0x10011098`) — a hit or the life system's kill; or
+    its object is deleted, `DeleteGameObject` sending game message 2 (`World3D.dll:0x10008855`,
+    the callback's case at `iron3d.dll:0x10060732`), which for a live unit only the agent's own
+    message (6, `0x16`) asks (`AniMesh.dll:0x10001602`), whose sender is not established
+    ([Not established](#not-established)). The room going from under it is neither by itself.
+    To the last frame the panel shows its six sectors full, its battery nearly so and its life arc
+    whole; a sector holds 1,850 × 0.9, more than any one round or blast of the mission brings
+    (680 at most), so a killing blast went off inside the hero's bubble, 2.18 m, or something
+    passed the bubble. Kind-1 hits, which every node of the tower and of the hero names, do
+    nothing (`0x10012f23`–`0x10012f2c`). No round from the air comes near: from 120 m out toward
+    the hero on the pod, every one of 774 directions over the ground meets the roof 13 m over it,
+    the nearest 12.27 m from a vital node's sphere
+    (`c02_m04s_valley_towers_pod_room_is_out_of_reach_of_every_round_from_the_air`), and from the
+    hero's eye no line runs out of the room but 27 to 44 m up the ramp behind it. The radar holds
+    no enemy within its 400 m from 1290 s on — the generator and the tower, and two of the
+    player's own units 24 to 52 m off. Every blast that reaches the hero reaches the hull whole,
+    whose sphere holds the whole tower, so one blast would do both, as the missile did in Part 6;
+    which blast, from what, is not established.
 - **A unit in a building's room is reached as one in the open is.** It is the
   building's child while it stands on a face of it
   ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured)), so
@@ -1839,12 +1917,20 @@ anybody else" below).
   - **Against the recording** (*seen* 2026-12-18, "Let's Play - Parkan: Iron Strategy,
     Part 4", the valley tower the hero then enters). The target panel, read every 2 s from
     1236 to 1312 s, draws the tower with its turret on its roof until 1294 s and without it
-    from 1296 s to the hero's death at 1313.5 s, 17 s on; its teal arc stays full by eye
+    from 1296 s to the hero's death at 1313.5 s, 17 s on; ~~its teal arc stays full by eye
     throughout. A repair switched on would have given the turret life, and so a stage below its
     last that draws it again, within a second, so **for 17 s after its turret went the tower
-    was not repairing** — as the read has it for `mtow01`'s turret shot off and nothing else,
+    was not repairing**~~ — as the read has it for `mtow01`'s turret shot off and nothing else,
     which leaves it 91.7% (*measured* 2026-12-18, the install test
-    `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`). The
+    `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`).
+    *Corrected* 2026-12-20: the arc does not stay full. Measured on the 4K frame, its top stands
+    35 px of its 383 under full after the turret, about 91%, and 63 px by 1312 s, about 84%,
+    falling in single frames at 1295.400, 1302.883, 1309.667 and 1311.867 s; and the tower's base
+    turns from green to yellow on the panel over the same stretch, its hull, node 0, falling to
+    about half ([What a blast reaches](#what-a-blast-reaches--read)). So from 1295.4 s the tower is
+    under 90%, and a repair switched on there would have gone to the hull first, in index order,
+    some 28,000 short at 80 a second, before the turret: **the turret's absence no longer says
+    whether the tower repaired**, and whether it did is not established. The
     panel's inner ring, which reddens over the same stretch, follows the distance (green at
     330 m, red segment by segment from 184 m to 51 m), not the life. ~~No recording was searched
     for a burnt-out generator and its teleport.~~ *The Last Gate* (Part 10) was searched, a frame
@@ -2200,7 +2286,13 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   in any state, where `0x4000000` is on 31 states, all rounds', so the bit spares no shipped
   object, and what it was meant for is not named.
 - Who sends an agent message 6 with `0x16`, which deletes it through
-  `KillGameObject` from `AniMesh.dll` (`0x10001602`).
+  `KillGameObject` from `AniMesh.dll` (`0x10001602`). *Narrowed* 2026-12-20, as a search: of the
+  install's 197 calls through `[eax…edx + 0x34]`, the slot the message goes through, none has 6
+  and `0x16` pushed in the ten instructions before it, where the same search finds the state
+  message (6, 7) at 21; a sender that keeps either in a register or a field would not show. It
+  matters now: a live unit so deleted is lost to its record as a dead one is, which is one of the
+  two ways the hero on C02 M04's valley tower pod could have been lost
+  ([What a blast reaches](#what-a-blast-reaches--read)).
 - What the mesh node flag `0x10` means: it is on `ASd1`, `ASd3` and every part
   of `r_h_03`, and the life loader does not read it. It is a **broad** mark —
   861 of the 1845 mesh nodes, in all nine archives (*measured*) — where the
@@ -2287,3 +2379,14 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   own, and 48 go at their hull's damaged block, so a gate meets such a door in a building at half
   its life, not only in a shell. openparkan now stops a door's item with its node and passes such
   a gate ([24-motion.md](24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
+- **What struck the hero on C02 M04's valley tower pod** (raised 2026-12-20). It was lost in the
+  tick the tower's hull left its first stage and took the tower with it, the pod room and the pod
+  included ([What a blast reaches](#what-a-blast-reaches--read)): a node of it destroyed, by a hit
+  or the life system's kill, or its object deleted by the message (6, `0x16`) above. Its six
+  sectors were full, no round from the air comes within 12 m and no unit stood within 24 m; what
+  blast went off inside its bubble, what passed it, or what sent the message, is not
+  established. openparkan's hero, stood on the same pod as the hull passes half, rises onto what
+  is left of the tower and lives.
+- **Whether C02 M04's valley tower repaired after 1295.4 s**, when the arc puts it under 90%
+  (raised 2026-12-20). Its repair would have gone to the hull first, so the turret's absence on
+  the panel no longer answers it ([Against the recording](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).

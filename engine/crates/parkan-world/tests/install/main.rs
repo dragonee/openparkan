@@ -20,6 +20,7 @@ mod scene;
 mod selection;
 mod smoke;
 mod squad;
+mod valley_tower;
 mod view;
 mod weapons;
 mod weather;
