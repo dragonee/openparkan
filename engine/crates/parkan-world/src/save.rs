@@ -268,6 +268,10 @@ fn lay(mut state: &[u8], mut fresh: Play) -> Result<(Play, Said), Refused> {
     let mut play = at_hand(meshes, effects, Some(fresh), read).map_err(unread)?;
     ciborium::from_reader::<Grounds, _>(&mut state).map_err(unread)?.put(&mut play);
     play.graph = play.statics.cut();
+    // DEPARTURE: docs/17-saves.md#the-engines-own-saves -- every behaviour keeps its tasks as they
+    // stood, a build, a construction sphere and an upgrade half done among them, where the game's
+    // load clears each task stack and gives the unit's orders again from the start, those three
+    // passed over (`Behavior.dll:0x10004f81`-`0x10004fc7`).
     // The game's load builds every clan's SuperAI anew and files what stands with it again, so a
     // clan's list and function 11's counts forget what it lost before the save, its planner keeps
     // only the problems the save's AI state raises again, its base radius is taken afresh and its

@@ -863,8 +863,9 @@ walked in an order its hash would pick, which no two runs share.
 **The game's own load does not quite.** It clears every behaviour's task stack and gives
 its orders again from the start, and a builder's build, its construction sphere and an
 upgrade it does not give at all ([above](#every-word-of-the-behaviours-chunks--read-and-measured)).
-The engine's load keeps each task as it stood; that is the row of the stand-ins table its
-saves have ([engine/README.md](../engine/README.md#read-since-the-stand-in-was-written)).
+The engine's load keeps each task as it stood, and that is kept on purpose: a load that
+plays on from where the save left off is the better load, and it is a departure with no
+switch since 2026-12-20 ([engine/README.md](../engine/README.md#departures)).
 
 ## Not established
 
