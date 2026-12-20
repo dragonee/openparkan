@@ -1510,10 +1510,32 @@ until the next takt cuts the leg to the exit's approach.
   (`mission_03s_transport_round_takes_the_recordings_time`); over four draws of the search, three
   rounds each, 87.5 to 90.2 s, 88.5 on the mean, against the recording's 91.0.
 
-So the stand is the read's, in its place on the map. Not established: why the recording's lasts
-0.5 to 1 s longer on the map than the engine's one, and how often a walk through 597 stands, one
-in six on the engine against one recorded crossing in three; and the round's other 2 s, which
-the stand at the places once held ([above](#a-transports-round--read-and-seen)).
+So the stand is the read's, in its place on the map.
+
+**How often, and how long** (*measured on openparkan's engine*, and *read*, 2026-12-20, the
+bookings as read since the same day,
+[24-motion.md](24-motion.md#the-local-path--read)). Of the first walks to the storage on 400 draws,
+43 are planned through 597, and 3 of the 43 stand dead still at the corner, 0.73, 0.98 and 0.73 s at
+(677.9, 862.2), (678.5, 862.4) and (679.7, 863.0), 20.0 to 21.9 m from the exit; each holds the mark
+on one map pixel for 1.5 s at the longest of ten phases of the map's redraw, where the recording's
+holds 2.0 s, one redraw of the twice-a-second map more. The other 40 pass at 4.3 m/s and more at
+their slowest, and two that stand 0.2 s at (641.6, 830.4) do so on the storage's vertex 1, inside
+the hall way. The first of those draws stands as it did before the bookings were put in.
+
+**A clan mate's booking does not hold it** (*read* and *seen*). A walker waits wherever a unit of
+its clan holds a vertex among its next two places or the run of hall-way places after them
+(`Behavior.dll:0x10040f90`), and the transport's run at the stand is the storage's exit 0 and
+vertices 3, 1 and 2. The storage's hall way is three pieces that do not meet: {0, 3, 1, 2}, {4 … 15},
+and {28 … 41} with the south-west exits 39, 40 and 41 (`fortif.rlb`'s links), so only a unit that
+came in by exit 0 could hold that run. Swept four frames a second from 300 to 395 s, no mark but the
+transport's goes to exit 0; the warbot passes it 40 m east, and the two blobs at the icon's foot,
+(681, 343) and (687.5, 343) at 342 to 346 s and 358 to 362 s, are by the south-west exits.
+
+Not established: the half second to a second the recording's stand lasts past the engine's longest
+on the map, which one redraw of it covers; how often the game's way goes through 597, the engine's
+draws not being the game's `rand()`, where one recorded crossing in three stood and 3 of 400 of the
+engine's first walks do; and the round's other 2 s, which the stand at the places once held
+([above](#a-transports-round--read-and-seen)).
 
 ### The ore a place moves by itself — *read*
 
@@ -1913,8 +1935,13 @@ construction slows research.
   (`0x1003b12b`–`0x1003b13a`): the body outruns them and stands until the walker's next takt. On the
   engine 6 of 100 first walks go through 597, and 1 of the 6 stands 0.73 s at 20 m out, 1.0 to 1.5 s
   on the map's pixel (699, 320) against the recording's 2.0 s on (699.5, 319.5); the round is
-  88.4 s, and 87.5 to 90.2 over four draws. Left: the stand's half second to a second more on the
-  recording's map, how often a walk through 597 stands, and the round's other 2 s
+  88.4 s, and 87.5 to 90.2 over four draws. ~~Left: the stand's half second to a second more on the
+  recording's map, how often a walk through 597 stands, and the round's other 2 s.~~ *Measured*
+  2026-12-20: 43 of 400 first walks go through 597 and 3 of them stand, 0.73 to 0.98 s dead still
+  at the corner, 1.5 s on one map pixel against the recording's 2.0, one redraw of the map. A clan
+  mate's booking cannot hold it there: the storage's hall way is three pieces, and only a unit in by
+  exit 0 could hold the transport's run, which none in the recording is. Left: the half second on
+  the map, how often the game's own draws take 597, and the round's other 2 s
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13
