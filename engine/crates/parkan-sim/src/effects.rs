@@ -1856,30 +1856,52 @@ impl Instance {
         let lights = self.effect.emitters.iter().filter(|e| e.kind == EMITTER_LIGHT);
         for (k, e) in lights.enumerate() {
             let Some(p) = progress(e, t) else { continue };
-            let kind =
-                u32::from_le_bytes(e.body[LIGHT_KIND_AT..LIGHT_KIND_AT + 4].try_into().unwrap_or([0; 4]));
-            let Some(flags) = point_light_flags(kind) else { continue };
-            let jitter = self.light_jitter.get(k).copied().unwrap_or_default();
-            let lerp = |a: f32, b: f32| a + (b - a) * p;
-            let local = Vec3::from_array(e.triple(LIGHT_POSITION_AT.0))
-                .lerp(Vec3::from_array(e.triple(LIGHT_POSITION_AT.1)), p);
-            let colour = Vec3::from_array(e.triple(LIGHT_COLOUR_AT.0))
-                .lerp(Vec3::from_array(e.triple(LIGHT_COLOUR_AT.1)), p)
-                + jitter.colour;
+            out.extend(self.light_at(k, e, p, None));
+        }
+    }
+
+    /// The point lights this instance's type-1 emitters would drive as their windows open,
+    /// whatever its time: each where it stands and in the colour it has at progress 0, the last
+    /// update's colour jitter added, and at `range` in place of the block's. Nothing while the
+    /// instance is switched off or its node is gone, as [`Self::lights`].
+    pub fn lights_at_opening(&self, range: f32, out: &mut Vec<PointLight>) {
+        if !self.on || self.hidden {
+            return;
+        }
+        let lights = self.effect.emitters.iter().filter(|e| e.kind == EMITTER_LIGHT);
+        for (k, e) in lights.enumerate() {
+            out.extend(self.light_at(k, e, 0.0, Some(range)));
+        }
+    }
+
+    /// Light emitter `e`, the `k`th of the instance's, at progress `p` through its window: at
+    /// `range` if one is given, else at the block's lerped and stretched as [`Self::lights`]
+    /// describes. None for a kind the light manager makes no point light of.
+    fn light_at(&self, k: usize, e: &Emitter, p: f32, range: Option<f32>) -> Option<PointLight> {
+        let kind = u32::from_le_bytes(e.body[LIGHT_KIND_AT..LIGHT_KIND_AT + 4].try_into().unwrap_or([0; 4]));
+        let flags = point_light_flags(kind)?;
+        let jitter = self.light_jitter.get(k).copied().unwrap_or_default();
+        let lerp = |a: f32, b: f32| a + (b - a) * p;
+        let local = Vec3::from_array(e.triple(LIGHT_POSITION_AT.0))
+            .lerp(Vec3::from_array(e.triple(LIGHT_POSITION_AT.1)), p);
+        let colour = Vec3::from_array(e.triple(LIGHT_COLOUR_AT.0))
+            .lerp(Vec3::from_array(e.triple(LIGHT_COLOUR_AT.1)), p)
+            + jitter.colour;
+        let range = range.unwrap_or_else(|| {
             let direction = Vec3::from_array(e.triple(LIGHT_DIRECTION_AT.0))
                 .lerp(Vec3::from_array(e.triple(LIGHT_DIRECTION_AT.1)), p);
             let [x, y, z] = self.frame.axes;
             let factor = (x * direction.x + y * direction.y + z * direction.z).length() * self.scale;
-            let range = (lerp(e.f(LIGHT_RANGE_AT.0), e.f(LIGHT_RANGE_AT.1)) + jitter.range) * factor;
-            let range = if range > 0.0 { range } else { LIGHT_LEAST_RANGE };
-            out.push(PointLight {
-                position: self.frame.point(local * self.scale),
-                colour,
-                range,
-                flags,
-                attenuation: e.triple(LIGHT_ATTENUATION_AT),
-            });
-        }
+            (lerp(e.f(LIGHT_RANGE_AT.0), e.f(LIGHT_RANGE_AT.1)) + jitter.range) * factor
+        });
+        let range = if range > 0.0 { range } else { LIGHT_LEAST_RANGE };
+        Some(PointLight {
+            position: self.frame.point(local * self.scale),
+            colour,
+            range,
+            flags,
+            attenuation: e.triple(LIGHT_ATTENUATION_AT),
+        })
     }
 
     /// [`Self::sprites`] seen from `eye`, which a type-4 sprite sizes itself by, at level 0.
@@ -3098,6 +3120,38 @@ mod tests {
         assert!((out[0].range - 16.5).abs() < 1e-4 && (out[0].colour.x - 1.75).abs() < 1e-5);
         assert!((out[0].position - Vec3::new(11.0, 0.0, 0.0)).length() < 1e-5, "{:?}", out[0].position);
         assert_eq!((out[0].flags, out[1].flags), (0, LIGHT_NOT_EMULATED));
+    }
+
+    /// A dock's glow at rest, `f_recharge_r`'s light: kind 7, on over 0.01..1, standing half the
+    /// frame's axis out, (3, 0.6, 0.6), its range 0 → 5 axes. At its own time of 0 it lights
+    /// nothing; as its window opens it stands at the same place and colour, at whatever range
+    /// is asked, and switched off it has none.
+    #[test]
+    fn a_light_at_its_windows_opening_stands_where_the_block_puts_it_at_the_range_asked() {
+        let colour = [(64, 3.0), (68, 0.6), (72, 0.6), (80, 3.0), (84, 0.6), (88, 0.6)];
+        let glow = light(
+            7,
+            (0.01, 1.0),
+            &[&[(16, 0.5), (28, 0.5), (116, 5.0), (128, 1.0), (132, 1.0)], &colour[..]].concat(),
+        );
+        let mut whole = effect(TIME_MANUAL, 3.0, 0x20, vec![glow]);
+        Rc::get_mut(&mut whole).unwrap().header.scale = [1.0; 3];
+        let mut fx =
+            Instance::new(whole, Frame::along(Vec3::new(4.0, 2.0, 1.0), Vec3::X, 5.56), 1.0, 0.0, None, 3);
+        assert!(lit(&fx, 0.0).is_empty(), "at time 0 the window is shut");
+
+        let mut out = Vec::new();
+        fx.lights_at_opening(10.0, &mut out);
+        assert_eq!(out.len(), 1);
+        let l = out[0];
+        assert_eq!((l.colour, l.range, l.flags), (Vec3::new(3.0, 0.6, 0.6), 10.0, LIGHT_NOT_EMULATED));
+        assert_eq!(l.attenuation, [0.0, 1.0, 1.0]);
+        assert!((l.position - fx.frame.point(Vec3::new(0.5, 0.0, 0.0))).length() < 1e-5, "{:?}", l.position);
+
+        fx.on = false;
+        out.clear();
+        fx.lights_at_opening(10.0, &mut out);
+        assert!(out.is_empty(), "switched off, none");
     }
 
     /// A light block of `kind` on over the window `low`..`high`, pointing along x, with

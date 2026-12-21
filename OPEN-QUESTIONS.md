@@ -24,19 +24,22 @@ remainder a closed line names stays here as a line of its own.
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
 [07-objects](docs/07-objects.md), [06](docs/06-open-questions.md)
 
-- [ ] **What lights the hero's cockpit shell red on C02 M04's valley Light Tower** in Part 4, a band
-  of it over 200 in red at every frame from 21:46.3 to 21:49.8 and again at 26:00.25, on the tower's
-  dock, room `i05` at hall-way vertex P009, and in the corridor beyond. Raised 2026-12-20 when the pod's
-  canopy closed ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)): it is the
-  cockpit's fifth slot, its shape the grey dashboard's at 21:45.0. Not the canopy, green two rooms on
-  in the recording and the engine; not a shield, a panel or a warning, the indicator row unchanged;
-  not the tower's own lamps, owner-only and so lighting the building alone, no parent or child asked
-  (`Terrain.dll:0x100472f9`–`0x10047317`, `0x10047619`–`0x10047631`, `0x10047a52`), its two red ones
-  outside on its sign bounds; and not the dock's `f_recharge_r`, which serves its own clan and allies
-  only (`Behavior.dll:0x100192ff`–`0x10019320`), sweeps over 3 s where the red holds 3.2, and whose
-  `f_recharge.wav`, filling Part 6's dock at 28:26–28:31, *the control*, is absent from Part 4 at
-  21:47.6–21:49.6
-  ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
+- [ ] **What light a dock lights whoever stands on it with**, and where it stands. *Seen*
+  2026-12-21 in the original: *The Field Base*'s generator, clan 2's, lights the hero on its indoor
+  dock steadily, with no glow drawn, no `f_recharge.wav` and no pulse. That is Part 4's red on the
+  Enemy's valley Light Tower, which begins at 14 m/s, seven times the bound of 2 a place counts an
+  occupant at (`Behavior.dll:0x10018924`), and over which the buzz scores 0.058 against 0.654 on
+  Part 6's own dock, the game's door, steps and radar heard in the same minute. The read gives
+  nothing there: the glow is made off and stays at time 0 at rest (`Effect.dll:0x1000f6ab`,
+  `0x10005cd1`, `0x10007a30`), the dock's refresh writes nothing to what it counts
+  (`Behavior.dll:0x10018310`), no other lamp stands within 18 m, and no light is made outside the
+  effects but the sun's two. The engine stands the glow's light, (3, 0.6, 0.6), lit at 10 m at
+  every dock, a stand-in. Drawn, it reddens the dashboard's top rail on the dock and leaves the panels
+  under it grey, and lights nothing from 6 m, where Part 4's whole shell is red and its rail reddens
+  from 8.6 m. Left: the light and its place; how far it reaches; whether it lights the room or units
+  only, a warbot as the hero; whether a dock at work keeps it under its sweep; and whether ore places
+  and the teleport stand lit too
+  ([24-motion](docs/24-motion.md#a-dock-lights-whoever-stands-on-it--seen)).
 
 ## Effects and sound
 

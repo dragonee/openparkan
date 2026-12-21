@@ -990,7 +990,9 @@ the place's work switches.
   mode 2, and action 11 on that id (*measured*). The effect is `f_recharge_r` on 15,
   `f_recharge_b` on 6 (the three mines and three storages) and `f_teleport_on` on 3
   (`fr_m_mtp`), and all 24 of them are 3 s, ping-pong and mode 0, with every window
-  opening above 0. So at rest each stands at *t* = 0 and shows nothing.
+  opening above 0. So at rest each stands at *t* = 0 and shows nothing. A dock is seen lit all
+  the same, whoever stands on it and whatever the building's clan, by a light the read does not
+  find ([24-motion.md](24-motion.md#a-dock-lights-whoever-stands-on-it--seen)).
 - **The place's byte.** `MBehaviour`'s place set files the class-25 items
   (`Behavior.dll:0x1001879c`–`0x100187c4`). Each place starts its tick with the byte
   clear (`0x10018b3a`) and sets it on an occupant it serves:

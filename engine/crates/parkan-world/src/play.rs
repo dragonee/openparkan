@@ -6791,7 +6791,8 @@ impl Play {
     /// the landscape's emulation passes them over.
     ///
     /// Each light comes with whom it lights. An owner-only light whose owner draws nothing a
-    /// light could find here is left out.
+    /// light could find here is left out. The light every dock stands lit with is among them
+    /// ([`Play::dock_lights`]).
     ///
     /// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- a
     /// unit's parts are agents with a light manager each, and a round is one too; here an
@@ -6802,6 +6803,7 @@ impl Play {
         self.fx
             .owned_lights(self.hero.time_ms)
             .into_iter()
+            .chain(self.dock_lights())
             .filter_map(|(owner, light)| {
                 let lit = if light.flags & LIGHT_OWNER_ONLY == 0 {
                     Lit::Everything

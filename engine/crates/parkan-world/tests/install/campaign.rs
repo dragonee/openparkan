@@ -4282,3 +4282,96 @@ fn c03_m02s_light_tower_flashes_its_green_shield_from_the_first_hit() {
         wave.alpha
     );
 }
+
+/// A dock lights whoever stands on it, steadily and whatever the building's clan (docs/24, "A
+/// dock lights whoever stands on it"). C02 M04's valley Light Tower is the Enemy's, and Part 4's
+/// hero stands on its indoor dock with his cockpit red from 21:46.3 to 21:49.8 and no buzz of its
+/// glow; The Field Base's generator is no clan of the player's, and in the original its indoor
+/// dock lit the hero with no glow, no sound and no pulse (2026-12-21). In both the hero is no one
+/// the dock serves, so its glow stays at rest, and the light the engine stands at every dock in
+/// its place, the glow's own (3, 0.6, 0.6) half its frame's axis from the `rech` points, reaches
+/// him on the dock, holds a second and a half on, and does not reach 12 m off.
+#[test]
+#[ignore = "needs the game install"]
+fn a_dock_lights_whoever_stands_on_it_steadily_whatever_its_clan() {
+    use glam::Vec3;
+    use parkan_formats::mission;
+    use parkan_world::fx::Owner;
+    use parkan_world::places::{DOCK_LIGHT_RANGE, GROUND_LEVEL, PLACE_DOCK};
+    use parkan_world::play::Lit;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let red = Vec3::new(3.0, 0.6, 0.6);
+    for (path, name, building) in [
+        (gamedir::C02_MISSION_04, "Mission.04", "mtow01.dat"),
+        ("MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission.03", "Mission.03", "gener01.dat"),
+    ] {
+        let dir = gamedir::resolve(&game, path).unwrap();
+        let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), name).unwrap();
+        let mut play = campaign_play(path);
+        let t = object_target(&play, &m, building);
+        assert_ne!(play.units[t].clan, Some(play.player_clan), "{building}: not the player's");
+
+        // The indoor dock: the one place with a dock's bits and no ground level.
+        let set = play.places.iter().find(|s| s.target == t).expect("a building with places");
+        let dock = set
+            .places
+            .iter()
+            .find(|p| p.vertex.flags & PLACE_DOCK != 0 && p.vertex.flags & GROUND_LEVEL == 0)
+            .expect("an indoor dock");
+        let part = &play.battle.combat.targets[t].parts[set.part];
+        let at = parkan_world::factory::vertex_world(&dock.vertex, part).unwrap();
+        let glows: Vec<i32> = set
+            .parts
+            .iter()
+            .filter(|i| i.node == dock.vertex.joint as i32)
+            .flat_map(|i| i.glows().collect::<Vec<_>>())
+            .collect();
+        assert_eq!(glows.len(), 1, "{building}: one glow on the dock's node");
+        assert!(play.stand_below(at.x, at.y, at.z + 1.0, 0.0));
+        play_for(&mut play, 2.0, |_| {});
+        let (b, _) = play.hero.walker.ground.and_then(|h| h.solid).expect("on a floor");
+        assert_eq!(b, t, "{building}: on its floor");
+
+        // The glow at rest: in its own mode, lighting nothing of its own.
+        let owner = Owner::Building(t, glows[0]);
+        let glow = play.fx.owned(owner).next().expect("the dock's glow");
+        assert_eq!(glow.mode, glow.effect.header.mode, "{building}: the glow is not at work");
+
+        // Every dock of the map stands lit; one reaches the hero.
+        let lit = |play: &parkan_world::play::Play| {
+            let body = play.hero.collision_centre();
+            let all: Vec<_> = play.vertex_lights().into_iter().filter(|v| v.light.colour == red).collect();
+            let near: Vec<_> =
+                all.iter().filter(|v| v.light.position.distance(body) < v.light.range).collect();
+            assert_eq!(
+                near.len(),
+                1,
+                "{building}: one red light reaches the hero, the dock's, of {}",
+                all.len()
+            );
+            *near[0]
+        };
+        let first = lit(&play);
+        assert_eq!(first.lit, Lit::Everything, "{building}: a kind 7 lights everything");
+        assert_eq!((first.light.range, first.light.attenuation), (DOCK_LIGHT_RANGE, [0.0, 1.0, 1.0]));
+        let body = play.hero.collision_centre();
+        let d = first.light.position.distance(body);
+        assert!(d < 3.0, "{building}: the light stands at the dock, {d:.2} m from the hero");
+        // A face of the hero's turned to it takes red past 1, and a fifth of that in green and blue.
+        let toward = (first.light.position - body).normalize();
+        let got = first.light.diffuse_at(body, toward);
+        assert!(got.x > 1.0 && (got.y / got.x - 0.2).abs() < 1e-4, "{building}: {got}");
+
+        play_for(&mut play, 1.5, |_| {});
+        let later = lit(&play);
+        assert_eq!(later.light.position, first.light.position, "{building}: it stands still");
+        assert_eq!(later.light.colour, first.light.colour, "{building}: and does not pulse");
+        let far = first.light.position + Vec3::X * 12.0;
+        assert_eq!(first.light.diffuse_at(far, Vec3::NEG_X), Vec3::ZERO, "{building}: 12 m off, nothing");
+        eprintln!(
+            "{building}: clan {:?}, dock at {at}, the light {d:.2} m from the hero, {got} on a face turned to it",
+            play.units[t].clan
+        );
+    }
+}
