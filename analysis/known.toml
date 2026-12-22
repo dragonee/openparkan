@@ -6782,9 +6782,49 @@ read = false
 module = "Behavior.dll"
 at = "0x10005560"
 kind = "function"
-name = "MBehaviour slot 0xb4: pops the order and reports 'Order Done'"
+name = "MBehaviour slot 0xb4: pops the order and reports 'Order Done'; an order whose +8 is 2 is filed at +0xa24 to be given again"
 doc = "docs/23-economy.md"
 read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000557d"
+kind = "site"
+name = "order packet +8 against 2: give the order again once it is done; the word's one reader"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004fe1"
+kind = "site"
+name = "the takt gives every order filed at +0xa24 again, to the end; nothing empties that list"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10001630"
+kind = "function"
+name = "task slot 5: keep the packet's +8 at +0x28, which nothing reads"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000e470"
+kind = "function"
+name = "order packet: construct from order, target, parameter, limit, +8 and four floats"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "ArealMap.dll"
+at = "0x10014b20"
+kind = "function"
+name = "order packet: construct from order, target, parameter, limit, +8 and four floats"
+read = true
+doc = "docs/31-packages.md"
 
 [[entry]]
 module = "Control.dll"

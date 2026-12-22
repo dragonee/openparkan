@@ -442,7 +442,7 @@ packet, which `MakeNewOrder` files as given (`0x100045b8`):
 |---|---|
 | `+0` | the `ORDER_` number |
 | `+4` | its parameter |
-| `+8` | a word both packet constructors set to 0 (`iron3d.dll:0x1007d00a`, `ai.dll:0x1000433e`), which the task factory hands every task's slot 5 to keep at the task's `+0x28` (`0x1003445d`, `0x10001630`) |
+| `+8` | 2 has the behaviour give the order again once it is done (`0x1000557d`); every giver leaves it 0 ([31-packages.md](31-packages.md#what-an-orders-8-asks--read)) |
 | `+0xc` | the target kind, `0x201` to `0x205` |
 | `+0x10` | the target, 256 bytes: a logical id or a type mask in its first word, a place's x and y, or a design's file name |
 | `+0x110` | the task's limit: seconds, a circle's centre and radius, a unit's logical id and a radius ([A task's limits](31-packages.md#a-tasks-limits--read)) |
@@ -893,14 +893,20 @@ switch since 2026-12-20 ([engine/README.md](../engine/README.md#departures)).
   that is its controller's record or its external part's on 100 of 100
   ([Which component an index is](#which-component-an-index-is--read-and-measured),
   [Every word of the behaviour's chunks](#every-word-of-the-behaviours-chunks--read-and-measured)).
-  Left of the packet, the smallest handle: what its `+8` is for. Both packet constructors
+  ~~Left of the packet, the smallest handle: what its `+8` is for.~~ **Read** 2026-12-23: a 2
+  there has the order filed as it is done and given again to the end of the list, by the
+  behaviour's slot 45 (`0x1000557d`) and its takt (`0x10004fe1`–`0x10005014`), and none of
+  the 59 places that build a packet sets it
+  ([31-packages.md](31-packages.md#what-an-orders-8-asks--read)). The search below looked for
+  a reader past the task factory, where there is none: the reader takes the word from the
+  order list. ~~Both packet constructors
   set it to 0, and function 15, which fills the order, its parameter, the target and the
   floats, never stores to it (`ai.dll:0x10008054`, its packet at `ebp − 0x140`, nothing at
   `ebp − 0x138`), so it is 0 on all 41 saved; the task factory hands it to
   every task's slot 5, which keeps it at the task's `+0x28` (`0x10001630`), and none of the
   195 methods of the 21 task vtables reads that — a displacement search, whose control is the
   limit's `+0x2c`, which it finds read by slot 9 (`0x1000166c`). Its reader, if any, is not
-  traced.
+  traced.~~
   ~~A building's extra 4-byte chunk and a
   research tree's three.~~ **Read** 2026-12-18: the building's object state, its
   `+0xb8`, 1 on 39 of 40 and 2 on a bridge's flagged half; and the tree's researched

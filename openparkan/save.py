@@ -604,9 +604,10 @@ class Order:
     #: The ``ORDER_*`` number and its parameter.
     order: int
     parameter: int
-    #: ``+8``, 0 from both constructors, which the task factory hands every task's
-    #: slot 5 to keep at its ``+0x28`` (``0x1003445d``, ``0x10001630``).
-    task_word: int
+    #: ``+8``: 2 has the behaviour file the order as it is done and give it again
+    #: to the end of its list (``0x1000557d``, ``0x10004fe1``-``0x10005014``).
+    #: Nothing that builds a packet sets it, so it is 0.
+    when_done: int
     #: ``TARGET_BY_LOGIC_ID`` ... ``TARGET_BY_NAME``, and the 256 bytes it reads:
     #: a logic id or a type mask in the first word, a place's x and y, or a name.
     target_kind: int
@@ -638,11 +639,11 @@ class Order:
 
 def order(record: bytes) -> Order:
     """One saved 320-byte order record."""
-    unset, kind, parameter, task_word, target_kind = struct.unpack_from("<IIiII", record, 0)
+    unset, kind, parameter, when_done, target_kind = struct.unpack_from("<IIiII", record, 0)
     time, *centre, radius = struct.unpack_from("<5f", record, 4 + 0x110)
     unit, unit_radius = struct.unpack_from("<if", record, 4 + 0x124)
     floats = struct.unpack_from("<4f", record, 4 + 0x12C)
-    return Order(unset, kind, parameter, task_word, target_kind, record[0x14:0x114],
+    return Order(unset, kind, parameter, when_done, target_kind, record[0x14:0x114],
                  time, tuple(centre), radius, unit, unit_radius, floats)
 
 

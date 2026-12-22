@@ -302,10 +302,12 @@ function 15 sets ([15-behaviour.md](15-behaviour.md#what-the-functions-do)):
 |---|---|---|
 | +0 | the order | 0 |
 | +4 | its parameter | 0 |
+| +8 | 2 has the order given again once it is done; no giver sets it ([What an order's `+8` asks](#what-an-orders-8-asks--read)) | 0 |
 | +0xc | the target kind | `0x204`, `TARGET_NOT_DEFINED` |
 | +0x10 | the target: a logic id, a type mask, or −1 | 0 |
-| +0x12c | a place, x, y, z | 0 |
-| +0x138 | a float | 1.0 |
+| +0x110 | the task's limit ([A task's limits](#a-tasks-limits--read)) | none |
+| +0x12c, +0x130, +0x134 | a script's `fSuccess`, `fSurvive` and `fTime` | 0 |
+| +0x138 | its `fIndependence` | 1.0 |
 
 | row | key | kind | order | parameter | target (kind, value) | when |
 |---|---|---:|---|---:|---|---|
@@ -2032,6 +2034,54 @@ and `+0x138` (`ai.dll:0x100083a6`). `CreateTaskFromOrder` gives a task the
 target (`+0xc`), the parameter, `+8` and the limit (`+0x110`) and nothing
 beyond (`0x10034413`–`0x1003446f`), so **no task is handed them**; no reader of
 them was found.
+
+### What an order's `+8` asks — *read*
+
+**To be given again once it is done, when it is 2, and nothing in the game sets it.**
+
+- **The reader** is the behaviour's slot 45, `Behavior.dll:0x10005560`, which takes the front
+  order off the list and logs *"Reported that Order Done"*. The task stack calls it for a task
+  made from an order (`+0x54` 1, `0x1003441a`): as that task ends (`0x10034ad5`), as it fails to
+  start (`0x10034a0d`), and for each as the stack is cleared (`0x10017c4d`). First it compares the
+  front order's `+8` with 2 (`0x1000557d`). On 2, and on nothing else, it files a 324-byte
+  record at the end of a list of its own, at `+0xa24`: the unit's Type, a 1, and the whole
+  packet (`0x100055f9`–`0x10005630`).
+- **The giving again.** Each takt past the behaviour's gates, a briefing's among them
+  (`0x10004f20`), walks that list and hands every packet to the behaviour's own `AddOrder`,
+  with the record's 1 for its insert mode, `INSERT_ORDER_TO_END`
+  (`0x10004fe1`–`0x10005014`).
+- **It looks unfinished** (*derived*). Nothing empties the list: its five words are named by the
+  behaviour's constructor and destructor, slot 45 and the takt, and no more. So one such order,
+  once done, would join the end of the unit's list again at every takt from then on.
+- **No giver sets it** (*read*). A packet is built in 59 places: 27 in `iron3d.dll`, 8 in
+  `ai.dll`, 20 in `Behavior.dll` and 4 in `ArealMap.dll`, and in none of eleven more of the
+  game's modules. They were told by a constructor's call, by a 260-byte target copied in or a
+  target kind of `0x204`, and by the 1.0 at `+0x138` over the packet's head; and each of the 44
+  calls of a slot 3 with a block of the stack and an insert mode of 1 to 4 written out is on one
+  of the 59. Each stores 0 at `+8` or leaves a constructor's 0. Two constructors take the word as
+  an argument, after the limit (`Behavior.dll:0x1000e470`, `ArealMap.dll:0x10014b20`), and have
+  one caller each, which passes 0 (`0x10004d3d`, `0x10014ab3`). *The control*: the same sweep
+  finds what the givers do set, the order at `+0` and the parameter at `+4`. It is 0 on all 41
+  saved orders too
+  ([17-saves.md](17-saves.md#every-word-of-the-behaviours-chunks--read-and-measured)).
+- **The task's copy is read by nothing** (*read*). The factory also hands the word to every
+  task's slot 5, which keeps it at the task's `+0x28` (`0x1003445d`, `0x10001630`), beside the
+  limit at `+0x2c`. A task was followed from the 190 functions of the 21 task tables, the
+  factories, the stack's current, listed and idle tasks, and the 36 calls of the getter that
+  hands the current one out (`0x10034b70`), into every function called with it, at any offset, in
+  `ecx`, `edx` or as an argument: 300 functions. Its pointer is stored only in the stack
+  itself, no call through a table passes it on, and no block copy crosses it, so no
+  other module holds one. They write `+0x28` 20 times and read it **never**. *The control*:
+  the same 300 read the behaviour's pointer beside it, `+0x24`, 15 times, the limit's first
+  word 8, `+0x50` 7 and `+0x54` 6.
+- **What else holds a packet reads past it** (*read*). Followed the same way, a packet's order
+  is read in 13 places, its parameter in 3 and its target's kind in 12, and `+8` in the two
+  above: `MakeNewOrder` asks the order alone (`0x1000441d`, `0x100044c0`), and the log prints an
+  order, its parameter and its target (`Behavior.dll:0x100065c0`) and no `+8`. The interface's
+  two lists of the research centres' orders ask the order and the parameter
+  (`iron3d.dll:0x10087db8`, `0x10087dc7`, `0x10087ea4`, `0x10087ead`). The network's writer and
+  `SetState` copy the 316 bytes whole (`0x10009659`, `0x100099b5`, `0x10009cd4`), so
+  a save and a mirror would carry the word.
 
 ## Which objects run a behaviour — *read*
 

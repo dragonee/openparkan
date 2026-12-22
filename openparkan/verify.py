@@ -21211,7 +21211,7 @@ def _check_save_fields(check, game: Path, parsed, units) -> None:
              or r.target_name.lower().endswith(".dat"))
         for r in records)
     check("saves: an order record is a word nothing writes and the packet its giver built",
-          records and all(r.unset == 0 and r.task_word == 0 and r.order in known for r in records)
+          records and all(r.unset == 0 and r.when_done == 0 and r.order in known for r in records)
           and all(r.target_kind in kinds or r.target_kind == 0 for r in records)
           and unlimited == targets_ok == len(records),
           f"{len(records)} records: the first word 0 on "
