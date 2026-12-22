@@ -6,8 +6,7 @@
 //! of *t*. Read and followed: the window, every fade value, a burst's count, a
 //! bolt's sprites along its line and their width, a stream's emission into its ring,
 //! bit 8's draw over the scene, and the (low, high, jitter, exponent) channels that
-//! place and size a sprite or a particle. When each of a burst's particles spawns is
-//! not read: the drawing there is a stand-in, marked where it chooses.
+//! place and size a sprite or a particle, and the way a burst's particle is turned.
 
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -100,7 +99,7 @@ impl Frame {
     /// directions that are not all in a plane.
     ///
     /// A frame built about one direction is an orientation scaled alike, and is not one of
-    /// these: a burst's or a stream's particle on it faces the camera in the world.
+    /// these.
     /// *Measured*: 189 records name three distinct points and exactly one of those, the
     /// hero chassis's `aim_fire_S`, has its directions in a plane.
     pub fn basis(&self) -> Option<[Vec3; 3]> {
@@ -424,9 +423,8 @@ pub struct Sprite {
     /// The frame to turn the quad through, each axis as long as the sprite is that way:
     /// a camera-facing unit square in this basis rather than on the screen, so a frame
     /// whose axes differ draws a long streak along its first when seen across it and a small
-    /// one end-on ([`Frame::basis`], docs/11, "A sprite is drawn through its frame"). A burst's
-    /// particles carry it, and a stream's drawn with no eye; a type-3, 4 or 9 sprite and a
-    /// stream's particle seen from one carry their `matrix`.
+    /// one end-on ([`Frame::basis`], docs/11, "A sprite is drawn through its frame"). What is
+    /// drawn with no eye carries it; every sprite but a bolt's seen from one carries its `matrix`.
     pub frame: Option<[Vec3; 3]>,
     /// The sprite's own matrix, the one its mode makes in its frame's space carried out through
     /// the frame and the size (the particle's `+0x14`, [`Instance::through`]): where the unit
@@ -551,6 +549,46 @@ pub fn through_frame(
     Through::Matrix(
         basis.map(|b| axes[0] * (size.x * b.x) + axes[1] * (size.y * b.y) + axes[2] * (size.z * b.z)),
     )
+}
+
+/// Whether a type-7 block's particles are streaks along their own travel ([`through_travel`]):
+/// a `+4` of 1, which its load writes as sprite mode 3 into the `+0xc` of every particle of the
+/// burst, and any other value as mode 0 (`Effect.dll:0x100019d0`–`0x100019fb`).
+pub fn burst_streaks(e: &Emitter) -> bool {
+    e.kind == 7 && word(e, SPRITE_MODE_AT) == 1
+}
+
+/// The matrix of a burst's particle in **mode 3** (`Effect.dll:0x10009575`–`0x10009721`), a
+/// streak along the way it went since its last draw: `from` is where that draw left it in the
+/// world (the particle's `+0x54`, written at `0x100098fc`) and `local` where it is now in
+/// `frame`, `scale` times as large.
+///
+/// `from` is put into the frame as the eye is, and *d* is the unit vector from it to `local`;
+/// nothing is drawn where the particle has not moved (`0x10009608`). The basis is mode 1's with
+/// that *d* -- (*d*, *w*, *d* × *w*), *w* the unit *v* × *d* and *v* the way to the eye -- and
+/// **the size stretches the basis and not the frame** (`0x100098ab`): x along the travel and y
+/// across it, whichever way that lies in the frame, where every other mode lays x, y and z along
+/// the frame's axes.
+pub fn through_travel(
+    frame: &Frame,
+    scale: f32,
+    from: Vec3,
+    local: Vec3,
+    size: Vec3,
+    eye: Option<Vec3>,
+) -> Through {
+    let axes = frame.axes.map(|a| a * scale);
+    let Some(eye) = eye.and_then(|eye| frame.local(scale, eye)) else { return Through::Unturned };
+    let Some(d) = frame.local(scale, from).and_then(|from| (local - from).try_normalize()) else {
+        return Through::Hidden;
+    };
+    let v = eye - local;
+    if v.dot(d).abs() == 1.0 {
+        return Through::Hidden;
+    }
+    let w = v.cross(d).try_normalize().unwrap_or_else(|| side_of(d));
+    let basis = [d * size.x, w * size.y, d.cross(w) * size.z];
+    Through::Matrix(basis.map(|b| axes[0] * b.x + axes[1] * b.y + axes[2] * b.z))
 }
 
 /// What a sprite's mode makes of it this frame.
@@ -738,6 +776,23 @@ struct Burst {
     out: Vec<f32>,
     #[serde(default)]
     drawn: Vec<[u32; DEBRIS_LEVELS]>,
+    /// How each group stood at its last draw and at the last one before it at another time,
+    /// kept for the bursts whose particles lie along their travel ([`burst_streaks`]).
+    #[serde(default)]
+    stood: Vec<[Option<Stood>; 2]>,
+}
+
+/// What placed a burst's group at a draw, from which where each of its particles stood in the
+/// world comes back: the game keeps the place itself with each particle (`+0x54`,
+/// `Effect.dll:0x100098f7`–`0x10009905`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+struct Stood {
+    /// Seconds on the instance's clock.
+    at: f32,
+    frame: Frame,
+    age: f32,
+    /// The seconds the group had been out, by its fall's clock.
+    out: f32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1371,11 +1426,17 @@ impl Instance {
             .map(|(emitter, _)| Stream { emitter, last: 0.0, interval: 0.0, ring: VecDeque::new() })
             .collect();
         let bursts = (effect.emitters.iter().enumerate())
-            // A type-7 burst keeps clocks to fall by, and a type-10's to fall and turn by.
-            .filter(|(_, e)| e.kind == 10 || (e.kind == 7 && e.f(BURST_FALL_AT) != 0.0))
+            // A type-7 burst keeps clocks to fall by and where it stood to lie along its travel,
+            // and a type-10's clocks to fall and turn by.
+            .filter(|(_, e)| e.kind == 10 || (e.kind == 7 && (e.f(BURST_FALL_AT) != 0.0 || burst_streaks(e))))
             .map(|(emitter, e)| {
                 let groups = word(e, 36).min(BURST_CAP) as usize;
-                Burst { emitter, out: vec![0.0; groups], drawn: vec![[0; DEBRIS_LEVELS]; groups] }
+                Burst {
+                    emitter,
+                    out: vec![0.0; groups],
+                    drawn: vec![[0; DEBRIS_LEVELS]; groups],
+                    stood: vec![[None; 2]; if burst_streaks(e) { groups } else { 0 }],
+                }
             })
             .collect();
         Self {
@@ -1625,18 +1686,24 @@ impl Instance {
     /// effect once a frame, this adds the updates' steps since the last frame's draw, once a
     /// level, and an instance not drawn drops them, as the game's next update replaces its
     /// step.
+    ///
+    /// It is the draw, too, that leaves with each particle where it stood (`0x100098fc`), which
+    /// the next draw of a burst whose particles lie along their travel points them away from
+    /// ([`through_travel`]).
     pub fn drawn_at(&mut self, now_ms: f64, levels: &[u32]) {
         let step = std::mem::take(&mut self.step);
         if levels.is_empty() || !self.on || self.hidden {
             return;
         }
         let t = self.t(now_ms);
+        let at = self.seconds(now_ms);
         let emitters = &self.effect.emitters;
         for burst in &mut self.bursts {
             let Some(e) = emitters.get(burst.emitter) else { continue };
             let Some(p) = progress(e, t) else { continue };
             let (groups, life) = (burst.out.len() as u32, e.f(28));
             burst.drawn.resize(burst.out.len(), [0; DEBRIS_LEVELS]);
+            burst.stood.resize(if burst_streaks(e) { burst.out.len() } else { 0 }, [None; 2]);
             for (group, (out, drawn)) in burst.out.iter_mut().zip(&mut burst.drawn).enumerate() {
                 let age = (p - burst_spawn(life, group as u32, groups)) / life;
                 let out_now = age >= 0.0 && (e.kind != 7 || age <= 1.0);
@@ -1648,6 +1715,12 @@ impl Instance {
                     if let Some(n) = drawn.get_mut(level as usize) {
                         *n += 1;
                     }
+                }
+                if let Some([last, before]) = burst.stood.get_mut(group) {
+                    if last.is_some_and(|last| last.at != at) {
+                        *before = *last;
+                    }
+                    *last = Some(Stood { at, frame: self.frame, age, out: *out });
                 }
             }
         }
@@ -2030,7 +2103,7 @@ impl Instance {
                     3 | 9 => self.sprite(e, p, eye, age_ms, seconds, level, out),
                     4 => self.sprite(e, self.flare(e, p, eye), eye, age_ms, seconds, level, out),
                     5 => self.bolt(e, p, age_ms, seconds, out),
-                    7 => self.burst(e, i, p, age_ms, level, out),
+                    7 => self.burst(e, i, p, seconds, level, eye, out),
                     10 => self.debris(e, i, p, level, out),
                     _ => {}
                 }
@@ -2059,10 +2132,10 @@ impl Instance {
 
     /// A quad at `local` in `frame`, `size` along its axes, both times the instance's
     /// scale: stretched along the frame's first axis when the first two sizes differ, and
-    /// otherwise a rectangle facing the camera. A burst's particles are drawn so; a type-3, 4
-    /// or 9 sprite and a stream's particle are drawn with their own matrix instead
-    /// ([`Instance::through`], [`through_frame`]), and fall back on this only where that
-    /// cannot be worked.
+    /// otherwise a rectangle facing the camera. A type-3, 4 or 9 sprite and a burst's and a
+    /// stream's particle are drawn with a matrix of their own instead ([`Instance::through`],
+    /// [`through_frame`], [`through_travel`]), and fall back on this only where that cannot be
+    /// worked.
     ///
     /// **The frame's three axes are depth, width and height, in that order**, so a sprite
     /// spans the second and the third and never the first. The size channel's x lies along
@@ -2273,7 +2346,33 @@ impl Instance {
     /// end by ±half of the triple that follows it, +68 on the position and +116 on the
     /// size (`0x1000186a`, `0x1000195b`, the generator at `0x10002680`). And the group
     /// **falls** by [`BURST_FALL_AT`] × gravity ÷ 2 × the square of the seconds it has been out.
-    fn burst(&self, e: &Emitter, index: usize, p: f32, age_ms: f32, level: u32, out: &mut Vec<Sprite>) {
+    ///
+    /// **It is drawn as a sprite of the instance's frame** (*read*): the draw copies the
+    /// instance's matrix and the eye in its space out of the context (`0x100014da`–`0x100014fd`),
+    /// lowers the one's translation by the fall and moves the other to match
+    /// (`0x1000151b`–`0x100015c8`), and hands both to the particle's draw (`0x10001698`–
+    /// `0x100016a4`). So a particle in mode 0, every block whose `+4` is not 1, faces the eye in
+    /// that space and comes out stretched by its size along the frame's axes, as a type-3 sprite
+    /// and a stream's particle do ([`through_frame`]); and one in mode 3, `+4` of 1
+    /// ([`burst_streaks`]), lies along the way it went since its last draw ([`through_travel`]).
+    /// The first draw of one finds the place its constructor left, (0, 0, 0) of the world
+    /// (`0x100092eb`–`0x100092f1`), and points it away from there for that one frame.
+    ///
+    /// STAND-IN: docs/11-effects.md#how-a-bursts-particle-is-turned--read-measured-and-seen -- one
+    /// drawn twice at one time, by the water's mirror and then the scene, has gone nowhere between
+    /// the two and in the game points along what rounding leaves, or is not drawn; here it keeps
+    /// the way it went since the frame before.
+    #[allow(clippy::too_many_arguments)]
+    fn burst(
+        &self,
+        e: &Emitter,
+        index: usize,
+        p: f32,
+        seconds: f32,
+        level: u32,
+        eye: Option<Vec3>,
+        out: &mut Vec<Sprite>,
+    ) {
         let groups = word(e, 36).min(BURST_CAP);
         let each = word(e, 40).min(BURST_CAP / groups.max(1));
         let life = e.f(28);
@@ -2292,6 +2391,15 @@ impl Instance {
             let shown = (0.0..=1.0).contains(&age) && alpha > 0.0;
             let phase = burst_fraction(since, e.f(32));
             let out_for = clocks.and_then(|b| b.out.get(group as usize)).copied().unwrap_or(0.0);
+            let dropped = |frame: &Frame, out_for: f32| Frame {
+                origin: frame.origin - Vec3::Z * (fall * out_for * out_for),
+                ..*frame
+            };
+            let frame = dropped(&self.frame, out_for);
+            // Its last draw at another time than this one's.
+            let stood = clocks.and_then(|b| b.stood.get(group as usize)).and_then(|&[last, before]| {
+                if last.is_some_and(|last| last.at == seconds) { before } else { last }
+            });
             for _ in 0..each {
                 // Every particle's far ends are drawn at the load, shown or not.
                 let jitter = |rng: &mut Rng, at: usize| {
@@ -2305,10 +2413,24 @@ impl Instance {
                 if !shown || level as f32 > detail {
                     continue;
                 }
-                let local = lerp3_axis(e.triple(44), high, shaped(age, e.triple(80)));
+                let place = |age: f32| lerp3_axis(e.triple(44), high, shaped(age, e.triple(80)));
+                let local = place(age);
                 let size = lerp3_axis(e.triple(92), size_high, shaped(age, e.triple(128)));
-                let mut sprite = self.quad(e, &self.frame, local, size, alpha, age_ms, phase);
-                sprite.centre.z -= fall * out_for * out_for;
+                let mut sprite = self.quad(e, &frame, local, size, alpha, seconds * 1000.0, phase);
+                let through = if burst_streaks(e) {
+                    let from = stood
+                        .map_or(Vec3::ZERO, |s| dropped(&s.frame, s.out).point(place(s.age) * self.scale));
+                    through_travel(&frame, self.scale, from, local, size, eye)
+                } else {
+                    through_frame(&frame, self.scale, SPRITE_FACING, local, size, Vec3::ZERO, eye)
+                };
+                match through {
+                    Through::Matrix(m) => sprite.matrix = Some(m),
+                    // The eye stands on the particle, or it has not moved (`0x1000943e`,
+                    // `0x10009608`).
+                    Through::Hidden => continue,
+                    Through::Unturned => {}
+                }
                 out.push(sprite);
             }
         }
@@ -3663,6 +3785,111 @@ mod tests {
         let on = xs(10, 0.9);
         assert_eq!(on.len(), 8);
         assert!((on[0] - 8.0 * 1.8).abs() < 1e-4, "{on:?}");
+    }
+
+    /// A burst's particle in mode 0, a `+4` of anything but 1 (`Effect.dll:0x100019d0`), faces
+    /// the eye in the instance's frame and comes out stretched by its size along that frame's
+    /// axes (`0x10001698`-`0x100016a4`): one sized (8, 10, 5) on a frame about the world's x is
+    /// 10 across and 5 tall seen down x, and 8 across seen along y -- never a streak of 8 along x,
+    /// which seen down x showed nothing of its length.
+    #[test]
+    fn a_bursts_particle_faces_the_eye_in_its_frame_stretched_by_its_size() {
+        let floats = [
+            (20, 0.0),
+            (24, 1.0),
+            (28, 1.0),
+            (8, 1.0),
+            (12, 1.0),
+            (16, 1.0),
+            (92, 8.0),
+            (96, 10.0),
+            (100, 5.0),
+            (104, 8.0),
+            (108, 10.0),
+            (112, 5.0),
+        ];
+        let burst = with_word(with_word(block(7, 208, &floats, "smoke"), 36, 1), 40, 1);
+        for mode in [0, 2] {
+            let burst = with_word(burst.clone(), SPRITE_MODE_AT, mode);
+            let frame = Frame::along(Vec3::ZERO, Vec3::X, 1.0);
+            let seen = |eye: Vec3| drawn(vec![burst.clone()], frame, Some(eye))[0].matrix.expect("turned");
+            let close = |a: f32, b: f32| (a - b).abs() < 1e-3;
+            let [across, up, _] = seen(Vec3::new(-100.0, 0.0, 0.0));
+            // On `Frame::along`'s x the second axis is y and the third z.
+            assert!(close(across.length(), 10.0) && close(across.z, 0.0), "{across:?}");
+            assert!(close(up.length(), 5.0) && close(up.z.abs(), 5.0), "{up:?}");
+            let [across, up, _] = seen(Vec3::new(0.0, -100.0, 0.0));
+            assert!(close(across.length(), 8.0) && close(across.z, 0.0), "{across:?}");
+            assert!(close(up.length(), 5.0), "{up:?}");
+        }
+    }
+
+    /// A burst's particle in mode 3, a `+4` of 1, is a streak along the way it went since its
+    /// last draw, its size's x along that way and its y across it, whichever way it lies in the
+    /// frame (`Effect.dll:0x10009575`, `0x100098ab`); its first draw points it away from the
+    /// world's origin, where its constructor leaves it.
+    #[test]
+    fn a_burst_of_streaks_lies_along_its_particles_travel_and_not_along_its_frame() {
+        let floats = [
+            (20, 0.0),
+            (24, 1.0),
+            (28, 1.0),
+            (8, 1.0),
+            (12, 1.0),
+            (16, 1.0),
+            // Going out sideways, along the frame's second axis.
+            (60, 40.0),
+            (80, 1.0),
+            (84, 1.0),
+            (88, 1.0),
+            (92, 4.0),
+            (96, 1.0),
+            (100, 1.0),
+            (104, 4.0),
+            (108, 1.0),
+            (112, 1.0),
+        ];
+        let block = with_word(with_word(block(7, 208, &floats, "splash6"), 36, 1), 40, 1);
+        let made = |fall: f32| {
+            let block = with_word(block.clone(), SPRITE_MODE_AT, 1);
+            let block = with_word(block, BURST_FALL_AT, fall.to_bits());
+            let mut whole = effect(TIME_ONCE, 1.0, 0, vec![block]);
+            Rc::get_mut(&mut whole).unwrap().header.scale = [1.0; 3];
+            Instance::new(whole, Frame::along(Vec3::new(500.0, 0.0, 0.0), Vec3::X, 1.0), 1.0, 0.0, None, 1)
+        };
+        let eye = Vec3::new(470.0, 20.0, 0.0);
+        let streak = |fx: &Instance, ms: f64| {
+            let mut out = Vec::new();
+            fx.sprites_from(ms, Some(eye), true, &mut out);
+            assert_eq!(out.len(), 1);
+            out[0].matrix.expect("turned")
+        };
+        let step = |fx: &mut Instance, ms: f64| {
+            fx.update(ms);
+            fx.drawn_at(ms, &[0]);
+        };
+        let mut flat = made(0.0);
+        step(&mut flat, 0.0);
+        // Drawn first at (500, 0, 0), and pointed away from (0, 0, 0).
+        assert!((streak(&flat, 0.0)[0] - Vec3::X * 4.0).length() < 1e-4, "{:?}", streak(&flat, 0.0));
+        step(&mut flat, 100.0);
+        let [along, across, _] = streak(&flat, 100.0);
+        assert!((along - Vec3::Y * 4.0).length() < 1e-4, "{along:?}");
+        // One across it, square to the way to the eye.
+        let view = eye - Vec3::new(500.0, 4.0, 0.0);
+        assert!((across.length() - 1.0).abs() < 1e-4 && across.dot(view).abs() < 1e-3, "{across:?}");
+        // A second draw at the same time, and one asked for before its draw, keep the way it went.
+        flat.drawn_at(100.0, &[0]);
+        assert!((streak(&flat, 100.0)[0] - Vec3::Y * 4.0).length() < 1e-4);
+        assert!((streak(&flat, 150.0)[0] - Vec3::Y * 4.0).length() < 1e-4);
+        // One that falls noses down: over the tenth of a second to 0.5 s it goes 4 m out and
+        // 5 x (0.5^2 - 0.4^2) = 0.45 m down.
+        let mut falling = made(1.0);
+        for ms in (0..=500).step_by(100) {
+            step(&mut falling, f64::from(ms));
+        }
+        let [along, ..] = streak(&falling, 500.0);
+        assert!((along - Vec3::new(0.0, 4.0, -0.45).normalize() * 4.0).length() < 1e-2, "{along:?}");
     }
 
     /// A burst's +140 is a fall (`Effect.dll:0x1000120a`, `0x10001507`): each group drops by

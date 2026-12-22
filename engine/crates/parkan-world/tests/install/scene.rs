@@ -1608,6 +1608,70 @@ fn a_shipped_debris_block_flies_on_whole_past_the_age_its_fade_reaches_0() {
     assert!(lumps.iter().all(|s| s.alpha == 1.0 && s.material == "L00"));
 }
 
+/// The sparks of a cannon's round on metal, `exp_Mmt_bul`'s ten `splash_metal`, are a burst whose
+/// `+4` is 1, which its load makes sprite mode 3: each is a streak along its own way out
+/// (`Effect.dll:0x100019d0`, `0x10009575`), as Part 6's lie on the LTW-34 it hits at 48:06, three
+/// of them 132, 112 and 60 degrees up while they go 131, 113 and 58 (docs/11, "Sprite modes").
+/// openparkan drew the ten alike, each along the effect's first axis. The smoke of a missile on
+/// stone, `exp_b_st_mis`'s, is a burst in mode 0 and faces the eye in the effect's frame: about the
+/// ground's normal, lower than it is wide.
+#[test]
+#[ignore = "needs the game install"]
+fn a_hits_sparks_lie_along_their_own_ways_out_and_its_smoke_faces_the_eye() {
+    use glam::Vec3;
+    use parkan_sim::effects::{Frame, Instance, Sprite};
+    use parkan_world::fx::Fx;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut fx = Fx::open(&game).unwrap();
+    let mut drawn = |name: &str, material: &str, normal: Vec3, eye: Vec3| -> [Vec<Sprite>; 2] {
+        let template = fx.template(name).expect("the effect");
+        let mut i = Instance::new(template, Frame::along(Vec3::ZERO, normal, 1.0), 1.0, 0.0, None, 7);
+        // Drawn at 60 Hz for a fifth of a second; the last frame and the one before it.
+        [11, 12].map(|end| {
+            let mut out = Vec::new();
+            for frame in if end == 11 { 0..=11 } else { 12..=12 } {
+                let now = f64::from(frame) * 1000.0 / 60.0;
+                i.update(now);
+                i.drawn_at(now, &[0]);
+                out.clear();
+                i.sprites_from(now, Some(eye), true, &mut out);
+            }
+            out.retain(|s| s.material.eq_ignore_ascii_case(material));
+            out
+        })
+    };
+
+    let [before, sparks] = drawn("exp_Mmt_bul", "splash_metal", -Vec3::X, Vec3::new(-12.0, 0.0, 1.0));
+    assert_eq!((before.len(), sparks.len()), (10, 10));
+    let ways: Vec<Vec3> = (before.iter().zip(&sparks))
+        .map(|(before, s)| {
+            let [along, across, _] = s.matrix.expect("a matrix of its own");
+            let way = (s.centre - before.centre).normalize();
+            assert!(along.normalize().dot(way) > 0.999, "{along} on its way {way}");
+            assert!(along.length() > 2.0 * across.length(), "a streak: {along} by {across}");
+            way
+        })
+        .collect();
+    let off = ways.iter().filter(|way| way.dot(-Vec3::X) < 0.94).count();
+    assert!(off >= 5, "most go more than 20 degrees off the effect's first axis: {ways:?}");
+
+    let [_, mut smoke] = drawn("exp_b_st_mis", "smoke_dark", Vec3::Z, Vec3::new(-40.0, 0.0, 0.0));
+    // The twelve that spread on the ground; another block's go up from it.
+    smoke.retain(|s| s.centre.z.abs() < 1e-3);
+    assert_eq!(smoke.len(), 12);
+    let (mut wide, mut tall) = (0.0, 0.0);
+    for s in &smoke {
+        let m = s.matrix.expect("a matrix of its own");
+        // The two sides of the square, whichever of them the frame stands up.
+        let (up, across) = if m[0].z.abs() > m[1].z.abs() { (m[0], m[1]) } else { (m[1], m[0]) };
+        assert!(up.normalize().z.abs() > 0.99 && across.normalize().z.abs() < 0.1, "{up} {across}");
+        wide += across.length();
+        tall += up.length();
+    }
+    assert!(wide > 1.5 * tall, "2 to 7 across against 1 to 3 up: {wide} and {tall}, summed");
+}
+
 /// A lump falls and turns by the draws that reach it, and they reach an instance only inside the
 /// drawing camera's planes (`Effect.dll:0x10001525`, `0x1000bc49`, `0x10007e0a`–`0x10007e7b`):
 /// `exp_b_be`'s twenty `L22` lumps, a second on Mission 01 with the camera on them and with its

@@ -559,9 +559,9 @@ channel numbers instead, the seven name a channel on that node twice.
 *Measured*: the window is an ordered span inside 0..1 on **4736 of 4737**
 emitters; read four bytes early or late, 705.
 
-A type-7 block with +4 = 1 draws its particles in sprite mode 3, any other
-value in mode 0 (`0x100019d0`), which faces the eye
-([below](#a-sprites-mode--read-measured-and-seen)).
+A type-7 block with +4 = 1 draws its particles in sprite mode 3, streaks along
+their own travel, and any other value in mode 0 (`0x100019d0`), which faces the eye
+([below](#how-a-bursts-particle-is-turned--read-measured-and-seen)).
 
 ### A channel is a (low, high, jitter, exponent) run — *read*, and *measured*
 
@@ -684,6 +684,51 @@ the ring is stepped on for as long as a particle is live. And *measured*, **0 of
 fading blocks (1545 type 3, 202 type 4, 266 type 9, 1161 type 7, 160 type 10, 237 type 8) has
 either end outside 0..1, so between its ends none leaves that range. The same wrap would
 take a fade over 1 to almost nothing; nothing shipped gets there either.
+
+### How a burst's particle is turned — *read*, *measured* and *seen*
+
+**It is a sprite of the instance's frame, as a stream's particle is.** The load writes the
+sprite mode into every particle's `+0xc`: 3 where the block's `+4` is 1 and 0 for any other
+value (`0x100019d0`–`0x100019fb`). The draw takes the instance's matrix and the eye in the
+instance's space (`0x100014c9`–`0x100014fd`), lowers the one by the group's fall and moves the
+other to match (`0x10001507`–`0x100015c8`), gives the particle its place and size (`0x10001684`,
+`0x10001693`) and calls the draw every sprite goes through, `0x100093d0`, with both
+(`0x10001698`–`0x100016a4`). Nothing on the way asks what the frame was built from. So:
+
+- **Mode 0 faces the eye** in the frame's space and comes out stretched by its size along the
+  frame's axes ([below](#a-sprites-mode--read-measured-and-seen)), whatever the frame.
+- **Mode 3 is a streak along the way the particle went since its last draw.** Each draw leaves the
+  particle's place in the world at its `+0x54` (`0x100098f7`–`0x10009905`). The next takes that
+  into the frame as the eye was taken (`0x100095bb`), and *d* is the unit vector from it to where
+  the particle is now (`0x100095f7`). The basis is mode 1's with that *d*, and the size stretches
+  **the basis** and not the frame (`0x100098ab`–`0x100098c0`): x along the travel and y across it,
+  whichever way that lies. A particle that has not moved is not drawn (`0x10009608`), nor one whose
+  *v* · *d* is exactly ±1 (`0x10009681`). The constructor leaves the place at (0, 0, 0)
+  (`0x100092eb`–`0x100092f1`), so a particle's first draw points it away from the map's origin,
+  for one frame.
+
+*Measured* over the **1161** type-7 blocks: `+4` is 0 on **696**, in 357 effects, and 1 on **465**,
+in 304. The 696 are smoke and fire (`smoke_ADD` 91, `smoke_dark` 60, `Smoke_W2` 57) and the 465
+sparks (`splash6` 197, `splash_metal` 42, `NE_FIRE_E` 35, `water_drop_r` 34). x and y differ, at an
+end or by their jitter, on all 465 and on **537** of the 696, in 283 effects.
+
+*Seen*, in "Let's Play - Parkan: Iron Strategy, Part 6" at 48:06.0–48:06.3, where the *MWW-24*'s
+shot strikes the LTW-34 12 m ahead. Its sparks are `splash_metal`, ten of which either of its
+guns' hits on metal throws (`exp_Mmt_bul`, `exp_m_mt_how`), and they fly up off the hull against
+the sky, each a streak with its broad end first. Three were followed over six frames each, the
+view's own turn, 2 px a frame by the mountain beside them, taken off:
+
+| spark | goes | lies |
+|---|---:|---:|
+| left | 131° | 132° |
+| middle | 113° | 112° |
+| right | 58° | 59–62° |
+
+in degrees up from the view's right. They lie 72° apart, so no one axis of the effect's is what
+they lie along. openparkan drew every such particle along its frame's first axis, all ten of a hit
+parallel, and a mode-0 particle with x and y apart the same way unless its frame was three control
+points'; it draws both as read since 2026-12-23. For the smoke the two pictures are near alike from
+the side, and part when the eye looks along the frame's first axis.
 
 ### Type 10 is a lump of geometry — *read*, *measured* and *seen*
 
@@ -1003,7 +1048,7 @@ which way the quad lies and which way its texture runs:
 | 0 | the side of *v* | *v* × side | *v*, the unit vector from the sprite to the eye | `0x100093f4`–`0x1000956b`; nothing drawn where *v* has no length (`0x1000943e`) |
 | 1 | *d* | *w*, the unit *v* × *d* | *d* × *w* | `0x10009739`–`0x10009835`, *v* here not normalised; nothing drawn where *v* · *d* is exactly ±1 (`0x100097a6`), and the frame about *d* where *w* has no length (`0x10009850`, `0x100038d0`) |
 | 2 | the side of *d* | *d* × side | *d* | `0x1000985e`, `0x1000d110` |
-| 3 | a burst particle's | | | `0x10009575`; scales the basis, not the frame |
+| 3 | *d'*, the way it went since its last draw | the unit *v* × *d'* | *d'* × *w* | `0x10009575`–`0x10009734`, a burst particle's alone ([above](#how-a-bursts-particle-is-turned--read-measured-and-seen)); the size scales the basis, not the frame |
 
 *d* is the block's **direction channel**, +76 → +88, lerped straight by the progress
 through the window (the particle's slot 4, called at `0x1001077e`) and used as it
@@ -2223,8 +2268,8 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
     | the recording, green | 4 | 5 | 5 | 5 | 4 | 2 | 0 | 0 |
     | openparkan, green | 4 | 4 | 5 | 6 | 7 | 8 | 8 | 9 |
 
-    and over rows 420 to 440 red goes from 1 to 43 and from 0 to 48. Both are cut with the stroke. From frame 10 on other
-    lights are in both pictures.
+    and over rows 420 to 440 red goes from 1 to 43 and from 0 to 48. Both are cut with the
+    stroke. From frame 10 on other lights are in both pictures.
   - **The control** is the same flash with no zoom, 47:52.50 to 47:52.75 and from 48:30: a small
     red-rimmed star about the muzzle over the radar, no red on the ground, and openparkan's the
     same.
@@ -4177,13 +4222,16 @@ Read one slot either way, none of the seven name witnesses agrees.
   light over 2.25 m (same section).~~ **Answered** 2026-12-23: no light, but the red rim of the
   flash's own sprite, `NE_Gun02`, seen through the zoom from 0.94 m above the muzzle; openparkan
   draws it too (same section).
-- **Whether a burst's particle faces the eye as a stream's does** (raised 2026-12-20). A stream's
+- ~~**Whether a burst's particle faces the eye as a stream's does** (raised 2026-12-20). A stream's
   particle is drawn facing the eye in its own matrix, stretched by its size on each axis
   ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured), "The column was the
   engine's streak"), and openparkan has drawn it so since. Counted the same day, 537 of the 696
   mode-0 bursts, in 283 effects, can draw x and y apart, at an end or by their jitter; on a frame
   not built from three control points openparkan still draws such a burst's particle as a streak
-  along its frame's first axis, as it drew a stream's. The burst's own draw is not read.
+  along its frame's first axis, as it drew a stream's. The burst's own draw is not read.~~ —
+  **read** 2026-12-23: it does, on the 696 blocks of mode 0, and on the other 465 each particle is
+  a streak along its own travel, as Part 6's sparks are
+  ([How a burst's particle is turned](#how-a-bursts-particle-is-turned--read-measured-and-seen)).
 - ~~**What a round a blast destroys in the air plays** (raised 2026-12-20). openparkan plays its
   explosion's slot 0 (`Event::Blown`). A round the bubble stops writes its contact record over the
   static (0, −2, −1, −1, −1) the initialiser sets (`Control.dll:0x1000d8c0`), and a record without

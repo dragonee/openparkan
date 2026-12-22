@@ -216,10 +216,8 @@ pub fn billboard(centre: Vec3, along: Vec3, width: f32, height: f32, eye: Vec3) 
 /// it, scaled per axis by the emitter's size channel (`Effect.dll:0x1000d0c0`), with the basis
 /// mode 0 builds from the eye (`0x100093f4`). The eye reaches the draw already in the frame's
 /// own space, as the sprite's position does, so the square faces the camera there and comes
-/// out stretched by the frame. A burst's particles are drawn so, where their frame is three
-/// control points', and a stream's that was worked out with no eye; a type-3, 4 or 9 sprite
-/// and a stream's particle bring their own matrix, worked by the mode ([`turned`], docs/11,
-/// "A sprite's mode").
+/// out stretched by the frame. A sprite worked out with no eye is drawn so; one worked out
+/// with it brings its own matrix, worked by its mode ([`turned`], docs/11, "A sprite's mode").
 ///
 /// Up is the frame's third axis, as it is the model's z in the draw (`0x1000948d` builds the
 /// side vector as (−d.y, d.x, 0) of the local view).

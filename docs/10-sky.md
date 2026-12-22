@@ -2791,10 +2791,11 @@ them as one sprite facing the eye (type 3, mode 0), `splash5` cycling the six ce
 50 ms apiece, over the first 0.2 or 0.3 of the effect's time, fading from 1 to 0.5;
 `exp_m_pls_b` over its whole time, `gunf_builder` from 0.01. The hero's own hits wear
 none of them: `exp_Hst_bul` and `exp_Hst_las` throw 30 `splash6` sparks each, `EFFECT4.0`
-cells 14 to 19 lying along their flight, 0.12 to 0.15 m across and 0.37 to 0.46 long,
-and one `splash1`. So the streaks openparkan draws about the hero's own shots on the
-ground near it (C03 M02, the hero under the Light Tower's fire) are those sparks, not
-the recording's stars, ~~and a frame of the engine's `splash5` stars was not set beside
+cells 14 to 19 lying along their flight
+([11-effects](11-effects.md#how-a-bursts-particle-is-turned--read-measured-and-seen)), 0.12 to
+0.15 m across and 0.37 to 0.46 long, and one `splash1`. So the streaks openparkan draws about
+the hero's own shots on the ground near it (C03 M02, the hero under the Light Tower's fire) are
+those sparks, not the recording's stars, ~~and a frame of the engine's `splash5` stars was not set beside
 48:05~~. *Tried* 2026-12-18, and *not separated*. At 48:05 the
 player drives a warrior whose bullets strike the one 12 m ahead, and the recording's stars
 there, its game view brought to 1440 × 1080, are white to 251–255 at the core and 29 to 39
