@@ -93,7 +93,7 @@ the list from a per-frame update (`0x1002f480`) that alternates two phases: a
   briefing ends ([34-progression.md](34-progression.md#after-the-outcome--read-and-measured)).
 - **`linear`** interpolates eye and look-at over `EdgeTime`; **`spline`**
   builds a curve for each (`0x10030a10`) whose end tangent depends on the
-  destination — still moving along the edge into a `continuous` stop whose
+  destination — still moving, the way it came, into a `continuous` stop whose
   own edge is a spline, along the orbit into a `flyaround`, at rest into
   anything else; **`jump`** holds the
   camera where it is for half of `EdgeTime` while the picture goes to black,
@@ -492,15 +492,25 @@ The update (`0x1002f480`) does this each frame:
   *V*₀ is whatever *V* the previous phase left. *V*₁ is set by the destination
   (`0x10030a10`):
   - a `continuous` destination whose own edge is a `spline` gets
-    normalise(â + b̂) × (|*a*| + |*b*|) ÷ (*T* + *T*ₙ), with *a* = *P*₁ − *P*₀,
-    *b* = the stop after's camera − *P*₁, *T*ₙ its `EdgeTime`, and unit
-    vectors of 0 for lengths of 0;
-  - a `continuous` destination whose own edge is `linear` and timed gets
-    (the stop after's camera − *P*₁) ÷ *T*ₙ;
+    (*P*₁ − *P*₀) ÷ (*T* + *T*ₙ), with *T*ₙ the destination's `EdgeTime`: along
+    the edge into it, at that edge's length over both edges' times;
+  - a `continuous` destination whose own edge is `linear` gets 0;
   - a `flyaround` destination gets its orbit's tangent (−ω *d*ᵧ, ω *d*ₓ, 0),
     with *d* = its camera − its target and ω = 2π ÷ `RotateTime` (the loader
     keeps ω at `+0x6c`);
-  - anything else, and the last stop, gets 0.
+  - anything else, and an edge with no destination, gets 0.
+
+  The first two are what a longer sum comes to, one written as if for a tangent
+  shared with the edge after: normalise(â + b̂) × (|*a*| + |*b*|) ÷ (*T* + *T*ₙ),
+  a unit vector of 0 for a length of 0, and *b* ÷ *T*ₙ for the `linear` stop.
+  *a* is *P*₁ − *P*₀ (`0x10030a9e`). But *b* is not the way to the stop after: it is
+  the *destination's own* camera less *P*₁ (`0x10030acb`, and `0x10030c6f` for the
+  `linear` one), and *P*₁ is that camera, so *b* is 0. The function works out one
+  stop's index, the destination's (`0x10030a48`–`0x10030a83`), and never the one
+  after; so it asks for none either, and a last stop whose own edge is a `spline`,
+  as C01 M04's is, is arrived at moving. This document had *b* reach the stop
+  after until 2026-12-23
+  ([Against the recording](#against-the-recording--measured), "Where a spline goes").
 - **`flyaround`**, during the dwell (`0x1002fec0`). Arrival keeps the eye's
   bearing about the target, θ₀ = atan2(*E*ᵧ − *A*ᵧ, *E*ₓ − *A*ₓ) (0 when
   closer than 0.0001), its horizontal distance *r* and its height *z*. Then:
@@ -571,6 +581,53 @@ frame; 14 ms is half a frame at about 35 frames a second.
 
 - **What follows.** The objectives screen is up at 69.4 s, 0.1 s after the
   model's end, and the cockpit follows 7.0 s later.
+
+**Where a spline goes** (*measured* 2026-12-23), the end tangent read as above against the
+stop-after reading this document had:
+
+- **The eye.** C01 M02's edge 5, against 138 of the eyes fitted to the bridge's four green
+  sign lights in "Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ, every frame of
+  368.38 to 369.48 and 370.82 to 371.98 s;
+  [03-terrain.md](03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured),
+  "Seen in a recording"). The edge's start is put at 365.13 s, the next jump's darkest frame
+  (376.93 s) less half its 2.549 s and the 10.529:
+
+  | end tangent | eye, rms | look, rms | highest z |
+  |---|---:|---:|---:|
+  | along the edge into the stop | 2.66 m | 0.34° | 140.5 |
+  | shared with the stop after | 65.0 m | 18.4° | 186.7 |
+
+  The recorded eyes hold z 140.3 to 141.8. Left free, the start that fits best is 365.12 s.
+- **The picture.** Frames of C01 M02 rendered at the recording's seconds (its briefing's 0 at
+  330.40 s), 640 × 480, the correlation of the two pictures' edges and the shift that aligns
+  them best:
+
+  | briefing, s | as read | shared with the stop after |
+  |---:|---|---|
+  | 5 | 0.22, 4 px off | 0.12, 57 px |
+  | 6 | 0.31, 3 px | 0.15, 54 px |
+  | 8 | 0.39 | 0.20 |
+  | 12 | 0.42 | 0.14 |
+  | 13 | 0.60, 0 px | 0.19 |
+  | 38.5 | 0.24, 5 px | 0.01, no match |
+  | 41.5 | 0.39, 2 px | 0.18, 8 px |
+  | 44.5 | 0.67, 0 px | 0.41, 1 px |
+
+  Seconds 5 to 13 are stop 1's edge, 80.6 m from where it was, and 38.5 to 44.5 stop 5's.
+  The read's picture is the nearer at each of the 18 seconds compared, though from 32.0 to
+  37.0 s both correlate poorly, 0.11 to 0.14 against 0.03 to 0.10.
+- **A second mission.** C02 M04's stop 12, whose 98 m spline goes 19.0 m from where it was, in
+  "Part 4" (the briefing's 0 at 929.0 s): 0.39, 0.54, 0.50 and 0.59 at 29.6, 30.0, 30.4 and
+  30.8 s, 0 or 1 px off, where the other reading gives 0.24, 0.35, 0.33 and 0.34, and 1, 5, 7
+  and 4 px. *The control*, an edge the correction leaves alone, at 24.0 s: the same 0.24 from
+  both.
+- **How many.** Of the 89 splines, 32 arrive at a `continuous` stop left by a spline, 24 at one
+  left by a `linear` edge, 17 at one left by a `jump`, 2 at a `stay`, 1 at a `flyaround`, and 13
+  have no destination. **40 move**, by 1.6 to 83.6 m at their widest, in 14 missions: C00 M01,
+  M02 and M04, C01 M02 to M04, and all of C02's and C03's four. Ten of the 40 join two stops at
+  one camera, where it now stands still and used to wander by up to 56 m; C01 M04's last edge,
+  0.5 s with no destination, drifts 4.9 m out and back where it used to stand. No time moves:
+  arrivals, voices, fades and the end are the dwells' and the edges' alone.
 
 ### For an engine
 
@@ -744,28 +801,13 @@ both in the training campaign — 22 in `CAMPAIGN.00/Mission.03`, 100 in
 - **Whether a variation is audible over the briefing's voices.** They are
   chirps and frog calls a few dB up from nothing, and the recording was not
   measured for them.
-- **How C01 M02's stop 5 leaves its place.** Its edge is a `spline` of 10.529 s from
-  (806.8, 146.9, 136.4) into stop 6, a `continuous` stop whose own edge is a `jump`, so
-  its end tangent is 0 and the start tangent alone is in question. The engine, following
-  [Every frame of the path](#every-frame-of-the-path-exactly--read), starts it at edge 4's
-  arriving velocity, the 12.6 m/s along â + b̂, times 4.059 s for "*T V*₁ at its end" and
-  times 10.529 s again: (−331.0, −264.6, 333.0), which swings the eye south-west and up to
-  z 186.9 before it comes down to stop 6. The recording does not: in "Let's Play - Parkan:
-  Iron Strategy, Part 1" (9_rcJkRzgZQ, 3840 × 2160), from 368.4 to 376.4 s, the eye holds
-  z 140.3 to 141.8 and reaches the same (692.9, 244.4, ~140.5) by about 375.1 s. Those eyes are
-  170 frames' (every frame of 368.38 to 369.48 and 370.82 to 371.98 s, and every quarter
-  second to 376.4 s), each fitted to the four green sign lights on the bridge's pylons
-  (test points (496.8, 418.4), (533.8, 419.6), (493.4, 520.5), (530.4, 521.7), z 146.3)
-  through 1.04 rad about the picture's middle, no roll, to 0.2 to 1.5 pixels; the two red
-  lamps the fit leaves out land 2 to 4 pixels from their glows
-  ([03-terrain.md](03-terrain.md#a-sprite-that-goes-without-the-depth-test--read-and-measured),
-  "Seen in a recording"). With the edge's start put at 365.13 s, the jump's darkest frame
-  (376.93 s) less half its 2.549 s and the 10.529, a Hermite with a zero end tangent fits
-  them to 1.33 m rms with a start tangent of (55.1, −85.9, 25.5), 105 m along (0.52, −0.82,
-  0.24), near edge 4's own chord, stop 5's camera less stop 4's, along (0.56, −0.81, 0.18);
-  the engine's tangent is 35.7 m rms off, and a zero one 7.28 m (*measured*). Not read: what
-  `0x10030a10` hands the edge into stop 5, and what the velocity is when the edge ends and
-  `0x100308a0` takes it for the next, against this; the reading above was not gone over
-  again.
+- ~~**How C01 M02's stop 5 leaves its place.**~~ — **read** 2026-12-23: along the way it
+  came to it. Both terms `0x10030a10` takes for the edge after a stop are that stop's camera
+  less itself, 0, so edge 4 arrives at its own 34.0 m over the two edges' 14.588 s, 2.33 m/s,
+  and `0x100308a0` hands that on untouched. Times 4.059 s at the edge's end and 10.529 s in the
+  next, as the read had it, that starts edge 5 with (55.7, −80.6, 17.5), where the fit to the
+  recorded eyes asked for (55.1, −85.9, 25.5). The multiplying twice was right; the stop after
+  was misread. 40 of the 89 shipped splines move, in 14 missions
+  ([Against the recording](#against-the-recording--measured), "Where a spline goes").
 
 Everything above is re-derived by `uv run openparkan verify`.

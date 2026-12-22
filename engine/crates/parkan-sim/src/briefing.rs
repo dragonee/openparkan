@@ -242,27 +242,23 @@ impl Flythrough {
         }
     }
 
-    /// The velocity a spline arrives at stop `d` with (`0x10030a10`).
+    /// The velocity a spline arrives at stop `d` with (`0x10030a10`). Into a `continuous` stop it
+    /// has the shape of a tangent shared with the edge after, but both terms the game takes for
+    /// that edge are the stop's own camera less itself (`0x10030acb`, `0x10030c6f`), so they are
+    /// 0: a stop left by a spline is arrived at along the edge into it, at that edge's length over
+    /// the two edges' times, and one left by a `linear` edge at rest.
     fn arriving_velocity(&self, d: usize) -> DVec3 {
         let w = &self.stops[d];
         let p1 = DVec3::from_array(w.camera);
-        let after = self.next_stop(d).map(|n| &self.stops[n]);
-        match (w.wait.as_str(), after) {
+        match (w.wait.as_str(), w.edge.as_str()) {
             ("flyaround" | "flyby", _) => {
                 let omega = if w.rotate_time != 0.0 { std::f64::consts::TAU / w.rotate_time } else { 0.0 };
                 let r = p1 - DVec3::from_array(w.target);
                 DVec3::new(-omega * r.y, omega * r.x, 0.0)
             }
-            ("continuous", Some(n)) if w.edge == "spline" => {
-                let a = p1 - self.from.0;
-                let b = DVec3::from_array(n.camera) - p1;
-                let total = self.stops[self.current.unwrap_or(0)].edge_time + w.edge_time;
-                let unit = |v: DVec3| v.try_normalize().unwrap_or(DVec3::ZERO);
-                let direction = unit(unit(a) + unit(b));
-                if total > 0.0 { direction * (a.length() + b.length()) / total } else { DVec3::ZERO }
-            }
-            ("continuous", Some(n)) if w.edge == "linear" && w.edge_time > 0.0 => {
-                (DVec3::from_array(n.camera) - p1) / w.edge_time
+            ("continuous", "spline") => {
+                let total = self.current().map_or(0.0, |c| c.edge_time) + w.edge_time;
+                if total > 0.0 { (p1 - self.from.0) / total } else { DVec3::ZERO }
             }
             _ => DVec3::ZERO,
         }
@@ -402,6 +398,37 @@ mod tests {
         f.update(1.0);
         assert!((f.eye - DVec3::new(0.0, 10.0, 5.0)).length() < 1e-9, "{}", f.eye);
         assert_eq!(f.look, DVec3::ZERO);
+    }
+
+    #[test]
+    fn a_spline_arrives_at_a_spline_stop_along_its_own_edge_and_hands_it_on_times_both_edges_times() {
+        // C01 M02's stops 4 to 6 in shape: a short spline into a stop whose own long one turns
+        // away. What the first leaves along its own way, 10 m over both edges' 5 s, the second
+        // starts with, times the first's 2 s and its own 3.
+        let mut f = Flythrough::new(vec![
+            stop([0.0; 3], [0.0, 1.0, 0.0], "spline", "continuous", 2.0),
+            stop([10.0, 0.0, 0.0], [0.0, 1.0, 0.0], "spline", "continuous", 3.0),
+            stop([10.0, 90.0, 0.0], [0.0, 1.0, 0.0], "jump", "continuous", 1.0),
+        ]);
+        f.start(0.0);
+        assert_eq!(f.tangents, (DVec3::ZERO, DVec3::new(4.0, 0.0, 0.0)));
+        f.update(2.0);
+        assert_eq!(f.tangents, (DVec3::new(12.0, 0.0, 0.0), DVec3::ZERO), "at rest into a jump's stop");
+        f.update(3.0);
+        assert!(f.eye.x > 11.0, "on past the stop before it turns: {}", f.eye);
+    }
+
+    #[test]
+    fn a_spline_comes_to_rest_at_a_stop_a_linear_edge_leaves() {
+        let mut f = Flythrough::new(vec![
+            stop([0.0; 3], [0.0, 1.0, 0.0], "spline", "continuous", 4.0),
+            stop([0.0; 3], [0.0, 1.0, 0.0], "linear", "continuous", 3.0),
+            stop([10.0, 90.0, 0.0], [0.0, 1.0, 0.0], "jump", "continuous", 1.0),
+        ]);
+        f.start(0.0);
+        assert_eq!(f.tangents, (DVec3::ZERO, DVec3::ZERO));
+        f.update(3.0);
+        assert_eq!(f.eye, DVec3::ZERO, "between two stops at one place the camera stands");
     }
 
     #[test]

@@ -3715,6 +3715,48 @@ fn c03_m02s_hurt_enemy_2_warbot_refits_at_a_ground_level_dock_of_its_own_clan() 
     assert!(refitted.is_some(), "and is refitted there within ten minutes: life {}", life(&play));
 }
 
+/// C01 Mission 02's briefing leaves its stop 5 along the way it came to it, holding z 140, and
+/// turns into the bridge, as the recording's eye does ("Let's Play - Parkan: Iron Strategy, Part
+/// 1", its places fitted to the bridge's four green sign lights, the edge's start at 365.13 s).
+///
+/// Both terms `iron3d.dll:0x10030a10` takes for the edge after a stop are the stop's camera less
+/// itself (docs/21, "Every frame of the path, exactly"): with the stop after's in their place the
+/// eye swung south-west and up to z 187, 40 to 80 m off these six places. As read it is 0.3 to
+/// 4.6 m off them, about the spread of the recorded eyes, which the best Hermite misses by 1.3 m
+/// rms.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m02s_briefing_leaves_its_stop_5_along_the_way_it_came_as_the_recordings_eye_does() {
+    use parkan_world::briefing::Briefing;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C01_MISSION_02).unwrap();
+    let mut b = Briefing::open(&game, &dir).unwrap().expect("C01 M02 has a briefing");
+    let start: f64 = b.flythrough.stops[..5].iter().map(|w| w.dwell + w.edge_time).sum();
+    // The recording's seconds, the eye and the way it looks.
+    let seen = [
+        (368.38, [793.2, 155.0, 140.5], [-0.5575, 0.8265, -0.0782]),
+        (368.93, [782.1, 163.3, 141.5], [-0.5934, 0.8017, -0.0713]),
+        (369.48, [773.8, 171.6, 141.6], [-0.6249, 0.7782, -0.0633]),
+        (370.82, [749.3, 192.5, 140.7], [-0.6725, 0.7386, -0.0469]),
+        (371.40, [735.8, 201.1, 141.3], [-0.6808, 0.7311, -0.0441]),
+        (371.98, [727.3, 210.6, 141.4], [-0.6947, 0.7181, -0.0411]),
+    ];
+    let mut t = 0.0;
+    for (at, eye, look) in seen {
+        let when = start + at - 365.13;
+        while t < when {
+            b.frame(t);
+            t += 0.001;
+        }
+        let e = b.eye();
+        let off = e.position.distance(glam::Vec3::from_array(eye));
+        assert!(off < 6.0, "at {at} s the eye is {} and {off} m off", e.position);
+        let turned = e.forward.angle_between(glam::Vec3::from_array(look)).to_degrees();
+        assert!(turned < 1.0, "at {at} s it looks {turned} degrees aside");
+    }
+}
+
 /// C02 Mission 04's briefing shows the enemy's Main Teleport at 49.5 s with its arch's field on
 /// and its mast's head turning under its sparks, as the recording does ("Let's Play - Parkan:
 /// Iron Strategy, Part 4", 16:18.5).
