@@ -1269,7 +1269,11 @@ eight directional lights on its own manager each time it is set up
   agent's parent for six colours, through that object's interface `0x20`, and
   with them turns the six on (`0x1000b480`: the parent is `IGameObject` slot 3,
   `0x1000b4a0`). An agent with no parent, or one whose slot 16 answers −1, asks
-  nothing and its six stay off (`0x1000b4b4`–`0x1000b4bf`). Every draw turns
+  nothing and its six stay off (`0x1000b4b4`–`0x1000b4bf`). **What answers is a building with
+  rooms** (*read* 2026-12-23): the light of its glowing faces on whoever stands in it, and anything
+  else answers 0
+  ([24-motion.md](24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
+  Every draw turns
   them off after (`0x10015153`–`0x1001517f`). A `0x200` draw skips the asking
   (`0x10014db2`), and its flag 4 would pass them over anyway.
 - **Two** flagged `0x84000000` and on, their directions (−1, 1, −1) and

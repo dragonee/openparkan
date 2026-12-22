@@ -2264,8 +2264,11 @@ could; what it is, and whether it is the canopy, is not established.
   hero's own are
   `hero_helm_light`, warm (1, 0.8, 0.5) over 0.15 to 0.35 m, and the guns' flashes, whose
   `hero_redlaser` (3, 0.2, 0.2) burns only while the laser's barrel plays.
-- **Narrowed, not closed.** The dock's glow is the only red the read lets reach the hero in that
-  room, and it is on the dock and in the corridor from it that the red is seen, grey again as the
+- ~~**Narrowed, not closed.**~~ **It is the dock's room** (*read* 2026-12-23): the building's own
+  lamps, which its mesh carries as area lights for whoever stands in it
+  ([A building's rooms light whoever stands in them](#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
+  What follows is why it is not the dock's glow, the only red an effect's light lets reach the hero in
+  that room. The red is seen on the dock and in the corridor from it, grey again as the
   hero comes to the pod room (21:52.25). But by the read the dock serves only units of the
   building's clan or an ally's (`Behavior.dll:0x100192ff`–`0x10019320`), and the valley tower is
   the Enemy's, allied to the Neutral clan alone where the hero is the player's, its frame in the
@@ -2276,11 +2279,10 @@ could; what it is, and whether it is the canopy, is not established.
   "Part 6" it fills the track over the hero on the bunker's dock, 28:26.2 to 28:31.0, the control;
   in Part 4 the stretch from 21:47.6 to 21:49.6, the hero standing on the tower's dock with the
   shell red and no one speaking, holds nothing of it, only a faint tone near 4.9 kHz that runs
-  before and after. So the light that turns the shell red is not the dock's either, and of the
-  lights the read lets reach the hero there none is red and on: what lights it is not established.
-  *Corrected* 2026-12-21: not the dock's glow, but the dock. In the original a dock lights whoever
-  stands on it, steadily, with its glow at rest and its building neutral, by a light the read does
-  not find ([A dock lights whoever stands on it](#a-dock-lights-whoever-stands-on-it--seen)).
+  before and after. So the light that turns the shell red is not the dock's glow either.
+  ~~Of the lights the read lets reach the hero there none is red and on: what lights it is not
+  established.~~ It is the room's (above): in the original a dock lights whoever stands on it,
+  steadily, with its glow at rest and its building neutral.
 
 **So a medium or large unit driven at a waiting canopy slides under it, unless the room's
 ceiling has it first** (*derived* 2026-12-20 from the read, and *measured* on openparkan's
@@ -2326,43 +2328,98 @@ helicopter, having taken the Research Center at its pod, stood inside the lowere
 whole of its escape, stopped at the glass from behind every frame; it leaves in 15 s now
 (`squad::a_click_on_the_research_centre_sends_the_helicopter_to_take_it_alone_then_it_escapes`).
 
-### A dock lights whoever stands on it — *seen*
+### A building's rooms light whoever stands in them — *read*, *measured* and *seen*
 
 **A dock lights a unit standing on it, steadily and whatever the building's clan** (*seen*
-2026-12-21, in the original). In *The Field Base* (`CAMPAIGN.00/Mission.03`) the generator,
-`gener01` on `fr_l_gener`, is clan 2's, no clan of the player's, and on its indoor dock (vertex
-28, `0x620`, on node 7) the hero's body is lit. No glow is drawn, `f_recharge.wav` is not heard,
-and the light holds without a pulse. That is Part 4's red: the hero's cockpit shell on the
-valley Light Tower's dock, the Enemy's
-([above](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
+2026-12-21, in the original): *The Field Base*'s generator, `gener01` on `fr_l_gener`, clan 2's,
+lights the hero's body on its indoor dock (vertex 28, `0x620`, on node 7) with no glow drawn, no
+`f_recharge.wav` and no pulse. That is Part 4's red, the hero's cockpit shell on the valley Light
+Tower's dock, the Enemy's
+([above](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)). ~~What lights a docked
+unit is not read.~~ **It is not the dock's light but its room's** (*read* 2026-12-23). A building's
+rooms are lit by their lightmaps, which a unit in them cannot take, so the building's mesh carries
+its glowing faces as area lights as well, stream 20
+([07-objects.md](07-objects.md#stream-20-is-a-buildings-glowing-faces-as-lights--read-and-measured)),
+and a unit's draw asks the building it stands on what they shine on it. A dock's room has a red floor
+and a red ceiling.
 
-**Part 4 says the same, measured again** (2026-12-21, the 3840 × 2160 recording at 60 frames a
-second).
-- **The red comes before any place could count him.** A place counts an object only while its
-  world velocity is at most the place's bound of 2 (`Behavior.dll:0x10018924`, `0x1001899f`,
-  tested at `0x10018492`). The HUD's speed figure, `round(speed × 3.6)`
-  ([35-hud.md](35-hud.md#the-radar--read-and-seen)), reads 50 to 21:46.2, 34 at 21:46.3,
-  22 at 21:46.4 and 21:46.5, 2 at 21:46.6 and 0 from 21:46.9. A patch of the shell
-  under its top rail (x 1700–1950, y 1650–1750) reads (77, 101, 82) in the sun at 21:44.5,
-  (41–75, 39–56, 30–45) indoors from 21:45.25, and reddens from 21:45.8, (101, 59, 48): (179,
-  67, 44) at 21:46.2, (248, 84, 70) at 21:46.5, (253, 103, 86) by 21:46.7. So it reddens at
-  14 m/s, seven times the bound, and is full before he is under it. Added up from the figures,
-  he runs about 8.6 m from the first red to his stop.
-- **Its colour is a fifth green and blue.** From the indoor (41, 40, 31) to (248, 84, 70), green
-  and blue gain 44 and 39 to red's 207, red held at the top: the share of (3, 0.6, 0.6), the
-  glow's, and of the red lamps' (1, 0.2, 0.2).
-- **The glow is silent.** `f_recharge.wav` correlated against the track gives 0.654 at
-  28:27.37 and 0.632 at 28:29.00 over Part 6's own dock, *the control*, and 0.058 at best over
-  Part 4's 21:35–22:00. The same sweep finds the game's other sounds in that window:
-  `f_door_move.wav` 0.687 at 21:41.84, `Step_hm.wav` 0.409 at 21:43.74, `i_radar.wav` 0.514 at
-  21:48.60, with the hero on the dock and the shell red. Over 25:50–26:10 its best is 0.168,
-  at 25:54.3, before the second visit reaches the dock.
-- *Corrected*: an earlier reading here had the red start at 21:46.03 from a patch just under the
-  shell's top edge; the orange floor bobbed into that patch as the hero ran.
+**What a unit has.** A mesh whose agent answers class 2, 3 or 4 makes six directional lights of its
+own at its set-up, along both ways of its own three axes, flagged owner-only (`0x80000000`) and
+against a specular, and off (`AniMesh.dll:0x100070c9`–`0x1000718a`;
+[35-hud.md](35-hud.md#the-sky-is-the-one-object-of-kind-7--read)). They light that unit alone and
+leave no highlight.
 
-**What the read gives a dock at rest is nothing** (*read* 2026-12-21, a controlled negative: the
-same reads give the glow's light where a place serves, as Part 6 shows it).
-- **Not its glow.** The dock serves its building's clan and a clan its behaviour calls friendly
+**What its draw asks** (`0x1000b480`, its one call at `0x10014db9`). Each draw whose flags carry no
+`0x200`, so every one but a panel's view:
+- takes the unit's parent (`IGameObject` slot 3) and the node it hangs on (slot 16), and asks nothing
+  where there is no parent or the node is −1 (`0x1000b4b4`–`0x1000b4bf`), which is a unit on the
+  landscape. **Standing on a face makes the unit the building's child at that face's node**
+  ([Finding the ground](#finding-the-ground--read)), whatever node it is, indoors or out;
+- takes the **centre of its own node sphere** in the world (`IJointMesh` slot 3 with the request at
+  `0x10026528`, {`0xfff`, 0, 1, 2}, the default one, `0x1000b4f6`–`0x1000b516`), and turns the six
+  ways by its own matrix, `+0x164` (`0x1000b51d`–`0x1000b54a`);
+- hands them to the parent's `IJointMesh` slot 11 (`0x1000b581`). Where it answers 0 the six stay
+  off; otherwise each takes its colour and goes on (`0x1000b5c9`, `0x1000b5d7`) until the draw has
+  filed its batches (`0x10015153`–`0x1001517f`).
+
+**What the building answers** (`0x10011260`). It takes the mesh the node belongs to, answers 0 where
+that has no stream 20 (`0x10011306`), and otherwise adds up **every** record of it, each through its
+own node's matrix as posed. With *v* the way from the light to the unit's middle, *n* the light's
+normal and *w* the way one of the six travels, that one gains
+
+    colour × 3 × area × (v · n) × (v · w) ÷ |v|⁴
+
+where v · n is above 0, and v · w × −0.1 stands in for v · w where that is below 0 (3 at
+`0x10020a38`, −0.1 at `0x10020a3c`): the light of a flat lamp, both cosines over the square of the
+distance, with a tenth of it on the unit's far side. There is no reach, no test of which room the
+unit is in and nothing standing in the way, so a unit takes a little through the walls.
+
+So **it lights units and nothing else**, the hero, a warbot and an animal alike; it is steady, takes
+no notice of clans or of speed, and makes no sound. A dock at work sweeps its glow's light over it,
+on another manager, and neither gives way: Part 6's shell on the Small Bunker's dock holds
+(140, 27, 38) with flashes to (229–238, 55–81, 54–81) at 28:26.4 to 28:29.4.
+
+**Which rooms light what** (*measured* over the 21 buildings that have an interior). The rooms are
+marked by colour:
+
+| room | the lamps' colour | area, m² |
+|---|---|---|
+| the ten indoor docks | red, over the floor and the ceiling, and yellow lamps | 238.9–241.3 and 46–97 |
+| the generator's dock, of the ten | a darker red, (0.49, 0, 0), and red lamps | 184.2 and 16.3 |
+| the nineteen pod rooms | light green, (0.63, 1, 0.48), over floor and ceiling, and red lamps | 178.5–218.3 and 28–59 |
+| the generator's pod room, of those | dark green, (0.01, 0.5, 0.01), and green lamps | 184.2 and 16.3 |
+| the main teleport's and the large ruin's out places | near white and blue | 305–306 and 81.0 |
+| halls, stairs and corridors | white, blue, green or yellow | 9–224 |
+
+The outdoor docks, the ore places and the main teleport's in places (`0x8000`) are on exterior nodes
+and have no lamp of their own, so a unit there takes only what comes through from the rooms; the
+Outpost, a bridge and the small ruins carry no stream 20 and light no one.
+
+**Set against Part 4** (*seen* and *measured* 2026-12-23, the 4K recording, ten frames a second). The
+hero runs in along the corridor from the east at 14 m/s and stops on the dock. The shell's panel
+under its rail, and its flat face under that, against the engine's from the same corridor by the
+distance to the dock:
+
+| recording | panel | face | engine, m out | panel | face |
+|---|---|---|---|---|---|
+| 21:45.7 | (87, 114, 94) | (53, 68, 67) | 12 | (78, 106, 78) | (43, 57, 51) |
+| 21:46.0 | (116, 114, 95) | (62, 57, 59) | 8 | (91, 106, 78) | (50, 57, 51) |
+| 21:46.1 | (172, 111, 92) | (102, 61, 62) | 6 | (163, 106, 78) | (94, 57, 51) |
+| 21:46.2 | (212, 110, 91) | (127, 54, 56) | 4 | (229, 106, 78) | (145, 57, 51) |
+| 21:46.5 | (244, 114, 94) | (246, 55, 56) | 1 | (255, 106, 78) | (251, 57, 51) |
+
+Green and blue stand still while red climbs from under them to the top: a pure red light on a shell
+the other lamps light evenly, which is what the read's two flat lamps of (1, 0, 0), 119 m² each over
+the floor and the ceiling, give. ~~Its colour is a
+fifth green and blue, the share of (3, 0.6, 0.6)~~: that was red held at the top while the frame's
+own green and blue were still coming up. The steps are the run's: 0.4 s from 12 m to 6 m is 14 m/s.
+Walking out toward the pod the red goes the same way, (240, 112, 95) and (246, 48, 51) at 21:51.4,
+(224, 94, 80) and (160, 47, 51) at 21:51.7 against (250, 106, 78) and (162, 59, 53) 8 m out in the
+engine, and by 21:52.2 the shell is the corridor's brown.
+
+**What it is not** (*read* 2026-12-21, and it stands). The red comes at seven times the speed a place
+counts an occupant at (`Behavior.dll:0x10018924`, `0x10018492`), so it was never the dock's work:
+- **Not the dock's glow.** A dock serves its building's clan and a clan its behaviour calls friendly
   (`Behavior.dll:0x100192ff`–`0x10019320`; `MBehaviour` slot 53, `0x1000d4f0`: the same clan,
   or a relation of 1 or 2 and the second record's 2), and only an occupant it counts. The glow's
   light is made switched off (`Effect.dll:0x1000f6ab`–`0x1000f6b1`, its latch `+0x24` at 0 by
@@ -2371,48 +2428,29 @@ same reads give the glow's light where a place serves, as Part 6 shows it).
   0 to 0 (`0x100060dd`–`0x100060f0`). A stopped glow falls back to its own mode at its end
   (`0x10008134`), and an instance switched off runs every emitter at *t* = −1 (`0x10007a30`),
   which turns the light off (`0x1000f490`). The class-25 item, its word clear and its latch at 0,
-  runs neither group (`Control.dll:0x1002091a`–`0x10020922`).
+  runs neither group (`Control.dll:0x1002091a`–`0x10020922`). Nor is it heard: `f_recharge.wav`
+  correlates at 0.654 at 28:27.37 over Part 6's own dock, *the control*, and at 0.058 at best over
+  Part 4's 21:35–22:00, where the same sweep finds `f_door_move.wav` (0.687), `Step_hm.wav` (0.409)
+  and `i_radar.wav` (0.514).
 - **Not the dock's own work.** The occupancy refresh (`Behavior.dll:0x10018310`) asks what it
   counts for two interfaces, its velocity and its origin, and writes only its id into the place's
-  own list (`0x100184d1`). An occupant it does not serve is passed over
-  (`0x10019466`).
-- **No other lamp.** Within 10 m of the tower's and the generator's indoor docks the only light is
-  the glow's, half its frame's first axis up from the `rech` points: 0.42 m and 0.5 m over the
-  dock's vertex. Every other lamp of either stands 18.1 m and more away and lights its owner
-  alone, and the generator's ball, yellow, is 44.5 m from the indoor dock.
-- **No other light.** All 306 light blocks of `effects.rlb` are point lights. The light manager,
-  interface `0xe`, is asked for by the mesh, the effect manager, the model view, the shade's
-  gather and the atmosphere, and by nothing else: the two in `Control.dll` a search for `0xe`
-  finds are a property's id and the runtime's `asin`. `CCamera::SetLightState` is a stub that
-  reports *"Obsolete method used"*. Camouflage, which draws a body in its floor's material, is
-  on only under the shield's state `0x1000` (`Control.dll:0x1001a923`), and Part 4's indicator
-  is grey.
+  own list (`0x100184d1`).
+- **Not an effect's.** Every lamp effect of either building stands 18.1 m and more from its indoor
+  dock and lights its owner alone. The earlier search for "a light made outside the effects" went by
+  who asks for a light manager, interface `0xe`, and the mesh was on its list; what it makes there
+  had been read, but not whom its draw asks for the colours.
 
-So **what lights a docked unit is not read**.
+**The engine does as read** (2026-12-23, in place of a light it stood at every dock): the mesh reader
+keeps stream 20 (`parkan_formats::mesh::RoomLight`), `parkan_sim::room_light` adds it up,
+`Play::room_light` asks for whoever stands on a building, and the model's shader takes the six on
+the material's diffuse, in the world's views and not the panels'. *Measured* on it, the hero on the
+valley tower's dock takes (181.5, 0.1, 0) on a face turned down and (32.5, 0.4, 0) on one turned up,
+both far past the 7 the knee ends at; on *The Field Base*'s (69.3, 0.6, 0) and (14.2, 0.2, 0); 8 m
+out on the tower's corridor (2.8, 0.4, 0) on a face to the dock; a medium tracked warbot on the
+dock (155.7, 0.1, 0) (`campaign::a_dock_room_lights_whoever_stands_in_it_red_steadily_and_whatever_its_clan`).
 
-**The engine stands a light at every dock** (STAND-IN, 2026-12-21). `Play::dock_lights` takes,
-for each class-25 item on a dock's node, the light of the glow its start group starts, where that
-light stands as its window opens and in its colour, and keeps it lit at 10 m while the glow is in
-its own mode and lights nothing itself. A glow at work sweeps its own light as read, and the
-stand-in gives way to it. The 10 m is Part 4's 8.6 m and a little more, since a light falls to
-nothing at its range. *Measured*: on C02 M04 and on *The Field Base* the hero stood on the indoor
-dock is 1.41 m and 1.49 m from it, and a face turned to it takes (4.8, 0.96, 0.96)
-(`campaign::a_dock_lights_whoever_stands_on_it_steadily_whatever_its_clan`). *Drawn*, the
-engine's valley tower dock turns the dashboard's top rail red at every heading and leaves the
-panels under it grey, and with the pad 6 m ahead it lights nothing. Part 4's shell is red over
-its panels as well, and its rail has begun to redden 8.6 m out. So where the game's light stands,
-or how the cockpit takes it, is not the stand-in's.
-
-**Not established.**
-- What lights a docked unit, and from where.
-- How far it reaches, and whether it lights the room's walls and floor, which are lightmapped
-  ([07-objects.md](07-objects.md#how-a-lightmapped-batch-is-drawn--read-and-measured)), or units
-  only.
-- Whether a warbot on a dock takes it as the hero does.
-- Whether a dock that serves its occupant, its glow at work, keeps this light under the sweep or
-  gives way to it, as the stand-in does.
-- Whether an ore place's `f_recharge_b` and the main teleport's `f_teleport_on` stand lit the
-  same way; the stand-in lights docks alone.
+**Not established.** Whether the recordings show a warbot lit so in a room: by the read it is, and no
+clip looked at has one on an indoor dock.
 
 ### Collision between objects — *read*
 
@@ -6575,16 +6613,12 @@ patrol runs past it.
   lets reach the hero there is the dock's glow, `f_recharge_r`'s; but the dock serves only its
   clan's units and allies', and this hero is
   neither, its light is a 3 s ping-pong where the red holds steady for 3.2 s, and its sound, which
-  fills the track over Part 6's dock, is not heard in Part 4's. What lights the shell is not
-  established
-  ([A pod's canopy](#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
-  **Seen** 2026-12-21, in the original: the dock lights it. *The Field Base*'s neutral generator
-  lights the hero on its indoor dock steadily, with no glow drawn and no sound. Part 4's red
-  begins at 14 m/s, seven times the speed a place counts an occupant at, so no dock's work could
-  start it. The read finds no light there: not the glow, which is made off and stays at time 0
-  at rest, no other lamp within 18 m, and no light made outside the effects but the sun's two. The engine stands a light at every dock, a stand-in. Left: what the light is, how
-  far it reaches and what it lights
-  ([A dock lights whoever stands on it](#a-dock-lights-whoever-stands-on-it--seen)).
+  fills the track over Part 6's dock, is not heard in Part 4's.
+  *Seen* 2026-12-21, in the original: the dock lights whoever stands on it, *The Field Base*'s neutral
+  generator's too, steadily, with no glow drawn and no sound, and at 14 m/s, seven times the speed a
+  place counts an occupant at. **Read** 2026-12-23: it is the room, whose red floor and ceiling the
+  building's mesh carries as area lights for whoever stands in it. The engine does as read
+  ([A building's rooms light whoever stands in them](#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
 - ~~What a building's second sphere is: the one its collision object takes from
   its device manager's slot 12 and a round is swept against.~~ — **read**
   2026-10-10: its **construction sphere**, in the world. Slot 12

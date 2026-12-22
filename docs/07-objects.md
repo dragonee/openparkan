@@ -309,6 +309,7 @@ streams:
 | 17 | 20 | node | building interior path graph — see below |
 | 10 | — | node | a label a node: `uint32` length, the bytes and a NUL; empty throughout `static.rlb`, a socket's part prefix on units ([38-designs.md](38-designs.md#sockets-carry-the-part-prefix-they-take--measured-and-read)) |
 | 2 | 68 | slot | 140-byte header, then triangle and batch ranges |
+| 20 | 48 | light | a building's glowing faces as area lights ([below](#stream-20-is-a-buildings-glowing-faces-as-lights--read-and-measured)) |
 | 8, 15, 19 | — | — | animation keys and auxiliary streams, unresolved |
 
 Streams 4 and 5 use exactly the encodings established for the terrain, which
@@ -2291,7 +2292,8 @@ power        = 1 << entry power
 The scene colour is the sky's property 16
 ([10-sky.md](10-sky.md#the-scene-colour-is-added-to-every-material)). **The
 entry's own emissive is never read** — the `+0x14..+0x1c` of the item block is
-the ambient colour. No module sets `D3DRS_AMBIENT` (no `push 0x8b` in
+the ambient colour. (It is the exporter's lamp colour, and reaches a unit in the room through
+[stream 20](#stream-20-is-a-buildings-glowing-faces-as-lights--read-and-measured).) No module sets `D3DRS_AMBIENT` (no `push 0x8b` in
 `Terrain.dll`, `Ngi32.dll` or `AniMesh.dll`), so the material's ambient term
 multiplies zero anyway: **the ambient colour of a material is its self-light.**
 Lighting itself is `D3DRS_LIGHTING = (draw flags >> 4) & 1`
@@ -2819,6 +2821,36 @@ as their own vertex normals (median 100%, worst mesh 92.9%); the terrain is at
 99.4%. Front-face culling is therefore correct for closed shells. Foliage
 still needs two-sided drawing -- a tree is a pair of crossed planes, and half
 of each plane faces away.
+
+### Stream 20 is a building's glowing faces as lights — *read*, and *measured*
+
+A building's rooms are lit by their lightmaps, which a unit in them cannot take. So the mesh carries
+the rooms' lamps a second time, as flat area lights for whoever stands there. The model takes the
+stream by its type, 20, as a pointer and a count (`AniMesh.dll:0x10016164`–`0x100161a6`, at `+0x30`
+and `+0xa0` of the model), and one method reads it: `IJointMesh` slot 11 (`0x10011260`), which a
+unit's draw asks of the building it stands on
+([24-motion.md](24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
+A record is **48 bytes**:
+
+| offset | type | field |
+|---|---|---|
+| `+0x00` | `uint32` | the node it is in the frame of |
+| `+0x04` | `float32[3]` | the patch's middle |
+| `+0x10` | `float32[3]` | the way it shines, a unit normal |
+| `+0x1c` | `float32[4]` | its colour, red, green, blue and an alpha that is 0 on every one |
+| `+0x2c` | `float32` | its area, in square metres |
+
+*Measured* over the install's 435 meshes (`verify.check_room_lights`): **1146 records on 21 meshes**,
+exactly the buildings of `fortif.rlb` that have an interior, and every one on an interior node. **They
+are the interior's glowing faces**: the level-0 faces of interior nodes whose material's *emissive*
+is not black, the portals' apart. A record's normal is its faces' to 2.9e-4, its colour is that
+emissive over 255, and mesh by mesh the records' areas add up to those faces' to 2e-8 of them,
+15878 m² in all. Four records are off by their colour alone, on `fr_e_inst` and `fr_l_inst`: they
+hold (132, 255, 123) where the material has (160, 255, 123).
+
+So **the emissive of a material is the exporter's lamp colour**. The draw never reads it
+([How a material reaches the device](#how-a-material-reaches-the-device--read-and-measured)), and
+what it says reaches the game here.
 
 ### Buildings carry an interior path graph
 

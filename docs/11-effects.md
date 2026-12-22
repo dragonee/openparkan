@@ -1702,7 +1702,9 @@ and the attenuation as they are.
   the light manager it owns (`0x1006f062`), and the sun's two lights are made on that manager
   (`0x1007cf12`), so the manager passed over is the sky's
   ([35-hud.md](35-hud.md#the-sky-is-the-one-object-of-kind-7--read)). **The bit is the
-  interior**, and below is what carries it.
+  interior**, and below is what carries it. What such a unit takes instead is its room's: the
+  building's glowing faces, as six owner-only lights of the unit's own
+  ([24-motion.md](24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
   Of each manager it keeps (`0x100479c0`) a light that is on
   (`+0x4c` bit 0); an owner-only one (`0x80000000`) only when the object drawn is the
   manager's owner (`0x10047a52`); one whose `0x04000000` agrees with bit 2 of the draw's

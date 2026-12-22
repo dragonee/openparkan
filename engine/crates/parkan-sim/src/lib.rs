@@ -32,6 +32,7 @@ pub mod power;
 pub mod progression;
 pub mod relations;
 pub mod research;
+pub mod room_light;
 pub mod script;
 pub mod shadow;
 pub mod shield;

@@ -762,6 +762,34 @@ fn target_owner(target: usize) -> u32 {
     target as u32 + 2
 }
 
+/// How a unit's instances are lit apart from the rest of the world: whose they are, for the
+/// lights that light their owner alone, and what standing in a building does to them -- no
+/// sunlight in its interior (docs/11, "What a light does to a surface"), and what its rooms
+/// shine on them (docs/24, "A building's rooms light whoever stands in them").
+#[derive(Clone, Copy)]
+struct UnitLight {
+    owner: u32,
+    sunless: bool,
+    room: Option<parkan_world::play::RoomLight>,
+}
+
+impl UnitLight {
+    /// Target `t`'s, or the hero's for `None`.
+    fn of(play: &Play, t: Option<usize>) -> UnitLight {
+        UnitLight {
+            owner: t.map_or(HERO_OWNER, target_owner),
+            sunless: play.sunless(t),
+            room: play.room_light(t),
+        }
+    }
+
+    fn put(&self, renderer: &parkan_render::Renderer, queue: &wgpu::Queue, instance: usize) {
+        renderer.set_instance_owner(queue, instance, self.owner);
+        renderer.set_instance_sunless(queue, instance, self.sunless);
+        renderer.set_instance_room_light(queue, instance, self.room);
+    }
+}
+
 /// Whose draw a lump is drawn inside, for the list it is lit with (docs/11, "Type 10 is a lump of
 /// geometry"): its explosion's object's, by the owner its owner-only lights carry
 /// ([`point_lights`]), and whether that object stands in a building's interior, where the shade
@@ -1114,10 +1142,7 @@ pub fn sync(
         play.battle.objects.iter().enumerate().map(|(t, &object)| (object, t)).collect();
     for (i, object) in objects.placed.iter().enumerate() {
         if let Some(&t) = target_of.get(object) {
-            renderer.set_instance_owner(queue, i, target_owner(t));
-            // A unit standing in a building's interior takes no sunlight (docs/11, "What a
-            // light does to a surface").
-            renderer.set_instance_sunless(queue, i, play.sunless(Some(t)));
+            UnitLight::of(play, Some(t)).put(renderer, queue, i);
         }
     }
     // A dead unit is deleted its controller's +92 ms after it dies (docs/26); a building is
@@ -1619,18 +1644,17 @@ pub fn place_own_view(
     let (position, _) = hero.walker.drawn(t);
     let unit = Mat4::from_translation(position) * Mat4::from_quat(hero.walker.drawn_turn(t));
     let mount = hero.mount();
-    let hero_sunless = play.sunless(None);
+    let hero_light = UnitLight::of(play, None);
+    let mut lights: std::collections::HashMap<usize, UnitLight> = std::collections::HashMap::new();
+    let mut light_of = |t: usize| *lights.entry(t).or_insert_with(|| UnitLight::of(play, Some(t)));
     for &(instance, part, node) in &view.nodes {
         let pose = match part {
             Mount::Chassis => hero.chassis_pose(node),
             Mount::Turret => hero.turret_node(&mount, node),
         };
         renderer.set_instance(queue, instance, unit * models::pose_matrix(&pose), first_person);
-        renderer.set_instance_owner(queue, instance, HERO_OWNER);
-        // The cockpit is the hero's own mesh drawn at its own view's level: in a building's
-        // interior it takes no sunlight, as the hero does (docs/11, "What a light does to a
-        // surface").
-        renderer.set_instance_sunless(queue, instance, hero_sunless);
+        // The cockpit is the hero's own mesh drawn at its own view's level, and lit as the hero.
+        hero_light.put(renderer, queue, instance);
     }
     // From the outer camera a boarded bot is drawn whole, as any other unit.
     let driven = driven.filter(|_| !play.outer_shows());
@@ -1640,8 +1664,7 @@ pub fn place_own_view(
         let placed = robot.map(|r| models::pose_matrix(&r.placement().compose(&r.part_pose(p, node))));
         renderer.set_model_phase(instance, robot.and_then(|r| r.material_phase(p, node)));
         renderer.set_instance(queue, instance, placed.unwrap_or(Mat4::IDENTITY), placed.is_some());
-        renderer.set_instance_owner(queue, instance, target_owner(t));
-        renderer.set_instance_sunless(queue, instance, play.sunless(Some(t)));
+        light_of(t).put(renderer, queue, instance);
     }
     for &(instance, part, node, variant) in &view.outside {
         let index = match part {
@@ -1659,8 +1682,7 @@ pub fn place_own_view(
             Mount::Turret => hero.turret_node(&mount, node),
         };
         renderer.set_instance(queue, instance, unit * models::pose_matrix(&pose), true);
-        renderer.set_instance_owner(queue, instance, HERO_OWNER);
-        renderer.set_instance_sunless(queue, instance, hero_sunless);
+        hero_light.put(renderer, queue, instance);
     }
     let mut cells: std::collections::HashMap<usize, Option<Vec<Vec<bool>>>> =
         std::collections::HashMap::new();
@@ -1687,8 +1709,7 @@ pub fn place_own_view(
         // its device plays the material (docs/28, "The belt is a material a channel plays").
         renderer.set_model_phase(instance, robot_of(t).and_then(|r| r.material_phase(p, node)));
         renderer.set_instance(queue, instance, matrix, visible);
-        renderer.set_instance_owner(queue, instance, target_owner(t));
-        renderer.set_instance_sunless(queue, instance, play.sunless(Some(t)));
+        light_of(t).put(renderer, queue, instance);
     }
 }
 

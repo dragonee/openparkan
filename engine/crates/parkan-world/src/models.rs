@@ -639,6 +639,7 @@ mod tests {
             frame_count: 0,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         LoadedMesh {
             mesh,

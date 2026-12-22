@@ -1802,15 +1802,13 @@ is **what is still unknown**, and each of its rows has a line in
 [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md). Research that closes a row moves it
 to one of the other two, or takes it out if the engine already does as read.
 
-Nothing was in it from 2026-12-20, when the thirtieth round closed its last five rows: how the
-game rounds at a square's edge, which legs of a walk the local path runs on, what a walker waits for
-at a door whose node is gone, the fields of a save left unnamed, and whether a pod's canopy keeps out
-a tall unit ([COMPLETED-QUESTIONS](../COMPLETED-QUESTIONS.md#the-rounds)). A dock's light started it
-again on 2026-12-21.
-
-| milestone | what is unknown | stand-in | see |
-|---|---|---|---|
-| M4 | What lights a unit standing on a dock, and from where: *seen* steadily, whatever the building's clan and with the dock's glow at rest, where the read makes the glow's light off at rest (`Effect.dll:0x1000f6ab`, `0x10005cd1`) and finds no other light within 18 m | the glow's own light, (3, 0.6, 0.6) where it stands as its window opens, lit at 10 m at every dock while the glow is at rest (`Play::dock_lights`); drawn, it reddens the dashboard's top rail on the dock, where Part 4 has the whole shell red from 8.6 m out | [24](../docs/24-motion.md#a-dock-lights-whoever-stands-on-it--seen) |
+**Nothing is in it since 2026-12-23.** The thirtieth round closed its last five rows on 2026-12-20:
+how the game rounds at a square's edge, which legs of a walk the local path runs on, what a walker
+waits for at a door whose node is gone, the fields of a save left unnamed, and whether a pod's canopy
+keeps out a tall unit ([COMPLETED-QUESTIONS](../COMPLETED-QUESTIONS.md#the-rounds)). One came after,
+a dock's light, and it was read three days on: the light is the building's rooms' own
+([24](../docs/24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)).
+A new unknown starts the table again, with the columns milestone, what is unknown, stand-in and see.
 
 ### Read since the stand-in was written
 

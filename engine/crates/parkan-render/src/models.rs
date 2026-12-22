@@ -15,6 +15,7 @@ use std::cell::Cell;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3};
 use parkan_world::models::{Objects, PortalQuad};
+use parkan_world::play::RoomLight;
 use parkan_world::textures::{Animation, Phase};
 use wgpu::util::DeviceExt;
 
@@ -89,13 +90,17 @@ pub(crate) fn source() -> String {
     format!("{}\n{}", crate::shade::SHADE_WGSL, include_str!("model.wgsl"))
 }
 
-/// An instance's uniform: its matrix, the colour a view paints it in, and whose it is.
-const INSTANCE_FLOATS: usize = 24;
+/// An instance's uniform: its matrix, the colour a view paints it in, whose it is, and the six
+/// lights its building shines on it.
+const INSTANCE_FLOATS: usize = 72;
 /// Where the uniform keeps the paint and the owner, in bytes.
 const INSTANCE_PAINT_AT: u64 = 64;
 const INSTANCE_OWNER_AT: u64 = 80;
 /// Where it keeps whether the instance takes the sun's two lights: the word after the owner.
 const INSTANCE_SUNLESS_AT: u64 = 84;
+/// Whether the six lights are on, the word after that, and the lights.
+const INSTANCE_ROOM_ON_AT: u64 = 88;
+const INSTANCE_ROOM_AT: u64 = 96;
 
 /// The blend modes a pipeline exists for, opaque first.
 pub const BLEND_MODES: [u8; 6] = [0, 1, 2, 3, 4, 5];
@@ -239,6 +244,8 @@ struct GpuInstance {
     owner: Cell<u32>,
     /// It takes neither of the sun's two lights ([`ModelRenderer::set_instance_sunless`]).
     sunless: Cell<bool>,
+    /// What its building's rooms shine on it ([`ModelRenderer::set_instance_room_light`]).
+    room: Cell<Option<RoomLight>>,
     /// The water's mirror draws it too: its class is in the mirror's object mask
     /// (`parkan_world::models::MIRROR_CLASSES`).
     in_mirror: bool,
@@ -476,6 +483,7 @@ impl ModelRenderer {
                     matrix: Cell::new(matrix),
                     owner: Cell::new(0),
                     sunless: Cell::new(false),
+                    room: Cell::new(None),
                     in_mirror: i.in_mirror,
                 }
             })
@@ -559,6 +567,26 @@ impl ModelRenderer {
         {
             let word = [if sunless { 1.0f32 } else { 0.0 }];
             queue.write_buffer(&i.buffer, INSTANCE_SUNLESS_AT, bytemuck::cast_slice(&word));
+        }
+    }
+
+    /// What the rooms of the building instance `index`'s unit stands in shine on it, or `None`
+    /// for nothing (docs/24, "A building's rooms light whoever stands in them").
+    pub fn set_instance_room_light(&self, queue: &wgpu::Queue, index: usize, light: Option<RoomLight>) {
+        let Some(i) = self.instances.get(index) else { return };
+        if i.room.replace(light) == light {
+            return;
+        }
+        let on = [if light.is_some() { 1.0f32 } else { 0.0 }];
+        queue.write_buffer(&i.buffer, INSTANCE_ROOM_ON_AT, bytemuck::cast_slice(&on));
+        if let Some(light) = light {
+            let six: Vec<[f32; 4]> = light
+                .ways
+                .iter()
+                .zip(&light.colours)
+                .flat_map(|(way, colour)| [way.extend(0.0).to_array(), colour.extend(0.0).to_array()])
+                .collect();
+            queue.write_buffer(&i.buffer, INSTANCE_ROOM_AT, bytemuck::cast_slice(&six));
         }
     }
 

@@ -294,6 +294,7 @@ mod tests {
             frame_count: 0,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         let moved = Pose { translation: [0.0, -2.0, 0.0], ..IDENTITY };
         (mesh, vec![IDENTITY, moved])

@@ -608,6 +608,18 @@ impl Renderer {
         }
     }
 
+    /// What the rooms of the building a placed object's instance stands in shine on it.
+    pub fn set_instance_room_light(
+        &self,
+        queue: &wgpu::Queue,
+        index: usize,
+        light: Option<parkan_world::play::RoomLight>,
+    ) {
+        if let Some(objects) = &self.objects {
+            objects.set_instance_room_light(queue, index, light);
+        }
+    }
+
     /// Where an instance's played materials stand, 0..1, in place of the world clock: a
     /// tracked chassis's belt, which its device plays (docs/28-chassis.md, "The belt is a
     /// material a channel plays"). `None` puts them back on the clock.

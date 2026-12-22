@@ -44,13 +44,6 @@ pub const REFIT_BUILDINGS: [u32; 3] = [BUILDING_OUTPOST, crate::play::BUILDING_P
 /// (`0x10018100`) and of each gun's magazine and capacitor (`0x100181e0`). So a unit standing
 /// in one is full in ten seconds, whatever it is (docs/27, "What a dock gives").
 pub const DOCK_SHARE: f32 = 0.1;
-/// How far the light a dock stands lit with reaches ([`Play::dock_lights`]): Part 4's hero
-/// begins to redden 8.6 m out as he runs onto the valley Light Tower's dock, and a light falls
-/// to nothing at its range, so it reaches a little past where its red first shows.
-///
-/// STAND-IN: docs/24-motion.md#a-dock-lights-whoever-stands-on-it--seen -- the reach is read
-/// off one recording, not out of the game.
-pub const DOCK_LIGHT_RANGE: f32 = 10.0;
 /// The class that carries a place's work (docs/13, "A building's load group"): 24 records on 18
 /// buildings, each on the node its place's second word names.
 pub const WORK_CLASS: i32 = 25;
@@ -166,12 +159,6 @@ impl PlacePart {
                 step_ms: 0.0,
             })
             .collect()
-    }
-
-    /// The effects its start group starts, by id: a dock's glow, a mine's or a storage's, and the
-    /// main teleport's field.
-    pub fn glows(&self) -> impl Iterator<Item = i32> + '_ {
-        self.started.iter().filter(|r| r.0 == ACT_START_EFFECT).map(|r| r.1)
     }
 
     /// The item's step at `now`, its node's life given: the records of the group it runs, if a
@@ -431,50 +418,6 @@ impl Play {
         let life =
             self.battle.combat.targets.get(t).and_then(|x| x.parts.get(part)).and_then(|p| p.life.as_ref());
         crate::capture::node_value(life, joint as usize) != 0
-    }
-
-    /// The light every dock stands lit with while its glow is at rest, reaching
-    /// [`DOCK_LIGHT_RANGE`]: for each class-25 item on a dock's node, the light of each glow its
-    /// start group starts, where that glow's own stands as its window opens and in its colour.
-    /// On the 15 docks with a glow that is `f_recharge_r`'s, (3, 0.6, 0.6), kind 7 and so lighting
-    /// everything, half its frame's first axis out from the `rech` points: 0.42 m from the
-    /// valley tower's dock vertex and 0.5 m from the generator's indoor one. It burns whatever
-    /// the building's clan and whoever stands there, as long as the building stands and the
-    /// glow's node is there. A glow at work, started in a mode of its own, sweeps its own light
-    /// as read, and this one gives way to it.
-    ///
-    /// STAND-IN: docs/24-motion.md#a-dock-lights-whoever-stands-on-it--seen -- the game is seen
-    /// to light whoever stands on a dock steadily, with no glow drawn, none of its sound and the
-    /// building neutral or an enemy's; the read gives a glow at rest no light
-    /// (`Effect.dll:0x1000f6ab`, `0x10005cd1`, `0x10007a30`) and finds no other light there.
-    pub fn dock_lights(&self) -> Vec<(crate::fx::Owner, parkan_sim::effects::PointLight)> {
-        use crate::fx::Owner;
-        let now = self.hero.time_ms;
-        let (mut out, mut own) = (Vec::new(), Vec::new());
-        for set in &self.places {
-            if !self.battle.combat.targets.get(set.target).is_some_and(|x| x.alive) {
-                continue;
-            }
-            let on_dock = |node: i32| {
-                set.places.iter().any(|p| p.vertex.flags & PLACE_DOCK != 0 && p.vertex.joint as i32 == node)
-            };
-            for item in set.parts.iter().filter(|item| on_dock(item.node)) {
-                for id in item.glows() {
-                    let owner = Owner::Building(set.target, id);
-                    for (_, glow) in self.fx.instances.iter().filter(|(o, _)| *o == owner) {
-                        own.clear();
-                        glow.lights(now, &mut own);
-                        if glow.mode != glow.effect.header.mode || !own.is_empty() {
-                            continue;
-                        }
-                        let mut lights = Vec::new();
-                        glow.lights_at_opening(DOCK_LIGHT_RANGE, &mut lights);
-                        out.extend(lights.into_iter().map(|l| (owner, l)));
-                    }
-                }
-            }
-        }
-        out
     }
 
     /// Every dock a refit of unit `t` may pick (docs/27, "Which dock a refit picks"): one for

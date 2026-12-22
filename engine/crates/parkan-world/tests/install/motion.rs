@@ -225,6 +225,7 @@ fn the_hero_on_mission_01s_bridge_deck_hangs_on_the_bridge_and_takes_the_sun() {
     let (b, _) = play.hero.walker.ground.and_then(|h| h.solid).expect("on the bridge's deck");
     assert_eq!(play.units[b].kind, parkan_formats::mission::KIND_BUILDING);
     assert!(!play.sunless(None), "the deck is the bridge's exterior");
+    assert_eq!(play.room_light(None), None, "and a bridge carries no lamps to light him");
 }
 
 /// What holds a machine the AI drives off a slope is where it is sent, not a brake (docs/24,

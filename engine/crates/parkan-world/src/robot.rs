@@ -1547,6 +1547,11 @@ impl Robot {
         self.walker.drawn(self.time_ms).0 + self.walker.drawn_turn(self.time_ms) * self.collision.0
     }
 
+    /// The node sphere's centre ([`Robot::bound`]) in the world.
+    pub fn bound_centre(&self) -> Vec3 {
+        self.walker.drawn(self.time_ms).0 + self.walker.drawn_turn(self.time_ms) * self.bound.0
+    }
+
     /// The centre of the sphere the collision pair moves ([`Robot::pair`]), in the world.
     pub fn pair_centre(&self) -> Vec3 {
         self.walker.drawn(self.time_ms).0 + self.walker.drawn_turn(self.time_ms) * self.pair.0

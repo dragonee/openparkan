@@ -637,6 +637,15 @@ pub struct VertexLight {
     pub lit: Lit,
 }
 
+/// What a building's rooms shine on a unit standing in them ([`Play::room_light`]): six
+/// directional lights that light it alone and leave no highlight.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoomLight {
+    /// The way each travels in the world: both ways of the unit's own three axes.
+    pub ways: [Vec3; 6],
+    pub colours: [Vec3; 6],
+}
+
 /// The pass a light's item is filed in, group 1's layer 3: its near and far planes and its
 /// depth range (docs/10, "A pass carries its own near plane, far plane and depth range").
 pub const LIGHT_PASS: (f32, f32, f32, f32) = (0.5, 700.0, 0.1, 0.99);
@@ -1791,25 +1800,54 @@ impl Play {
     /// mesh's draw then has the shade pass over the sky's light manager. Bit 0 is the interior:
     /// 273 of the install's 1845 nodes, all `i*` nodes of 21 `fortif.rlb` buildings (*measured*).
     pub fn sunless(&self, t: Option<usize>) -> bool {
-        let walker = match t {
-            None => Some(&self.hero.walker),
-            Some(t) => self.machine(t).map(|r| &r.walker),
+        let robot: Option<&Robot> = match t {
+            None => Some(&self.hero),
+            Some(t) => self.machine(t),
         };
-        let Some((b, face)) = walker.and_then(|w| w.ground).and_then(|h| h.solid) else { return false };
-        let Some(node) =
-            self.ground.solids.get(b).and_then(|s| s.nodes.iter().find(|n| n.faces.contains(&face)))
-        else {
-            return false;
+        let floor = robot.and_then(|r| self.floor_of(r));
+        floor.and_then(|(part, node)| part.mesh.nodes.get(node)).is_some_and(|n| n.is_interior())
+    }
+
+    /// The building's part and node whose face a machine stands on, which makes it that
+    /// building's child there; `None` on the landscape and off the ground.
+    fn floor_of(&self, robot: &Robot) -> Option<(&Part, usize)> {
+        let (b, face) = robot.walker.ground?.solid?;
+        let node = self.ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
+        Some((self.battle.combat.targets.get(b)?.parts.get(node.part)?, node.node))
+    }
+
+    /// What the building machine `t`, or the hero for `None`, stands on shines on it (docs/24,
+    /// "A building's rooms light whoever stands in them"): the colours of six directional
+    /// lights of its own. `None` on the landscape, and on what carries no area lights: a bridge, or
+    /// a building without an interior.
+    ///
+    /// Each draw of a unit's mesh asks its parent (`AniMesh.dll:0x1000b480`), which is the
+    /// building it stands on, whatever node of it and whatever its clan. The unit's middle is
+    /// its node sphere's ([`crate::robot::node_sphere`]; the request at `0x10026528` is the
+    /// default one), its axes are its own matrix's, and the building answers for the whole mesh
+    /// the node is of (`0x10011260`), each area light through its node's matrix as posed.
+    pub fn room_light(&self, t: Option<usize>) -> Option<RoomLight> {
+        use parkan_sim::room_light::{Patch, WAYS, gather};
+        let robot: &Robot = match t {
+            None => &self.hero,
+            Some(t) => self.machine(t)?,
         };
-        let flags = self
-            .battle
-            .combat
-            .targets
-            .get(b)
-            .and_then(|x| x.parts.get(node.part))
-            .and_then(|p| p.mesh.nodes.get(node.node))
-            .map(|n| n.flags);
-        flags.is_some_and(|f| f & parkan_formats::mesh::NODE_INTERIOR != 0)
+        let (part, _) = self.floor_of(robot)?;
+        if part.mesh.room_lights.is_empty() {
+            return None;
+        }
+        let turn = robot.walker.drawn_turn(robot.time_ms);
+        let ways = WAYS.map(|w| turn * w);
+        let patches = part.mesh.room_lights.iter().filter_map(|l| {
+            let matrix = crate::models::pose_matrix(part.nodes.get(l.node)?);
+            Some(Patch {
+                position: matrix.transform_point3(Vec3::from_array(l.position)),
+                normal: matrix.transform_vector3(Vec3::from_array(l.normal)),
+                colour: Vec3::from_array(l.colour),
+                area: l.area,
+            })
+        });
+        Some(RoomLight { ways, colours: gather(patches, robot.bound_centre(), ways) })
     }
 
     /// Whether target `t` is drawn node by node -- each node at its own pose and its own damage
@@ -6802,8 +6840,8 @@ impl Play {
     /// the landscape's emulation passes them over.
     ///
     /// Each light comes with whom it lights. An owner-only light whose owner draws nothing a
-    /// light could find here is left out. The light every dock stands lit with is among them
-    /// ([`Play::dock_lights`]).
+    /// light could find here is left out. What a building's rooms shine on a unit in them is
+    /// none of these: it is six lights of the unit's own ([`Play::room_light`]).
     ///
     /// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- a
     /// unit's parts are agents with a light manager each, and a round is one too; here an
@@ -6814,7 +6852,6 @@ impl Play {
         self.fx
             .owned_lights(self.hero.time_ms)
             .into_iter()
-            .chain(self.dock_lights())
             .filter_map(|(owner, light)| {
                 let lit = if light.flags & LIGHT_OWNER_ONLY == 0 {
                     Lit::Everything
@@ -7217,6 +7254,7 @@ mod tests {
             frame_count: 0,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         Part {
             mesh: Rc::new(mesh),

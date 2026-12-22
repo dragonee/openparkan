@@ -787,6 +787,7 @@ mod tests {
             frame_count: 0,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         let pose = Pose { translation: [at.x, at.y, at.z].map(f64::from), ..IDENTITY };
         Part {

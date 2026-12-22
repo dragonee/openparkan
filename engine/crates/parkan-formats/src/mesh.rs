@@ -22,12 +22,15 @@ pub const STREAM_LABEL: u32 = 10;
 pub const STREAM_BATCH: u32 = 13;
 pub const STREAM_LIGHTMAP_UV: u32 = 18;
 pub const STREAM_FRAME_MAP: u32 = 19;
+/// The area lights a building's rooms shine on whoever stands in it ([`RoomLight`]).
+pub const STREAM_ROOM_LIGHT: u32 = 20;
 
 pub const NODE_SIZE: usize = 38;
 pub const SLOT_HEADER_SIZE: usize = 0x8C;
 pub const SLOT_SIZE: usize = 68;
 pub const BATCH_SIZE: usize = 20;
 pub const POSE_KEY_SIZE: usize = 24;
+pub const ROOM_LIGHT_SIZE: usize = 48;
 pub const SLOTS_PER_VARIANT: usize = 5;
 pub const LOD_COUNT: usize = 4;
 pub const NO_SLOT: u16 = 0xFFFF;
@@ -183,6 +186,21 @@ pub fn key_rotation(packed: [i16; 4]) -> [f64; 4] {
     [(taken / 2.0).cos(), -x * s, -y * s, -z * s]
 }
 
+/// One flat patch of a building that shines on the units standing in it: a lamp, or the floor
+/// or the ceiling of a dock's or a pod's room (docs/07-objects.md, "Stream 20"). The rooms
+/// themselves are lit by their lightmaps and take none of it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RoomLight {
+    /// The node the position and the normal are in the frame of.
+    pub node: usize,
+    pub position: [f32; 3],
+    /// Unit length: the side it shines to.
+    pub normal: [f32; 3],
+    pub colour: [f32; 3],
+    /// Square metres.
+    pub area: f32,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mesh {
     pub name: String,
@@ -211,6 +229,8 @@ pub struct Mesh {
     pub sphere: Option<([f32; 3], f32)>,
     /// The authored box's eight corners, which head the same header.
     pub corners: Option<[[f32; 3]; 8]>,
+    /// Stream 20, on the 21 buildings with an interior.
+    pub room_lights: Vec<RoomLight>,
 }
 
 fn f32_at(b: &[u8], at: usize) -> f32 {
@@ -515,6 +535,22 @@ pub fn parse(blob: &[u8], name: &str) -> Result<Mesh, FormatError> {
     let frame_map = (0..raw_frames.len() / 2).map(|i| u16_at(raw_frames, i * 2)).collect();
     let frame_count = entry(STREAM_FRAME_MAP).map_or(0, |e| e.link_count);
 
+    // A node index the mesh does not have would name no matrix; none of the install's 1146 is one.
+    let raw_lights = stream(STREAM_ROOM_LIGHT)?;
+    let room_lights = raw_lights
+        .as_chunks::<ROOM_LIGHT_SIZE>()
+        .0
+        .iter()
+        .map(|r| RoomLight {
+            node: u32::from_le_bytes([r[0], r[1], r[2], r[3]]) as usize,
+            position: vec3(r, 4),
+            normal: vec3(r, 16),
+            colour: vec3(r, 28),
+            area: f32_at(r, 44),
+        })
+        .filter(|l| l.node < nodes.len())
+        .collect();
+
     let raw_batch = stream(STREAM_BATCH)?;
     let n_batches = entry(STREAM_BATCH).map_or(0, |e| e.element_count as usize);
     let batches: Vec<Batch> = (0..n_batches)
@@ -564,6 +600,7 @@ pub fn parse(blob: &[u8], name: &str) -> Result<Mesh, FormatError> {
         frame_count,
         sphere,
         corners,
+        room_lights,
     })
 }
 
@@ -675,6 +712,7 @@ mod tests {
             frame_count: 4,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         assert_eq!(mesh.pose_at(0, 0.5).translation[0], 5.0, "between its own two keys");
         assert_eq!(mesh.pose_at(0, 2.0).translation[0], 20.0, "on its last key");

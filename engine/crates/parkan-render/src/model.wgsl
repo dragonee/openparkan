@@ -36,6 +36,12 @@ struct Frame {
     points: array<PointLight, 64>,
 };
 
+// A directional light of the instance's own: the direction it travels, and its colour.
+struct OwnLight {
+    way: vec4<f32>,
+    colour: vec4<f32>,
+};
+
 struct Instance {
     model: mat4x4<f32>,
     // The colour a view paints the instance in.
@@ -44,8 +50,26 @@ struct Instance {
     // y: 1 where it takes neither of the sun's two lights -- it hangs on a building's interior
     // node, and the gather passes over the sky's light manager (docs/11, "What a light does to
     // a surface").
+    // z: 1 where the six of `room` are on.
     owner: vec4<f32>,
+    // What the rooms of the building it stands in shine on it: six lights along both ways of
+    // its unit's own axes (docs/24, "A building's rooms light whoever stands in them").
+    room: array<OwnLight, 6>,
 };
+
+// What the instance's own six lights give a vertex, before its material's diffuse multiplies
+// it. They are flagged against a specular (`AniMesh.dll:0x10007187`).
+fn room_light(n: vec3<f32>) -> vec3<f32> {
+    var sum = vec3<f32>(0.0);
+    if instance.owner.z < 0.5 {
+        return sum;
+    }
+    for (var i = 0; i < 6; i++) {
+        let light = instance.room[i];
+        sum += light.colour.rgb * shade_cosine(n, light.way.xyz);
+    }
+    return sum;
+}
 
 // What the frame's point lights give a vertex: `diffuse` before its material's diffuse
 // multiplies it, `highlight` before its material's specular does.
@@ -197,7 +221,10 @@ fn vs_main(v: VertexIn) -> VertexOut {
     // A panel's view lights the unit with its own two lights in the frame's place, which the
     // flag does not take away: what it passes over is the sky's manager.
     let sun = select(1.0 - instance.owner.y, 1.0, frame.paint.x > 0.5);
-    let lights = (frame.light_colour.rgb * a + frame.second_colour.rgb * b) * sun + points.diffuse;
+    // Such a view's draw, flagged `0x200`, does not ask for the room's light either
+    // (`AniMesh.dll:0x10014db2`).
+    let room = select(room_light(n), vec3<f32>(0.0), frame.paint.x > 0.5);
+    let lights = (frame.light_colour.rgb * a + frame.second_colour.rgb * b) * sun + points.diffuse + room;
     // The camera's infrared greys the item's material and the scene colour into green before
     // the lights are summed (`0x1004e0ad`-`0x1004e236`); the lights' own colours it leaves.
     let scene = shade_infrared(frame.scene_colour.rgb, frame.paint.y);

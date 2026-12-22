@@ -28,6 +28,8 @@ the same numeric-type-as-stream-selector convention as the terrain
     19       2  frame       per animated node, ``frame_count`` indices into
                              stream 8; the archive entry's second count is
                              ``frame_count``
+    20      48  lamp        a building's glowing faces, which light the units
+                             in its rooms, see parse_room_lights
 
 Materials are assigned per *batch*, not per face: stream 13 groups runs of the
 index buffer and names a material for each, which is why no field of the face
@@ -97,6 +99,8 @@ STREAM_PATH_GRAPH = 17
 STREAM_POSE_KEY = 8
 STREAM_FRAME_MAP = 19
 STREAM_LIGHTMAP_UV = 18
+STREAM_ROOM_LIGHT = 20
+ROOM_LIGHT_SIZE = 48
 
 SUBOBJECT_HEADER_SIZE = 38
 SLOT_HEADER_SIZE = 0x8C
@@ -1250,6 +1254,46 @@ def read_path_graph(archive: NResArchive) -> PathGraph | None:
                 archive.read(entry), entry.element_count, entry.link_count
             )
     return None
+
+
+@dataclass
+class RoomLight:
+    """One glowing face of a building's interior, as a light on the units there."""
+
+    #: The node ``position`` and ``normal`` are in the frame of.
+    node: int
+    position: tuple[float, float, float]
+    #: Unit length, the side it shines to.
+    normal: tuple[float, float, float]
+    #: The face's material's **emissive** colour over 255, the one the draw
+    #: never reads (``docs/07-objects.md``, "Stream 20").
+    colour: tuple[float, float, float]
+    #: Square metres.
+    area: float
+
+
+def parse_room_lights(blob: bytes, count: int) -> list[RoomLight]:
+    """Parse stream 20, the area lights a building shines on whoever stands in it.
+
+    ``AniMesh.dll:0x10011260`` walks them for the six lights of a unit's own;
+    the record's tenth float, the colour's alpha, is 0 on all 1146.
+    """
+    if len(blob) != count * ROOM_LIGHT_SIZE:
+        raise ValueError(f"room lights: {count} records imply {count * ROOM_LIGHT_SIZE} "
+                         f"bytes, have {len(blob)}")
+    out = []
+    for i in range(count):
+        node, *f = struct.unpack_from("<I11f", blob, i * ROOM_LIGHT_SIZE)
+        out.append(RoomLight(node, tuple(f[:3]), tuple(f[3:6]), tuple(f[6:9]), f[10]))
+    return out
+
+
+def read_room_lights(archive: NResArchive) -> list[RoomLight]:
+    """Read the room lights out of an already-opened object mesh; none on most."""
+    for entry in archive:
+        if entry.type_id == STREAM_ROOM_LIGHT and entry.size:
+            return parse_room_lights(archive.read(entry), entry.element_count)
+    return []
 
 
 @dataclass

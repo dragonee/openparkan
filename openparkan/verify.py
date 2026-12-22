@@ -12927,6 +12927,96 @@ def check_portal_fade(check, game: Path) -> None:
           f"batches carrying 8 or 0x10 are {dict(kinds)}")
 
 
+def check_room_lights(check, game: Path) -> None:
+    """Stream 20 is a building's glowing interior faces as area lights, and the six lights a
+    unit standing on the building asks it for.
+
+    docs/07-objects.md, "Stream 20"; docs/24-motion.md, "A building's rooms light whoever
+    stands in them".
+    """
+    lib = materials.MaterialLibrary(game / "Material.lib")
+    meshes = hollow = records = inside = unit = 0
+    owners: set[str] = set()
+    walkable: set[str] = set()
+    glowing: Counter[str] = Counter()
+    lamps: Counter[str] = Counter()
+    colours: Counter[tuple[int, ...]] = Counter()
+    emissives: set[tuple[int, ...]] = set()
+    for path in all_archives(game):
+        archive = NResArchive.open(path)
+        members = {e.name.lower(): e for e in archive}
+        for entry in list(archive):
+            if entry.tag != "MESH":
+                continue
+            meshes += 1
+            blob = archive.read(entry)
+            model = objmesh.parse(blob, entry.name)
+            lights = objmesh.read_room_lights(NResArchive(blob, entry.name))
+            if model.has_interior:
+                walkable.add(entry.name.lower())
+            if not lights:
+                continue
+            owners.add(entry.name.lower())
+            records += len(lights)
+            inside += sum(model.nodes[x.node].is_interior for x in lights)
+            unit += sum(abs(math.hypot(*x.normal) - 1.0) < 1e-3 for x in lights)
+            for x in lights:
+                lamps[entry.name] += x.area
+                colours[tuple(round(c * 255) for c in x.colour)] += 1
+            # The faces: every interior node's level-0 batches whose material's emissive is not
+            # black, the doorway quads (word 8) apart.
+            wear = objmesh.read_wea(archive.read(members[entry.name.lower()[:-4] + ".wea"]))
+            for node in model.nodes:
+                si = node.slot_index[0]
+                if not node.is_interior or si == objmesh.NO_SLOT:
+                    continue
+                s = model.slots[si]
+                for b in model.batches[s.first_batch:s.first_batch + s.batch_count]:
+                    material = lib.get(wear[b.material])
+                    if b.flags & objmesh.ROUND_SKIPS_BATCH or material is None:
+                        continue
+                    emissive = material.entry_for_track(0).emissive
+                    if not any(emissive):
+                        continue
+                    first, count = b.triangles
+                    for t in model.triangles[first:first + count]:
+                        p, q, r = (model.positions[v] for v in t)
+                        u, w = (tuple(e[k] - p[k] for k in range(3)) for e in (q, r))
+                        emissives.add(tuple(emissive))
+                        glowing[entry.name] += math.hypot(
+                            u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2],
+                            u[0] * w[1] - u[1] * w[0]) / 2
+    hollow = len(walkable)
+    off = max((abs(lamps[c] / glowing[c] - 1.0) for c in glowing), default=1.0)
+    other = {c: n for c, n in colours.items() if c not in emissives}
+    check("MESH: stream 20 is the glowing faces of every interior, as area lights in their "
+          "materials' emissive colours",
+          records == inside == unit == 1146 and owners == walkable and hollow == 21
+          and set(lamps) == set(glowing) and off < 1e-3 and other == {(132, 255, 123): 4},
+          f"{records} records on {len(owners)} of {meshes} meshes, the {hollow} with an "
+          f"interior, {inside} on interior nodes and {unit} with a unit normal; mesh by mesh "
+          f"their areas are the interior level-0 faces' with an emissive material, to {off:.1e} "
+          f"at worst, {sum(lamps.values()):.0f} square metres in all, and their colours those "
+          f"emissives' but for {other}, on fr_e_inst and fr_l_inst")
+
+    path = game / "AniMesh.dll"
+    if not path.exists():
+        return
+    at = _image_at(path.read_bytes())
+    bound = (at(0x10014DB2, 4) == bytes.fromhex("85c07508")
+             and _call_target(at, 0x10014DB9) == 0x1000B480
+             and _dword_at(at, 0x1002050C + 11 * 4) == 0x10011260)
+    strength = struct.unpack("<f", at(0x10020A38, 4))[0]
+    against = struct.unpack("<f", at(0x10020A3C, 4))[0]
+    stride = at(0x10011503, 3) == bytes.fromhex("83c330")
+    check("AniMesh.dll: each draw of a unit asks what it stands on for six lights, which the "
+          "building adds up over its stream 20",
+          bound and stride and strength == 3.0 and abs(against + 0.1) < 1e-6,
+          f"the mesh's draw calls 0x1000b480 where its flags carry no 0x200 (0x10014db2), "
+          f"IJointMesh slot 11 is 0x10011260, which steps 48 bytes a record and multiplies by "
+          f"{strength:g}, and by {against:.1f} where a light travels against the way")
+
+
 def _crosses_front(p0, p1, normal, on) -> tuple[float, float, float] | None:
     """The one-sided plane test the mesh's segment query runs (``Ngi32.dll``'s slot ``0xb4``):
     the segment meets the plane from the side its normal faces, and the crossing."""
@@ -31934,7 +32024,8 @@ def _checks() -> tuple:
         check_batch_word_and_collision_flags,
         check_capture, check_building_entry, check_pod_zone, check_door_shot,
         check_building_lighting,
-        check_basement_triangulation, check_portal_fade, check_portal_doors, check_building_ground,
+        check_basement_triangulation, check_portal_fade, check_room_lights,
+        check_portal_doors, check_building_ground,
         check_building_route, check_mission_03_ways,
         check_unit_capture, check_capture_voice, check_mission_04_capture,
         check_repair,

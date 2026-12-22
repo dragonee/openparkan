@@ -309,7 +309,10 @@ nothing reaches the specular. **No light shades it**: `0x5f0` is the HUD's
 lights not flagged `0x4000000` of the model's own manager and of every manager
 that lights more than its owner, and passes over a manager whose owner is of
 kind 7. The model's own six such lights are on only where the object its own
-answers gives them colours (`AniMesh.dll:0x1000b480`), and the sun's two do
+answers gives them colours (`AniMesh.dll:0x1000b480`), which only a building with rooms does for a
+unit standing in it
+([24-motion.md](24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen)),
+and the sun's two do
 not reach it: the sky is of kind 7 (*read*,
 [35-hud.md](35-hud.md#the-sky-is-the-one-object-of-kind-7--read)). The object
 asked is the agent's parent, and a model with none asks nothing

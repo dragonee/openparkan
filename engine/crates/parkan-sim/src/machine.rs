@@ -1329,6 +1329,7 @@ mod tests {
             frame_count: 2,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         let point = |node: u32| ControlPoint {
             name: String::new(),
@@ -1567,6 +1568,7 @@ mod tests {
             frame_count: 3,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         let point = ControlPoint {
             name: String::new(),

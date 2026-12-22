@@ -929,6 +929,7 @@ mod tests {
             frame_count: 0,
             sphere: None,
             corners: None,
+            room_lights: Vec::new(),
         };
         let mut life = Life::new(&table(&[hit_points]), vec![None], vec![false], 1.0, 1.0);
         life.building = building;
