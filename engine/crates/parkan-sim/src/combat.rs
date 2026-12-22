@@ -112,6 +112,12 @@ impl RoundKind {
     pub fn thrusts(&self) -> bool {
         self.command != [0.0; 3]
     }
+
+    /// Every explosion it can play: node 0's on a hit or a blast, its range end's, and its
+    /// other nodes'.
+    pub fn explosions(&self) -> impl Iterator<Item = &Explosion> {
+        self.hit.iter().chain(&self.range_end).chain(self.nodes.iter().filter_map(|n| n.blast.as_ref()))
+    }
 }
 
 /// The controller mode whose velocity integrator adds gravity (`0x10015879`).

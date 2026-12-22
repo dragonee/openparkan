@@ -2853,6 +2853,9 @@ initialiser `0x1000d8c0` writes), and the damage stage gives a record with no fa
 effect along the record's own vector, which the sector pick writes back as the hit less the
 bubble's centre, made a unit (`0x1002c5da`–`0x1002c601`, `0x1002c84e`, `0x1002c9fd`).
 
+- **So does a round a blast takes in the air** (*read* 2026-12-23): its record names no object at
+  all, as every collision pass leaves it, which is surface 10 again, its vector straight up
+  ([11-effects.md](11-effects.md#what-an-explosion-plays--read-and-measured)).
 - *Measured*: 50 of the 144 `.exp` name a slot 11, all in `weapon.rlb` — the bullets', the
   cannons' and howitzers', the lasers', missiles', rockets', flame throwers', tasers' and plasma
   rounds' — and **every one plays there an effect that throws `NE_Plzm02_W`**, one of 32

@@ -1852,6 +1852,90 @@ fn a_round_a_bubble_stops_plays_its_explosions_shield_slot_along_the_bubbles_nor
     eprintln!("{} stars 0.2 s after the hit, the bubble's normal {normal}", stars.len());
 }
 
+/// A round a blast takes in the air plays its `.exp`'s **slot 11** too, standing on end. Its
+/// contact record names no object: `{0, −2, −1, −1, −1}` and the vector (0, 0, 1), which its
+/// collision object is made with (`Control.dll:0x1001f3ae`, `0x1001fa80`, `0x1001fdc0`) and every
+/// collision pass puts back before it sweeps (`0x1001c0b4`–`0x1001c10f`); and the damage stage
+/// gives a record with no object surface 10 (`0x1001147e`, `0x1001150b`). The hero's missile,
+/// taken over the ground by another's 7 m, plays `exp_Hsh_mis`, not slot 0's `exp_Hst_mis`. *The
+/// control* is the end of a range, which finds the same record: the plasma rifle's
+/// `bp_h_01_end.exp` names no slot 11, as none of the 58 does, and plays slot 0's `pls_h_end`
+/// along its flight, its placement 0.
+#[test]
+#[ignore = "needs the game install"]
+fn a_round_a_blast_takes_in_the_air_plays_its_explosions_shield_slot_on_end() {
+    use glam::Vec3;
+    use parkan_sim::combat::Event;
+    use parkan_world::fx::Owner;
+
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let kind = |play: &parkan_world::play::Play, name: &str| {
+        play.battle.combat.kinds.iter().position(|k| k.name.eq_ignore_ascii_case(name)).expect("the round")
+    };
+    let (missile, plasma) = (kind(&play, "bm_h_01"), kind(&play, "bp_h_01"));
+    // Open ground near the hero, no unit within 20 m of it.
+    let hero = play.eye().position;
+    let struck = (0..256)
+        .map(|k| (hero[0] + 20.0 * (k % 16 - 8) as f32, hero[1] + 20.0 * (k / 16 - 8) as f32))
+        .filter_map(|(x, y)| Some(Vec3::new(x, y, play.ground.landscape_top(x, y)?)))
+        .find(|p| play.battle.combat.targets.iter().all(|t| t.centre.distance(*p) > t.radius + 20.0))
+        .expect("open ground");
+    play.battle.combat.fire(missile, None, struck + Vec3::Z * 2.0, -Vec3::Z, Vec3::ZERO, 1.0, None).unwrap();
+    play.battle.combat.fire(missile, None, struck + Vec3::Z * 4.0, Vec3::X, Vec3::ZERO, 1.0, None).unwrap();
+    let mut blown = None;
+    for _ in 0..20 {
+        for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
+            if let Event::Blown { point, .. } = e {
+                blown.get_or_insert(point);
+            }
+        }
+        if blown.is_some() {
+            break;
+        }
+    }
+    let point = blown.expect("the first missile's blast takes the second");
+    let started = |play: &parkan_world::play::Play, point: Vec3| -> Vec<(String, Vec3)> {
+        play.fx
+            .instances
+            .iter()
+            .filter(|(o, i)| *o == Owner::World && i.frame.origin.distance(point) < 0.05)
+            .map(|(_, i)| (i.effect.name.clone(), i.frame.axes[0].normalize()))
+            .collect()
+    };
+    let went = started(&play, point);
+    assert_eq!(went.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["exp_Hsh_mis"], "slot 11");
+    assert!(went[0].1.dot(Vec3::Z) > 0.999, "on end, not along its flight: {}", went[0].1);
+
+    // The control: the plasma rifle's range out, 150 m on, up and toward the map's middle.
+    let (lo, hi) = play.ground.bounds();
+    let middle = Vec3::new((lo[0] + hi[0]) / 2.0 - struck.x, (lo[1] + hi[1]) / 2.0 - struck.y, 0.0);
+    let aim = (middle.normalize() + Vec3::Z * 0.5).normalize();
+    // The second missile's own blast, made at its next step, first.
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let id = play.battle.combat.fire(plasma, None, struck + Vec3::Z * 4.0, aim, Vec3::ZERO, 1.0, None);
+    id.expect("the plasma leaves");
+    let mut out = None;
+    for _ in 0..90 {
+        for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
+            match e {
+                Event::Exploded { kind, point, at_range: true, .. } if kind == plasma => {
+                    out.get_or_insert(point);
+                }
+                Event::Struck { round, .. } | Event::Gone { round } if round.kind == plasma => {
+                    panic!("it struck, or left the map, at {}", round.position)
+                }
+                _ => {}
+            }
+        }
+        if out.is_some() {
+            break;
+        }
+    }
+    let went = started(&play, out.expect("its range ends in the air"));
+    assert_eq!(went.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["pls_h_end"], "slot 0");
+    assert!(went[0].1.dot(aim) > 0.999, "along its flight: {}", went[0].1);
+}
+
 /// C02 Mission 04's Light Towers, taken at their pods by the hero on foot. The pod's opening
 /// for the player's own unit switches the view by the building's Type, and a medium or large
 /// tower goes to state 6, its manual control, unless its first class-1 item, the turret, has

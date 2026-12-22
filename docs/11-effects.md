@@ -3646,6 +3646,7 @@ A node's damage stage plays its `.exp` (`Control.dll:0x10011220`):
    record, the object, node −2 and the sector (`0x1000d23f`–`0x1000d283`), so
    it plays slot 11, whose effect throws `NE_Plzm02_W`'s white stars on all 50
    `.exp` that name one ([10-sky.md](10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
+   So does a round that has met nothing (below).
 2. **The slot.** Surface 0..10 plays slot surface + 1; unset, or a slot that
    does not load, plays **slot 0** (`Control.dll:0x100117d0`, `0x100117f7`).
 3. **Where.** At the node's bounding-sphere centre, with its axis picked by the
@@ -3655,6 +3656,40 @@ A node's damage stage plays its `.exp` (`Control.dll:0x10011220`):
    — that this is the impact normal is a *guess*.
 4. **How big.** Scale = the `.exp` radius on a round (agent kind 9), the radius
    × the node's bounding radius on anything else (`Control.dll:0x10011749`).
+
+**A round that struck nothing has a record too** (*read* 2026-12-23), so one a
+blast takes in the air plays slot 11. A round's collision object, and that of
+nothing else but kind 4, is made with a contact record (`Control.dll:0x1001f335`–
+`0x1001f346`, `0x1001f3a0`), and it is filled at once from a static of object 0,
+node −2 and three words of −1 (`0x1001f3ae`, written by `0x1001fa80`), its
+distance the largest float and its vector (0, 0, 1) (`0x1001fdc0`). Every collision pass
+puts the same values back into the record of each of its members before it sweeps one
+(`0x1001c077`–`0x1001c10f`, from `0x1001c9d0`'s and `0x1001cd10`'s). The damage stage asks the
+collision object for the record (its slot 7, `0x1001fe30`), and one whose object is 0 takes the
+branch of a record with no face (`0x1001147e`–`0x10011481` → `0x1001150b`): surface 10, and the
+record's own vector. Slot 0 by way of *no record* (`0x1001146e`) is left to what is not a round.
+- **Taken by a blast.** Slot 8 deals the blast to the round's nodes, node 0's death sends the
+  collision object message `0x15` with 7 (`0x100110ee`), which takes it off its manager's list
+  and touches nothing in the record (`0x1001fea0`, `0x1001c410`), and the stage runs from the
+  same walk (`0x1001110f`, `0x1000edce`). A blast is dealt in a queue walk, not inside a collision
+  pass, so the record is as the pass left it: object 0. *Measured* over the 66 rounds
+  (`bm_b_02`'s `.ndp` is not in the archive): node 0's `.exp` names a slot 11 on **50**, among
+  them every bullet, howitzer, flamer, laser, rocket and taser round, so they throw the shield's
+  stars and what else their `sh` effect holds; on **11** it names slot 0 alone, which plays (the
+  monsters' `ba_a_02`–`05`, `ba_a_all`, `ba_m_04`, `ba_m_05`, `bp_b_02` and `bp_b_03`, and the
+  winged missiles `bm_b_04` and `bm_m_04`); on 2, `ba_b_04` and `ba_b_05`, it names nothing; and
+  the 3 builder beams have no `.exp`. Under placement 7, all but the two winged missiles', the
+  effect stands on end, its axis (0, 0, 1), whatever way the round flew.
+- **Out of range**, *the control*: action 27 runs the same stage on the same record (`0x1000332d`),
+  and what it names on the 58 rounds that run it as their range ends, 54 of placement 0 and 4 of
+  placement 7, **always** leaves slot 11 empty, where 50 of the 63 rounds' own fill it. So every
+  one falls back to its slot 0 (`0x100117f2`), and a round that runs out is a puff and no stars.
+
+openparkan played slot 0 for a round a blast took, along its flight; it plays slot 11 now, on
+end, and keeps a range's end at slot 0
+(`a_round_a_blast_takes_in_the_air_plays_its_explosions_shield_slot_on_end`: the hero's missile
+taken by another's 7 m plays `exp_Hsh_mis`, where it played `exp_Hst_mis`; its plasma out of range
+`pls_h_end`, along its flight).
 
 **A unit answers for its material** (*read*). A round's contact record keeps
 the object, node, batch and triangle it struck; a contact with an object id
@@ -3754,7 +3789,7 @@ Read one slot either way, none of the seven name witnesses agrees.
 - **Every switch is on**: the hero's guns are `0x312` "Gun fire", and the
   install's `RENDER_QUALITY=2` picks preset 1.
 - **Range end** plays `bb_h_01_end`, `bl_h_01_end`, `pls_h_end` or the missile's
-  own blast `exp_m_mis` in the air (slot 0).
+  own blast `exp_m_mis` in the air (slot 0, their `.exp` naming no slot 11).
 - **The dummies** explode with `explode_aim_S` (`r_h_01`, radius 5.5) and
   `explode_aim_L` (`r_h_03`, 15), kind 1: `aim_exp_S/L`, 3 s, two fire bursts,
   two sprites, smoke, a sound and a light.
@@ -4124,10 +4159,13 @@ Read one slot either way, none of the seven name witnesses agrees.
   mode-0 bursts, in 283 effects, can draw x and y apart, at an end or by their jitter; on a frame
   not built from three control points openparkan still draws such a burst's particle as a streak
   along its frame's first axis, as it drew a stream's. The burst's own draw is not read.
-- **What a round a blast destroys in the air plays** (raised 2026-12-20). openparkan plays its
+- ~~**What a round a blast destroys in the air plays** (raised 2026-12-20). openparkan plays its
   explosion's slot 0 (`Event::Blown`). A round the bubble stops writes its contact record over the
   static (0, −2, −1, −1, −1) the initialiser sets (`Control.dll:0x1000d8c0`), and a record without
   a face gives surface 10, the `.exp`'s slot 11, the shield's stars (`0x10011487`, `0x1001150b`;
   [10-sky](10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)). Whether a
   round destroyed in the air is left holding that static, and so throws the stars too, is not
-  traced.
+  traced.~~ — **read** 2026-12-23: it holds one like it, object 0 and node −2, which its collision
+  object is made with and every collision pass puts back (`0x1001f3ae`, `0x1001c0bb`), so it plays
+  **slot 11**, the stars, on the 50 rounds of 66 that name one, standing on end
+  ([What an explosion plays](#what-an-explosion-plays--read-and-measured)). openparkan does now.

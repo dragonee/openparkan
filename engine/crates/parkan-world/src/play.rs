@@ -92,10 +92,16 @@ pub const MARK_OTHER: [u8; 3] = [255, 255, 0];
 /// A shield's effect instances, and the time mode a flash plays in (`0x10025ca0`).
 pub const SHIELD_FLASHES: usize = 3;
 pub const SHIELD_FLASH_MODE: u32 = parkan_formats::fxid::TIME_ONCE;
-/// The surface a round's explosion plays on where a bubble stopped it: a contact record with no
-/// face gives 10 (`Control.dll:0x1001150b`), so the `.exp`'s slot 11, the `sh` tag's, whose
-/// effect throws `NE_Plzm02_W`'s white stars on all 50 that name one (docs/10, "Snow").
-pub const BUBBLE_SURFACE: u8 = 10;
+/// The surface a round's explosion plays on where its contact record names no face
+/// (`Control.dll:0x1001147e`-`0x1001150b`), so the `.exp`'s slot 11, the `sh` tag's, whose effect
+/// throws `NE_Plzm02_W`'s white stars on all 50 that name one (docs/10, "Snow"). A bubble that
+/// stops a round leaves it the object, node -2 and the sector (`0x1000d23f`); one still in the air,
+/// taken by a blast or out of range, keeps object 0, node -2, which the round is made with and
+/// every collision pass puts back (`0x1001f3ae`, `0x1001c0bb`; docs/11, "What an explosion plays").
+pub const NO_FACE_SURFACE: u8 = 10;
+/// The `.exp` placement that turns an effect along the contact record's vector
+/// (`Control.dll:0x10011704`).
+const PLACE_CONTACT: i32 = 7;
 /// How high a flyer's walk point stands over what lies under it (`Behavior.dll:0x10040f20`, the
 /// float at `0x10059974`): a compiled 15, not the profile's `FlyNearLandHeight`, whose one
 /// reader nothing calls (docs/24, "A flyer's walk points").
@@ -1444,7 +1450,7 @@ impl Play {
             }
         }
         for kind in &battle.combat.kinds {
-            for e in kind.hit.iter().chain(kind.range_end.iter()) {
+            for e in kind.explosions() {
                 fx.preload_explosion(e);
             }
         }
@@ -2892,7 +2898,7 @@ impl Play {
         }
         for k in 0..self.battle.combat.kinds.len() {
             let kind = &self.battle.combat.kinds[k];
-            let plays: Vec<Explosion> = kind.hit.iter().chain(kind.range_end.iter()).cloned().collect();
+            let plays: Vec<Explosion> = kind.explosions().cloned().collect();
             if plays.iter().any(|e| self.fx.plays_nameless_lump(e)) {
                 lists.extend(self.battle.kinds.get(k).map(|l| l.wear.clone()));
             }
@@ -5003,7 +5009,7 @@ impl Play {
             }
         }
         for kind in &self.battle.combat.kinds {
-            for e in kind.hit.iter().chain(kind.range_end.iter()) {
+            for e in kind.explosions() {
                 self.fx.preload_explosion(e);
             }
         }
@@ -6584,7 +6590,7 @@ impl Play {
                         let centre = self.battle.combat.target(*t).map(|x| x.bubble_sphere().0);
                         let normal =
                             centre.map_or(-round.forward, |c| (*point - c).normalize_or(-round.forward));
-                        (Some(BUBBLE_SURFACE), normal)
+                        (Some(NO_FACE_SURFACE), normal)
                     }
                     (None, _) => {
                         let face = self.ground.segment(round.previous, *point + round.forward * 0.01);
@@ -6604,28 +6610,22 @@ impl Play {
                 self.fx.explode(&exp, surface, Frame::along(*point, axis, 1.0), exp.radius, now, wear);
             }
             Event::Exploded { kind, point, forward, at_range: true } => {
-                // Placement 0 on a round: along its second axis, the way it flies (docs/29).
                 if let Some(exp) = self.battle.combat.kinds[*kind].range_end.clone() {
-                    let wear = self.battle.kinds.get(*kind).map(|k| k.wear.clone());
-                    self.fx.explode(&exp, None, Frame::along(*point, *forward, 1.0), exp.radius, now, wear);
+                    self.explode_in_the_air(&exp, *kind, *point, *forward, now);
                 }
             }
-            // A round a blast destroyed in the air: its node 0's `.exp` where that node is, along
-            // its flight, as at the end of its range (docs/26, "What a blast reaches").
+            // A round a blast destroyed in the air: its node 0's `.exp` where that node is
+            // (docs/26, "What a blast reaches").
             Event::Blown { round, point } => {
                 if let Some(exp) = self.battle.combat.kinds[round.kind].hit.clone() {
-                    let wear = self.battle.kinds.get(round.kind).map(|k| k.wear.clone());
-                    let frame = Frame::along(*point, round.forward, 1.0);
-                    self.fx.explode(&exp, None, frame, exp.radius, now, wear);
+                    self.explode_in_the_air(&exp, round.kind, *point, round.forward, now);
                 }
             }
             // One of the other nodes of a round of more than one, its own `.exp`.
             Event::NodeWent { round, node, point } => {
                 let nodes = &self.battle.combat.kinds[round.kind].nodes;
                 if let Some(exp) = nodes.get(node - 1).and_then(|n| n.blast.clone()) {
-                    let wear = self.battle.kinds.get(round.kind).map(|k| k.wear.clone());
-                    let frame = Frame::along(*point, round.forward, 1.0);
-                    self.fx.explode(&exp, None, frame, exp.radius, now, wear);
+                    self.explode_in_the_air(&exp, round.kind, *point, round.forward, now);
                 }
             }
             Event::Staged { target, part, node } if *target == self.battle.combat.hero_index() => {
@@ -6675,6 +6675,17 @@ impl Play {
             }
             _ => {}
         }
+    }
+
+    /// The `.exp` of a round that struck nothing, out of range or taken by a blast, at `point`: its
+    /// contact record names no object and holds the world's up, (0, 0, 1), as every collision pass
+    /// leaves it (`Control.dll:0x1001c0b4`-`0x1001c10f`). So it plays [`NO_FACE_SURFACE`]'s slot,
+    /// or slot 0 where that is unset; and it stands on end under [`PLACE_CONTACT`], and under
+    /// placement 0 lies along the round's second axis, the way it flies.
+    fn explode_in_the_air(&mut self, exp: &Explosion, kind: usize, point: Vec3, forward: Vec3, now: f64) {
+        let wear = self.battle.kinds.get(kind).map(|k| k.wear.clone());
+        let axis = if exp.placement == PLACE_CONTACT { Vec3::Z } else { forward };
+        self.fx.explode(exp, Some(NO_FACE_SURFACE), Frame::along(point, axis, 1.0), exp.radius, now, wear);
     }
 
     /// A destroyed node's explosion, on the node posed at `node` with its slot's `sphere`.

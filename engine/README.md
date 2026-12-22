@@ -127,8 +127,8 @@ and its animation, when seen from outside.
   time. The turret's flashes hang on the barrel points, timed by the barrel
   channels; rounds carry their tracers, bolts and streams. A strike plays its
   `.exp` by the surface it met, or on a unit by the struck batch's material, a
-  round a bubble stopped its slot 11, the white stars, and a destroyed node plays
-  its own. Sprites, bolts, streams and bursts fade
+  round a bubble stopped or a blast took in the air its slot 11, the white stars,
+  and a destroyed node plays its own. Sprites, bolts, streams and bursts fade
   as their emitters say, in their materials' blend modes; a bit-8 emitter
   draws over the scene while its effect's tested point is in view.
 

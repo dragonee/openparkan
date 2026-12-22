@@ -759,6 +759,9 @@ at the muzzle, and not at all beyond it (*derived*).
   That axis is the flight direction, since a round is created facing it
   (*derived*)
   ([11-effects.md](11-effects.md#what-an-explosion-plays--read-and-measured)).
+  It is slot 0 they play for want of another: a round that met nothing holds a contact record
+  with no object, which asks for slot 11, and none of the 58 `.exp` of a range's end names one
+  (*read* and *measured* 2026-12-23, same section).
 - **A puff strikes nothing** (*derived*). A kind-2 hit takes its node from
   the round's contact record, and a round that ran out of range has none.
 - **A round that leaves the map box first** is removed with no puff. That
