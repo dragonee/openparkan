@@ -2892,7 +2892,12 @@ cross-correlated against the first 0.35 s of each of `sounds.lib`'s 30 gun and h
   LTW-34, 208 m off, at 47:53.10 to 47:53.15: 0.5 to 0.6 s. The cannon's `bb_m_01` flies at 300
   m/s; the howitzer's `bb_m_02`, at 100, would take 2.1 s.
 
-So the player's rounds at 48:05 are `bb_m_01`, whose slot 11 is `exp_Msh_bul`; and the LTW-34
+The unit fires a Medium Howitzer too, from its right mount: its flash stands at the view's right at
+47:52.5 with the cannon's, and at 48:23–48:28 the two fire 1.45 s and 1.15 s apart
+([11-effects](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+
+So the player's rounds at 48:05 are the cannon's `bb_m_01`, whose slot 11 is `exp_Msh_bul`, and the
+howitzer's `bb_m_02` beside them, whose slot 11, `exp_m_sh_how`, throws the same stars; and the LTW-34
 answers them — `32_l2`, one of the designs its name fits, carries two rocket packs, two missile
 packs and a howitzer, whose `sh` effects last 3.5 s. Which round threw which star is *not
 separated*: the player leads three wingmen as well, *MWW-20*, *-22* and *-23* (its wingman panel,

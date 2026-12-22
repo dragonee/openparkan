@@ -2201,14 +2201,37 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   in the red channel's detail, while its mean goes from 38 to 191), so what is added is added, not
   multiplied. The read gives that flash's light no such thing. Its colour falls (3, 2, 0.05) →
   (0.5, 0.3, 0.01) through the stroke, and its range 10 → 3 times a frame of three 0.15 m axes
-  (`o_gun_ma_01.cpt`) times 1.5, so 2.25 m at most. openparkan does as read: through a stroke of
-  `23_m1`'s cannon it lights (2.94, 1.96, 0.05) over 2.21 m falling to (0.58, 0.36, 0.01) over
-  0.73 m. What the recording's red is is not established. The flash's `NE_Gun01` flame grows from
-  10 to 25 frame units over the stroke, and seen from behind it would be one candidate; the
-  *MWW-24*'s guns and turret are not known. It is no design the install ships: its cockpit shows
-  no struts, where `23_m1`'s and `23_m2`'s, the medium wheeled warriors `Enm1` builds, show the
-  Medium Battle Turret's. And the satellite map covers its weapons list in each of 30 frames
-  taken a second apart over 48:15–48:45.
+  (`o_gun_ma_01.cpt`) times 1.5, so 2.25 m at most.
+- **The red is the flash's own sprite, through the zoom** — *read*, *measured* and *seen*
+  (2026-12-23). The camera is [zoomed](30-turrets.md#the-zoom--read-and-measured) there. The struts
+  of the Medium Battle Turret stand in the same unit's view until 48:18.5 and again from 48:30, and
+  between the two the view is 7.6 times closer and holds neither them nor the cannon's barrel.
+  (This page took their absence for another turret's; it is `23_m1`'s cockpit, strut for strut.)
+  - **What the flash draws.** Emitter 0 of `gun_can152_fx` is `NE_Gun02`, a sprite that faces the
+    eye (mode 0), is added, and is drawn over the scene (bit 8). It grows from 6 to 9 frame units
+    over the stroke, 1.35 to 2.0 m across, at full fade to the stroke's last frame. Its cell is a
+    yellow star with a wide rim of red alone. The muzzle stands 6.1 to 6.3 m ahead of the eye and
+    0.94 m below its line, under the zoomed view's foot, and only the rim comes up into the view.
+  - **openparkan draws the same red** from such a seat, the medium wheeled chassis and that turret
+    with the cannon on its middle mount. In the gap between the left panel and the radar, over
+    rows 500 to 520 of 540, frames 2 to 9 of the stroke add
+
+    | frame of the stroke | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+    |---|---:|---:|---:|---:|---:|---:|---:|---:|
+    | the recording, red | 67 | 73 | 81 | 89 | 95 | 100 | 103 | 107 |
+    | openparkan, red | 54 | 65 | 77 | 90 | 102 | 113 | 124 | 130 |
+    | the recording, green | 4 | 5 | 5 | 5 | 4 | 2 | 0 | 0 |
+    | openparkan, green | 4 | 4 | 5 | 6 | 7 | 8 | 8 | 9 |
+
+    and over rows 420 to 440 red goes from 1 to 43 and from 0 to 48. Both are cut with the stroke. From frame 10 on other
+    lights are in both pictures.
+  - **The control** is the same flash with no zoom, 47:52.50 to 47:52.75 and from 48:30: a small
+    red-rimmed star about the muzzle over the radar, no red on the ground, and openparkan's the
+    same.
+  - **Two guns fire**, which the shots' times part: the cannon every 1.15 s in the middle, and a
+    white-yellow star from the right every 1.45 s, the Medium Howitzer's 250 + 1200 ms and its
+    `bb_m_02`. The satellite map covers the weapons list in each of 30 frames taken a second apart
+    over 48:15–48:45.
 
 **No object takes the disc** — *read*, with its control. The mesh draw calls the routine
 for a batch when `+0xcc4` is set and the batch's word carries **`0x800`** (`0x10045d38`,
@@ -4149,9 +4172,11 @@ Read one slot either way, none of the seven name witnesses agrees.
   open: which of the dummy's parts blew up at 150.77 s, how far out and at what size. openparkan,
   drawn from the radar's place (955, 443), lays 1.1 to 2.5 times the recording's red on the grass
   at the peak, falling as the recording's does; at a part's own size its light would lay its red
-  on the whole island alike. And what the red is that climbs through each 250 ms
+  on the whole island alike. ~~And what the red is that climbs through each 250 ms
   stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
-  light over 2.25 m (same section).
+  light over 2.25 m (same section).~~ **Answered** 2026-12-23: no light, but the red rim of the
+  flash's own sprite, `NE_Gun02`, seen through the zoom from 0.94 m above the muzzle; openparkan
+  draws it too (same section).
 - **Whether a burst's particle faces the eye as a stream's does** (raised 2026-12-20). A stream's
   particle is drawn facing the eye in its own matrix, stretched by its size on each axis
   ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured), "The column was the
