@@ -621,6 +621,12 @@ stop-after reading this document had:
   30.8 s, 0 or 1 px off, where the other reading gives 0.24, 0.35, 0.33 and 0.34, and 1, 5, 7
   and 4 px. *The control*, an edge the correction leaves alone, at 24.0 s: the same 0.24 from
   both.
+- **The start after a `linear` edge**, the (*k*, *k*, *k*) above, shows on the same mission's
+  stop 14, which the correction leaves alone too. At 37.0 s the recorded picture is 2 px off the
+  rendered one in height, where a start from rest would stand 92 px off it for far things, and
+  one along the edge before, 77 (*derived*). It is 26 px off across, and 49 at 38.0 s, both 0.07 s
+  at the rate the picture turns there: a render plays a frame a tick and has lost 0.09 s to its
+  stops by then, and the recording 0.02 and 0.05 s at the jumps either side.
 - **How many.** Of the 89 splines, 32 arrive at a `continuous` stop left by a spline, 24 at one
   left by a `linear` edge, 17 at one left by a `jump`, 2 at a `stay`, 1 at a `flyaround`, and 13
   have no destination. **40 move**, by 1.6 to 83.6 m at their widest, in 14 missions: C00 M01,
