@@ -46,6 +46,13 @@ pub const BUILDER: u32 = 0x0100_4000;
 pub const JITTER_SEED: u32 = 0x2545_f491;
 /// The efficiency component, `CICLS_` 26 (docs/23, "Efficiency is a building's size").
 pub const EFFICIENCY_TYPE: i32 = 26;
+// STAND-IN: docs/23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point --
+// what is left of a mission's load once the clans' `Init` has run is as long as the machine takes,
+// and nothing in the files holds it. A second stands for it: over the timer's 255 ms, so the first
+// takt has its step.
+/// What is left of a mission's load once the clans' `Init` has run, ms: the distributors' clock
+/// starts there, so it is on the first step's `dt` whether a briefing follows or not.
+const LOAD_REST_MS: f64 = 1000.0;
 /// A building's takt timer's floor: 64 ms, its word 1 of 64 (`Behavior.dll:0x10003995`).
 pub const TAKT_MS: f64 = 64.0;
 
@@ -488,6 +495,9 @@ impl Play {
             }
         }
         self.tick_mines();
+        let clans: BTreeSet<i64> =
+            self.economy.sites.iter().filter_map(|s| self.units.get(s.target).and_then(|u| u.clan)).collect();
+        self.start_distributors(&clans, now);
         // While a briefing plays the units are paused and no clan takt runs, and a clan's
         // distribution is the head of its takt (`ai.dll:0x1000178f`, docs/21, "The world
         // meanwhile").
@@ -495,8 +505,6 @@ impl Play {
             return;
         }
         self.tick_transports();
-        let clans: BTreeSet<i64> =
-            self.economy.sites.iter().filter_map(|s| self.units.get(s.target).and_then(|u| u.clan)).collect();
         for clan in clans {
             let (next, last) = *self.economy.steps.entry(clan).or_insert((now, now));
             if now < next {
@@ -505,6 +513,24 @@ impl Play {
             let wait = self.economy.step_wait();
             self.economy.steps.insert(clan, (now + wait, now));
             self.distribute(clan, ((now - last) / 1000.0) as f32);
+        }
+    }
+
+    /// Start every clan's distributor, on the play's first tick alone. The game starts it as the
+    /// mission loads, before the briefing: SuperAI slot 5, which runs `Init`, calls the
+    /// distributor's tick first (`ai.dll:0x10001af9`), and that first tick only stamps its clock,
+    /// draws its timer and clears its totals (`Behavior.dll:0x1001add4`–`0x1001ade8`). The next
+    /// is at the head of the clan's first takt, as the briefing ends, so **the first step's `dt`
+    /// is all the time since `Init`**, and function 3 answers a clan's first takt with the whole
+    /// of the power its generators gave meanwhile (docs/23, "How often, and where it settles").
+    fn start_distributors(&mut self, clans: &BTreeSet<i64>, now: f64) {
+        if !self.economy.steps.is_empty() {
+            return;
+        }
+        for &clan in clans {
+            let since = now - LOAD_REST_MS;
+            let wait = self.economy.step_wait();
+            self.economy.steps.insert(clan, (since + wait, since));
         }
     }
 

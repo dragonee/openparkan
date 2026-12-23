@@ -495,6 +495,31 @@ the game's millisecond clock:
 Neither is a multiple of the other, and the jitter keeps them from locking.
 Neither timer is in any data file.
 
+**The first step is over the whole briefing** (*read* 2026-12-23). SuperAI slot 5,
+which runs a clan's `Init`, calls the distributor's tick before anything else
+(`ai.dll:0x10001ae0`, the call at `0x10001af9`). A distributor whose clock `+0x10` is
+0 only starts on that tick: it stamps the clock, starts the timer and zeroes the
+totals `+0x30`–`+0x40` (`Behavior.dll:0x1001add4`–`0x1001ade8`). Every later tick whose
+timer has run out steps by now less the stamp (`0x1001adfd`–`0x1001ae24`), held to
+nothing. A fresh start runs every clan's slot 5 inside the mission's load, once its
+objects are placed (`iron3d.dll:0x100a2750`–`0x100a2771`), and the game frame calls
+the SuperAI again only once the level is out of state 5, the briefing (`0x1005ed78`,
+`0x1005edc9`). So the first step's `dt` is **the rest of the load and all of the
+briefing**, and it comes at the head of the clan's first takt, before its script. The
+totals that takt reads are that much power given against one step's needs: **function 3
+answers a clan with a generator that it has power to spare**, however little it makes
+a second.
+
+*Seen* in "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"" (jCwaTHDE8RM, 3:14 to 6:27): *The
+Dead City*'s `Enm2`, whose `Problems0` takes 0.2 or less for a shortage, builds
+warbots of its best designs from the start, on the ground. openparkan's first step was
+over no time at all until then, so function 3 read 0 there, and the clan spent every
+mind it had on the fastest designs, seven small flyers by 64 s. *Measured* on it since,
+the hero idle, on easy: LWW-2 at 60.1 s, LWW-3 at 101.9, MTW-4 at 129.5, LSW-5 at
+177.8, MWW-6 at 193.7, LWW-7 at 237.3 and MTW-8 at 263.8. The recording has two by
+about 120 s, a third by about 140 and the seventh by about 312, *LWW-5* and *LWW-7*
+among them by name, where openparkan's fifth is an LSW: the pick is a draw.
+
 **Where the randomness comes from** (*read*):
 
 - **The step's 0..63 ms is `Behavior.dll`'s own `rand()`**: the C library's
