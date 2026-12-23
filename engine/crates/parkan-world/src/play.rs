@@ -5298,9 +5298,11 @@ impl Play {
     /// as its life update does ([`Play::look_out`]).
     fn tick_power(&mut self) {
         let jitter = |p: &mut Play| p.economy.power_jitter();
-        // A paused world, a dead hero and a hero out of the world keep their tick's clock moving
-        // and spend nothing, so no tick afterwards pays for the gap.
-        let hero_runs = !self.paused && !self.hero.dead() && !self.hero_away();
+        // A paused world and a hero out of the world keep their tick's clock moving and spend
+        // nothing, so no tick afterwards pays for the gap. A dead hero has its ticks as it has its
+        // life updates, which they follow at once (`0x1000c7fd`): its battery's node destroyed,
+        // they leave its radar and its shield no power.
+        let hero_runs = !self.paused && !self.hero_away();
         let j = jitter(self);
         let hero_every = self.battle.combat.hero.as_ref().is_some_and(|h| h.life_update.every_tick());
         if let Some(mut power) = self.hero.robot.power.take() {

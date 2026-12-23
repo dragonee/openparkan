@@ -86,6 +86,27 @@ fn an_enemy_that_comes_by_a_dead_hero_is_not_called_out() {
     assert_eq!(called_out(true), (false, false), "a dead one's does not");
 }
 
+/// The hero shot dead has its next power tick too, straight after the life update
+/// (`Control.dll:0x1000c7fd`): nothing in it asks after a death (`0x1002d340`–`0x1002d4a3`), and
+/// the battery, its node destroyed, gives nothing (`0x100229a0`), so its radar and its shield are
+/// left no power. The engine stopped the dead hero's ticks, and both kept what they last had.
+#[test]
+#[ignore = "needs the game install"]
+fn a_dead_heros_next_power_tick_leaves_its_radar_and_its_shield_nothing() {
+    let (mut play, _) = mission_01_play();
+    play_for(&mut play, 1.0, |_| {});
+    let levels = |play: &parkan_world::play::Play| {
+        let shield = play.battle.combat.hero.as_ref().unwrap().shield.as_ref().expect("a fight shield");
+        (play.hero.robot.radar.level, shield.level)
+    };
+    assert_eq!(levels(&play), (1.0, 1.0), "whole, both are served in full");
+    shoot_the_hero_dead(&mut play);
+    // Past the round's flight and the longest wait for a tick, 281.25 ms.
+    play_for(&mut play, 1.0, |_| {});
+    assert!(play.hero.dead());
+    assert_eq!(levels(&play), (0.0, 0.0));
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn the_heros_laser_kills_a_small_target_in_two_hits() {

@@ -1311,7 +1311,9 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
   after a death: nothing in it reads the owner word `+0x550`, and the death time `+0x59c` is read at
   its end alone, past the update (`0x1000c93f`–`0x1000c977`). So a unit whose controller's `+92` is
   longer than the wait has the update that sees its death, which turns it critical; the hero among
-  them, and so the engine does.
+  them, and so the engine does. The power tick follows it as ever (`0x1000c7fd`) and asks no more
+  after a death (`0x1002d340`–`0x1002d4a3`): a battery on a destroyed node gives nothing
+  (`0x100229a0`), so every channel still asked of is served at 0.
 - **Only after a change.** It returns at once unless the control system's byte `+0x598` is set,
   and clears it (`0x10012a83`–`0x10012a95`). ~~That a loss of life sets it, the burn's own among
   them, is *inferred*~~ — **read**: the node update sets it whenever it changes a node's life,
