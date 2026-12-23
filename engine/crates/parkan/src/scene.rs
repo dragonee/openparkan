@@ -722,6 +722,9 @@ fn unit_instances(
                 }
                 let life = part.life.as_ref().and_then(|l| l.nodes.get(node));
                 if life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant) {
+                    // The scene leaves a node it does not draw where it last drew it: every one of
+                    // a bot seen from its own cockpit.
+                    renderer.move_instance(queue, instance, node_matrix(part, node));
                     instances.push(instance);
                     paints.push(colour(life));
                 }
@@ -729,6 +732,11 @@ fn unit_instances(
         }
     }
     (instances, paints)
+}
+
+/// Where a target's part has its node `node` now, in the world.
+fn node_matrix(part: &parkan_sim::combat::Part, node: usize) -> glam::Mat4 {
+    models::pose_matrix(&part.nodes[node]) * glam::Mat4::from_scale(Vec3::splat(part.scale))
 }
 
 /// Whether target `t`'s nodes are drawn by the water's mirror: a building's and a tree's or a
@@ -1786,11 +1794,10 @@ pub fn place_own_view(
                 None => variant == 0,
             };
         let visible = shown && !play.deleted(t) && play.shown(t) && Some(t) != driven;
-        let matrix = models::pose_matrix(&part.nodes[node]) * glam::Mat4::from_scale(Vec3::splat(part.scale));
         // A tracked chassis's belt runs with the track under it, not with the world clock:
         // its device plays the material (docs/28, "The belt is a material a channel plays").
         renderer.set_model_phase(instance, robot_of(t).and_then(|r| r.material_phase(p, node)));
-        renderer.set_instance(queue, instance, matrix, visible);
+        renderer.set_instance(queue, instance, node_matrix(part, node), visible);
         light_of(t).put(renderer, queue, instance);
     }
 }
@@ -2024,6 +2031,74 @@ mod tests {
         assert_eq!(lump_colours(&lump, Some(&look), &night, &[], &mut kept), first, "kept");
         let other = Sprite { lump: Some((5, 2)), ..lump };
         assert_eq!(lump_colours(&other, Some(&look), &night, &[], &mut kept)[0][0].diffuse, [byte(0.5); 3]);
+    }
+
+    /// How many pixels of the own panel's view its figure covers, and where their middle is from
+    /// the view's own, in pixels of a 640 × 480 window: what is gone with the views taken away.
+    fn own_figure(app: &mut crate::App) -> (usize, [f32; 2]) {
+        let [with, _] = crate::offscreen::pictures(app);
+        let r = app.running.as_mut().expect("entered");
+        r.renderer.set_views(&r.gpu.device, Vec::new());
+        let [without, _] = crate::offscreen::pictures(app);
+        // (503, 315)-(631, 443) on the layout (docs/35, "The unit in the middle").
+        let (mut n, mut sum) = (0, [0.0; 2]);
+        for (x, y) in (315..443).flat_map(|y| (503..631).map(move |x| (x, y))) {
+            let at = (y * 640 + x) * 4;
+            if with[at..at + 4] != without[at..at + 4] {
+                n += 1;
+                sum = [sum[0] + x as f32 - 567.0, sum[1] + y as f32 - 379.0];
+            }
+        }
+        (n, sum.map(|s| s / n.max(1) as f32))
+    }
+
+    /// Aboard a warbot the own panel holds the bot in the middle of its view as it holds the hero on
+    /// foot, standing and after a walk (docs/35, "The unit in the middle"). The bot is out of its own
+    /// first-person view, and its nodes were left where the scene had last drawn them while the
+    /// panel's camera went on with it.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_own_panel_holds_a_driven_warbot_in_the_middle_as_it_walks() {
+        use crate::offscreen::{frame, play_for, program};
+        use parkan_world::selection::BUILDERS;
+        const MISSION: &str = "--skip-briefing --mission MISSIONS/CAMPAIGN/CAMPAIGN.00/Mission";
+        // On foot; aboard a warrior; and in a builder taken over from a bunker's command view.
+        let cases = [
+            ("on-foot", format!("{MISSION}.01")),
+            ("aboard", format!("{MISSION}.01 --drive UNITS\\bld_unit_-2147483647.dat")),
+            ("taken-over", format!("{MISSION}.03 --pod sbunk01.dat --ticks 400")),
+        ];
+        for (name, flags) in cases {
+            let (mut program, own) = program(name, &flags);
+            frame(&mut program, 1);
+            // The objectives stand over the panels as the mission opens.
+            program.app().hud.as_mut().unwrap().cockpit.objectives.close();
+            if name == "taken-over" {
+                let play = program.app().play.as_mut().unwrap();
+                let builder = play.own_units_within(BUILDERS)[0];
+                assert!(play.telepresence(builder, 0));
+            }
+            frame(&mut program, 1);
+            let driven = |p: &mut crate::program::Program| {
+                let play = p.app().play.as_ref().unwrap();
+                (play.driving.is_some(), play.driven().walker.body.position)
+            };
+            let (driving, from) = driven(&mut program);
+            assert_eq!(driving, name != "on-foot");
+            let held = |program: &mut crate::program::Program, when: &str| {
+                let (pixels, [x, y]) = own_figure(program.app());
+                assert!(pixels > 500, "{name}, {when}: the figure covers {pixels} pixels of its view");
+                assert!(x.hypot(y) < 20.0, "{name}, {when}: its middle is ({x}, {y}) from the view's");
+                println!("{name}, {when}: {pixels} pixels about ({x:.1}, {y:.1})");
+            };
+            held(&mut program, "standing");
+            program.app().scan("SCAN_W", true);
+            play_for(&mut program, 4);
+            let walked = driven(&mut program).1.distance(from);
+            assert!(walked > 10.0, "{name}: walked {walked} m");
+            held(&mut program, "walking");
+            std::fs::remove_dir_all(&own).ok();
+        }
     }
 
     /// A node's explosion is made on its object's own manager, and its lumps are drawn in that
