@@ -320,11 +320,30 @@ openparkan's own: the game's window is what its ini says for as long as it runs
   Windows and on X11; Wayland finds the one of `openparkan.desktop` by the
   program's name, and a Mac shows its bundle's.
 
+## What *Credits* scrolls — *seen* and *measured*
+
+**The text is `DATA/credits.txt`**: 253 lines of plain text with tags in it. `<<interleave=125>>` and
+`<<align=center>>` stand once, at its head. `<<color=r,g,b>>` holds until `<</color>>`. `<<br>>` ends a
+line, and nothing else does. The text is green, (0, 255, 0), its title yellow and its headings white, and
+28 empty lines come before the title.
+
+*Seen* in "Let's Play - Parkan: Iron Strategy, Part 10 "The Last Gate" (Final)" (hR6FlNr1H38), 21:28.2 to
+21:30.4:
+
+- The page has a backdrop of its own and none of the menu's rows.
+- The text starts at the page's top, so the empty lines put the title half way down as it opens.
+- The whole climbs from the first moment, and a line fades in at the foot of the page.
+- It climbs about 47 pixels a second on a picture 2160 high. `ui/shell_ctrls.cfg` has
+  `credits_scroll_interval = 0.02`, so that is near a pixel a step (*inferred*).
+
+The player leaves after two seconds, so the end is not seen, nor whether the text comes round again.
+
 ## Not established
 
 - What share of the bar each line of the loading screen stands for.
-- What *Credits* scrolls, and the *Buy* page the demo has behind one of its
-  strings (6236, *\* Buy \**).
+- ~~What *Credits* scrolls~~ — *seen* and *measured*: `DATA/credits.txt`
+  ([below](#what-credits-scrolls--seen-and-measured)). Not seen: how it ends.
+- The *Buy* page the demo has behind one of its strings (6236, *\* Buy \**).
 - How the *Customize controls*'s icons that are 78 wide in `ui/shell_ctrls.cfg`,
   `grbot_btn_on_active` and `othbot_btn_on_active`, are drawn; here 34 of it is,
   as of the others.

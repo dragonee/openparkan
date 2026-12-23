@@ -2041,9 +2041,13 @@ alive; `engine/crates/parkan-world/tests/install/winnable.rs` holds the six.
 - **C05 M01's enemy fights in three acts** (`c5m1e`). It sends its three small flyers for the lost
   generator, each as the last is lost. With none left it draws off to (150, 416), and its monster
   comes to stand over (501, 713); 105 to 128 s later `script1` to `script3` make the player three
-  transformers, and at 150 s the monster is ordered onto the generator. So a player who waits
-  loses it, and the mission. The way into the ruin's undamaged floor, where its out place is, is by
-  the ring at the ground's level and down one of its four ramps.
+  transformers, and at 150 s the monster is ordered onto the generator. So a player who waits loses
+  it, and the mission. *Seen* on easy in "Let's Play - Parkan: Iron Strategy, Part 10 "The Last
+  Gate" (Final)" (hR6FlNr1H38): the monster's message at 10:31.5 and the transformers' at 12:31.9,
+  120.4 s on, against 120.1 in openparkan. A monster shot to pieces first is little threat to the
+  generator: ordered onto it there, it crawls 120 m in the 110 s from 15:42 and falls short. The way
+  into the ruin's undamaged floor, where its out place is, is by the ring at the ground's level and
+  down one of its four ramps.
 
 ## After the outcome — *read*, and *measured*
 
