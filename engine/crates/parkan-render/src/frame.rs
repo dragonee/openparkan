@@ -267,6 +267,20 @@ pub fn shade(self_light: [f32; 3], lit: [f32; 3], scene: [f32; 3]) -> ([f32; 3],
     (shaded.diffuse, shaded.specular)
 }
 
+/// The colour of a light's disc on the ground, whose own colour over its length is `light`: the
+/// disc is an item of the shade's light template with no light of its own (flags `0x14`, its
+/// list empty, `Terrain.dll:0x1002acd9`-`0x1002acf3`), so the lighter gives each of its vertices
+/// the template's ambient, which is that colour, **held up to the scene colour** and not added to
+/// it (`0x1004f225`, `maxps` at `Ngi32.dll:0x1001d98d`; docs/11, "What a light does to a
+/// surface").
+pub fn light_disc(lighting: &Lighting, light: [f32; 3]) -> crate::shade::Shaded {
+    let s = crate::shade::lit([0.0; 3], [0.0; 3], lighting.material(light), lighting.scene());
+    crate::shade::Shaded {
+        diffuse: s.diffuse.map(crate::shade::byte),
+        specular: s.specular.map(crate::shade::byte),
+    }
+}
+
 /// What the directional lights lay on a vertex of diffuse `diffuse` whose unit normal is
 /// `normal` (`Ngi32.dll:0x10018260`): each light's colour on the diffuse, times how far the
 /// normal faces against the light's travel. The game does not normalise a light's direction
@@ -486,6 +500,30 @@ mod tests {
         let red = |n: Vec3| lit_vertex(&l, &[flash], Vec3::ZERO, n, &gib).diffuse;
         assert_eq!(red(Vec3::Z), red(Vec3::NEG_X));
         assert_eq!(red(Vec3::Z), [1.0, byte(0.1), byte(0.1)], "the scene colour a floor under it");
+    }
+
+    /// Mission 01's dummies blow up with a light of (2, 1, 0) under a scene colour of 40/255. Its
+    /// disc is (0.89, 0.45, 0.16): the light's own red and green, the scene's blue. Three
+    /// explosions in training mission 1 lay 0.86 to 0.88 of the red, 0.75 to 0.79 of the green and
+    /// about all of the blue that the two added together would (docs/11, "What a light does to a
+    /// surface").
+    #[test]
+    fn a_lights_disc_has_the_scene_colour_under_it_and_not_in_it() {
+        use crate::shade::byte;
+        let scene = 40.0 / 255.0;
+        let day = Lighting { scene_colour: [scene; 3], ..Default::default() };
+        let light = [2.0 / 5.0f32.sqrt(), 1.0 / 5.0f32.sqrt(), 0.0];
+        let disc = light_disc(&day, light);
+        assert_eq!(disc.diffuse, [byte(light[0]), byte(light[1]), scene]);
+        assert_eq!(disc.specular, [0.0; 3]);
+        let added = light.map(|c| (c + scene).min(1.0));
+        let share: [f32; 3] = std::array::from_fn(|c| disc.diffuse[c] / added[c]);
+        assert!((share[0] - 0.89).abs() < 0.01 && (share[1] - 0.74).abs() < 0.01, "{share:?}");
+        assert!((share[2] - 1.0).abs() < 0.01, "{share:?}");
+        // The camera's infrared greys the light and the floor apart, as it does any lit item's.
+        let seen = light_disc(&Lighting { infrared: true, ..day }, light).diffuse;
+        assert_eq!((seen[0], seen[2]), (0.0, 0.0));
+        assert_eq!(seen[1], byte(crate::shade::infrared(light)[1].min(1.0)));
     }
 
     #[test]

@@ -2097,8 +2097,9 @@ template's ambient rgb (`shade+0xc2c`, `0x1002ae12`) and **0.25 × min(length, 2
 ambient alpha (`shade+0xc38`; the clamp at `0x1002adb4`–`0x1002adc1` comes before the × 0.25
 at `0x1002ae35`, so the alpha is at most 0.5 — an earlier reading had min(0.25 × length, 2)).
 The item's flags are `0x14` and its own light list is empty (`0x1002acd9`, `0x1002ace6`,
-`0x1002acf3`), so the lighter above gives each of its vertices the scene colour plus that
-ambient. So on the disc the shape of the falloff is a texture across the square, and the
+`0x1002acf3`), so the lighter above gives each of its vertices that ambient, **held up to the
+scene colour**: ~~the scene colour plus that ambient~~, as this page had it until 2026-12-23, is
+the sum the lighter does not make (below, "What took the last tenth"). So on the disc the shape of the falloff is a texture across the square, and the
 overbright is the colour's length rather than its components.
 
 **Which lights draw a disc.** Of the cell's list, the point lights without `0x20000000`:
@@ -2151,7 +2152,8 @@ the ground 60 m ahead of the hero on C03 M02's opening night, its light's reach 
 the header's 0.3, 67.5 m, running down to a third over 0.7 of its 3.5 s, drawn 1440 × 1080 against
 the same frame without it: the ground about it and the hill's face behind it gain (+56, +45, +23)
 on average at 100 ms, (+25, +20, +12) at 300 ms and (+7, +12, +4) at 600 ms, an orange pool; the
-ground off to the left, past its reach, and the sky nothing. The
+ground off to the left, past its reach, and the sky nothing. (The disc was still drawn with the
+scene colour added then, so these run high.) The
 shade's `+0xcc4`, which every call also waits on, is settings entry 3, **`EmulatePointLight`**
 (`0x10046c7a`, the page's values at `0x100a6cac`): 1 as compiled, 1 again under the two
 upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005fe23`,
@@ -2256,9 +2258,26 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   over what is not above 0 (`0x1001663d`), takes 1/d by `rsqrtss` (`0x10016661`), x = (range − d) ×
   1/range (`0x1001667c`–`0x10016683`), a₀ + a₁ x + a₂ x² (`0x1001669a`–`0x100166ac`), and adds
   diffuse × colour × falloff × (n · L) × 1/d to the vertex (`0x10016762`–`0x10016787`). That is
-  `point_lights` in `terrain.wgsl` term for term, and openparkan keeps it. **What takes the last
-  tenth or so off the recording's red is not established**: a row's slip between the frames moves
-  the ratio by 0.015 and the blast 5 m farther off by 0.02, and neither closes it.
+  `point_lights` in `terrain.wgsl` term for term, and openparkan keeps it. A row's slip between the frames moves
+  the ratio by 0.015 and the blast 5 m farther off by 0.02, and neither closes the last tenth.
+
+  **What took the last tenth is the scene colour, which the engine added to the disc** (*read* and
+  *measured* 2026-12-23). The gap was not one number but one a channel, as no fault of place, size or
+  falloff could make it: the recording had 0.86 to 0.88 of the engine's red, 0.75 to 0.79 of its green
+  and about all of its blue. The disc's colour is (0.894, 0.447, 0), and under Mission 01's scene
+  colour of 40/255 the sum is (1, 0.60, 0.16) where the larger of the two is (0.89, 0.45, 0.16):
+  0.89, 0.74 and 1.00 of it. The lighter takes the larger (`0x1004f225`–`0x1004f23d`, `maxps` at
+  `Ngi32.dll:0x1001d98d`), as the engine already had it on every other lit surface. With the disc
+  coloured so, the same frames against the same frames, recording / openparkan:
+
+  | flash | red before | green | blue | red now | green | blue |
+  |---|---:|---:|---:|---:|---:|---:|
+  | first, four frames | 0.86 | 0.76 | 0.89 | 0.96 | 1.00 | 0.89 |
+  | second, five | 0.88 | 0.75 | 1.03 | 0.98 | 1.00 | 1.03 |
+  | third, three | 0.86 | 0.79 | 1.15 | 0.97 | 1.03 | 1.14 |
+
+  The blue is the weakest of the three, 7 to 18 levels in all. The blue the fix leaves alone is the
+  control: it moves by 0.01 at most.
 - **A gun's flash is not seen as a pool either.** In Part 6 at 48:23–48:28 the player is in *MWW-24
   Warrior*, its target 246 to 265 m off, and at every shot of its cannon the near ground under the
   game view goes red. The cannon is `gun_can152_fx`'s: `gun_can_03.wav` is in the audio at
@@ -4242,8 +4261,9 @@ Read one slot either way, none of the seven name witnesses agrees.
   `l_targ` at (1045.8, 495.2), seen from (950.5, 493.5) and not (955, 443): its base at 147.73 s,
   `ASd2` with `ASd3` at 149.83 s, and the panel `ASd1` in the air 100 m off at 150.77 s, at size
   10.1. The 2.5 was the big dummy's effect from the wrong place; with the right ones openparkan's
-  red is 1.1 to 1.3 times the recording's and spread as it is, and that remainder is not
-  established (same section). ~~Still open: what the red is that climbs through each 250 ms
+  red is 1.1 to 1.3 times the recording's and spread as it is, ~~and that remainder is not
+  established~~ which was the scene colour added to the disc and not held under it: without it the red
+  is 0.96 to 0.98 of openparkan's and the green 1.00 to 1.03 (same section). ~~Still open: what the red is that climbs through each 250 ms
   stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
   light over 2.25 m (same section).~~ **Answered** 2026-12-23: no light, but the red rim of the
   flash's own sprite, `NE_Gun02`, seen through the zoom from 0.94 m above the muzzle; openparkan

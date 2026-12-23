@@ -6,9 +6,6 @@ struct Camera {
     fog_colour: vec4<f32>,
     // x start, y end; z 1 while the camera's infrared is on.
     fog: vec4<f32>,
-    // Added to a lit batch's emissive (sky slot 20), in display space. An effect sprite
-    // never goes through a device material, so it is not read here.
-    scene_colour: vec4<f32>,
 };
 
 struct Skin {
@@ -115,27 +112,21 @@ fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
     // c/6 + 5/6 and held at 2, which no shipped effect material reaches -- all 1598 entries
     // of the 243 they draw carry a byte ambient (docs/11, "How an effect sprite is coloured").
     //
-    // A light drawn on a surface is an item of its own whose flags 0x14 do build a device
-    // material, its ambient the light's colour over its length (`Terrain.dll:0x1002ae12`): its
-    // self-light is the scene colour plus that, as a lit batch's emissive is, and the device
-    // holds it at 1 (docs/11, "What a light does to a surface"). The tint's w says which.
-    //
     // The rain's and the snow's quads are pre-transformed vertices with a colour of their own
     // in the diffuse and a specular of 0xff000000, whose alpha is the fog factor: the texture
     // times that colour, and no fog (docs/10, "The weather"). A tint's w of 2 says so.
-    let device = clamp(camera.scene_colour.rgb + v.tint.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     // A tint's w of 3 is the sprite of an effect whose header holds the fog factor at 1 (effect
     // draw flag 4): its look's colour, and no fog.
     //
-    // A tint's w of 4 is a corner the shade's lighter coloured, a type-10 lump's (docs/11,
-    // "Type 10 is a lump of geometry"): the texture by its diffuse, its specular added after, and
+    // A tint's w of 4 is a corner the shade's lighter coloured: a type-10 lump's (docs/11,
+    // "Type 10 is a lump of geometry"), a light's disc's on the ground ("What a light does to a
+    // surface") or a robot's shadow's. The texture by its diffuse, its specular added after, and
     // fogged at its own distance, as a lit mesh's vertex is. The infrared reached its colours
     // before they were lit, as the lighter takes it.
     let shaded = v.tint.w > 3.5;
-    let own = v.tint.w > 1.5 && v.tint.w < 2.5;
     let unfogged = v.tint.w > 1.5 && !shaded;
     let plain = v.tint.w < 0.5 || (v.tint.w > 2.5 && !shaded);
-    var lit = select(select(select(device, look.ambient.rgb * v.tint.rgb, plain), v.tint.rgb, own), v.tint.rgb, shaded);
+    var lit = select(v.tint.rgb, look.ambient.rgb * v.tint.rgb, plain);
     // With the camera's infrared on the quad's one colour goes through the shader component's
     // slot 5 (`Terrain.dll:0x1004f8ee` for an effect's sprite, `0x10075b2b` and `0x100764ab`
     // for the snow's and the rain's): seven times 0.33 of its three channels' sum, held to 1,

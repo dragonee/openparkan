@@ -1094,8 +1094,8 @@ pub fn sync(
     // The effects' point lights on the landscape, each disc a fan from its first corner
     // (`Terrain.dll:0x1002afc3`), filed before the sprites.
     for disc in play.light_discs(eye, view_proj) {
-        use parkan_render::sprites::{LIGHTS_LAYER, Quad};
-        let [r, g, b] = disc.tint;
+        use parkan_render::sprites::{LIGHTS_LAYER, PLAIN_TINT, Quad};
+        let colour = parkan_render::frame::light_disc(&lighting, disc.tint);
         let first = disc.polygon[0];
         for pair in disc.polygon[1..].windows(2) {
             let (b1, c1) = (pair[0], pair[1]);
@@ -1107,9 +1107,9 @@ pub fn sync(
                 uv: Some([first.1, b1.1, c1.1, c1.1]),
                 depth: first.0.distance(eye),
                 layer: LIGHTS_LAYER,
-                tint: [r, g, b, 1.0],
+                tint: PLAIN_TINT,
                 one_fog: false,
-                shaded: None,
+                shaded: Some([colour; 4]),
             });
         }
     }
@@ -1189,7 +1189,9 @@ fn robot_shadows(
     view_proj: glam::Mat4,
     eye: Vec3,
 ) -> Vec<parkan_render::sprites::Quad> {
-    use parkan_render::sprites::{Quad, SHADOWS_LAYER};
+    use parkan_render::sprites::{PLAIN_TINT, Quad, SHADOWS_LAYER};
+    const WHITE: parkan_render::shade::Shaded =
+        parkan_render::shade::Shaded { diffuse: [1.0; 3], specular: [0.0; 3] };
     use parkan_sim::shadow;
     let mut quads = Vec::new();
     let Some(look) = renderer.shadow_look() else { return quads };
@@ -1243,11 +1245,11 @@ fn robot_shadows(
                     uv: Some([first.1, b.1, c.1, c.1]),
                     depth: first.0.distance(eye),
                     layer: SHADOWS_LAYER,
-                    // The device material's self-light, the scene colour and (1, 1, 1), held
-                    // to white: the colour is the texel's, black.
-                    tint: [1.0, 1.0, 1.0, 1.0],
+                    tint: PLAIN_TINT,
                     one_fog: false,
-                    shaded: None,
+                    // Its self-light is (1, 1, 1), white whatever the scene colour under it: the
+                    // colour is the texel's, black.
+                    shaded: Some([WHITE; 4]),
                 });
             }
         }

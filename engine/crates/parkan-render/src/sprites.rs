@@ -47,9 +47,7 @@ pub struct Quad {
     /// The group-1 layer it is filed in: [`EFFECTS_LAYER`] for an effect's sprite,
     /// [`LIGHTS_LAYER`] for a light drawn on a surface, which goes first.
     pub layer: u8,
-    /// Its colour against its look's: rgb times the look's ambient, or with w 1 the self-light
-    /// of a device material, the scene colour plus rgb (docs/07, "How a material reaches the
-    /// device"), or with w 2 rgb alone, a vertex colour of the quad's own that no fog reaches:
+    /// Its colour against its look's: rgb times the look's ambient, or with w 2 rgb alone, a vertex colour of the quad's own that no fog reaches:
     /// the rain's and the snow's (docs/10, "The weather"); w 3 is w 0 without the fog.
     pub tint: [f32; 4],
     /// The whole quad takes **one** fog factor, the one its [`Quad::depth`] gives: an effect
@@ -61,7 +59,8 @@ pub struct Quad {
     /// fogged at its own distance, as a lit item's vertices each carry their own.
     pub one_fog: bool,
     /// Each corner's two colours as the shade's lighter left them, in place of the tint: a
-    /// type-10 lump's, lit once at its first draw (docs/11, "Type 10 is a lump of geometry").
+    /// type-10 lump's, lit once at its first draw (docs/11, "Type 10 is a lump of geometry"), a
+    /// light's disc's on the ground ([`crate::frame::light_disc`]) and a robot's shadow's.
     /// The texture is modulated by the first and the second added after it, as a lit mesh's
     /// are, and each pixel is fogged at its own distance.
     pub shaded: Option<[crate::shade::Shaded; 4]>,
@@ -394,7 +393,7 @@ impl SpriteRenderer {
         });
         let camera = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("sprite camera"),
-            size: 128,
+            size: 112,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -570,7 +569,7 @@ impl SpriteRenderer {
         lighting: &Lighting,
         quads: &[Quad],
     ) {
-        let mut camera = [0.0_f32; 32];
+        let mut camera = [0.0_f32; 28];
         camera[..16].copy_from_slice(&view_proj.to_cols_array());
         camera[16..20].copy_from_slice(&[lighting.eye.x, lighting.eye.y, lighting.eye.z, 1.0]);
         // The frame's fog colour is the stored one; this shader encodes what it is handed.
@@ -580,8 +579,6 @@ impl SpriteRenderer {
         // component's slot 5 (`Terrain.dll:0x1004f8cc`-`0x1004f8f4`, docs/10).
         let infrared = if lighting.infrared { 1.0 } else { 0.0 };
         camera[24..28].copy_from_slice(&[lighting.fog_start, lighting.fog_end, infrared, 0.0]);
-        let [r, g, b] = lighting.scene_colour;
-        camera[28..32].copy_from_slice(&[r, g, b, 1.0]);
         queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&camera));
         let sorted: Vec<&Quad> =
             draw_order(quads).into_iter().filter(|q| q.look < self.looks.len()).collect();
