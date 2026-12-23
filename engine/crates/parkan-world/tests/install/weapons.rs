@@ -4,6 +4,52 @@
 use crate::common::*;
 use parkan_formats::gamedir;
 
+/// The hero shot dead has its next life update as any wreck has: the control tick asks after no
+/// death on its way to it (`Control.dll:0x1000c7f5`) and deletes the unit only at its end, once the
+/// controller's `+92` ms are up (`0x1000c93f`), which on the hero's is longer than the longest wait
+/// between two updates (docs/13, "The life update, read through"). So the life its death took is
+/// seen: it turns critical, block entry 6, and its own repair is switched off.
+#[test]
+#[ignore = "needs the game install"]
+fn a_dead_hero_has_its_next_life_update_as_any_wreck() {
+    use parkan_sim::combat::Event;
+
+    let (mut play, _) = mission_01_play();
+    let tick = 1000.0 / 60.0;
+    for _ in 0..30 {
+        play.tick(tick, [0.0; 2]);
+    }
+    let hero = play.battle.combat.hero_index();
+    let burning =
+        |play: &parkan_world::play::Play| play.battle.combat.hero.as_ref().unwrap().life_update.burning();
+    assert!(!play.hero.dead() && !burning(&play), "whole, it is not critical");
+    let lasts = play.hero.walker.controller.death_ms;
+    assert!(lasts > 282, "its body outlasts the wait for an update: {lasts} ms");
+
+    // A round of an enemy's from ten metres off, heavy enough to kill it whole.
+    play.hero.pilot.switches.repair = true;
+    let kind = play.hero.robot.rounds.iter().flatten().copied().next().expect("a round the hero's guns fire");
+    let (centre, _) = play.battle.combat.hero.as_ref().unwrap().agent_sphere;
+    let from = centre + 10.0 * play.hero.walker.body.forward();
+    let enemy = play.robots[0].0;
+    play.battle.combat.fire(kind, Some(enemy), from, centre - from, glam::Vec3::ZERO, 1.0e6, None).unwrap();
+    let (mut died, mut turned) = (None, None);
+    for frame in 1..=120 {
+        for event in play.tick(tick, [0.0; 2]) {
+            match event {
+                Event::Killed { target } if target == hero => died = Some(frame),
+                Event::Critical { target, on: true } if target == hero => turned = Some(frame),
+                _ => {}
+            }
+        }
+    }
+    let died = died.expect("the round kills it");
+    assert!(play.hero.dead() && play.fallen.is_some(), "the world is drawn from over it");
+    let turned = turned.expect("it has the update that sees its death");
+    assert!((1..=18).contains(&(turned - died)), "at its next update: died at {died}, critical at {turned}");
+    assert!(burning(&play) && !play.hero.pilot.switches.repair, "the update switched its repair off");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn the_heros_laser_kills_a_small_target_in_two_hits() {

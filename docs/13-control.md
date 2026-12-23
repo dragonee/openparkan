@@ -1306,6 +1306,12 @@ read by nothing, and no shipped controller sets 1, 5, 8 or 9.
   spends the range, walks the hit queue (`0x1000cf70`) and calls none of the life update. *Read*,
   as a search: the life update's one call site is `0x1000c7f5`, inside `0x1000bcf0`. So **a round
   never burns** and never runs entries 6 and 7.
+- **A dead object's too, until it is deleted** (*read* 2026-12-23). The tick has two ways past the
+  update, its 1 ms step (`0x1000bd14`) and an object not started (`0x1000bd2f`), and neither asks
+  after a death: nothing in it reads the owner word `+0x550`, and the death time `+0x59c` is read at
+  its end alone, past the update (`0x1000c93f`–`0x1000c977`). So a unit whose controller's `+92` is
+  longer than the wait has the update that sees its death, which turns it critical; the hero among
+  them, and so the engine does.
 - **Only after a change.** It returns at once unless the control system's byte `+0x598` is set,
   and clears it (`0x10012a83`–`0x10012a95`). ~~That a loss of life sets it, the burn's own among
   them, is *inferred*~~ — **read**: the node update sets it whenever it changes a node's life,

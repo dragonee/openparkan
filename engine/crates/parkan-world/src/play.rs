@@ -5147,7 +5147,9 @@ impl Play {
     /// Every control system's life update that is due ([`parkan_sim::combat::Combat::life_updates`],
     /// docs/13, "The life update, read through"): a unit's ground loss, the critical test and the
     /// wreck's burn, run while the hero's lives are lent to its target. The hero out of the world
-    /// runs none, as its power tick spends nothing.
+    /// runs none, as its power tick spends nothing. A dead one runs its own as any object does: the
+    /// control tick asks after no death on its way there, and only at its end holds the death time
+    /// against the clock (`Control.dll:0x1000c7f5`, `0x1000c93f`).
     ///
     /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured -- the
     /// game runs a control system's life update and its power tick one after the other on one clock
@@ -5162,7 +5164,7 @@ impl Play {
             }
         }
         rates[hero] = self.hero.ground_damage.rate;
-        let away = self.hero.dead() || self.hero_away();
+        let away = self.hero_away();
         let still: Vec<bool> =
             (0..=hero).map(|t| if t == hero { away } else { self.invulnerable(t) }).collect();
         let ground = |t: usize| rates.get(t).copied().unwrap_or(0.0);
