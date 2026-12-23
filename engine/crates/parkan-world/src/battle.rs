@@ -636,7 +636,7 @@ impl Battle {
                 .and_then(|r| r.slots.iter().find(|s| s.is_set() && s.suffix() == "msh").cloned());
             let Some(mesh) = msh.and_then(|m| assembly.mesh(&m)) else { continue };
             for node in 1..mesh.mesh.nodes.len() {
-                let Some(model) = crate::models::build_node(&mesh, node, 0, store)? else { continue };
+                let Some(model) = crate::models::build_node(&mesh, node, 0, 0, store)? else { continue };
                 objects.models.push(model);
                 let model = objects.models.len() - 1;
                 let instances = (0..POOL).map(|_| hidden_round(objects, model)).collect();

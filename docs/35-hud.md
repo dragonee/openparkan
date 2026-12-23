@@ -1167,8 +1167,12 @@ the shade lights it and holds it up to the scene colour.
   the ground among them, 20 of the Large Factory's 38, 14 of the Enhanced Research
   Center's 26 (*measured*), against 1 of the hero's 29 and none of Mission 04's two units'.
   *Seen* (2026-12-13): the Teleport's figure at 400 s has its arch and its tower and nothing
-  under them, where openparkan drew the chamber too. It leaves such a node out now, and
-  still draws the others' level-0 shapes.
+  under them, where openparkan drew the chamber too. **The others are drawn at level 1**
+  (`AniMesh.dll:0x100225e8`, 1 while `RobotBestLOD` is not 0), which is another shape on every
+  node of the Light Tower that has one: its body reaches down to −9.4 m at level 0 and stops at
+  2.7 at level 1. *Seen* (2026-12-23): on *Interception* the tower's figure is flat under its
+  disc (Part 7, 9:25, 10:38.5 and 10:45), where openparkan hung the entrance and the shaft
+  under it until it drew level 1.
 
 ### What mode 2 does with the colour — *read*, *measured*, and *seen*
 
