@@ -692,15 +692,13 @@ fn unit_instances(
                 };
                 let life = play.battle.combat.hero_life(index).and_then(|l| l.nodes.get(node));
                 let shown = life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant);
-                if !shown {
-                    continue;
-                }
+                let Some(&figure) = view.figures.get(&instance).filter(|_| shown) else { continue };
                 let pose = match part {
                     Mount::Chassis => hero.chassis_pose(node),
                     Mount::Turret => hero.turret_node(&mount, node),
                 };
-                renderer.move_instance(queue, instance, placed * models::pose_matrix(&pose));
-                instances.push(instance);
+                renderer.move_instance(queue, figure, placed * models::pose_matrix(&pose));
+                instances.push(figure);
                 paints.push(colour(life));
             }
         }
@@ -716,21 +714,15 @@ fn unit_instances(
             }
             for &&(instance, _, p, node, variant) in &noded {
                 let Some(part) = target.parts.get(p) else { continue };
-                // The panels draw at level 1 (`AniMesh.dll:0x100071fe`), and a node with no slot
-                // there draws nothing (`0x100124d0`): a building's rooms, the Teleport's chamber
-                // under the ground among them.
-                //
-                // STAND-IN: docs/35-hud.md#the-unit-in-the-middle--read-and-seen -- the shapes
-                // drawn are level 0's all the same.
-                if part.mesh.nodes.get(node).is_some_and(|n| n.slot_for_lod(1, variant).is_none()) {
-                    continue;
-                }
+                // A node with no slot at the panels' level draws nothing (`AniMesh.dll:0x100124d0`):
+                // a building's rooms, the Teleport's chamber under the ground among them.
+                let Some(&figure) = view.figures.get(&instance) else { continue };
                 let life = part.life.as_ref().and_then(|l| l.nodes.get(node));
                 if life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant) {
                     // The scene leaves a node it does not draw where it last drew it: every one of
                     // a bot seen from its own cockpit.
-                    renderer.move_instance(queue, instance, node_matrix(part, node));
-                    instances.push(instance);
+                    renderer.move_instance(queue, figure, node_matrix(part, node));
+                    instances.push(figure);
                     paints.push(colour(life));
                 }
             }
@@ -1366,6 +1358,10 @@ pub struct OwnView {
     /// Every target with node life drawn node by node: an instance, the target, its part,
     /// the node and the variant that instance draws.
     targets: Vec<(usize, usize, usize, usize, usize)>,
+    /// The instance the unit panels draw in place of one of `outside`'s or `targets`': the same
+    /// node's shape at [`models::PANEL_LEVEL`], hidden from the scene, or that very instance
+    /// where the two levels are one slot. A node with no slot at that level has none.
+    figures: std::collections::HashMap<usize, usize>,
     /// A boarded bot's own view: an instance for each node's fifth slot, with the target, its
     /// part and the node (docs/39, "The view and the HUD").
     cockpits: Vec<(usize, usize, usize, usize)>,
@@ -1383,6 +1379,49 @@ impl OwnView {
     pub fn take_redressed(&mut self) -> Vec<usize> {
         std::mem::take(&mut self.redressed)
     }
+
+    /// `instance`, and the one a panel draws in its place where that is another.
+    fn with_figure(&self, instance: usize) -> impl Iterator<Item = usize> + use<> {
+        let figure = self.figures.get(&instance).copied().filter(|&f| f != instance);
+        std::iter::once(instance).chain(figure)
+    }
+}
+
+/// Add an instance, hidden, for `node`'s level-0 shape of `variant`, and with it the one the
+/// unit panels draw ([`OwnView::figures`]); the first, or `None` where the node draws nothing.
+fn add_node(
+    objects: &mut Objects,
+    figures: &mut std::collections::HashMap<usize, usize>,
+    loaded: &parkan_world::assembly::LoadedMesh,
+    (node, variant): (usize, usize),
+    in_mirror: bool,
+    skins: &mut impl models::Skins,
+) -> Result<Option<usize>> {
+    let mut add = |level: usize, in_mirror: bool| -> Result<Option<usize>> {
+        let Some(model) = models::build_node(loaded, node, level, variant, skins)? else { return Ok(None) };
+        objects.models.push(model);
+        objects.instances.push(models::Instance {
+            model: objects.models.len() - 1,
+            position: [0.0; 3],
+            rotation: 0.0,
+            scale: 1.0,
+            hidden: true,
+            in_mirror,
+        });
+        objects.placed.push(usize::MAX);
+        Ok(Some(objects.instances.len() - 1))
+    };
+    let Some(instance) = add(0, in_mirror)? else { return Ok(None) };
+    let slot = |level| loaded.mesh.nodes[node].slot_for_lod(level, variant);
+    let figure = match slot(models::PANEL_LEVEL) {
+        same if same == slot(0) => Some(instance),
+        Some(_) => add(models::PANEL_LEVEL, false)?,
+        None => None,
+    };
+    if let Some(figure) = figure {
+        figures.insert(instance, figure);
+    }
+    Ok(Some(instance))
 }
 
 /// Draw the hero from now on as its own view does (docs/07-objects.md, "The fifth slot is
@@ -1439,6 +1478,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
         }
     }
     let mut outside = Vec::new();
+    let mut figures = std::collections::HashMap::new();
     for (mount, loaded, part) in [
         (Mount::Chassis, &play.hero.chassis, play.hero.chassis_part),
         (Mount::Turret, &play.hero.turret, play.hero.turret_part),
@@ -1448,21 +1488,10 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
             let stages = life.and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
             for variant in 0..usize::from(stages) {
                 let skins = &mut models::OnTrack { skins: &mut *store, track: hero_track };
-                let Some(model) = models::build_node(loaded, node, variant, skins)? else {
-                    continue;
-                };
-                objects.models.push(model);
-                objects.instances.push(models::Instance {
-                    model: objects.models.len() - 1,
-                    position: [0.0; 3],
-                    rotation: 0.0,
-                    scale: 1.0,
-                    hidden: true,
-                    // The hero is a robot, class 4, which the mirror's mask leaves out.
-                    in_mirror: false,
-                });
-                objects.placed.push(usize::MAX);
-                outside.push((objects.instances.len() - 1, mount, node, variant));
+                // The hero is a robot, class 4, which the mirror's mask leaves out.
+                if let Some(i) = add_node(objects, &mut figures, loaded, (node, variant), false, skins)? {
+                    outside.push((i, mount, node, variant));
+                }
             }
         }
     }
@@ -1479,20 +1508,11 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
                 let stages = part.life.as_ref().and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
                 for variant in 0..usize::from(stages) {
                     let skins = &mut models::OnTrack { skins: &mut *store, track: play.insignia(t) };
-                    let Some(model) = models::build_node(loaded, node, variant, skins)? else {
-                        continue;
-                    };
-                    objects.models.push(model);
-                    objects.instances.push(models::Instance {
-                        model: objects.models.len() - 1,
-                        position: [0.0; 3],
-                        rotation: 0.0,
-                        scale: 1.0,
-                        hidden: true,
-                        in_mirror: target_in_mirror(play, t),
-                    });
-                    objects.placed.push(usize::MAX);
-                    targets.push((objects.instances.len() - 1, t, p, node, variant));
+                    let mirrored = target_in_mirror(play, t);
+                    let at = (node, variant);
+                    if let Some(i) = add_node(objects, &mut figures, loaded, at, mirrored, skins)? {
+                        targets.push((i, t, p, node, variant));
+                    }
                 }
             }
         }
@@ -1502,6 +1522,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
         outside,
         placed: objects.placed.clone(),
         targets,
+        figures,
         cockpits: Vec::new(),
         camouflage: std::collections::HashMap::new(),
         redressed: Vec::new(),
@@ -1527,9 +1548,12 @@ fn wear_camouflage(
         }
         let look = wears.map(|name| store.look(name)).transpose()?;
         let instances: Vec<usize> = match machine {
-            None => view.nodes.iter().map(|n| n.0).chain(view.outside.iter().map(|o| o.0)).collect(),
+            None => {
+                let outside = view.outside.iter().flat_map(|o| view.with_figure(o.0));
+                view.nodes.iter().map(|n| n.0).chain(outside).collect()
+            }
             Some(t) => {
-                let hull = view.targets.iter().filter(|e| e.1 == t).map(|e| e.0);
+                let hull = view.targets.iter().filter(|e| e.1 == t).flat_map(|e| view.with_figure(e.0));
                 hull.chain(view.cockpits.iter().filter(|c| c.1 == t).map(|c| c.0)).collect()
             }
         };
@@ -1593,7 +1617,7 @@ pub fn add_targets(
     let mut reskinned = false;
     for t in std::mem::take(&mut play.reskinned) {
         let track = play.insignia(t);
-        let nodes = view.targets.iter().filter(|e| e.1 == t).map(|e| e.0);
+        let nodes = view.targets.iter().filter(|e| e.1 == t).flat_map(|e| view.with_figure(e.0));
         let cockpit = view.cockpits.iter().filter(|c| c.1 == t).map(|c| c.0);
         for instance in nodes.chain(cockpit) {
             let model = objects.instances[instance].model;
@@ -1608,21 +1632,12 @@ pub fn add_targets(
                 let stages = part.life.as_ref().and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
                 for variant in 0..usize::from(stages) {
                     let skins = &mut models::OnTrack { skins: &mut *store, track: play.insignia(t) };
-                    let Some(model) = models::build_node(loaded, node, variant, skins)? else {
-                        continue;
-                    };
-                    objects.models.push(model);
-                    objects.instances.push(models::Instance {
-                        model: objects.models.len() - 1,
-                        position: [0.0; 3],
-                        rotation: 0.0,
-                        scale: 1.0,
-                        hidden: true,
-                        in_mirror: target_in_mirror(play, t),
-                    });
-                    objects.placed.push(usize::MAX);
-                    view.placed.push(usize::MAX);
-                    view.targets.push((objects.instances.len() - 1, t, p, node, variant));
+                    let mirrored = target_in_mirror(play, t);
+                    let at = (node, variant);
+                    if let Some(i) = add_node(objects, &mut view.figures, loaded, at, mirrored, skins)? {
+                        view.placed.resize(objects.placed.len(), usize::MAX);
+                        view.targets.push((i, t, p, node, variant));
+                    }
                 }
             }
         }
@@ -1801,7 +1816,10 @@ pub fn place_own_view(
         let visible = shown && !play.deleted(t) && play.shown(t) && Some(t) != driven;
         // A tracked chassis's belt runs with the track under it, not with the world clock:
         // its device plays the material (docs/28, "The belt is a material a channel plays").
-        renderer.set_model_phase(instance, robot_of(t).and_then(|r| r.material_phase(p, node)));
+        let phase = robot_of(t).and_then(|r| r.material_phase(p, node));
+        for drawn in view.with_figure(instance) {
+            renderer.set_model_phase(drawn, phase);
+        }
         renderer.set_instance(queue, instance, node_matrix(part, node), visible);
         light_of(t).put(renderer, queue, instance);
     }
@@ -2055,6 +2073,38 @@ mod tests {
             }
         }
         (n, sum.map(|s| s / n.max(1) as f32))
+    }
+
+    /// The panels draw a unit at the second level of detail, and a node without one is not in its
+    /// figure (docs/35, "The unit in the middle"). The Light Tower's chamber under the ground, nodes
+    /// 4 to 12, has none, and the other nodes that draw each have a shape of their own for it.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn a_panels_figure_is_of_the_second_level_and_leaves_out_a_node_without_one() {
+        let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let loaded = load(&game, gamedir::C03_MISSION_03).unwrap();
+        let play = Play::load(&game, &loaded.mission).unwrap().expect("a hero");
+        let mut store = TextureStore::open(&game).unwrap();
+        let mut assembly = Assembly::new(&game).unwrap();
+        let mut objects = models::build(&mut assembly, &mut store, &loaded.mission).unwrap();
+        let view = own_view(&mut objects, &mut store, &play).unwrap();
+        let tower = (0..play.units.len())
+            .find(|&t| play.battle.placed[t].meshes.first().is_some_and(|m| m.mesh.nodes.len() == 18))
+            .expect("the Light Tower");
+        let mut seen = [Vec::new(), Vec::new()];
+        for &(instance, _, _, node, _) in
+            view.targets.iter().filter(|&&(_, t, p, _, variant)| (t, p, variant) == (tower, 0, 0))
+        {
+            let figure = view.figures.get(&instance);
+            seen[usize::from(figure.is_some())].push(node);
+            if let Some(&figure) = figure {
+                let of = |i: usize| &objects.models[objects.instances[i].model];
+                assert_ne!(figure, instance, "node {node}");
+                assert!(of(figure).indices.len() < of(instance).indices.len(), "node {node} is plainer");
+                assert!(!objects.instances[figure].in_mirror && objects.instances[figure].hidden);
+            }
+        }
+        assert_eq!(seen, [(4..=12).collect::<Vec<_>>(), vec![0, 1, 2, 3, 13, 14, 15]]);
     }
 
     /// Aboard a warbot the own panel holds the bot in the middle of its view as it holds the hero on

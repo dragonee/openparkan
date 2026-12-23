@@ -534,19 +534,25 @@ pub fn build_view_node(
     Ok((!model.indices.is_empty()).then_some(model))
 }
 
-/// One node's level-0 slot of `variant`, in the node's own frame, for drawing an object
+/// The level the unit panels draw a unit at, with no fallback (`AniMesh.dll:0x100071fe`,
+/// `0x100124d0`; docs/35, "The unit in the middle"): `RobotBestLOD` ships as 1.
+pub const PANEL_LEVEL: usize = 1;
+
+/// One node's slot of `variant` at `level`, in the node's own frame, for drawing an object
 /// node by node as its pose and its damage stage move; `None` where the node draws nothing
 /// there.
 pub fn build_node(
     loaded: &LoadedMesh,
     node: usize,
+    level: usize,
     variant: usize,
     skins: &mut impl Skins,
 ) -> Result<Option<Model>> {
     let m = &loaded.mesh;
     let Some(n) = m.nodes.get(node).filter(|n| !n.is_collision()) else { return Ok(None) };
-    let Some(slot) = n.slot_for_lod(0, variant) else { return Ok(None) };
-    let mut model = Model { name: format!("{} node {node} variant {variant}", m.name), ..Default::default() };
+    let Some(slot) = n.slot_for_lod(level, variant) else { return Ok(None) };
+    let name = format!("{} node {node} level {level} variant {variant}", m.name);
+    let mut model = Model { name, ..Default::default() };
     model.push_slot(m, &loaded.wear, slot, skins, |vi| node_vertex(m, vi))?;
     Ok((!model.indices.is_empty()).then_some(model))
 }
@@ -820,19 +826,19 @@ mod tests {
         let cell = |m: &Model| m.groups[0].look.still.cell[0];
         // Built for clan 1, then captured by clan 0 and by clan 3.
         let mut model =
-            build_node(&loaded, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 1 }).unwrap().unwrap();
+            build_node(&loaded, 0, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 1 }).unwrap().unwrap();
         assert_eq!(cell(&model), 0.125);
         assert!(model.wear_track(&mut Emblems, 0).unwrap());
         assert_eq!(cell(&model), 0.0);
         assert!(model.wear_track(&mut Emblems, 3).unwrap());
         assert_eq!(cell(&model), 0.375);
         let built =
-            build_node(&loaded, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 3 }).unwrap().unwrap();
+            build_node(&loaded, 0, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 3 }).unwrap().unwrap();
         assert_eq!(model.groups, built.groups, "worn is as built");
         assert!(!model.wear_track(&mut Emblems, 3).unwrap(), "the same track changes nothing");
         // A model with no emblem looks the same on every track.
         loaded.wear.materials[0] = "HULL".to_owned();
-        let mut hull = build_node(&loaded, 0, 0, &mut Emblems).unwrap().unwrap();
+        let mut hull = build_node(&loaded, 0, 0, 0, &mut Emblems).unwrap().unwrap();
         assert!(!hull.wear_track(&mut Emblems, 5).unwrap());
     }
 
@@ -841,7 +847,7 @@ mod tests {
         let mut loaded = cockpit_mesh();
         loaded.wear.materials[0] = "LABEL".to_owned();
         let mut model =
-            build_node(&loaded, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 1 }).unwrap().unwrap();
+            build_node(&loaded, 0, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 1 }).unwrap().unwrap();
         let built = model.clone();
         let grass = Emblems.look("GRASS").unwrap();
         // Camouflage on: every batch in the ground's material, track 0, and nothing else of
@@ -865,7 +871,7 @@ mod tests {
         assert!(model.wear_ground(None));
         assert!(!model.camouflaged());
         let captured =
-            build_node(&loaded, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 3 }).unwrap().unwrap();
+            build_node(&loaded, 0, 0, 0, &mut OnTrack { skins: &mut Emblems, track: 3 }).unwrap().unwrap();
         assert_eq!(model.groups, captured.groups);
         assert!(!model.wear_ground(None), "off twice changes nothing");
     }
@@ -896,18 +902,18 @@ mod tests {
         let mut loaded = cockpit_mesh();
         loaded.mesh.batches[0].flags = 0x4108;
         loaded.wear.materials[0] = "DEFAULT".to_owned();
-        let model = build_node(&loaded, 0, 0, &mut Fake).unwrap().expect("the doorway");
+        let model = build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().expect("the doorway");
         assert_eq!(model.groups[0].portal, Some(PortalQuad { kind: Portal::Gate, anchor: [0.0; 3] }));
         // Its first corner is the first triangle's first.
         loaded.mesh.triangles[0] = [2, 1, 0];
-        let model = build_node(&loaded, 0, 0, &mut Fake).unwrap().expect("the doorway");
+        let model = build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().expect("the doorway");
         assert_eq!(model.groups[0].portal.map(|p| p.anchor), Some([0.0, 1.0, 0.0]));
         loaded.mesh.batches[0].flags = 0x148;
-        assert!(build_node(&loaded, 0, 0, &mut Fake).unwrap().is_none(), "an open portal is not drawn");
+        assert!(build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().is_none(), "an open portal is not drawn");
         // A plain batch is no portal.
         loaded.mesh.batches[0].flags = 0x100;
         loaded.wear.materials[0] = "HULL".to_owned();
-        let model = build_node(&loaded, 0, 0, &mut Fake).unwrap().expect("the hull");
+        let model = build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().expect("the hull");
         assert_eq!(model.groups[0].portal, None);
     }
 
@@ -917,7 +923,7 @@ mod tests {
     fn a_batch_whose_word_carries_0x100_is_filed_see_through() {
         let mut loaded = cockpit_mesh();
         let see_through = |loaded: &LoadedMesh| {
-            build_node(loaded, 0, 0, &mut Fake).unwrap().expect("the hull").groups[0].see_through
+            build_node(loaded, 0, 0, 0, &mut Fake).unwrap().expect("the hull").groups[0].see_through
         };
         // The palm's leaves and the glass: `0x100`, and two-sided `0x102`.
         for word in [0x100, 0x101, 0x102] {

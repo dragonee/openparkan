@@ -1200,7 +1200,7 @@ fn a_captured_warbot_and_a_captured_factory_wear_the_takers_insignia() {
     for loaded in &play.battle.placed[bot].meshes {
         for node in 0..loaded.mesh.nodes.len() {
             let on = |store: &mut TextureStore, track| {
-                models::build_node(loaded, node, 0, &mut OnTrack { skins: store, track }).unwrap()
+                models::build_node(loaded, node, 0, 0, &mut OnTrack { skins: store, track }).unwrap()
             };
             let Some(mut model) = on(&mut store, neutral) else { continue };
             let wears = model.groups.iter().any(|g| g.look.material == "R_LBL_01");
@@ -2107,7 +2107,7 @@ fn a_building_made_in_play_cuts_the_drawn_landscape_and_lays_its_footing_as_a_pl
         .iter()
         .flat_map(|loaded| {
             (0..loaded.mesh.nodes.len())
-                .filter_map(|n| models::build_node(loaded, n, 0, &mut store).unwrap())
+                .filter_map(|n| models::build_node(loaded, n, 0, 0, &mut store).unwrap())
                 .collect::<Vec<_>>()
         })
         .flat_map(|model| model.groups.into_iter().filter_map(|g| g.lightmap))
