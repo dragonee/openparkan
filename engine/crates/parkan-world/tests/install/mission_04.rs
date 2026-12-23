@@ -575,6 +575,32 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     eprintln!("won {:.1} s in", seconds(&play));
 }
 
+/// An order given over an escape starts as that ends, and sees what it needs from its first takt.
+/// Search and capture, clicked as the mission starts, found no building there was to take as the
+/// helicopter's escape ended, and sent it to a random point, 900 off by the Teleport, before it
+/// turned back for the factory it had picked.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_helicopter_ordered_as_it_escapes_goes_for_the_factory_once_it_is_out() {
+    use parkan_sim::behaviour::Task;
+    let (mut play, m) = mission_04_play();
+    let heli = object_target(&play, &m, "tut4_f1.dat");
+    play_for(&mut play, 3.0, |_| {});
+    play.select_unit_alone(heli);
+    play.hq_command(2).expect("Search and capture");
+    let tasks = play.machine(heli).unwrap().behaviour.tasks.clone();
+    assert!(matches!(tasks[..], [Task::Search { .. }, Task::Leave { .. }]), "it waits: {tasks:?}");
+    play_out_escape(&mut play, heli);
+    assert!(matches!(play.machine(heli).unwrap().behaviour.task(), Task::Search { building: Some(_), .. }));
+    // The corner of the factory a flyer from there goes to (docs/31, "Mission 04").
+    let corner = glam::Vec2::new(734.3, 892.0);
+    let mut nearest = f32::MAX;
+    play_for(&mut play, 90.0, |p| {
+        nearest = nearest.min(p.battle.combat.targets[heli].position.truncate().distance(corner));
+    });
+    assert!(nearest < 20.0, "it comes no nearer the factory's corner than {nearest}");
+}
+
 /// The Teleport is the player's to take: no order sends a unit for it (reported from play,
 /// 2026-12-13, as a small warbot on Search and capture going back and forth on the middle plateau).
 /// Two reads, each enough alone. Search and capture skips a main teleport (`Behavior.dll:0x10030859`,

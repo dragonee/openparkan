@@ -5810,8 +5810,48 @@ read = true
 module = "Behavior.dll"
 at = "0x10004280"
 kind = "function"
-name = "MBehaviour::MakeNewOrder (slot 28): per insert mode, the task stack insert; a failed insert or start returns 0 ('Incorrect Order parameter')"
+name = "MBehaviour::MakeNewOrder (slot 28): first by the running task: 18 lets only 18 in, 24 begun nothing, 20 has the order appended; then per insert mode, the task stack insert; a failed insert or start returns 0 ('Incorrect Order parameter')"
 doc = "docs/23-economy.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033a60"
+kind = "function"
+name = "M_Task_Upgrade: whether it is still on its way, state +0x58 at 1 (GoToBuild); MakeNewOrder refuses every order once it is not"
+doc = "docs/32-builder.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10033200"
+kind = "function"
+name = "M_Task_Upgrade's interrupt priority (slot 12): 0 for every reason from state 2 on"
+doc = "docs/32-builder.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10004a00"
+kind = "function"
+name = "MBehaviour slot 40: one entry taken out of the task stack and the order list by its index"
+doc = "docs/36-factory.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10017970"
+kind = "function"
+name = "task stack remove by index, and the task then at the head started again"
+doc = "docs/36-factory.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10010b90"
+kind = "function"
+name = "the order list's remove (slot 5): a count of entries from an index, the rest moved down"
+doc = "docs/36-factory.md"
 read = true
 
 [[entry]]
@@ -9036,7 +9076,7 @@ read = true
 module = "Behavior.dll"
 at = "0x10028b80"
 kind = "function"
-name = "M_Task_Build::OnBehaviourTakt: load ore at a holder, go to the site, create the building"
+name = "M_Task_Build::OnBehaviourTakt: load ore at a holder, min(100 x dt, its ore, cost - own ore), go to the site, create the building"
 doc = "docs/32-builder.md"
 read = true
 
@@ -9060,7 +9100,7 @@ read = true
 module = "Behavior.dll"
 at = "0x10028ff0"
 kind = "function"
-name = "M_Task_Build chooser: a mine goes straight to the site; own ore >= Building_Cost too; else fetch"
+name = "M_Task_Build chooser: a mine goes straight to the site; own ore >= Building_Cost too; else fetch; 0 with nowhere to, which ends the task silently at its next takt"
 doc = "docs/32-builder.md"
 read = true
 
@@ -18105,6 +18145,14 @@ doc = "docs/25-sensors.md"
 
 [[entry]]
 module = "iron3d.dll"
+at = "0x1007e730"
+kind = "function"
+name = "a behaviour's notice, its callback 5: 2 'Minerals found...' (string 2102) with VOICE_MINE_FOUND, 0x104 'Insufficient resources' (3060) with VOICE_LOW_RESOURCES"
+doc = "docs/31-packages.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
 at = "0x1007e660"
 kind = "function"
 name = "unit record: 1 when of the given clan or in that clan record's id list"
@@ -24849,7 +24897,7 @@ doc = "docs/41-commander.md"
 module = "iron3d.dll"
 at = "0x100729a0"
 kind = "function"
-name = "the first building of a clan whose Type lies within a mask, on the level's building list +0x71c"
+name = "the first building of a clan whose Type lies within a mask, on the level's building list +0x71c, one going up included"
 read = true
 doc = "docs/41-commander.md"
 

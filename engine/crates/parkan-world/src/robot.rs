@@ -840,6 +840,16 @@ impl ByTarget for [(usize, Robot)] {
 }
 
 impl Robot {
+    /// `order` given to replace the unit's list, and kept as its own if the running task lets it in
+    /// ([`parkan_sim::behaviour::Behaviour::admits`]); whether it did.
+    pub fn take_order(&mut self, order: parkan_sim::orders::Order) -> bool {
+        let taken = self.behaviour.order(&order);
+        if taken {
+            self.order = Some(order);
+        }
+        taken
+    }
+
     /// Mission object `object` as a robot, if its chassis has a controller and one of the
     /// parts on it is a turret: a part whose controller has a camera (the hero's) or a
     /// turret component.

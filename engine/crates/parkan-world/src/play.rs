@@ -25,8 +25,8 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
-    Condition, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable,
-    Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
+    BuildOre, Condition, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task,
+    Usable, Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, Target};
 use parkan_sim::damage::{
@@ -211,8 +211,6 @@ pub struct Driving {
 /// The live forward top speed, m/s, under which a unit's takt takes away its leave to be
 /// ordered (`Behavior.dll:0x100595c0`, docs/24).
 pub const LEAVE_SPEED: f32 = 0.5;
-/// `ORDER_ROBOT_UPGRADE`, which keeps a unit from being taken over (docs/40).
-pub const ORDER_UPGRADE: i32 = 24;
 /// A unit the hero boards: size class 4, a `b` chassis (docs/39, "Boarding").
 pub const BOARDABLE_SIZE: u8 = 4;
 /// Leaving tries eight places about the bot, π/4 apart from +x (`iron3d.dll:0x100633ce`); a
@@ -2435,8 +2433,7 @@ impl Play {
                     && let Some(order) = orders::order_for(row, self.driven_id(), target)
                 {
                     for &r in &chosen {
-                        self.robots[r].1.order = Some(order);
-                        self.robots[r].1.behaviour.order(&order);
+                        self.robots[r].1.take_order(order);
                     }
                     self.selector.close();
                     self.selector_moved(orders::State::Ordering);
@@ -2510,8 +2507,7 @@ impl Play {
         {
             let standby =
                 orders::Order { code: orders::STAYGROUND, parameter: 0, target: orders::Target::NotDefined };
-            robot.order = Some(standby);
-            robot.behaviour.order(&standby);
+            robot.take_order(standby);
         }
         true
     }
@@ -2654,6 +2650,8 @@ impl Play {
         self.power_shields();
         self.weigh_lives();
         events.extend(self.life_updates(now));
+        self.battle.combat.invulnerable =
+            self.robots.iter().map(|(t, _)| *t).filter(|&t| self.invulnerable(t)).collect();
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
         let staged = self.battle.combat.takt_lives(now);
         let crushed = self.kill_hung_on(&staged);
@@ -3378,8 +3376,7 @@ impl Play {
                         parameter: 0,
                         target: orders::Target::NotDefined,
                     };
-                    robot.order = Some(leave);
-                    robot.behaviour.order(&leave);
+                    robot.take_order(leave);
                 }
                 if clan == self.player_clan
                     && let Some(v) = self.progression.as_ref().and_then(|p| p.sound(VOICE_UNIT_READY))
@@ -3538,7 +3535,8 @@ impl Play {
 
     /// Target `t`, which [`Battle::add`] has just made in play, is `unit`: its record and its
     /// faces, which with the battle's own are all that is kept for every target, and its place
-    /// among those the drawing has yet to take up.
+    /// among those the drawing has yet to take up. The number it takes was the hero's until now
+    /// ([`Play::renumber_hero`]).
     pub(crate) fn enrol(&mut self, t: usize, unit: Unit) {
         debug_assert_eq!((t, t), (self.units.len(), self.ground.solids.len()));
         let target = &self.battle.combat.targets[t];
@@ -3546,8 +3544,36 @@ impl Play {
         let solid = Solid::from_parts(&target.parts, target.centre, target.radius, building, |_, _| None);
         self.ground.solids.push(solid);
         self.units.push(unit);
+        self.renumber_hero(t);
         self.spawned += 1;
         self.added.push(t);
+    }
+
+    /// The hero, numbered after the targets, leaves its number `was` to one just made and takes
+    /// the next, in all that keeps it from one tick to another: the answers the radars and the
+    /// target lists hold for their 750 ms, the player's own target, what the guns are laid on, and
+    /// the target a round in the air follows. One left behind would take the new target for the
+    /// hero: a building an enemy put up anywhere would stand on the player's maps until each radar
+    /// scanned again, and a missile on its way to the hero would turn for it.
+    fn renumber_hero(&mut self, was: usize) {
+        let now = was + 1;
+        let follow = |target: &mut Option<usize>| {
+            if *target == Some(was) {
+                *target = Some(now);
+            }
+        };
+        let machines = self.robots.iter_mut().chain(&mut self.emplacements).map(|(_, r)| r);
+        for robot in machines.chain([&mut self.hero.robot]) {
+            robot.radar.renumber(was, now);
+            follow(&mut robot.fire_target);
+            robot.guns.iter_mut().for_each(|g| follow(&mut g.target));
+        }
+        self.battle.combat.rounds.iter_mut().for_each(|r| follow(&mut r.target));
+        self.targets.renumber(was, now);
+        if let Some(own) = self.heard.remove(&was) {
+            self.heard.insert(now, own);
+        }
+        self.heard.values_mut().for_each(|h| h.renumber(was, now));
     }
 
     /// Whether target `t`'s object is gone from the world (`World3D.dll!KillGameObject`): a dead
@@ -3889,6 +3915,8 @@ impl Play {
                 position: robot.walker.body.position,
                 seen: &others,
                 places: &[],
+                lodes: &[],
+                ore: BuildOre::default(),
                 docks: &[],
                 on_building: None,
                 condition,
@@ -4108,11 +4136,12 @@ impl Play {
     }
 
     /// Every object a radar may find, by the same numbering `contacts` uses with the hero
-    /// after the targets, so a kept answer stays good as units die. A radar's sphere is a walk
-    /// down the world's tree from its root (`Terrain.dll:0x10025f40` → `0x10025d10`, which
-    /// recurses over each object's children, slot 15), so a hero aboard a bot, whose object
-    /// boarding took out of the tree, is no contact of any radar's, at the bot or where it
-    /// boarded; the bot it rides is (docs/39, "What becomes of the hero").
+    /// after the targets, so a kept answer stays good as units die, and as one is made
+    /// ([`Play::renumber_hero`]). A radar's sphere is a walk down the world's tree from its root
+    /// (`Terrain.dll:0x10025f40` → `0x10025d10`, which recurses over each object's children, slot
+    /// 15), so a hero aboard a bot, whose object boarding took out of the tree, is no contact of
+    /// any radar's, at the bot or where it boarded; the bot it rides is (docs/39, "What becomes
+    /// of the hero").
     pub fn radar_world(&self) -> Vec<Contact> {
         let mut world = self.contacts();
         let hero = &self.hero;
@@ -4320,6 +4349,8 @@ impl Play {
                     position: robot.walker.body.position,
                     seen: &others,
                     places: &[],
+                    lodes: &[],
+                    ore: BuildOre::default(),
                     docks: &[],
                     on_building: None,
                     condition: Condition::default(),
@@ -4513,16 +4544,17 @@ impl Play {
         let animal = type_word & CLASS_ANIMAL != 0;
         let (clan, zones) = if animal { self.zones(t) } else { (None, Vec::new()) };
         let bounds = self.ground.bounds();
-        let capturing = matches!(
-            self.robots[r].1.behaviour.task(),
-            Task::Search { search: Search::Capture(_) | Search::Building(_), .. }
-        );
+        // Asked of every task it holds, not the running one alone: a task that ends gives way to the
+        // one beneath it within its takt, which then looks for what it is to go to at once.
+        let holds = |is: fn(&Task) -> bool| self.robots[r].1.behaviour.tasks.iter().any(is);
+        let capturing =
+            holds(|t| matches!(t, Task::Search { search: Search::Capture(_) | Search::Building(_), .. }));
+        let refitting = holds(|t| matches!(t, Task::Reload { .. }));
         let places = if capturing { self.capture_places() } else { Vec::new() };
         // The docks are only wanted by a refit, and by a unit that needs service and so may
         // send itself to one (docs/27, "What sends a bot to a dock"); and each is weighed by
         // what the walker's search costs to reach it only where this takt may pick one.
         let condition = self.condition(t);
-        let refitting = matches!(self.robots[r].1.behaviour.task(), Task::Reload { .. });
         let mut docks =
             if refitting || condition.needs_service(false) { self.docks_for(t) } else { Vec::new() };
         let picking = {
@@ -4533,6 +4565,7 @@ impl Play {
             self.dock_reach(t, &mut docks);
         }
         let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
+        let ore = self.build_ore(t);
         // A refit at its dock or walking off asks `SetTarget` of the points it draws: the search's
         // ground, laid out only then (docs/27, "Which dock a refit picks").
         let leaving = matches!(
@@ -4587,6 +4620,8 @@ impl Play {
             position: at,
             seen: &others,
             places: &places,
+            lodes: &self.commander.lodes,
+            ore,
             docks: &docks,
             on_building,
             condition,
@@ -4607,6 +4642,12 @@ impl Play {
             clearing: parkan_sim::behaviour::Clearing(&clearing),
         };
         let takt = robot.behaviour.takt(&senses);
+        if let Some(lode) = robot.behaviour.take_found() {
+            self.lode_found(lode, t);
+        }
+        if let Some((holder, load)) = self.robots[r].1.behaviour.take_loaded() {
+            self.load_ore(t, holder, load);
+        }
         self.walk(r, takt.walk, due);
         let robot = &mut self.robots[r].1;
         if fights {
@@ -4674,8 +4715,7 @@ impl Play {
         }
         let leave = orders::Order { code: orders::LEAVE, parameter: 0, target: orders::Target::NotDefined };
         let robot = &mut self.robots[r].1;
-        robot.order = Some(leave);
-        robot.behaviour.order(&leave);
+        robot.take_order(leave);
     }
 
     /// God mode, the engine's own cheat: the hero walks [`GOD_SPEED`] times as fast, has
@@ -4800,6 +4840,10 @@ impl Play {
                         .or_else(|| self.centre_order(t)),
                     negative_battery: unit.designation.negative_battery,
                     leave_lost: self.leave_lost(t),
+                    upgrade: robot.and_then(|(_, r)| match r.behaviour.task() {
+                        Task::Upgrade { state, .. } => Some(state),
+                        _ => None,
+                    }),
                 },
             ));
         }

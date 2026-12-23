@@ -658,9 +658,14 @@ is told 0.
 - **What `MakeNewOrder` asks first** (`0x10004280`). Before the insert mode it reads
   the order of the task at the head of the stack (`0x10034b70` on `+0x520`, that task's
   slot 0). With 18 there it lets only another 18 through (`0x100044ab`–`0x100044c3`) and
-  returns 0 for anything else (`0x100044c9`, out through `0x100049d3`). The same test
-  turns a 24 away from a building already headed by an upgrade's 24, and behind a
-  leave, 20, it drops every queued order and appends (`0x10004546`–`0x10004565`). A
+  returns 0 for anything else (`0x100044c9`, out through `0x100049d3`). A builder
+  headed by an upgrade's 24 is refused another 24, and once it has begun the upgrade
+  every order ([32-builder.md](32-builder.md#upgrading-a-building--read)). Behind a
+  leave, 20, any order is appended, whatever its insert mode, and orders waiting there
+  are taken out first (`0x10004546`–`0x10004565`): index 1, then 2, up to the count
+  before the walk, each through `0x10004a00`. The list closes up behind each one
+  (`0x10010b90`), so **one waiting is replaced, and of several every second stays**; and
+  each taken out starts the leave again (`0x100179a1`), which draws a new way out. A
   research order and a build alike are refused under a sphere.
 - **What each giver does with the 0.**
   - **The panel** (`0x10086f90`) clears the record's file and its batch byte

@@ -507,8 +507,7 @@ impl Play {
         let mut class = None;
         for t in &selected {
             if let Some(robot) = self.robots.of_mut(*t) {
-                robot.order = Some(order);
-                robot.behaviour.order(&order);
+                robot.take_order(order);
                 class = Some(robot.size_class);
             }
         }
@@ -537,8 +536,7 @@ impl Play {
         let Some(pending) = self.commander.pending.take() else { return };
         self.commander.points.remove(&pending.unit);
         if let Some(robot) = self.robots.of_mut(pending.unit) {
-            robot.order = Some(order);
-            robot.behaviour.order(&order);
+            robot.take_order(order);
             let class = robot.size_class;
             self.acknowledge(class);
         }
@@ -590,8 +588,7 @@ impl Play {
                     for (i, p) in points.iter().enumerate() {
                         let order = Order { code: hq::GO, parameter: 0, target: Target::Place(p.to_array()) };
                         let insert = if i == 0 { orders::INSERT_REPLACE } else { orders::INSERT_TO_END };
-                        robot.behaviour.insert_order(&order, insert);
-                        if i == 0 {
+                        if robot.behaviour.insert_order(&order, insert) && i == 0 {
                             robot.order = Some(order);
                         }
                     }

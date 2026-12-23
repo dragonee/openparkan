@@ -480,6 +480,13 @@ list (`0x100728e0`, any clan, strictly nearer) before drawing each
 (`0x10081cd1`). *Seen*: the plume over *The Field Base*'s lode is there at 194.5 s
 and gone at 195.0 s, as the mine appears beside it (below).
 
+The function reads each lode's place and never its found word (`+0xc`), so **a lode nobody has
+found burns too**, from the moment the mission loads (its two callers, `0x10081869` and
+`0x10081975`, are the save's and the mission's load). Every campaign lode starts found; *The
+third party* (`Single.02`) is the one single-player mission with any that do not, three of its
+four. **openparkan departs from this**, at a player's request: a lode shows its plume only once
+it is found.
+
 ### Turning it
 
 `CMD_JAMES_BASE_ROTLEFT` (741, `,`) adds **0.05 rad** to the yaw and
@@ -601,11 +608,13 @@ Every first building but the mine fits in the 2,000 a builder carries
 1. **Decide** (`0x10028ff0`). A **mine** sends the builder straight to the
    site. So does holding at least `Building_Cost`, 100 ore. Otherwise it looks
    for the nearest mine or storage of its clan holding more than 1.5 ×
-   `Building_Cost`, 150 (`0x10029110`); with none, the task cannot run.
+   `Building_Cost`, 150 (`0x10029110`), passing over any whose construction
+   sphere stands as an obstacle (variable `0x202` above 0, `0x10015260`); with
+   none, the task cannot run.
 2. **GoToStorage** — to that holder's ore place, at the unit's speed ×
    `Transport_SpeedPercent`.
 3. **OreOnBoard** — take ore at `Transport_OreOnBoardPerSecond`, 100 a second,
-   until it holds the building's cost.
+   until it holds the building's cost, and no more.
 4. **GoToBuild** — to the site at the unit's speed × `Build_SpeedPercent`.
 5. **Wait**, then **create the building** (`0x10029240`) through
    `CreateObjectFromScheme` (`0x1001d440`) with the scheme, the matrix and the
@@ -628,8 +637,13 @@ Three things follow from the code as written:
   stores the value into the property table as it is (`0x100269e0`), with no
   floor and no cap, and then only marks it changed for the network. A builder
   holding 150 that puts up a 1,080-ore bunker is left at −930. Its next build
-  fetches ore until it holds that building's cost again, and the room it loads
-  into is `MaximumOre` minus a negative number.
+  fetches ore until it holds that building's cost, the debt made good on the way:
+  what a takt loads is the least of 100 a second, what the holder has and **the
+  cost less what is aboard**, never below 0 (`0x10028be2`–`0x10028d7a`).
+  `MaximumOre` has no part in it.
+- **So a builder that fetched is empty once it has built** (*read*), and every
+  building after it but a mine is a trip to a mine or a storage first
+  ([One building at a time](#one-building-at-a-time--read-and-measured)).
 - **It pays even when the building is refused** (*read*). `CreateBuilding`
   (`0x10029240`) returns nothing to test. On a refusal it reports "failed to
   build", and the takt (`0x10028e9a`) takes the cost and ends the task
@@ -668,9 +682,19 @@ For the order a placement gives, target kind `0x206`:
    parts' ore. An unresearched part or an unreadable file ends the task with
    *"Cannot build"*, telling the behaviour's world object message `0x102` (its
    slot 51, `0x10028a03`). Otherwise the chooser (`0x10028ff0`) picks the first
-   state, and the go command sets off.
+   state, and the go command sets off. **A chooser that finds no ore does not fail
+   the start**, which answers 1 all the same (`0x10028b70`): the order is taken,
+   and the next takt chooses again, gets 0 and ends the task (`0x10028d87`), with
+   no message sent and nothing said.
 3. **Each takt** (`0x10028b80`) first needs an intact beam (`0x10029420`); without
    one the task ends. Then, by state (`+0x5c`):
+   - **1, GoToStorage.** The walk is inside the holder, to its place of flag `0x18`
+     (`0x10028f40`, `0x10001ab0`). A holder gone, or another clan's by now, has it
+     search and choose again (`0x10028db6`); the walk done, the state becomes 2.
+   - **2, OreOnBoard.** A holder gone has it search and choose again (`0x10028bfc`);
+     its clan is not asked here. Each takt moves ore over as
+     [above](#building-a-building--read); at the cost the state becomes 3 and it sets
+     off in the same takt. A holder with nothing in it is waited on.
    - **3, GoToBuild.** The walk is to the matrix's translation, the building's
      own origin (`0x10029318`), at the unit's top speed × `Build_SpeedPercent`,
      1. When the walker reports its walk done (`0x1003dd80`), the state becomes 4.
@@ -683,6 +707,12 @@ For the order a placement gives, target kind `0x206`:
 4. **The builder is left with no order**, standing inside the building's site.
    The building's order 18 sends it out when the sphere's second phase clears the
    area ([The construction sphere](#the-construction-sphere--read-and-measured)).
+
+**A build with another task put over it starts again when that one ends**
+(`0x10034930` runs the task's start afresh): a builder ordered to build as the last
+building's sphere clears its ground gets out first, stands by until that sphere's
+kill has begun, about 35 s in, and then chooses and sets off anew. A walk the walker refuses
+fails the start or the takt (`0x10028b33`), and the order goes.
 
 **The building joins its clan's list as it is made** (*read*). `ArealMap.dll`'s
 `CreateObjectFromScheme` (`0x10014fd0`) makes the object and hands it to
@@ -751,8 +781,37 @@ It matters to the sign: `B_Sphere_Sign` carries header flag
 building drawn over that centre takes the sign's ball and its ring of points with
 it. Unplaced, the site shows both, as the recording does.
 
+### One building at a time — *read*, and *measured*
+
+**No rule says so.** The menu's tests of a Build row
+([41-commander.md](41-commander.md)) ask only about that row's Type: whether the
+clan owns one, one going up included, and whether a builder is off to build one. The
+order, the placement and the task ask nothing about other buildings going up. Two
+things hold one builder to it all the same.
+
+**An order given as the builder gets out of a site waits** (*read*). The building it
+has just put up orders it out with everyone else in reach (order 20), and over a 20
+`MBehaviour::MakeNewOrder` appends whatever it is given, replacing or not
+(`Behavior.dll:0x10004546`–`0x10004565`; [36-factory.md](36-factory.md)). The escape
+from a building ends no sooner than its sphere has done clearing its ground. So the
+click is taken, and the walk to the next site starts once the last building is about
+done. *Measured* on openparkan's engine with that rule: one builder with ore aboard for
+three, each ordered as it got out of the one before, never had two going up; without
+the rule it had two and three at once.
+
+**And the ore says so** (*measured*, on openparkan's engine). *The third party*
+(`Single.02`) starts the player with one builder holding 200, and no mine or storage.
+The mine leaves it owing 340. From there each building is a trip for its whole cost.
+That is as a player of the original remembers this map.
+
+Two builders are held to nothing: with 200 each, they had two going up at once.
+
 **For an engine.**
-1. On a build order, walk the builder to the placement's origin at its top speed.
+1. On a build order for anything but a mine, a builder holding under 100 first goes
+   to its clan's nearest mine or storage with more than 150, and loads there at 100 a
+   second until it holds the building's cost. With none, the order comes to nothing.
+   Then, or at once, walk the builder to the placement's origin at its top speed. An
+   order given while the builder is getting out of somewhere waits for the end of that.
 2. On the takt after it arrives, create the scheme's first building at the
    placement matrix for the builder's clan, take its ore cost from the builder
    (going below zero), and end the builder's task.
@@ -787,6 +846,21 @@ it. Unplaced, the site shows both, as the recording does.
   while the building's current task is order 18 (`0x1000a82c`): "the sphere is
   still running" — which is also what a transport refuses a mine or storage for,
   and an upgrade a building.
+- **From its arrival to its end the builder takes no order at all** (*read*).
+  `MBehaviour::MakeNewOrder` (`0x10004280`) asks the running task before it looks at the
+  insert mode: with an upgrade's 24 running it calls `0x10033a60`, true only while the
+  task's state `+0x58` is 1, GoToBuild, and with that false it returns 0 for every
+  order (`0x100044ef`–`0x1000452d`). On its way there the builder can be sent elsewhere;
+  only another 24 is refused it then too (`0x10004415`–`0x10004449`). Nor does the task
+  let an interrupt through once begun: its priority is 0 for every reason from state 2 on
+  (`0x10033200`). So **an upgrade begun is always finished**, which it has to be: the old
+  building's order runs its 116 s by itself, and
+  [no controller has a way from code 8 back to code 0](#what-the-buildings-controller-does-with-the-codes--read-and-measured),
+  so a building whose builder walked off would keep its dome and its kill for good.
+- **The new building stands under the old one's logic id** (`0x10033688`, `0x1003371a`),
+  which is how the builder's task goes on finding it, and whatever else names it.
+- **A builder dead at the upgrade ends the wait at once**: the swap is made when 50 s are
+  up or when the builder's own owner word reads `0xfffe` (`0x10033655`).
 
 So an upgrade walks a building up its scheme — `smine01` → `mmine01` →
 `lmine01`, `sbunk01` → `sbunk02` → `sbunk03` — and **the task charges no ore**:

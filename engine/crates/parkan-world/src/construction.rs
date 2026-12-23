@@ -8,9 +8,10 @@ use std::rc::Rc;
 
 use glam::Vec3;
 use parkan_formats::controls::BuildScheme;
+use parkan_formats::hallway::{PLACE_LOADING, PLACE_UNLOADING};
 use parkan_formats::mission::{self, KIND_BUILDING, Mission, Value};
 use parkan_formats::{basement, control, gamedir, hallway};
-use parkan_sim::behaviour::{BuildState, Task, UpgradeState};
+use parkan_sim::behaviour::{BUILDING_COST, BuildOre, BuildState, ORE_SOURCE_COSTS, Task, UpgradeState};
 use parkan_sim::combat::Event;
 use parkan_sim::economy::{POWER_TICK_MS, ShiftJitter};
 use parkan_sim::effects::Frame;
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use crate::building_fx::BuildingEffects;
 use crate::buildings::Building;
 use crate::capture::PLACE_EXIT;
+use crate::economy::{MINE, STORAGE};
 use crate::factory::Factory;
 use crate::fx::Owner;
 use crate::places::Places;
@@ -394,6 +396,8 @@ enum Coming {
     /// In build mode, create flag bit 1: the construction sphere's `phases` run on it, and its
     /// controller places it in the landscape when they are done.
     Built(&'static [Phase]),
+    /// As `Built`, in the place of the building it is an upgrade of, whose logical id it takes.
+    Upgraded(i32),
     /// Finished, as a mission's building stands: its controller places it on its first step,
     /// and its clan's list has it under this logical id already.
     Standing(i32),
@@ -651,7 +655,8 @@ impl Play {
 
     /// Give `builder` the build order a placement's click gives (docs/32, "The click"):
     /// `ORDER_ROBOT_BUILD` with the Type, the placement at `at` turned `yaw`, replacing its
-    /// orders. False when it is no robot, or its task refuses (an unresearched building).
+    /// orders. False when it is no robot, or its task refuses (an unresearched building), or it is
+    /// at an upgrade.
     pub fn order_build(&mut self, builder: usize, type_word: u32, at: Vec3, yaw: f32) -> bool {
         if self.building_ore(type_word).is_none() {
             return false;
@@ -691,6 +696,66 @@ impl Play {
         cost
     }
 
+    /// The ore robot target `t`'s build goes by before it sets off for its site: what it holds,
+    /// what its building costs, how the mine or storage it has picked stands, and with none, or
+    /// that one gone or lost, which to pick ([`Play::ore_source`]).
+    ///
+    /// A build under an escape or a fight is answered as one that starts, which it does in the
+    /// very takt the task over it ends.
+    pub(crate) fn build_ore(&mut self, t: usize) -> BuildOre {
+        let Some(tasks) = self.robots.of(t).map(|r| &r.behaviour.tasks) else { return BuildOre::default() };
+        let under = tasks.iter().rev().enumerate().find_map(|(over, task)| match *task {
+            Task::Build { type_word, state, .. } => {
+                Some((type_word, if over == 0 { state } else { BuildState::Start }))
+            }
+            _ => None,
+        });
+        let Some((type_word, state)) = under else { return BuildOre::default() };
+        let picked = match state {
+            BuildState::Start => None,
+            BuildState::ToOre { holder } | BuildState::Loading { holder, .. } => self.ore_holder(holder),
+            BuildState::Going | BuildState::Arrived => return BuildOre::default(),
+        };
+        let clan = self.units[t].clan;
+        let holder = picked.map(|b| (self.economy.held(b), self.units[b].clan == clan));
+        let source = if matches!(holder, Some((_, true))) { None } else { self.ore_source(t) };
+        let cost = self.building_ore(type_word).unwrap_or(0.0);
+        BuildOre { held: self.economy.held(t), cost, holder, source }
+    }
+
+    /// The mine or storage builder `t` would load at, by logic id, and its ore place
+    /// (`0x10029110`): the nearest across the ground of its clan's that holds enough, but any whose
+    /// construction sphere stands as an obstacle, its variable `0x202` above 0 (`0x100152ca`).
+    fn ore_source(&mut self, t: usize) -> Option<(i32, Vec3)> {
+        let clan = self.units.get(t)?.clan;
+        let at = self.battle.combat.targets.get(t)?.position.truncate();
+        let away = |b: usize| self.battle.combat.targets[b].position.truncate().distance(at);
+        let blocked = |b: usize| {
+            self.construction.spheres.iter().any(|s| s.target == b && s.contour() == Contour::Octagon)
+        };
+        let nearest = (0..self.units.len())
+            .filter(|&b| self.units[b].clan == clan && matches!(self.units[b].type_word, MINE | STORAGE))
+            .filter(|&b| self.battle.combat.targets[b].alive && !self.deleted(b))
+            .filter(|&b| self.economy.held(b) > ORE_SOURCE_COSTS * BUILDING_COST && !blocked(b))
+            .min_by(|&a, &b| away(a).total_cmp(&away(b)))?;
+        let place = self.place_of(nearest, PLACE_LOADING | PLACE_UNLOADING)?;
+        Some((self.units[nearest].logical_id, place))
+    }
+
+    /// The live building of logic id `id`.
+    fn ore_holder(&self, id: i32) -> Option<usize> {
+        let b = self.units.iter().position(|u| u.logical_id == id && u.kind == KIND_BUILDING)?;
+        self.battle.combat.targets.get(b).is_some_and(|x| x.alive).then_some(b)
+    }
+
+    /// Builder `t` takes `load` aboard out of the mine or storage of logic id `holder`.
+    pub(crate) fn load_ore(&mut self, t: usize, holder: i32, load: f32) {
+        if let Some(b) = self.ore_holder(holder) {
+            self.economy.take_ore(b, load);
+            self.economy.add_ore(t, load);
+        }
+    }
+
     /// Whether building `t` is building itself: its construction sphere is running (property
     /// `0x20c`, `Behavior.dll:0x1000a82c`).
     pub fn building_itself(&self, t: usize) -> bool {
@@ -725,13 +790,23 @@ impl Play {
                 robot.order = None;
             }
         }
-        // A builder standing beside the building it was sent to upgrade takes it up.
+        // A builder standing beside the building it was sent to upgrade takes it up; one still on
+        // its way to a building another has begun on is let go (`0x1003348a`).
         let beside: Vec<(usize, i32)> = self
             .robots
             .iter()
             .filter(|(t, _)| self.battle.combat.targets.get(*t).is_some_and(|x| x.alive))
             .filter_map(|(t, r)| match r.behaviour.task() {
                 Task::Upgrade { building, state: UpgradeState::Arrived, .. } => Some((*t, building)),
+                Task::Upgrade { building, state: UpgradeState::Going, .. }
+                    if self
+                        .units
+                        .iter()
+                        .position(|u| u.logical_id == building && u.kind == KIND_BUILDING)
+                        .is_some_and(|b| self.building_itself(b)) =>
+                {
+                    Some((*t, building))
+                }
                 _ => None,
             })
             .collect();
@@ -745,12 +820,10 @@ impl Play {
     /// A builder that has arrived takes up its upgrade (`0x100335a1`): the building's own
     /// sphere starts on it and the builder waits beside it. A building gone, taken by another
     /// clan or already at the top of its scheme leaves the builder with no order, as the task's
-    /// target test refuses one ("dead, enemy or fully upgraded building").
-    ///
-    /// STAND-IN: docs/32-builder.md#upgrading-a-building--read -- the builder's invulnerability
-    /// (property 162) while it works is modelled against its life system's kill alone, its
-    /// building's and *Explode!*'s, which pass it over ([`Play::invulnerable`]): anything else
-    /// hurts it as it always does.
+    /// target test refuses one ("dead, enemy or fully upgraded building"), and so does one whose
+    /// sphere runs already (`0x10033521`). While it works the builder is invulnerable, property
+    /// 162 ([`Play::invulnerable`]), and takes no order
+    /// ([`parkan_sim::behaviour::Behaviour::admits`]).
     fn start_upgrade(&mut self, builder: usize, id: i32, now: f64) {
         let clan = self.units.get(builder).and_then(|u| u.clan);
         let building = self.units.iter().position(|u| {
@@ -759,7 +832,7 @@ impl Play {
         let building = building
             .filter(|&b| self.battle.combat.targets.get(b).is_some_and(|x| x.alive))
             .filter(|&b| self.upgrade_model(b).is_some())
-            .filter(|&b| !self.construction.upgrades.iter().any(|u| u.building == b));
+            .filter(|&b| !self.building_itself(b));
         let Some(building) = building else {
             if let Some(robot) = self.robots.of_mut(builder) {
                 robot.behaviour.tasks = vec![Task::Stop];
@@ -787,29 +860,25 @@ impl Play {
         self.start_sphere(building, &UPGRADING, now);
     }
 
-    /// Every upgrade's step: the swap 50 s in (`0x1003363f`), and the builder let go once the
-    /// new building's own sphere has stopped. One whose building or builder has gone is dropped.
+    /// Every upgrade's step: the swap 50 s in (`0x1003363f`), or at once with the builder dead
+    /// (`0x10033655`), and the builder let go once the new building's own sphere has stopped. Only
+    /// the building's own end stops one: no way leads a building's controller back from code 8 to
+    /// code 0 (docs/32, "What the building's controller does with the codes"), so a building left
+    /// half way would keep its dome up, and its kill running, for good.
     fn step_upgrades(&mut self, now: f64) {
         let mut u = 0;
         while u < self.construction.upgrades.len() {
             let up = self.construction.upgrades[u];
-            let builder_gone = !self.battle.combat.targets.get(up.builder).is_some_and(|x| x.alive);
-            // A builder given another order leaves the building as it stands, its sphere with
-            // it, as the task's own end does.
-            let left = !self.robots.of(up.builder).is_some_and(|r| {
-                matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. })
-            });
+            let alive = |t: usize| self.battle.combat.targets.get(t).is_some_and(|x| x.alive);
+            let builder_gone = !alive(up.builder);
             match up.made {
-                None if builder_gone
-                    || left
-                    || !self.battle.combat.targets.get(up.building).is_some_and(|x| x.alive) =>
-                {
+                None if !alive(up.building) => {
                     self.construction.upgrades.remove(u);
                     self.construction.spheres.retain(|s| s.target != up.building);
                     self.end_upgrade(up.builder);
                     continue;
                 }
-                None if now - up.since_ms >= UPGRADE_SWAP_MS => {
+                None if builder_gone || now - up.since_ms >= UPGRADE_SWAP_MS => {
                     let made = self.swap_building(up.building, now);
                     self.construction.upgrades[u].made = Some(made.unwrap_or(up.building));
                     if made.is_none() {
@@ -818,7 +887,7 @@ impl Play {
                         continue;
                     }
                 }
-                Some(made) if builder_gone || !self.construction.spheres.iter().any(|s| s.target == made) => {
+                Some(made) if builder_gone || !self.building_itself(made) => {
                     self.construction.upgrades.remove(u);
                     self.end_upgrade(up.builder);
                     continue;
@@ -840,16 +909,19 @@ impl Play {
     }
 
     /// Building `b` walked one step up its scheme (`0x10033790`): it is taken out of the world
-    /// and the scheme's next `.dat` made where it stood, with its ore carried over and the
-    /// sphere an upgrade's new building runs. Returns the new target.
+    /// and the scheme's next `.dat` made where it stood and under its logic id (`0x10033688`,
+    /// `0x1003371a`), with its ore carried over and the sphere an upgrade's new building runs. So
+    /// whatever names the building, its builder's task among it, finds the new one. Returns the new
+    /// target.
     fn swap_building(&mut self, b: usize, now: f64) -> Option<usize> {
         let path = self.upgrade_model(b)?;
         let &(at, yaw) = self.construction.placements.get(&b)?;
         let (clan, type_word) = (self.units.get(b)?.clan?, self.units.get(b)?.type_word);
         let ore = self.economy.held(b);
         self.remove_building(b);
-        let made =
-            self.place_building(clan, type_word, &path, at, yaw, now, Coming::Built(&UPGRADED), false)?;
+        // The old one answers to its id no more.
+        let id = std::mem::replace(&mut self.units[b].logical_id, -1);
+        let made = self.place_building(clan, type_word, &path, at, yaw, now, Coming::Upgraded(id), false)?;
         if ore > 0.0 {
             let most = self.economy.most(made);
             self.economy.add_ore(made, if most > 0.0 { ore.min(most) } else { ore });
@@ -1013,7 +1085,7 @@ impl Play {
                 );
                 at + Vec3::Z * lift
             }
-            Coming::Built(_) => at,
+            Coming::Built(_) | Coming::Upgraded(_) => at,
         };
         if let Some((mid, reach)) = plan.contour_sphere().filter(|_| clear) {
             let [cx, cy] = placed(mid, at, yaw);
@@ -1028,7 +1100,7 @@ impl Play {
             }
         }
         let logical_id = match comes {
-            Coming::Standing(id) => id,
+            Coming::Standing(id) | Coming::Upgraded(id) => id,
             Coming::Built(_) => crate::progress::next_ids(self.units.iter().map(|u| u.logical_id)).1,
         };
         let property = |name: &str, value: Value| mission::Property {
@@ -1141,14 +1213,19 @@ impl Play {
         // record, and message 1's building case or the record's first pass through the frame
         // files it as slot 4's event 2 (`iron3d.dll:0x10060418`, `0x100333f6`; docs/34, "A
         // builder's building is filed as it is made").
-        match comes {
-            Coming::Built(phases) => {
+        let phases = match comes {
+            Coming::Built(phases) => Some(phases),
+            Coming::Upgraded(_) => Some(&UPGRADED[..]),
+            Coming::Standing(_) => None,
+        };
+        match phases {
+            Some(phases) => {
                 if let Some(p) = self.progression.as_mut() {
                     p.progress.place_building(logical_id, clan, type_word, at);
                 }
                 self.start_sphere(t, phases, now);
             }
-            Coming::Standing(_) => self.place_in_landscape(t, now),
+            None => self.place_in_landscape(t, now),
         }
         Some(t)
     }
@@ -1218,8 +1295,10 @@ impl Play {
                 {
                     continue;
                 }
+                if !robot.behaviour.insert_order(&leave, orders::INSERT_TO_START) {
+                    continue;
+                }
                 robot.order = Some(leave);
-                robot.behaviour.insert_order(&leave, orders::INSERT_TO_START);
                 // Such an escape has no 20-second check (`0x1002c219`).
                 self.construction.ways.leaving.insert(*t, None);
             }

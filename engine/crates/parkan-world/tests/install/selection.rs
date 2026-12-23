@@ -1,7 +1,11 @@
 //! The command-mode pick on the player's own path: the cursor's ray, what stops it and what
 //! it takes, and what the Guard row's pick gives (docs/42).
 
-use crate::common::{command_frames, mission_03_play, mission_04_aboard_the_hq, object_target, press_enter};
+use crate::common::{
+    campaign_play_at, command_frames, mission_03_play, mission_04_aboard_the_hq, object_target, play_for,
+    press_enter,
+};
+use parkan_sim::behaviour::Task;
 use parkan_sim::orders::{self, Target};
 use parkan_world::pick::{Aim, GUARD_CLICK_RADIUS, GUARD_PICK_RADIUS, PickMode, cursor_state};
 use parkan_world::play::{Mode, Play};
@@ -253,4 +257,254 @@ fn the_bunkers_command_view_draws_the_bunker_as_from_outside_and_the_hero_on_its
     assert_ne!(view, cockpit, "the hero's own eye stands in a room");
     assert!(play.roll_back() && play.mode() == Mode::OnFoot);
     assert!(play.camera_on_a_unit(), "the hero's own camera hangs on the hero");
+}
+
+/// Search minerals on Single.02 ("The third party (3 clans)"), whose player's builder starts by
+/// the base at (782, 557): of the map's three lodes not yet found the nearest is the base's own at
+/// (1293, 513), and the other two lie at the enemies'. The search walks to it, marks it found
+/// within 10 of it, says so and ends (`Behavior.dll:0x100306f0`, `0x10030535`; docs/31, "Search
+/// minerals"), and a mine may then stand there, which wants a found lode.
+///
+/// It was taken for a capture of a type no building is of: the builder roamed the map, or made off
+/// from the hostiles it knew, and came by the enemies' bases, and found nothing.
+#[test]
+#[ignore = "needs the game install"]
+fn search_minerals_sends_single_02s_builder_to_the_lode_by_its_own_base_and_finds_it() {
+    const SEARCH_MINERALS: u8 = 9;
+    const MINE: u32 = 0x8000_0004;
+    let mut play = campaign_play_at("MISSIONS/Single.02", Some(0));
+    play.tick(1000.0 / 30.0, [0.0; 2]);
+    let builder = play.own_units_within(parkan_world::selection::BUILDERS)[0];
+    let lode = 1;
+    let at = play.commander.lodes[lode].position.truncate();
+    assert_eq!((at.round(), play.commander.lodes[lode].found), (glam::Vec2::new(1293.0, 513.0), false));
+    let ground = play.ground.below(at.x, at.y, 1.0e5).unwrap().point;
+    assert!(!play.placement_valid(Some(builder), MINE, ground, 0.0), "no mine on a lode not found");
+    play.select_unit_alone(builder);
+    assert!(play.hq_rows().contains(&SEARCH_MINERALS), "{:?}", play.hq_rows());
+    assert!(play.hq_command(SEARCH_MINERALS).is_some());
+    play.says.clear();
+    let from = play.battle.combat.targets[builder].position.truncate();
+    let (mut farthest, mut said) = (0.0f32, Vec::new());
+    for step in 0..(30 * 180) {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+        said.append(&mut play.says);
+        let here = play.battle.combat.targets[builder].position.truncate();
+        farthest = farthest.max(here.distance(at));
+        if step % 300 == 0 {
+            println!("{:4} s at {here:.0}, {:.0} from the lode", step / 30, here.distance(at));
+        }
+        if play.commander.lodes[lode].found {
+            break;
+        }
+    }
+    let here = play.battle.combat.targets[builder].position.truncate();
+    assert!(play.commander.lodes[lode].found, "never found: at {here}, {} from it", here.distance(at));
+    assert!(here.distance(at) <= 10.0, "{here}");
+    // *"Minerals found..."* from System, and the voice for the unit's size, each once.
+    use parkan_world::progress::{Say, Sender};
+    let lines = said.iter().filter(|s| matches!(s, Say::Text(Sender::System, t) if t == "Minerals found..."));
+    assert_eq!(lines.count(), 1, "{said:?}");
+    let suffix = orders::voice_suffix(play.record_class(builder));
+    let voice = play.progression.as_ref().unwrap().sound(&format!("VOICE_MINE_FOUND{suffix}"));
+    let voice = Say::Voice(voice.expect("its voice"));
+    assert_eq!(said.iter().filter(|s| **s == voice).count(), 1, "{said:?}");
+    let robot = &play.robots.iter().find(|(t, _)| *t == builder).unwrap().1;
+    assert_eq!(robot.behaviour.orders_held(), 0, "the search is over");
+    assert!(play.placement_valid(Some(builder), MINE, ground, 0.0), "a mine may stand there now");
+    assert!(farthest <= from.distance(at) + 100.0, "it went {farthest} from the lode on its way");
+}
+
+/// A lode nobody has found shows no plume, which would give away from the start what Search
+/// minerals is there to find; found, its plume comes up on it. Single.02 is the one single-player
+/// mission with lodes to find: three of its four.
+#[test]
+#[ignore = "needs the game install"]
+fn a_lode_shows_its_plume_only_once_it_is_found() {
+    let mut play = campaign_play_at("MISSIONS/Single.02", Some(0));
+    let plumes = |play: &mut Play| -> Vec<bool> {
+        let owner = parkan_world::fx::Owner::Lode;
+        (0..play.commander.lodes.len()).map(|i| play.fx.owned(owner(i)).next().is_some()).collect()
+    };
+    play_for(&mut play, 1.0, |_| {});
+    let found: Vec<bool> = play.commander.lodes.iter().map(|l| l.found).collect();
+    assert_eq!(found, [true, false, false, false]);
+    assert_eq!(plumes(&mut play), found, "a plume on each lode found and on no other");
+    play.commander.lodes[1].found = true;
+    play_for(&mut play, 0.1, |_| {});
+    assert_eq!(plumes(&mut play), [true, true, false, false], "the second found, its plume is up");
+}
+
+/// Row `row` clicked for the builder `unit` alone, and the ghost put down on the first good site
+/// going out from `about`, as the player does it. Whether the builder takes the order.
+fn build_by_row(play: &mut Play, unit: usize, row: u8, about: glam::Vec3) -> bool {
+    use parkan_world::pick::Aim;
+    play.select_unit_alone(unit);
+    assert!(play.hq_rows().contains(&row), "row {row} is offered: {:?}", play.hq_rows());
+    let act = play.hq_command(row).unwrap();
+    play.open_pick(act);
+    let rings = (0..60)
+        .flat_map(|r| (0..16).map(move |a| (r as f32 * 20.0, a as f32 * std::f32::consts::TAU / 16.0)));
+    for (r, a) in rings {
+        let eye = glam::Vec3::new(about.x + r * a.cos(), about.y + r * a.sin(), 500.0);
+        play.update_ghost(Aim::Ray { eye, direction: -glam::Vec3::Z });
+        if play.commander.ghost.as_ref().is_some_and(|g| g.placed && g.valid) {
+            return play.commit_placement();
+        }
+    }
+    panic!("no site for row {row} about {about}");
+}
+
+const ROW_MINE: u8 = 10;
+const ROW_WAREHOUSE: u8 = 11;
+const ROW_FACTORY: u8 = 12;
+
+/// Single.02 with the lode by the player's base found, its builder and that lode's place.
+fn single_02_with_its_lode_found() -> (Play, usize, glam::Vec3) {
+    let mut play = campaign_play_at("MISSIONS/Single.02", Some(0));
+    play.commander.lodes[1].found = true;
+    play_for(&mut play, 0.1, |_| {});
+    let builder = play.own_units_within(parkan_world::selection::BUILDERS)[0];
+    let lode = play.commander.lodes[1].position;
+    (play, builder, lode)
+}
+
+/// The player's building of `type_word`, once there is one, within `seconds`.
+fn made_within(play: &mut Play, type_word: u32, seconds: f32) -> Option<usize> {
+    let mine = |play: &Play| {
+        (0..play.units.len())
+            .find(|&t| play.units[t].clan == Some(play.player_clan) && play.units[t].type_word == type_word)
+    };
+    for _ in 0..(seconds * 2.0) as usize {
+        if let Some(t) = mine(play) {
+            return Some(t);
+        }
+        play_for(play, 0.5, |_| {});
+    }
+    mine(play)
+}
+
+/// A builder pays for a building out of its own ore, and holding under 100 it goes to its clan's
+/// nearest mine or storage for the next one's whole cost first (docs/32, "Building a building").
+/// Single.02's starts with 200, so its first building leaves it owing and every one after takes a
+/// trip. It never went: it walked from site to site and ran its ore thousands below zero.
+#[test]
+#[ignore = "needs the game install"]
+fn single_02s_builder_goes_to_the_mine_for_each_buildings_ore_after_its_first() {
+    use parkan_world::places::PLACE_LOADING;
+    let (mut play, builder, lode) = single_02_with_its_lode_found();
+    assert_eq!(play.economy.held(builder), 200.0);
+
+    // The first, the mine, it goes straight to, and is left owing.
+    assert!(build_by_row(&mut play, builder, ROW_MINE, lode));
+    let mine = made_within(&mut play, 0x8000_0004, 120.0).expect("the mine is put up");
+    assert_eq!(play.economy.held(builder), 200.0 - 540.0);
+
+    // An order given as it gets out of the mine's sphere waits until it is out
+    // (`Behavior.dll:0x10004546`): the kill 35 s in finds it gone. The mine has dug nothing by
+    // then, so there is no ore to be had, and the order comes to nothing.
+    play_for(&mut play, 6.0, |_| {});
+    let near = play.battle.combat.targets[builder].position;
+    assert!(build_by_row(&mut play, builder, ROW_WAREHOUSE, near), "it takes the order");
+    let tasks = |play: &Play| play.machine(builder).unwrap().behaviour.tasks.clone();
+    assert!(matches!(tasks(&play)[..], [Task::Build { .. }, Task::Leave { .. }]), "{:?}", tasks(&play));
+    play_for(&mut play, 54.0, |_| {});
+    assert!(play.battle.combat.targets[builder].alive, "it got out");
+    assert_eq!(made_within(&mut play, 0x8000_0008, 0.0), None, "nothing to build it of");
+    assert_eq!(tasks(&play), [Task::Stop]);
+    play.select_unit_alone(builder);
+    assert!(play.hq_rows().contains(&ROW_WAREHOUSE), "its row is back");
+    assert!(play.can_take(builder), "its Manual, Gunner and Automatic buttons are lit after it has built");
+    assert!(!play.building_itself(mine) && play.economy.held(mine) > 150.0, "{}", play.economy.held(mine));
+    let loading = play.place_of(mine, PLACE_LOADING).unwrap().truncate();
+    // By the bunker, 400 from the mine.
+    let base = play.battle.combat.targets[0].position;
+    assert_eq!(play.units[0].type_word, 0x8001_0000);
+    for (row, type_word, cost) in [(ROW_WAREHOUSE, 0x8000_0008, 670.0), (ROW_FACTORY, 0x8000_0010, 770.0)] {
+        assert!(build_by_row(&mut play, builder, row, base));
+        let (mut nearest, mut most) = (f32::MAX, f32::MIN);
+        let mut made = None;
+        for _ in 0..(180 * 2) {
+            play_for(&mut play, 0.5, |p| {
+                let at = p.battle.combat.targets[builder].position.truncate();
+                nearest = nearest.min(at.distance(loading));
+                most = most.max(p.economy.held(builder));
+            });
+            made = made_within(&mut play, type_word, 0.0);
+            if made.is_some() {
+                break;
+            }
+        }
+        assert!(made.is_some(), "row {row} is put up within 3 minutes");
+        assert!(nearest < 15.0, "row {row}: it came no nearer the mine's loading place than {nearest}");
+        // The loading place gives a builder on it a little of its own accord besides (docs/23).
+        assert!((cost..cost + 10.0).contains(&most), "row {row}: it loads the {cost} it costs: {most}");
+        let left = play.economy.held(builder);
+        assert!((0.0..10.0).contains(&left), "row {row}: and spends it: {left}");
+    }
+}
+
+/// One builder never has two buildings going up. Nothing in the game counts them (docs/32, "One
+/// building at a time"): an order given as it gets out of a site waits for the end of that, which
+/// comes no sooner than the sphere has cleared its ground. With ore for all three aboard, and each
+/// order given as it got out of the one before, the engine had more than one going up at once.
+#[test]
+#[ignore = "needs the game install"]
+fn single_02s_builder_with_ore_for_three_buildings_puts_them_up_one_after_another() {
+    let (mut play, builder, _) = single_02_with_its_lode_found();
+    play.economy.add_ore(builder, 2000.0);
+    let near = play.battle.combat.targets[builder].position;
+    let own = |play: &Play, word: u32| {
+        (0..play.units.len())
+            .filter(|&t| play.units[t].clan == Some(play.player_clan))
+            .find(|&t| play.units[t].type_word == word)
+    };
+    let sites = [(ROW_WAREHOUSE, 0x8000_0008), (ROW_FACTORY, 0x8000_0010), (ROW_MINE, 0x8000_0004)];
+    let lode = play.commander.lodes[1].position;
+    let mut most = 0;
+    for second in 0..300 {
+        let going_up =
+            sites.iter().filter_map(|&(_, w)| own(&play, w)).filter(|&t| play.building_itself(t)).count();
+        most = most.max(going_up);
+        play.select_unit_alone(builder);
+        // The next once it is getting out of the one it has just put up.
+        let tasks = &play.machine(builder).unwrap().behaviour.tasks;
+        let leaving = matches!(tasks.last(), Some(Task::Leave { .. }));
+        let free = !tasks.iter().any(|t| matches!(t, Task::Build { .. })) && (leaving || going_up == 0);
+        let next = sites
+            .iter()
+            .filter(|_| free)
+            .find(|&&(row, w)| own(&play, w).is_none() && play.hq_rows().contains(&row));
+        if let Some(&(row, _)) = next {
+            build_by_row(&mut play, builder, row, if row == ROW_MINE { lode } else { near });
+        }
+        if sites.iter().all(|&(_, w)| own(&play, w).is_some_and(|t| !play.building_itself(t))) {
+            assert_eq!(most, 1, "at once, by {second} s");
+            assert!(play.battle.combat.targets[builder].alive);
+            return;
+        }
+        play_for(&mut play, 1.0, |_| {});
+    }
+    panic!("not all three stand in 300 s: {:?}", sites.map(|(_, w)| own(&play, w)));
+}
+
+/// A building is its clan's from the moment it is made, 40 s before it stands, and its Build row
+/// goes with it (`iron3d.dll:0x100729a0` reads a record's clan and Type and nothing else). The row
+/// stayed until the building was done, and one builder had three warehouses going up at once.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_going_up_is_owned_and_no_second_of_its_kind_is_offered() {
+    let (mut play, builder, _) = single_02_with_its_lode_found();
+    let near = play.battle.combat.targets[builder].position;
+    assert!(build_by_row(&mut play, builder, ROW_WAREHOUSE, near));
+    assert!(!play.hq_rows().contains(&ROW_WAREHOUSE), "a builder is on its way to one");
+    let store = made_within(&mut play, 0x8000_0008, 60.0).expect("it is put up");
+    let mut seconds = 0;
+    while play.building_itself(store) {
+        play.select_unit_alone(builder);
+        assert!(!play.hq_rows().contains(&ROW_WAREHOUSE), "{seconds} s into it: {:?}", play.hq_rows());
+        play_for(&mut play, 1.0, |_| {});
+        seconds += 1;
+    }
+    assert!((40..=43).contains(&seconds), "{seconds} s in all");
 }

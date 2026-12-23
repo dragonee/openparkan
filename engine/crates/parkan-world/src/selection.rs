@@ -7,6 +7,8 @@ use std::path::Path;
 
 use glam::Vec3;
 use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT, Mission};
+pub use parkan_sim::behaviour::Lode;
+use parkan_sim::behaviour::Task;
 use parkan_sim::hq;
 use serde::{Deserialize, Serialize};
 
@@ -28,13 +30,10 @@ pub const OTHER_BUILDINGS: u32 = 0x8000_044e;
 pub const LODE_PLUME: &str = "env_mineral";
 pub const LODE_PLUME_REACH: f32 = 80.0;
 
-/// A mineral lode (`data.tma`'s trailer record, docs/31, "Mineral lodes").
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Lode {
-    pub position: Vec3,
-    /// Already found: the minerals search skips it.
-    pub found: bool,
-}
+/// *"Minerals found..."* and its voice, which `iron3d.dll`'s callback on a behaviour's notice 2
+/// gives (`0x1007e861`).
+pub const STRING_MINERALS_FOUND: u32 = 2102;
+pub const VOICE_MINE_FOUND: &str = "VOICE_MINE_FOUND";
 
 /// The commander's state in the play: the unit selection (a building's is `Play::selected`),
 /// the lodes, and what the Build rows know.
@@ -193,13 +192,18 @@ impl Play {
         let first = selected.first().copied();
         let mut buildable = [false; 7];
         for (i, kind) in hq::BUILD_TYPES.iter().enumerate() {
-            let owned = self.own_buildings_within(*kind).iter().any(|&b| self.units[b].type_word == *kind);
+            // One going up is its clan's already: the level's list has it from the moment it is made,
+            // and the test reads a record's clan and Type and no more (`0x100729a0`).
+            let owned = (0..self.units.len())
+                .any(|b| self.own_alive(b, KIND_BUILDING) && self.units[b].type_word == *kind);
             if owned {
                 self.commander.owned_marks[i] = true;
             }
+            // The order at the head of its list, the one it is on: a build that ended with no ore to
+            // be had holds its row back no longer.
             let heading_off = self.robots.iter().any(|(t, r)| {
                 self.units[*t].clan == Some(self.player_clan)
-                    && r.order.is_some_and(|o| o.code == hq::BUILD && o.parameter as u32 == *kind)
+                    && matches!(r.behaviour.task(), Task::Build { type_word, .. } if type_word == *kind)
             });
             buildable[i] = researched[i] && !self.commander.owned_marks[i] && !owned && !heading_off;
         }
@@ -304,8 +308,7 @@ impl Play {
                 _ => break,
             };
             if let Some(robot) = self.robots.of_mut(t) {
-                robot.order = Some(order);
-                robot.behaviour.order(&order);
+                robot.take_order(order);
             }
         }
         Some(act)
@@ -354,28 +357,49 @@ impl Play {
         strings.get(&building_name_id(self.units[t].type_word, size)).cloned().unwrap_or_default()
     }
 
-    /// Each lode's plume, `effects.rlb`'s `env_mineral` on the ground under it, shows while no
-    /// building of any clan stands strictly within 80 of it (`iron3d.dll:0x10081c10`,
+    /// Each found lode's plume, `effects.rlb`'s `env_mineral` on the ground under it, shows while
+    /// no building of any clan stands strictly within 80 of it (`iron3d.dll:0x10081c10`,
     /// `0x10081cd1`; docs/32, "The plume").
+    ///
+    /// DEPARTURE: docs/32-builder.md#a-mine-must-stand-on-a-lode -- a lode not found shows none. The
+    /// game's own function never asks the found word (`+0xc`) and puts a plume on every lode as the
+    /// mission loads, so the fire gives away what Search minerals is there to find; the player
+    /// asked for it gone. Only Single.02 and four of the network maps have a lode that starts
+    /// unfound.
     pub fn lode_plumes(&mut self, now_ms: f64) {
         for i in 0..self.commander.lodes.len() {
-            let lode = self.commander.lodes[i].position;
-            let covered = (0..self.units.len()).any(|t| {
-                self.units[t].kind == KIND_BUILDING
-                    && self.battle.combat.targets.get(t).is_some_and(|x| x.alive)
-                    && self.battle.combat.targets[t].position.truncate().distance(lode.truncate())
-                        < LODE_PLUME_REACH
-            });
+            let Lode { position: lode, found } = self.commander.lodes[i];
+            let hidden = !found
+                || (0..self.units.len()).any(|t| {
+                    self.units[t].kind == KIND_BUILDING
+                        && self.battle.combat.targets.get(t).is_some_and(|x| x.alive)
+                        && self.battle.combat.targets[t].position.truncate().distance(lode.truncate())
+                            < LODE_PLUME_REACH
+                });
             let owner = crate::fx::Owner::Lode(i);
             let shown = self.fx.owned(owner).next().is_some();
-            if covered && shown {
+            if hidden && shown {
                 self.fx.retain(|o, _| *o != owner);
-            } else if !covered && !shown {
+            } else if !hidden && !shown {
                 let z = self.ground.below(lode.x, lode.y, 1.0e5).map_or(lode.z, |h| h.point.z);
                 let frame = parkan_sim::effects::Frame::along(Vec3::new(lode.x, lode.y, z), Vec3::X, 1.0);
                 self.fx.start(owner, LODE_PLUME, frame, 1.0, now_ms, None);
             }
         }
+    }
+
+    /// Unit `t`'s minerals search stands by lode `lode` (`Behavior.dll:0x10030556`): it is found,
+    /// for every clan, and the search's notice 2 has the game say so, a line from System and the
+    /// voice for the unit's size, whichever clan's it is (`iron3d.dll:0x1007e861`-`0x1007e929`).
+    /// The notice also runs its clan's `Mech_Mineral_Found`, which no shipped script gives a body.
+    pub(crate) fn lode_found(&mut self, lode: usize, t: usize) {
+        let Some(l) = self.commander.lodes.get_mut(lode) else { return };
+        l.found = true;
+        if let Some(text) = self.progression.as_ref().and_then(|p| p.strings.get(&STRING_MINERALS_FOUND)) {
+            self.says.push(crate::progress::Say::Text(crate::progress::Sender::System, text.clone()));
+        }
+        let suffix = parkan_sim::orders::voice_suffix(self.record_class(t));
+        self.voice(&format!("{VOICE_MINE_FOUND}{suffix}"));
     }
 
     /// The building the commander is over, while in command mode.

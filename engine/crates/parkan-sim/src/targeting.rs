@@ -90,6 +90,15 @@ impl Radar {
         }
         &self.contacts
     }
+
+    /// The object numbered `was` is numbered `now` from here on, in the answer kept.
+    pub fn renumber(&mut self, was: usize, now: usize) {
+        renumber(&mut self.contacts, was, now);
+    }
+}
+
+fn renumber(contacts: &mut [usize], was: usize, now: usize) {
+    contacts.iter_mut().filter(|i| **i == was).for_each(|i| *i = now);
 }
 
 /// What a unit record's target list last heard from its machine's radar, when nothing but the
@@ -124,6 +133,11 @@ impl Heard {
             self.contacts = (0..world.len()).filter(|&i| i != own && radar.sees(at, &world[i])).collect();
         }
     }
+
+    /// The object numbered `was` is numbered `now` from here on, in the answer kept.
+    pub fn renumber(&mut self, was: usize, now: usize) {
+        renumber(&mut self.contacts, was, now);
+    }
 }
 
 /// The distance across the ground, in x and y.
@@ -157,6 +171,13 @@ impl TargetList {
         let changed = self.current != target;
         self.current = target;
         changed
+    }
+
+    /// The object numbered `was` is numbered `now` from here on, listed or the target, which is
+    /// no change of target.
+    pub fn renumber(&mut self, was: usize, now: usize) {
+        renumber(&mut self.listed, was, now);
+        renumber(self.current.as_mut_slice(), was, now);
     }
 
     /// The list's takt on the unit the player drives (`0x10090bb0`): rebuild from
