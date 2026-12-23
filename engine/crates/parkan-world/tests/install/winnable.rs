@@ -122,9 +122,9 @@ impl Player {
         let play = &mut self.play;
         let driven = play.driven_target();
         let whole = |t: &usize| driven == Some(*t) || self.kept.contains(t);
-        let units = play.battle.combat.targets.iter_mut().enumerate().filter(|(t, _)| whole(t));
-        let units = units.flat_map(|(_, t)| t.parts.iter_mut()).filter_map(|p| p.life.as_mut());
-        let lives = play.hero.lives.iter_mut().flatten().chain(units).filter(|l| !l.dead);
+        let combat = &mut play.battle.combat;
+        let units = combat.targets.iter_mut().enumerate().filter(|(t, _)| whole(t)).map(|(_, t)| t);
+        let lives = combat.hero.iter_mut().chain(units).flat_map(|t| t.lives_mut()).filter(|l| !l.dead);
         for node in lives.flat_map(|l| l.nodes.iter_mut()) {
             (node.life, node.max) = (1.0e9, 1.0e9);
         }
@@ -997,7 +997,7 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
     assert!(lost, "the bunker standing, the monster at {}", p.at(monster));
     assert_eq!(p.owner(building(1)), 65534, "the bunker is nobody's");
     assert_eq!(p.play.mode(), Mode::OnFoot);
-    assert!(p.play.hero.dead() && p.outcome() == Some(false), "the hero on its pod lost with it");
+    assert!(p.play.hero_dead() && p.outcome() == Some(false), "the hero on its pod lost with it");
     let seconds = p.play.hero.time_ms / 1000.0;
     assert!((130.0..150.0).contains(&seconds), "{seconds} s");
 }

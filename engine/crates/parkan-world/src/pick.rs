@@ -308,7 +308,7 @@ impl Play {
                         .is_some_and(|x| x.alive && !x.marked() && within(x.position, reach))
             })
         };
-        let hero = (!self.hero.dead() && within(self.hero_place(), MAP_UNIT_REACH))
+        let hero = (!self.hero_dead() && within(self.hero_place(), MAP_UNIT_REACH))
             .then_some(self.battle.combat.hero_index());
         let unit = match (hero, near(KIND_UNIT, MAP_UNIT_REACH)) {
             (Some(_), Some(t)) if self.battle.objects[t] < self.hero.object => Some(t),
@@ -393,7 +393,7 @@ impl Play {
             })
         });
         let hero =
-            self.battle.combat.hero.as_ref().filter(|_| !self.hero.dead() && self.hero_in_world()).map(|h| {
+            self.battle.combat.hero.as_ref().filter(|_| !self.hero_dead() && self.hero_in_world()).map(|h| {
                 Sphere {
                     index: self.battle.combat.hero_index(),
                     centre: h.agent_sphere.0,

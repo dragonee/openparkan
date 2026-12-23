@@ -187,7 +187,7 @@ impl Hand {
                 return;
             }
         }
-        if play.hero.dead() || play.over() {
+        if play.hero_dead() || play.over() {
             return;
         }
         self.let_go(play);
@@ -502,7 +502,7 @@ fn sound(play: &Play) {
         );
         assert!(!stands || p.z > lo.z - 100.0, "{what} has fallen through the ground, to {p}");
     };
-    body("the hero", &play.hero.robot, !play.hero.dead());
+    body("the hero", &play.hero.robot, !play.hero_dead());
     for (t, r) in play.robots.iter().chain(&play.emplacements) {
         let alive = targets[*t].alive && !play.deleted[*t];
         body(&format!("{} ({t})", play.names[*t]), r, alive);
@@ -522,7 +522,7 @@ fn sound(play: &Play) {
             );
         }
     }
-    for l in play.hero.lives.iter().flatten() {
+    for l in play.hero_lives() {
         assert!(l.nodes.iter().all(|n| n.life.is_finite()), "the hero's life");
     }
     for r in &play.battle.combat.rounds {

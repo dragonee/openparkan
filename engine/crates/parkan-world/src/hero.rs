@@ -40,9 +40,8 @@ pub struct Hero {
     pub robot: Robot,
     pub pilot: Pilot,
     fire_held: bool,
-    /// Each of the robot's parts' node life, and what its nodes play when destroyed. The
-    /// player's own hero is never given the difficulty ratio (docs/26).
-    pub lives: Vec<Option<Life>>,
+    /// What each of the robot's parts' nodes plays when destroyed. Their lives are in the hero's
+    /// target, as every unit's are ([`parkan_sim::combat::Combat::hero_life`]).
     pub blasts: Vec<Vec<Option<Explosion>>>,
 }
 
@@ -60,8 +59,10 @@ impl DerefMut for Hero {
 }
 
 impl Hero {
-    /// The hero of `mission`, if it has one whose chassis, turret and camera resolve.
-    pub fn load(assembly: &mut Assembly, mission: &Mission) -> Result<Option<Hero>> {
+    /// The hero of `mission`, if it has one whose chassis, turret and camera resolve, and each of
+    /// its robot's parts' node life, for its target. The player's own hero is never given the
+    /// difficulty ratio (docs/26).
+    pub fn load(assembly: &mut Assembly, mission: &Mission) -> Result<Option<(Hero, Vec<Option<Life>>)>> {
         let Some(object) = mission.objects.iter().position(|o| is_hero(&o.path)) else { return Ok(None) };
         let robot = Robot::load(assembly, mission, object)?.context("the hero has no chassis and turret")?;
         robot.camera.as_ref().context("the hero's turret has no camera")?;
@@ -82,7 +83,7 @@ impl Hero {
             lives.push(life);
             blasts.push(blast);
         }
-        Ok(Some(Hero { robot, pilot, fire_held: false, lives, blasts }))
+        Ok(Some((Hero { robot, pilot, fire_held: false, blasts }, lives)))
     }
 
     fn hands(&mut self) -> (&mut Pilot, Hands<'_>) {
@@ -125,20 +126,19 @@ impl Hero {
 
     /// One tick of game time: the mouse counts since the last, then the machine, the
     /// guns the number keys select and the button fires, then the turret and the guns.
-    /// Returns the rounds that left, by gun.
-    pub fn tick(&mut self, dt_ms: f64, mouse: [f32; 2], ground: &Ground) -> Vec<(usize, Shot)> {
-        let lives = &self.lives;
-        self.robot.check_devices(|p, n| crate::play::node_alive(lives.get(p).and_then(Option::as_ref), n));
+    /// `alive` answers for a part's node, whether it has life. Returns the rounds that left, by gun.
+    pub fn tick(
+        &mut self,
+        dt_ms: f64,
+        mouse: [f32; 2],
+        ground: &Ground,
+        alive: impl Fn(usize, usize) -> bool,
+    ) -> Vec<(usize, Shot)> {
+        self.robot.check_devices(&alive);
         let shots =
             drive(&mut self.robot, &mut self.pilot, &mut self.fire_held, dt_ms, mouse, ground, Reach::Whole);
-        let lives = &self.lives;
-        self.robot.turn_devices(|p, n| crate::play::node_alive(lives.get(p).and_then(Option::as_ref), n));
+        self.robot.turn_devices(&alive);
         shots
-    }
-
-    /// Whether the hero is dead: its chassis's node 0, or a vital node, destroyed.
-    pub fn dead(&self) -> bool {
-        self.lives.get(self.robot.chassis_part).and_then(Option::as_ref).is_some_and(|l| l.dead)
     }
 
     /// The first-person eye (see [`Robot::eye`]); the hero always has a camera.

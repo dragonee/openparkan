@@ -178,3 +178,24 @@ fn task(play: &Play, task: &Task) -> String {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The hero's life is read from the battle's hero, which held none between the battle's
+    /// frames: it stood at four quarters whatever it had lost, and `--log` never told of a hit.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_heros_hurts_are_told_as_a_units_are() {
+        let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+        let args = crate::args(["--skip-briefing".to_owned()].into_iter()).unwrap();
+        let loaded = crate::scene::load(&game, args.mission()).unwrap();
+        let mut play = crate::scene::play(&game, &loaded, &args, &mut |_| {}).unwrap().unwrap();
+        assert_eq!(hero(&play).0, 4, "whole");
+        for node in play.hero_lives_mut().flat_map(|l| &mut l.nodes) {
+            node.life *= 0.4;
+        }
+        assert_eq!(hero(&play).0, 2, "at four tenths");
+    }
+}

@@ -650,15 +650,15 @@ fn mission_02s_outpost_charges_repairs_rearms_and_shields_the_hero_standing_on_i
     // Half the hero's life gone, its shield half spent, one sector wholly, and its first gun
     // empty.
     let hurt = |play: &mut parkan_world::play::Play| {
-        let full: f32 = play.hero.lives.iter().flatten().map(Life::full).sum();
-        let mut lives: Vec<&mut Life> = play.hero.lives.iter_mut().flatten().collect();
+        let full: f32 = play.hero_lives().map(Life::full).sum();
+        let mut lives: Vec<&mut Life> = play.hero_lives_mut().collect();
         let left: f32 = lives.iter().map(|l| l.total()).sum();
         share_loss(&mut lives, left - full * 0.5);
         play.hero.guns[0].rounds = 0;
         let shield = play.battle.combat.hero.as_mut().and_then(|h| h.shield.as_mut()).unwrap();
         shield.fills = [0.0, 1.0, 0.5, 0.5, 0.5, 0.5];
     };
-    let life = |play: &parkan_world::play::Play| life_share(play.hero.lives.iter().flatten());
+    let life = |play: &parkan_world::play::Play| life_share(play.hero_lives());
     let shield = |play: &parkan_world::play::Play| {
         play.battle.combat.hero.as_ref().and_then(|h| h.shield.as_ref()).unwrap().mean_fill()
     };

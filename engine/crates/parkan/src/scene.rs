@@ -684,7 +684,7 @@ fn unit_instances(
                     Mount::Chassis => hero.chassis_part,
                     Mount::Turret => hero.turret_part,
                 };
-                let life = hero.lives.get(index).and_then(Option::as_ref).and_then(|l| l.nodes.get(node));
+                let life = play.battle.combat.hero_life(index).and_then(|l| l.nodes.get(node));
                 let shown = life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant);
                 if !shown {
                     continue;
@@ -1288,7 +1288,7 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<Body> {
                 Mount::Chassis => hero.chassis_part,
                 Mount::Turret => hero.turret_part,
             };
-            let life = hero.lives.get(index).and_then(Option::as_ref).and_then(|l| l.nodes.get(node));
+            let life = play.battle.combat.hero_life(index).and_then(|l| l.nodes.get(node));
             if !life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant) {
                 continue;
             }
@@ -1428,7 +1428,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
         (Mount::Chassis, &play.hero.chassis, play.hero.chassis_part),
         (Mount::Turret, &play.hero.turret, play.hero.turret_part),
     ] {
-        let life = play.hero.lives.get(part).and_then(Option::as_ref);
+        let life = play.battle.combat.hero_life(part);
         for node in 0..loaded.mesh.nodes.len() {
             let stages = life.and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
             for variant in 0..usize::from(stages) {
@@ -1754,7 +1754,7 @@ pub fn place_own_view(
             Mount::Chassis => hero.chassis_part,
             Mount::Turret => hero.turret_part,
         };
-        let life = hero.lives.get(index).and_then(Option::as_ref).and_then(|l| l.nodes.get(node));
+        let life = play.battle.combat.hero_life(index).and_then(|l| l.nodes.get(node));
         let shown = outside && life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant);
         if !shown {
             renderer.set_instance(queue, instance, Mat4::IDENTITY, false);

@@ -316,6 +316,20 @@ impl Target {
         self.parts.first().and_then(|p| p.life.as_ref()).is_some_and(|l| l.dead)
     }
 
+    /// Part `p`'s life, `None` for a part that takes no damage.
+    pub fn life(&self, p: usize) -> Option<&Life> {
+        self.parts.get(p)?.life.as_ref()
+    }
+
+    /// The lives of its parts that take damage.
+    pub fn lives(&self) -> impl Iterator<Item = &Life> + Clone {
+        self.parts.iter().filter_map(|p| p.life.as_ref())
+    }
+
+    pub fn lives_mut(&mut self) -> impl Iterator<Item = &mut Life> {
+        self.parts.iter_mut().filter_map(|p| p.life.as_mut())
+    }
+
     /// Carry it `by`, whole: where its nodes stand and every sphere about them.
     pub fn shift(&mut self, by: Vec3) {
         for node in self.parts.iter_mut().flat_map(|p| &mut p.nodes) {
@@ -406,17 +420,11 @@ impl Target {
     /// pick, so among equals the last listed keeps it. `None` where nothing has life, which
     /// the callers take as node 0.
     pub fn aim_part(&self) -> Option<(usize, usize)> {
-        self.aim_part_by(|node| self.condition(node))
-    }
-
-    /// [`Target::aim_part`] with each node's share of life from `share`: the hero's lives are
-    /// its own between the battle's frames.
-    pub fn aim_part_by(&self, share: impl Fn((usize, usize)) -> f32) -> Option<(usize, usize)> {
         let mut best: Option<((usize, usize), f32)> = None;
         let gear = self.gear.iter().rev().map(|&node| (node, GEAR_WEIGHT));
         let devices = self.devices.iter().rev().map(|d| (d.node, device_weight(d.class)));
         for (node, weight) in gear.chain(devices) {
-            let share = share(node);
+            let share = self.condition(node);
             if share <= 0.0 {
                 continue;
             }
@@ -660,6 +668,11 @@ impl Combat {
     /// The hero's number among the targets: the one after the last.
     pub fn hero_index(&self) -> usize {
         self.targets.len()
+    }
+
+    /// The hero's part `p`'s life ([`Target::life`]).
+    pub fn hero_life(&self, p: usize) -> Option<&Life> {
+        self.hero.as_ref()?.life(p)
     }
 
     /// Target `t`, the hero's number giving the hero.

@@ -686,7 +686,6 @@ fn aim_and_fire(
     takt: &Takt,
     seen: &[Sighting],
     battle: &Battle,
-    hero_lives: Option<&[Option<Life>]>,
     ground: &Ground,
     animal: bool,
     floor: bool,
@@ -714,12 +713,7 @@ fn aim_and_fire(
     // `0x10024b1b`), node 0 where none is picked (`Control.dll:0x100280d9`). The turret traces
     // that node's own sphere's centre (`0x10028c40`), the gun's gate measures to it
     // (`0x1002a8c0`) and the round's seeker steers at it (`0x100247c0`).
-    let hero = hero_lives.filter(|_| target == Some(battle.combat.hero_index()));
-    let part = match hero {
-        Some(lives) => victim.aim_part_by(|(p, n)| node_share(lives.get(p).and_then(Option::as_ref), n).0),
-        None => victim.aim_part(),
-    }
-    .unwrap_or((0, 0));
+    let part = victim.aim_part().unwrap_or((0, 0));
     // The turret relinks its guns when the pair it is handed is not the one it holds, a new
     // node as much as a new target (`Control.dll:0x100280e7`–`0x10028126`), and a relink
     // starts every gun's lock again (`0x1002a160`).
@@ -872,10 +866,10 @@ fn pose_target(robot: &Robot, target: &mut Target) {
 }
 
 /// The hero as the battle strikes it: each of its parts, posed by [`pose_target`], its sphere
-/// over their level-0 spheres as a placed unit's is. Its lives stay the hero's and are lent to
-/// the target for the battle's frame ([`Play::lend_hero_lives`]).
+/// over their level-0 spheres as a placed unit's is, and its `lives`, by part.
 fn hero_target(
     hero: &Hero,
+    lives: Vec<Option<Life>>,
     shield: Option<parkan_sim::shield::Shield>,
     devices: Vec<(usize, i32, usize)>,
     gear: Vec<(usize, usize)>,
@@ -883,11 +877,12 @@ fn hero_target(
     let parts: Vec<Part> = hero
         .parts
         .iter()
-        .map(|part| Part {
+        .zip(lives.into_iter().chain(std::iter::repeat(None)))
+        .map(|(part, life)| Part {
             mesh: Rc::new(part.mesh.mesh.clone()),
             nodes: vec![parkan_formats::pose::IDENTITY; part.mesh.mesh.nodes.len()],
             scale: 1.0,
-            life: None,
+            life,
             portals: Rc::default(),
             host: usize::try_from(part.host).ok().zip(usize::try_from(part.node).ok()),
         })
@@ -1371,7 +1366,7 @@ impl Play {
         tell: &mut dyn FnMut(Step),
     ) -> Result<Option<Play>> {
         let mut assembly = Assembly::new(game)?;
-        let Some(mut hero) = Hero::load(&mut assembly, mission)? else { return Ok(None) };
+        let Some((mut hero, hero_lives)) = Hero::load(&mut assembly, mission)? else { return Ok(None) };
         let dir = terrain::map_dir(game, &mission.map_path)?;
         let land = landmesh::load(&gamedir::resolve(&dir, "Land.msh").context("the map has no Land.msh")?)?;
         let areals = match gamedir::resolve(&dir, "Land.map").map(|p| arealmap::load(&p)) {
@@ -1390,7 +1385,7 @@ impl Play {
         let hero_path = &mission.objects[hero.object].path;
         let hero_devices = crate::shields::devices(&mut assembly, KIND_UNIT, hero_path);
         let hero_gear = crate::battle::gear(&mut assembly, KIND_UNIT, hero_path);
-        battle.combat.hero = Some(hero_target(&hero, hero_shield, hero_devices, hero_gear));
+        battle.combat.hero = Some(hero_target(&hero, hero_lives, hero_shield, hero_devices, hero_gear));
         tell(Step::Buildings);
         let mut robots = Vec::new();
         let mut emplacements = Vec::new();
@@ -1564,7 +1559,7 @@ impl Play {
         if let Some(t) = battle.objects.iter().position(|&o| o == hero.object)
             && let Some(s) = ground.solids.get_mut(t)
         {
-            s.mass = hero.heft.mass(|p, n| node_share(hero.lives.get(p).and_then(Option::as_ref), n));
+            s.mass = hero.heft.mass(|p, n| node_share(battle.combat.hero_life(p), n));
         }
         let player_clan = mission.objects[hero.object].clan_id().unwrap_or(0);
         let hero_id = mission.objects[hero.object].logical_id;
@@ -2020,12 +2015,8 @@ impl Play {
                     .map(|(id, on)| (Owner::Building(t, crate::building_fx::key(b.part, id)), on)),
             );
         }
-        let (total, full) = self
-            .hero
-            .lives
-            .iter()
-            .flatten()
-            .fold((0.0f32, 0.0f32), |(t, f), l| (t + l.total(), f + l.full()));
+        let (total, full) =
+            self.hero_lives().fold((0.0f32, 0.0f32), |(t, f), l| (t + l.total(), f + l.full()));
         if full > 0.0 {
             let fraction = life_fraction(total, full);
             for e in &self.chassis_effects {
@@ -2587,7 +2578,7 @@ impl Play {
             })
             .map(|(t, r)| (*t, r.walker.body.position, &r.radar))
             .collect();
-        if !self.hero.dead() {
+        if !self.hero_dead() {
             asked.push((hero, self.hero_set_down(), &self.hero.radar));
         }
         heard.retain(|t, _| asked.iter().any(|(a, ..)| a == t));
@@ -2605,7 +2596,7 @@ impl Play {
     /// once for the owner word `0xfffe` (`0x100756a8`).
     fn update_targets(&mut self) {
         let driven = self.driven_target();
-        if driven.is_none() && self.hero.dead() {
+        if driven.is_none() && self.hero_dead() {
             return;
         }
         let mut world = self.contacts();
@@ -3062,10 +3053,10 @@ impl Play {
         self.tick_robots(dt_ms, mouse);
         self.tick_dummies(dt_ms);
         self.tend_modes();
-        let shots = if self.hero.dead() || self.hero_away() {
+        let shots = if self.hero_dead() || self.hero_away() {
             self.hero.time_ms += dt_ms;
             // Out of the world it plays no step, and has none to make up for once it is back.
-            if !self.hero.dead() {
+            if !self.hero_dead() {
                 self.hero.robot.walker.machine.stand(dt_ms);
             }
             Vec::new()
@@ -3074,10 +3065,9 @@ impl Play {
             // hero stands with its keys let go (`enter_manual`, the takeover).
             let mouse = if self.driving.is_some() { [0.0; 2] } else { mouse };
             let from = (self.hero.collision_centre(), self.hero.pair_centre());
-            let shots = self.hero.tick(dt_ms, mouse, &self.ground);
-            let lives = std::mem::take(&mut self.hero.lives);
-            self.hero.relimit(|p, n| node_share(lives.get(p).and_then(Option::as_ref), n));
-            self.hero.lives = lives;
+            let combat = &self.battle.combat;
+            let shots = self.hero.tick(dt_ms, mouse, &self.ground, |p, n| node_alive(combat.hero_life(p), n));
+            self.hero.relimit(|p, n| node_share(combat.hero_life(p), n));
             self.collide(from);
             self.hero.robot.contact(dt_ms, &self.ground);
             self.footsteps();
@@ -3109,14 +3099,12 @@ impl Play {
         self.tick_power();
         self.power_shields();
         self.weigh_lives();
-        self.lend_hero_lives(true);
         events.extend(self.life_updates(now));
         events.extend(self.battle.combat.tick((dt_ms / 1000.0) as f32, &self.ground));
         let staged = self.battle.combat.takt_lives(now);
         let crushed = self.kill_hung_on(&staged);
         events.extend(staged);
         events.extend(crushed);
-        self.lend_hero_lives(false);
         let hero_index = self.battle.combat.hero_index();
         for e in &events {
             self.effects_for(e, now);
@@ -4575,7 +4563,7 @@ impl Play {
         // The hero stays in the world but aboard a bot, which alone detaches its object (mode 0
         // → 1, `0x100637ed`): from a command view, a telepresence, a building's screen or its
         // guns it stands where it stood, on the building it stood on.
-        if !self.hero.dead()
+        if !self.hero_dead()
             && !self.hero_away()
             && let Some((s, _)) = self.hero.walker.ground.and_then(|h| h.solid)
         {
@@ -4815,7 +4803,7 @@ impl Play {
                     && !self.mindless.contains(t)
             })
             .count();
-        let hero = usize::from(clan == self.player_clan && !self.hero.dead());
+        let hero = usize::from(clan == self.player_clan && !self.hero_dead());
         let reserved = self.reserved.get(&clan).copied().unwrap_or(0);
         minds.saturating_sub(robots + hero + reserved)
     }
@@ -5150,10 +5138,10 @@ impl Play {
 
     /// Every control system's life update that is due ([`parkan_sim::combat::Combat::life_updates`],
     /// docs/13, "The life update, read through"): a unit's ground loss, the critical test and the
-    /// wreck's burn, run while the hero's lives are lent to its target. The hero out of the world
-    /// runs none, as its power tick spends nothing. A dead one runs its own as any object does: the
-    /// control tick asks after no death on its way there, and only at its end holds the death time
-    /// against the clock (`Control.dll:0x1000c7f5`, `0x1000c93f`).
+    /// wreck's burn. The hero out of the world runs none, as its power tick spends nothing. A dead
+    /// one runs its own as any object does: the control tick asks after no death on its way there,
+    /// and only at its end holds the death time against the clock (`Control.dll:0x1000c7f5`,
+    /// `0x1000c93f`).
     ///
     /// STAND-IN: docs/13-control.md#critical-damage-block-entries-6-and-7--read-and-measured -- the
     /// game runs a control system's life update and its power tick one after the other on one clock
@@ -5186,7 +5174,7 @@ impl Play {
             return None;
         }
         match self.view_mode() {
-            Mode::OnFoot => (!self.hero.dead() && !self.hero_away()).then(|| self.battle.combat.hero_index()),
+            Mode::OnFoot => (!self.hero_dead() && !self.hero_away()).then(|| self.battle.combat.hero_index()),
             Mode::Driving(t) | Mode::Manual(t) => Some(t),
             _ => None,
         }
@@ -5270,7 +5258,7 @@ impl Play {
     /// The hero's target follows the hero: its nodes where it stands, struck while it is alive
     /// and in the world.
     fn pose_hero(&mut self) {
-        let alive = !self.hero.dead() && !self.hero_away();
+        let alive = !self.hero_dead() && !self.hero_away();
         let Some(target) = self.battle.combat.hero.as_mut() else { return };
         pose_target(&self.hero.robot, target);
         target.alive = alive;
@@ -5310,16 +5298,19 @@ impl Play {
                 && hero_runs
             {
                 let share = self.hero.robot.engine_share();
-                let mut lives: Vec<Option<&mut Life>> =
-                    self.hero.lives.iter_mut().map(Option::as_mut).collect();
-                let shield = self.battle.combat.hero.as_mut().and_then(|h| h.shield.as_mut());
                 let switches = self.hero.pilot.switches;
-                power.tick(dt, &mut lives, shield, &mut self.hero.robot.guns, share, switches);
+                if let Some(Target { parts, shield, .. }) = self.battle.combat.hero.as_mut() {
+                    let mut lives: Vec<Option<&mut Life>> =
+                        parts.iter_mut().map(|p| p.life.as_mut()).collect();
+                    let guns = &mut self.hero.robot.guns;
+                    power.tick(dt, &mut lives, shield.as_mut(), guns, share, switches);
+                }
                 self.hero.pilot.switches.camouflage = power.camouflaged;
-                let life =
-                    self.hero.robot.radar_node.map_or(1.0, |(p, n)| {
-                        node_share(self.hero.lives.get(p).and_then(Option::as_ref), n).0
-                    });
+                let life = self
+                    .hero
+                    .robot
+                    .radar_node
+                    .map_or(1.0, |(p, n)| node_share(self.battle.combat.hero_life(p), n).0);
                 self.hero.robot.radar.level = life * power.levels[RADAR_CHANNEL];
             }
             self.hero.robot.power = Some(power);
@@ -5561,8 +5552,6 @@ impl Play {
         }
     }
 
-    /// The hero's lives handed to its target for the battle's frame (`to_battle`), or taken
-    /// back after it.
     /// Every life's node masses laid in from its object's weigh where they are not yet: a robot's
     /// and a gunned building's from the machine's, any other building's and a dummy's from what it
     /// weighs, the hero's from its own (docs/24, "What a node's last stage takes out of the load").
@@ -5582,20 +5571,25 @@ impl Play {
                 heft.weigh_lives(lives(&mut target.parts));
             }
         }
-        let heft = &hero.robot.heft;
-        heft.weigh_lives(hero.lives.iter_mut().enumerate().filter_map(|(p, l)| Some((p, l.as_mut()?))));
-    }
-
-    fn lend_hero_lives(&mut self, to_battle: bool) {
-        let Some(target) = self.battle.combat.hero.as_mut() else { return };
-        for (part, life) in target.parts.iter_mut().zip(self.hero.lives.iter_mut()) {
-            if to_battle {
-                part.life = life.take();
-            } else {
-                *life = part.life.take();
-            }
+        if let Some(target) = battle.combat.hero.as_mut() {
+            hero.robot.heft.weigh_lives(lives(&mut target.parts));
         }
     }
+
+    /// The lives of the hero's parts, which are its target's as any unit's are.
+    pub fn hero_lives(&self) -> impl Iterator<Item = &Life> + Clone {
+        self.battle.combat.hero.iter().flat_map(Target::lives)
+    }
+
+    pub fn hero_lives_mut(&mut self) -> impl Iterator<Item = &mut Life> {
+        self.battle.combat.hero.iter_mut().flat_map(Target::lives_mut)
+    }
+
+    /// Whether the hero is dead: its chassis's node 0, or a vital node, destroyed.
+    pub fn hero_dead(&self) -> bool {
+        self.battle.combat.hero.as_ref().is_some_and(Target::dead)
+    }
+
     /// The condition bytes the ground gives (`Control.dll:0x10002790`, `0x1001ab2d`): byte i
     /// set for the surface id i under the body, then byte 7 the face's liquid-bed flag.
     fn ground_conditions(&self) -> [bool; CONDITIONS] {
@@ -5656,7 +5650,7 @@ impl Play {
                 (Some(i), s, u.clan)
             })
             .collect();
-        if !self.hero.dead() && !self.hero_away() {
+        if !self.hero_dead() && !self.hero_away() {
             let index = self.battle.combat.hero_index();
             let hero = Seen {
                 id: self.hero_id,
@@ -5668,7 +5662,7 @@ impl Play {
                 hostile: false,
                 sensed: false,
                 worth: worth(
-                    self.hero.lives.iter().flatten(),
+                    self.hero_lives(),
                     self.battle.combat.hero.as_ref().and_then(|h| h.shield.as_ref()),
                     Some(&self.hero.robot),
                 ),
@@ -5711,14 +5705,14 @@ impl Play {
     pub fn radar_world(&self) -> Vec<Contact> {
         let mut world = self.contacts();
         let hero = &self.hero;
-        let life = |p: usize, n: usize| node_share(hero.lives.get(p).and_then(Option::as_ref), n);
+        let life = |p: usize, n: usize| node_share(self.battle.combat.hero_life(p), n);
         let shield = detect_shield_share(hero.robot.power.as_ref(), life);
         world.push(Contact {
             signature: hero.robot.heft.signature(life, hero.robot.power.as_ref(), shield),
             position: hero.walker.body.position,
             centre: hero.collision_centre(),
             radius: hero.collision.1,
-            alive: !hero.dead() && !self.hero_away(),
+            alive: !self.hero_dead() && !self.hero_away(),
             building: false,
             hostile: false,
             friend: true,
@@ -5907,7 +5901,7 @@ impl Play {
                 let sensed = self.radar_ids(e, true, world);
                 let others = self.seen_by(t, seen, &sensed);
                 let type_word = self.units[t].type_word;
-                let Play { emplacements, battle, ground, building_fire_floor, graph, hero, .. } = self;
+                let Play { emplacements, battle, ground, building_fire_floor, graph, .. } = self;
                 let robot = &mut emplacements[e].1;
                 let usable = |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y));
                 let senses = Senses {
@@ -5935,18 +5929,7 @@ impl Play {
                     clearing: parkan_sim::behaviour::Clearing::NONE,
                 };
                 let takt = robot.behaviour.takt(&senses);
-                aim_and_fire(
-                    robot,
-                    t,
-                    type_word,
-                    &takt,
-                    seen,
-                    battle,
-                    Some(&hero.lives),
-                    ground,
-                    false,
-                    *building_fire_floor,
-                );
+                aim_and_fire(robot, t, type_word, &takt, seen, battle, ground, false, *building_fire_floor);
             }
             let (t, robot) = &mut self.emplacements[e];
             let target = &self.battle.combat.targets[*t];
@@ -6216,18 +6199,7 @@ impl Play {
         self.walk(r, takt.walk, due);
         let robot = &mut self.robots[r].1;
         if fights {
-            aim_and_fire(
-                robot,
-                t,
-                type_word,
-                &takt,
-                seen,
-                &self.battle,
-                Some(&self.hero.lives),
-                &self.ground,
-                animal,
-                false,
-            );
+            aim_and_fire(robot, t, type_word, &takt, seen, &self.battle, &self.ground, animal, false);
         }
     }
 
@@ -6304,7 +6276,7 @@ impl Play {
         }
         self.god = true;
         self.hero.walker.stride_scale = GOD_SPEED;
-        for node in self.hero.lives.iter_mut().flatten().flat_map(|l| l.nodes.iter_mut()) {
+        for node in self.hero_lives_mut().flat_map(|l| l.nodes.iter_mut()) {
             node.life *= GOD_LIFE;
             node.max *= GOD_LIFE;
         }
@@ -6349,8 +6321,8 @@ impl Play {
     /// move and before its ground contact; `from` is where its agent sphere's centre and its pair
     /// sphere's stood before the move.
     fn collide(&mut self, from: (Vec3, Vec3)) {
-        let lives = &self.hero.lives;
-        let mass = self.hero.heft.mass(|p, n| node_share(lives.get(p).and_then(Option::as_ref), n));
+        let combat = &self.battle.combat;
+        let mass = self.hero.heft.mass(|p, n| node_share(combat.hero_life(p), n));
         let buildings =
             Buildings { targets: &self.battle.combat.targets, units: &self.units, lists: &self.cell_lists };
         let push = collision_push(

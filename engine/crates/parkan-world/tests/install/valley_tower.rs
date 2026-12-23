@@ -43,7 +43,7 @@ fn c02_m04s_valley_towers_pod_room_is_out_of_reach_of_every_round_from_the_air()
         .iter()
         .enumerate()
         .flat_map(|(p, part)| (0..part.nodes.len()).map(move |n| (p, n)))
-        .filter(|&(p, n)| play.hero.lives.get(p).and_then(|l| l.as_ref()).is_some_and(|l| l.vital[n]))
+        .filter(|&(p, n)| play.battle.combat.hero_life(p).is_some_and(|l| l.vital[n]))
         .filter_map(|node| hero.slot_sphere(node))
         .filter(|&(_, r)| r > 0.0)
         .collect();
@@ -158,19 +158,19 @@ fn c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_
 
     play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 29_800.0);
     play_for(&mut play, 0.5, |_| {});
-    assert!(!play.hero.dead(), "a hull worn without a step hangs nobody");
+    assert!(!play.hero_dead(), "a hull worn without a step hangs nobody");
     let stage = play.battle.combat.targets[tower].parts[0].life.as_ref().unwrap().nodes[0].stage;
     assert_eq!(stage, 0);
     play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 100.0);
     play_for(&mut play, 1.0 / 60.0, |_| {});
-    assert!(!play.hero.dead(), "nor does a hit that leaves the hull above half");
+    assert!(!play.hero_dead(), "nor does a hit that leaves the hull above half");
 
     play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, 400.0);
     play_for(&mut play, 1.0 / 60.0, |_| {});
     let hull = play.battle.combat.targets[tower].parts[0].life.clone().unwrap();
     assert_eq!(hull.nodes[0].stage, 1, "the hull past half");
     assert!(hull.nodes[node].hidden(), "the node the hero stood on goes with it");
-    assert!(play.hero.dead(), "and the hero hung on it is killed in that tick");
+    assert!(play.hero_dead(), "and the hero hung on it is killed in that tick");
 }
 
 /// The valley tower repairs from the tick its life falls under 90%, and too slowly for the

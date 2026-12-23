@@ -288,7 +288,7 @@ impl Play {
     fn place_candidates(&self) -> Vec<(Child, Vec3, f32)> {
         let mut out = Vec::new();
         let aboard = self.driving.as_ref().is_some_and(|d| !d.telepresence);
-        if !self.hero.dead() && !aboard {
+        if !self.hero_dead() && !aboard {
             let body = &self.hero.walker.body;
             out.push((Child::Hero, body.position, Vec3::from_array(body.velocity).length()));
         }
@@ -540,7 +540,7 @@ impl Play {
     /// The clan of a place's occupant, and whether it is still there to act on.
     fn occupant_clan(&self, occupant: Child) -> Option<Option<i64>> {
         match occupant {
-            Child::Hero => (!self.hero.dead()).then_some(Some(self.player_clan)),
+            Child::Hero => (!self.hero_dead()).then_some(Some(self.player_clan)),
             Child::Robot(r) => self
                 .battle
                 .combat
@@ -574,10 +574,11 @@ impl Play {
         let share = DOCK_SHARE * dt;
         match occupant {
             Child::Hero => {
-                let mut lives: Vec<&mut Life> = self.hero.lives.iter_mut().flatten().collect();
-                raise_life_share(&mut lives, share);
-                if let Some(shield) = self.battle.combat.hero.as_mut().and_then(|h| h.shield.as_mut()) {
-                    shield.dock(share);
+                if let Some(target) = self.battle.combat.hero.as_mut() {
+                    raise_life_share(&mut target.lives_mut().collect::<Vec<_>>(), share);
+                    if let Some(shield) = target.shield.as_mut() {
+                        shield.dock(share);
+                    }
                 }
                 if let Some(power) = self.hero.robot.power.as_mut() {
                     power.set_fill(power.fill() + share);

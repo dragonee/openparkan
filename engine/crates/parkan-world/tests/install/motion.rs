@@ -31,7 +31,7 @@ fn a_strafe_turns_the_hull_while_the_turret_holds_the_sight() {
     let dir = gamedir::resolve(&game, gamedir::MISSION_01).unwrap();
     let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.01").unwrap();
     let mut assembly = Assembly::new(&game).unwrap();
-    let mut hero = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+    let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
     let land = landmesh::load(&gamedir::resolve(&game, "DATA/MAPS/Tut_1/Land.msh").unwrap()).unwrap();
     let ground = Ground::new(land);
     let wrap = |a: f32| (a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
@@ -42,14 +42,14 @@ fn a_strafe_turns_the_hull_while_the_turret_holds_the_sight() {
         wrap((-sight.x).atan2(sight.y) - hero.walker.drawn_heading(hero.time_ms))
     };
     let tick = 1000.0 / 60.0;
-    hero.tick(tick, [0.0; 2], &ground);
+    hero.tick(tick, [0.0; 2], &ground, |_, _| true);
     let rest = against_heading(&hero);
 
     // Through the strafe turn itself: afterwards the run cycle sways the turret's socket.
     hero.key("SCAN_A", true);
     let mut turned = 0.0_f32;
     for _ in 0..60 {
-        hero.tick(tick, [0.0; 2], &ground);
+        hero.tick(tick, [0.0; 2], &ground, |_, _| true);
         let t = hero.time_ms;
         turned = turned.max(wrap(hero.walker.drawn(t).1 - hero.walker.drawn_heading(t)).abs());
         let off = wrap(against_heading(&hero) - rest);
@@ -83,15 +83,15 @@ fn backing_up_under_a_strafe_goes_back_to_the_strafes_side_while_the_sight_holds
     // the second and third seconds, the sight's drift from the start the most it got to.
     let walk = |strafe: &str| {
         let mut assembly = Assembly::new(&game).unwrap();
-        let mut hero = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+        let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
         let tick = 1000.0 / 60.0;
-        hero.tick(tick, [0.0; 2], &ground);
+        hero.tick(tick, [0.0; 2], &ground, |_, _| true);
         let ahead = sight_heading(&hero);
         hero.key("SCAN_S", true);
         hero.key(strafe, true);
         let (mut from, mut drift) = (hero.walker.drawn(hero.time_ms).0, 0.0_f32);
         for t in 0..180 {
-            hero.tick(tick, [0.0; 2], &ground);
+            hero.tick(tick, [0.0; 2], &ground, |_, _| true);
             if t == 59 {
                 from = hero.walker.drawn(hero.time_ms).0;
             }
@@ -389,14 +389,14 @@ fn a_lake_bed_kills_the_hero_and_a_warbot_within_a_second() {
 
     let (mut play, _) = mission_01_play();
     let tick = 1000.0 / 60.0;
-    let lives = |play: &Play| -> f32 { play.hero.lives.iter().flatten().map(Life::total).sum() };
+    let lives = |play: &Play| -> f32 { play.hero_lives().map(Life::total).sum() };
 
     // On dry ground at the start, five seconds take nothing.
     let full = lives(&play);
     for _ in 0..300 {
         play.tick(tick, [0.0; 2]);
     }
-    assert!(!play.hero.dead() && lives(&play) == full && full > 7000.0, "{full}");
+    assert!(!play.hero_dead() && lives(&play) == full && full > 7000.0, "{full}");
 
     // Tut_1's lake east of the start: a `WATER_BOT` bed at -10.9 under water at -1.7
     // (docs/24, "Water and lava beds kill").
@@ -410,7 +410,7 @@ fn a_lake_bed_kills_the_hero_and_a_warbot_within_a_second() {
     let (mut hero_died, mut bot_died) = (None, None);
     for k in 1..=90 {
         let events = play.tick(tick, [0.0; 2]);
-        if play.hero.dead() && hero_died.is_none() {
+        if play.hero_dead() && hero_died.is_none() {
             hero_died = Some(k as f32 / 60.0);
         }
         if events.iter().any(|e| matches!(e, Event::Killed { target } if *target == bot)) {
@@ -466,7 +466,7 @@ fn the_hero_looked_out_of_loses_life_in_a_lake_at_every_tick_and_through_the_out
     use parkan_world::play::Play;
 
     let tick = 1000.0 / 60.0;
-    let hero = |play: &Play| -> f32 { play.hero.lives.iter().flatten().map(Life::total).sum() };
+    let hero = |play: &Play| -> f32 { play.hero_lives().map(Life::total).sum() };
     // The ticks of the 24 after the hero's first loss in the lake on which it lost life.
     let wade = |outer: bool| -> usize {
         let (mut play, _) = mission_01_play();
@@ -501,7 +501,7 @@ fn the_hero_looked_out_of_loses_life_in_a_lake_at_every_tick_and_through_the_out
             lost += usize::from(hero(&play) < was);
             was = hero(&play);
         }
-        assert!(!play.hero.dead());
+        assert!(!play.hero_dead());
         lost
     };
     let looking = wade(false);
@@ -909,9 +909,9 @@ fn the_heros_feet_place_in_the_states_whose_last_pose_stands_them_up_and_not_in_
     let dir = gamedir::resolve(&game, gamedir::MISSION_01).unwrap();
     let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.01").unwrap();
     let mut assembly = Assembly::new(&game).unwrap();
-    let mut hero = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+    let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
     let land = landmesh::load(&gamedir::resolve(&game, "DATA/MAPS/Tut_1/Land.msh").unwrap()).unwrap();
-    hero.tick(1000.0 / 60.0, [0.0; 2], &Ground::new(land));
+    hero.tick(1000.0 / 60.0, [0.0; 2], &Ground::new(land), |_, _| true);
 
     let contacts: Vec<u32> =
         hero.walker.controller.states.iter().flat_map(|s| s.contacts.iter().map(|c| c.flags)).collect();

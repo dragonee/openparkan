@@ -138,7 +138,7 @@ fn c03_m02s_lightning_strikes_the_map_every_six_to_nine_seconds() {
         assert!((6000.0..9100.0).contains(&gap), "{gap}");
     }
     // A bolt hurts nothing: the hero stands as it stood.
-    assert!(!play.hero.dead());
+    assert!(!play.hero_dead());
 }
 
 /// N sends `CIS_INFRARED_INV` to the unit's camera (`hero.tbl`, `Control.dll:0x10023a00`), which

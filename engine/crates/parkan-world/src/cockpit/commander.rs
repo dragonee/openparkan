@@ -1002,7 +1002,7 @@ fn button_hit([x, y]: [f32; 2]) -> [f32; 4] {
 pub(super) fn life_bar(cockpit: &Cockpit, ink: &mut Ink, play: &Play, t: usize, [x0, y, x1]: [f32; 3]) {
     put(cockpit, ink, "ccres_ray_body", [x0, y, x1, y + ROW_HEIGHT], WHITE);
     let share = if play.is_hero(t) {
-        life_share(play.hero.lives.iter().flatten())
+        life_share(play.hero_lives())
     } else {
         play.battle
             .combat

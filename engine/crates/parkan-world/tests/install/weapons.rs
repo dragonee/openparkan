@@ -31,7 +31,7 @@ fn a_dead_hero_has_its_next_life_update_as_any_wreck() {
     let hero = play.battle.combat.hero_index();
     let burning =
         |play: &parkan_world::play::Play| play.battle.combat.hero.as_ref().unwrap().life_update.burning();
-    assert!(!play.hero.dead() && !burning(&play), "whole, it is not critical");
+    assert!(!play.hero_dead() && !burning(&play), "whole, it is not critical");
     let lasts = play.hero.walker.controller.death_ms;
     assert!(lasts > 282, "its body outlasts the wait for an update: {lasts} ms");
 
@@ -48,7 +48,7 @@ fn a_dead_hero_has_its_next_life_update_as_any_wreck() {
         }
     }
     let died = died.expect("the round kills it");
-    assert!(play.hero.dead() && play.fallen.is_some(), "the world is drawn from over it");
+    assert!(play.hero_dead() && play.fallen.is_some(), "the world is drawn from over it");
     let turned = turned.expect("it has the update that sees its death");
     assert!((1..=18).contains(&(turned - died)), "at its next update: died at {died}, critical at {turned}");
     assert!(burning(&play) && !play.hero.pilot.switches.repair, "the update switched its repair off");
@@ -73,7 +73,7 @@ fn an_enemy_that_comes_by_a_dead_hero_is_not_called_out() {
             shoot_the_hero_dead(&mut play);
         }
         play_for(&mut play, 2.0, |_| {});
-        assert_eq!(play.hero.dead(), dead);
+        assert_eq!(play.hero_dead(), dead);
         play.says.clear();
 
         let at = play.hero.walker.body.position + 40.0 * play.hero.walker.body.forward();
@@ -103,8 +103,35 @@ fn a_dead_heros_next_power_tick_leaves_its_radar_and_its_shield_nothing() {
     shoot_the_hero_dead(&mut play);
     // Past the round's flight and the longest wait for a tick, 281.25 ms.
     play_for(&mut play, 1.0, |_| {});
-    assert!(play.hero.dead());
+    assert!(play.hero_dead());
     assert_eq!(levels(&play), (0.0, 0.0));
+}
+
+/// A node going off as a blast reaches the hero as it reaches any unit (docs/26, "What such a
+/// node's blast does"), and is dealt between the battle's frames, as the event of its stage is
+/// played. The hero's lives stood in its target only during those frames, and it took nothing.
+#[test]
+#[ignore = "needs the game install"]
+fn a_blast_between_the_battles_frames_hurts_the_hero() {
+    use parkan_sim::combat::Event;
+    use parkan_sim::damage::Life;
+
+    let (mut play, _) = mission_01_play();
+    play_for(&mut play, 0.5, |_| {});
+    let hero = play.battle.combat.hero_index();
+    let life = |play: &parkan_world::play::Play| -> f32 { play.hero_lives().map(Life::total).sum() };
+    let whole = life(&play);
+    if let Some(shield) = play.battle.combat.hero.as_mut().unwrap().shield.as_mut() {
+        shield.fills = [0.0; 6];
+    }
+    let (centre, _) = play.battle.combat.hero.as_ref().unwrap().agent_sphere;
+    let events = play.battle.combat.node_blast(0, 0, 0, centre, 10.0, 200.0);
+    assert!(
+        events.iter().any(|e| matches!(e, Event::Hurt { target, .. } if *target == hero)),
+        "it is reached"
+    );
+    assert!(events.iter().any(|e| matches!(e, Event::Damaged { target, .. } if *target == hero)), "and hurt");
+    assert!(life(&play) < whole);
 }
 
 #[test]
@@ -279,16 +306,16 @@ fn the_heros_battery_pays_for_its_shield_repair_camouflage_and_laser_but_not_its
     // Half its life gone from every node. The repair system sits on node 0, the first it heals,
     // so it starts at 7.5 points a second and speeds up with its node's condition: node 0's 190
     // grow by 15 ÷ 380 of themselves a second, 190 × (e^(150/380) − 1) ≈ 92 in ten seconds.
-    let full: f32 = play.hero.lives.iter().flatten().map(Life::full).sum();
-    let total = |play: &Play| play.hero.lives.iter().flatten().map(Life::total).sum::<f32>();
-    let mut lives: Vec<&mut Life> = play.hero.lives.iter_mut().flatten().collect();
+    let full: f32 = play.hero_lives().map(Life::full).sum();
+    let total = |play: &Play| play.hero_lives().map(Life::total).sum::<f32>();
+    let mut lives: Vec<&mut Life> = play.hero_lives_mut().collect();
     share_loss(&mut lives, full * 0.5);
     let hurt = total(&play);
     let unrepaired = rate(&mut play, 3.0);
     assert!((total(&play) - hurt).abs() < 1e-3, "nothing heals it while repair is off");
     // Node 0, the battery's, at half its life: the same idle draws cost it twice the charge.
     let node_0 = |play: &Play| {
-        let n = &play.hero.lives[0].as_ref().unwrap().nodes[0];
+        let n = &play.battle.combat.hero_life(0).unwrap().nodes[0];
         n.life / n.max
     };
     assert!((node_0(&play) - 0.5).abs() < 1e-3);
@@ -1061,10 +1088,7 @@ fn c01_m03s_units_wear_their_fitted_armour_on_every_node_and_it_cuts_a_laser_bol
         a.is_some_and(|a| (a.0 - b.0).abs() < 1e-5 && (a.1 - b.1).abs() < 1e-7)
     };
     let light = (0.62362, 0.00014);
-    assert!(
-        play.hero.lives.iter().flatten().all(|l| near(l.armour, light)),
-        "the hero's i_arm_l_02 on every part"
-    );
+    assert!(play.hero_lives().all(|l| near(l.armour, light)), "the hero's i_arm_l_02 on every part");
     let of = |path: &str| {
         let objects = &play.battle.objects;
         (0..objects.len())
@@ -1435,7 +1459,7 @@ fn god_mode_makes_the_hero_two_and_a_half_times_as_fast_ten_times_as_tough_and_i
     assert!((god / plain - GOD_SPEED).abs() < 0.2, "{plain} then {god}");
 
     let mut play = Play::load(&game, &m).unwrap().expect("Mission 01 has a hero");
-    let full = |play: &Play| -> f32 { play.hero.lives.iter().flatten().map(|l| l.total()).sum() };
+    let full = |play: &Play| -> f32 { play.hero_lives().map(|l| l.total()).sum() };
     let before = full(&play);
     play.god_mode();
     play.god_mode();

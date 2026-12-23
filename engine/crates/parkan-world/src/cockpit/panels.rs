@@ -303,7 +303,7 @@ impl Panels {
     /// The own panel's voices due at `now_ms`, and the repair system's as the player switches it
     /// (`iron3d.dll:0x10076e10`): a change on the same unit, one with a repair system.
     pub fn voices(&mut self, play: &Play, now_ms: f64) -> Vec<&'static str> {
-        let life = life_share(play.hero.lives.iter().flatten());
+        let life = life_share(play.hero_lives());
         let mut out = Vec::new();
         let due = |last: Option<f64>| last.is_none_or(|t| now_ms - t >= VOICE_GAP_MS);
         if life < 0.2 && due(self.last_voices_ms[0]) {
@@ -410,7 +410,7 @@ fn panel(
             hero_centre,
             hero_radius,
             play.hero_designation,
-            life_share(play.hero.lives.iter().flatten()),
+            life_share(play.hero_lives()),
             false,
             play.battle.combat.hero.as_ref().and_then(|h| h.shield.as_ref()),
         ),

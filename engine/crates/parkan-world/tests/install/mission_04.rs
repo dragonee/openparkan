@@ -985,7 +985,7 @@ fn a_won_mission_takes_no_key_and_no_mouse_and_stays_won() {
         (progress.win_is_final, progress.outcome) = (last, Some(true));
         put(&mut play.hero.robot.walker, &play.ground, glam::Vec3::new(682.0, 667.0, 20.0));
         play_for(&mut play, 2.0, |_| {});
-        assert!(play.hero.dead() && play.fallen.is_some(), "the hero falls");
+        assert!(play.hero_dead() && play.fallen.is_some(), "the hero falls");
         play.progression.as_ref().unwrap().progress.outcome
     };
     assert_eq!(fallen(true), Some(true), "the win stands");

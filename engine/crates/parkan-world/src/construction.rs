@@ -1360,9 +1360,8 @@ impl Play {
         for t in inside {
             events.extend(self.battle.combat.ground_loss(t, f32::MAX / 4.0));
         }
-        if !self.hero.dead() && !self.hero_away() && self.battle.combat.hero.as_ref().is_some_and(meets) {
-            let mut lives: Vec<&mut parkan_sim::damage::Life> =
-                self.hero.lives.iter_mut().flatten().collect();
+        if !self.hero_dead() && !self.hero_away() && self.battle.combat.hero.as_ref().is_some_and(meets) {
+            let mut lives: Vec<&mut parkan_sim::damage::Life> = self.hero_lives_mut().collect();
             parkan_sim::damage::share_loss(&mut lives, f32::MAX / 4.0);
         }
         events

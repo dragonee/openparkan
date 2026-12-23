@@ -48,7 +48,7 @@ fn c01_m02s_patrol_takes_on_the_hero_in_its_ground_and_the_heros_shield_meets_th
             .any(|(o, _)| matches!(o, parkan_world::fx::Owner::Shield(t, _) if *t == hero)),
         "and the generator's effect plays on it"
     );
-    assert!(!play.hero.dead());
+    assert!(!play.hero_dead());
 }
 
 /// Outflanking Maneuver's relation records name every clan but `player`. The loader files each
@@ -123,7 +123,7 @@ fn c01_m03s_enemy_takes_the_player_as_hostile_though_no_relation_record_names_it
     assert!(traced, "it traces the hero on its pod");
     assert_eq!(shells, 0, "and holds its fire on it");
     assert_eq!(play.units[bunker].clan, Some(play.player_clan), "the pod takes the bunker");
-    assert!(!play.hero.dead());
+    assert!(!play.hero_dead());
 }
 
 /// A grazing medusa takes up no fight, but a hit tells it who fired, and it attacks that unit
@@ -645,8 +645,9 @@ fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_
         (p.others[enemy].takt.clock(), script.dword("df1"), script.dword("dT6"), script.dword("dT1"))
     };
     let whole = |play: &mut parkan_world::play::Play| {
-        let kept = play.battle.combat.targets[bunker].parts.iter_mut().filter_map(|p| p.life.as_mut());
-        for l in play.hero.lives.iter_mut().flatten().chain(kept).filter(|l| !l.dead) {
+        let combat = &mut play.battle.combat;
+        let kept = combat.targets[bunker].lives_mut();
+        for l in combat.hero.iter_mut().flat_map(|h| h.lives_mut()).chain(kept).filter(|l| !l.dead) {
             for n in l.nodes.iter_mut() {
                 (n.life, n.max) = (1.0e9, 1.0e9);
             }
@@ -1145,7 +1146,7 @@ fn c03_m02s_hero_at_the_bunkers_guns_is_lost_to_a_winged_ssm_on_the_roof() {
     let muzzle = glam::Vec3::new(at.x, at.y, at.z + 45.0);
     play.battle.combat.fire(kind, Some(raider), muzzle, -glam::Vec3::Z, glam::Vec3::ZERO, 1.0, None);
     play_for(&mut play, 3.0, |_| {});
-    assert!(play.hero.dead(), "the blast reached the hero in the pod room");
+    assert!(play.hero_dead(), "the blast reached the hero in the pod room");
     assert_eq!(play.progression.as_ref().unwrap().progress.outcome, Some(false), "and the mission fails");
 }
 
@@ -3498,7 +3499,7 @@ fn c04_m02s_enemy_defends_its_base_against_the_hero_on_the_generators_pod_and_se
     let generator = play.units.iter().position(|u| u.logical_id == i32::MIN | 14).expect("generator 14");
     assert_eq!(play.units[generator].clan, Some(2));
     let whole = |play: &mut parkan_world::play::Play| {
-        for l in play.hero.lives.iter_mut().flatten().filter(|l| !l.dead) {
+        for l in play.hero_lives_mut().filter(|l| !l.dead) {
             for n in l.nodes.iter_mut() {
                 (n.life, n.max) = (1.0e9, 1.0e9);
             }

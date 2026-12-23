@@ -15,10 +15,10 @@ fn the_heros_eye_looks_level_along_its_heading_and_pitches_with_the_turret() {
     let dir = gamedir::resolve(&game, gamedir::MISSION_01).unwrap();
     let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.01").unwrap();
     let mut assembly = Assembly::new(&game).unwrap();
-    let mut hero = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+    let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
     let land = landmesh::load(&gamedir::resolve(&game, "DATA/MAPS/Tut_1/Land.msh").unwrap()).unwrap();
     let ground = Ground::new(land);
-    hero.tick(1000.0 / 60.0, [0.0; 2], &ground);
+    hero.tick(1000.0 / 60.0, [0.0; 2], &ground, |_, _| true);
 
     let eye = hero.eye();
     let facing = hero.walker.body.forward();
@@ -36,7 +36,7 @@ fn the_heros_eye_looks_level_along_its_heading_and_pitches_with_the_turret() {
     // Full up is frame 57, the sight at +79.4 degrees.
     hero.rig.aim[1] = 0.0;
     for _ in 0..120 {
-        hero.tick(1000.0 / 60.0, [0.0; 2], &ground);
+        hero.tick(1000.0 / 60.0, [0.0; 2], &ground, |_, _| true);
     }
     let up = hero.eye().forward;
     assert!((up.z.asin().to_degrees() - 79.4).abs() < 1.0, "{}", up.z.asin().to_degrees());
@@ -60,12 +60,12 @@ fn the_heros_eye_swings_with_the_run_but_never_lunges_and_holds_steady_when_aske
     // unit's heading, and the most the eye stands out from the body across the ground.
     let run = |steady: bool| {
         let mut assembly = Assembly::new(&game).unwrap();
-        let mut hero = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+        let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
         hero.steady = steady;
         hero.key("SCAN_W", true);
         let (mut swing, mut reach) = (0.0_f32, 0.0_f32);
         for tick in 0..180 {
-            hero.tick(1000.0 / 60.0, [0.0; 2], &ground);
+            hero.tick(1000.0 / 60.0, [0.0; 2], &ground, |_, _| true);
             if tick < 60 {
                 continue;
             }
