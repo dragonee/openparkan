@@ -281,11 +281,9 @@ pub fn flare(
     Some(parkan_render::flare::Flare { toward, height_gate, looks: world.flare_looks })
 }
 
-/// The hero's view held steady against its gait unless `--sway`, a captured bot standing by unless
-/// `--capture-idle`, a building holding its fire below its turret's reach unless `--fire-below`, a
+/// A captured bot standing by unless `--capture-idle`, a building holding its fire below its turret's reach unless `--fire-below`, a
 /// win final unless `--play-on`, and `--god-mode`.
 pub fn set_up(play: &mut Play, args: &crate::Args) {
-    play.hero.steady = !args.sway;
     play.capture_standby = !args.capture_idle;
     play.building_fire_floor = !args.fire_below;
     if let Some(p) = play.progression.as_mut() {

@@ -743,6 +743,25 @@ its travel is the stride the controller moves the body by
 hung below the root turns with it, a mounted turret and its camera included
 ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)).
 
+**A mounted part's nodes play the body's frames** (*read* 2026-12-23). The attach merges
+a part's mesh into the unit's, all of it but node 0 (`0x1000a719`, `0x1000a7dd`), so there is
+one walk over one list of nodes. It gives each node the frames A and B and the weight the
+body's state plays, unless the node's `+0x112` says it has a segment of its own
+(`0x10008cdd`–`0x10008d1d`). So **a turret's node that no channel names plays whatever its own
+mesh holds at the body's frame**, and a mesh made for one body is keyed to that body's states.
+*Measured* over the install, two turrets have such a node that ever leaves its rest:
+
+- **the Transformer's, `o_tur_ba_09`**, the one turret mesh of 102 frames, on the one chassis
+  of 102, `r_b_05`: its two arms, `RTSup` to `RTSdd` and `LTSup` to `LTSdd`. Standing, state 0
+  holds frame 2, where the arms are straight up and carry the two rocket launchers over the
+  hull. *Seen* in "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"" (jCwaTHDE8RM, 1:09 to
+  1:12.5) and Part 8 (Q5lESz4E-dw, 6:49 to 6:53);
+- **the hero's, `o_tur_ha_02`**: his torso `B_Md` and `B_Up`, his four gun mounts and his
+  `Eye` ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)).
+
+Two guns have one as well, `o_gun_la_11` and `o_gun_ma_16`, a node `BGmn` turned up to 80°,
+which openparkan leaves at rest.
+
 **A node can have its own segment.**
 
 - **Where it comes from:** a controller channel gives its node one

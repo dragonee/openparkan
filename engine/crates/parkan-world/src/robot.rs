@@ -14,7 +14,7 @@ use parkan_formats::control::{
     GUN_TYPE, MAST_TYPE, RADAR_PERIOD, RADAR_RANGE, RADAR_TYPE, SIMPLE_TYPE, TRIPLE_TOP_SPEED, TURRET_TYPE,
 };
 use parkan_formats::cpt::{self, ControlPoint};
-use parkan_formats::mesh::NO_SLOT;
+use parkan_formats::mesh::{NO_PARENT, NO_SLOT};
 use parkan_formats::mission::{Mission, Value};
 use parkan_formats::pose::{IDENTITY, Pose, multiply, rotate};
 use parkan_sim::behaviour::{Behaviour, Walk};
@@ -500,9 +500,6 @@ pub struct Robot {
     pub pair: (Vec3, f32),
     /// Where the guns' target stands, for their gates; the caller sets it each tick.
     pub target_point: Option<Vec3>,
-    /// Whether the turret, and the eye in it, are held steady against the body's gait
-    /// yaw ([`Robot::chassis_pose`]). Off, the view swings as the game's does.
-    pub steady: bool,
     /// The machine's velocity over its last step, from the two poses either side.
     velocity: Vec3,
     /// Game time, ms.
@@ -802,19 +799,6 @@ pub fn designation(
     Designation { size_class: chassis_size(&chassis.record), chassis_type, ..out }
 }
 
-/// `pose` with its turn about z, measured from `rest`, taken out: the swing that is left
-/// of rest⁻¹ × pose once its twist about z is removed, applied to `rest`.
-fn without_yaw(pose: &Pose, rest: &Pose) -> Pose {
-    let [w, x, y, z] = rest.rotation;
-    let relative = multiply([w, -x, -y, -z], pose.rotation);
-    let length = relative[0].hypot(relative[3]);
-    if length < 1e-9 {
-        return *pose;
-    }
-    let untwist = [relative[0] / length, 0.0, 0.0, -relative[3] / length];
-    Pose { rotation: multiply(rest.rotation, multiply(relative, untwist)), ..*pose }
-}
-
 /// A list of machines, each with the target it is, by that target: [`crate::play::Play::robots`],
 /// and [`crate::play::Play::emplacements`].
 pub trait ByTarget {
@@ -1030,7 +1014,6 @@ impl Robot {
             cylinder,
             pair,
             target_point: None,
-            steady: false,
             velocity: Vec3::ZERO,
             time_ms: 0.0,
             ground_damage: GroundDamage::default(),
@@ -1553,12 +1536,6 @@ impl Robot {
     /// feet lie flat where the animation lays them"). The turn goes on the world side, so it
     /// does not reach the node's own children; every one of the twelve belts is a leaf.
     ///
-    /// DEPARTURE: docs/30-turrets.md#aiming-and-the-camera--read-and-measured -- the game's
-    /// body node yaws with the gait (±10° once a run cycle on the hero), and the turret,
-    /// the eye, the sight and the barrels swing with it. With [`Robot::steady`] node 0 keeps
-    /// only the part of its turn that is not about its up axis, so all of them hold the
-    /// cycle's mean heading, which is the heading the body moves along.
-    ///
     /// A turret component on the chassis's own controller, an animal's, is that controller's
     /// like any other: the part load gives each channel not flagged 4 its node's own segment
     /// (`Control.dll:0x1000903c` → `0x10009950`), which plays the channel's frame whatever
@@ -1573,8 +1550,7 @@ impl Robot {
             {
                 return chassis.pose_at(n, f64::from(frame));
             }
-            let pose = chassis.walk_pose(n, a, b, w);
-            if n == 0 && self.steady { without_yaw(&pose, &chassis.local_pose(0)) } else { pose }
+            chassis.walk_pose(n, a, b, w)
         });
         match self.walker.placed.iter().find(|&&(n, _)| n == node) {
             Some(&(_, turn)) => {
@@ -1653,14 +1629,25 @@ impl Robot {
     /// A turret node's pose in the unit's frame. A turret component on the chassis's own
     /// controller poses the chassis itself, its channels' nodes on their own segments and every
     /// other node playing the body's state ([`Robot::chassis_pose`]).
+    ///
+    /// A mounted turret's nodes play the body's state as well: the attach merges its mesh into
+    /// the unit's, all but its root (`AniMesh.dll:0x1000a719`), and the pose walk gives every
+    /// merged node that no channel took a segment for the state's two frames and weight
+    /// (`0x10008cdd`–`0x10008d1d`, docs/07, "How the engine plays it"). It is what folds the
+    /// Transformer's arms, whose 102 frames are its chassis's, and what keeps the hero's sight
+    /// still: his torso turns 10° against each 10° his body yaws in its stride (docs/30, "Aiming
+    /// and the camera").
     pub fn turret_node(&self, mount: &Pose, node: usize) -> Pose {
         if self.turret_part == self.chassis_part {
             return self.chassis_pose(node);
         }
         let mesh = &self.turret.mesh;
+        let f = self.walker.frames(self.time_ms);
+        let (a, b, w) = (f64::from(f.a), f64::from(f.b), f64::from(f.weight));
         let local = |n: usize| match self.rig.frame_of(n) {
             Some(frame) => mesh.pose_at(n, f64::from(frame)),
-            None => mesh.local_pose(n),
+            None if mesh.nodes[n].parent == NO_PARENT => mesh.local_pose(n),
+            None => mesh.blended_pose(n, a, b, w),
         };
         mount.compose(&mesh.world_pose_by(node, local))
     }
@@ -1950,30 +1937,5 @@ mod tests {
         // Ties: a cube stands on z, and x and y level over a shorter z lie along x.
         assert_eq!(cylinder_of_box(Vec3::ZERO, Vec3::splat(2.0)).0, Vec3::new(1.0, 1.0, 2.0));
         assert_eq!(cylinder_of_box(Vec3::ZERO, Vec3::new(2.0, 2.0, 1.0)).0, Vec3::new(2.0, 1.0, 0.5));
-    }
-
-    fn about(axis: [f64; 3], angle: f64) -> [f64; 4] {
-        let s = (angle / 2.0).sin();
-        [(angle / 2.0).cos(), axis[0] * s, axis[1] * s, axis[2] * s]
-    }
-
-    fn close(a: [f64; 4], b: [f64; 4]) -> bool {
-        let d = a.iter().zip(&b).map(|(x, y)| x * y).sum::<f64>().abs();
-        (d - 1.0).abs() < 1e-9
-    }
-
-    #[test]
-    fn without_yaw_takes_out_the_turn_about_up_and_keeps_the_rest() {
-        let rest = Pose { translation: [0.0; 3], rotation: about([1.0, 0.0, 0.0], 0.3) };
-        let tilt = about([0.0, 1.0, 0.0], 0.05);
-        let turned = Pose {
-            translation: [1.0, 2.0, 3.0],
-            rotation: multiply(rest.rotation, multiply(tilt, about([0.0, 0.0, 1.0], 0.17))),
-        };
-        let steady = without_yaw(&turned, &rest);
-        assert_eq!(steady.translation, [1.0, 2.0, 3.0]);
-        assert!(close(steady.rotation, multiply(rest.rotation, tilt)), "{:?}", steady.rotation);
-        let only_yaw = Pose { rotation: multiply(rest.rotation, about([0.0, 0.0, 1.0], -0.17)), ..rest };
-        assert!(close(without_yaw(&only_yaw, &rest).rotation, rest.rotation));
     }
 }

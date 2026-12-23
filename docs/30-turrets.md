@@ -431,7 +431,8 @@ not a yaw and a pitch but the point itself:
   - The camera component's own node is the eye's on only 7 of 58 turrets, so
     the point is what places it.
 
-**The eye swings with the gait** (*read*, and *measured*):
+**The eye holds the heading while the body turns under it** (*read*, and *measured*; corrected
+2026-12-23, this page having had it swing with the gait):
 
 - **What the points ride on** (*read*). The camera asks `0x1001b4f0` for both
   points in mode 0 (`0x10023603`, `0x10023618`), which takes the point's node's
@@ -449,13 +450,20 @@ not a yaw and a pitch but the point itself:
   - It never pitches or rolls, and its mean over a cycle is 0.
   - Its 5.59 of run travel and ±0.13 of side sway are the translation the walk
     clears.
-- **Nothing takes the turn out** (*read*). The hero's yaw channel is never
-  sent a value. The turret-led drive answers the hull's turn, not the body
-  node's.
-- **So the view swings 10° each way** (*derived*): once a run cycle, 0.405 s at
-  14 m/s, and once a walk cycle. The sight's `TurretCenter` and `TargetDirect`
-  and the barrels' points sit on the same turret, so the shots swing with the
-  view. The eye neither lunges forward nor slides sideways.
+- **His torso takes the turn out** (*read*, and *measured*). `B_Md`, the node between the yaw
+  channel's and the eye, is on no channel, so it plays the body's frames
+  ([07-objects.md](07-objects.md#how-the-engine-plays-it--read)). It turns −10° at frame 30 and
+  +10° at 22, against the body's +10° and −10°, and over the 44 frames his states play the two
+  leave 0.6° at most. It leans 10° forward besides, and `B_Up`'s children, the eye and the gun
+  mounts, lean as far back: his chest is bent over and his sight level.
+- **So the view holds his heading** (*measured* on openparkan's engine), within half a degree
+  over a run and within one as he starts a strafe, where two states' poses are mixed. The sight's
+  `TurretCenter` and `TargetDirect` and the barrels' points sit on the same turret and hold with
+  it. The recordings' views are as still.
+- ~~Nothing takes the turn out, the hero's yaw channel being never sent a value, so the view swings
+  10° each way, once a run cycle.~~ The yaw channel is not, and the torso is what this page
+  missed. openparkan held the view still by hand for comfort, with a switch, `--sway`, for the
+  game's; it plays the torso now, and both are gone.
 
 **Free look** (`0x10023788`, *read*; rows *measured*):
 
