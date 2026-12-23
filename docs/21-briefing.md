@@ -686,6 +686,12 @@ missing — a gap in the shipped English build, not in the reader. The backtick
 waypoint has `WaitForText = false` and no sound, so it is a placeholder for
 *no text* that was typed wrong.
 
+**A stop whose id has no string leaves the last subtitle up** (*seen*, "Let's Play - Parkan: Iron
+Strategy, Part 10 "The Last Gate" (Final)", hR6FlNr1H38). `ISFINAL_02`'s line comes up at 19:29.7 and
+goes at 19:46.4, briefing time 60.9 to 77.6 s. That is through the stops of `ISFINAL_04` and `ISFINAL_05`,
+from 68.8 s, and up to the one after them, whose id is empty. So an empty id clears the line and one that
+is not found does not. The code that does it is not read, and openparkan shows nothing for both.
+
 ## `messages.cfg` — the in-mission dialogue
 
 Sixteen of the twenty carry one beside the briefing:
