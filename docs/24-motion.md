@@ -4735,6 +4735,22 @@ planned and cut in the next frame. Points are dropped, and a task told its walke
 idle, only when one of them fires, which is why a unit that has arrived stands a
 moment before its task moves on.
 
+**What a takt's six tries buy** (*read* 2026-12-23). While the trajectory holds fewer than 3 points
+the takt tries again, six times at most (`0x1003d534`–`0x1003d53a`), and a try does one of two
+things: with a place in the local queue it cuts that one into a leg (`0x1003d6b7`); with none
+it runs the generator (`0x10038e00`, called at `0x1003d719`), which moves the global queue's
+head, and what the local path puts before it, into the local queue. So a place on open ground
+costs two tries, and three places are all a takt has tries for. A head dropped for lying within
+3 m of the last place queued costs one and gives no point: the generator answers 1 for it all
+the same (`0x1003a453`), and 0 only while it waits for a booked vertex or has nothing left. If
+the place dropped was one to rest at, its mark goes to the last local place, where there is one
+(`0x1003a207`–`0x1003a227`). A try that changes nothing ends the takt's tries.
+The engine spent a try a place whatever it was, and lost a dropped place's rest; since
+2026-12-23 it does as read
+(`a_takt_grows_the_trajectory_in_six_tries_two_a_place_and_one_for_a_place_passed_over`). On
+Mission 03's transport it changes nothing that can be measured
+([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
+
 **Nothing stops on C02 M03's west bridge** (*measured* on openparkan's engine,
 2026-12-15). On 2026-12-05, before the points were timed as read, the engine's SWW-10 stood for
 good from about 570–600 s on the bridge's southern half at (232, 1006). Played headless now for
@@ -5110,6 +5126,18 @@ tushkan, target 11, starts its first walk from its stand at once, its written sp
 written, through the 150 s the stands-at-speed measure plays; C02 M02's two stand 149 and 23 s of
 theirs. Sampled a frame ahead, as the engine did, the stand step saw the ramp 117 ms earlier and
 caught it, and they walked. That the game's tushkans stand so is *derived*; no recording shows one.
+A turn on the spot holds a tushkan as the stand does (*measured* 2026-12-23): anchors 45 and 46 keep
+forward speed to the same ±0.6, and over twelve draws of the walker's search one of C02 M02's two
+is held in state 46 at (769, 1638) on two or three, for 108 to 131 of the 150 s, with 14 to 16 m/s
+written.
+
+**A walker's point under a tree stands it** (*measured on openparkan's engine* 2026-12-23, the
+read's own consequence; not seen in a recording). The height call answers the top of a tree, a
+stone or a building and 100 more (`Behavior.dll:0x100148a5`), and a walker's leg is timed by its
+length in three dimensions. On one of those twelve draws a patrol of C02 M02 is sent to (1061.6, 736.5), under a
+tree whose top is at 106 m: its point stands at 221 m, 27 m off across the ground and 200 up, so the
+leg is timed at 33 s, at most 1.2 m/s of it along the ground, and the warbot stands from 58 to 91 s
+and then goes on.
 
 **Against the recording** (*seen*). *The Convoy* (C03 M02, Part 6 of the let's play, the easy
 level) starts the hero 141 and 156 m from its two small lobsters, inside their pasture. They come

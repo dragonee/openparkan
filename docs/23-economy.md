@@ -1288,7 +1288,9 @@ frames a second against the hall way's own vertices). Two things about the map s
 precision:
 
 - **The map moves a mark a pixel at a time**, 5 m, and at a walk's speed about
-  twice a second, so every time below is good to about half a second.
+  twice a second, so every time below is good to about half a second. *Corrected* 2026-12-23: a
+  step is 7.8 m, 1/256 of the map's side, and the map is drawn every frame, so the frame of a step
+  times the body across that line to 1/30 s (below, "The map is drawn every frame").
 - **The mine's hall way shows on it.** It runs straight from the exit, vertex 4, by
   vertex 5, 11.6 m on and 2.2 px, to the loading place, 34.1 m and 6.6 px further,
   under the icon's blade. Both links run along the building's own x, which is east on
@@ -1312,7 +1314,8 @@ the mine and moving north, away from it.
 The storage's approaches are the same shape. The first stands at its exit 2.8 s (298.6
 to 301.4 s) and is under the icon 4.9 s after reaching it. The second slows and stands
 about 2 s some 26 m short (387.6 to 389.6 s, read again at ten frames a second on 2026-12-18,
-where the first reading had 1.9 s, 20 m and 387.3 to 389.2 s), then 1.5 s at the exit, and is in
+where the first reading had 1.9 s, 20 m and 387.3 to 389.2 s; by the lines it crosses, 1.5 s still
+at 20 to 22 m, 2026-12-23, below), then 1.5 s at the exit, and is in
 4.0 s after reaching it.
 
 **The engine already does this** (`mission_03s_transport_stands_at_each_first_exit_and_walks_the_hall_way_in_the_recordings_time`).
@@ -1499,9 +1502,9 @@ until the next takt cuts the leg to the exit's approach.
   storage's unloading place, 50 run through 597. Of the first walks to the storage on 100 draws,
   6 are planned through 597, and 1 of the 6 stands, dead still at (677.9, 862.2), 20.0 m from the
   exit, from 32.65 to 33.35 s: its Wizard runs dry at 32.60 s and is given the leg to the approach
-  at the next takt, 32.75 s. The other 5 pass at 4.7 to 8.4 m/s at their slowest. Carried onto the map, 0.1927 px a metre across and 0.179 down, with its
+  at the next takt, 32.75 s. The other 5 pass at 4.7 to 8.4 m/s at their slowest. ~~Carried onto the map, 0.1927 px a metre across and 0.179 down, with its
   mark redrawn twice a second, that stand holds the mark on pixel (699, 320) for 1.0 to 1.5 s,
-  where the recording's holds 2.0 s on (699.5, 319.5). On four draws of the whole round, 12 walks
+  where the recording's holds 2.0 s on (699.5, 319.5).~~ (The map is redrawn every frame, below.) On four draws of the whole round, 12 walks
   to the storage, and on 6 first walks planned elsewhere, none stands (the tests of this round's are
   not kept: which draw takes 597 moves with every draw the play takes before it).
 - *Measured*: with the points either side of each edge the round's walks are 405.7 m to the mine
@@ -1516,9 +1519,9 @@ So the stand is the read's, in its place on the map.
 bookings as read since the same day,
 [24-motion.md](24-motion.md#the-local-path--read)). Of the first walks to the storage on 400 draws,
 43 are planned through 597, and 3 of the 43 stand dead still at the corner, 0.73, 0.98 and 0.73 s at
-(677.9, 862.2), (678.5, 862.4) and (679.7, 863.0), 20.0 to 21.9 m from the exit; each holds the mark
+(677.9, 862.2), (678.5, 862.4) and (679.7, 863.0), 20.0 to 21.9 m from the exit~~; each holds the mark
 on one map pixel for 1.5 s at the longest of ten phases of the map's redraw, where the recording's
-holds 2.0 s, one redraw of the twice-a-second map more. The other 40 pass at 4.3 m/s and more at
+holds 2.0 s, one redraw of the twice-a-second map more~~ (below). The other 40 pass at 4.3 m/s and more at
 their slowest, and two that stand 0.2 s at (641.6, 830.4) do so on the storage's vertex 1, inside
 the hall way. The first of those draws stands as it did before the bookings were put in.
 
@@ -1531,11 +1534,64 @@ came in by exit 0 could hold that run. Swept four frames a second from 300 to 39
 transport's goes to exit 0; the warbot passes it 40 m east, and the two blobs at the icon's foot,
 (681, 343) and (687.5, 343) at 342 to 346 s and 358 to 362 s, are by the south-west exits.
 
-Not established: the half second to a second the recording's stand lasts past the engine's longest
+~~Not established: the half second to a second the recording's stand lasts past the engine's longest
 on the map, which one redraw of it covers; how often the game's way goes through 597, the engine's
 draws not being the game's `rand()`, where one recorded crossing in three stood and 3 of 400 of the
 engine's first walks do; and the round's other 2 s, which the stand at the places once held
-([above](#a-transports-round--read-and-seen)).
+([above](#a-transports-round--read-and-seen)).~~ — taken up 2026-12-23:
+
+**The map is drawn every frame, and the stand is about 1.5 s at the corner itself** (*seen*
+2026-12-23). The mark moves a whole step at a time because its place is held to 1/256 of the
+map's 1,996.1 m, 7.797 m, and not because the map waits: so the frame in which it steps times the
+body across that line to 1/30 s. By the lines the transport crosses x 682.5 at 387.47 s and
+x 674.5 at 389.70 s, y about 861.5 all the while: **2.23 s for 8 m, at the corner (678.4, 861.6)
+where areals 76, 597 and 67 meet**, 20 to 22 m from the exit, ~~26 m out at (681.9, 867.6)~~. Its slowing
+in and its start out take their share, and it is still from about 387.9 to between 389.2 and
+389.4 s. The recording's picture is not frozen there: every frame differs from the last.
+Two of the recording's crossings go to the storage, the third to the mine, so it is one of two
+that stood, ~~one in three~~.
+
+The engine's way through 597, (862, 947), (805, 934), (681, 864), (680, 864), (678, 862),
+(678, 861), (663, 854), crosses the lines before the corner at the recording's times to 0.1 s:
+the way is the recording's. *Measured on openparkan's engine*, 600 walks planned through 597, half
+at 60 frames a second and half at 20: 54 stand at the corner, 9%, each once for the 0.75 s its
+Wizard holds a machine with nothing to follow, and the longest takes 1.72 s over the 8 m. The
+recording's 1.5 s are as long as two such holds (*inferred*, no other cause being found). **What keeps the walker from handing over for a second one is
+not established.** Read again and found as the engine has them: the unit's two timers and that both
+call the walker's takt (`Behavior.dll:0x10005110`, `0x10005300`), the hand-over, the leg cutter,
+which cuts a walker's leg only every 7,777 m (`0x1003a60f`–`0x1003a625`), and the bookings.
+
+**How often the game's own draws take 597** (*measured* 2026-12-23). The game draws with the C
+run-time's `rand()`: its state × 214,013 + 2,531,011, bits 16 to 30, over 32,767. Of 20,000
+searches from the mine's place to the storage's, 2,591 go through 597 with that generator, **13.0%**,
+and 2,553, 12.8%, with the engine's own; the commonest way comes 14,073 and 14,020 times, the
+recorded crossing's other way 2,094 and 2,082. So the engine's generator does not lean the search,
+and one of two crossings through 597 is a chance of about 24%.
+
+**The rest of the round is spread over it, and inside the engine's own spread** (*seen* and
+*measured* 2026-12-23). Cut at two lines of the map between the places, columns 504.5 and 460.5:
+
+| | recorded, s | engine, median of 298 rounds, s |
+|---|---:|---:|
+| to the storage | 21.60 and 21.60 | 20.40 |
+| at the storage | 23.13 and 22.60 | 22.65 |
+| to the mine | 22.94 | 22.48 |
+| at the mine | 23.33 | 22.75 |
+| round | 91.0 | 88.5 |
+
+The walk with the stand in it takes no longer than the one without, so the stand is not part of the
+difference. Both fills of the Ore bar last 20.1 s, 2,000 at 100 a second, so the recording's clock
+is the engine's. The recorded pieces fall at the 91st, 91st, 93rd, 42nd, 79th and 97th
+percentile of the engine's, and 90% of the engine's rounds are under 91.0 s; leaving out the 24
+with a long way round, 5 of 274 reach it. So no one piece holds the 2.5 s: the recording's
+transport is a little slower than the engine's nearly everywhere. One place where it is slower than
+nearly all is its first corner, (862, 947), 1.33 s between two columns against 0.67 to 1.18 over
+238 of the engine's walks.
+
+**The walker's takt spends its tries as read** (*read* 2026-12-23,
+[24-motion.md](24-motion.md#a-legs-points-and-their-times--read)): the engine did not, which costs a
+walk through a corner a point now and then, and moves the round by nothing that can be measured: a
+median of 88.49 s against 88.57 before.
 
 ### The ore a place moves by itself — *read*
 
@@ -1940,8 +1996,14 @@ construction slows research.
   2026-12-20: 43 of 400 first walks go through 597 and 3 of them stand, 0.73 to 0.98 s dead still
   at the corner, 1.5 s on one map pixel against the recording's 2.0, one redraw of the map. A clan
   mate's booking cannot hold it there: the storage's hall way is three pieces, and only a unit in by
-  exit 0 could hold the transport's run, which none in the recording is. Left: the half second on
-  the map, how often the game's own draws take 597, and the round's other 2 s
+  exit 0 could hold the transport's run, which none in the recording is. ~~Left: the half second on
+  the map, how often the game's own draws take 597, and the round's other 2 s.~~ *Measured*
+  2026-12-23: the map is drawn every frame, and the transport stands about 1.5 s at the corner
+  itself, (678.4, 861.6), as long as two of its Wizard's holds of 0.75 s where the engine's 54 stands in 600
+  walks through 597 are each one; the game's own `rand()` takes 597 on 13.0% of 20,000 searches
+  against the engine's 12.8%; and the round's 2.5 s are in no one piece of it, each recorded piece
+  inside the engine's spread over 298 rounds. **Left**: what holds the walker's hand-over for the
+  second 0.75 s
   ([A transport's round](#a-transports-round--read-and-seen)).
 - ~~When a built mine's order 10 starts: *derived* to wait behind its construction
   sphere's, while its draw is *seen* from the moment it appears~~ (queued 2026-12-13

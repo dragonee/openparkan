@@ -3569,10 +3569,11 @@ fn assert_no_walker_stands(mut play: parkan_world::play::Play) {
     assert!(walkers.is_empty(), "walkers at speed going nowhere: {walkers:?}");
 }
 
-/// Whether robot target `t` is a walking animal held in its stand anchor, state 0, with at least
-/// the 6 m/s its walk anchors top out at written. As read no state takes it out: the planner tries
-/// only the anchors whose boxes hold the velocity (`Control.dll:0x100051c0`), and of
-/// `a_a_l1.ctl`'s only the run anchor 107 does, which no edge of the cost table reaches or leaves.
+/// Whether robot target `t` is a walking animal held in its stand anchor, state 0, or in one of its
+/// two turns on the spot, 45 and 46, whose boxes hold no more, with at least the 6 m/s its walk
+/// anchors top out at written. As read no state takes it out: the planner tries only the anchors
+/// whose boxes hold the velocity (`Control.dll:0x100051c0`), and of `a_a_l1.ctl`'s only the run
+/// anchor 107 does, which no edge of the cost table reaches or leaves.
 /// With the Wizard's samples a step ahead, a walk out of a stop passes 6 m/s before the stand's
 /// 250 ms step comes round, and C02 M02's and C02 M03's tushkans stand so from their first walk
 /// (docs/24, "A walking animal's points").
@@ -3581,7 +3582,7 @@ fn held_in_its_stand(play: &parkan_world::play::Play, t: usize) -> bool {
     play.robots.iter().find(|(rt, _)| *rt == t).is_some_and(|(_, r)| {
         animal
             && !r.flyer
-            && r.walker.machine.current == 0
+            && matches!(r.walker.machine.current, 0 | 45 | 46)
             && r.walker.drive.is_some_and(|d| d.velocity.truncate().length() >= 6.0)
     })
 }

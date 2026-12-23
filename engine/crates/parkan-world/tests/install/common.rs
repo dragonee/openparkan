@@ -270,8 +270,11 @@ pub(crate) fn campaign_play_at(path: &str, level: Option<usize>) -> parkan_world
 
 /// The units the AI drives that stand while told to move, over `seconds` of play at 30 Hz with the
 /// hero idle: commanded above 5 m/s at every sample of a 20 s window, and under 1 m from where the
-/// window began. A unit at speed 0 is arriving; one with speed and no travel is held. Each one
-/// once: its target, where it was held, for how long at most in seconds, its task.
+/// window began. A unit at speed 0 is arriving; one with speed and no travel is held. A walker's
+/// speed is taken across the ground, which is all of it its machine is asked for (`0x3030`,
+/// docs/24, "A walking animal's points"): a guard sent to a point under a tree stands while its
+/// leg climbs the 100 m the behaviour puts over the tree's top. Each one once: its target, where
+/// it was held, for how long at most in seconds, its task.
 pub(crate) fn standing_units(
     play: &mut parkan_world::play::Play,
     seconds: f32,
@@ -291,7 +294,8 @@ pub(crate) fn standing_units(
                 track.remove(t);
                 continue;
             }
-            let commanded = r.walker.drive.is_some_and(|d| d.velocity.length() > 5.0);
+            let asked = |v: glam::Vec3| if r.flyer { v.length() } else { v.truncate().length() };
+            let commanded = r.walker.drive.is_some_and(|d| asked(d.velocity) > 5.0);
             let window = track.entry(*t).or_default();
             window.push_back((r.walker.body.position, commanded));
             if window.len() > WINDOW + 1 {

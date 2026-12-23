@@ -179,6 +179,11 @@ pub struct Trail {
     /// written or the queues emptied (`0x100411e0`).
     #[serde(default)]
     holds: Vec<OnWay>,
+    /// How many of the places the generator has moved into the local queue (`+0xfc`, its count
+    /// `+0x100`), to be cut one a try. The rest are the global queue's (`+0xe8`), each with the
+    /// [`Place::local`] ones it will queue before itself.
+    #[serde(default)]
+    queued: usize,
 }
 
 /// The points the Wizard has passed since the walker last looked: where the last of them stood,
@@ -243,6 +248,7 @@ impl Trail {
         self.holds.clear();
         self.places = places.into_iter().collect();
         self.records.clear();
+        self.queued = 0;
         self.speed = speed;
         self.emptied = true;
         self.off = 0;
@@ -303,13 +309,19 @@ impl Trail {
             }
             wizard.stop_at(stop);
         }
+        // Each try either cuts one place of the local queue into points or, with that queue empty,
+        // runs the generator, which moves the global queue's head into it (`0x1003d6b7`-
+        // `0x1003d722`): a place on open ground takes two, and one passed over takes one for nothing.
         for _ in 0..GROW_TRIES {
-            let before = (self.records.len(), self.places.len());
-            if before.0 >= MIN_POINTS || before.1 == 0 {
+            if self.records.len() >= MIN_POINTS || self.places.is_empty() {
                 break;
             }
-            self.grow(machine, flyer, animal, ways);
-            if (self.records.len(), self.places.len()) == before {
+            let went_on = if self.queued > 0 {
+                self.cut(machine, flyer, animal, ways)
+            } else {
+                self.generate(machine, ways)
+            };
+            if !went_on {
                 break;
             }
         }
@@ -321,29 +333,9 @@ impl Trail {
             .give(self.records.iter().skip(held).map(|r| Point { flags: r.point.flags | flags, ..r.point }));
     }
 
-    /// One more place cut into points, or none while the unit has to wait. Taking a place of the
-    /// global queue, the generator first asks whether a unit it waits for ([`Ways::held`]) holds
-    /// one of the next two places or of the run of hall-way places after them, and cuts nothing
-    /// while one does (`0x10040f90`, asked at `0x10038ea8` and `0x1003a418`). With a head on a hall
-    /// way, or a start, it then books that run for itself, each vertex no other unit holds
-    /// (`LockNextPath`, `0x1003a423`; `0x10041152`-`0x100411b7`).
-    fn grow(&mut self, machine: &Machine, flyer: bool, animal: bool, ways: &mut dyn Ways) {
-        let place = self.places[0];
-        if !place.local {
-            let ahead: Vec<OnWay> = self.run_ahead().collect();
-            if ahead.iter().any(|&v| ways.held(v)) {
-                return;
-            }
-            let start_on_way = self.records.back().map_or(self.on, |r| r.on).is_some();
-            if place.on.is_some() || start_on_way {
-                for v in ahead {
-                    if !self.holds.contains(&v) && !ways.taken(v) {
-                        self.holds.push(v);
-                    }
-                }
-            }
-        }
-        let from = self.records.back().copied().unwrap_or(Record {
+    /// Where the next leg starts: the trajectory's last record, or with none the machine.
+    fn end(&self, machine: &Machine) -> Record {
+        self.records.back().copied().unwrap_or(Record {
             point: Point {
                 position: machine.position,
                 velocity: machine.velocity,
@@ -353,34 +345,76 @@ impl Trail {
             },
             on: self.on,
             corner: None,
-        });
+        })
+    }
+
+    /// The local path's generator (`0x10038e00`): the global queue's head moved into the local
+    /// queue behind the points that lead to it, false where the unit has to wait. It first asks
+    /// whether a unit it waits for ([`Ways::held`]) holds one of the next two places or of the run
+    /// of hall-way places after them, and queues nothing while one does (`0x10040f90`, asked at
+    /// `0x10038ea8` and `0x1003a418`). With a head on a hall way, or a start, it then books that run
+    /// for itself, each vertex no other unit holds (`LockNextPath`, `0x1003a423`;
+    /// `0x10041152`-`0x100411b7`).
+    ///
+    /// A walker's place in another areal than the one the areal map finds under the leg's start
+    /// is walked to as it is (`0x10038ed7`-`0x10038f3c`); one in that areal, and any of a walk
+    /// given straight, `+0x28` set, is passed over within 3 m of the last point queued, or of the
+    /// start, across the ground: it is dropped, its rest handed to that point
+    /// (`0x100390a3`-`0x100390fd`, `0x1003a1f0`-`0x1003a23f`), and the try is spent all the same. A
+    /// waypoint and an exit's approach carry the areal the walk is in on its way to them, the
+    /// step's first, so a walker passes over one so near in its own areal; the goal carries the
+    /// areal under itself, which `MWalker::SetTarget` and `AppendTarget` ask the areal map for
+    /// (`0x1003bd8a`-`0x1003bdd7`, `0x1003c215`-`0x1003c259`), so a walker passes over its last
+    /// place so near only where the leg starts in the same areal.
+    fn generate(&mut self, machine: &Machine, ways: &mut dyn Ways) -> bool {
+        let ahead: Vec<OnWay> = self.run_ahead().collect();
+        if ahead.iter().any(|&v| ways.held(v)) {
+            return false;
+        }
+        let Some(head) = self.places.iter().position(|p| !p.local) else {
+            self.queued = self.places.len();
+            return self.queued > 0;
+        };
+        let (place, from) = (self.places[head], self.end(machine));
+        self.queued = head + 1;
+        if place.on.is_some() || from.on.is_some() {
+            for v in ahead {
+                if !self.holds.contains(&v) && !ways.taken(v) {
+                    self.holds.push(v);
+                }
+            }
+            return true;
+        }
+        let last = head.checked_sub(1).map(|k| self.places[k].position);
+        let start = last.unwrap_or(from.point.position);
+        let near = (place.position - start).truncate().length() <= NEAR_PLACE;
+        if near && (self.straight || place.areal.is_some() && ways.areal(start) == place.areal) {
+            self.places.remove(head);
+            self.queued = head;
+            if let Some(k) = head.checked_sub(1) {
+                self.places[k].rest |= place.rest;
+            }
+        }
+        true
+    }
+
+    /// The local queue's head cut into points (`0x1003a480`), false where it has to wait, for a
+    /// door.
+    fn cut(&mut self, machine: &Machine, flyer: bool, animal: bool, ways: &mut dyn Ways) -> bool {
+        let place = self.places[0];
+        let from = self.end(machine);
         // The walk ends at rest, an animal's in its stride (`0x1003d675`-`0x1003d69c`).
         let last = self.places.len() == 1 && !animal;
         let end = if last || place.rest { 0.0 } else { self.speed };
-        match place.on {
-            Some(on) => self.hall_leg(&from, &place, on, end, machine.turn_rate, flyer, ways),
-            None => {
-                // A walker's place in another areal than the one the areal map finds under the
-                // last leg's end is walked to as it is (`0x10038ed7`-`0x10038f3c`); one in that
-                // areal, and any of a walk given straight, `+0x28` set, is passed over within 3 m
-                // of it across the ground,
-                // nothing queued for it (`0x100390a3`-`0x100390fd`, `0x1003a207`-`0x1003a23f`).
-                // A waypoint and an exit's approach carry the areal the walk is in on its way to
-                // them, the step's first, so a walker passes over one so near in its own areal;
-                // the goal carries the areal under itself, which `MWalker::SetTarget` and
-                // `AppendTarget` ask the areal map for (`0x1003bd8a`-`0x1003bdd7`,
-                // `0x1003c215`-`0x1003c259`), so a walker passes over its last place so near only
-                // where the last leg ends in the same areal.
-                let near = (place.position - from.point.position).truncate().length() <= NEAR_PLACE;
-                let passed = near
-                    && (self.straight
-                        || place.areal.is_some() && ways.areal(from.point.position) == place.areal);
-                if !passed {
-                    self.open_leg(&from, &place, end, machine.turn_rate, flyer, ways);
-                }
-                self.places.pop_front();
-            }
+        let before = (self.places.len(), self.records.len());
+        if let Some(on) = place.on {
+            self.hall_leg(&from, &place, on, end, machine.turn_rate, flyer, ways);
+        } else {
+            self.open_leg(&from, &place, end, machine.turn_rate, flyer, ways);
+            self.places.pop_front();
         }
+        self.queued -= before.0 - self.places.len();
+        (self.places.len(), self.records.len()) != before
     }
 
     fn push(&mut self, point: Point, on: Option<OnWay>, corner: Option<Vec3>) {
@@ -689,6 +723,35 @@ mod tests {
     }
 
     #[test]
+    fn a_takt_grows_the_trajectory_in_six_tries_two_a_place_and_one_for_a_place_passed_over() {
+        // `Behavior.dll:0x1003d534`-`0x1003d53a`: each try cuts the local queue's head, or with
+        // that queue empty runs the generator (`0x1003d6b7`-`0x1003d722`), which answers 1 for a
+        // head it drops as well (`0x1003a453`). So three places are what a takt has tries for, and
+        // one within 3 m of the last on the way costs the third point.
+        let from = machine(Vec3::new(0.0, 0.0, 15.0), Vec3::X, 0.0);
+        let place = |x: f32| Place { areal: Some(0), ..Place::at(Vec3::new(x, 0.0, 0.0)) };
+        let points = |xs: &[f32]| {
+            let mut w = Trail::default();
+            w.set(xs.iter().map(|&x| place(x)), 10.0);
+            let ends: Vec<f32> =
+                cut(&mut w, &from, false, &mut World::default()).iter().map(|p| p.position.x).collect();
+            (ends, w.places.len())
+        };
+        assert_eq!(points(&[20.0, 40.0, 60.0, 80.0]), (vec![20.0, 40.0, 60.0], 1));
+        assert_eq!(points(&[20.0, 22.0, 60.0, 80.0]), (vec![20.0, 60.0], 1), "the last one queued, not cut");
+        // A place the walk rests at, dropped behind a point of the local path, leaves its rest to
+        // that point (`0x1003a207`-`0x1003a227`), and the walk's last leaves it the end.
+        let near = Place { local: true, ..place(20.0) };
+        let mut w = Trail::default();
+        w.set([near, Place { rest: true, ..place(22.0) }, place(60.0)], 10.0);
+        let rest = cut(&mut w, &from, false, &mut World::default());
+        assert_eq!((rest[0].position.x, rest[0].velocity), (20.0, Vec3::ZERO));
+        w.set([near, place(22.0)], 10.0);
+        let end = cut(&mut w, &from, false, &mut World::default());
+        assert_eq!((end[0].position.x, end[0].velocity, end.len()), (20.0, Vec3::ZERO, 3));
+    }
+
+    #[test]
     fn a_way_through_a_building_rounds_its_vertices_and_is_timed_from_one_to_the_next() {
         // `Behavior.dll:0x1003fde0`, counted at vertex 2 and bound on to 3, 4 and 5.
         let mut w = Trail { on: Some((7, 2)), ..Trail::default() };
@@ -766,7 +829,8 @@ mod tests {
         let start = machine(Vec3::new(0.0, -40.0, 15.0), Vec3::Y, 0.0);
         w.takt(&mut Wizard::default(), &start, false, false, &mut world);
         assert!(w.holds.is_empty(), "nothing booked from the ground: {:?}", w.holds);
-        w.grow(&start, false, false, &mut world);
+        assert!(w.generate(&start, &mut world));
+        w.cut(&start, false, false, &mut world);
         assert_eq!(w.holds, [(7, 1), (7, 2)], "the run but the vertex another holds");
         // The Wizard past the first vertex's point: it goes back, the second stays held.
         let first = w.records.iter().position(|r| r.on == Some((7, 1))).expect("cut");
