@@ -1029,6 +1029,7 @@ shifted one index on, 687 would. The 1,417 external parts attach to mesh nodes.
 | radar (turret) | 0.5/0.5/0.5, range 500 or 800 | the fitted radar: 0.05/0.7/25, range 250–700 |
 | deflector (turret) | 0.5 | the fitted deflector's 0.7–1.0 |
 | a gun's magazine | the gun's value 0 | the fitted clip's rounds |
+| a gun's shot group | the gun's `+0xc`, named on 34 | none: −1 on all 58 clips ([29-weapons.md](29-weapons.md)) |
 
 *Measured*: on the 374 robots every labelled slot is filled but three — the Small
 Tower's armour (`tower_s.dat`) and the two target dummies' engines. What is *added*

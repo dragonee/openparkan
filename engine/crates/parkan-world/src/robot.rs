@@ -43,6 +43,11 @@ pub const NO_RADAR_PERIOD_MS: f32 = 750.0;
 /// Machine steps one tick runs one at a time before it hands the rest to the machine.
 const MAX_STEPS: usize = 2000;
 
+/// The near plane the world is drawn with: every pass of the world puts its own over the camera's
+/// (`Terrain.dll:0x1003d760`; docs/10, "A pass carries its own near plane, far plane and depth
+/// range"), so the 3 that the briefing's and command mode's views are made with never clips.
+pub const WORLD_NEAR: f32 = 0.5;
+
 /// Where the camera stands and looks, in game space.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Eye {
@@ -1070,13 +1075,23 @@ impl Robot {
     /// arm, the n-th class-24 component, is sent `0x21` if its gun starts selected and
     /// `0x22` if not (`0x1000ef4e`, `0x1000ef9e`): the cannon's and the laser's unfold
     /// from folded.
-    pub fn arm(&mut self, battle: &mut Battle, assembly: &mut Assembly) {
+    ///
+    /// Each gun is read from the record it ends up with, in the assembly at `path`: a clip fitted
+    /// to it re-parses it whole (docs/29, "A fitted clip becomes the gun's magazine"), so its
+    /// rounds are the clip's, and so is its shot group (`+0xc`, read off the record at each shot,
+    /// `Control.dll:0x1002a23c`), which every shipped clip leaves at none.
+    pub fn arm(&mut self, battle: &mut Battle, assembly: &mut Assembly, path: &str) {
         self.guns.clear();
         self.rounds.clear();
         self.gun_parts.clear();
         self.gun_nodes.clear();
+        let guns = crate::shields::slots(assembly, parkan_formats::mission::KIND_UNIT, path, &[GUN_TYPE]);
+        let fitted = |part: usize, i: usize, own: &Component| {
+            guns.iter().find(|g| (g.0, g.1) == (part, i)).map_or_else(|| own.clone(), |g| g.2.clone())
+        };
         let components = self.turret_controller.components.clone();
         for (i, c) in components.iter().enumerate().filter(|(_, c)| c.type_id == GUN_TYPE) {
+            let c = &fitted(self.turret_part, i, c);
             let mut gun = Gun::new(i, c, &self.turret_controller.channels);
             let kind = self.fit(&mut gun, c, battle, assembly);
             gun.selected = kind.is_some_and(|k| battle.kinds[k].frame_flags & STARTS_SELECTED != 0);
@@ -1104,6 +1119,7 @@ impl Robot {
                 .and_then(|(b, slot)| cpt::parse(&b, &slot.member).ok())
                 .unwrap_or_default();
             for (i, c) in ctl.components.iter().enumerate().filter(|(_, c)| c.type_id == GUN_TYPE) {
+                let c = &fitted(p, i, c);
                 let mut gun = Gun::new(i, c, &ctl.channels);
                 let kind = self.fit(&mut gun, c, battle, assembly);
                 // STAND-IN: docs/29-weapons.md#a-gun-is-ready-once-its-arm-is-out--read-and-measured

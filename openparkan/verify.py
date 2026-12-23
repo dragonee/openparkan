@@ -14673,6 +14673,8 @@ def check_chassis(check, game: Path) -> None:
     doubled = []
     one_record = with_entries = into = 0
     slot_entries: Counter[int] = Counter()
+    clip_groups: Counter[int] = Counter()
+    silenced = 0
     external_parts: set[str] = set()
     for path in assemblies:
         unit = objects.load_unit(path)
@@ -14692,12 +14694,16 @@ def check_chassis(check, game: Path) -> None:
             elif record.tag == objects.INTERNAL_TAG:
                 into += 1
                 one_record += len(parsed.components) == 1
+                clip = parsed.components[0].type_id == control.GUN_TYPE
+                if clip:
+                    clip_groups[parsed.components[0].group] += 1
                 with_entries += any(p.entries for p in parsed.components)
                 slots = firsts.get(parents[i], [])
                 if 0 <= c.attach_node < len(slots):
                     slot = slots[c.attach_node]
                     if slot.entries:
                         slot_entries[slot.type_id] += 1
+                    silenced += clip and slot.group != control.NO_GROUP
                     classes[slot.type_id] -= 1
                     classes[parsed.components[0].type_id] += 1
         if any(classes[k] > 1 for k in control.SINGLE_POINTER_CLASSES):
@@ -14716,6 +14722,11 @@ def check_chassis(check, game: Path) -> None:
           + ", ".join(f"{n} of class {k}" for k, n in sorted(slot_entries.items()))
           + " (guns, radars, deflectors).  The re-parse appends entries "
           "(Control.dll:0x10021df3) and replaces the rest")
+    check("UNITS: a gun fed by a clip runs no shot group",
+          silenced and set(clip_groups) == {control.NO_GROUP},
+          f"all {sum(clip_groups.values())} fitted clips name none at +0xc, and "
+          f"{silenced} of the guns they fill name one: the shot runs the group of the "
+          f"record the clip put in the gun's place (Control.dll:0x1002a23c)")
 
     in_step = 0
     for member in sorted(external_parts):

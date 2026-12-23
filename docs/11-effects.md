@@ -2153,7 +2153,12 @@ an `and` with `0x200`). **That word is face field 0** — *read*, and *measured*
 So every face the cell draw reaches lets the disc on, a footing's among them, and only the
 setting below turns it off. openparkan lays the disc over the shipped faces and over the
 footings' bands; a cut face's pieces outside a building's contour it still takes whole or not
-at all, by where the face's centre falls.
+at all, by where the face's centre falls. The faces are those of the level each square is drawn
+at, since the call is the cell draw's own. openparkan laid it on level 0's everywhere until
+2026-12-23, and from C04 M01's landing site, three squares from the hill with the geyser, the
+geyser's light hung over the crest in two pale sheets, on shoulders that level 1 does not have.
+*Seen* in "Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw, 1:12): a thin
+strip on the ground.
 *Rendered* 2026-12-20: `exp_b_st_mis`, what `fm_h_01.exp` (radius 15) plays on stone, started on
 the ground 60 m ahead of the hero on C03 M02's opening night, its light's reach 15 × the radius ×
 the header's 0.3, 67.5 m, running down to a third over 0.7 of its 3.5 s, drawn 1440 × 1080 against

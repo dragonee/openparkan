@@ -1086,15 +1086,18 @@ fn effect_quads(
 }
 
 /// The effects' point lights on the landscape as `eye` sees them through `view_proj`, each disc a
-/// fan from its first corner (`Terrain.dll:0x1002afc3`), filed before the sprites.
+/// fan from its first corner (`Terrain.dll:0x1002afc3`), filed before the sprites. `land` is the
+/// landscape's squares and the camera's field of view, which pick the faces they fall on: the
+/// mirror's eye stands under the scene's, so both draw every square at one level.
 fn disc_quads(
     play: &Play,
     eye: Vec3,
     view_proj: glam::Mat4,
     lighting: &parkan_render::frame::Lighting,
+    land: (&parkan_world::terrain::Levels, f32),
 ) -> Vec<parkan_render::sprites::Quad> {
     let mut quads = Vec::new();
-    for disc in play.light_discs(eye, view_proj) {
+    for disc in play.light_discs(eye, view_proj, land.0, land.1) {
         use parkan_render::sprites::{LIGHTS_LAYER, PLAIN_TINT, Quad};
         let colour = parkan_render::frame::light_disc(lighting, disc.tint);
         let first = disc.polygon[0];
@@ -1126,7 +1129,7 @@ fn disc_quads(
 /// `weather` is the camera the rain and the snow are kept about and drawn through, where the
 /// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
 /// robots' instances node by node, gives each robot the body its shadow is cast from
-/// ([`robot_shadows`]).
+/// ([`robot_shadows`]). `land` is what [`disc_quads`] takes.
 #[allow(clippy::too_many_arguments)]
 pub fn sync(
     renderer: &mut parkan_render::Renderer,
@@ -1140,6 +1143,7 @@ pub fn sync(
     weather: Option<&parkan_sim::weather::View>,
     view: Option<&OwnView>,
     mirror: Option<&parkan_world::fx::Mirror>,
+    land: (&parkan_world::terrain::Levels, f32),
 ) {
     let shadows = match view {
         Some(v) => robot_shadows(renderer, queue, play, objects, v, seen, eye),
@@ -1176,12 +1180,12 @@ pub fn sync(
     if let Some(m) = mirror.filter(|m| m.in_frame) {
         let mirrored = play.sprites_after_mirror(m.eye, m.view_proj, mirror, |owner| mirrors(play, owner));
         let mut quads = effect_quads(play, mirrored, m.eye, &light);
-        quads.extend(disc_quads(play, m.eye, m.view_proj, &light.frame));
+        quads.extend(disc_quads(play, m.eye, m.view_proj, &light.frame, land));
         renderer.set_mirrored_sprites(device, queue, (m.view_proj, m.eye, m.floor), &quads);
     }
     let mut quads = effect_quads(play, sprites, eye, &light);
     quads.extend(shadows);
-    quads.extend(disc_quads(play, eye, seen, &light.frame));
+    quads.extend(disc_quads(play, eye, seen, &light.frame, land));
     // The rain and the snow over everything in the world, the depth test off: screen-space
     // quads filed in group 1, layer 8, in the pass the world's draw ends with
     // (`Terrain.dll:0x100754dc`, docs/10, "The weather"). Each corner is the world point drawn
@@ -1801,7 +1805,8 @@ pub fn set_frame(
         let (device, queue) = (&gpu.device, &gpu.queue);
         let (weather, mirror) = (weather.as_ref(), mirror.as_ref());
         let seen = frame.seen_through();
-        sync(renderer, device, queue, play, &world.objects, view_proj, seen, at, weather, view, mirror);
+        let land = (&world.terrain.levels, field);
+        sync(renderer, device, queue, play, &world.objects, view_proj, seen, at, weather, view, mirror, land);
         if let Some(v) = view {
             let outside = briefing || play.view_mode().shows_cursor() || play.outer_shows();
             let on_a_unit = !briefing && play.camera_on_a_unit();

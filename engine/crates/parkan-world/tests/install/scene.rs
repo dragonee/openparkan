@@ -1254,7 +1254,10 @@ fn c03_m02s_blast_lights_the_ground_and_the_lamps_do_not() {
         * glam::Mat4::look_to_rh(eye.position, eye.forward, eye.up);
     let lamps = play.fx.lights(play.hero.time_ms);
     assert!(lamps.iter().all(|l| l.flags & LIGHT_NOT_EMULATED != 0), "only the buildings' lamps so far");
-    assert!(play.light_discs(eye.position, view).is_empty(), "and they light nothing");
+    assert!(
+        play.light_discs(eye.position, view, &Default::default(), eye.fov_x).is_empty(),
+        "and they light nothing"
+    );
 
     let kind = play.battle.combat.kinds.iter().position(|k| k.name.eq_ignore_ascii_case("bm_m_04")).unwrap();
     let at = play.hero.walker.body.position + glam::Vec3::new(40.0, 0.0, 0.0);
@@ -1274,7 +1277,7 @@ fn c03_m02s_blast_lights_the_ground_and_the_lamps_do_not() {
     play.fx.resolve_looks(&mut store).unwrap();
     let lights: Vec<_> = play.fx.lights(play.hero.time_ms).into_iter().filter(|l| l.flags == 0).collect();
     assert!(!lights.is_empty(), "the burst drives a point light the shade draws");
-    let discs = play.light_discs(eye.position, view);
+    let discs = play.light_discs(eye.position, view, &Default::default(), eye.fov_x);
     assert!(!discs.is_empty(), "which falls on the ground about it");
     let reach = lights.iter().map(|l| (l.position, l.range)).collect::<Vec<_>>();
     for d in &discs {
@@ -1364,7 +1367,7 @@ fn a_flash_over_a_buildings_footing_lights_the_footing() {
     assert!(play.fx.lights(play.hero.time_ms).iter().any(|l| l.flags == 0), "the flash is lit");
     // A view that puts every corner at no depth leaves it where the disc lays it: the nudge
     // toward the eye is nothing there.
-    let discs = play.light_discs(play.eye().position, glam::Mat4::ZERO);
+    let discs = play.light_discs(play.eye().position, glam::Mat4::ZERO, &Default::default(), 1.3);
     let on_footing = discs
         .iter()
         .filter(|d| {
@@ -2449,4 +2452,90 @@ fn a_standing_transformer_holds_its_launchers_over_its_hull() {
         let side = at(launcher) - hull;
         assert!(side.z > 0.8 * (radar.z - hull.z), "{launcher} {side}, the radar {}", radar - hull);
     }
+}
+
+/// A tree wears the list its own record names, not the one its mesh is named after (docs/07):
+/// `s_tree_43` stands tree 41's mesh in `s_tree_0_43.wea`, whose crown is `TOK43DARK`, the dark
+/// purple of the smoking tree by C04 M01's landing site in "Let's Play - Parkan: Iron Strategy,
+/// Part 8 "Brute Force"" (Q5lESz4E-dw, 1:12), where tree 41's is the orange `TOK43`.
+#[test]
+#[ignore = "needs the game install"]
+fn a_tree_wears_its_own_records_materials() {
+    use parkan_formats::mission::KIND_VEGETATION;
+    use parkan_world::{assembly::Assembly, models};
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut assembly = Assembly::new(&game).unwrap();
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut worn = |tree: &str| {
+        let model = models::build_model(&mut assembly, &mut store, KIND_VEGETATION, tree).unwrap().unwrap();
+        let mut names: Vec<String> =
+            model.groups.iter().map(|g| g.look.material.to_ascii_uppercase()).collect();
+        names.sort();
+        names.dedup();
+        names
+    };
+    for (tree, crown) in [("s_tree_41", "TOK43"), ("s_tree_42", "TOK43A"), ("s_tree_43", "TOK43DARK")] {
+        let names = worn(tree);
+        for other in ["TOK43", "TOK43A"] {
+            assert_eq!(names.iter().any(|n| n == other), other == crown, "{tree} wears {names:?}");
+        }
+        assert!(names.iter().any(|n| n == crown), "{tree} wears {names:?}");
+    }
+}
+
+/// An effect's light lies on the landscape as it is drawn (docs/11, "What a light does to a
+/// surface": the cell draw's own call, face by face). From C04 M01's landing site the hill with the
+/// geyser stands three squares off and is drawn at level 1, which lacks its shoulders; laid on the
+/// full detail's faces the geyser's light hung over the crest in two pale sheets, where the
+/// recording has a strip on the ground ("Part 8 "Brute Force"", Q5lESz4E-dw, 1:12).
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m01s_geyser_lights_the_hill_as_it_is_drawn() {
+    use glam::{Mat4, Vec2, Vec3};
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut store = TextureStore::open(&game).unwrap();
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01");
+    let t = terrain::build(&terrain::map_dir(&game, "DATA\\MAPS\\C4M1\\land").unwrap(), &mut store).unwrap();
+    play_for(&mut play, 1.0, |_| {});
+    play.fx.resolve_looks(&mut store).unwrap();
+    let eye = play.eye();
+    let chosen = t.levels.choose([eye.position.x, eye.position.y], eye.fov_x);
+    let (indices, _) = t.levels.compose(&chosen);
+    let drawn: Vec<[Vec3; 3]> = indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|f| f.map(|i| Vec3::from_array(t.land.positions[i as usize])))
+        .collect();
+    let geyser = Vec2::new(525.6, 808.7);
+    // How far a point stands off the nearest drawn face that spans it.
+    let off = |p: Vec3| {
+        let spans = |f: &&[Vec3; 3]| {
+            let side = |a: Vec3, b: Vec3| (b - a).truncate().perp_dot((p - a).truncate());
+            let s = [side(f[0], f[1]), side(f[1], f[2]), side(f[2], f[0])];
+            s.iter().all(|&v| v >= -0.5) || s.iter().all(|&v| v <= 0.5)
+        };
+        let gap = |f: &[Vec3; 3]| {
+            let n = (f[1] - f[0]).cross(f[2] - f[0]);
+            if n.z.abs() < 1e-3 { f32::MAX } else { ((p - f[0]).dot(n) / n.z).abs() }
+        };
+        drawn.iter().filter(spans).map(gap).fold(f32::MAX, f32::min)
+    };
+    // A view of no depth leaves the corners where the disc lays them.
+    let hanging = |levels: &terrain::Levels| {
+        let discs = play.light_discs(eye.position, Mat4::ZERO, levels, eye.fov_x);
+        let corners: Vec<Vec3> = discs
+            .iter()
+            .flat_map(|d| d.polygon.iter().map(|c| c.0))
+            .filter(|p| p.truncate().distance(geyser) < 60.0)
+            .collect();
+        assert!(!corners.is_empty(), "the geyser lights the hill");
+        (corners.iter().filter(|&&p| off(p) > 1.0).count(), corners.len())
+    };
+    let (over, of) = hanging(&t.levels);
+    assert_eq!(over, 0, "of {of} corners of the light, those off the hill as it is drawn");
+    let (over, of) = hanging(&terrain::Levels::default());
+    assert!(over > 0, "none of {of} corners would hang on the full detail: the check sees nothing");
 }

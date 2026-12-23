@@ -772,11 +772,22 @@ impl Play {
     /// game draws the disc on the pieces of a cut face left outside a building's outer contour,
     /// which keep the face's own flags (docs/03, "What a basement face wears"); here a face whose
     /// centre is cut away is passed over whole, and one whose centre is not is drawn whole.
-    pub fn light_discs(&self, eye: Vec3, view: Mat4) -> Vec<LightDisc> {
+    ///
+    /// The call is the cell draw's own, face by face, so a disc lies on the faces drawn: `levels`
+    /// gives each square's from `eye` through a camera of field of view `field`, or, where it holds
+    /// no runs, the full detail everywhere.
+    pub fn light_discs(
+        &self,
+        eye: Vec3,
+        view: Mat4,
+        levels: &crate::terrain::Levels,
+        field: f32,
+    ) -> Vec<LightDisc> {
         use parkan_formats::landmesh::FLAGS_LIQUID_BED_BIT;
         use parkan_sim::effects::{LIGHT_NOT_EMULATED, LIGHT_OWNER_ONLY, light_disc};
         let Some(look) = self.fx.light_look else { return Vec::new() };
         let land = &self.ground.land;
+        let chosen = (!levels.runs.is_empty()).then(|| levels.choose([eye.x, eye.y], field));
         let mut out = Vec::new();
         for light in self.fx.lights(self.hero.time_ms) {
             if light.flags & (LIGHT_NOT_EMULATED | LIGHT_OWNER_ONLY) != 0 || light.range <= 0.0 {
@@ -789,7 +800,12 @@ impl Play {
             let tint = (light.colour / length).to_array();
             let alpha = 0.25 * length.min(2.0);
             let (p, r) = (light.position, light.range);
-            for f in self.ground.faces_in([p.x - r, p.y - r], [p.x + r, p.y + r]) {
+            let (lo, hi) = ([p.x - r, p.y - r], [p.x + r, p.y + r]);
+            let faces = match &chosen {
+                Some(chosen) => levels.faces_drawn(land, chosen, lo, hi),
+                None => self.ground.faces_in(lo, hi),
+            };
+            for f in faces {
                 let face = &land.faces[f];
                 if face.flags & LANDSCAPE_LIT == 0 || face.flags & FLAGS_LIQUID_BED_BIT != 0 {
                     continue;

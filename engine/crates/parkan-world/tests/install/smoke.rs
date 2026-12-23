@@ -462,7 +462,7 @@ impl Hand {
             assert!(sprite.width.is_finite() && sprite.height.is_finite(), "{sprite:?}");
         }
         play.vertex_lights();
-        play.light_discs(eye.position, view_proj);
+        play.light_discs(eye.position, view_proj, &Default::default(), eye.fov_x);
     }
 }
 

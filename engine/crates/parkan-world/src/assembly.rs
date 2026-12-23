@@ -142,6 +142,22 @@ impl Assembly {
         loaded
     }
 
+    /// The material list `part` wears: its own record's `.wea`, a slot beside the mesh's (docs/07,
+    /// "objects.rlb — resource reference records"). Every shipped record but two names the list its mesh is named after,
+    /// which [`LoadedMesh::wear`] holds; `s_tree_42` and `s_tree_43` stand tree 41's mesh in lists
+    /// of their own.
+    pub fn wear(&mut self, part: &Part, loaded: &LoadedMesh) -> wea::Wear {
+        let stem = |r: &ResourceRef| {
+            let member = r.member.rsplit_once('.').map_or(r.member.as_str(), |(s, _)| s);
+            (r.library.to_ascii_lowercase(), member.to_ascii_lowercase())
+        };
+        self.library
+            .record_slot(self.library.get(&part.record), "wea", 0)
+            .filter(|w| stem(w) != stem(&part.reference))
+            .and_then(|w| self.archive(&w.library)?.read_name(&w.member).ok().map(wea::parse))
+            .unwrap_or_else(|| loaded.wear.clone())
+    }
+
     /// A unit's `.dat` read, the registered one or the file.
     pub fn unit(&self, path: &str) -> Option<objects::Unit> {
         objects::parse_unit(&self.unit_bytes(path)?, path).ok()

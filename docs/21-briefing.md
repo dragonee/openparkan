@@ -416,7 +416,11 @@ and 700** and an angle of **1.04 rad** (`0x10031532`–`0x1003153c`). Those land
 in the view's parameter block at `+0xc`, `+0x10` and `+0x14`, where the unit
 camera puts its 0.1, 1000 and 1.3 ([30-turrets.md](30-turrets.md)), so the
 angle is horizontal. That near and far are what the two numbers are is the
-same *guess* as there. Each frame the zoom sets the angle to
+same *guess* as there. The near of 3 clips nothing: each pass that draws the world puts its
+own, 0.5, over the camera's ([10-sky.md](10-sky.md#the-dome)). *Seen* in "Let's Play - Parkan:
+Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw): C04 M01's camera closes on the hero, who
+stays whole until he slides out of the frame (1:00.2–1:01.8, 25.6 to 27.2 s in); openparkan,
+drawing with the 3, cut him open from 26.0 s until 2026-12-23. Each frame the zoom sets the angle to
 (1 − *z*) × 1.04 + 0.2 × *z* (`0x10036c90`), and *z* is 0 on every shipped
 waypoint.
 

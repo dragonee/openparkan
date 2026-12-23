@@ -383,7 +383,7 @@ impl Battle {
                     .map(|(n, _)| (parts.len(), n)),
             );
             parts.push(Part { mesh, nodes, scale, life, portals, host });
-            part_wears.push(loaded.wear.materials.clone());
+            part_wears.push(assembly.wear(&part, &loaded).materials);
         }
         if parts.is_empty() || lo.x > hi.x {
             return None;

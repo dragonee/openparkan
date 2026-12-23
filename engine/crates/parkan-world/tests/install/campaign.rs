@@ -26,7 +26,9 @@ fn c01_m02s_patrol_takes_on_the_hero_in_its_ground_and_the_heros_shield_meets_th
     assert_eq!(patrol.len(), 2);
     assert!(play.stand_at(579.0, 330.0, 0.0));
     let (mut attacked, mut flashes, mut lowest) = (false, 0, 1.0_f32);
-    for _ in 0..(20 * 60) {
+    // The patrol opens fire at 9 s, and a hero that stands still is dead at 18.7: its shield is what
+    // the rounds meet until past 14.
+    for _ in 0..(14 * 60) {
         for e in play.tick(1000.0 / 60.0, [0.0; 2]) {
             if matches!(e, Event::ShieldHit { target, .. } if target == hero) {
                 flashes += 1;
@@ -4566,4 +4568,35 @@ fn a_clans_first_distribution_step_is_over_its_whole_briefing() {
     // 20 s of briefing and the second the load has left, against a step of 192 to 255 ms.
     let ratio = first / given(&play);
     assert!((21.0 / 0.28..21.1 / 0.19).contains(&ratio), "the first step gave {ratio} times a later one");
+}
+
+/// The briefing's camera closes on the hero until it slides out of the frame, and draws it whole to
+/// the end ("Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"", Q5lESz4E-dw, 1:00.2–1:01.8,
+/// 25.6 to 27.2 s into C04 M01's briefing): the passes that draw the world put a near plane of 0.5
+/// over the 3 the view is made with (docs/21, "What it sees").
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m01s_briefing_closes_on_the_hero_without_cutting_it_open() {
+    use parkan_world::briefing::Briefing;
+
+    const MISSION: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01";
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, MISSION).unwrap();
+    let play = campaign_play(MISSION);
+    let (centre, _) = play.battle.combat.hero.as_ref().unwrap().agent_sphere;
+    let mut b = Briefing::open(&game, &dir).unwrap().expect("C04 M01 has a briefing");
+    let mut nearest = f32::MAX;
+    for i in 0..(27 * 60) {
+        b.frame(f64::from(i) / 60.0);
+        let eye = b.eye();
+        let to = centre - eye.position;
+        let ahead = to.dot(eye.forward);
+        // Whether the hero's middle is inside the frame across.
+        let across = to.dot(eye.forward.cross(eye.up)).abs();
+        if i > 25 * 60 && ahead > 0.0 && across < ahead * (eye.fov_x / 2.0).tan() {
+            nearest = nearest.min(ahead);
+            assert!(ahead - 1.0 > eye.near, "cut {ahead:.2} m ahead at {:.2} s", f64::from(i) / 60.0);
+        }
+    }
+    assert!(nearest < 4.0, "the camera comes within the view's own 3 of it: {nearest}");
 }
