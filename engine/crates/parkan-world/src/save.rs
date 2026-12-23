@@ -38,7 +38,7 @@ pub type Said = Vec<(Sender, String)>;
 /// it leaves the saves before it refused all the same, their state having no such field; one that
 /// comes to mean something else is this number's to tell.
 pub const MAGIC: [u8; 8] = *b"OPARKSAV";
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 /// What the game's own saves start with (docs/17, "The header").
 const GAMES_MAGIC: &[u8] = b"SLOT";
 /// The check at the end: a SHA-256 of all before it.

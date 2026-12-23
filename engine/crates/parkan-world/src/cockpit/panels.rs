@@ -217,11 +217,11 @@ pub fn name(
 /// Target `t`'s name as a target made in play takes it: a building's is the string its
 /// record's slot 1 hands its behaviour (`0x10033720` → `0x100338d0`), by its Type and its size
 /// class ([`Play::building_name`], docs/35, "Name and status"), which the target panel prints as
-/// it prints a unit's; a unit's is the one its build gave it ([`Play::names`]).
+/// it prints a unit's; a unit's is the one its build gave it ([`crate::play::Unit::name`]).
 pub fn target_name(play: &Play, t: usize, strings: &BTreeMap<u32, String>) -> String {
     match play.units.get(t) {
         Some(u) if u.kind == KIND_BUILDING => play.building_name(t, strings),
-        _ => play.names.get(t).cloned().unwrap_or_default(),
+        _ => play.units.get(t).map(|u| u.name.clone()).unwrap_or_default(),
     }
 }
 

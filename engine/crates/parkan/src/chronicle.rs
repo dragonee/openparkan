@@ -95,7 +95,7 @@ impl Chronicle {
 /// The interface's mode in a word, with the unit or building it is on.
 fn mode(play: &Play) -> String {
     use parkan_world::play::Mode;
-    let on = |t: usize| format!("#{t} {:?}", play.names.get(t).map_or("", String::as_str));
+    let on = |t: usize| format!("#{t} {:?}", play.units.get(t).map_or("", |u| &u.name));
     match play.mode() {
         Mode::OnFoot => "on foot".to_owned(),
         Mode::Driving(t) => format!("driving {}", on(t)),
@@ -132,7 +132,7 @@ fn objectives(play: &Play) -> Vec<u8> {
 fn label(play: &Play, t: usize) -> String {
     let u = &play.units[t];
     let at = play.battle.combat.targets.get(t).map(|x| x.position).unwrap_or_default();
-    let name = play.names.get(t).map_or("", String::as_str);
+    let name = play.units.get(t).map_or("", |u| &u.name);
     let clan = u.clan.map_or_else(|| "-".to_owned(), |c| c.to_string());
     format!("#{t} {name:?} clan {clan} id {} at ({:.0}, {:.0})", id(u.logical_id), at.x, at.y)
 }
@@ -144,8 +144,7 @@ fn id(logical: i32) -> String {
 
 fn seen(play: &Play, t: usize) -> Seen {
     let target = play.battle.combat.targets.get(t);
-    let alive =
-        target.is_some_and(|x| x.alive && !x.dead()) && !play.deleted.get(t).copied().unwrap_or(false);
+    let alive = target.is_some_and(|x| x.alive && !x.dead()) && !play.deleted(t);
     let quarters = target.map_or(4, quarters);
     let task = play
         .robots
@@ -161,7 +160,7 @@ fn task(play: &Play, task: &Task) -> String {
     let named = |logical: i32| {
         play.units.iter().position(|u| u.logical_id == logical).map_or_else(
             || id(logical),
-            |t| format!("{} {:?}", id(logical), play.names.get(t).map_or("", String::as_str)),
+            |t| format!("{} {:?}", id(logical), play.units.get(t).map_or("", |u| &u.name)),
         )
     };
     match task {

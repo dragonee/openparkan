@@ -63,7 +63,7 @@ fn r_planning(round: Round) -> Round {
 impl Play {
     /// A building's place with any bit of `flag` in its hall way, in the world.
     pub fn place_of(&mut self, t: usize, flag: u32) -> Option<Vec3> {
-        let path = self.commander.paths.get(t)?.clone();
+        let path = self.units.get(t)?.path.clone();
         let parts = self.assembly.parts(parkan_formats::mission::KIND_BUILDING, &path);
         let root = parts.iter().find(|p| p.host == -1)?.clone();
         let blob =

@@ -104,7 +104,7 @@ fn mission_02_is_won_by_the_factory_the_warbot_it_builds_and_the_outpost_on_the_
     assert_eq!(play.mode(), Mode::OnFoot);
     tick(&mut play, 64.0);
     let bot = play.robots.last().map(|r| r.0).unwrap();
-    assert_eq!(play.names[bot], "LFW-2 Warrior");
+    assert_eq!(play.units[bot].name, "LFW-2 Warrior");
     // 3. Aboard, over the island's flat ground 30 m east of the Outpost, down to land, out.
     // Resting on its node sphere's centre the bot reads altitude 11 there, as the recording's does
     // by the Outpost when the hero gets out (docs/39, "Against the recording").

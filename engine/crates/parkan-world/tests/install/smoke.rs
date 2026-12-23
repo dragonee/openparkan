@@ -191,7 +191,7 @@ impl Hand {
             return;
         }
         self.let_go(play);
-        let alive = |t: &usize| play.battle.combat.targets[*t].alive && !play.deleted[*t];
+        let alive = |t: &usize| play.battle.combat.targets[*t].alive && !play.units[*t].deleted;
         let mine = |t: &usize| play.units[*t].clan == Some(play.player_clan);
         let units: Vec<usize> = play.robots.iter().map(|(t, _)| *t).filter(alive).collect();
         let (own, others): (Vec<usize>, Vec<usize>) = units
@@ -441,8 +441,8 @@ impl Hand {
             self.cockpit.designer.close();
         }
         // A quick load may have taken units away that were named, and a factory made others.
-        self.cockpit.panels.names.truncate(play.names.len());
-        for t in self.cockpit.panels.names.len()..play.names.len() {
+        self.cockpit.panels.names.truncate(play.units.len());
+        for t in self.cockpit.panels.names.len()..play.units.len() {
             let name = parkan_world::cockpit::panels::target_name(play, t, &self.cockpit.strings);
             self.cockpit.panels.names.push(name);
         }
@@ -482,10 +482,10 @@ fn finite(what: &str, v: Vec3) {
 fn sound(play: &Play) {
     let targets = &play.battle.combat.targets;
     assert!(
-        [play.units.len(), play.names.len(), play.deleted.len(), play.battle.placed.len()]
+        [play.units.len(), play.battle.placed.len(), play.ground.solids.len()]
             .iter()
             .all(|&n| n == targets.len()),
-        "every target has its unit, its name and its object"
+        "every target has its unit, its object and its faces"
     );
     let (lo, hi) = play.ground.world_box();
     let body = |what: &str, r: &parkan_world::robot::Robot, stands: bool| {
@@ -504,19 +504,19 @@ fn sound(play: &Play) {
     };
     body("the hero", &play.hero.robot, !play.hero_dead());
     for (t, r) in play.robots.iter().chain(&play.emplacements) {
-        let alive = targets[*t].alive && !play.deleted[*t];
-        body(&format!("{} ({t})", play.names[*t]), r, alive);
-        assert!(play.battery(Some(*t)).is_none_or(f32::is_finite), "{}'s battery", play.names[*t]);
+        let alive = targets[*t].alive && !play.units[*t].deleted;
+        body(&format!("{} ({t})", play.units[*t].name), r, alive);
+        assert!(play.battery(Some(*t)).is_none_or(f32::is_finite), "{}'s battery", play.units[*t].name);
     }
     for (t, target) in targets.iter().enumerate() {
-        finite(&play.names[t], target.position);
-        finite(&play.names[t], target.centre);
+        finite(&play.units[t].name, target.position);
+        finite(&play.units[t].name, target.centre);
         for n in target.parts.iter().filter_map(|p| p.life.as_ref()).flat_map(|l| &l.nodes) {
             // A node's maximum is its life's ceiling, and a repair's and a dock's.
             assert!(
                 n.life.is_finite() && n.max.is_finite() && n.life <= n.max * 1.001 + 0.01,
                 "{} ({t}) has a node at {} of {}",
-                play.names[t],
+                play.units[t].name,
                 n.life,
                 n.max
             );

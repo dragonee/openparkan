@@ -423,7 +423,7 @@ fn wingmen_follow_seek_and_destroy_stand_by_and_fail_a_refit_with_no_dock() {
     }
     assert!(killed.is_some(), "the wingmen destroy tut1_e1");
     run(&mut play, 6);
-    assert!(play.killed.contains(&play.battle.placed[e1].object) && play.deleted[e1]);
+    assert!(play.killed.contains(&play.battle.placed[e1].object) && play.units[e1].deleted);
 }
 
 /// The AI's camouflage (docs/25, "When the AI wears it"), as training mission 1's recording has

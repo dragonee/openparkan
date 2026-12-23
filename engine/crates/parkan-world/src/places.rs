@@ -648,9 +648,7 @@ impl Play {
             .iter()
             .zip(&self.battle.combat.targets)
             .enumerate()
-            .filter(|(g, (u, _))| {
-                u.type_word == BUILDING_GENERATOR && !self.deleted.get(*g).is_some_and(|d| *d)
-            })
+            .filter(|(g, (u, _))| u.type_word == BUILDING_GENERATOR && !self.deleted(*g))
             .map(|(_, (u, x))| {
                 let marked = x.parts.first().and_then(|p| p.life.as_ref()).is_some_and(|l| l.marked);
                 if x.alive && !marked { u.clan } else { None }

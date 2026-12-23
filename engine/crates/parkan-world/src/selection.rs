@@ -47,8 +47,6 @@ pub struct Commander {
     pub researched: Option<[bool; 7]>,
     /// The Types the order menu has marked owned, which it never unmarks (`0x1007a9a6`).
     pub owned_marks: [bool; 7],
-    /// Each target's `.dat`, as placed.
-    pub paths: Vec<String>,
     /// The pick mode, and the pick an order row left open (docs/42).
     pub pick_mode: crate::pick::PickMode,
     pub pending: Option<crate::pick::Pending>,
@@ -64,19 +62,14 @@ pub struct Commander {
 }
 
 impl Commander {
-    /// The mission's lodes, and the `.dat` of each target, `objects` being the mission object
-    /// each target is.
-    pub fn new(mission: &Mission, objects: &[usize]) -> Commander {
-        let paths = objects
-            .iter()
-            .map(|&o| mission.objects.get(o).map_or_else(String::new, |m| m.path.clone()))
-            .collect();
+    /// The mission's lodes.
+    pub fn new(mission: &Mission) -> Commander {
         let lodes = mission
             .viewpoints
             .iter()
             .map(|v| Lode { position: Vec3::from_array(v.position), found: v.unknown[0] != 0 })
             .collect();
-        Commander { lodes, paths, ..Commander::default() }
+        Commander { lodes, ..Commander::default() }
     }
 }
 
@@ -115,7 +108,7 @@ impl Play {
     fn own_alive(&self, t: usize, kind: u32) -> bool {
         self.units.get(t).is_some_and(|u| u.kind == kind && u.clan == Some(self.player_clan))
             && self.battle.combat.targets.get(t).is_some_and(|x| x.alive)
-            && !self.deleted.get(t).copied().unwrap_or(false)
+            && !self.deleted(t)
     }
 
     /// The player's clan's live units whose Type lies within `mask`, in the level's order
@@ -281,7 +274,7 @@ impl Play {
     /// stands at the top, or is of no scheme.
     pub fn upgrade_model(&mut self, b: usize) -> Option<String> {
         let type_word = self.units.get(b)?.type_word;
-        let path = self.commander.paths.get(b)?.to_ascii_lowercase();
+        let path = self.units.get(b)?.path.to_ascii_lowercase();
         let scheme = self.schemes().iter().find(|s| s.type_word() == Some(type_word))?;
         let level = scheme.members.iter().position(|m| m.to_ascii_lowercase() == path)?;
         scheme.members.get(level + 1).cloned()
@@ -341,7 +334,7 @@ impl Play {
         let Some(catalogue) = self.catalogue() else { return };
         let mut designer = crate::designs::Designer::new(&game, catalogue, 4);
         for t in missing {
-            let path = self.commander.paths.get(t).cloned().unwrap_or_default();
+            let path = self.units.get(t).map(|u| u.path.clone()).unwrap_or_default();
             let lines = self
                 .assembly
                 .unit(&path)
@@ -355,7 +348,7 @@ impl Play {
     /// A building's name: [`building_name_id`] for its Type and its size class, the size
     /// from its root record's fourth letter ([`building_size`]).
     pub fn building_name(&self, t: usize, strings: &std::collections::BTreeMap<u32, String>) -> String {
-        let root = self.assembly.records(self.commander.paths.get(t).map_or("", String::as_str));
+        let root = self.assembly.records(self.units.get(t).map_or("", |u| &u.path));
         let size = root.first().map_or(0, |r| building_size(r));
         strings.get(&building_name_id(self.units[t].type_word, size)).cloned().unwrap_or_default()
     }

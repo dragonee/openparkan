@@ -1305,7 +1305,7 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<Body> {
     let mut by_target: std::collections::BTreeMap<usize, Vec<[Vec3; 3]>> = std::collections::BTreeMap::new();
     let robot = |t: usize| play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r);
     for &(instance, t, p, node, variant) in &view.targets {
-        if robot(t).is_none() || play.deleted.get(t).copied().unwrap_or(false) || !play.shown(t) {
+        if robot(t).is_none() || play.deleted(t) || !play.shown(t) {
             continue;
         }
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
@@ -1784,8 +1784,7 @@ pub fn place_own_view(
                 Some(life) => !life.hidden() && life.block() == variant,
                 None => variant == 0,
             };
-        let visible =
-            shown && !play.deleted.get(t).copied().unwrap_or(false) && play.shown(t) && Some(t) != driven;
+        let visible = shown && !play.deleted(t) && play.shown(t) && Some(t) != driven;
         let matrix = models::pose_matrix(&part.nodes[node]) * glam::Mat4::from_scale(Vec3::splat(part.scale));
         // A tracked chassis's belt runs with the track under it, not with the world clock:
         // its device plays the material (docs/28, "The belt is a material a channel plays").

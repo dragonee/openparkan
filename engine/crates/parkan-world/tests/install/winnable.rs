@@ -482,7 +482,7 @@ impl Player {
         let at = self.at(t);
         assert!(self.go(at, 14.0, 300), "the hero comes to {} and not to {at}", self.here());
         self.wait(1.0);
-        assert!(self.pick(t), "{} is on the hero's list", self.play.names[t]);
+        assert!(self.pick(t), "{} is on the hero's list", self.play.units[t].name);
         press_enter(&mut self.play);
         self.mine(t)
     }
@@ -795,10 +795,10 @@ fn brute_force(level: usize) {
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
     let idle = |p: &Player, t: usize| matches!(p.task(t), Task::Shutdown);
     for (route, &monster) in monsters.iter().enumerate() {
-        assert!(idle(&p, monster), "{} waits", p.play.names[monster]);
+        assert!(idle(&p, monster), "{} waits", p.play.units[monster].name);
         assert!(p.go_into(route), "into route {route}, at {}", p.here());
         p.wait(6.0);
-        assert!(!idle(&p, monster), "{} wakes", p.play.names[monster]);
+        assert!(!idle(&p, monster), "{} wakes", p.play.units[monster].name);
     }
     let left = |p: &Player| monsters.into_iter().filter(|&t| p.alive(t)).collect::<Vec<_>>();
     let fought = (0..60).any(|_| {
@@ -894,7 +894,7 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
     assert!(p.go_into(0), "to the ruins, at {}", p.here());
     p.wait(6.0);
     assert_eq!(p.objectives(), [1, 0, 1, 0, 0], "3. Explore the ruins of the dead city");
-    let teleport = p.play.names.iter().position(|n| n == "teleport.dat").expect("the ruins raise it");
+    let teleport = p.play.units.iter().position(|u| u.name == "teleport.dat").expect("the ruins raise it");
     assert!(p.mine(teleport) && p.alive(teleport), "the player's, and standing");
 
     // Under its arc before the generator is his, nothing happens.
@@ -944,7 +944,7 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
     let mut p = Player::new(gamedir::C04_MISSION_02);
     assert!(p.go_into(0), "to the ruins, at {}", p.here());
     p.wait(6.0);
-    let teleport = p.play.names.iter().position(|n| n == "teleport.dat").expect("the ruins raise it");
+    let teleport = p.play.units.iter().position(|u| u.name == "teleport.dat").expect("the ruins raise it");
     let player = p.play.player_clan;
     let generators: Vec<usize> =
         (0..p.play.units.len()).filter(|&g| p.play.units[g].type_word == BUILDING_GENERATOR).collect();
@@ -981,7 +981,7 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
     let bunker = p.by_id(building(1));
     assert!(p.stand_on_pod(bunker, |p| p.play.mode() == Mode::Command(bunker)), "the bunker's view");
     let monster = p.by_id(15);
-    assert_eq!(p.play.names[monster], "42_mons");
+    assert_eq!(p.play.units[monster].name, "42_mons");
     let sent = (0..180).any(|_| {
         p.wait(1.0);
         matches!(p.task(monster), Task::Attack { target: Some(id), ordered: true, .. } if id == building(1))
@@ -1117,7 +1117,7 @@ fn c05_m02_is_its_briefing_alone_which_plays_to_its_end() {
 #[ignore = "needs the game install"]
 fn the_control_c01_m04_is_won_by_the_same_hand() {
     let mut p = Player::new(gamedir::C01_MISSION_04);
-    let teleport = p.play.names.iter().position(|n| n == "mtp_m_n1").expect("its Teleport");
+    let teleport = p.play.units.iter().position(|u| u.name == "mtp_m_n1").expect("its Teleport");
     let generators: Vec<usize> =
         (0..p.play.units.len()).filter(|&t| p.play.units[t].type_word == 0x8000_0002 && !p.mine(t)).collect();
     for t in generators {

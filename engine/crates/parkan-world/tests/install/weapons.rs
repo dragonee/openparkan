@@ -65,7 +65,7 @@ fn an_enemy_that_comes_by_a_dead_hero_is_not_called_out() {
 
     let called_out = |dead: bool| {
         let (mut play, _) = mission_01_play();
-        let enemy = play.names.iter().position(|n| n == "tut1_e1").expect("Mission 01's one enemy");
+        let enemy = play.units.iter().position(|u| u.name == "tut1_e1").expect("Mission 01's one enemy");
         let r = play.robots.iter().position(|(t, _)| *t == enemy).unwrap();
         play_for(&mut play, 2.0, |_| {});
         assert_eq!(play.targets.current, None, "nothing hostile is near");
@@ -887,11 +887,11 @@ fn a_dummys_part_is_damaged_at_half_knocked_off_at_nothing_and_its_base_takes_th
     play.tick(tick, [0.0; 2]);
     assert!([0, 2, 3].iter().all(|&n| life(&play).nodes[n].hidden()), "{:?}", life(&play).nodes);
     assert!(play.ground.solids[t].faces.is_empty(), "nothing left to collide with");
-    assert!(!play.deleted[t]);
+    assert!(!play.units[t].deleted);
     for _ in 0..185 {
         play.tick(tick, [0.0; 2]);
     }
-    assert!(play.deleted[t] && play.killed.contains(&1));
+    assert!(play.units[t].deleted && play.killed.contains(&1));
 }
 
 #[test]
@@ -1381,7 +1381,7 @@ fn mission_01s_trees_and_stones_carry_node_life_at_their_placement_scale_cubed()
     for _ in 0..(6 * 60) {
         play.tick(tick, [0.0; 2]);
     }
-    assert!(play.deleted[tree] && play.killed.contains(&15), "the felled tree is removed");
+    assert!(play.units[tree].deleted && play.killed.contains(&15), "the felled tree is removed");
 }
 
 /// A **building** answers for a strike's material exactly as a unit does: its agent

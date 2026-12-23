@@ -932,7 +932,7 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
     let factory = of(&play, 0x8000_0010, KIND_BUILDING);
     let bunker = of(&play, 0x8001_0000, KIND_BUILDING);
     let builder = of(&play, 0x0100_4000, KIND_UNIT);
-    assert!(play.commander.paths[factory].to_ascii_lowercase().contains("splant01"), "the small one");
+    assert!(play.units[factory].path.to_ascii_lowercase().contains("splant01"), "the small one");
     for t in [factory, bunker, builder] {
         play.units[t].clan = Some(player);
     }
@@ -998,12 +998,15 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
     // It stood through the old factory's kill every 250 ms from 26 s and the new one's:
     // invulnerable while it upgrades, which the kill's life-system slot 7 respects.
     assert!(play.battle.combat.targets[builder].alive, "the builder lives");
-    assert!(!play.battle.combat.targets[factory].alive && play.deleted[factory], "the small one is gone");
+    assert!(
+        !play.battle.combat.targets[factory].alive && play.units[factory].deleted,
+        "the small one is gone"
+    );
     let made = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_BUILDING
                 && play.units[t].clan == Some(player)
-                && play.commander.paths[t].to_ascii_lowercase().contains("mplant01")
+                && play.units[t].path.to_ascii_lowercase().contains("mplant01")
         })
         .expect("the Medium Factory stands");
     let at = play.battle.combat.targets[made].position;
@@ -1093,7 +1096,7 @@ fn an_upgrade_row_sends_each_builder_to_the_nearest_building_it_would_take() {
     let stores: Vec<usize> = (0..play.units.len())
         .filter(|&t| {
             play.units[t].kind == KIND_BUILDING
-                && play.commander.paths[t].to_ascii_lowercase().contains("sstore01")
+                && play.units[t].path.to_ascii_lowercase().contains("sstore01")
         })
         .collect();
     assert_eq!(stores.len(), 2, "Single.01's two Small Warehouses");
@@ -2373,7 +2376,7 @@ fn c03_m01s_burning_plant_and_volcanoes_play_their_trees_load_groups() {
         (0..play.units.len())
             .filter(|&t| {
                 play.units[t].kind == KIND_VEGETATION
-                    && play.commander.paths[t].to_ascii_lowercase().ends_with(name)
+                    && play.units[t].path.to_ascii_lowercase().ends_with(name)
             })
             .collect()
     };
@@ -2418,7 +2421,7 @@ fn c03_m01s_plant_catches_fire_under_three_tenths_of_its_life() {
     let plant = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_VEGETATION
-                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_31")
+                && play.units[t].path.to_ascii_lowercase().ends_with("s_tree_31")
         })
         .expect("the plant by the bridge");
     let fire = |play: &mut parkan_world::play::Play| {
@@ -2470,7 +2473,7 @@ fn c03_m01s_plant_blown_apart_throws_lumps_of_its_own_materials() {
     let plant = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_VEGETATION
-                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_31")
+                && play.units[t].path.to_ascii_lowercase().ends_with("s_tree_31")
         })
         .expect("the plant by the bridge");
     let wear = play.battle.placed[plant].wears[0].clone();
@@ -2511,7 +2514,7 @@ fn c03_m01s_crater_glow_faces_part_5s_eye_its_size_across_and_up() {
     let second = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_VEGETATION
-                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_33")
+                && play.units[t].path.to_ascii_lowercase().ends_with("s_tree_33")
                 && (play.battle.combat.targets[t].position.truncate() - glam::Vec2::new(745.86, 580.96))
                     .length()
                     < 1.0
@@ -2553,7 +2556,7 @@ fn c03_m01s_volcano_smoke_lives_the_1_6_seconds_its_ring_gives() {
     let volcano = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_VEGETATION
-                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_33")
+                && play.units[t].path.to_ascii_lowercase().ends_with("s_tree_33")
         })
         .expect("a volcano");
     assert_eq!(play.fx.owned(Owner::Building(volcano, 1)).count(), 1, "the volcano's tree_light_33a");
@@ -2597,7 +2600,7 @@ fn c03_m01s_effects_take_their_level_from_their_owners_class_and_their_size_in_p
     let volcano = (0..play.units.len())
         .find(|&t| {
             play.units[t].kind == KIND_VEGETATION
-                && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_33")
+                && play.units[t].path.to_ascii_lowercase().ends_with("s_tree_33")
         })
         .expect("a volcano");
     let now = play.hero.time_ms;
@@ -2819,7 +2822,7 @@ fn every_devices_mass_sits_on_a_node_of_its_unit_and_the_total_is_the_weighs() {
     let mut weigher = parkan_world::designs::Weigher::default();
     let mut carried = 0;
     for (t, heft) in robots {
-        let path = play.commander.paths[t].clone();
+        let path = play.units[t].path.clone();
         let unit = play.assembly.unit(&path).expect("the unit's file");
         let assembled = weigher.assemble(&mut play.assembly, &unit.components).expect("a root controller");
         assert_eq!(heft.devices, 0.0, "{path}: a device on no node");
@@ -3111,7 +3114,7 @@ fn convoy_research_beside(
     play.progression = None;
     for t in 0..play.units.len() {
         if play.units[t].type_word == MINE {
-            let ours = mines.iter().any(|m| play.names[t].eq_ignore_ascii_case(m));
+            let ours = mines.iter().any(|m| play.units[t].name.eq_ignore_ascii_case(m));
             play.units[t].clan = ours.then_some(player);
             let held = play.economy.held(t);
             play.economy.add_ore(t, FULL - held);

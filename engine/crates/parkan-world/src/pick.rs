@@ -334,7 +334,7 @@ impl Play {
             let building = self.units.get(t).is_some_and(|u| u.kind == KIND_BUILDING);
             if !building
                 || !target.alive
-                || self.deleted.get(t).copied().unwrap_or(false)
+                || self.deleted(t)
                 || swept_spheres((target.centre, target.centre), target.radius, (p0, p1), 0.0).is_none()
             {
                 continue;
@@ -384,7 +384,7 @@ impl Play {
                 && !target.marked()
                 && (kind == KIND_UNIT || kind == KIND_BUILDING)
                 && self.units[t].logical_id != self.hero_id
-                && !self.deleted.get(t).copied().unwrap_or(false);
+                && !self.deleted(t);
             pickable.then_some(Sphere {
                 index: t,
                 centre: target.agent_sphere.0,

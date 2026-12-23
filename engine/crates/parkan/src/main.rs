@@ -2275,7 +2275,7 @@ impl App {
                 .iter()
                 .map(|&t| match strings {
                     Some(s) => parkan_world::cockpit::panels::target_name(play, t, s),
-                    None => play.names[t].clone(),
+                    None => play.units[t].name.clone(),
                 })
                 .collect();
             let added = scene::add_targets(&mut self.world.objects, &mut self.world.store, view, play)

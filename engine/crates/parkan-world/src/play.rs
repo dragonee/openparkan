@@ -235,8 +235,9 @@ pub const VOICE_SELECTED_B: &str = "VOICE_SELECTED_B";
 /// (`0x100638a7`, docs/34 "Mission 02").
 pub const MESSAGE_FLYER_TAKEN: i64 = 100;
 
-/// What a target is beside what a round strikes: its clan, its `Type` word, its logical id.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+/// What a target is beside what a round strikes: its clan, its `Type` word, its logical id, its
+/// name.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Unit {
     pub clan: Option<i64>,
     /// The clan it was placed or made in, whose count its name took (`0x10075eb2`). The
@@ -251,6 +252,17 @@ pub struct Unit {
     pub announced: bool,
     /// What it is and carries, which the HUD shows.
     pub designation: crate::robot::Designation,
+    /// Its name, for the wingman panel.
+    pub name: String,
+    /// Its `.dat`, as placed.
+    pub path: String,
+    /// Its object is gone from the world ([`Play::deleted`]).
+    pub deleted: bool,
+}
+
+/// The file a path of the game's names, without its directories.
+pub(crate) fn file_name(path: &str) -> &str {
+    path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
 /// Where the player looks from: for the right button's pick.
@@ -377,8 +389,6 @@ pub struct Play {
     /// `FORT` record names, a target dummy as its chassis alone. A radar weighs their mass as
     /// any unit's (docs/25, "Who the rule hides").
     pub weights: BTreeMap<usize, Heft>,
-    /// Each target's name, for the wingman panel.
-    pub names: Vec<String>,
     pub selector: Selector,
     voice_pick: VoicePick,
     /// Whether a captured bot is given Standby ([`Play::enter`]); off, as the game's.
@@ -396,7 +406,7 @@ pub struct Play {
     /// Each round's target point: who fired it (none for the hero) and the muzzle in that
     /// shooter's node-0 frame, which the round's bolt starts from.
     anchors: HashMap<u64, (Option<usize>, [f64; 3])>,
-    /// Dead units and when each is deleted; and each target deleted.
+    /// Dead units and when each is deleted.
     pub deaths: Vec<(usize, f64)>,
     /// What a kill outside the frame's own steps set off, the console's `death`: handled with
     /// the next frame's events.
@@ -404,7 +414,6 @@ pub struct Play {
     /// The units whose *Explode!* is pending, each with when it was pressed: the unit
     /// record's `+0x135` and `+0x12c` (docs/41, "Explode!").
     pub exploding: Vec<(usize, f64)>,
-    pub deleted: Vec<bool>,
     /// The surface each unit last stood on, whose change runs a block entry
     /// (`Control.dll:0x1001ab1b`, `+0x1b0`).
     unit_surfaces: HashMap<usize, usize>,
@@ -1503,6 +1512,13 @@ impl Play {
                 kind: object.kind,
                 announced: false,
                 designation,
+                name: if object.name.is_empty() {
+                    file_name(&object.path).to_owned()
+                } else {
+                    object.name.clone()
+                },
+                path: object.path.clone(),
+                deleted: false,
             });
         }
         let mut buildings: Vec<Building> = (0..battle.combat.targets.len())
@@ -1568,15 +1584,6 @@ impl Play {
         }
         let player_clan = mission.objects[hero.object].clan_id().unwrap_or(0);
         let hero_id = mission.objects[hero.object].logical_id;
-        let names: Vec<String> = battle
-            .placed
-            .iter()
-            .map(|p| {
-                let object = &mission.objects[p.object];
-                let stem = object.path.rsplit(['\\', '/']).next().unwrap_or(&object.path);
-                if object.name.is_empty() { stem.to_owned() } else { object.name.clone() }
-            })
-            .collect();
         let target_count = battle.combat.targets.len();
         let factories: Vec<Factory> = (0..target_count)
             .filter_map(|t| Factory::load(&mut assembly, mission, battle.placed[t].object, t))
@@ -1619,7 +1626,6 @@ impl Play {
             paused: false,
             fallen: None,
             training: false,
-            names,
             selector: Selector::default(),
             voice_pick: VoicePick::default(),
             capture_standby: false,
@@ -1631,7 +1637,6 @@ impl Play {
             deaths: Vec::new(),
             pending_events: Vec::new(),
             exploding: Vec::new(),
-            deleted: vec![false; target_count],
             robots,
             emplacements,
             dummies,
@@ -1655,7 +1660,7 @@ impl Play {
             outer: crate::camera::Outer::default(),
             outer_mode: Mode::OnFoot,
             mouse_sensitivity: crate::hero::mouse_sensitivity(game) * parkan_sim::input::SENSITIVITY_SCALE,
-            commander: crate::selection::Commander::new(mission, &battle_objects),
+            commander: crate::selection::Commander::new(mission),
             construction: crate::construction::Construction::new(mission, &battle_objects),
             economy: crate::economy::Economy::new(mission, &battle_objects),
             research: crate::research::Research::default(),
@@ -2175,13 +2180,13 @@ impl Play {
     /// its report run through each stroke; as a barrel starts its stroke the gun's shot group
     /// runs. A deleted unit's go with it (`World3D.dll!KillGameObject`).
     fn follow_gun_effects(&mut self, now: f64) {
-        let Play { robots, emplacements, fx, deleted, battle, gun_effects_made, .. } = self;
+        let Play { robots, emplacements, fx, units, battle, gun_effects_made, .. } = self;
         // A gun built into a turret or a body runs its shot group on the effects that part's own
         // load group made: an animal's `sht_anl_03` and `_04` is started and let fall at once.
         let mut asks: Vec<(Owner, i32, i32)> = Vec::new();
         for (t, robot) in robots.iter_mut().chain(emplacements.iter_mut()) {
             let t = *t;
-            if deleted.get(t).copied().unwrap_or(false) || battle.combat.targets.get(t).is_none() {
+            if units.get(t).is_some_and(|u| u.deleted) || battle.combat.targets.get(t).is_none() {
                 if robot.gun_parts.iter().flatten().any(|f| f.running) {
                     fx.retain(|o, _| !matches!(o, Owner::Gun(x, _, _) | Owner::Shot(x, _) if *x == t));
                     robot.gun_parts.iter_mut().flatten().for_each(|f| f.running = false);
@@ -2627,7 +2632,7 @@ impl Play {
             self.say_sound(VOICE_ENEMY_DETECTED, true);
         }
         for (i, seen) in world.iter().enumerate() {
-            let u = self.units[i];
+            let u = &self.units[i];
             let neutral = u.clan.and_then(|c| self.clan(c)).is_some_and(|c| c.kind == CLAN_NEUTRAL);
             if u.announced || !neutral || u.kind != KIND_UNIT || !seen.alive {
                 continue;
@@ -2895,18 +2900,19 @@ impl Play {
     /// neutral. Boarding it, and a unit of the player's own, is [`Play::board`]'s.
     pub fn enter(&mut self) -> bool {
         let Some(t) = self.targets.current else { return false };
-        let u = self.units[t];
+        let u = &self.units[t];
         let position = self.battle.combat.targets[t].position;
         let neutral = u.clan.and_then(|c| self.clan(c)).is_some_and(|c| c.kind == CLAN_NEUTRAL);
         let near = position.truncate().distance(self.hero.walker.body.position.truncate()) <= CAPTURE_REACH;
         if u.kind != KIND_UNIT || u.type_word & !CAPTURABLE_TYPES != 0 || !near || !neutral {
             return false;
         }
+        let logical_id = u.logical_id;
         self.units[t].clan = Some(self.player_clan);
         self.reskinned.push(t);
         self.mindless.push(t);
         if let Some(p) = self.progression.as_mut() {
-            p.progress.captured(u.logical_id, self.player_clan);
+            p.progress.captured(logical_id, self.player_clan);
         }
         // A unit the hero does not then board answers with its acknowledgement (`0x10072054`).
         if !self.boardable(t)
@@ -3156,7 +3162,7 @@ impl Play {
         let (due, waiting): (Vec<_>, Vec<_>) = self.deaths.iter().partition(|(_, at)| now >= *at);
         self.deaths = waiting;
         for (target, _) in due {
-            self.deleted[target] = true;
+            self.units[target].deleted = true;
             // A round it fired that is still in the air is worth nothing from here on.
             self.battle.combat.gone.insert(target);
             self.flights.retain(|f| f.target != target);
@@ -5062,30 +5068,30 @@ impl Play {
             .and_then(|p| parkan_formats::nres::Archive::open(&p).ok());
         let designation =
             crate::robot::designation(&mut self.assembly, profiles.as_ref(), KIND_UNIT, &placed.path);
-        self.units.push(Unit {
-            clan: Some(clan),
-            named_clan: Some(clan),
-            type_word,
-            logical_id,
-            kind: KIND_UNIT,
-            announced: false,
-            designation,
-        });
-        self.commander.paths.push(placed.path.clone());
         // A built bot is numbered by its clan: one more than the units the clan had named,
-        // the hero among them (`0x10075d50`, docs/38, "The name"); the count here holds the
-        // new unit already.
+        // the hero among them (`0x10075d50`, docs/38, "The name").
         let named = self.units.iter().filter(|u| u.named_clan == Some(clan) && u.kind == KIND_UNIT).count()
+            + 1
             + usize::from(clan == self.player_clan);
         let name = match name {
             Some(design) => design.replacen("-X ", &format!("-{named} "), 1),
-            None => path.rsplit(['\\', '/']).next().unwrap_or(path).to_owned(),
+            None => file_name(path).to_owned(),
         };
-        self.names.push(name);
-        self.deleted.push(false);
-        let target = &self.battle.combat.targets[t];
-        let solid = Solid::from_parts(&target.parts, target.centre, target.radius, false, |_, _| None);
-        self.ground.solids.push(solid);
+        self.enrol(
+            t,
+            Unit {
+                clan: Some(clan),
+                named_clan: Some(clan),
+                type_word,
+                logical_id,
+                kind: KIND_UNIT,
+                announced: false,
+                designation,
+                name,
+                path: placed.path.clone(),
+                deleted: false,
+            },
+        );
         self.robots.push((t, robot));
         for b in BuildingEffects::of_placed(&mut self.assembly, KIND_UNIT, &placed.path, t) {
             self.start_load_group(&b, self.hero.time_ms);
@@ -5094,9 +5100,27 @@ impl Play {
         if !filed && let Some(p) = self.progression.as_mut() {
             p.progress.join(logical_id, clan, type_word, at, self.hero.time_ms);
         }
+        Some(t)
+    }
+
+    /// Target `t`, which [`Battle::add`] has just made in play, is `unit`: its record and its
+    /// faces, which with the battle's own are all that is kept for every target, and its place
+    /// among those the drawing has yet to take up.
+    pub(crate) fn enrol(&mut self, t: usize, unit: Unit) {
+        debug_assert_eq!((t, t), (self.units.len(), self.ground.solids.len()));
+        let target = &self.battle.combat.targets[t];
+        let building = unit.kind == KIND_BUILDING;
+        let solid = Solid::from_parts(&target.parts, target.centre, target.radius, building, |_, _| None);
+        self.ground.solids.push(solid);
+        self.units.push(unit);
         self.spawned += 1;
         self.added.push(t);
-        Some(t)
+    }
+
+    /// Whether target `t`'s object is gone from the world (`World3D.dll!KillGameObject`): a dead
+    /// unit's once its time is up, a building's once it is taken away.
+    pub fn deleted(&self, t: usize) -> bool {
+        self.units.get(t).is_some_and(|u| u.deleted)
     }
 
     /// The ground's rate a machine's ground contact reads (docs/24, "Holding the body on
@@ -6476,7 +6500,7 @@ impl Play {
         for &t in &buildings {
             let u = &self.units[t];
             (t, u.logical_id, u.clan, u.type_word, standing(self, t), self.building_itself(t)).hash(&mut h);
-            self.commander.paths.get(t).hash(&mut h);
+            u.path.hash(&mut h);
         }
         let signature = h.finish();
         if self.building_lists == Some(signature) {

@@ -821,7 +821,7 @@ pub fn building_tint(size_class: u32) -> u32 {
 /// Building target `t`'s size class, its record's `+0x30`: the fourth letter of its root
 /// record ([`crate::selection::building_size`]).
 pub(super) fn building_class(play: &Play, t: usize) -> u32 {
-    let root = play.assembly.records(play.commander.paths.get(t).map_or("", String::as_str));
+    let root = play.assembly.records(play.units.get(t).map_or("", |u| &u.path));
     root.first().map_or(0, |r| crate::selection::building_size(r))
 }
 

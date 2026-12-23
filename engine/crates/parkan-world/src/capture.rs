@@ -141,7 +141,7 @@ pub(crate) fn xorshift(seed: &mut u32) -> f32 {
 impl Play {
     /// Target `t`'s hall way, read once for its path.
     fn hall_way(&mut self, t: usize) -> Option<Rc<HallWay>> {
-        let path = self.commander.paths.get(t)?.to_ascii_lowercase();
+        let path = self.units.get(t)?.path.to_ascii_lowercase();
         if let Some(h) = self.construction.ways.hall_ways.get(&path) {
             return Some(h.clone());
         }
@@ -191,7 +191,7 @@ impl Play {
             Contour::Ring => {}
         }
         let Some(&(at, yaw)) = self.construction.placements.get(&t) else { return Vec::new() };
-        let Some(path) = self.commander.paths.get(t).cloned() else { return Vec::new() };
+        let Some(path) = self.units.get(t).map(|u| u.path.clone()) else { return Vec::new() };
         self.plan(&path).outer.iter().map(|p| Vec2::from(placed([p[0], p[1]], at, yaw))).collect()
     }
 
@@ -253,7 +253,7 @@ impl Play {
             first[a] = first[a].or(Some(b));
             first[b] = first[b].or(Some(a));
         }
-        let root = self.assembly.records(self.commander.paths.get(t).map_or("", String::as_str));
+        let root = self.assembly.records(self.units.get(t).map_or("", |u| &u.path));
         let size = root.first().map_or(0, |r| building_size(r)) as u8;
         // The hall way is the building's body's, part 0.
         let life = self.battle.combat.targets.get(t).and_then(|x| x.parts.first()?.life.as_ref());

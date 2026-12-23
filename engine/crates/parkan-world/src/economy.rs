@@ -384,7 +384,7 @@ impl Play {
             if self.units[t].kind != KIND_BUILDING || self.economy.site(t).is_some() {
                 continue;
             }
-            let path = self.commander.paths.get(t).cloned().unwrap_or_default();
+            let path = self.units.get(t).map(|u| u.path.clone()).unwrap_or_default();
             let type_word = self.units[t].type_word;
             self.economy.join_building(&mut self.assembly, t, type_word, &path, now);
             if type_word == MINE {

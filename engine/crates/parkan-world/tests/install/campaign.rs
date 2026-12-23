@@ -314,7 +314,7 @@ fn c02_m01s_heavy_warbot_objective_completes_once_the_dead_warbot_is_deleted() {
     for _ in 0..((lasts / 1000.0).ceil() as usize * 60 + 5 * 60) {
         play.tick(tick, [0.0; 2]);
     }
-    assert!(play.deleted[t], "deleted after its controller's {lasts} ms");
+    assert!(play.units[t].deleted, "deleted after its controller's {lasts} ms");
     assert_eq!(play.progression.as_ref().unwrap().progress.owner(22), u32::MAX, "no object answers id 22");
     assert_eq!(state(&play), 1, "the objective is complete");
 }
@@ -2418,7 +2418,7 @@ fn c02_m03s_enemy_factory_turns_out_the_designs_its_tree_has_researched_until_it
             let u = &play.units[t];
             assert_eq!(u.clan, Some(enemy), "made for the enemy clan");
             let size = play.robots.iter().find(|(rt, _)| *rt == t).map_or(0, |(_, r)| r.size_class);
-            let file = play.commander.paths[t].rsplit('\\').next().unwrap().to_ascii_lowercase();
+            let file = play.units[t].path.rsplit('\\').next().unwrap().to_ascii_lowercase();
             made.push((step as f32 / 30.0, u.type_word, size, file));
             alive.push(t);
         }
@@ -2607,7 +2607,7 @@ fn c03_m02s_enemies_build_wheeled_and_tracked_warbots_on_the_easy_level() {
         while placed + made.len() < play.units.len() {
             let t = placed + made.len();
             let u = &play.units[t];
-            let file = play.commander.paths[t].rsplit('\\').next().unwrap().to_ascii_lowercase();
+            let file = play.units[t].path.rsplit('\\').next().unwrap().to_ascii_lowercase();
             made.push((u.clan.unwrap(), file, u.designation.size_class, u.designation.chassis_type));
         }
     }
@@ -3153,7 +3153,7 @@ fn c02_m02s_reinforcements_are_created_for_enm2_on_its_list_before_the_bonus_obj
     assert!(made.is_some(), "the reinforcements arrive");
     let new: Vec<usize> = (units..play.units.len()).collect();
     assert_eq!(new.len(), 3);
-    let paths: Vec<String> = new.iter().map(|&t| play.commander.paths[t].clone()).collect();
+    let paths: Vec<String> = new.iter().map(|&t| play.units[t].path.clone()).collect();
     assert_eq!(paths, ["UNITS\\AUTO\\22lwhl1.dat", "UNITS\\AUTO\\22lwhl2.dat", "UNITS\\AUTO\\22ltrk1.dat"]);
     for (&t, (x, y)) in new.iter().zip([(918.0, 683.0), (919.0, 684.0), (917.0, 683.0)]) {
         assert_eq!(play.units[t].clan, Some(4));
@@ -3198,7 +3198,7 @@ fn c04_m02s_ruins_clear_the_teleports_ground_and_put_it_down_standing_for_the_pl
             .iter()
             .find(|&&t| {
                 let p = play.battle.combat.targets[t].position;
-                play.names[t] == name && (p.x - x).abs() < 0.1 && (p.y - y).abs() < 0.1
+                play.units[t].name == name && (p.x - x).abs() < 0.1 && (p.y - y).abs() < 0.1
             })
             .expect(name)
     };
@@ -3227,7 +3227,7 @@ fn c04_m02s_ruins_clear_the_teleports_ground_and_put_it_down_standing_for_the_pl
 
     // `bcreate`: the Teleport, the player's, standing on the ground there and placed.
     let teleport = (units..play.units.len())
-        .find(|&t| play.commander.paths[t].eq_ignore_ascii_case("UNITS\\AUTO\\teleport.dat"))
+        .find(|&t| play.units[t].path.eq_ignore_ascii_case("UNITS\\AUTO\\teleport.dat"))
         .expect("the Teleport");
     assert_eq!(play.units[teleport].clan, Some(0));
     assert_eq!(play.construction.placements.len(), buildings + 1);
@@ -3243,7 +3243,7 @@ fn c04_m02s_ruins_clear_the_teleports_ground_and_put_it_down_standing_for_the_pl
 
     // `create` three times: `Enm1`'s mobile HQs.
     let hqs: Vec<usize> = (units..play.units.len())
-        .filter(|&t| play.commander.paths[t].eq_ignore_ascii_case("UNITS\\AUTO\\42_mtp.dat"))
+        .filter(|&t| play.units[t].path.eq_ignore_ascii_case("UNITS\\AUTO\\42_mtp.dat"))
         .collect();
     assert_eq!(hqs.len(), 3);
     assert!(hqs.iter().all(|&t| play.units[t].clan == Some(1)));
@@ -4103,7 +4103,7 @@ fn ballens_crossings_l_2f_on_its_route_past_the_enemy_is_shot_down_by_a_towers_m
     let t = play.units.iter().position(|u| u.logical_id == 2 && u.kind == KIND_UNIT).expect("the L-2f");
     let (start, goal) = (glam::Vec2::new(756.3, 1124.3), glam::Vec2::new(905.7, 1398.8));
     let towers: Vec<usize> = (0..play.units.len())
-        .filter(|&u| play.commander.paths.get(u).is_some_and(|p| p.ends_with("23tower.dat")))
+        .filter(|&u| play.units.get(u).is_some_and(|u| u.path.ends_with("23tower.dat")))
         .collect();
     assert_eq!(towers.len(), 2);
     for &u in &towers {
@@ -4170,7 +4170,7 @@ fn c03_m01s_spiders_bite_on_their_channels_own_segments_while_their_bodies_play_
     let r = play
         .robots
         .iter()
-        .position(|(t, _)| play.commander.paths[*t].to_ascii_lowercase().ends_with("s_arah.dat"))
+        .position(|(t, _)| play.units[*t].path.to_ascii_lowercase().ends_with("s_arah.dat"))
         .expect("a small spider");
     play_for(&mut play, 2.0, |_| {});
     let robot = &mut play.robots[r].1;

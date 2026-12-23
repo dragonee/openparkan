@@ -182,7 +182,7 @@ impl App {
         // as they are placed.
         for (instance, object) in objects.instances.iter_mut().zip(&objects.placed) {
             let target = play.battle.placed.iter().position(|p| p.object == *object);
-            instance.hidden |= target.is_some_and(|t| play.deleted.get(t) == Some(&true));
+            instance.hidden |= target.is_some_and(|t| play.deleted(t));
         }
         self.world.objects = objects;
         self.view = Some(view);

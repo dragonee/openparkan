@@ -15,7 +15,6 @@ use parkan_sim::combat::Event;
 use parkan_sim::economy::{POWER_TICK_MS, ShiftJitter};
 use parkan_sim::effects::Frame;
 use parkan_sim::orders::{self, Order, Target};
-use parkan_sim::solid::Solid;
 use serde::{Deserialize, Serialize};
 
 use crate::building_fx::BuildingEffects;
@@ -24,7 +23,7 @@ use crate::capture::PLACE_EXIT;
 use crate::factory::Factory;
 use crate::fx::Owner;
 use crate::places::Places;
-use crate::play::{Play, SPAWNED_OBJECTS, Unit};
+use crate::play::{Play, SPAWNED_OBJECTS, Unit, file_name};
 use crate::robot::Robot;
 
 /// A mine's Type, which must stand on a lode (docs/32, "A mine must stand on a lode").
@@ -530,7 +529,7 @@ impl Play {
     /// sphere the place test and the creation measure one building against another by.
     fn contour_sphere_at(&mut self, t: usize) -> Option<(Vec3, f32)> {
         let (at, yaw) = *self.construction.placements.get(&t)?;
-        let path = self.commander.paths.get(t)?.clone();
+        let path = self.units.get(t)?.path.clone();
         let (mid, r) = self.plan(&path).contour_sphere()?;
         let [x, y] = placed(mid, at, yaw);
         Some((Vec3::new(x, y, at.z), r))
@@ -605,9 +604,7 @@ impl Play {
             // Other buildings: the two spheres' centres at least both radii apart.
             let others: Vec<usize> = self.construction.placements.keys().copied().collect();
             for t in others {
-                if !self.battle.combat.targets.get(t).is_some_and(|x| x.alive)
-                    || self.deleted.get(t) == Some(&true)
-                {
+                if !self.battle.combat.targets.get(t).is_some_and(|x| x.alive) || self.deleted(t) {
                     continue;
                 }
                 if let Some((c, r)) = self.contour_sphere_at(t)
@@ -870,8 +867,8 @@ impl Play {
         if let Some(solid) = self.ground.solids.get_mut(b) {
             solid.present = false;
         }
-        if let Some(d) = self.deleted.get_mut(b) {
-            *d = true;
+        if let Some(u) = self.units.get_mut(b) {
+            u.deleted = true;
         }
         self.battle.combat.gone.insert(b);
         if let Some(object) = self.battle.placed.get(b).map(|p| p.object) {
@@ -910,7 +907,7 @@ impl Play {
     /// controller does with the codes"). A mission's building has stood on its code-0 anchor
     /// since the load, its 5 s steps counted from there.
     fn start_sphere(&mut self, t: usize, phases: &'static [Phase], now: f64) {
-        let path = self.commander.paths.get(t).cloned().unwrap_or_default();
+        let path = self.units.get(t).map(|u| u.path.clone()).unwrap_or_default();
         let controller = building_controller(&mut self.assembly, &path);
         let effects = controller.as_ref().map(sphere_effects).unwrap_or_default();
         let Some((position, radius)) =
@@ -1090,27 +1087,21 @@ impl Play {
             let heft = crate::robot::Heft::weigh_placed(&mut self.assembly, KIND_BUILDING, &path);
             self.weights.insert(t, heft);
         }
-        self.units.push(Unit {
-            clan: Some(clan),
-            named_clan: Some(clan),
-            type_word,
-            logical_id,
-            kind: KIND_BUILDING,
-            announced: false,
-            designation: Default::default(),
-        });
-        self.commander.paths.push(path.clone());
-        let stem = path.rsplit(['\\', '/']).next().unwrap_or(&path).to_owned();
-        self.names.push(stem);
-        self.deleted.push(false);
-        let target = &self.battle.combat.targets[t];
-        self.ground.solids.push(Solid::from_parts(
-            &target.parts,
-            target.centre,
-            target.radius,
-            true,
-            |_, _| None,
-        ));
+        self.enrol(
+            t,
+            Unit {
+                clan: Some(clan),
+                named_clan: Some(clan),
+                type_word,
+                logical_id,
+                kind: KIND_BUILDING,
+                announced: false,
+                designation: Default::default(),
+                name: file_name(&path).to_owned(),
+                path: path.clone(),
+                deleted: false,
+            },
+        );
         self.rebuild_solid(t);
         // The cut its insertion will make, the one a placed building's makes: it goes into the
         // ground when the controller places the building, and the drawing lays it from there
@@ -1160,8 +1151,6 @@ impl Play {
             }
             Coming::Standing(_) => self.place_in_landscape(t, now),
         }
-        self.spawned += 1;
-        self.added.push(t);
         Some(t)
     }
 
@@ -1181,7 +1170,7 @@ impl Play {
         // until it runs the constructor's 100,000 stands there (`0x100569c4`) and every bubble
         // contact is dropped, which the engine has by leaving the building out of the world.
         if let (Some(&(at, yaw)), Some(path)) =
-            (self.construction.placements.get(&t), self.commander.paths.get(t).cloned())
+            (self.construction.placements.get(&t), self.units.get(t).map(|u| u.path.clone()))
         {
             let plan = self.plan(&path);
             let floor = crate::basement::lowest_contour(

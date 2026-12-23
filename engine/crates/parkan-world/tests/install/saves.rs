@@ -203,8 +203,8 @@ fn c03_m02_is_loaded_with_units_made_and_rounds_in_the_air() {
 
 /// The target whose `.dat` ends in `name`.
 fn named(play: &Play, name: &str) -> usize {
-    let ends = |p: &String| p.to_ascii_lowercase().ends_with(name);
-    play.commander.paths.iter().position(ends).unwrap_or_else(|| panic!("no {name}"))
+    let ends = |u: &parkan_world::play::Unit| u.path.to_ascii_lowercase().ends_with(name);
+    play.units.iter().position(ends).unwrap_or_else(|| panic!("no {name}"))
 }
 
 /// Its first part's root, or that of part `p`, shot away.
