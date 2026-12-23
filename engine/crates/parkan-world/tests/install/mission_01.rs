@@ -181,3 +181,55 @@ fn mission_01s_objectives_screen_lists_its_three_objectives_and_its_map_takes_th
         "the minimap is drawn"
     );
 }
+
+/// A target dummy is a robot by its Type, and its body rests on the ground as any robot's does
+/// (docs/24, "Holding the body on the ground"): one state, with bit `0x4`, and one contact that
+/// bears it, `LeftFoot`, 2.80 m under the small one's origin and 13.87 under the big one's. The
+/// file places the small ones 6.0 m over the ground, so they drop, and the big ones 8.5, so they
+/// are lifted. Either way the pole's end goes a little way into the ground, and what a shot, a
+/// blast, a lock and a radar find goes with the body.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_01s_dummies_stand_with_their_poles_in_the_ground() {
+    use glam::Vec3;
+
+    let (mut play, m) = mission_01_play();
+    let dummies: Vec<(usize, bool)> = (0..m.objects.len())
+        .filter_map(|o| {
+            let path = m.objects[o].path.to_ascii_lowercase();
+            let t = play.battle.objects.iter().position(|&b| b == o)?;
+            path.ends_with("targ.dat").then(|| (t, path.ends_with("m_targ.dat")))
+        })
+        .collect();
+    assert_eq!(dummies.iter().filter(|d| d.1).count(), 2);
+    assert_eq!(dummies.len(), 5);
+    let placed: Vec<Vec3> = dummies.iter().map(|&(t, _)| play.battle.combat.targets[t].position).collect();
+    let before: Vec<_> = dummies.iter().map(|&(t, _)| play.battle.combat.targets[t].clone()).collect();
+    play_for(&mut play, 2.0, |_| {});
+    for (i, &(t, big)) in dummies.iter().enumerate() {
+        let target = &play.battle.combat.targets[t];
+        let floor = play.ground.landscape_top(placed[i].x, placed[i].y).expect("land under a dummy");
+        let (over, buried) = if big { (13.87, 1.26) } else { (2.80, 0.37) };
+        let origin = target.position.z - floor;
+        assert!((origin - over).abs() < 0.05, "dummy {t}'s origin is {origin} over the ground, not {over}");
+        let model = target.parts[0].mesh.lowest().expect("a model") as f32;
+        let end = floor - (target.position.z + model);
+        assert!((end - buried).abs() < 0.05, "dummy {t}'s pole goes {end} into the ground, not {buried}");
+        // It goes straight up or down, and all that finds it goes along.
+        let moved = target.position - placed[i];
+        assert_eq!((moved.x, moved.y), (0.0, 0.0));
+        let was = &before[i];
+        for (now, then) in
+            [(target.centre, was.centre), (target.aim, was.aim), (target.agent_sphere.0, was.agent_sphere.0)]
+        {
+            assert!((now - then - moved).length() < 1e-3, "{now} was {then}, the body moved {moved}");
+        }
+        for (node, was) in target.parts[0].nodes.iter().zip(&was.parts[0].nodes) {
+            let rose = (node.translation[2] - was.translation[2]) as f32;
+            assert!((rose - moved.z).abs() < 1e-3, "a node rose {rose}, the body {}", moved.z);
+            assert_eq!(node.rotation, was.rotation);
+        }
+        let solid = &play.ground.solids[t];
+        assert!((solid.centre - target.centre).length() < 1e-3, "{} against {}", solid.centre, target.centre);
+    }
+}

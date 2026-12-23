@@ -316,6 +316,18 @@ impl Target {
         self.parts.first().and_then(|p| p.life.as_ref()).is_some_and(|l| l.dead)
     }
 
+    /// Carry it `by`, whole: where its nodes stand and every sphere about them.
+    pub fn shift(&mut self, by: Vec3) {
+        for node in self.parts.iter_mut().flat_map(|p| &mut p.nodes) {
+            for (at, by) in node.translation.iter_mut().zip(by.to_array()) {
+                *at += f64::from(by);
+            }
+        }
+        for at in [&mut self.position, &mut self.centre, &mut self.aim, &mut self.agent_sphere.0] {
+            *at += by;
+        }
+    }
+
     /// The owner word reads `0xfffe` (`Control.dll:0x10011098`): node 0 or a vital node of its
     /// first part is destroyed. A unit so marked is dead; a building is a shell.
     pub fn marked(&self) -> bool {

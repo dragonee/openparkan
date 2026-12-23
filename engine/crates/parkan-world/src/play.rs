@@ -52,6 +52,7 @@ use crate::battle::{Battle, EffectCommand};
 use crate::building_fx::BuildingEffects;
 use crate::buildings::{Building, Child, Fired, Standing};
 use crate::console::{self, Command};
+use crate::dummy::Dummy;
 use crate::factory::{Factory, Project, VOICE_UNIT_READY};
 use crate::fx::{Fx, Owner};
 use crate::hero::{Hero, Reach};
@@ -365,6 +366,8 @@ pub struct Play {
     /// Every building that carries guns on a turret, as a robot that does not move, with its
     /// target in the battle (docs/31, "Which objects run a behaviour").
     pub emplacements: Vec<(usize, Robot)>,
+    /// Every unit with no turret, a target dummy, with its target in the battle.
+    pub dummies: Vec<(usize, Dummy)>,
     /// What the target list of each of the player's clan's units, the hero's among them by
     /// [`Combat::hero_index`](parkan_sim::combat::Combat::hero_index), and gunned buildings
     /// last heard: the clan's id list (`+0x54`) is theirs together, emptied and filled again
@@ -1391,6 +1394,7 @@ impl Play {
         tell(Step::Buildings);
         let mut robots = Vec::new();
         let mut emplacements = Vec::new();
+        let mut dummies = Vec::new();
         let mut weights = BTreeMap::new();
         for t in 0..battle.objects.len() {
             let o = battle.objects[t];
@@ -1409,6 +1413,11 @@ impl Play {
                     emplacements.push((t, robot));
                     continue;
                 }
+            }
+            if placed.kind == KIND_UNIT
+                && let Some(dummy) = Dummy::load(&mut assembly, placed)?
+            {
+                dummies.push((t, dummy));
             }
             if matches!(placed.kind, KIND_UNIT | KIND_BUILDING) {
                 weights.insert(t, Heft::weigh_placed(&mut assembly, placed.kind, &placed.path));
@@ -1625,6 +1634,7 @@ impl Play {
             deleted: vec![false; target_count],
             robots,
             emplacements,
+            dummies,
             weights,
             buildings,
             modes: vec![Mode::OnFoot],
@@ -3046,6 +3056,7 @@ impl Play {
         self.refresh_present();
         self.cut_areals();
         self.tick_robots(dt_ms, mouse);
+        self.tick_dummies(dt_ms);
         self.tend_modes();
         let shots = if self.hero.dead() || self.hero_away() {
             self.hero.time_ms += dt_ms;
@@ -5713,6 +5724,26 @@ impl Play {
         match self.units.get(i) {
             Some(u) => Some(u.logical_id),
             None => (i == self.units.len()).then_some(self.hero_id),
+        }
+    }
+
+    /// Every standing dummy's tick: its ground contact rests it on the ground, and its target in
+    /// the battle and its faces go with it.
+    ///
+    /// STAND-IN: docs/24-motion.md#collision-between-objects--read -- the collision pass is not
+    /// run for it, so nothing that walks into one pushes it.
+    fn tick_dummies(&mut self, dt_ms: f64) {
+        let mut moved = Vec::new();
+        for (t, dummy) in &mut self.dummies {
+            let Some(target) = self.battle.combat.targets.get_mut(*t).filter(|t| t.alive) else { continue };
+            let by = dummy.advance(dt_ms, &self.ground);
+            if by != Vec3::ZERO {
+                target.shift(by);
+                moved.push(*t);
+            }
+        }
+        for t in moved {
+            self.rebuild_solid(t);
         }
     }
 

@@ -674,6 +674,44 @@ pub(crate) fn controller(assembly: &mut Assembly, record: &str) -> Result<Option
     Ok(Some(control::parse(&data, &slot.member)?))
 }
 
+/// A chassis's control points, which place its contacts: the feet (docs/24).
+pub(crate) fn control_points(assembly: &mut Assembly, record: &str) -> Result<Vec<ControlPoint>> {
+    let slot = assembly.library.get(record).and_then(|r| r.slot_with_suffix("cpt")).cloned();
+    let Some(slot) = slot else { return Ok(Vec::new()) };
+    Ok(cpt::parse(&read_member(assembly, &slot.library, &slot.member)?, &slot.member)?)
+}
+
+/// Whether a placed unit's Type carries the robot's bit, which both holds on the node sphere's
+/// radius ask (`MBehaviour` `+0xafc` through interface `0x10` slot 14, `Control.dll:0x1001a55a`,
+/// `0x1001df88`).
+fn is_robot(placed: &parkan_formats::mission::Object) -> bool {
+    placed.property("Type").is_some_and(|p| {
+        let word = match p.value {
+            Value::Int(v) => v as u32,
+            Value::Float(v) => v as u32,
+        };
+        word & TYPE_ROBOT != 0
+    })
+}
+
+/// Give `walker` the spheres the ground contact holds its body by, and answer with both: the
+/// agent's sphere from its parts' header spheres ([`agent_sphere`]) -- the chassis's, the turret's
+/// and each gun's -- whose radius it uses (`Control.dll:0x1001a487`), about the centre of the node
+/// sphere ([`node_sphere`], `0x1001a518`; docs/24, "Finding the ground").
+pub(crate) fn hold_by_spheres(
+    assembly: &mut Assembly,
+    parts: &[Part],
+    placed: &parkan_formats::mission::Object,
+    walker: &mut Walker,
+) -> ((Vec3, f32), (Vec3, f32)) {
+    let joined = agent_sphere(assembly, parts);
+    let bound = node_sphere(assembly, parts);
+    if let Some((_, radius)) = joined {
+        walker.set_body_sphere(bound.0, radius, up_bound(bound.1, is_robot(placed)));
+    }
+    (joined.unwrap_or((Vec3::ZERO, 0.0)), bound)
+}
+
 /// A chassis record's size class: `R_H_02`'s letter after `R_` (`Behavior.dll:0x1000cee0`), t
 /// 1, l or h 2, m 3, b 4, and 0 for anything else.
 pub fn chassis_size(record: &str) -> u8 {
@@ -868,13 +906,7 @@ impl Robot {
         let camera =
             rig.camera.map(|c| rig.channels[c]).and_then(|c| Some((point(c.origin)?, point(c.point)?)));
 
-        // The chassis's control points place its contacts: the feet (docs/24).
-        let feet_slot =
-            assembly.library.get(&chassis_part.record).and_then(|r| r.slot_with_suffix("cpt")).cloned();
-        let feet = match feet_slot {
-            Some(slot) => cpt::parse(&read_member(assembly, &slot.library, &slot.member)?, &slot.member)?,
-            None => Vec::new(),
-        };
+        let feet = control_points(assembly, &chassis_part.record)?;
         let position = Vec3::from_array(placed.position);
         let chassis_devices = devices(&chassis_ctl);
         let turret_devices = devices(&turret_ctl);
@@ -909,28 +941,9 @@ impl Robot {
             }
         };
 
-        // The agent's sphere from its parts' header spheres ([`agent_sphere`]): the chassis's,
-        // the turret's and each gun's. The ground contact holds the body by this sphere's
-        // radius (`Control.dll:0x1001a487`) about the node sphere's centre (`0x1001a518`,
-        // docs/24, "Finding the ground").
-        let joined = agent_sphere(assembly, &parts);
-        let collision = joined.unwrap_or((Vec3::ZERO, 0.0));
-        let bound = node_sphere(assembly, &parts);
+        let (collision, bound) = hold_by_spheres(assembly, &parts, placed, &mut walker);
         let cylinder = agent_cylinder(assembly, &parts).map_or(0.0, |(_, _, radius)| radius);
-        // Both holds on the node sphere's radius ask whether the unit's Type carries the
-        // robot's bit (`MBehaviour` `+0xafc` through interface `0x10` slot 14,
-        // `Control.dll:0x1001a55a`, `0x1001df88`).
-        let robot = placed.property("Type").is_some_and(|p| {
-            let word = match p.value {
-                Value::Int(v) => v as u32,
-                Value::Float(v) => v as u32,
-            };
-            word & TYPE_ROBOT != 0
-        });
-        if joined.is_some() {
-            walker.set_body_sphere(bound.0, collision.1, up_bound(bound.1, robot));
-        }
-        let pair = (bound.0, solid::pair_radius(bound.1, robot));
+        let pair = (bound.0, solid::pair_radius(bound.1, is_robot(placed)));
         let power = (placed.kind == parkan_formats::mission::KIND_UNIT)
             .then(|| crate::power::Power::load(assembly, placed.kind, &placed.path))
             .flatten();

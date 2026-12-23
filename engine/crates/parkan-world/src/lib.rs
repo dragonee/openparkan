@@ -13,6 +13,7 @@ pub mod command;
 pub mod console;
 pub mod construction;
 pub mod designs;
+pub mod dummy;
 pub mod dump;
 pub mod economy;
 pub mod factory;

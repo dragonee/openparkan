@@ -27,6 +27,10 @@ fn the_heros_laser_kills_a_small_target_in_two_hits() {
     let life = play.battle.combat.targets[t].parts[0].life.as_ref().unwrap();
     assert_eq!(life.nodes[0].max, 500.0);
 
+    // The first second drops it 3.20 m onto the ground (docs/24, "Holding the body on the
+    // ground").
+    play_for(&mut play, 1.0, |_| {});
+
     // Stand 30 m off it, facing it, on the ground its post stands on: not in Tut_1's
     // lake, whose bed lies far below.
     let centre = play.battle.combat.targets[t].centre;
@@ -563,8 +567,10 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
     // The corners close on the target record's `+4`, the object's origin, which the dummy's
     // sphere stands well above (`iron3d.dll:0x1009ce47`, `0x10075742`).
     let dummy = &play.battle.combat.targets[play.targets.current.unwrap()];
-    let origin = Vec3::from_array(m.objects[object].position);
-    assert!(lock_point(dummy).distance(origin) < 1e-3, "{:?} against {origin:?}", lock_point(dummy));
+    // The body has settled 3.20 m under its placement, and its origin with it (docs/24, "Holding
+    // the body on the ground").
+    let origin = Vec3::from_array(m.objects[object].position) - Vec3::Z * 3.20;
+    assert!(lock_point(dummy).distance(origin) < 0.01, "{:?} against {origin:?}", lock_point(dummy));
     assert!(dummy.centre.z - origin.z > 1.0, "the sphere's centre {:?}", dummy.centre);
     let drawn: Vec<_> = shares.iter().filter(|s| s.3).collect();
     let first = drawn.first().expect("the lock is drawn");

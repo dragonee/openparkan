@@ -1602,6 +1602,24 @@ with legs, wheels or tracks falls under gravity 10, and every flyer holds its
 height. A mode-0 or mode-2 machine falls exactly when its state has contact
 points.
 
+**The target dummies drop, or rise, onto the one contact of their pole** (*read*, *measured* and
+*seen* 2026-12-23). `l_targ` and `M_targ` are robots by their Type and the only two of the 374 with no
+turret ([33-units.md](33-units.md#how-a-unit-is-put-together--measured)). Their controllers `r_h_01` and `r_h_03` hold
+one state, flags `0x7`, with bit `0x4`, and one contact, `LeftFoot`, flags `0x125`, which bears the body.
+It lies 2.80 m under the small one's origin and 13.87 m under the big one's. *Line of Fire* places the
+three small ones 6.0 m over the ground and the two big ones 8.5 m, so the small ones drop 3.20 m and the
+big ones are lifted 5.37 m, inside the 7.5 m a contact's up pass reaches. Each pole then ends a little way
+into the ground, 0.37 m and 1.26 m.
+
+- *Seen* in training mission 1 ("training mission 1  line of fire", 9wNogdbFvec), against openparkan drawn
+  from the hero's place. At 147.7 s, from (925, 491.9), the small one on the skyline stands on the ridge
+  line, and the one shot at stands with its head against the hill. At 126 s, from about (614, 484), found
+  by the columns of three dummies to 0.4 px, both big ones stand clear of the ridge, the left one's pole in
+  view beneath its board. Left where the file puts them, the small ones hang over the ridge by the length
+  of their pole and the big ones are sunk in it to the board: the control.
+- openparkan gave them no body until then, since it built one only for a unit with a turret. They have the
+  ground contact now, and what shots, blasts, locks and radars find goes with them.
+
 #### A contact's up pass reaches the node sphere's radius — *read*, and *measured*
 
 **The bound is r₂** (*read*). The contact loop (`Control.dll:0x1001abcc` on)
