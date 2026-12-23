@@ -48,7 +48,19 @@ transport's second hold unanswered
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-Nothing open since 2026-12-23, when the thirty-first round closed the last line
+- [ ] In what order the radar's scan lists its contacts, and what changes it. *Raised 2026-12-23 from
+  checking C03 M03 against a recording* ("Let's Play - Parkan: Iron Strategy, Part 7 "Interception,
+  Foggy Island"", SClHxo5ydjQ). Known: the scan walks the world's object tree from its root
+  (`Terrain.dll:0x10025f40`, [25-sensors](docs/25-sensors.md#a-scan-is-a-sphere-a-falloff-and-three-tests--read)),
+  and the target list and the wingmen's rows keep the scan's order
+  ([31-packages](docs/31-packages.md)). In the recording the three wingmen's rows change places at least
+  five times in the first 105 s of play, with none of them lost. openparkan lists contacts in the order
+  the mission places its objects, so its rows never move. Not read: the order in which an object's
+  children are kept and handed out (slot 15), whether a unit that moves is taken out and put back among
+  them, and if so when and at which end. It decides which wingman a digit picks and what Tab and E
+  step to.
+
+Before it, nothing was open since 2026-12-23, when the thirty-first round closed the last line
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)).
 
 ## AI, scripts, packages and economy
