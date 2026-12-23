@@ -146,6 +146,26 @@ cursor kind is 8, `0x100585b0`):
   translation (`0x1005810d`), counter-clockwise from +x for a positive yaw.
 - **The yaw starts at 0** each time a model is made (`0x10057f33`).
 
+**What of it is drawn** (*read*, and *measured*, 2026-12-23). The model is a
+`CBuilding`, so the interface `0x18` its draw asks (below) is the building's stand-in
+and slot 11 is `CBuilding::Render`, cell by cell
+([24-motion.md](24-motion.md#a-building-is-drawn-cell-by-cell-through-its-portals--read)):
+its exterior, and the rooms the exterior's portals name. The command view's camera
+hangs on the landscape, so it never counts as inside. With the depth test off, what of
+those lies underground shows through the ground:
+- *Measured* on the models the seven Build rows place, by the engine's own walk
+  (`cells::drawn`) from sixteen sides, every door taken as shut. The two towers' exteriors
+  reach underground, their footings. The entrance rooms of all but the Outpost lie behind
+  open portals, which name them from any distance, and each goes some way underground. From
+  40 m the storage, the plant and the Heavy Tower name their buried rooms one from the next,
+  down to the pod's; from 200 m none does. The Outpost has no rooms and nothing underground.
+- **The engine draws none of it that is underground**, a departure: the model is cut
+  along its ground plan's inner ring, which the ground comes up to once the building
+  stands ([03-terrain.md](03-terrain.md#a-building-is-set-down-on-the-mean-of-its-contour--read-and-measured)).
+  The ring lies at 3.03 in the mine's own frame, 2.73 in the Light Tower's, −6.99 in the
+  Heavy Tower's and within 0.05 of 0 in the others'. ~~Every node was drawn, every buried
+  room among them, from any distance.~~
+
 **Its colour.** With a selection, the model object's behaviour is asked message
 `0x102` with the first selected record's logic id (`0x10033d10`, below), and the
 answer colours it (`0x10058239`–`0x10058264`):

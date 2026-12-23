@@ -286,6 +286,7 @@ pub fn panel(
                         kind: parkan_formats::mission::KIND_ROCK,
                         path: part.clone(),
                         version: 0,
+                        placing: false,
                     },
                     viewport,
                     view_proj,

@@ -596,7 +596,12 @@ fn previews(
         let Some(store) = hud.preview_store.as_mut() else { return Vec::new() };
         let mut objects = Objects { models: Vec::new(), instances: Vec::new(), placed: Vec::new() };
         for key in &keys {
-            let model = models::build_model(&mut play.assembly, store, key.kind, &key.path)
+            let built = if key.placing {
+                play.placement_shape(store, &key.path)
+            } else {
+                models::build_model(&mut play.assembly, store, key.kind, &key.path)
+            };
+            let model = built
                 .map_err(|e| fault!("no preview of {}: {e:#}", key.path))
                 .ok()
                 .flatten()

@@ -1319,6 +1319,34 @@ fn mission_03s_builders_page_selects_the_builder_and_offers_build_mine_and_stand
     assert_eq!(lines[4], "250 m", "{lines:?}");
 }
 
+/// The model under the cursor is each building without what of it is underground: nothing under
+/// its ground plan's inner ring, which the ground comes up to once it stands, and all that is over
+/// it (docs/32, "The model under the cursor"). Every one but the Outpost had some.
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_being_placed_shows_nothing_of_it_underground() {
+    use parkan_formats::mission::KIND_BUILDING;
+
+    let (mut play, _) = mission_03_play();
+    let mut store = parkan_world::textures::TextureStore::open(&play.assembly.game).unwrap();
+    // The rings' heights in the models' own frames, in the Build rows' order.
+    let rings = [3.030, 0.0, 0.0, 0.0, -0.046, 2.726, -6.989];
+    let mut buried = Vec::new();
+    for (type_word, ring) in parkan_sim::hq::BUILD_TYPES.into_iter().zip(rings) {
+        let path = play.placement_model(type_word).unwrap();
+        let whole = parkan_world::models::build_model(&mut play.assembly, &mut store, KIND_BUILDING, &path);
+        let whole = whole.unwrap().unwrap();
+        let placed = play.placement_shape(&mut store, &path).unwrap().unwrap();
+        assert!((placed.lowest() - ring).abs() < 0.015, "{path}: down to {}, not {ring}", placed.lowest());
+        let top = |m: &parkan_world::models::Model| {
+            m.vertices.iter().map(|v| v.position[2]).fold(f32::MIN, f32::max)
+        };
+        assert_eq!(top(&placed), top(&whole), "{path}");
+        buried.push(whole.lowest() < ring - 1.0);
+    }
+    assert_eq!(buried, [true, true, true, false, true, true, true]);
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn in_command_mode_a_click_selects_the_builder_sends_it_and_build_mine_places_a_ghost_green_at_the_lode() {

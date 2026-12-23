@@ -24,9 +24,11 @@ use crate::capture::PLACE_EXIT;
 use crate::economy::{MINE, STORAGE};
 use crate::factory::Factory;
 use crate::fx::Owner;
+use crate::models::Model;
 use crate::places::Places;
 use crate::play::{Play, SPAWNED_OBJECTS, Unit, file_name};
 use crate::robot::{ByTarget, Robot};
+use crate::textures::TextureStore;
 
 /// A mine's Type, which must stand on a lode (docs/32, "A mine must stand on a lode").
 pub const BUILDING_MINE: u32 = 0x8000_0004;
@@ -295,6 +297,10 @@ impl CodeMachine {
     }
 }
 
+/// How far under a ground plan's ring a face still lies on it: the rings' corners are the mesh's
+/// own to a millimetre or two, and the Research Center's floor lies along its.
+const BASE_SLACK: f32 = 0.01;
+
 /// A building's ground plan as its `.bas` gives it: the inner ring and the outer contour, in
 /// the model's frame.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -462,6 +468,22 @@ impl Play {
             .find(|s| s.type_word() == Some(type_word))
             .and_then(|s| s.members.first())
             .cloned()
+    }
+
+    /// The model a building being placed is drawn with: the building at `path` without what of
+    /// it is underground, under its ground plan's inner ring, which the ground comes up to once
+    /// it stands (docs/03-terrain.md, "A building is set down on the mean of its contour").
+    ///
+    /// DEPARTURE: docs/32-builder.md#the-model-under-the-cursor -- the game draws the exterior's
+    /// footings, and the rooms the exterior's portals name, under the ground and all, the depth
+    /// test being off.
+    pub fn placement_shape(&mut self, store: &mut TextureStore, path: &str) -> anyhow::Result<Option<Model>> {
+        let base = self.plan(path).inner.iter().map(|p| p[2]).reduce(f32::min);
+        let mut model = crate::models::build_model(&mut self.assembly, store, KIND_BUILDING, path)?;
+        if let (Some(model), Some(base)) = (model.as_mut(), base) {
+            model.cut_below(base - BASE_SLACK);
+        }
+        Ok(model)
     }
 
     /// The ground plan of the building at `path`: its root record's `.bas`.

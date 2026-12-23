@@ -586,6 +586,7 @@ pub fn draw(
                 kind: parkan_formats::mission::KIND_BUILDING,
                 path: g.path.clone(),
                 version: 0,
+                placing: true,
             },
             viewport: [0.0, 0.0, space.width, space.height],
             view_proj,
