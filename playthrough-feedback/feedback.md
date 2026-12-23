@@ -373,3 +373,46 @@ repair in the hangar, and the wins played from start to end.
 - Visuals
   - [x] As on Mission 01: the lava is dim, (129, 2, 23) in the engine against (189, 2, 16) in the recording at briefing time 9 s. Here it is the whole sea
     - Fixed 2026-12-23, **with *EMBM* off in *Video options***: the recording's machine reflects by the game's other way, `REFLECTION`, and the engine draws it now, (184, 2, 20) against (181, 0, 18) (docs/03, "Both modes drawn beside the recordings"). The install's own `Iron_3D.ini` has `EMBM=1`, which is the dimmer way in the game too, and the engine still starts from that
+
+# Campaign 04
+
+Mission 02 checked on 2026-12-23 against "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City""
+(jCwaTHDE8RM), which plays it from the campaign menu to its win on the easy level: the second warning
+comes at 903.9 s on the clans' clock, 905.6 in the engine on easy, 689.4 on medium and 636.8 on hard.
+The briefing's lead-in, camera, cuts, fades and subtitles at 24 moments; the objectives screen and the
+view behind it; the first cockpit's weapons, counters, target and wingmen's rows; the names MFW-1, SFW-2
+and LTC-5 and the Battle units page; the ground's colour through the day; the first warning (59.9 s
+against 59.0); and the monster bringing the Small Bunker down already match the recording. In the engine
+the ruins complete the third objective and put down the Teleport and the three HQs, as at 28:25-28:35.
+
+The tree by the Research Center is orange in the engine and deep red in the recording (0:52-0:56). That
+is `s_tree_42` wearing tree 41's materials, found on Mission 01 against Part 8 and fixed there, not yet
+in the engine checked here.
+
+Not compared: the capture of the Research Center by SFW-2, the times upgrades and research take, the
+figures on the LTC-5's and MFW-1's pages, the player's Energy row, the construction sphere and the
+bunker's explosion close to, and the ride through the Teleport.
+
+## Mission 02 - The Dead City
+
+- Mechanics
+  - [ ] The enemy builds seven small flyers in the first minute instead of its real army
+    - The recording's map shows only ground units at the enemy's base: two new ones by 3:14 (about 120 s on the clans' clock), three by 3:35, all seven by 6:27. The names read at full size are *LWW-7* (12:13, 16:55, 18:01) and *LWW-5* (19:55-20:25)
+    - The engine builds SFW-2 to SFW-8, on every level: at 20.1, 28.7, 34.1, 42.7, 51.3, 57.3 and 64.1 s on easy. They fill the clan's limit, so nothing better follows
+    - Cause, confirmed: at the clan's first takt function 3, its spare power, answers 0. `c4m2e2`'s `Problems0` takes 0.2 or less for a shortage, wants the player's generator, has nobody to capture it, and asks for the fastest robot it can make at 0.55001, over the best fighter it would ask for otherwise
+    - In a throwaway build that answers 1.0 there, the engine builds LWW-2 at 60.1 s, LWW-3 at 102.0, MTW-4, LSW-5, MWW-6, LWW-7 at 229.4 and MTW-8 at 256.5: ground units alone, at about the recording's pace
+    - What the game's function 3 answers on that first takt is not read (queued)
+  - [ ] The monster's first raid comes about 15 s early
+    - Its order comes at the same moment in both, with the first warning. In the recording it is at (1431, 807) at 3:44, 149.5 s on the clans' clock, and the Small Bunker falls at 3:50, about 156 s. In the engine the bunker falls between 138.6 and 142.5 s
+    - Both walk the last stretch at about 23 m/s, so the time is lost earlier: in waking from its shutdown or on the first leg, which the recording does not show. The second raid does not seem to lag, though that rests on an estimate of its first leg (queued)
+- Visuals
+  - [ ] A shut door turns into a black opening from afar
+    - In the recording the hatch shows shut on the Research Center from about 220 m (0:54; briefing time 26.5-30 s), on the Large Factory (0:59-1:01; briefing time 33.5-35 s) and in play at 28:38. The engine draws a black hole there, and past 95 m in play; near by it draws the hatch
+    - Cause, confirmed: the engine always draws the black quad that stands in a doorway from afar. The game skips the quad whole while the door tied to it is shut (docs/24, "A doorway is tied to the door in it, and passed over while the door is shut"), so this is read and only the engine lags. In a throwaway build without the quads the hatch shows as recorded
+    - Only the quads tied to a shut door go: the Research Center's window is black in the recording too
+  - [ ] The Transformer by the enemy's Large Factory is folded the wrong way (briefing time 43.5-47 s, 1:09-1:12.5)
+    - In the recording its two launcher boxes stand on top of the hull with the radar low between them. In the engine they hang at the hull's sides, and the radar stands above them on its own
+    - The sleeping one of Mission 01 shows the same against Part 8 (6:49-6:53). What folds it is not read (queued)
+  - [ ] Yellow smoke rises from the bottom edge of the picture (briefing time 16-20 s, 0:41.5-0:45.5)
+    - The recording has none. It is the plume, `tree_smoke_43`, of the tree `s_tree_43` at (1021, 320), which stands just under the frame
+    - An object is drawn, with its effects, only from a cell the landscape's draw walks (docs/11), so the engine probably counts that cell as walked where the game does not. Not confirmed
