@@ -17,6 +17,7 @@ pub mod dummy;
 pub mod dump;
 pub mod economy;
 pub mod factory;
+pub mod filing;
 pub mod fx;
 pub mod hero;
 pub mod hud;

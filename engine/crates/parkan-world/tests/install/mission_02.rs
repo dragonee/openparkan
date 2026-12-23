@@ -553,7 +553,7 @@ fn mission_02s_boarded_hero_is_on_no_radar_and_the_bot_it_rides_is() {
     // A fitted radar part's figures (docs/25, "A radar is five values"), 50 m from the bot.
     let scan = |play: &parkan_world::play::Play| {
         let mut radar = Radar::new(700.0, 750.0, [0.05, 0.7, 25.0]);
-        radar.scan(0.0, near(play), &play.radar_world()).to_vec()
+        radar.scan(0.0, near(play), &play.radar_world(), &play.ground.object_cells()).to_vec()
     };
     assert!(play.hero_away());
     let aboard = scan(&play);

@@ -239,6 +239,11 @@ impl Ground {
         solids
     }
 
+    /// The landscape's cells, which it keeps the objects standing on it in.
+    pub fn object_cells(&self) -> crate::targeting::Cells {
+        crate::targeting::Cells { lo: self.lo, size: self.cell, count: self.land.grid }
+    }
+
     /// The placed buildings' cuts, in the order they went in.
     pub fn cuts(&self) -> &[Cut] {
         &self.cuts

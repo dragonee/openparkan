@@ -140,7 +140,8 @@ the records it keeps of the unit's **own clan**
 ([25-sensors.md](25-sensors.md#the-players-target--read-and-measured)). The
 rebuild adds a listed contact there when its owner word is the driven unit's
 and a record answers for its id (`0x10091de4`). So a wingman is **a unit of the
-player's clan on the driven unit's radar**, in the radar's order. The hero
+player's clan on the driven unit's radar**, in the radar's order, which changes as they move
+([25-sensors.md](25-sensors.md#the-order-a-scan-finds-things-in--read-measured-and-seen)). The hero
 itself is never listed. With no such unit the tilde does nothing.
 
 **The selector's three states** (`0x1006db40`, *read*). The selector keeps a

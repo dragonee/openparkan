@@ -54,6 +54,7 @@ use crate::buildings::{Building, Child, Fired, Standing};
 use crate::console::{self, Command};
 use crate::dummy::Dummy;
 use crate::factory::{Factory, Project, VOICE_UNIT_READY};
+use crate::filing::{Filing, Place};
 use crate::fx::{Fx, Owner};
 use crate::hero::{Hero, Reach};
 use crate::models::Objects;
@@ -380,6 +381,9 @@ pub struct Play {
     /// last heard: the clan's id list (`+0x54`) is theirs together, emptied and filled again
     /// every pass of the game's loop (docs/35, "Which get a mark").
     pub heard: std::collections::BTreeMap<usize, parkan_sim::targeting::Heard>,
+    /// The order the landscape keeps its objects in, which every radar finds them in.
+    #[serde(default)]
+    pub filing: Filing,
     /// What every other building and unit weighs, by target: a building through the agent its
     /// `FORT` record names, a target dummy as its chassis alone. A radar weighs their mass as
     /// any unit's (docs/25, "Who the rule hides").
@@ -1611,6 +1615,7 @@ impl Play {
             daylit: BTreeSet::new(),
             says: Vec::new(),
             heard: std::collections::BTreeMap::new(),
+            filing: Filing::default(),
             paused: false,
             fallen: None,
             training: false,
@@ -2098,6 +2103,7 @@ impl Play {
                     unlisted: (friend && u.type_word == ROBOT_HERO)
                         || u.type_word == BUILDING_BRIDGE
                         || u.type_word == BUILDING_RUINE,
+                    filed: self.filing.target(i),
                 }
             })
             .collect()
@@ -2174,10 +2180,39 @@ impl Play {
         // The world is only gathered for a tick that scans it.
         let due = asked.iter().any(|(t, ..)| heard.get(t).is_none_or(|h| h.due(now)));
         let world = if due { self.radar_world() } else { Vec::new() };
+        let cells = self.ground.object_cells();
         for (t, at, radar) in asked {
-            heard.entry(t).or_default().takt(now, radar, at, t, &world);
+            heard.entry(t).or_default().takt(now, radar, at, t, &world, &cells);
         }
         self.heard = heard;
+    }
+
+    /// Every object filed in the landscape's cells as the last tick left it ([`Filing`]).
+    fn refile(&mut self) {
+        let mut filing = std::mem::take(&mut self.filing);
+        let machine = |r: &Robot, on: Option<(usize, usize, usize)>| {
+            let pose = r.placement();
+            Place {
+                at: pose.translation.map(|v| v as f32),
+                turned: pose.rotation.map(|v| v as f32),
+                on,
+                sphere: (r.collision_centre().to_array(), r.collision.1),
+            }
+        };
+        let hero =
+            (!self.hero_away()).then(|| machine(&self.hero.robot, self.joint_under(&self.hero.walker)));
+        let targets =
+            self.battle.combat.targets.iter().enumerate().map(|(t, target)| match self.robots.of(t) {
+                Some(r) => machine(r, self.joint_under(&r.walker)),
+                None => Place {
+                    at: target.position.to_array(),
+                    turned: [0.0; 4],
+                    on: None,
+                    sphere: (target.centre.to_array(), target.radius),
+                },
+            });
+        filing.refile(&self.ground.object_cells(), hero, targets);
+        self.filing = filing;
     }
 
     /// The target list's takt on the hero, and the neutral units that make themselves its
@@ -2202,7 +2237,7 @@ impl Play {
             Some((_, robot)) => &mut robot.radar,
             None => &mut self.hero.radar,
         };
-        let contacts = radar.scan(now, unit, &world).to_vec();
+        let contacts = radar.scan(now, unit, &world, &self.ground.object_cells()).to_vec();
         let changes = self.targets.takt(unit, range, &contacts, &world);
         if changes.target {
             self.target_changed();
@@ -2596,6 +2631,7 @@ impl Play {
         }
         let mouse = if over { [0.0; 2] } else { mouse };
         self.sync_sensitivity();
+        self.refile();
         self.update_targets();
         self.hear();
         self.refresh_present();
@@ -4157,6 +4193,7 @@ impl Play {
             hostile: false,
             friend: true,
             unlisted: true,
+            filed: self.filing.hero(),
         });
         world
     }
@@ -4194,10 +4231,11 @@ impl Play {
     /// radar's period. A unit with no radar senses 1 m and so lists nothing, and picks no
     /// target of its own.
     fn radar_ids(&mut self, robot: usize, emplacement: bool, world: &[Contact]) -> Vec<i32> {
+        let cells = self.ground.object_cells();
         let list = if emplacement { &mut self.emplacements } else { &mut self.robots };
         let Some((_, unit)) = list.get_mut(robot) else { return Vec::new() };
         let (now, at) = (unit.time_ms, unit.walker.body.position);
-        let contacts = unit.radar.scan(now, at, world).to_vec();
+        let contacts = unit.radar.scan(now, at, world, &cells).to_vec();
         contacts.iter().filter_map(|&i| self.radar_id(i)).collect()
     }
 
