@@ -1791,10 +1791,7 @@ impl Play {
     /// is a unit (`Terrain.dll:0x10058ff6`, `0x10059122`-`0x1005915b`), which `unit_camera` says
     /// ([`Play::camera_on_a_unit`]).
     ///
-    /// A doorway the building's load tied to doors ([`parkan_sim::cells::doorways`]) is passed
-    /// over, its room unnamed, while every one of them is shut, whole and shown: the door's
-    /// channel at 0 (`Control.dll:0x10021c9a`-`0x10021cd0` sets the node's `0x20` then), the
-    /// node's stage 0 and its flag 1 clear (`AniMesh.dll:0x100135d4`-`0x10013647`).
+    /// A doorway tied to a shut door is passed over, its room unnamed ([`Play::shut_doorways`]).
     pub fn drawn_cells(&self, t: usize, eye: Vec3, field: f32, unit_camera: bool) -> Option<Vec<Vec<bool>>> {
         if self.units.get(t)?.kind != KIND_BUILDING {
             return None;
@@ -1808,6 +1805,29 @@ impl Play {
         let far = crate::models::PORTAL_FIELD * crate::models::PORTAL_FAR_DIST / field.max(1e-3);
         let (centre, radius) = target.agent_sphere;
         let inside = unit_camera && eye.distance_squared(centre) <= radius * radius;
+        let passed = self.shut_doorways(t);
+        let shut = |b: usize| passed.contains(&b);
+        let mut drawn = vec![parkan_sim::cells::drawn(building, eye, far, inside, &shut)];
+        for part in &target.parts[1..] {
+            let hung = part.host.and_then(|(p, n)| drawn.get(p)?.get(n).copied()).unwrap_or(true);
+            drawn.push(vec![hung; part.mesh.nodes.len()]);
+        }
+        Some(drawn)
+    }
+
+    /// The batches of building `t`'s own mesh that the mesh draw passes over now, whole: no black
+    /// quad, and no room named (`Terrain.dll:0x10045044`-`0x1004505a`). They are the doorways its
+    /// load tied to doors ([`parkan_sim::cells::doorways`]) while every one of those is shut,
+    /// whole and shown: the door's channel at 0 (`Control.dll:0x10021c9a`-`0x10021cd0` sets the
+    /// node's `0x20` then), the node's stage 0 and its flag 1 clear
+    /// (`AniMesh.dll:0x100135d4`-`0x10013647`). So a shut door shows from any distance.
+    pub fn shut_doorways(&self, t: usize) -> Vec<usize> {
+        let Some(building) = self.battle.combat.targets.get(t).and_then(|x| x.parts.first()) else {
+            return Vec::new();
+        };
+        if self.units.get(t).is_none_or(|u| u.kind != KIND_BUILDING) {
+            return Vec::new();
+        }
         let ties = self
             .doorways
             .borrow_mut()
@@ -1832,14 +1852,11 @@ impl Play {
                 .is_none_or(|l| l.block() == 0 && !l.hidden());
             shut && whole
         };
-        let shut =
-            |b: usize| ties.get(b).is_some_and(|ns| !ns.is_empty() && ns.iter().all(|&n| door_shut(n)));
-        let mut drawn = vec![parkan_sim::cells::drawn(building, eye, far, inside, &shut)];
-        for part in &target.parts[1..] {
-            let hung = part.host.and_then(|(p, n)| drawn.get(p)?.get(n).copied()).unwrap_or(true);
-            drawn.push(vec![hung; part.mesh.nodes.len()]);
-        }
-        Some(drawn)
+        ties.iter()
+            .enumerate()
+            .filter(|(_, doors)| !doors.is_empty() && doors.iter().all(|&n| door_shut(n)))
+            .map(|(batch, _)| batch)
+            .collect()
     }
 
     /// Every building whose node 0 died this frame becomes a shell (docs/26, "Hit points"): its

@@ -10,7 +10,7 @@
 //! is the queue's layer 5, which is sorted: its batches draw far to near, whatever each
 //! blends with (docs/11, "Effect sprites are drawn far to near").
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Quat, Vec3};
@@ -246,6 +246,8 @@ struct GpuInstance {
     sunless: Cell<bool>,
     /// What its building's rooms shine on it ([`ModelRenderer::set_instance_room_light`]).
     room: Cell<Option<RoomLight>>,
+    /// The doorway batches its draw passes over ([`ModelRenderer::set_passed_over`]).
+    passed_over: RefCell<Vec<usize>>,
     /// The water's mirror draws it too: its class is in the mirror's object mask
     /// (`parkan_world::models::MIRROR_CLASSES`).
     in_mirror: bool,
@@ -489,6 +491,7 @@ impl ModelRenderer {
                     owner: Cell::new(0),
                     sunless: Cell::new(false),
                     room: Cell::new(None),
+                    passed_over: RefCell::default(),
                     in_mirror: i.in_mirror,
                     mirrored: !i.hidden,
                 }
@@ -542,6 +545,16 @@ impl ModelRenderer {
     pub fn set_mirrored(&mut self, index: usize, mirrored: bool) {
         if let Some(i) = self.instances.get_mut(index) {
             i.mirrored = mirrored;
+        }
+    }
+
+    /// The portal quads of instance `index` that are not drawn, by their batch in its mesh: the
+    /// doorways tied to a shut door (`parkan_world::play::Play::shut_doorways`).
+    pub fn set_passed_over(&self, index: usize, batches: &[usize]) {
+        if let Some(i) = self.instances.get(index)
+            && *i.passed_over.borrow() != batches
+        {
+            i.passed_over.replace(batches.to_vec());
         }
     }
 
@@ -765,6 +778,7 @@ impl ModelRenderer {
         // Filed as the objects draw: instance by instance, each batch in its model's order.
         let filed: Vec<(&GpuInstance, &DrawGroup)> = instances
             .flat_map(|i| self.models[i.model].groups.iter().filter(|g| g.translucent).map(move |g| (i, g)))
+            .filter(|(i, g)| g.portal.is_none_or(|quad| !i.passed_over.borrow().contains(&quad.batch)))
             .collect();
         let distances: Vec<f32> =
             filed.iter().map(|(i, g)| see_through_distance(eye, i.matrix.get(), g.anchor)).collect();

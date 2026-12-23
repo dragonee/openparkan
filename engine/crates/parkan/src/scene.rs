@@ -1868,6 +1868,7 @@ pub fn place_own_view(
     }
     let mut cells: std::collections::HashMap<usize, Option<Vec<Vec<bool>>>> =
         std::collections::HashMap::new();
+    let mut doorways: std::collections::HashMap<usize, Vec<usize>> = std::collections::HashMap::new();
     for &(instance, t, p, node, variant) in &view.targets {
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
             continue;
@@ -1889,6 +1890,11 @@ pub fn place_own_view(
         let phase = robot_of(t).and_then(|r| r.material_phase(p, node));
         for drawn in view.with_figure(instance) {
             renderer.set_model_phase(drawn, phase);
+        }
+        // Only a building's own mesh, its part 0, has doorways.
+        if p == 0 {
+            let shut = doorways.entry(t).or_insert_with(|| play.shut_doorways(t));
+            renderer.set_passed_over(instance, shut);
         }
         renderer.set_instance(queue, instance, node_matrix(part, node), visible);
         if stands && !visible {

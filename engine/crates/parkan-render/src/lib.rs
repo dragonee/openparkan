@@ -646,6 +646,14 @@ impl Renderer {
         }
     }
 
+    /// The doorway quads of an instance that are not drawn, by their batch in its mesh: those tied
+    /// to a shut door (docs/24-motion.md, "A doorway is tied to the door in it").
+    pub fn set_passed_over(&self, index: usize, batches: &[usize]) {
+        if let Some(objects) = &self.objects {
+            objects.set_passed_over(index, batches);
+        }
+    }
+
     /// Where an instance's played materials stand, 0..1, in place of the world clock: a
     /// tracked chassis's belt, which its device plays (docs/28-chassis.md, "The belt is a
     /// material a channel plays"). `None` puts them back on the clock.

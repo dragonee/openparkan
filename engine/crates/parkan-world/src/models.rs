@@ -116,6 +116,9 @@ impl Portal {
 pub struct PortalQuad {
     pub kind: Portal,
     pub anchor: [f32; 3],
+    /// Its batch in its mesh, which says which door it is tied to
+    /// ([`crate::play::Play::shut_doorways`]).
+    pub batch: usize,
 }
 
 /// Which of `mesh`'s triangles wear a [`doorway`] material, by the batch that covers each:
@@ -373,7 +376,7 @@ impl Model {
         let Some(slot) = mesh.slots.get(usize::from(slot)) else { return Ok(()) };
         let batches =
             usize::from(slot.first_batch)..usize::from(slot.first_batch) + usize::from(slot.batch_count);
-        for batch in batches.filter_map(|b| mesh.batches.get(b)) {
+        for (at, batch) in batches.filter_map(|b| Some((b, mesh.batches.get(b)?))) {
             let name = wear.materials.get(usize::from(batch.material)).cloned().unwrap_or_default();
             // A portal quad fades by its distance from the camera, and one that is never seen
             // is not built (docs/24, "A building is drawn cell by cell through its portals").
@@ -415,6 +418,7 @@ impl Model {
                 let portal = portal.map(|kind| PortalQuad {
                     kind,
                     anchor: mesh.triangles.get(first).map_or([0.0; 3], |t| place(usize::from(t[0])).position),
+                    batch: at,
                 });
                 let see_through = batch.flags & BATCH_SEE_THROUGH != 0;
                 self.groups.push(Group { start, count, look, lightmap, portal, see_through });
@@ -903,7 +907,10 @@ mod tests {
         loaded.mesh.batches[0].flags = 0x4108;
         loaded.wear.materials[0] = "DEFAULT".to_owned();
         let model = build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().expect("the doorway");
-        assert_eq!(model.groups[0].portal, Some(PortalQuad { kind: Portal::Gate, anchor: [0.0; 3] }));
+        assert_eq!(
+            model.groups[0].portal,
+            Some(PortalQuad { kind: Portal::Gate, anchor: [0.0; 3], batch: 0 })
+        );
         // Its first corner is the first triangle's first.
         loaded.mesh.triangles[0] = [2, 1, 0];
         let model = build_node(&loaded, 0, 0, 0, &mut Fake).unwrap().expect("the doorway");
