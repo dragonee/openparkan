@@ -333,15 +333,32 @@ impl Player {
         self.play.targets.current == Some(t)
     }
 
-    /// The fire button held on `t` until it is dead, for at most `seconds`.
+    /// The fire button held on `t` until it is dead, for at most `seconds`. The sight starts on the
+    /// middle of its sphere, where a hull can be open: from a pod, at a flyer hanging still at its
+    /// door, every round goes by the one line through the gap. So a second of fire that does it no
+    /// harm is walked on, a quarter of its radius down, aside and up in turn.
     fn fire(&mut self, t: usize, seconds: usize) -> bool {
+        const WALKED: [[f32; 2]; 5] = [[0.0, 0.0], [0.0, -0.25], [0.25, 0.0], [0.0, 0.25], [-0.25, 0.0]];
+        let life = |p: &Player| -> f32 {
+            p.play.battle.combat.targets[t].lives().flat_map(|l| &l.nodes).map(|n| n.life).sum()
+        };
+        let (mut least, mut vain, mut spot) = (life(self), 0, 0);
         self.pick(t);
         self.play.key("SCAN_LMOUSE", true);
         for _ in 0..seconds * 60 {
             if !self.alive(t) {
                 break;
             }
-            let mouse = self.aim(self.play.battle.combat.targets[t].centre - self.play.eye().position);
+            let now = life(self);
+            vain = if now < least { 0 } else { vain + 1 };
+            least = least.min(now);
+            if vain == 60 {
+                (vain, spot) = (0, (spot + 1) % WALKED.len());
+            }
+            let target = &self.play.battle.combat.targets[t];
+            let way = target.centre - self.play.eye().position;
+            let [aside, up] = WALKED[spot].map(|share| share * target.radius);
+            let mouse = self.aim(way + way.cross(Vec3::Z).normalize_or_zero() * aside + Vec3::Z * up);
             self.tick(mouse);
         }
         self.play.key("SCAN_LMOUSE", false);
@@ -1010,7 +1027,10 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
 
 /// *The Last Gate*, up to the generator's last capturer: the hero comes down from its hill, takes
 /// the generator and stays on the pod, where he is in the way of whoever comes to take it back. The
-/// enemy sends its three small flyers for it one after the other, each as the last is lost.
+/// enemy sends its three small flyers for it one after the other, each as the last is lost. On the
+/// play's own seed and `PARKAN_WALK_SEED` 1, 2, 3, 777, 12345 and 3735928559 the mission is won from
+/// here on all seven, and lost as its script has it on six: on 3 the monster is some five minutes at
+/// the generator and has not brought it down.
 fn the_last_gate() -> Player {
     let mut p = Player::new("MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01");
     let generator = p.by_id(building(5));

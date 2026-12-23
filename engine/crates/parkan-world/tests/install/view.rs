@@ -43,9 +43,12 @@ fn the_heros_eye_looks_level_along_its_heading_and_pitches_with_the_turret() {
     assert!((hero.eye().position - eye.position).length() < 0.05, "pitch does not move the eye");
 }
 
+/// The hero's sight stays on his heading through his stride. His body node yaws 10° each way over
+/// a run cycle, and the turret's torso node `B_Md`, which no channel plays, turns as far the other
+/// way on the same frames (docs/30, "Aiming and the camera"); its travel is cleared (docs/07).
 #[test]
 #[ignore = "needs the game install"]
-fn the_heros_eye_swings_with_the_run_but_never_lunges_and_holds_steady_when_asked() {
+fn the_heros_eye_holds_his_heading_as_his_torso_turns_against_his_stride() {
     use parkan_formats::{landmesh, mission};
     use parkan_sim::ground::Ground;
     use parkan_world::{assembly::Assembly, hero::Hero};
@@ -56,34 +59,29 @@ fn the_heros_eye_swings_with_the_run_but_never_lunges_and_holds_steady_when_aske
     let land = landmesh::load(&gamedir::resolve(&game, "DATA/MAPS/Tut_1/Land.msh").unwrap()).unwrap();
     let ground = Ground::new(land);
     let wrap = |a: f32| (a + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
-    // Over 3 s holding W, from the first second on: the most the eye's look turns from the
-    // unit's heading, and the most the eye stands out from the body across the ground.
-    let run = |steady: bool| {
-        let mut assembly = Assembly::new(&game).unwrap();
-        let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
-        hero.steady = steady;
-        hero.key("SCAN_W", true);
-        let (mut swing, mut reach) = (0.0_f32, 0.0_f32);
-        for tick in 0..180 {
-            hero.tick(1000.0 / 60.0, [0.0; 2], &ground, |_, _| true);
-            if tick < 60 {
-                continue;
-            }
-            let t = hero.time_ms;
-            let eye = hero.eye();
-            swing =
-                swing.max(wrap((-eye.forward.x).atan2(eye.forward.y) - hero.walker.drawn_heading(t)).abs());
-            reach = reach.max((eye.position - hero.walker.drawn(t).0).truncate().length());
+    let mut assembly = Assembly::new(&game).unwrap();
+    let (mut hero, _) = Hero::load(&mut assembly, &m).unwrap().expect("Mission 01 has a hero");
+    let rest = hero.chassis_pose(0).rotation;
+    hero.key("SCAN_W", true);
+    // Over 3 s holding W, from the first second on: the most the body node turns off its rest, the
+    // most the eye's look turns from the unit's heading, and the most the eye stands out from the
+    // body across the ground.
+    let (mut body, mut swing, mut reach) = (0.0_f32, 0.0_f32, 0.0_f32);
+    for tick in 0..180 {
+        hero.tick(1000.0 / 60.0, [0.0; 2], &ground, |_, _| true);
+        if tick < 60 {
+            continue;
         }
-        (swing, reach)
-    };
-    // The body node yaws 10 degrees each way on a run (docs/30), and its travel is cleared (docs/07).
-    let (swing, reach) = run(false);
-    assert!((swing.to_degrees() - 10.0).abs() < 1.5, "the game's view swings {} degrees", swing.to_degrees());
+        let t = hero.time_ms;
+        let eye = hero.eye();
+        let along = hero.chassis_pose(0).rotation.iter().zip(&rest).map(|(a, b)| a * b).sum::<f64>().abs();
+        body = body.max(2.0 * along.min(1.0).acos() as f32);
+        swing = swing.max(wrap((-eye.forward.x).atan2(eye.forward.y) - hero.walker.drawn_heading(t)).abs());
+        reach = reach.max((eye.position - hero.walker.drawn(t).0).truncate().length());
+    }
+    assert!((body.to_degrees() - 10.0).abs() < 1.5, "the body yaws {} degrees", body.to_degrees());
+    assert!(swing.to_degrees() < 0.5, "the sight swings {} degrees off the heading", swing.to_degrees());
     assert!(reach < 1.0, "the eye stands {reach} m out from the body");
-    let (swing, reach) = run(true);
-    assert!(swing.to_degrees() < 0.5, "the steady view still swings {} degrees", swing.to_degrees());
-    assert!(reach < 1.0, "the steady eye stands {reach} m out from the body");
 }
 
 #[test]

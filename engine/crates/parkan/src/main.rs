@@ -8,7 +8,7 @@
 //! ```text
 //! parkan [--game DIR | --choose-game] [--mission MISSIONS/…] [--fly]
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
-//!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent] [--sway]
+//!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--upgrade NAME] [--sight-level] [--hq] [--take NAME] [--designer] [--design PART,…]
 //!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--load SLOT] [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
@@ -40,9 +40,6 @@
 //!
 //! Cmd frees the cursor and lets every key up, as leaving the window does, so a system
 //! shortcut such as Cmd-Shift-4 leaves nothing held.
-//!
-//! The hero's view holds the heading it moves along; `--sway` lets it swing with the
-//! gait, ten degrees each way on a run, as the game's does.
 //!
 //! `--god-mode` is a cheat of the engine's own: the hero walks 2.5 times as fast, has 10 times
 //! the hit points and its rounds do 10 times the damage.
@@ -188,8 +185,6 @@ struct Args {
     /// `--trace`: the window prints where the hero is every second of game time, its key, modifier
     /// and focus events, and how long its frames take.
     trace: bool,
-    /// `--sway`: the view swings with the hero's gait, as the game's does.
-    sway: bool,
     /// `--capture-idle`: a captured bot is given no order, as the game's capture gives none.
     capture_idle: bool,
     /// `--tap TICK:SCAN,…`: each key goes down at its tick of `--ticks` and up two ticks on,
@@ -324,7 +319,6 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
         silent: false,
         frames: None,
         trace: false,
-        sway: false,
         capture_idle: false,
         fire_below: false,
         tap: Vec::new(),
@@ -403,7 +397,6 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
                 out.silent = true;
             }
             "--trace" => out.trace = true,
-            "--sway" => out.sway = true,
             "--capture-idle" => out.capture_idle = true,
             "--fire-below" => out.fire_below = true,
             "--tap" => {

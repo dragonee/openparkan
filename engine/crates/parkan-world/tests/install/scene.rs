@@ -2421,3 +2421,27 @@ fn a_stone_or_a_crater_on_a_slope_leans_with_it_and_a_volcano_does_not() {
     assert_eq!(volcanoes.len(), 6);
     assert!(volcanoes.iter().all(|(_, _, lean)| *lean == 0.0), "{volcanoes:?}");
 }
+
+/// The Transformer's turret plays its chassis's frames (docs/07, "How the engine plays it"): the
+/// one turret mesh of 102 frames, on the one chassis of 102, its two arms on no channel. Standing,
+/// the chassis holds frame 2, where the arms are straight up, so C04 M02's has its two rocket
+/// launchers on top of its hull beside the radar, as "Let's Play - Parkan: Iron Strategy, Part 9
+/// "Dead City"" shows it (jCwaTHDE8RM, 1:09 to 1:12.5). At rest the arms reach out to the sides.
+#[test]
+#[ignore = "needs the game install"]
+fn a_standing_transformer_holds_its_launchers_over_its_hull() {
+    let mut play = campaign_play(gamedir::C04_MISSION_02);
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let t = play.units.iter().position(|u| u.path.to_ascii_lowercase().ends_with("42_trans.dat")).unwrap();
+    let robot = play.machine(t).expect("the Transformer");
+    let mesh = &robot.turret.mesh;
+    let at = |name: &str| {
+        let node = mesh.nodes.iter().position(|n| n.name.starts_with(name)).unwrap();
+        glam::DVec3::from_array(robot.turret_node(&robot.mount(), node).translation)
+    };
+    let (hull, radar) = (at("TMn_m1o1"), at("BTHQ_m1o1"));
+    for launcher in ["Base_RU_01", "Base_LU_01"] {
+        let side = at(launcher) - hull;
+        assert!(side.z > 0.8 * (radar.z - hull.z), "{launcher} {side}, the radar {}", radar - hull);
+    }
+}

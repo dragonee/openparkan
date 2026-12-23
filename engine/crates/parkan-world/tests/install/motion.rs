@@ -45,7 +45,8 @@ fn a_strafe_turns_the_hull_while_the_turret_holds_the_sight() {
     hero.tick(tick, [0.0; 2], &ground, |_, _| true);
     let rest = against_heading(&hero);
 
-    // Through the strafe turn itself: afterwards the run cycle sways the turret's socket.
+    // Through the strafe turn and two run cycles past it: his torso turns against his body's
+    // stride (docs/30, "Aiming and the camera"), and leaves under a degree where two states blend.
     hero.key("SCAN_A", true);
     let mut turned = 0.0_f32;
     for _ in 0..60 {
@@ -53,12 +54,9 @@ fn a_strafe_turns_the_hull_while_the_turret_holds_the_sight() {
         let t = hero.time_ms;
         turned = turned.max(wrap(hero.walker.drawn(t).1 - hero.walker.drawn_heading(t)).abs());
         let off = wrap(against_heading(&hero) - rest);
-        assert!(off.abs() < 0.005, "the sight drifted {off} rad from the heading at {t} ms");
-        if turned > std::f32::consts::FRAC_PI_2 - 0.01 {
-            return;
-        }
+        assert!(off.abs() < 0.017, "the sight drifted {off} rad from the heading at {t} ms");
     }
-    panic!("the hull turned only {turned} rad away from the heading");
+    assert!(turned > std::f32::consts::FRAC_PI_2 - 0.01, "the hull turned only {turned} rad off the heading");
 }
 
 #[test]
@@ -526,11 +524,11 @@ fn mission_01s_buoys_hold_the_hero_off_their_cones() {
     for &buoy in &buoys {
         let b = Vec3::from_array(m.objects[buoy].position);
         let (mut play, _) = mission_01_play();
-        play.hero.steady = true;
         let path = walk(&mut play, b + Vec3::new(0.0, -25.0, 40.0), 0.0, 20);
         let closest = path.iter().map(|p| p.truncate().distance(b.truncate())).fold(f32::MAX, f32::min);
         let eye = play.hero.eye().position.truncate().distance(b.truncate());
-        assert!(closest > 2.6 && eye > 2.6, "buoy {buoy}: the hero came within {closest}, its eye {eye}");
+        // The eye leans up to 0.2 ahead of him with his torso, and stays out of the cone.
+        assert!(closest > 2.6 && eye > 1.94, "buoy {buoy}: the hero came within {closest}, its eye {eye}");
     }
 }
 

@@ -223,7 +223,6 @@ lightmaps (no Mission 01 mesh has one).
   missiles hold their fire without a target, out of range or off the barrel,
   count their lock down, and their rounds' seekers steer onto it. Enter
   captures a neutral unit within 20.
-- The view holds the heading the hero runs along (`--sway` for the game's).
 
 On Mission 01 the hero is greeted in route 0, destroying the five targets
 completes the first objective and capturing both neutral warbots the second.
@@ -1544,8 +1543,7 @@ menu, which lets it go. `--ticks N`, `--hold` (scan names) and `--mouse DX,DY` (
 tick) play the hero at 60 ticks a second before a screenshot, or with
 `--headless` print where it got to. In the window `--hold` keeps its keys down,
 `--mouse` adds its counts every tick and `--trace` prints where the hero is
-every second. The view holds the heading the hero moves along; `--sway` lets it
-swing with the gait as the game's does. A captured bot stands by until it is
+every second. A captured bot stands by until it is
 ordered; `--capture-idle` leaves it with no order, as the game's capture does. F2
 hides the message box or shows it again, and F1 opens the help screen over the paused world: the
 mission's tips, the keys and every message so far (`--help-screen mission|controls|history` draws
@@ -1926,7 +1924,6 @@ has a row here, and a switch that restores the game's behaviour.
 
 | what the game does | what the engine does | switch | see |
 |---|---|---|---|
-| The hero's body node yaws with the gait, ±10° once a run cycle, and the turret, eye, sight and barrels swing with it | node 0 keeps only the part of its turn not about its up axis, so the view, the sight and the barrels hold the heading the body moves along | `--sway` | [30](../docs/30-turrets.md#aiming-and-the-camera--read-and-measured) |
 | A building's guns fire on whatever its fire control traces, however far below its turret the target stands, so a bunker's lobbed flames reach a unit at its door or inside it | a building's guns hold their fire on a target lower than its turret's pitch channel lets its sight look — −15° on the Small Bunker's, about 40 m out from it — while its turret keeps tracing it | `--fire-below` | [29](../docs/29-weapons.md#how-the-ai-fires--read) |
 | A capture changes only the unit's clan, SuperAI and areal map, and gives it no order, so a captured bot engages a hostile within 500 on its own | a captured bot is given Standby, and holds until the player orders it or drives it, the take emptying that order as it empties any | `--capture-idle` | [27](../docs/27-ownership.md#a-neutral-unit-is-taken-by-the-hero--read-and-measured) |
 | Losing an HQ whose command view stands on the player's own telepresence in it leaves the stack's front naming a record already freed, no unit driven and the dead HQ's camera drawn until Esc; and a right click that drops the selection in a command view drops the unit or building the frame's tests ask, so a view whose HQ or bunker has only lost its turret stays | both places of a lost HQ are rolled back, to the view below, and a view is asked whether anything is selected or not | none: there is nothing left to drive or to see | [39](../docs/39-boarding.md#what-the-frame-rolls-back--read) |
