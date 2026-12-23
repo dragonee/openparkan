@@ -2183,6 +2183,75 @@ checks passed, `rustfmt` and `ruff` were clean, `ruff` having caught the canopy'
 1.98 with `-D warnings`. The thirteen agents ran from 38 minutes to about four hours, sent back
 ten times in all.
 
+Between the rounds the player played *The Field Base* and saw a neutral generator's indoor dock light
+the hero, steadily and with no sound (**2026-12-21**). The engine stood a light at every dock, a
+stand-in, and the question was queued.
+
+The thirty-first round was worked on **2026-12-23** on all nine lines but the network protocol, which
+the player again left out, by four agents: the briefing and the order's word, the two bursts and the
+cannon's red, the two lights, and Mission 03's yard with the valley tower.
+
+**Eight closed and one stayed.** Closed: the dock's light, the burst's particle, the round blown in the
+air, the valley tower's repair, the order's `+8`, the briefing's stop 5, the effect light on the ground
+and the red under the *MWW-24*. Stayed, rewritten: Mission 03's transport, down to what holds a walker's
+hand-over a second time. One remainder is queued, the last tenth of the explosion's red, and one new
+question, what stands a target dummy on the ground, which the lights' agent saw in passing. The queue goes
+from 10 lines to 4, and the table of unknown stand-ins is empty again.
+
+**The engine changed in five places.** A building's rooms light whoever stands in them with their own
+glowing faces, and no light stands at a dock. A burst's particle faces the eye, or lies along its own
+travel. A round a blast takes throws the shield's stars. A briefing's spline arrives at a stop left by a
+spline the way it came. And a walker's takt spends two tries on a place and one on a place passed over,
+which moves Mission 03's round by nothing that can be measured. It was right on the order's word, the
+tower's repair, the effect light and the cannon's flash.
+
+**Three negatives carry controls.** Nothing in the game sets an order's `+8`, over 59 places that build a
+packet, where the same sweep finds the order and the parameter they do set; no task reads its copy, where
+the same 300 functions read the word beside it 15 times; and the recording can show neither the tower's
+repair nor its absence, worth 0.0023 of the hull between two hits against a roof no hit touches that drifts by
+up to 0.009.
+
+**Eleven premises were corrected**, each where it stands or in the line it ends:
+- [21-briefing](docs/21-briefing.md)'s spline tangent *shared with the stop after*: the read's second term
+  is the destination's own camera and comes to 0;
+- the thirtieth round's *none of the 195 methods reads* an order's `+8`: the search began past the task
+  factory, beyond the behaviour's own reader;
+- the stand-in's premise that *no light is made outside the effects but the sun's two*: the mesh was on
+  that search's list, and makes six for every unit;
+- *a fifth green and blue* in the dock's red, the share of the glow's (3, 0.6, 0.6): the light is pure
+  red, and the green and blue were the frame's own, still coming up while red was held at the top;
+- *not the dock's glow, but the dock*: the dock's room;
+- the thirtieth round's effect light, *1.1 to 2.5 times* the recording's: the wrong dummy, the wrong one of
+  the two effects and the hero 50 m from his place; it is 1.1 to 1.3;
+- the red under the *MWW-24* taken for a light on the ground, and its turret for one without struts: a sprite
+  seen through a zoom, and the Medium Battle Turret with its struts outside the view;
+- bursts whose particle is *a streak along its frame's first axis*: along its own travel, or facing the eye;
+- the thirtieth round's life arc, *91% and 84%*: 87% and 78%, its height not being its scale;
+- the satellite map *redrawn twice a second*: it is drawn every frame and steps 7.8 m, which had blurred
+  every time read off it by half a second;
+- and with it the transport's stand *26 m short at (681.9, 867.6)*, *one recorded crossing in three*: 20 to
+  22 m, at (678.4, 861.6), and one of the two that go to the storage.
+
+The unknown stand-ins stay at 0. *Read since* goes from 60 to 61, a burst's streak drawn
+twice at one time, by the water's mirror and then the scene, joining, and *Settled* stays at 19.
+
+The coordinator re-read both of the briefing's functions, the order's compare and its list, the sprite
+mode's write, the faceless record's fill, the unit's ask of its building, the takt's six tries and the
+repair's decision and rate; counted stream 20 apart; and measured the dummies' placements and their models'
+feet.
+
+The yard's agent changed how one test measures, which the coordinator read before landing it: a unit's
+speed is now taken across the ground, all a walker's machine is asked for, and a tushkan is held by its two
+turns on the spot, 45 and 46, as by its stand. Both came up on new draws of C02 M02, a tushkan so held
+on 4 of 12 draws of the engine before as well, and no expected figure moved. A guard whose point lies under
+a tree stands 33 s on one draw in twelve, which is the read's own consequence and has not been seen in a
+recording.
+
+**The merged tree passed every check at once.** `winnable::` played its 13 missions to their ends in 139 s,
+none moved by the walk's or the shield's changes; the engine's other slow tests passed, 62 in two runs side by
+side, and its 1332 in `quick`; 416 tests and 1189 of 1189 checks passed, `rustfmt` and `ruff` were clean, and
+clippy 1.98 with `-D warnings`.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -3354,6 +3423,25 @@ ten times in all.
   `terrain::Levels` asks so, and the install test pins the counts
   ([03-terrain](docs/03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)).
   *Coordinator re-read*: the end of frame's `fldcw` at `0x10006d3f`.
+- [x] ~~**What light a dock lights whoever stands on it with**, and where it stands~~ — closed
+  2026-12-23, read, measured and seen, **the stand-in replaced and two premises wrong**: no light
+  stands at a dock; its room is red. A building's rooms are lit by lightmaps a unit cannot take, so its
+  mesh carries its glowing faces a second time as flat area lights, stream 20: 1146 records of 48 bytes
+  on 21 of the 435 meshes, exactly the buildings with an interior. Each draw of a unit asks the building
+  it stands on for them (`AniMesh.dll:0x1000b480` → `0x10011260`) and colours six directional lights of
+  the unit's own, along both ways of its three axes (`0x100070c9`–`0x1000718a`): colour × 3 × area ×
+  (v · n)(v · w) ÷ |v|⁴, a tenth of it on the far side. So it lights units and nothing else, the hero, a
+  warbot and an animal alike, steadily, with no clan, reach, wall or sound in it, and a dock at work
+  keeps it under its sweep. The ten indoor docks have a red floor and ceiling, 119 m² each; the outdoor
+  docks, the ore places and the teleport's in places have no lamp of their own. Against Part 4's run
+  down the corridor, 21:45.7–21:46.5, the engine's shell goes (78, 106, 78) to (255, 106, 78) from 12 m
+  to 1 where the recording's goes (87, 114, 94) to (244, 114, 94)
+  (`a_dock_room_lights_whoever_stands_in_it_red_steadily_and_whatever_its_clan`). No clip looked at has
+  a warbot on an indoor dock, so that it is lit there rests on the read
+  ([24-motion](docs/24-motion.md#a-buildings-rooms-light-whoever-stands-in-them--read-measured-and-seen),
+  [07-objects](docs/07-objects.md#stream-20-is-a-buildings-glowing-faces-as-lights--read-and-measured)).
+  *Coordinator re-read*: the unit's ask, the building's sum and the six lights' making, and counted
+  stream 20 apart, 21 meshes and 1146 records.
 
 ## Effects and sound
 
@@ -3884,6 +3972,27 @@ ten times in all.
   queued ([11-effects](docs/11-effects.md#bolts-streams-and-fades--read-and-measured)).
   *Coordinator re-checked*: the four `s_tree_33` placements, and the bearing and range from the fitted
   place.
+- [x] ~~**Whether a burst's particle faces the eye as a stream's does**~~ — closed 2026-12-23, read,
+  measured and seen, **the engine wrong and fixed**: it does, unless its block's `+4` is 1. The load
+  writes sprite mode 3 there and mode 0 for any other value (`Effect.dll:0x100019d0`–`0x100019fb`), and
+  mode 3 is a streak along the way the particle went since its last draw
+  (`0x10009575`–`0x10009734`), whatever the frame was built from. Of the 1161 type-7 blocks 696 are
+  mode 0, smoke and fire, and 465 mode 3, sparks. *The control* on the streaks: three sparks followed off
+  the LTW-34 in Part 6 at 48:06.0–48:06.3 go at 131°, 113° and 58° and lie at 132°, 112° and 59–62°,
+  72° apart, where the engine drew all ten of a hit parallel; that mode 0 faces the eye rests on the
+  read (`a_hits_sparks_lie_along_their_own_ways_out_and_its_smoke_faces_the_eye`)
+  ([11-effects](docs/11-effects.md#how-a-bursts-particle-is-turned--read-measured-and-seen)).
+  *Coordinator re-read*: the mode's write and mode 3's direction.
+- [x] ~~**What a round a blast destroys in the air plays**~~ — closed 2026-12-23, read and measured,
+  **the engine wrong and fixed**: the shield's stars. Its contact record is reset at each pass and names
+  object 0 (`Control.dll:0x1001f3a0`–`0x1001f3ae`, `0x1001c077`–`0x1001c10f`), so its end takes the
+  branch of a record without a face, surface 10 (`0x1001147e`, `0x1001150b`), and plays the `.exp`'s
+  slot 11, standing on end. Of the 66 rounds 50 name one, 11 have only slot 0, which plays, 2 nothing and
+  3, beams, no `.exp`. *The control*: all 58 `.exp` that end a round at its range, which take the same
+  branch with nothing struck, leave slot 11 empty. No recording was found to show one
+  (`a_round_a_blast_takes_in_the_air_plays_its_explosions_shield_slot_on_end`)
+  ([10-sky](docs/10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
+  *Coordinator re-read*: the record's fill, its reset and the surface.
 
 ## Motion, ground and controls
 
@@ -4430,7 +4539,7 @@ ten times in all.
   `fr_l_mine`'s first computer playing its canopy over frames 0 to 1 where the canopy stands on the
   floor at 0, a 5.8 m ring round the pad. Part 4's red on the Light Tower's pad rises from the foot of
   the view at 21:46.3–21:47.4 and stays below the eye, which a canopy coming down from 5.6 m would
-  not ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-a-stand-in)).
+  not ([24-motion](docs/24-motion.md#a-pods-canopy-and-a-mover-too-tall-for-it--measured-and-read)).
 - [x] ~~What the mast setter's stowing arm was written for.~~ — closed 2026-12-15, read, a negative
   with its control: **unreachable in the shipped game**, the unused half of a template its three
   neighbours use both halves of. A scan of every call, jump and conditional jump in `Behavior.dll`, and
@@ -5404,6 +5513,20 @@ ten times in all.
   blow at 141.983 s, and a hero still on its hull dies with it, so the plan walks him off at once;
   left on the pod he is killed and the mission fails, as
   `c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it` now asserts.
+- [x] ~~**Whether C02 M04's valley Light Tower repaired after 1295.4 s**~~ — closed 2026-12-23 by the
+  read, **the engine right and the panel misread**: it did, and from 1290.8 s. The life arc's visible
+  height is not its scale; fitted row by row to its own sprite, 94 rows at 4.525 px, the tower is at 87%
+  as its turret goes and 78% by 1312 s, not 91% and 84%, so it was under a building's 90% at once.
+  *The control*: the hull's colour gives the same life within 0.3 at each of the seven steps after. A
+  building's takt runs the repair decision at every timer (`Behavior.dll:0x100054d4`–`0x100054e4`), the
+  clan is the Enemy's, the battery full and the repair unit on the living hull, and a building is refused
+  every task that would switch it off (`0x10017a48`). It mends 80 a second times the hull's own share
+  (`Control.dll:0x10021d20`), 1,300 hit points in 22.7 s: one row of the arc at most, and 0.0023 of the
+  hull between two hits, where the tower's roof, which no hit touches, drifts by up to 0.009. So the
+  recording can show neither the repair nor its absence, and no other building was found to set beside it
+  (`c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows`)
+  ([26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+  *Coordinator re-read*: the takt's timer and decision, the refusal and the rate.
 
 ## Damage, sensors and ownership
 
@@ -6582,6 +6705,29 @@ ten times in all.
   engine's keeps every task. What reads an order packet's `+8` is queued
   ([17-saves](docs/17-saves.md#every-word-of-the-behaviours-chunks--read-and-measured)).
   *Coordinator re-read*: the order records' copy at `0x100099b5`.
+- [x] ~~**What reads an order packet's `+8`**~~ — closed 2026-12-23, read, **the engine right and the
+  earlier search begun too late**: the behaviour's slot 45 (`Behavior.dll:0x10005560`), which takes a
+  done order off the list and first compares it with 2 (`0x1000557d`). On 2 it files the packet in a list
+  of its own, `+0xa24`, which each takt gives the unit again (`0x10004fe1`–`0x10005014`) and nothing
+  empties, so it looks unfinished (*derived*). Nothing sets it: a packet is built in 59 places, 27 in
+  `iron3d.dll`, 8 in `ai.dll`, 20 in `Behavior.dll` and 4 in `ArealMap.dll`, and each leaves 0. The
+  task's copy at `+0x28` is written 20 times and never read, over the 300 functions a task reaches;
+  *the control*, the same 300 read `+0x24` beside it 15 times
+  ([31-packages](docs/31-packages.md#what-an-orders-8-asks--read)).
+  *Coordinator re-read*: the compare, the giving again and every reference to `+0xa24`.
+- [x] ~~**How C01 M02's briefing leaves its stop 5**~~ — closed 2026-12-23, read and measured, **the
+  engine wrong and fixed, a misreading of ours**: the second term of a spline's end tangent
+  (`iron3d.dll:0x10030a10`) was taken to reach the stop after, and is the destination's own camera less
+  the spline's end (`0x10030acb`, `0x10030c6f`), which are one point, so it is 0. A `continuous` stop left
+  by a spline is arrived at along the edge into it, at that edge's length over both edges' times, and one
+  left by a `linear` edge at rest. Edge 5 then starts at (55.7, −80.6, 17.5) where the fit to Part 1 gave
+  (55.1, −85.9, 25.5), and its eye is 2.66 m rms from the 138 recorded where it was 65.0. Of the 89
+  splines 40 move, by 1.6 to 83.6 m, in 14 missions. C02 M04's stop 12 in Part 4 agrees to 0–1 px where it
+  was 1 to 7 off; *the control*, an edge the correction leaves alone, correlates the same either way. The
+  other 12 missions' are not set against their recordings
+  (`c01_m02s_briefing_leaves_its_stop_5_along_the_way_it_came_as_the_recordings_eye_does`)
+  ([21-briefing](docs/21-briefing.md#against-the-recording--measured)).
+  *Coordinator re-read*: both functions, and the stop's index they share.
 
 ## Mission 02, *The Constructor*
 
@@ -7630,6 +7776,24 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   `RAILGUN_HIT` is never drawn. What a round blown in the air plays is queued
   ([10-sky](docs/10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
   *Coordinator re-read*: surface 10 for a faceless record at `0x1001150b`.
+- [x] ~~**The effect light on the ground**, an explosion's own light on the grass from the place it was
+  seen~~ — closed 2026-12-23, measured, **the engine unchanged, and the dummy, its effect and the hero's
+  place all wrong before**: the one that dies is the small `l_targ` at (1045.8, 495.2), not the big one at
+  (1058.7, 445.7), its effect `aim_exp_S`, and the hero stands at (950.5, 493.5), not (955, 443), fixed by
+  the two dummies still on the skyline and the panel's 125 m, *the control*. The three flashes are its four
+  parts: the base at 147.73 s, 17.8 in size; `ASd2` and the `ASd3` it took along at 149.83, 10.9 and 8.25;
+  and the panel `ASd1` at 150.77, in the air about 100 m out, 10.1, 3.03 s into the 3 s a knocked-off part
+  flies. Set off so in the engine they lay 1.1 to 1.3 times the recording's red, spread over the grass as it
+  is, not 2.5; *the controls*, `ASd2` alone gives 0.7 of the second flash's and `aim_exp_L` in the first's
+  place 2.2. What takes off the last tenth or so is queued
+  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~**The red under Part 6's *MWW-24* at 48:23–48:28**~~ — closed 2026-12-23, read, measured and seen,
+  **the engine right and the docs wrong**: no light, but the flash's own sprite. `gun_can152_fx`'s emitter 0,
+  `NE_Gun02`, faces the eye, and the camera is zoomed 7.6 times from 48:18.5 to 48:30 and stands 0.94 m
+  above the muzzle, so only the sprite's red rim comes up into the foot of the view: the recording's red
+  goes 67 to 107 there and the engine's 54 to 130. *The control* is the same flash unzoomed, from 48:30, a
+  small star in both. The struts taken to be missing are only outside the zoomed view
+  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Not looked at at all
 
