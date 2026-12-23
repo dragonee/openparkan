@@ -2251,6 +2251,12 @@ recording.
 none moved by the walk's or the shield's changes; the engine's other slow tests passed, 62 in two runs side by
 side, and its 1332 in `quick`; 416 tests and 1189 of 1189 checks passed, `rustfmt` and `ruff` were clean, and
 clippy 1.98 with `-D warnings`.
+**Three of the four lines it left were taken up the same day**, with the player, and only the network
+protocol stays. Two were engine bugs. The explosion's red was the scene colour, added to a light's disc
+where the game holds the disc up to it; the round had one number a flash where one a channel told what it
+was. The target dummies had no body. Mission 03's transport was closed unanswered at the player's word. The
+engine's saves take version 2, since a play now holds the dummies' bodies, and refuse those made before.
+*Read since the stand-in was written* goes to 62 with the push a dummy does not take.
 
 ## Sky and rendering
 
@@ -3993,6 +3999,17 @@ clippy 1.98 with `-D warnings`.
   (`a_round_a_blast_takes_in_the_air_plays_its_explosions_shield_slot_on_end`)
   ([10-sky](docs/10-sky.md#the-stars-are-a-round-a-bubble-stopped--read-measured-and-seen)).
   *Coordinator re-read*: the record's fill, its reset and the surface.
+- [x] ~~**What takes the last tenth or so off the red an explosion lays on the grass**~~ — closed
+  2026-12-23, read and measured, **the engine wrong and fixed**: the scene colour. Taken a channel at a
+  time the gap was not one number: over the three flashes of training mission 1 the recording had 0.86 to
+  0.88 of the engine's red, 0.75 to 0.79 of its green and about all of its blue, which no fault of place,
+  size or falloff makes. The engine added the scene colour to the light's disc; the game's lighter holds
+  the disc's colour up to it (`Terrain.dll:0x1004f225`–`0x1004f23d`, `maxps` at `Ngi32.dll:0x1001d98d`),
+  as the engine had it on every other lit surface. The sum is (1, 0.60, 0.16) under Mission 01's 40/255
+  and the larger (0.89, 0.45, 0.16), 0.89, 0.74 and 1.00 of it. Drawn again, the recording has 0.96 to
+  0.98 of the red and 1.00 to 1.03 of the green; *the control*, the blue, which the fix leaves alone, moves
+  by 0.01 at most (`a_lights_disc_has_the_scene_colour_under_it_and_not_in_it`)
+  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Motion, ground and controls
 
@@ -4776,6 +4793,25 @@ clippy 1.98 with `-D warnings`.
   against 4.5 at a whole door)
   ([24-motion](docs/24-motion.md#a-leg-inside-a-building-and-its-doors--read-and-measured)).
   *Coordinator re-read*: the zero test and the progress of 1 at `0x10009bab`–`0x10009bc2`.
+- [x] ~~**What stands a target dummy on the ground**~~ — closed 2026-12-23, read, measured and seen, **the
+  engine wrong and fixed**: the ground contact, as any robot's. The two controllers, `r_h_01` and
+  `r_h_03`, hold one state with bit `0x4` and one contact that bears the body, 2.80 m under the small one's
+  origin and 13.87 under the big one's, so *Line of Fire*'s small ones drop 3.20 m from where the file has
+  them and its big ones are lifted 5.37, their poles ending 0.37 and 1.26 m in the ground. The engine built
+  a body only for a unit with a turret, and these are the two of the 374 without one. Drawn from the hero's
+  place at 147.7 s and at 126 s, all of them stand as the recording's do; *the control*, the same views from
+  the engine before, has the small ones hanging over the ridge and the big ones sunk in it to the board
+  (`mission_01s_dummies_stand_with_their_poles_in_the_ground`). A dummy is still not pushed by what walks
+  into it, which is read and has its row in [the README](engine/README.md#read-since-the-stand-in-was-written)
+  ([24-motion](docs/24-motion.md#holding-the-body-on-the-ground--read-and-measured)).
+- [x] ~~**What holds a walker's hand-over for a second 0.75 s**, at the corner where Mission 03's transport
+  stands~~ — closed 2026-12-23 **unanswered, by the player's word**: it is not worth more work. The engine's
+  transport stands there on about one trip in a hundred (13.0% of its searches go through areal 597, and 54
+  of 600 walks through it stand), once for 0.75 s where the recording's stand is about 1.5; the walk with
+  the stand in it takes no longer than the one without; and everything read about it is as the engine has
+  it, so a change would be a guess in what moves every walker. That the stand is two holds stays *inferred*,
+  and their cause *not established*
+  ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
 
 ## Turrets, weapons and camera
 

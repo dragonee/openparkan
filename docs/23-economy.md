@@ -1560,6 +1560,9 @@ recording's 1.5 s are as long as two such holds (*inferred*, no other cause bein
 not established.** Read again and found as the engine has them: the unit's two timers and that both
 call the walker's takt (`Behavior.dll:0x10005110`, `0x10005300`), the hand-over, the leg cutter,
 which cuts a walker's leg only every 7,777 m (`0x1003a60f`–`0x1003a625`), and the bookings.
+It is left there (2026-12-23, by the player's word): 0.75 s at one corner, on about one trip in a hundred
+of the engine's, 13.0% through 597 and 9% of those standing, and the walk with the stand in it takes no
+longer than the one without.
 
 **How often the game's own draws take 597** (*measured* 2026-12-23). The game draws with the C
 run-time's `rand()`: its state × 214,013 + 2,531,011, bits 16 to 30, over 32,767. Of 20,000
