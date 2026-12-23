@@ -176,6 +176,28 @@ impl Levels {
         (indices, ranges)
     }
 
+    /// The landscape's faces, water left out, of the squares the box `lo`..`hi` across the ground
+    /// reaches and of those about them, since a face may lean out of its square: each square's at
+    /// its `chosen` level, as the draw hands them to the shade one by one.
+    pub fn faces_drawn(&self, land: &LandMesh, chosen: &[u8], lo: [f32; 2], hi: [f32; 2]) -> Vec<usize> {
+        let span = |a: usize| {
+            let at = |p: f32| ((p - self.lo[a]) / self.cell[a]).floor() as isize;
+            let end = self.size[a] as isize;
+            ((at(lo[a]) - 1).clamp(0, end) as usize)..((at(hi[a]) + 2).clamp(0, end) as usize)
+        };
+        let mut faces = Vec::new();
+        for x in span(0) {
+            for y in span(1) {
+                let s = self.square(x, y);
+                let level = usize::from(chosen.get(s).copied().unwrap_or(0).min(1));
+                let Some(cell) = land.cells.get(level * self.size[0] * self.size[1] + s) else { continue };
+                let run = usize::from(cell.first)..usize::from(cell.first) + usize::from(cell.count);
+                faces.extend(run.filter(|&f| land.faces.get(f).is_some_and(|face| !face.is_water())));
+            }
+        }
+        faces
+    }
+
     /// A face's corners as the patch hands them to `Ngi32.dll`'s export 203,
     /// `mrnParaIntersectsPoly`, for square `(x, y)` (docs/03-terrain.md, "Which squares a
     /// building's patch lists"): each moved by the square's centre at z 0 and multiplied by the

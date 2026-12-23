@@ -871,7 +871,8 @@ fade steps and its last step can land up to 0.1 s later.
   - The Huge Cannon's `gun_can152_fx` holds two flash sprites and
     `gun_can_03.wav` (audible 12 to 100 m) from 0.01 to 1. So a tower's or a
     bot's cannon flashes and reports through each stroke. Its shot group adds
-    `smoke_gunf_m_gun` (action 4, time mode 1, 3 s).
+    `smoke_gunf_m_gun` (action 4, time mode 1, 3 s), but only on a gun with no clip
+    ([below](#energy-or-clips--measured)).
 - **A laser's, a taser's and a flame thrower's report hangs on a node** (*measured*).
   Of those 35 controllers, 12 have a sound among their action-4 effects, the
   cannons'; the other 23 make one more effect at load with **action 3**, on a
@@ -981,6 +982,24 @@ The gun class's parser (`Control.dll:0x10029650`) sets the capacitor full from v
 and the **rounds left** (`+0x124`) from value 0 — the clip's round count. The base
 parser appends barrels only from a record's entries (`0x10021dc4`), and all 58 clips
 declare none, so the gun keeps its own barrels (*measured*).
+
+*Seen* in "Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw) at
+4:17.8: C04 M01's *LWW-1 Warrior* shows 18 rockets a launcher and 60 shells a cannon, its
+clips' counts, where the guns' own records say 9 and 200. openparkan gave every gun its own
+record's until 2026-12-23, which was wrong on 221 of the 238 assemblies with a clip; and as an
+AI gun waits 30 ÷ the magazine s and up to as much again before a shot (`0x1001b5ec`), it was
+wrong in how fast they fired too.
+
+**The clip takes the shot group as well** (*read*, and *measured*). The base parser puts the
+clip's record in the device's record pointer (`+0x48`, `0x10021d61`), and a shot runs the group
+that record names at `+0xc` (`0x1002a23c`–`0x1002a245`), where −1 runs none (`0x100221e5`). All
+58 clips name −1. So a gun fed by a clip never runs the shot group its own controller holds:
+122 of the 379 fitted guns whose record names one, 113 of them cannons and howitzers whose group
+makes `smoke_gunf_b_gun` or `smoke_gunf_m_gun`. *Seen*, in the same recording: as the flash of
+the *LWW-1*'s cannons is cut its barrels stand clear (4:54.5), and through the zoom the view is
+clean from one frame to the next (11:44.2). The 32 fitted guns of four kinds that name such a
+group and take no clip, the *LSW-1 Warrior*'s among them, should smoke at each shot; that is not
+seen, for its fight at 7:10 is all explosions.
 
 **There is no reload.** Every write of the rounds left was searched: the constructor
 (`0x100295c4`), the parser (`0x100296d5`), a restore from a stream (`0x10029ba6`), each

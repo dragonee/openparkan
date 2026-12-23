@@ -1170,7 +1170,7 @@ impl Play {
         };
         let mut emplaced = false;
         if let Ok(Some(mut robot)) = Robot::load_placed(&mut self.assembly, &object, index) {
-            robot.arm(&mut self.battle, &mut self.assembly);
+            robot.arm(&mut self.battle, &mut self.assembly, &object.path);
             if !robot.guns.is_empty() {
                 self.emplacements.push((t, robot));
                 emplaced = true;

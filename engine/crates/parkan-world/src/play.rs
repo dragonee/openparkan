@@ -1384,11 +1384,10 @@ impl Play {
         let ratio = level.map_or_else(|| settings::level_ratio(game), |l| settings::level_ratio_at(game, l));
         let mut battle = Battle::load(&mut assembly, mission, Some(hero.object), ratio)?;
         let statics = crate::areals::Statics::new(areals, scenery_footprints(mission, &battle));
-        hero.arm(&mut battle, &mut assembly);
-        // The player's own hero is never given the level ratio (docs/26).
-        let hero_shield =
-            crate::shields::load(&mut assembly, KIND_UNIT, &mission.objects[hero.object].path, 1.0);
         let hero_path = &mission.objects[hero.object].path;
+        hero.arm(&mut battle, &mut assembly, hero_path);
+        // The player's own hero is never given the level ratio (docs/26).
+        let hero_shield = crate::shields::load(&mut assembly, KIND_UNIT, hero_path, 1.0);
         let hero_devices = crate::shields::devices(&mut assembly, KIND_UNIT, hero_path);
         let hero_gear = crate::battle::gear(&mut assembly, KIND_UNIT, hero_path);
         battle.combat.hero = Some(hero_target(&hero, hero_lives, hero_shield, hero_devices, hero_gear));
@@ -1403,13 +1402,13 @@ impl Play {
             if placed.kind == KIND_UNIT
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
             {
-                robot.arm(&mut battle, &mut assembly);
+                robot.arm(&mut battle, &mut assembly, &placed.path);
                 robots.push((t, robot));
                 continue;
             } else if placed.kind == KIND_BUILDING
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
             {
-                robot.arm(&mut battle, &mut assembly);
+                robot.arm(&mut battle, &mut assembly, &placed.path);
                 if !robot.guns.is_empty() {
                     emplacements.push((t, robot));
                     continue;
@@ -3532,7 +3531,7 @@ impl Play {
             Some(self.player_clan),
             self.ratio,
         )?;
-        robot.arm(&mut self.battle, &mut self.assembly);
+        robot.arm(&mut self.battle, &mut self.assembly, &placed.path);
         for k in &self.battle.kinds {
             for e in &k.effects {
                 self.fx.template(&e.name);
@@ -3756,8 +3755,8 @@ impl Play {
     /// highest surface at the hero's x, y the level's query finds with mask `0x41a` -- the
     /// landscape, a building, scenery or a unit (`0x100a14d0` with 1, 1, 1; `0x100e5c8c`). The
     /// view looks along the matrix's first column (docs/40, "The frame"), the hero's own x
-    /// axis: level, to its right-hand side. It is made with the command camera's field, 1.04,
-    /// and near plane, 3 (`0x100a29c8`). Its update runs only in a network game or with the
+    /// axis: level, to its right-hand side. It is made with the command camera's field, 1.04
+    /// (`0x100a29c8`). Its update runs only in a network game or with the
     /// level's `+0xaf5` set (`0x10037a70`), so in single play it holds still.
     pub fn fallen_eye(&self) -> crate::robot::Eye {
         let (at, yaw) = self.hero.walker.drawn(self.hero.time_ms);
@@ -3775,7 +3774,7 @@ impl Play {
             forward: Vec3::new(yaw.cos(), yaw.sin(), 0.0),
             up: Vec3::Z,
             fov_x: crate::command::FIELD,
-            near: crate::command::NEAR,
+            near: crate::robot::WORLD_NEAR,
             far: crate::command::FAR,
         }
     }

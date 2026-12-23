@@ -3453,6 +3453,16 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
 
 [11-effects](docs/11-effects.md#not-resolved)
 
+- [x] ~~Why a cannon's shot shows no smoke from the driver's seat (C04 M01, "Let's Play - Parkan: Iron
+  Strategy, Part 8 "Brute Force"", Q5lESz4E-dw, 4:54.5 and 11:44.2)~~ — raised and closed
+  2026-12-23, *read*, *measured* and *seen*: the gun has a clip. A fitted clip re-parses the gun's
+  device from its own record, which becomes the device's record pointer (`Control.dll:0x10021d61`),
+  and a shot runs the group *that* record names at `+0xc` (`0x1002a23c`); all 58 clips name none.
+  So 113 of the shipped fittings of a cannon or a howitzer never make the smoke their own controller
+  holds, whoever looks at them, and the 32 that take no clip should. It was not the camera's own
+  unit, a start the effect waits for, nor its size, the three ways the question had
+  ([29-weapons](docs/29-weapons.md)). The same record gives the gun its rounds, which openparkan had
+  wrong with it.
 - [x] ~~[M4] The rest of the emitter floats~~ — closed 2026-09-18, and the guess was right: the
   triples shape **position and size**. Every drawing emitter builds one particle class (`Effect.dll`
   vtable `0x1001eb08`) holding three lerped `float32[3]` channels, of which the draw reads the first

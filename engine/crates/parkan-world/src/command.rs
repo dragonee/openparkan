@@ -11,10 +11,9 @@ use serde::{Deserialize, Serialize};
 use crate::hero::Eye;
 
 /// The view the level makes both cameras with (`0x100364a0`): the field of view across the
-/// frame, the near plane and the far (`0x10036dba`-`0x10036dc4`, the block's `+0x14`, `+0xc`
-/// and `+0x10`).
+/// frame and the far plane (`0x10036dba`-`0x10036dc4`, the block's `+0x14` and `+0x10`). Its near
+/// plane, 3 (`+0xc`), clips nothing: [`WORLD_NEAR`](crate::robot::WORLD_NEAR).
 pub const FIELD: f32 = 1.04;
-pub const NEAR: f32 = 3.0;
 pub const FAR: f32 = 700.0;
 /// The tilt the camera is made with: 0 looks straight down, π/2 level.
 pub const TILT_START: f32 = 1.0;
@@ -412,7 +411,7 @@ impl Camera {
             forward: Vec3::new(cy * cp, sy * cp, -sp),
             up: Vec3::new(cy * sp, sy * sp, cp),
             fov_x: self.field,
-            near: NEAR,
+            near: crate::robot::WORLD_NEAR,
             far: FAR,
         }
     }

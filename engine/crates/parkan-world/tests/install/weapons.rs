@@ -1673,3 +1673,61 @@ fn the_weapons_lists_keys_and_rounds_stand_where_the_text_box_rounds_them_and_it
     assert_eq!(at("AWB MISSILE"), vec![470.0]);
     assert_eq!(at("AWB MISSILE")[0], bar_left(445.0, 120.0, font.advance("AWB MISSILE")));
 }
+
+/// A clip fitted to a gun is the gun's record from then on, whole (docs/29, "A fitted clip becomes
+/// the gun's magazine"). So C04 M01's vacant *LWW-1 Warrior* holds 18 rockets and 60 shells a gun,
+/// as "Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw) shows it at 4:17.8,
+/// and its cannons, whose clips name no shot group, leave no smoke over their barrels (4:54.5).
+/// The sleeping *LSW-1*'s cannons without a clip keep theirs, and its one with a clip has none.
+#[test]
+#[ignore = "needs the game install"]
+fn a_warbots_guns_hold_what_their_clips_do_and_a_clipped_cannon_leaves_no_smoke() {
+    use parkan_world::fx::Owner;
+    use parkan_world::play::Play;
+    use parkan_world::robot::ShotAct;
+
+    const MISSION: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01";
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, MISSION).unwrap();
+    let m =
+        parkan_formats::mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.01").unwrap();
+    let mut play = campaign_play(MISSION);
+    let magazines = |play: &Play, t: usize| -> Vec<(i32, i32)> {
+        play.machine(t).unwrap().guns.iter().map(|g| (g.magazine, g.rounds)).collect()
+    };
+    let smokes = |play: &Play, t: usize| -> Vec<bool> {
+        let guns = play.machine(t).unwrap().gun_parts.iter();
+        guns.map(|g| {
+            let shot = g.as_ref().map(|g| g.shot.as_slice()).unwrap_or_default();
+            shot.iter().any(|a| matches!(a, ShotAct::Create(e) if e.name.starts_with("smoke_gunf")))
+        })
+        .collect()
+    };
+    let wheeled = object_target(&play, &m, "41_l_whl.dat");
+    let held = [18, 18, 60, 60, -1, -1].map(|n| (n, n));
+    assert_eq!(magazines(&play, wheeled), held, "18 rockets, 60 shells and two lasers without end");
+    assert_eq!(smokes(&play, wheeled), [false; 6]);
+
+    let walker = object_target(&play, &m, "41_trans.dat");
+    let clipped: Vec<bool> = magazines(&play, walker).iter().map(|&(magazine, _)| magazine > 0).collect();
+    assert_eq!(clipped.iter().filter(|&&c| c).count(), 1, "one of its guns is fed by a clip: {clipped:?}");
+    let smoking = smokes(&play, walker);
+    assert!(smoking.iter().any(|&s| s), "its cannons without a clip smoke: {smoking:?}");
+    assert!(clipped.iter().zip(&smoking).all(|(&c, &s)| !(c && s)), "{clipped:?} {smoking:?}");
+
+    // And as it fires: its rounds leave, and no effect of a shot's own hangs over a barrel.
+    play_for(&mut play, 0.5, |_| {});
+    play.units[wheeled].clan = Some(play.player_clan);
+    stand_facing(&mut play, wheeled, 12.0, 0.0);
+    assert!(play.board(wheeled), "the hero drives it");
+    play.key("SCAN_LMOUSE", true);
+    let mut shot_effects = 0;
+    for _ in 0..180 {
+        play.update_input();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        shot_effects += (0..6).map(|g| play.fx.owned(Owner::Shot(wheeled, g)).count()).sum::<usize>();
+    }
+    let left = magazines(&play, wheeled);
+    assert!(left[2].1 < 60 && left[3].1 < 60, "both cannons have fired: {left:?}");
+    assert_eq!(shot_effects, 0, "no smoke stands before the driver");
+}

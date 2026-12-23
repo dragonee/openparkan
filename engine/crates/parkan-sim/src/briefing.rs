@@ -9,8 +9,8 @@ use parkan_formats::cfg::{NO_LOOP, Waypoint};
 /// The view's horizontal angle, and what the zoom takes it to (`0x10031532`, `0x10036c90`).
 pub const FOV_X: f64 = 1.04;
 pub const ZOOMED_FOV_X: f64 = 0.2;
-/// The view's near and far planes, as the camera is created (`0x10031537`).
-pub const NEAR: f64 = 3.0;
+/// The view's far plane, as the camera is created (`0x10031537`). Its near plane, 3, clips nothing:
+/// the passes that draw the world put their own over it (docs/21, "What it sees").
 pub const FAR: f64 = 700.0;
 /// A bearing is taken as 0 when the eye is this close to the orbit's centre (`0x100305c0`).
 const ORBIT_MIN: f64 = 0.0001;

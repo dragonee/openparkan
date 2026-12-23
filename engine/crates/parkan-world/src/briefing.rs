@@ -130,7 +130,7 @@ impl Briefing {
             forward,
             up: forward.cross(right),
             fov_x: f.fov_x() as f32,
-            near: briefing::NEAR as f32,
+            near: crate::robot::WORLD_NEAR,
             far: briefing::FAR as f32,
         }
     }

@@ -381,22 +381,34 @@ impl Player {
     /// nothing fills on a bot but a dock and which its engines draw on before its guns (docs/23,
     /// "Bots spend power through the same code"): it drives only to come within `reach` of `t`,
     /// and holds the button only while `t` is within `reach` and the sight is on it, until `t`
-    /// is dead or `seconds` have gone by.
+    /// is dead or `seconds` have gone by. The sight leads `t` by the flight of the slowest round it
+    /// still has: a rocket's 80 m/s is over a second to 85 m, where a flyer at 8 to 15 m/s is by
+    /// then as many metres on. With its clips empty only its lasers are left, which land at once
+    /// and carry 1000 m, so nothing is spared by coming nearer and it fires from where it stands.
     fn spare(&mut self, t: usize, reach: f32, seconds: f64) -> bool {
         let end = self.play.hero.time_ms + seconds * 1000.0;
         let centre = |p: &Player| p.play.battle.combat.targets[t].centre;
         while self.alive(t) && self.play.hero.time_ms < end {
+            let clips = self.play.driven().guns.iter().any(|g| g.magazine > 0 && g.rounds > 0);
+            let reach = if clips { reach } else { 1000.0 };
             if centre(self).distance(self.play.eye().position) > reach {
                 let at = self.at(t);
                 self.go(at, reach * 0.6, 20);
             }
             self.pick(t);
             let mut held = false;
+            let (mut was, mut drift) = (centre(self), Vec3::ZERO);
             for _ in 0..8 * 60 {
                 if !self.alive(t) {
                     break;
                 }
-                let way = centre(self) - self.play.eye().position;
+                let now = centre(self);
+                drift = drift.lerp((now - was) * 60.0, 0.1);
+                was = now;
+                let loaded = self.play.driven().guns.iter().filter(|g| g.rounds != 0 && g.round_speed > 0.0);
+                let slowest = loaded.map(|g| g.round_speed).fold(f32::MAX, f32::min);
+                let way = now - self.play.eye().position;
+                let way = way + drift * (way.length() / slowest);
                 let sight = (self.play.battle.combat.targets[t].radius * 0.5 / way.length()).atan();
                 let on = way.length() <= reach && self.play.eye().forward.angle_between(way) < sight;
                 if on != held {
@@ -802,16 +814,20 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// whose death kills it is its body, node 0, 83,000 whole; none is flagged vital, and its turret,
 /// radar, deflector, rockets and four guns hang under the body, in the way of fire from below.
 ///
-/// The warbot's fire is what runs out. Of its six guns two launchers hold 5 rounds each, and the
-/// other four fire from capacitors that its battery fills, which nothing on a bot fills but a dock
-/// and which its engines draw on first (docs/23, "Bots spend power through the same code"). So
-/// the warbot drives only to come within 100 m of the monster, and fires only while it is within
-/// 100 m and the sight is on it ([`Player::spare`]). Driven back to a set distance every round and
+/// The warbot's fire is what runs out. Its two launchers hold 18 rockets each and its two cannons 60
+/// shells, their clips' (docs/29), and its two lasers fire from capacitors that its battery fills,
+/// which nothing on a bot fills but a dock and which its engines draw on first (docs/23, "Bots spend
+/// power through the same code"). So the warbot drives only to come within 100 m of the monster, and
+/// fires only while it is within 100 m and the sight is on it ([`Player::spare`]). Driven back to a set distance every round and
 /// firing 8 s each time, it was spent at round 29 on hard on walk seed 777, the body at 16,569,
 /// 21,000 of what hit gone into the parts under it; and the plan won hard on 5 of 7 walk seeds,
 /// and only from 50 m, not 40 or 60. Spared, the body takes nearly every hit, the capacitors
 /// still hold charge as it falls, and all three levels are won on the play's own walk seed and on
-/// seeds 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`), 21 of 21.
+/// seeds 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`), 21 of 21. That was with 200 shells
+/// a cannon; with its clips' 60 it won 19, for two reasons: its rockets passed where the flyer had
+/// been, and once its clips were empty it held its lasers for as long as the flyer kept 100 m off.
+/// With the sight led and the lasers let go it wins 20. The one it loses is hard on seed 3, the
+/// battery flat with 6,929 of the body's 83,000 left; a player would get out and end it on foot.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));

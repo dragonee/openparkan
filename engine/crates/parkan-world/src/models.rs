@@ -490,13 +490,14 @@ pub fn build_model(
     let mut model = Model { name: path.to_owned(), ..Default::default() };
     for part in &parts {
         let Some(loaded) = assembly.mesh(&part.reference) else { continue };
+        let wear = assembly.wear(part, &loaded);
         let m = &loaded.mesh;
         let posed = m.posed_positions();
         let owner = m.node_of_vertex();
         let rotations: Vec<[f64; 4]> = (0..m.nodes.len()).map(|i| m.world_pose(i).rotation).collect();
         for node in m.nodes.iter().filter(|n| !n.is_collision()) {
             let Some(slot) = node.slot_for_lod(0, 0) else { continue };
-            model.push_slot(m, &loaded.wear, slot, store, |vi| {
+            model.push_slot(m, &wear, slot, store, |vi| {
                 let local = posed.get(vi).copied().unwrap_or_default();
                 let normal = m.normals.get(vi).copied().unwrap_or([0.0, 0.0, 1.0]);
                 let normal = match owner.get(vi) {

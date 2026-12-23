@@ -23,7 +23,8 @@ pub const ARMOUR_SQUARE: usize = 2;
 ///
 /// Each part's slots are taken in part order, and an internal part fitted into a slot re-parses
 /// it with its own first record, keeping the slot's node (docs/28, "A fitted part takes over its
-/// slot").
+/// slot") and the channels the slot drives: the parser adds a record's to the device's list and
+/// takes none away (`Control.dll:0x10021dc4`, `0x10021df3`). No shipped clip names one of its own.
 pub fn slots(
     assembly: &mut Assembly,
     kind: u32,
@@ -44,7 +45,7 @@ pub fn slots(
         let Some(c) = controller(assembly, &record).ok().flatten() else { continue };
         let Some(k) = c.components.first() else { continue };
         if let Some(slot) = slots.iter_mut().find(|s| s.0 == p && s.1 == i && s.2.type_id == k.type_id) {
-            slot.2 = Component { node: slot.2.node, ..k.clone() };
+            slot.2 = Component { node: slot.2.node, entries: slot.2.entries.clone(), ..k.clone() };
         }
     }
     slots

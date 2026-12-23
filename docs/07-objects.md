@@ -45,6 +45,14 @@ slot 5  -           -
 All 405 populated slots across the 81 `STAT` records resolve to real archive
 members.
 
+**The material list is the record's, not the mesh's** (*measured*, and *seen*). Of the 554
+records with a mesh and a `.wea`, 552 name a list of the mesh's own name; `s_tree_42` and
+`s_tree_43` stand `s_tree_0_41.msh` in `s_tree_0_42.wea` and `s_tree_0_43.wea`, whose fourth
+material is `TOK43A` and `TOK43DARK` where tree 41's is `TOK43`. The smoking tree by C04 M01's
+landing site is an `s_tree_43`, and dark purple in "Let's Play - Parkan: Iron Strategy, Part 8
+"Brute Force"" (Q5lESz4E-dw, 1:12); openparkan took the list by the mesh's name, and drew it
+orange, until 2026-12-23.
+
 ### `.ctl` is a movement controller, not an animation one
 
 The `.ctl` slot was the last one never opened, and the obvious place to look
