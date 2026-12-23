@@ -20,6 +20,7 @@ use crate::play::{
     CLAN_NEUTRAL, Play, RELATION_HOSTILE, RELATION_NEUTRAL, VOICE_BUILD_CAPTURE, VOICE_EBUILD_CAPTURE,
     VOICE_NBUILD_CAPTURE,
 };
+use crate::robot::ByTarget;
 use crate::selection::building_size;
 
 /// A hall way's exit: flag 1 (docs/24, "The way to the pod").
@@ -291,7 +292,7 @@ impl Play {
     /// What the search for robot target `t` runs over; none where no search runs, for want of an
     /// areal map or of a robot there.
     pub(crate) fn search_over(&mut self, t: usize) -> Option<Over> {
-        let (_, robot) = self.robots.iter().find(|(rt, _)| *rt == t)?;
+        let robot = self.robots.of(t)?;
         let (held, size, flyer) = (robot.trail.on, robot.size_class, robot.flyer);
         self.graph.as_ref()?;
         let (buildings, ways): (Vec<usize>, Vec<Way>) = self.hall_ways(flyer).into_iter().unzip();
@@ -307,7 +308,7 @@ impl Play {
     /// STAND-IN: docs/24-motion.md#the-global-path--read-and-measured -- the game's `rand()` is not followed:
     /// a 32-bit xorshift of the play's own.
     pub fn walker_search(&mut self, t: usize, from: Vec3, goal: Vec3) -> Option<Result<Vec<Place>, Refusal>> {
-        let (_, robot) = self.robots.iter().find(|(rt, _)| *rt == t)?;
+        let robot = self.robots.of(t)?;
         if robot.flyer && robot.trail.on.is_none() {
             return None;
         }
@@ -412,7 +413,7 @@ impl Play {
     /// it is put on the building's hall way and given an escape from that building, first; where
     /// no vertex is on its node it is given nothing.
     pub fn escape_on_release(&mut self, t: usize) {
-        let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t) else { return };
+        let Some(r) = self.robots.at(t) else { return };
         // On the landscape its walker's place is where it stands, at no vertex (`0x100069fa`).
         let Some((b, part, node)) = self.standing_on(r) else {
             self.robots[r].1.trail.put(None);
@@ -429,7 +430,7 @@ impl Play {
 
     /// Whether robot target `t` flies, and so may cross a hall-way link only a flyer crosses.
     pub(crate) fn flies(&self, t: usize) -> bool {
-        self.robots.iter().find(|(rt, _)| *rt == t).is_some_and(|(_, r)| r.flyer)
+        self.robots.of(t).is_some_and(|r| r.flyer)
     }
 }
 

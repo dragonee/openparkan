@@ -10,6 +10,7 @@ use parkan_sim::orders::SHUTDOWN;
 use super::{Cockpit, Ink, argb, messages};
 use crate::hud::{Blend, MINIMAP, Pin};
 use crate::play::{BUILDING_BRIDGE, BUILDING_RUINE, Play};
+use crate::robot::ByTarget;
 
 /// The page the buildings' icons are cut from, a cell's side there, and the side a mark is
 /// drawn at about the building's place (docs/35, "The marks").
@@ -427,7 +428,7 @@ pub fn draw_in(
         let chosen = selected.contains(&t).then(|| {
             let points: Vec<[f32; 2]> = route(play, t).into_iter().map(|p| at(map_point(p, side))).collect();
             draw_route(ink, place, &points, px);
-            let forward = play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.walker.body.forward());
+            let forward = play.robots.of(t).map(|r| r.walker.body.forward());
             let forward = forward.unwrap_or(Vec3::Y);
             ([forward.x, -forward.y], super::WHITE)
         });
@@ -495,10 +496,7 @@ pub fn known_to_player(play: &Play) -> Vec<bool> {
             let alive = play.battle.combat.targets.get(t).is_some_and(|x| x.alive);
             let shut_down = || {
                 play.hostile(u.clan)
-                    && play
-                        .robots
-                        .iter()
-                        .any(|(rt, r)| *rt == t && r.order.is_some_and(|o| o.code == SHUTDOWN))
+                    && play.robots.of(t).is_some_and(|r| r.order.is_some_and(|o| o.code == SHUTDOWN))
             };
             alive
                 && u.type_word != BUILDING_BRIDGE

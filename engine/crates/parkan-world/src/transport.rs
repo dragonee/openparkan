@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::capture::PLACE_EXIT;
 use crate::economy::{MINE, STORAGE};
 use crate::play::Play;
+use crate::robot::ByTarget;
 
 /// A storage with less than this free as the tick begins turns its transport aside, and one
 /// waiting sets off again once it has more than this (`0x100322fd`, `0x10032681`).
@@ -265,7 +266,7 @@ impl Play {
     }
 
     fn task_of(&self, t: usize) -> Option<Task> {
-        self.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.behaviour.task())
+        self.robots.of(t).map(|r| r.behaviour.task())
     }
 
     /// Hand transport `t`'s task the place its round's leg walks to.
@@ -278,7 +279,7 @@ impl Play {
             }
             _ => None,
         };
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
+        if let Some(robot) = self.robots.of_mut(t)
             && let Some(task) = robot.behaviour.tasks.last_mut()
             && matches!(task, Task::Transport { .. })
         {
@@ -288,7 +289,7 @@ impl Play {
 
     /// Transport `t` stands at its place while it loads, unloads or waits.
     fn hold_transport(&mut self, t: usize) {
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
+        if let Some(robot) = self.robots.of_mut(t)
             && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
         {
             *task = Task::Transport { goal: None, place: None, going: false, arrived: false };
@@ -306,7 +307,7 @@ impl Play {
     fn step_aside(&mut self, t: usize, round: Round) -> Option<Vec3> {
         let exit = self.place_of(round.mine, PLACE_EXIT)?;
         let from = self.battle.combat.targets.get(t)?.position;
-        let r = self.robots.iter().position(|(rt, _)| *rt == t)?;
+        let r = self.robots.at(t)?;
         for _ in 0..ASIDE_TRIES {
             let behaviour = &mut self.robots[r].1.behaviour;
             let dx = (behaviour.random() * 2.0 - 1.0) * ASIDE_REACH;
@@ -331,7 +332,7 @@ impl Play {
 
     /// Hand transport `t`'s task the point it steps aside to, walked at a quarter of its speed.
     fn send_aside(&mut self, t: usize, point: Vec3) {
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
+        if let Some(robot) = self.robots.of_mut(t)
             && let Some(task @ Task::Transport { .. }) = robot.behaviour.tasks.last_mut()
         {
             *task = Task::Transport { goal: Some(point), place: None, going: false, arrived: false };
@@ -343,7 +344,7 @@ impl Play {
     }
 
     fn end_transport(&mut self, t: usize) {
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+        if let Some(robot) = self.robots.of_mut(t) {
             robot.behaviour.tasks = vec![Task::Stop];
             robot.order = None;
         }

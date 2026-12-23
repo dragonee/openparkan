@@ -14,7 +14,7 @@ use parkan_sim::damage::Life;
 use super::{Cockpit, Ink, argb};
 use crate::hud::{Blend, Layer, Piece, Pin};
 use crate::play::{Play, ROBOT_HERO};
-use crate::robot::Designation;
+use crate::robot::{ByTarget, Designation};
 
 /// The two panels: the driven unit's target, and the driven unit itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -317,7 +317,7 @@ impl Panels {
         }
         let robot = match unit {
             None => Some(&play.hero.robot),
-            Some(t) => play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r),
+            Some(t) => play.robots.of(t),
         };
         if robot.is_some_and(|r| r.power.as_ref().is_some_and(|p| p.repair.is_some())) {
             let on = play.driving.as_ref().map_or(play.hero.pilot.switches, |d| d.pilot.switches).repair;
@@ -585,7 +585,7 @@ fn status(play: &Play, t: usize) -> u32 {
 
 /// The order a unit's status line names: its running task's (0 for none).
 pub fn status_order(play: &Play, t: usize) -> i32 {
-    let Some((_, robot)) = play.robots.iter().find(|(target, _)| *target == t) else {
+    let Some(robot) = play.robots.of(t) else {
         return 0;
     };
     match robot.behaviour.task() {

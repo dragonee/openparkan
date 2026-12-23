@@ -24,7 +24,7 @@ use crate::factory::Factory;
 use crate::fx::Owner;
 use crate::places::Places;
 use crate::play::{Play, SPAWNED_OBJECTS, Unit, file_name};
-use crate::robot::Robot;
+use crate::robot::{ByTarget, Robot};
 
 /// A mine's Type, which must stand on a lode (docs/32, "A mine must stand on a lode").
 pub const BUILDING_MINE: u32 = 0x8000_0004;
@@ -661,7 +661,7 @@ impl Play {
             parameter: type_word as i32,
             target: Target::Placement([at.x, at.y, at.z, yaw]),
         };
-        let Some((_, robot)) = self.robots.iter_mut().find(|(t, _)| *t == builder) else { return false };
+        let Some(robot) = self.robots.of_mut(builder) else { return false };
         if !robot.behaviour.insert_order(&order, orders::INSERT_REPLACE) {
             return false;
         }
@@ -720,7 +720,7 @@ impl Play {
             // is over"): the builder is left with no order.
             let cost = self.building_ore(type_word).unwrap_or(0.0);
             self.economy.take_ore(t, cost);
-            if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+            if let Some(robot) = self.robots.of_mut(t) {
                 robot.behaviour.tasks = vec![Task::Stop];
                 robot.order = None;
             }
@@ -761,13 +761,13 @@ impl Play {
             .filter(|&b| self.upgrade_model(b).is_some())
             .filter(|&b| !self.construction.upgrades.iter().any(|u| u.building == b));
         let Some(building) = building else {
-            if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == builder) {
+            if let Some(robot) = self.robots.of_mut(builder) {
                 robot.behaviour.tasks = vec![Task::Stop];
                 robot.order = None;
             }
             return;
         };
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == builder)
+        if let Some(robot) = self.robots.of_mut(builder)
             && let Some(Task::Upgrade { state, .. }) = robot.behaviour.tasks.last_mut()
         {
             *state = UpgradeState::Working;
@@ -796,9 +796,8 @@ impl Play {
             let builder_gone = !self.battle.combat.targets.get(up.builder).is_some_and(|x| x.alive);
             // A builder given another order leaves the building as it stands, its sphere with
             // it, as the task's own end does.
-            let left = !self.robots.iter().any(|(t, r)| {
-                *t == up.builder
-                    && matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. })
+            let left = !self.robots.of(up.builder).is_some_and(|r| {
+                matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. })
             });
             match up.made {
                 None if builder_gone
@@ -832,7 +831,7 @@ impl Play {
 
     /// The builder is done: it is left with no order, as every task of its own end leaves it.
     fn end_upgrade(&mut self, builder: usize) {
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == builder)
+        if let Some(robot) = self.robots.of_mut(builder)
             && matches!(robot.behaviour.task(), Task::Upgrade { .. })
         {
             robot.behaviour.tasks = vec![Task::Stop];
@@ -1382,9 +1381,9 @@ impl Play {
     /// Whether target `t`'s life system refuses its kill, slot 7: its invulnerability byte
     /// (`Control.dll:0x1000eb76`), which property 162 sets on a builder working at an upgrade.
     pub(crate) fn invulnerable(&self, t: usize) -> bool {
-        self.robots.iter().any(|(rt, r)| {
-            *rt == t && matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. })
-        })
+        self.robots
+            .of(t)
+            .is_some_and(|r| matches!(r.behaviour.task(), Task::Upgrade { state: UpgradeState::Working, .. }))
     }
 }
 

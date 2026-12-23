@@ -142,6 +142,7 @@ use mouse::Hold;
 use parkan_formats::{fault, gamedir, note};
 use parkan_render::{Gpu, Renderer};
 use parkan_world::keys::Keys;
+use parkan_world::robot::ByTarget;
 use parkan_world::shell::loading::Step;
 use parkan_world::terrain::Terrain;
 use winit::event::{DeviceEvent, ElementState, MouseButton, WindowEvent};
@@ -896,7 +897,7 @@ fn order_upgrade(play: &mut scene::Play, loaded: &scene::Loaded, name: &str) -> 
         parameter: play.units[building].type_word as i32,
         target: parkan_sim::orders::Target::LogicId(play.units[building].logical_id),
     };
-    let Some((_, robot)) = play.robots.iter_mut().find(|(t, _)| *t == builder) else { return false };
+    let Some(robot) = play.robots.of_mut(builder) else { return false };
     robot.order = Some(order);
     robot.behaviour.insert_order(&order, parkan_sim::orders::INSERT_REPLACE)
 }

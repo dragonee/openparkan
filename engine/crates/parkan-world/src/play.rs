@@ -60,7 +60,7 @@ use crate::models::Objects;
 use crate::progress::{
     Progression, STRING_VACANT_VEHICLE, Say, TARGET_SELECTED, VOICE_ENEMY_DETECTED, VOICE_UNIT_DETECTED,
 };
-use crate::robot::{Heft, Robot};
+use crate::robot::{ByTarget, Heft, Robot};
 use crate::shell::loading::Step;
 use crate::textures::TextureStore;
 use crate::{settings, terrain};
@@ -1983,7 +1983,7 @@ impl Play {
         if let Some(d) = self.driving.as_mut().filter(|d| d.target == t) {
             d.pilot.switches.repair = false;
         }
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+        if let Some(robot) = self.robots.of_mut(t) {
             robot.repair_on = false;
         }
     }
@@ -2444,7 +2444,7 @@ impl Play {
     /// drives at auto-driver level 0 (`iron3d.dll:0x10074ff0`); and a neutral clan's, which runs
     /// no takt at all (`Behavior.dll:0x10005070`; docs/26, "When the decision runs").
     fn leave_lost(&self, t: usize) -> bool {
-        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(robot) = self.robots.of(t) else { return false };
         let Some(unit) = self.units.get(t) else { return false };
         let driven = self.driving.as_ref().is_some_and(|d| d.target == t) && robot.auto_driver == 0;
         if unit.type_word == ROBOT_HERO || driven || !self.thinks(unit.clan) {
@@ -2695,7 +2695,7 @@ impl Play {
             parkan_formats::controls::CMD_JAMES_AUTO_DRIVER => {
                 if matches!(self.mode(), Mode::Driving(_))
                     && let Some(t) = self.driving.as_ref().map(|d| d.target)
-                    && let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t)
+                    && let Some(r) = self.robots.at(t)
                 {
                     let robot = &mut self.robots[r].1;
                     robot.auto_driver = (robot.auto_driver + 1) % 3;
@@ -2747,7 +2747,7 @@ impl Play {
             .listed
             .iter()
             .filter(|&&t| self.units.get(t).is_some_and(|u| u.clan == Some(self.player_clan)))
-            .filter_map(|&t| self.robots.iter().position(|(rt, _)| *rt == t))
+            .filter_map(|&t| self.robots.at(t))
             .filter(|&r| self.battle.combat.targets.get(self.robots[r].0).is_some_and(|t| t.alive))
             .collect()
     }
@@ -2916,7 +2916,7 @@ impl Play {
         }
         // A unit the hero does not then board answers with its acknowledgement (`0x10072054`).
         if !self.boardable(t)
-            && let Some(class) = self.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.size_class)
+            && let Some(class) = self.robots.of(t).map(|r| r.size_class)
         {
             self.acknowledge(class);
         }
@@ -2925,7 +2925,7 @@ impl Play {
         // it no order, so it engages a hostile within 500 on its own; with
         // `capture_standby` it is given Standby, and holds until the player orders it.
         if self.capture_standby
-            && let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t)
+            && let Some(robot) = self.robots.of_mut(t)
         {
             let standby =
                 orders::Order { code: orders::STAYGROUND, parameter: 0, target: orders::Target::NotDefined };
@@ -3358,7 +3358,7 @@ impl Play {
     /// A placed object's faces again, once its nodes' blocks or visibility changed; a robot's
     /// are rebuilt every tick.
     pub(crate) fn rebuild_solid(&mut self, t: usize) {
-        if self.robots.iter().any(|(rt, _)| *rt == t) || t >= self.battle.combat.targets.len() {
+        if self.robots.of(t).is_some() || t >= self.battle.combat.targets.len() {
             return;
         }
         let mut solid = self.building_solid(t);
@@ -3398,12 +3398,12 @@ impl Play {
     /// Target `t`'s machine: a robot's, or the one a building that carries guns keeps for its
     /// turret ([`Play::emplacements`]).
     pub fn machine(&self, t: usize) -> Option<&Robot> {
-        self.robots.iter().chain(&self.emplacements).find(|(rt, _)| *rt == t).map(|(_, r)| r)
+        self.robots.of(t).or_else(|| self.emplacements.of(t))
     }
 
     /// Target `t`'s machine, to change.
     pub fn machine_mut(&mut self, t: usize) -> Option<&mut Robot> {
-        self.robots.iter_mut().chain(self.emplacements.iter_mut()).find(|(rt, _)| *rt == t).map(|(_, r)| r)
+        self.robots.of_mut(t).or_else(|| self.emplacements.of_mut(t))
     }
 
     /// The mode at the front of the interface's stack.
@@ -3579,7 +3579,7 @@ impl Play {
                 match self.mode() {
                     Mode::Driving(t) => {
                         self.select_unit_alone(t);
-                        if boarded && let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+                        if boarded && let Some(robot) = self.robots.of_mut(t) {
                             robot.auto_driver = 0;
                         }
                         self.take(t, !boarded);
@@ -3667,7 +3667,7 @@ impl Play {
         if self.aboard() != Some(t) {
             return;
         }
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+        if let Some(robot) = self.robots.of_mut(t) {
             robot.auto_driver = 0;
         }
         if !self.take(t, false) {
@@ -3693,7 +3693,7 @@ impl Play {
     /// Whether target `t` is an HQ unit: a robot whose turret carries the HQ flag (`IsHQ`,
     /// `0x10076f50`, docs/30).
     pub fn is_hq(&self, t: usize) -> bool {
-        self.robots.iter().any(|(rt, r)| *rt == t && r.rig.hq)
+        self.robots.of(t).is_some_and(|r| r.rig.hq)
     }
 
     /// The unit the hero rides in: the bot boarded from on foot, mode 1 at the bottom of the
@@ -3720,8 +3720,8 @@ impl Play {
     /// by the bot record's `+0x94`, its node sphere's radius, whatever command view or
     /// telepresence stands on the bot.
     pub fn hero_place(&self) -> Vec3 {
-        match self.aboard().and_then(|t| self.robots.iter().find(|(rt, _)| *rt == t)) {
-            Some((_, bot)) => bot.walker.body.position - Vec3::new(0.0, bot.bound.1, 0.0),
+        match self.aboard().and_then(|t| self.robots.of(t)) {
+            Some(bot) => bot.walker.body.position - Vec3::new(0.0, bot.bound.1, 0.0),
             None => self.hero.walker.body.position,
         }
     }
@@ -3754,7 +3754,7 @@ impl Play {
     /// "Boarding"): it is still there, and its first class-1 component's node, a fitted
     /// turret's body, has life left.
     fn component_sound(&self, t: usize) -> bool {
-        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(robot) = self.robots.of(t) else { return false };
         self.battle.combat.targets.get(t).is_some_and(|x| x.alive && turret_alive(robot, x))
     }
 
@@ -3875,7 +3875,7 @@ impl Play {
             // Its movement goes back to the AI where the player had it: the orders go, and on a
             // building the escape comes.
             if !reach.ai_moves() {
-                if let Some((_, unit)) = self.robots.iter_mut().find(|(rt, _)| *rt == d.target) {
+                if let Some(unit) = self.robots.of_mut(d.target) {
                     clear_orders(unit);
                 }
                 self.escape_on_release(d.target);
@@ -3890,7 +3890,7 @@ impl Play {
     /// for a unit its AI ran is what its repair decision last sent, and its detection shield
     /// its camouflage. Pushes no mode.
     fn take(&mut self, t: usize, telepresence: bool) -> bool {
-        let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t) else { return false };
+        let Some(r) = self.robots.at(t) else { return false };
         let chassis = self.robots[r].1.parts[self.robots[r].1.chassis_part].record.clone();
         let Ok(mut pilot) = crate::hero::Hero::pilot_for(&mut self.assembly, &chassis) else { return false };
         pilot.switches.repair = self.robots[r].1.repair_on;
@@ -4315,7 +4315,7 @@ impl Play {
     /// across the ground, while the player is on foot.
     pub fn boardable(&self, t: usize) -> bool {
         let Some(u) = self.units.get(t) else { return false };
-        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(robot) = self.robots.of(t) else { return false };
         let Some(target) = self.battle.combat.targets.get(t) else { return false };
         let turret_alive = turret_alive(robot, target);
         let near = robot.walker.body.position.truncate().distance(self.hero.walker.body.position.truncate())
@@ -4338,7 +4338,7 @@ impl Play {
         if !self.boardable(t) || !self.take(t, false) {
             return false;
         }
-        let flyer = self.robots.iter().any(|(rt, r)| *rt == t && r.flyer);
+        let flyer = self.robots.of(t).is_some_and(|r| r.flyer);
         self.modes.push(Mode::Driving(t));
         // The bot is selected alone, which lets a building go, and its voice says so unless it
         // was selected already (`0x1007d0a0`).
@@ -4370,7 +4370,7 @@ impl Play {
         if !self.mode().commands() || !self.can_take(t) {
             return false;
         }
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+        if let Some(robot) = self.robots.of_mut(t) {
             robot.auto_driver = level.min(2);
         }
         // Telepresence in it on the stack already, under its own HQ view, is rolled back to
@@ -4393,7 +4393,7 @@ impl Play {
     /// size will do.
     pub fn can_take(&self, t: usize) -> bool {
         let Some(u) = self.units.get(t) else { return false };
-        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(robot) = self.robots.of(t) else { return false };
         let Some(target) = self.battle.combat.targets.get(t) else { return false };
         u.kind == KIND_UNIT
             && u.clan == Some(self.player_clan)
@@ -4506,7 +4506,7 @@ impl Play {
     pub fn leave(&mut self) -> bool {
         let Some(d) = self.driving.as_ref() else { return false };
         let t = d.target;
-        let Some((_, robot)) = self.robots.iter().find(|(rt, _)| *rt == t) else { return false };
+        let Some(robot) = self.robots.of(t) else { return false };
         let at = robot.walker.body.position;
         let r = robot.bound.1 + self.hero.bound.1;
         let flyer = robot.flyer;
@@ -4618,7 +4618,7 @@ impl Play {
                 // An emplacement's turret poses itself and everything hanging on it each
                 // tick, aimed, and runs before this ([`tick_emplacements`]), so a building
                 // leaves those where they are rather than put them back on their socket.
-                let robot = emplacements.iter().find(|(t, _)| *t == b.target).map(|(_, r)| r);
+                let robot = emplacements.of(b.target);
                 b.pose(&mut target.parts, |p| robot.is_some_and(|r| carried_by_turret(r, p)));
             }
             // A door's and a pod's channels bring the whole solid round, doors open and all; a
@@ -4752,7 +4752,7 @@ impl Play {
     /// (`0x10075148`; docs/40, "Telepresence: mode 2").
     pub fn player_drives(&self, t: usize) -> bool {
         self.driving.as_ref().is_some_and(|d| d.target == t)
-            && self.robots.iter().any(|(rt, r)| *rt == t && r.auto_driver < 2)
+            && self.robots.of(t).is_some_and(|r| r.auto_driver < 2)
     }
 
     /// Mode 5 with building `t` pushed, its screen: a plant's, the factory screen, or a research
@@ -4938,7 +4938,7 @@ impl Play {
                 let vertex = self
                     .hall_way_points(t)
                     .and_then(|(h, _)| h.vertices.iter().position(|v| Some(*v) == creation));
-                if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == unit) {
+                if let Some(robot) = self.robots.of_mut(unit) {
                     robot.trail.put(vertex.filter(|_| place.is_some()).map(|v| (t, v)));
                     let leave = orders::Order {
                         code: orders::LEAVE,
@@ -5451,7 +5451,7 @@ impl Play {
                 None => return,
             },
         };
-        let Some(r) = self.robots.iter().position(|(rt, _)| *rt == t) else { return };
+        let Some(r) = self.robots.at(t) else { return };
         let driven = self.driving.as_ref().is_some_and(|d| d.target == t);
         if driven && !self.reach().ai_moves() {
             let others = self.seen_by(t, &self.seen(), &[]);
@@ -6630,7 +6630,7 @@ impl Play {
     fn node_zero(&self, owner: Option<usize>) -> Option<Pose> {
         let robot = match owner {
             None => &self.hero.robot,
-            Some(t) => &self.robots.iter().find(|(r, _)| *r == t)?.1,
+            Some(t) => self.robots.of(t)?,
         };
         Some(robot.placement().compose(&robot.chassis_pose(0)))
     }

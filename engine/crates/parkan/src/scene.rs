@@ -9,6 +9,7 @@ use parkan_formats::{fault, gamedir, mission, sky};
 use parkan_world::assembly::Assembly;
 use parkan_world::hero;
 use parkan_world::models::{self, Objects};
+use parkan_world::robot::ByTarget;
 use parkan_world::shell::loading::Step;
 use parkan_world::terrain::{self, Terrain};
 use parkan_world::textures::TextureStore;
@@ -1303,7 +1304,7 @@ fn robot_bodies(play: &Play, objects: &Objects, view: &OwnView) -> Vec<Body> {
         bodies.push((u64::MAX, tris, [m.x_axis, m.y_axis, m.z_axis], sphere));
     }
     let mut by_target: std::collections::BTreeMap<usize, Vec<[Vec3; 3]>> = std::collections::BTreeMap::new();
-    let robot = |t: usize| play.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r);
+    let robot = |t: usize| play.robots.of(t);
     for &(instance, t, p, node, variant) in &view.targets {
         if robot(t).is_none() || play.deleted(t) || !play.shown(t) {
             continue;

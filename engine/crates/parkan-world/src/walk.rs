@@ -14,6 +14,7 @@ use parkan_sim::wizard::walk_speed;
 
 use crate::capture::xorshift;
 use crate::play::{BUILDING_BRIDGE, CLASS_ANIMAL, Play, SPEED_MAXIMUM_FACTOR};
+use crate::robot::ByTarget;
 
 /// How far from a point passed a unit may stand before it plans again (`Behavior.dll:0x1003c82a`),
 /// and the least it may while its place is on a building, where the bar is its node sphere's
@@ -81,10 +82,8 @@ impl Ways for World<'_> {
     /// `0x14`). A destroyed unit holds nothing, its walker emptied (`0x1003c540`, `0x100411e0`).
     fn held(&mut self, on: OnWay) -> bool {
         let play = &*self.play;
-        let escaping = play
-            .robots
-            .iter()
-            .any(|(t, r)| *t == self.unit && matches!(r.behaviour.task(), Task::Leave { .. }));
+        let escaping =
+            play.robots.of(self.unit).is_some_and(|r| matches!(r.behaviour.task(), Task::Leave { .. }));
         !escaping
             && play.robots.iter().any(|(t, r)| {
                 *t != self.unit

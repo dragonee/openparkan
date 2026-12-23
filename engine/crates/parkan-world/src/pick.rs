@@ -10,6 +10,7 @@ use parkan_sim::orders::{self, Order, Target};
 use serde::{Deserialize, Serialize};
 
 use crate::play::Play;
+use crate::robot::ByTarget;
 use crate::selection::{BATTLE_UNITS, BUILDERS, BUNKERS, TRANSPORTS};
 
 /// `CState`'s pick modes (`0x1010c388`, named by the log switch at `0x1005a5cc`).
@@ -505,7 +506,7 @@ impl Play {
         }
         let mut class = None;
         for t in &selected {
-            if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| rt == t) {
+            if let Some(robot) = self.robots.of_mut(*t) {
                 robot.order = Some(order);
                 robot.behaviour.order(&order);
                 class = Some(robot.size_class);
@@ -535,7 +536,7 @@ impl Play {
     fn give_pending(&mut self, order: Order) {
         let Some(pending) = self.commander.pending.take() else { return };
         self.commander.points.remove(&pending.unit);
-        if let Some((_, robot)) = self.robots.iter_mut().find(|(t, _)| *t == pending.unit) {
+        if let Some(robot) = self.robots.of_mut(pending.unit) {
             robot.order = Some(order);
             robot.behaviour.order(&order);
             let class = robot.size_class;
@@ -584,7 +585,7 @@ impl Play {
                 self.commander.pick_mode = PickMode::Free;
                 if let Some(pending) = self.commander.pending.take()
                     && let Some(points) = self.commander.points.remove(&pending.unit)
-                    && let Some((_, robot)) = self.robots.iter_mut().find(|(t, _)| *t == pending.unit)
+                    && let Some(robot) = self.robots.of_mut(pending.unit)
                 {
                     for (i, p) in points.iter().enumerate() {
                         let order = Order { code: hq::GO, parameter: 0, target: Target::Place(p.to_array()) };

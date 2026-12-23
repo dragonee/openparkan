@@ -815,6 +815,30 @@ fn without_yaw(pose: &Pose, rest: &Pose) -> Pose {
     Pose { rotation: multiply(rest.rotation, multiply(relative, untwist)), ..*pose }
 }
 
+/// A list of machines, each with the target it is, by that target: [`crate::play::Play::robots`],
+/// and [`crate::play::Play::emplacements`].
+pub trait ByTarget {
+    /// Target `t`'s machine, if it is on the list.
+    fn of(&self, t: usize) -> Option<&Robot>;
+    fn of_mut(&mut self, t: usize) -> Option<&mut Robot>;
+    /// Where on the list it is.
+    fn at(&self, t: usize) -> Option<usize>;
+}
+
+impl ByTarget for [(usize, Robot)] {
+    fn of(&self, t: usize) -> Option<&Robot> {
+        self.iter().find(|(rt, _)| *rt == t).map(|(_, robot)| robot)
+    }
+
+    fn of_mut(&mut self, t: usize) -> Option<&mut Robot> {
+        self.iter_mut().find(|(rt, _)| *rt == t).map(|(_, robot)| robot)
+    }
+
+    fn at(&self, t: usize) -> Option<usize> {
+        self.iter().position(|(rt, _)| *rt == t)
+    }
+}
+
 impl Robot {
     /// Mission object `object` as a robot, if its chassis has a controller and one of the
     /// parts on it is a turret: a part whose controller has a camera (the hero's) or a

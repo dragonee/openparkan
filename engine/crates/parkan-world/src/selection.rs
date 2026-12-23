@@ -11,6 +11,7 @@ use parkan_sim::hq;
 use serde::{Deserialize, Serialize};
 
 use crate::play::{Mode, Play, VOICE_SELECTED};
+use crate::robot::ByTarget;
 
 /// The unit pages' Types: battle units (warriors and HQs), transports and builders.
 pub const BATTLE_UNITS: u32 = 0x0101_8000;
@@ -302,7 +303,7 @@ impl Play {
                 }
                 _ => break,
             };
-            if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == t) {
+            if let Some(robot) = self.robots.of_mut(t) {
                 robot.order = Some(order);
                 robot.behaviour.order(&order);
             }

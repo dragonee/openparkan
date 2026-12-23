@@ -18,6 +18,7 @@ use crate::assembly::Assembly;
 use crate::buildings::Child;
 use crate::economy::{BUILDER, TRANSPORT};
 use crate::play::{BUILDING_GENERATOR, Play, ROBOT_HERO};
+use crate::robot::ByTarget;
 
 /// A mine's loading place and a storage's unloading place (docs/27, "The places").
 pub use parkan_formats::hallway::{PLACE_LOADING, PLACE_UNLOADING};
@@ -478,8 +479,7 @@ impl Play {
     /// the corner of the building's contour nearest it across the ground, where the second
     /// pick sends it first (`0x1002e960`).
     pub fn dock_reach(&mut self, t: usize, docks: &mut [Dock]) {
-        let Some(from) = self.robots.iter().find(|(rt, _)| *rt == t).map(|(_, r)| r.walker.body.position)
-        else {
+        let Some(from) = self.robots.of(t).map(|r| r.walker.body.position) else {
             return;
         };
         let flyer = self.flies(t);
@@ -597,7 +597,7 @@ impl Play {
                     }
                 }
                 self.flights.retain(|f| f.target != r);
-                if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == r) {
+                if let Some(robot) = self.robots.of_mut(r) {
                     for g in &mut robot.guns {
                         g.rearm(share);
                     }
@@ -631,7 +631,7 @@ impl Play {
         match occupant {
             Child::Hero => self.hero.walker.put(at),
             Child::Robot(r) => {
-                if let Some((_, robot)) = self.robots.iter_mut().find(|(rt, _)| *rt == r) {
+                if let Some(robot) = self.robots.of_mut(r) {
                     robot.walker.put(at);
                 }
             }

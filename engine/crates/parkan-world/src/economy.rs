@@ -19,6 +19,7 @@ use parkan_sim::power::{self, Repair};
 
 use crate::assembly::Assembly;
 use crate::play::Play;
+use crate::robot::ByTarget;
 
 /// The mission properties a unit's ore is placed with.
 pub const CURRENT_ORE: &str = "CurrentOre";
@@ -465,7 +466,7 @@ impl Play {
                 wants.push(system.want(on, step, condition, lack));
                 repair = Some((system, on, condition, lack, lives));
             }
-            let guns = emplacements.iter_mut().find(|(t, _)| *t == site.target).map(|(_, r)| &mut r.guns);
+            let guns = emplacements.of_mut(site.target).map(|r| &mut r.guns);
             if let Some(guns) = &guns {
                 wants.push(guns.iter().map(|g| g.want(step)).sum());
             }
