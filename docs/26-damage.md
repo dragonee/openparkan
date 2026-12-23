@@ -965,14 +965,19 @@ So **a blast is stopped by nothing but distance**:
       ([35-hud.md](35-hud.md#total-health-the-teal-arc--read)) stands full until 1284.3 s and
       falls in single frames: at 1284.3 and 1288.9 s after the hero's cannon (`H_fire_cannon.wav`
       at 1283.7–1284.2 and 1288.2 s), at 1290.8 and 1291.3 s with the turret, and then at
-      1295.400, 1302.883, 1309.667 and 1311.867 s, with the hero inside and no gun of its own
-      heard. Its top stands 35 px under full after the turret and 63 px at 1312 s, of the 383
-      it spans full on the 4K frame: about 91% and 84%. And the panel draws each node by its life,
+      ~~1295.400, 1302.883, 1309.667 and 1311.867 s~~ 1293.5, 1295.4, 1300.4, 1302.9, 1307.7,
+      1309.7 and 1311.9 s, with the hero inside and no gun of its own
+      heard. ~~Its top stands 35 px under full after the turret and 63 px at 1312 s, of the 383
+      it spans full on the 4K frame: about 91% and 84%.~~ *Corrected* 2026-12-23: read by the rows of
+      its own sprite it leaves **about 86% after the turret and 78% at 1312 s**
+      ([Repair](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured),
+      "Against the recording"). And the panel draws each node by its life,
       (0.5, 0, 0) + life × (−0.5, 0.5, 0) ([35-hud.md](35-hud.md#the-unit-in-the-middle--read-and-seen)):
       the tower's base, its widest band, goes from red − green = −126 at 1260–1275 s, whole, to
       −87 at 1295 s, −53 at 1302 s, −22 at 1308 s and **−9 at 1312.0 s** — by that rule a node at
       **about 0.54 of its life** (*inferred*, the light taken to add alike to red and green). With
-      the turret's 27,506 that is 83% of the tower's 329,509, the arc's figure: what the tower lost
+      the turret's 27,506 that is 83% of the tower's 329,509~~, the arc's figure~~; the arc's 78% is
+      15,000 less, the deflector's 12,001 and some 3,000 besides, gone by 1290.8 s: what the tower lost
       after its turret, some 28,000, went into node 0, the hull, 60,000 in two stages, which leaves
       the first at half.
     - **The last view is lit by a large building node's explosion.** The view at the hero's loss
@@ -1975,14 +1980,48 @@ anybody else" below).
     was not repairing**~~ — as the read has it for `mtow01`'s turret shot off and nothing else,
     which leaves it 91.7% (*measured* 2026-12-18, the install test
     `c02_m04s_valley_tower_keeps_over_90_percent_without_its_turret_and_does_not_repair`).
-    *Corrected* 2026-12-20: the arc does not stay full. Measured on the 4K frame, its top stands
+    *Corrected* 2026-12-20: the arc does not stay full~~. Measured on the 4K frame, its top stands
     35 px of its 383 under full after the turret, about 91%, and 63 px by 1312 s, about 84%,
-    falling in single frames at 1295.400, 1302.883, 1309.667 and 1311.867 s; and the tower's base
+    falling in single frames at 1295.400, 1302.883, 1309.667 and 1311.867 s~~; and the tower's base
     turns from green to yellow on the panel over the same stretch, its hull, node 0, falling to
-    about half ([What a blast reaches](#what-a-blast-reaches--read)). So from 1295.4 s the tower is
+    about half ([What a blast reaches](#what-a-blast-reaches--read)). ~~So from 1295.4 s the tower is
     under 90%, and a repair switched on there would have gone to the hull first, in index order,
     some 28,000 short at 80 a second, before the turret: **the turret's absence no longer says
-    whether the tower repaired**, and whether it did is not established. The
+    whether the tower repaired**, and whether it did is not established.~~
+    *Corrected* 2026-12-23: the arc is 94 rows of `ui_menu3.tex`, cut from the top a row for each
+    1.06% ([35-hud.md](35-hud.md#total-health-the-teal-arc--read)), and its first four are empty and
+    its tip narrow, so its visible height is not its scale. Fitted row by row to the sprite at 4K,
+    4.525 px a row, it is cut by 9 rows from 1288.9 s, 12 at 1290.8, 13 at 1291.3, 14 at 1293.5,
+    15 at 1295.4, 16 at 1300.4, 17 at 1302.9, 18 at 1307.7, 19 at 1309.7 and 20 from 1311.9 s:
+    **the tower is at about 87% as its turret goes, not 91.7%, and at 78% by 1312 s**. *The
+    control* is the hull's colour, a second account of the same life: the arc's percentage less
+    18.2 × the hull's share, its 60,000 of 329,509, is 68.9 within 0.3 at each of the seven steps
+    after the turret. So the turret did not go alone: 42,500 of what is not hull was gone with
+    it, the turret's 27,506, the deflector's 12,001 (*inferred* from the sum) and some 3,000.
+  - **So the tower repaired from 1290.8 s on, and the recording cannot show it** (*read*, *derived*
+    and *measured* 2026-12-23). A building's takt runs the decision each time its timer runs
+    out, whatever its order is (`Behavior.dll:0x100054d4`–`0x100054e4`), and nothing that stops it
+    holds here: the tower's clan is the *Enemy*, not a neutral one (`0x10005070`); its life is under
+    0.9 (`0x1001c788`) and its battery's arc full, over the 30%; it is far over the fifth under
+    which it would burn; its repair unit sits on node 0, the hull, which lives; and a task's
+    start, which switches it off (`0x10034976`), would do so only until the next decision, 64 to
+    127 ms on, a building being refused every task a unit gives itself besides
+    (`0x10017a48`–`0x10017a52`). The rate is 80
+    a second *times the hull's own share* (`Control.dll:0x10021d20`–`0x10021d38`), all of it to
+    node 0: on openparkan's engine, the hull brought down as the panel has it, **1,300 hit
+    points in the 22.7 s**, 0.4% of the tower.
+    On the panel that is one row of the arc at the most, and between two hits 0.0023 of the hull
+    at the most, half a level of 255 in red less green. Over the five stretches of 0.9 to 1.75 s
+    without a hit, 6.2 s in all at 60 frames a second, the repair is worth +0.006 of the hull; the
+    colour drifts by −0.012, and the tower's roof beside it, *the control* for the light, by
+    −0.031, up to 0.009 in a stretch no hit touches. So what is seen neither shows the repair
+    nor speaks against it.
+    No other building was found to set beside it: the Small Bunker of Part 6.5, on its own
+    panel from 9:07 to 11:15, keeps its life arc full by eye, and its figure's turn from yellow to green is
+    the daylight's, all its parts turning alike while their green stands still at 191.
+    openparkan's tower does as read
+    (`c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows`).
+    The
     panel's inner ring, which reddens over the same stretch, follows the distance (green at
     330 m, red segment by segment from 184 m to 51 m), not the life. ~~No recording was searched
     for a burnt-out generator and its teleport.~~ *The Last Gate* (Part 10) was searched, a frame
@@ -2444,6 +2483,9 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   changes kills every child hung at it (`Control.dll:0x100118ac` → `0x10011af0`, slot 7); the
   floor copies the hull's stage, so it took the hull's step at half. openparkan kills so now
   ([Hit points](#hit-points--read-and-measured), "What hangs on a node").
-- **Whether C02 M04's valley tower repaired after 1295.4 s**, when the arc puts it under 90%
+- ~~**Whether C02 M04's valley tower repaired after 1295.4 s**, when the arc puts it under 90%
   (raised 2026-12-20). Its repair would have gone to the hull first, so the turret's absence on
-  the panel no longer answers it ([Against the recording](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
+  the panel no longer answers it.~~ — **answered** 2026-12-23, by the read: it did, and from
+  1290.8 s, where the arc, read by its sprite's rows, already has it at 87%; 1,300 hit points into
+  its hull by 1313.5 s, less than the panel can show
+  ([Against the recording](#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).

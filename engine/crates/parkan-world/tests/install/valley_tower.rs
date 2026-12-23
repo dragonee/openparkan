@@ -172,3 +172,87 @@ fn c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_
     assert!(hull.nodes[node].hidden(), "the node the hero stood on goes with it");
     assert!(play.hero.dead(), "and the hero hung on it is killed in that tick");
 }
+
+/// The valley tower repairs from the tick its life falls under 90%, and too slowly for the
+/// recording to show it (docs/26, "On C02 M04's two Light Towers"). Its turret and its deflector
+/// gone and its hull brought down step by step as the target panel's colour has it from 1291.25
+/// to 1313 s, it switches its repair on at its next takt (`Behavior.dll:0x100054e4`) and gives
+/// node 0 its 80 a second times the hull's own share (`Control.dll:0x10021d20`): some 1,300 hit
+/// points in the 22 s, 0.4% of the tower, one row of the life arc's 94 at most, and no more than
+/// 0.0023 of the hull between two hits, half a level of the panel's 255.
+#[test]
+#[ignore = "needs the game install"]
+fn c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows() {
+    use parkan_formats::mission;
+
+    /// The hull's life as the panel's colour gives it, from each time on.
+    const SEEN: [(f32, f32); 17] = [
+        (1291.25, 0.934),
+        (1293.0, 0.920),
+        (1294.5, 0.859),
+        (1295.5, 0.834),
+        (1296.75, 0.794),
+        (1298.5, 0.764),
+        (1299.75, 0.744),
+        (1300.5, 0.729),
+        (1301.5, 0.710),
+        (1303.25, 0.672),
+        (1305.5, 0.655),
+        (1308.0, 0.616),
+        (1310.0, 0.582),
+        (1311.0, 0.573),
+        (1311.75, 0.543),
+        (1312.25, 0.5245),
+        (1313.0, 0.516),
+    ];
+    const HULL: f32 = 60_000.0;
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C02_MISSION_04).unwrap();
+    let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04").unwrap();
+    let mut play = campaign_play(gamedir::C02_MISSION_04);
+    let tower = object_target(&play, &m, "mtow01.dat");
+    play_for(&mut play, 6.0, |_| {});
+    let (turret, socket) = play.machine(tower).and_then(|r| r.turret_life()).unwrap();
+    let total = |play: &parkan_world::play::Play| {
+        let lives = || play.battle.combat.targets[tower].parts.iter().filter_map(|p| p.life.as_ref());
+        lives().map(|l| l.total()).sum::<f32>() / lives().map(|l| l.full()).sum::<f32>()
+    };
+    let hull = |play: &parkan_world::play::Play| {
+        play.battle.combat.targets[tower].parts[0].life.as_ref().unwrap().nodes[0].life
+    };
+    play.battle.combat.targets[tower].parts[turret].life.as_mut().unwrap().lose(socket, 1.0e9);
+    play_for(&mut play, 1.0, |_| {});
+    assert!(!play.economy.site(tower).unwrap().repairing, "{:.3} of its life left", total(&play));
+    let deflector = play.battle.combat.targets[tower]
+        .parts
+        .iter()
+        .position(|p| p.life.as_ref().is_some_and(|l| (l.full() - 12_001.0).abs() < 1.0))
+        .expect("a deflector of 12,001");
+    let life = play.battle.combat.targets[tower].parts[deflector].life.as_mut().unwrap();
+    for n in 0..life.nodes.len() {
+        life.lose(n, 1.0e9);
+    }
+
+    let (mut taken, mut widest, mut rows) = (0.0, 0.0f32, 0);
+    let row = |share: f32| 94 * (100 - (100.0 * share).round() as i32) / 100;
+    for (k, &(from, share)) in SEEN.iter().enumerate() {
+        let loss = (1.0 - share) * HULL - taken;
+        play.battle.combat.targets[tower].parts[0].life.as_mut().unwrap().lose(0, loss);
+        taken += loss;
+        let until = SEEN.get(k + 1).map_or(1313.48, |next| next.0);
+        if k == 0 {
+            play_for(&mut play, 0.25, |_| {});
+            assert!(play.economy.site(tower).unwrap().repairing, "on at {:.3} of its life", total(&play));
+        }
+        let before = hull(&play);
+        play_for(&mut play, until - from - if k == 0 { 0.25 } else { 0.0 }, |_| {});
+        widest = widest.max((hull(&play) - before) / HULL);
+        let mended = hull(&play) - (HULL - taken);
+        let full: f32 = mended / 329_509.0;
+        rows = rows.max(row(total(&play) - full) - row(total(&play)));
+    }
+    let mended = hull(&play) - (HULL - taken);
+    eprintln!("{mended:.0} hit points mended, {widest:.4} of the hull at most between hits, {rows} rows");
+    assert!((1_100.0..1_400.0).contains(&mended), "80 a second by the hull's share: {mended:.0}");
+    assert!(widest < 0.0025 && rows <= 1, "{widest:.4} of the hull, {rows} rows of the arc");
+}
