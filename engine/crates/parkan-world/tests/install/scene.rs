@@ -2369,3 +2369,55 @@ fn every_placed_buildings_patch_lists_each_square_its_laid_faces_meet() {
     // The box is 10,000 tall: every laid corner lies well within it.
     assert!(high < 5000.0, "{high}");
 }
+
+/// A tree or a stone is set down as it joins the mission (docs/24, "A tree or a stone is set down
+/// once"): its one contact on the ground and, where its state aims at the ground, its up along the
+/// face there. *Ballen's Crossing* opens on the stone at (1142, 358), whose lean "Let's Play -
+/// Parkan: Iron Strategy, Part 3" (UfyUzq8k2kY) shows at 598.5 s; the burning crater on the ridge of
+/// *Interception*'s briefing leans with the hill, and the volcanoes, which aim at up, stand upright.
+#[test]
+#[ignore = "needs the game install"]
+fn a_stone_or_a_crater_on_a_slope_leans_with_it_and_a_volcano_does_not() {
+    use glam::Vec3;
+    use parkan_formats::mission::{KIND_ROCK, KIND_VEGETATION};
+
+    // Each tree and stone: its record's name, where the file has it, and its lean in degrees.
+    let survey = |mission: &str| -> Vec<(String, Vec3, f32)> {
+        let play = campaign_play(mission);
+        let game = gamedir::find(None).unwrap();
+        let data = std::fs::read(gamedir::resolve(&game, mission).unwrap().join("data.tma")).unwrap();
+        let m = parkan_formats::mission::parse(&data, mission).unwrap();
+        play.battle
+            .placed
+            .iter()
+            .zip(&play.battle.combat.targets)
+            .filter(|(p, _)| matches!(p.kind, KIND_VEGETATION | KIND_ROCK))
+            .map(|(p, target)| {
+                let o = &m.objects[p.object];
+                let up = target.rotation() * Vec3::Z;
+                let at = Vec3::from_array(o.position);
+                if o.path.ends_with("s_stone_07") {
+                    // Its contact is its origin, which the file already has on the ground.
+                    let ground = play.ground.below(at.x, at.y, at.z + 1.0).unwrap();
+                    assert!((up - ground.normal).length() < 1e-3, "{at}: {up} on {}", ground.normal);
+                    assert!((target.position - at).length() < 0.01, "{at} to {}", target.position);
+                }
+                (
+                    o.path.rsplit('\\').next().unwrap().to_ascii_lowercase(),
+                    at,
+                    up.z.min(1.0).acos().to_degrees(),
+                )
+            })
+            .collect()
+    };
+    let lean = |all: &[(String, Vec3, f32)], name: &str, x: f32| {
+        all.iter().find(|(n, at, _)| n == name && (at.x - x).abs() < 1.0).expect("placed").2
+    };
+    let crossing = survey(gamedir::C02_MISSION_02);
+    assert!((lean(&crossing, "s_stone_07", 1142.4) - 27.7).abs() < 0.1);
+    let interception = survey(gamedir::C03_MISSION_03);
+    assert!((lean(&interception, "s_tree_34", 1239.8) - 12.5).abs() < 0.1);
+    let volcanoes: Vec<_> = interception.iter().filter(|(n, ..)| n == "s_tree_33").collect();
+    assert_eq!(volcanoes.len(), 6);
+    assert!(volcanoes.iter().all(|(_, _, lean)| *lean == 0.0), "{volcanoes:?}");
+}

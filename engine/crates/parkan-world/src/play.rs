@@ -1550,22 +1550,19 @@ impl Play {
                 );
             }
         }
-        let materials_for = |t: usize, part: usize, material: u16| {
-            let name = battle.placed.get(t)?.wears.get(part)?.get(usize::from(material & 0xFF))?;
-            materials.get(name).map(|m| (m.surface, m.damage_rate))
-        };
-        ground.solids = battle
-            .combat
-            .targets
-            .iter()
-            .enumerate()
-            .map(|(t, target)| {
-                let building = mission.objects[battle.placed[t].object].kind == KIND_BUILDING;
-                Solid::from_parts(&target.parts, target.centre, target.radius, building, |part, material| {
-                    materials_for(t, part, material)
-                })
+        let solid = |battle: &Battle, t: usize| {
+            let target = &battle.combat.targets[t];
+            let placed = &battle.placed[t];
+            let building = mission.objects[placed.object].kind == KIND_BUILDING;
+            Solid::from_parts(&target.parts, target.centre, target.radius, building, |part, material| {
+                let name = placed.wears.get(part)?.get(usize::from(material & 0xFF))?;
+                materials.get(name).map(|m| (m.surface, m.damage_rate))
             })
-            .collect();
+        };
+        ground.solids = (0..battle.combat.targets.len()).map(|t| solid(&battle, t)).collect();
+        for t in crate::setdown::stand(&mut assembly, mission, &mut battle, &ground)? {
+            ground.solids[t] = solid(&battle, t);
+        }
         // The hero's own faces carry its mass, so a unit that meets it shares the push by the
         // squares of the two (docs/24, "Collision between objects"). Every other unit's is set
         // as its solid is refreshed each frame.
