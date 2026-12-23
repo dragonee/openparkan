@@ -376,6 +376,22 @@ repair in the hangar, and the wins played from start to end.
 
 # Campaign 04
 
+Mission 01 checked on 2026-12-23 against "Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force""
+(Q5lESz4E-dw), which plays it from the campaign menu to its win, with the hero lost twice and three quick loads.
+The level it is played on is not established. The briefing's lead-in (within 0.3 s), its camera, cuts and
+subtitles; the objectives screen; the first cockpit's weapons, counters, range and radar, and the
+satellite map; the names LSW-1, SFW-1 and LWW-1; *"Vacant vehicle detected..."* and Enter taking
+and boarding the LWW-1; its cockpit and its speed (47 against 48); the hero put on foot, alive, when
+the warbot he drives is destroyed; a quick load of a save made aboard coming back aboard
+(4:17.3–4:17.7); the sleeping lobster shot dead from outside its route without waking (about 13 s of
+fire in both) and its green cloud; the sleeping LSW-1 wearing the rock's texture (6:48–6:54);
+its folded stance; and the cannons' muzzle flash, zoomed and not, already match the recording. In
+the engine each of the three routes also fires as the hero enters it.
+
+Not compared: the time from the last kill to *MISSION COMPLETE* (5 s in the recording), the LWW-1's
+self-repair, the wingman menu, how long the LSW-1 stands under fire, and a pale cloud mass high in
+the engine's sky from the landing site, which may only be the clouds' drift.
+
 Mission 02 checked on 2026-12-23 against "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City""
 (jCwaTHDE8RM), which plays it from the campaign menu to its win on the easy level: the second warning
 comes at 903.9 s on the clans' clock, 905.6 in the engine on easy, 689.4 on medium and 636.8 on hard.
@@ -392,6 +408,29 @@ in the engine checked here.
 Not compared: the capture of the Research Center by SFW-2, the times upgrades and research take, the
 figures on the LTC-5's and MFW-1's pages, the player's Energy row, the construction sphere and the
 bunker's explosion close to, and the ride through the Teleport.
+
+## Mission 01 - Brute Force
+
+- Mechanics
+  - [ ] A warbot's guns ignore their fitted clips, so it starts with the wrong ammunition
+    - The recording's LWW-1 shows LRL9L **18** and 18 and L152mmC **60** and 60 (4:17.8–4:21). The engine's shows **9** and 9 and **200** and 200, on the easy level and the hard alike
+    - The unit file, `41_l_whl.dat`, fits a "Rocket pack II" of 18 and a "Lrg Cannon AP clip" of 60 under those guns, and docs/28 and docs/29 read a fitted clip as the gun's magazine. So this is read, and only the engine lags
+    - Cause: `Robot::arm` (`parkan-world/src/robot.rs`) takes each magazine from the gun's own controller and never asks `Assembly::fitted`, as the shields and the economy do
+    - It is general. Of the 232 units under `UNITS` with a clip fitted, 215 have a gun whose own number is not its clip's. Cannons and howitzers get too much (200 for 60 to 100), most launchers half (9 for 18, 4 for 8), the small autocannon 200 for 300 to 500
+    - Fixing it changes how long every such warbot can fight, the enemy's included, so the `winnable::` plans need a fresh run. The comment there that two launchers "hold 5 rounds each" should be checked with it
+- Visuals
+  - [ ] A cannon's shot leaves a white cloud over the barrels in the engine
+    - In the recording the L152mmC's red and yellow flash is cut at the end of the stroke and the barrels stand clear at once (4:54.3–4:54.5). Zoomed, the view goes from red-orange to clean in one step (11:44.1–11:44.2)
+    - In the engine the flash is the same, and then a near-white cloud covers the barrels and the ground ahead for about half a second and thins out over as long again. Zoomed, it whitens the whole view
+    - It is the shot group's `smoke_gunf_b_gun`. Why the game shows none of it from the driver's seat is not read (queued)
+  - [ ] The smoking tree by the landing site is orange and sunlit in the engine, dark purple in the recording (1:12, 2:08, 2:56, 5:45, 10:56)
+    - `s_tree_43` names tree 41's mesh with a material list of its own, `s_tree_0_43.wea` (`TOK43DARK`). `Assembly::mesh` loads the list named after the mesh and so gives it tree 41's `TOK43`
+    - Of the 554 records only `s_tree_42` and `s_tree_43` differ this way: C01 M01, C04 M01, C04 M02 and C05 M02
+  - [ ] The briefing's camera cuts the hero open as it closes in
+    - In the recording the hero is whole until he slides out of the frame (1:00.2–1:01.8, briefing time 25.6–27.2 s). The engine slices him from 26.0 s and has lost him by 26.6 s
+    - The engine's near plane there is 3 (`parkan-sim/src/briefing.rs`; the command view's too). docs/10 reads that each pass puts its own near plane, 0.5 for the world, over the camera's, so this is read as well
+  - [ ] Two pale pink sheets hang over the hilltop beside its geyser, seen from the landing site (1:12; briefing time 32–33 s). The recording has a thin violet strip on the ground
+    - Likely cause, not proved by a fix: the geyser's light. `Play::light_discs` lays it on the landscape's full-detail faces, but the hill stands three squares off and is drawn at level 1, which lacks those shoulders, so the lit faces float over it. docs/11 reads the game laying the disc from the draw of the cell itself, on the faces it draws
 
 ## Mission 02 - The Dead City
 
