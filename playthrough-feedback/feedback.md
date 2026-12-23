@@ -249,8 +249,9 @@ repair in the hangar, and the wins played from start to end.
     - Fixed 2026-10-01 with Campaign 02's clouds: the layer is lit and fogged out from its third ring, a smooth sky
   - [x] The orb the two standing figures hold is a small orange ball in the recording and a large rayed orange glow in the engine (briefing time 10–19 s, 0:57–1:06), as Campaign 02's generator core
     - Fixed 2026-10-01 with C03 M02's generator ball: the glow is a type-4 sprite, which sizes itself by the eye's distance in its frame. At briefing time 14 s the engine shows a small orange ball between the figures, as the recording does at 1:00
-  - [ ] The lava glows bright red in the recording (briefing time 38 s, 1:25; 14:15) and is a dim pink-red in the engine
+  - [x] The lava glows bright red in the recording (briefing time 38 s, 1:25; 14:15) and is a dim pink-red in the engine
     - Narrowed 2026-10-01: the ground and the haze about it now match, and the lava does not, (208, 7, 4) in the recording against (137, 20, 22). The recording shows the lava's own bright texture and the mirrored plant together, which neither of the two reflection modes as read draws; lava faces carry water's flags exactly, all 2624. What draws it is not read (docs/03, "Not established")
+    - Fixed 2026-12-23 with *EMBM* off in *Video options*, as on Mission 04 below
   - [x] As on Campaign 02, the engine's haze is far heavier and its ground paler: command mode's first view over the Small Bunker's roof (4:46) is dark, crisp ground in the recording and a pink wash in the engine, and so are the Research Center (briefing time 43–46.5 s) and the far hills of the first cockpit (1:42)
     - Fixed 2026-10-01 with Campaign 02's: at briefing time 38 s the ground by the bridge is (96, 9, 15) in the recording and (100, 12, 19) in the engine, where it was (143, 8, 19)
 
@@ -344,23 +345,31 @@ repair in the hangar, and the wins played from start to end.
 ## Mission 03 - Interception
 
 - Mechanics
-  - [ ] The wingmen's rows never change places
+  - [x] The wingmen's rows never change places
     - In the recording they do, all three units alive throughout: MWW-4, LTC-2, MWW-3 at 0:59.6; LTC-2, MWW-3, MWW-4 at 1:06; LTC-2, MWW-4, MWW-3 at 1:44-1:56; MWW-4 first again at 2:30, MWW-3 first at 2:36 and LTC-2 first at 2:44
     - The engine lists LTC-2, MWW-3, MWW-4 always: `Radar`'s takt (`parkan-sim/src/targeting.rs`) takes the contacts in the order the mission places its objects
     - It is more than looks. A digit picks a wingman by its row, and Tab and E step through the same list. What order the game's scan gives is not read (queued)
+    - Fixed 2026-12-23: the scan goes over the landscape's cells, and a unit that moves goes to the end of its cell's list (docs/25, "The order a scan finds things in"). The rows open MWW-4, LTC-2, MWW-3 now, and the MWW-4 goes last as it comes into the others' cell
 - Visuals
-  - [ ] Most of the map's lights are left out of a frame
+  - [x] Most of the map's lights are left out of a frame
     - In the recording the small cup plants (`s_tree_30`) glow orange wherever they stand, in the briefing (0:44-0:49) and in play. In the engine they are dark until the camera is near
     - Cause, confirmed: the engine keeps the 64 lights nearest the eye (`MAX_POINT_LIGHTS`, a marked stand-in) and this map has 114 to 117. In a throwaway build that keeps 256 the plants glow. The game gathers its lights for each object and each landscape cell, with no such limit (docs/11, "What a light does to a surface"), so this is read and only the engine lags
     - It is general. Counted in a frame: C01 M03 98, C02 M03 206, C02 M04 160, C03 M01 183, C03 M02 215, C03 M04 65, C04 M02 175
-  - [ ] The Light Tower's figure on the target panel has two blocks hanging under its disc
+    - Fixed 2026-12-23: a frame takes every light but one whose whole reach lies past the fog's end. The cups glow at briefing time 30.5, 33 and 34.5 s as in the recording
+  - [x] The Light Tower's figure on the target panel has two blocks hanging under its disc
     - The recording's figure is flat underneath (9:25, 10:38.5, 10:45). The engine's shows the tower's entrance and shaft, which are under the ground
     - Cause: the panel draws each node's level-0 shape where the game draws its level-1 shape (docs/35, "The unit in the middle"; a marked stand-in). The tower's body `o01` reaches down to -9.4 at level 0 and stops at 2.7 at level 1
+    - Fixed 2026-12-23: the panels draw level 1
   - [ ] The flame behind the ridge stays a thin line (briefing time 21.5-25.3 s, 0:35.5-0:39.3)
     - In the recording it leaps and sinks over the crest from one half-second to the next, yellow at its foot and orange above. In the engine it lies low along the crest, and close to, it leans over the ground instead of rising
     - Probably the plant `s_tree_34` at (1239.8, 1870.8) and its `tree_light_34`, a type-8 stream. Neither the plant nor the cause is confirmed; keeping 256 lights does not change it
+    - Half fixed 2026-12-23: it is that plant, and the game stands it along its hillside, 12.5 degrees over, where the engine had it upright. Its flame is now as wide as the recording's (29.5 px against 28) but still lower, 4.5 px over the crest against 10. What stands it higher is not known (queued)
+  - [x] Trees and stones on a slope stand upright, found while looking for the flame's cause
+    - The game sets every tree and stone down as it joins the mission, 151 of the 401 along the ground's slope (docs/24, "A tree or a stone is set down once"). 123 lean past half a degree and 19 past 10. Part 3 shows it plainly on C02 M02: the great stone at the left of the briefing's first shot leans to the right (9:58.5-10:01.5), and the engine had it upright
+    - Fixed 2026-12-23
 
 ## Mission 04 - Foggy Island
 
 - Visuals
-  - [ ] As on Mission 01: the lava is dim, (129, 2, 23) in the engine against (189, 2, 16) in the recording at briefing time 9 s. Here it is the whole sea
+  - [x] As on Mission 01: the lava is dim, (129, 2, 23) in the engine against (189, 2, 16) in the recording at briefing time 9 s. Here it is the whole sea
+    - Fixed 2026-12-23, **with *EMBM* off in *Video options***: the recording's machine reflects by the game's other way, `REFLECTION`, and the engine draws it now, (184, 2, 20) against (181, 0, 18) (docs/03, "Both modes drawn beside the recordings"). The install's own `Iron_3D.ini` has `EMBM=1`, which is the dimmer way in the game too, and the engine still starts from that

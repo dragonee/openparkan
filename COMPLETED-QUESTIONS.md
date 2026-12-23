@@ -5563,6 +5563,16 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
   (`c02_m04s_valley_tower_repairs_its_hull_under_90_percent_by_less_than_the_panel_shows`)
   ([26-damage](docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured)).
   *Coordinator re-read*: the takt's timer and decision, the refusal and the rate.
+- [x] ~~**In what order the radar's scan lists its contacts, and what changes it**~~ — closed 2026-12-23,
+  read, measured and seen, **the engine wrong and fixed**: by the landscape's cells. The world's walk asks
+  the landscape for what a sphere meets, and it goes over the cells of the map's grid the sphere's box
+  covers, x in the outer loop, taking each object at the first cell it is met in
+  (`Terrain.dll:0x1001cec0`–`0x1001d15a`). An object is taken out of its cells before a move and put at
+  the end of the ones it covers after it (`0x1001f150`), and not at all where its matrix is unchanged
+  (`0x1008a9b0`). On C03 M03 the MWW-4 starts one cell south of the other two and is first, as in the
+  recording at 0:59.6; in their cell it is last, as at 1:06. openparkan listed them as the mission places
+  its objects (`c03_m03s_wingmen_are_listed_by_their_cell_and_a_unit_that_comes_into_one_is_its_last`,
+  which fails on that) ([25-sensors](docs/25-sensors.md#the-order-a-scan-finds-things-in--read-measured-and-seen)).
 
 ## Damage, sensors and ownership
 
