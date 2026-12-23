@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use glam::Vec3;
 use parkan_formats::{fault, gamedir, mission, sky};
+use parkan_render::terrain::Reflections;
 use parkan_world::assembly::Assembly;
+use parkan_world::fx::Owner;
 use parkan_world::hero;
 use parkan_world::models::{self, Objects};
 use parkan_world::robot::ByTarget;
@@ -553,7 +555,7 @@ pub fn draw_hud(
                 fog_end: f32::MAX,
                 fog_start: f32::MAX,
                 eye: v.eye,
-                ..lighting.unwrap_or_default()
+                ..lighting.clone().unwrap_or_default()
             };
             let (instances, paints) = unit_instances(renderer, queue, view, play, v.unit);
             parkan_render::ModelView {
@@ -585,7 +587,7 @@ fn previews(
     shown: &[parkan_world::cockpit::designer::Preview],
     world: Option<parkan_render::frame::Lighting>,
 ) -> Vec<parkan_render::ModelView> {
-    let scene_colour = world.map(|l| l.scene_colour);
+    let scene_colour = world.as_ref().map(|l| l.scene_colour);
     let keys: Vec<_> = shown.iter().map(|p| p.key.clone()).collect();
     if keys != hud.preview_keys {
         hud.preview_keys = keys.clone();
@@ -633,7 +635,7 @@ fn previews(
             // kind 7"). What reaches it is a point light that lights everything in its range,
             // an explosion's or a gun's flash (docs/32, "How it is drawn").
             let (colour, points) = match p.paint {
-                Some(_) => ([0.0; 3], world.map(|l| l.points).unwrap_or_default()),
+                Some(_) => ([0.0; 3], world.as_ref().map(|l| l.points.clone()).unwrap_or_default()),
                 None => ([parkan_world::cockpit::designer::PREVIEW_LIGHT_COLOUR; 3], Default::default()),
             };
             let light = |direction| parkan_render::frame::Light { direction, colour };
@@ -817,8 +819,8 @@ impl LumpOwner {
     }
 
     /// The frame's lighting, without the sun's two inside an interior.
-    fn lighting(&self, frame: parkan_render::frame::Lighting) -> parkan_render::frame::Lighting {
-        let mut lit = frame;
+    fn lighting(&self, frame: &parkan_render::frame::Lighting) -> parkan_render::frame::Lighting {
+        let mut lit = frame.clone();
         if self.sunless {
             for l in &mut lit.lights {
                 l.colour = [0.0; 3];
@@ -910,21 +912,32 @@ fn point_lights(play: &Play) -> Vec<parkan_render::frame::PointLight> {
 /// The water's mirror in a frame the renderer draws one, which under `REFLECTION_SHIFTED` is
 /// the frame's first camera (docs/03-terrain.md, "When it draws"): the eye mirrored in the
 /// water plane, the pyramid from it through the water box, and its texture's square over the
-/// scene camera's `field`.
+/// scene camera's `field`. Under `REFLECTION` it is the scene's camera, `scene`, reflected in the
+/// plane, at the picture's own size.
 pub fn mirror(
     world: &World,
-    reflections: bool,
+    reflections: Reflections,
+    scene: glam::Mat4,
     eye: Vec3,
     field: f32,
     (width, height): (u32, u32),
 ) -> Option<parkan_world::fx::Mirror> {
-    let water = world.terrain.water.filter(|_| reflections)?;
-    let view_proj = parkan_render::terrain::reflection_view_proj(eye, &water)?;
-    let side = parkan_render::terrain::reflection_size(width, height) as f32;
+    use parkan_render::terrain::{mirrored_view_proj, reflection_size, reflection_view_proj};
+    let water = world.terrain.water.filter(|_| reflections != Reflections::Off)?;
+    let shifted = reflection_view_proj(eye, &water)?;
+    let in_frame = reflections == Reflections::InFrame;
+    let (view_proj, across) = if in_frame {
+        (mirrored_view_proj(scene, water.level), width)
+    } else {
+        (shifted, reflection_size(width, height))
+    };
     Some(parkan_world::fx::Mirror {
         eye: Vec3::new(eye.x, eye.y, 2.0 * water.level - eye.z),
+        view_proj,
         planes: parkan_world::fx::Planes::of(view_proj),
-        lens: parkan_sim::effects::Lens::new(side, field),
+        lens: parkan_sim::effects::Lens::new(across as f32, field),
+        floor: water.level - parkan_render::terrain::CLIP_BELOW_WATER,
+        in_frame,
     })
 }
 
@@ -942,12 +955,16 @@ pub fn meets_liquid(world: &World, eye: Vec3, view_proj: glam::Mat4, field: f32)
             .meets_liquid(land, &chosen)
 }
 
-/// Whether the water's mirror draws `owner`'s effect manager: its object mask takes classes 1,
-/// 3, 7 and 10 (`Terrain.dll:0x10081544`), so the landscape's manager, which its draw hands no
-/// class (`0x1001c921`), the atmosphere's, class 7, which the sky's `0x800` pass draws
-/// (`0x10070cd5`), and a building's, a tree's or a stone's, and no unit's or round's.
-fn owner_in_mirror(play: &Play, owner: parkan_world::fx::Owner) -> bool {
-    use parkan_world::fx::Owner;
+/// Whether the water's `mirror` draws `owner`'s effect manager before the scene does. Under
+/// `REFLECTION_SHIFTED` its object mask takes classes 1, 3, 7 and 10 (`Terrain.dll:0x10081544`),
+/// so the landscape's manager, which its draw hands no class (`0x1001c921`), the atmosphere's,
+/// class 7, which the sky's `0x800` pass draws (`0x10070cd5`), and a building's, a tree's or a
+/// stone's, and no unit's or round's. Under `REFLECTION` it takes every class, and only the
+/// atmosphere's has been drawn already, in the scene's own `0x800` pass.
+fn owner_in_mirror(play: &Play, mirror: Option<&parkan_world::fx::Mirror>, owner: Owner) -> bool {
+    if mirror.is_some_and(|m| m.in_frame) {
+        return owner != Owner::Lightning;
+    }
     match owner {
         Owner::World | Owner::Lightning => true,
         Owner::Turret(_) | Owner::Chassis(_) | Owner::Round(..) | Owner::Lode(_) => false,
@@ -957,57 +974,24 @@ fn owner_in_mirror(play: &Play, owner: parkan_world::fx::Owner) -> bool {
     }
 }
 
-/// Bring the drawing up to date with the battle: hide what died, place the rounds, and
-/// hand over this frame's effect sprites and point lights as seen from `eye`, or for the
-/// instances the water's `mirror` draws first, as it answered them.
-///
-/// `weather` is the camera the rain and the snow are kept about and drawn through, where the
-/// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
-/// robots' instances node by node, gives each robot the body its shadow is cast from
-/// ([`robot_shadows`]).
-#[allow(clippy::too_many_arguments)]
-pub fn sync(
-    renderer: &mut parkan_render::Renderer,
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
+/// What a frame's effect sprites are lit with where they are lit at all: a lump's corners at its
+/// first draw, and a light's disc on the ground.
+struct EffectLight {
+    frame: parkan_render::frame::Lighting,
+    points: Vec<parkan_render::frame::PointLight>,
+    /// Whose own lights each exploding instance's lumps take.
+    owners: std::collections::HashMap<u64, LumpOwner>,
+}
+
+/// `sprites` as quads turned to `eye`, in the order they were filed.
+fn effect_quads(
     play: &mut Play,
-    objects: &Objects,
-    view_proj: glam::Mat4,
+    sprites: Vec<(usize, parkan_sim::effects::Sprite)>,
     eye: Vec3,
-    weather: Option<&parkan_sim::weather::View>,
-    view: Option<&OwnView>,
-    mirror: Option<&parkan_world::fx::Mirror>,
-) {
-    let shadows = match view {
-        Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
-        None => Vec::new(),
-    };
-    // The draws step the bursts' fall and turn the lumps (docs/11, "Type 10 is a lump of
-    // geometry"): the mirror's, where it draws an instance, and the scene's.
-    let drawn = play.effects_drawn(eye, view_proj, mirror, |owner| owner_in_mirror(play, owner));
-    play.fx.drawn(play.hero.time_ms, &drawn);
-    let sprites = play.sprites_after_mirror(eye, view_proj, mirror, |owner| owner_in_mirror(play, owner));
-    // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
-    // lights that light everything, and where it is a node's explosion, the exploding object's
-    // own -- its owner-only lights, and none of the sun's two where it stands in an interior.
-    let lighting = *renderer.lighting();
-    let points = point_lights(play);
-    let lit_as: std::collections::HashMap<u64, LumpOwner> = play
-        .fx
-        .exploded
-        .iter()
-        .map(|(&id, &by)| {
-            use parkan_world::fx::Exploded;
-            let owner = match by {
-                Exploded::Hero => LumpOwner { owner: HERO_OWNER, sunless: play.sunless(None) },
-                Exploded::Target(t) => LumpOwner { owner: target_owner(t), sunless: play.sunless(Some(t)) },
-                Exploded::Round => LumpOwner::WORLD,
-            };
-            (id, owner)
-        })
-        .collect();
+    light: &EffectLight,
+) -> Vec<parkan_render::sprites::Quad> {
     let (looks, lumps) = (&play.fx.looks, &mut play.fx.lumps);
-    let quads: Vec<parkan_render::sprites::Quad> = sprites
+    sprites
         .into_iter()
         .flat_map(|(look, s)| {
             use parkan_render::sprites::{
@@ -1022,9 +1006,15 @@ pub fn sync(
             // corner, as a light's disc does (docs/11, "Type 10 is a lump of geometry"). Its
             // corners are lit once, at its first draw, and keep those colours.
             if !s.facets.is_empty() {
-                let by = s.lump.and_then(|(id, _)| lit_as.get(&id)).copied().unwrap_or(LumpOwner::WORLD);
-                let lit =
-                    lump_colours(&s, looks.get(look), &by.lighting(lighting), &by.points(&points), lumps);
+                let by =
+                    s.lump.and_then(|(id, _)| light.owners.get(&id)).copied().unwrap_or(LumpOwner::WORLD);
+                let lit = lump_colours(
+                    &s,
+                    looks.get(look),
+                    &by.lighting(&light.frame),
+                    &by.points(&light.points),
+                    lumps,
+                );
                 return s
                     .facets
                     .iter()
@@ -1094,14 +1084,21 @@ pub fn sync(
                 shaded: None,
             }]
         })
-        .collect();
-    let mut quads = quads;
-    quads.extend(shadows);
-    // The effects' point lights on the landscape, each disc a fan from its first corner
-    // (`Terrain.dll:0x1002afc3`), filed before the sprites.
+        .collect()
+}
+
+/// The effects' point lights on the landscape as `eye` sees them through `view_proj`, each disc a
+/// fan from its first corner (`Terrain.dll:0x1002afc3`), filed before the sprites.
+fn disc_quads(
+    play: &Play,
+    eye: Vec3,
+    view_proj: glam::Mat4,
+    lighting: &parkan_render::frame::Lighting,
+) -> Vec<parkan_render::sprites::Quad> {
+    let mut quads = Vec::new();
     for disc in play.light_discs(eye, view_proj) {
         use parkan_render::sprites::{LIGHTS_LAYER, PLAIN_TINT, Quad};
-        let colour = parkan_render::frame::light_disc(&lighting, disc.tint);
+        let colour = parkan_render::frame::light_disc(lighting, disc.tint);
         let first = disc.polygon[0];
         for pair in disc.polygon[1..].windows(2) {
             let (b1, c1) = (pair[0], pair[1]);
@@ -1119,6 +1116,71 @@ pub fn sync(
             });
         }
     }
+    quads
+}
+
+/// Bring the drawing up to date with the battle: hide what died, place the rounds, and
+/// hand over this frame's effect sprites and point lights as seen from `eye`, or for the
+/// instances the water's `mirror` draws first, as it answered them.
+///
+/// `weather` is the camera the rain and the snow are kept about and drawn through, where the
+/// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
+/// robots' instances node by node, gives each robot the body its shadow is cast from
+/// ([`robot_shadows`]).
+#[allow(clippy::too_many_arguments)]
+pub fn sync(
+    renderer: &mut parkan_render::Renderer,
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    play: &mut Play,
+    objects: &Objects,
+    view_proj: glam::Mat4,
+    eye: Vec3,
+    weather: Option<&parkan_sim::weather::View>,
+    view: Option<&OwnView>,
+    mirror: Option<&parkan_world::fx::Mirror>,
+) {
+    let shadows = match view {
+        Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
+        None => Vec::new(),
+    };
+    // The draws step the bursts' fall and turn the lumps (docs/11, "Type 10 is a lump of
+    // geometry"): the mirror's, where it draws an instance, and the scene's.
+    let mirrors = |play: &Play, owner: Owner| owner_in_mirror(play, mirror, owner);
+    let drawn = play.effects_drawn(eye, view_proj, mirror, |owner| mirrors(play, owner));
+    play.fx.drawn(play.hero.time_ms, &drawn);
+    let sprites = play.sprites_after_mirror(eye, view_proj, mirror, |owner| mirrors(play, owner));
+    // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
+    // lights that light everything, and where it is a node's explosion, the exploding object's
+    // own -- its owner-only lights, and none of the sun's two where it stands in an interior.
+    let lighting = renderer.lighting().clone();
+    let points = point_lights(play);
+    let lit_as: std::collections::HashMap<u64, LumpOwner> = play
+        .fx
+        .exploded
+        .iter()
+        .map(|(&id, &by)| {
+            use parkan_world::fx::Exploded;
+            let owner = match by {
+                Exploded::Hero => LumpOwner { owner: HERO_OWNER, sunless: play.sunless(None) },
+                Exploded::Target(t) => LumpOwner { owner: target_owner(t), sunless: play.sunless(Some(t)) },
+                Exploded::Round => LumpOwner::WORLD,
+            };
+            (id, owner)
+        })
+        .collect();
+    let light = EffectLight { frame: lighting, points, owners: lit_as };
+    // The mirror drawn into the frame holds the sprites too, turned to its own eye, and the discs,
+    // but no shadow and no weather (docs/03-terrain.md, "What the mirror draws"). It draws first.
+    if let Some(m) = mirror.filter(|m| m.in_frame) {
+        let mirrored = play.sprites_after_mirror(m.eye, m.view_proj, mirror, |owner| mirrors(play, owner));
+        let mut quads = effect_quads(play, mirrored, m.eye, &light);
+        quads.extend(disc_quads(play, m.eye, m.view_proj, &light.frame));
+        renderer.set_mirrored_sprites(device, queue, (m.view_proj, m.eye, m.floor), &quads);
+    }
+    let mut quads = effect_quads(play, sprites, eye, &light);
+    quads.extend(shadows);
+    quads.extend(disc_quads(play, eye, view_proj, &light.frame));
     // The rain and the snow over everything in the world, the depth test off: screen-space
     // quads filed in group 1, layer 8, in the pass the world's draw ends with
     // (`Terrain.dll:0x100754dc`, docs/10, "The weather"). Each corner is the world point drawn
@@ -1712,7 +1774,8 @@ pub fn set_frame(
         play.lens = parkan_sim::effects::Lens::new(size.0 as f32, field);
         let due = std::mem::replace(liquid_met, frame.meets_liquid(world));
         renderer.set_mirror_due(due);
-        let mirror = mirror(world, renderer.reflections() && due, at, field, size);
+        let reflections = if due { renderer.reflections() } else { Reflections::Off };
+        let mirror = mirror(world, reflections, view_proj, at, field, size);
         // A camera in a building's room is not handed the weather's pass (docs/10, "The
         // weather").
         let weather = (!play.in_a_room(at)).then(|| frame.weather());
@@ -1766,6 +1829,9 @@ pub fn place_own_view(
             Mount::Turret => hero.turret_node(&mount, node),
         };
         renderer.set_instance(queue, instance, unit * models::pose_matrix(&pose), first_person);
+        // The mirror's camera is not one of the unit's own views, so in it the unit is drawn whole
+        // (`AniMesh.dll:0x10014bdb`).
+        renderer.set_mirrored(instance, false);
         // The cockpit is the hero's own mesh drawn at its own view's level, and lit as the hero.
         hero_light.put(renderer, queue, instance);
     }
@@ -1777,6 +1843,7 @@ pub fn place_own_view(
         let placed = robot.map(|r| models::pose_matrix(&r.placement().compose(&r.part_pose(p, node))));
         renderer.set_model_phase(instance, robot.and_then(|r| r.material_phase(p, node)));
         renderer.set_instance(queue, instance, placed.unwrap_or(Mat4::IDENTITY), placed.is_some());
+        renderer.set_mirrored(instance, false);
         light_of(t).put(renderer, queue, instance);
     }
     for &(instance, part, node, variant) in &view.outside {
@@ -1785,16 +1852,20 @@ pub fn place_own_view(
             Mount::Turret => hero.turret_part,
         };
         let life = play.battle.combat.hero_life(index).and_then(|l| l.nodes.get(node));
-        let shown = outside && life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant);
-        if !shown {
-            renderer.set_instance(queue, instance, Mat4::IDENTITY, false);
+        let stands = !away && life.map_or(variant == 0, |l| !l.hidden() && l.block() == variant);
+        renderer.set_instance(queue, instance, Mat4::IDENTITY, false);
+        if !stands {
             continue;
         }
         let pose = match part {
             Mount::Chassis => hero.chassis_pose(node),
             Mount::Turret => hero.turret_node(&mount, node),
         };
-        renderer.set_instance(queue, instance, unit * models::pose_matrix(&pose), true);
+        renderer.move_instance(queue, instance, unit * models::pose_matrix(&pose));
+        if outside {
+            renderer.set_instance(queue, instance, unit * models::pose_matrix(&pose), true);
+        }
+        renderer.set_mirrored(instance, true);
         hero_light.put(renderer, queue, instance);
     }
     let mut cells: std::collections::HashMap<usize, Option<Vec<Vec<bool>>>> =
@@ -1813,7 +1884,8 @@ pub fn place_own_view(
                 Some(life) => !life.hidden() && life.block() == variant,
                 None => variant == 0,
             };
-        let visible = shown && !play.deleted(t) && play.shown(t) && Some(t) != driven;
+        let stands = shown && !play.deleted(t) && play.shown(t);
+        let visible = stands && Some(t) != driven;
         // A tracked chassis's belt runs with the track under it, not with the world clock:
         // its device plays the material (docs/28, "The belt is a material a channel plays").
         let phase = robot_of(t).and_then(|r| r.material_phase(p, node));
@@ -1821,6 +1893,10 @@ pub fn place_own_view(
             renderer.set_model_phase(drawn, phase);
         }
         renderer.set_instance(queue, instance, node_matrix(part, node), visible);
+        if stands && !visible {
+            renderer.move_instance(queue, instance, node_matrix(part, node));
+            renderer.set_mirrored(instance, true);
+        }
         light_of(t).put(renderer, queue, instance);
     }
 }
@@ -1866,7 +1942,7 @@ mod tests {
             .map(|(o, i)| (*o, i))
             .expect("the bridge's lamp");
         let point = lamp.test_point().unwrap();
-        let mirrors = |owner: Owner| owner_in_mirror(&play, owner);
+        let mirrors = |owner: Owner| owner_in_mirror(&play, None, owner);
         assert!(mirrors(owner), "a building's manager is in the mirror");
         // Three metres over whatever is under the eye, the water or the bridge's deck.
         let over = |x: f32, y: f32| {
@@ -1874,7 +1950,8 @@ mod tests {
             Vec3::new(x, y, floor.max(play.ground.water(x, y, 0.0).unwrap_or(f32::MIN)) + 3.0)
         };
         for (eye, before, now) in [(over(825.0, 748.0), true, false), (over(800.0, 748.0), false, true)] {
-            let mirror = mirror(&world, true, eye, field, (1024, 768)).expect("Tut_1 has water");
+            let mirror = mirror(&world, Reflections::Shifted, glam::Mat4::IDENTITY, eye, field, (1024, 768))
+                .expect("Tut_1 has water");
             assert_eq!(play.point_seen(owner, lamp, point, eye, None, &mirrors), before, "from {eye}");
             assert_eq!(
                 play.point_seen(owner, lamp, point, eye, Some(&mirror), &mirrors),
@@ -1901,7 +1978,7 @@ mod tests {
     #[test]
     #[ignore = "needs the game install"]
     fn the_arrivals_bridge_lamps_go_dark_as_the_mirrored_eye_answers() {
-        use parkan_world::fx::{Mirror, Owner, Planes};
+        use parkan_world::fx::Owner;
         let game = parkan_formats::gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
         let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.02 --skip-briefing --ticks 90";
         let args = crate::args(flags.split(' ').map(str::to_owned)).unwrap();
@@ -1931,18 +2008,15 @@ mod tests {
             near: 3.0,
             far: 700.0,
         };
-        let shifted = mirror(&world, true, eye.position, eye.fov_x, (1920, 1440)).expect("map 11 has water");
-        // `REFLECTION`: the scene's camera mirrored in the water plane, over the whole screen.
-        let level = world.terrain.water.expect("map 11 has water").level;
-        let flip = glam::Mat4::from_translation(Vec3::new(0.0, 0.0, 2.0 * level))
-            * glam::Mat4::from_scale(Vec3::new(1.0, 1.0, -1.0));
-        let screen = Mirror {
-            eye: Vec3::new(eye.position.x, eye.position.y, 2.0 * level - eye.position.z),
-            planes: Planes::of(crate::camera::first_person(&eye, 4.0 / 3.0) * flip),
-            lens: parkan_sim::effects::Lens::new(1920.0, eye.fov_x),
+        let scene = crate::camera::first_person(&eye, 4.0 / 3.0);
+        let through = |way| {
+            mirror(&world, way, scene, eye.position, eye.fov_x, (1920, 1440)).expect("map 11 has water")
         };
-        let every = |_: Owner| true;
-        let in_mirror = |owner: Owner| owner_in_mirror(&play, owner);
+        let shifted = through(Reflections::Shifted);
+        // `REFLECTION`: the scene's camera mirrored in the water plane, over the whole screen.
+        let screen = through(Reflections::InFrame);
+        let every = |owner: Owner| owner_in_mirror(&play, Some(&screen), owner);
+        let in_mirror = |owner: Owner| owner_in_mirror(&play, None, owner);
         for (name, (owner, instance, point), drawn, as_shifted) in [
             ("the east green", east_green, false, false),
             ("the near deck lamp", near_deck, false, true),
@@ -2179,8 +2253,8 @@ mod tests {
         assert_eq!(owners(LumpOwner::WORLD), vec![0], "the lights that light everything");
         assert_eq!(owners(LumpOwner { owner: target_owner(3), sunless: false }), vec![0, target_owner(3)]);
         assert_eq!(owners(LumpOwner { owner: HERO_OWNER, sunless: true }), vec![0, HERO_OWNER]);
-        let inside = LumpOwner { owner: target_owner(3), sunless: true }.lighting(sun);
+        let inside = LumpOwner { owner: target_owner(3), sunless: true }.lighting(&sun);
         assert_eq!(inside.lights.map(|l| l.colour), [[0.0; 3]; 2]);
-        assert_eq!(LumpOwner::WORLD.lighting(sun).lights[0].colour, [0.5; 3]);
+        assert_eq!(LumpOwner::WORLD.lighting(&sun).lights[0].colour, [0.5; 3]);
     }
 }

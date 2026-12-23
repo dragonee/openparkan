@@ -325,18 +325,35 @@ fn shadow_page(device: &wgpu::Device) -> wgpu::Texture {
     })
 }
 
-pub struct SpriteRenderer {
+/// The floats of `sprite.wgsl`'s `Camera`.
+const CAMERA_FLOATS: usize = 32;
+
+/// Which camera a frame's quads are drawn through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Through {
+    Scene = 0,
+    /// The mirror's under `REFLECTION`, whose sprites go into the frame before the liquid's tenth
+    /// (docs/03-terrain.md, "What the mirror draws").
+    Mirror = 1,
+}
+
+/// One camera's quads of a frame.
+struct Drawn {
     camera: wgpu::Buffer,
     camera_group: wgpu::BindGroup,
+    vertices: Option<wgpu::Buffer>,
+    capacity: usize,
+    /// This frame's draws: pipeline, look, first vertex, vertex count.
+    draws: Vec<(usize, usize, u32, u32)>,
+}
+
+pub struct SpriteRenderer {
+    drawn: [Drawn; 2],
     pipelines: Vec<wgpu::RenderPipeline>,
     looks: Vec<(u8, wgpu::BindGroup, [f32; 4])>,
     /// The robots' shadows' page ([`SpriteRenderer::write_shadow_cell`]), drawn as the look
     /// after the materials'.
     shadow_page: wgpu::Texture,
-    vertices: Option<wgpu::Buffer>,
-    capacity: usize,
-    /// This frame's draws: pipeline, look, first vertex, vertex count.
-    draws: Vec<(usize, usize, u32, u32)>,
 }
 
 impl SpriteRenderer {
@@ -391,16 +408,19 @@ impl SpriteRenderer {
                 },
             ],
         });
-        let camera = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("sprite camera"),
-            size: 112,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let camera_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("sprite camera"),
-            layout: &camera_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: camera.as_entire_binding() }],
+        let drawn = std::array::from_fn(|_| {
+            let camera = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("sprite camera"),
+                size: CAMERA_FLOATS as u64 * 4,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let camera_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("sprite camera"),
+                layout: &camera_layout,
+                entries: &[wgpu::BindGroupEntry { binding: 0, resource: camera.as_entire_binding() }],
+            });
+            Drawn { camera, camera_group, vertices: None, capacity: 0, draws: Vec::new() }
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("sprite"),
@@ -516,16 +536,7 @@ impl SpriteRenderer {
             ],
         });
         looks.push((SHADOW_BLEND_MODE, group, [0.0, 0.0, 1.0, 1.0]));
-        Self {
-            camera,
-            camera_group,
-            pipelines,
-            looks,
-            shadow_page: page,
-            vertices: None,
-            capacity: 0,
-            draws: Vec::new(),
-        }
+        Self { drawn, pipelines, looks, shadow_page: page }
     }
 
     /// The look a robot's shadow is drawn with: the page, its (u, v) the page's own.
@@ -560,16 +571,21 @@ impl SpriteRenderer {
         );
     }
 
-    /// Upload this frame's quads, far to near ([`draw_order`]), a run of one look drawn at once.
+    /// Upload this frame's quads through one of its cameras, far to near ([`draw_order`]), a run
+    /// of one look drawn at once. Nothing of them below `floor` draws, where there is one.
+    #[allow(clippy::too_many_arguments)]
     pub fn prepare(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
+        through: Through,
         view_proj: Mat4,
         lighting: &Lighting,
+        floor: Option<f32>,
         quads: &[Quad],
     ) {
-        let mut camera = [0.0_f32; 28];
+        let drawn = &mut self.drawn[through as usize];
+        let mut camera = [0.0_f32; CAMERA_FLOATS];
         camera[..16].copy_from_slice(&view_proj.to_cols_array());
         camera[16..20].copy_from_slice(&[lighting.eye.x, lighting.eye.y, lighting.eye.z, 1.0]);
         // The frame's fog colour is the stored one; this shader encodes what it is handed.
@@ -579,45 +595,47 @@ impl SpriteRenderer {
         // component's slot 5 (`Terrain.dll:0x1004f8cc`-`0x1004f8f4`, docs/10).
         let infrared = if lighting.infrared { 1.0 } else { 0.0 };
         camera[24..28].copy_from_slice(&[lighting.fog_start, lighting.fog_end, infrared, 0.0]);
-        queue.write_buffer(&self.camera, 0, bytemuck::cast_slice(&camera));
+        camera[28..32].copy_from_slice(&floor.map_or([0.0; 4], |z| [z, 1.0, 0.0, 0.0]));
+        queue.write_buffer(&drawn.camera, 0, bytemuck::cast_slice(&camera));
         let sorted: Vec<&Quad> =
             draw_order(quads).into_iter().filter(|q| q.look < self.looks.len()).collect();
         let mut vertices = Vec::with_capacity(sorted.len() * 6);
-        self.draws.clear();
+        drawn.draws.clear();
         for q in sorted {
             let start = vertices.len() as u32;
             vertices.extend(quad_vertices(q, self.looks[q.look].2));
             let pipeline = usize::from(self.looks[q.look].0) * 2 + usize::from(q.overlay);
-            match self.draws.last_mut() {
+            match drawn.draws.last_mut() {
                 Some(d) if d.0 == pipeline && d.1 == q.look => d.3 += 6,
-                _ => self.draws.push((pipeline, q.look, start, 6)),
+                _ => drawn.draws.push((pipeline, q.look, start, 6)),
             }
         }
         if vertices.is_empty() {
             return;
         }
-        if vertices.len() > self.capacity {
-            self.capacity = vertices.len().next_power_of_two();
-            self.vertices = Some(device.create_buffer(&wgpu::BufferDescriptor {
+        if vertices.len() > drawn.capacity {
+            drawn.capacity = vertices.len().next_power_of_two();
+            drawn.vertices = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("sprites"),
-                size: (self.capacity * std::mem::size_of::<GpuVertex>()) as u64,
+                size: (drawn.capacity * std::mem::size_of::<GpuVertex>()) as u64,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
         }
-        if let Some(buffer) = &self.vertices {
+        if let Some(buffer) = &drawn.vertices {
             queue.write_buffer(buffer, 0, bytemuck::cast_slice(&vertices));
         }
     }
 
-    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
-        let Some(buffer) = &self.vertices else { return };
-        if self.draws.is_empty() {
+    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, through: Through) {
+        let drawn = &self.drawn[through as usize];
+        let Some(buffer) = &drawn.vertices else { return };
+        if drawn.draws.is_empty() {
             return;
         }
-        pass.set_bind_group(0, &self.camera_group, &[]);
+        pass.set_bind_group(0, &drawn.camera_group, &[]);
         pass.set_vertex_buffer(0, buffer.slice(..));
-        for &(pipeline, look, start, count) in &self.draws {
+        for &(pipeline, look, start, count) in &drawn.draws {
             pass.set_pipeline(&self.pipelines[pipeline]);
             pass.set_bind_group(1, &self.looks[look].1, &[]);
             pass.draw(start..start + count, 0..1);

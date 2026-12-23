@@ -20,7 +20,7 @@ use parkan_world::textures::{Animation, Phase};
 use wgpu::util::DeviceExt;
 
 use crate::DEPTH_FORMAT;
-use crate::frame::FrameUniform;
+use crate::frame::{FrameUniform, PointBuffer};
 use crate::textures::GpuTextures;
 
 #[repr(C)]
@@ -249,6 +249,9 @@ struct GpuInstance {
     /// The water's mirror draws it too: its class is in the mirror's object mask
     /// (`parkan_world::models::MIRROR_CLASSES`).
     in_mirror: bool,
+    /// The mirror drawn into the frame draws it: as the scene does, unless
+    /// [`ModelRenderer::set_mirrored`] says otherwise.
+    mirrored: bool,
 }
 
 /// The frame uniforms of a second look at some instances, as [`ModelRenderer::view_frame`]
@@ -264,6 +267,8 @@ pub struct ModelRenderer {
     /// Blend mode, translucent, pipeline, in draw order.
     pipelines: Vec<(u8, bool, wgpu::RenderPipeline)>,
     frame_layout: wgpu::BindGroupLayout,
+    /// The scene's point lights, which every view of the instances reads.
+    points: PointBuffer,
     look_layout: wgpu::BindGroupLayout,
     frame: wgpu::Buffer,
     frame_bind_group: wgpu::BindGroup,
@@ -310,6 +315,7 @@ impl ModelRenderer {
         format: wgpu::TextureFormat,
         objects: &Objects,
         textures: &GpuTextures,
+        points: &PointBuffer,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("model.wgsl"),
@@ -317,7 +323,10 @@ impl ModelRenderer {
         });
         let frame_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("model frame"),
-            entries: &[uniform_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT)],
+            entries: &[
+                uniform_entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT),
+                uniform_entry(1, wgpu::ShaderStages::VERTEX),
+            ],
         });
         let instance_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("model instance"),
@@ -420,11 +429,7 @@ impl ModelRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let frame_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("model frame"),
-            layout: &frame_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: frame.as_entire_binding() }],
-        });
+        let frame_bind_group = points.bind(device, "model frame", &frame_layout, &frame);
 
         let models = objects
             .models
@@ -485,6 +490,7 @@ impl ModelRenderer {
                     sunless: Cell::new(false),
                     room: Cell::new(None),
                     in_mirror: i.in_mirror,
+                    mirrored: !i.hidden,
                 }
             })
             .collect();
@@ -492,6 +498,7 @@ impl ModelRenderer {
         Self {
             pipelines,
             frame_layout,
+            points: points.clone(),
             look_layout,
             frame,
             frame_bind_group,
@@ -521,11 +528,20 @@ impl ModelRenderer {
     /// hidden instance where it was last put.
     pub fn set_instance(&mut self, queue: &wgpu::Queue, index: usize, matrix: Mat4, visible: bool) {
         if let Some(i) = self.instances.get_mut(index) {
-            i.visible = visible;
+            (i.visible, i.mirrored) = (visible, visible);
             if visible {
                 i.matrix.set(matrix);
                 queue.write_buffer(&i.buffer, 0, bytemuck::bytes_of(&matrix.to_cols_array()));
             }
+        }
+    }
+
+    /// Whether the mirror drawn into the frame draws instance `index`, which the scene draws or
+    /// does not: a unit's own view is not the mirror camera's (docs/07-objects.md, "The fifth
+    /// slot is what the unit's own view draws").
+    pub fn set_mirrored(&mut self, index: usize, mirrored: bool) {
+        if let Some(i) = self.instances.get_mut(index) {
+            i.mirrored = mirrored;
         }
     }
 
@@ -598,11 +614,7 @@ impl ModelRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("model view frame"),
-            layout: &self.frame_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: buffer.as_entire_binding() }],
-        });
+        let bind_group = self.points.bind(device, "model view frame", &self.frame_layout, &buffer);
         ViewFrame { buffer, bind_group, eye: Cell::new(Vec3::ZERO) }
     }
 
@@ -649,16 +661,24 @@ impl ModelRenderer {
         self.draw_instances(pass, self.instances.iter().filter(|i| i.visible), self.eye.get());
     }
 
-    /// Every shown instance the water's mirror draws, through its uniforms: a building and a
-    /// piece of scenery, and no unit or round, by the mirror's object mask
-    /// (`parkan_world::models::MIRROR_CLASSES`).
+    /// Every shown instance the water's mirror draws, through its uniforms: under
+    /// `REFLECTION_SHIFTED` a building and a piece of scenery, and no unit or round, by that
+    /// mirror's object mask (`parkan_world::models::MIRROR_CLASSES`); under `REFLECTION`, drawn
+    /// `in_frame`, every class.
     ///
     /// The two lists apart, `see_through` the second: the mirror files a liquid's own face
     /// between them, after the solid batches and before the see-through ones, and its depth
     /// hides those (docs/03-terrain.md, "What the mirror draws").
-    pub fn draw_through(&self, pass: &mut wgpu::RenderPass<'_>, frame: &ViewFrame, see_through: bool) {
+    pub fn draw_through(
+        &self,
+        pass: &mut wgpu::RenderPass<'_>,
+        frame: &ViewFrame,
+        in_frame: bool,
+        see_through: bool,
+    ) {
         pass.set_bind_group(0, &frame.bind_group, &[]);
-        let instances = self.instances.iter().filter(|i| i.visible && i.in_mirror);
+        let drawn = move |i: &&GpuInstance| if in_frame { i.mirrored } else { i.visible && i.in_mirror };
+        let instances = self.instances.iter().filter(drawn);
         if see_through {
             self.draw_see_through(pass, instances, frame.eye.get());
         } else {

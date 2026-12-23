@@ -1,4 +1,4 @@
-//! The *Video options*: the game's eight rows, of which the engine has three to set, and one of
+//! The *Video options*: the game's eight rows, of which the engine has four to set, and one of
 //! its own for fullscreen (docs/43, "The video options").
 
 use super::{Act, Bar, Event, GAP, Kind, Page, Row, Screen, Shell, confirm};
@@ -13,13 +13,24 @@ pub struct Picture {
     pub window: (u32, u32),
     /// `REFLECTIONS`.
     pub reflections: bool,
+    /// `EMBM`: the reflection goes through the bump map, from a small texture of its own. Off,
+    /// the mirrored world is drawn into the frame at the screen's size, under the liquid's own
+    /// texture (docs/03-terrain.md, "Water reflects").
+    pub embm: bool,
     /// `SUBTITLES`.
     pub subtitles: bool,
 }
 
 impl Default for Picture {
     fn default() -> Picture {
-        Picture { fullscreen: false, window: (640, 480), reflections: true, subtitles: true }
+        Picture {
+            fullscreen: false,
+            window: (640, 480),
+            reflections: true,
+            // An ini without the key sends 0 (`iron3d.dll:0x10005513`, `0x1006140a`).
+            embm: false,
+            subtitles: true,
+        }
     }
 }
 
@@ -42,6 +53,7 @@ pub enum Set {
     Size(bool),
     Fullscreen,
     Reflections,
+    Embm,
     Subtitles,
     /// OK, and Cancel.
     Keep,
@@ -59,7 +71,7 @@ fn next(sizes: &[(u32, u32)], from: (u32, u32), up: bool) -> Option<(u32, u32)> 
     }
 }
 
-/// The page. The game's eight rows stand where its own do, the five the engine has nothing
+/// The page. The game's eight rows stand where its own do, the four the engine has nothing
 /// behind greyed out.
 ///
 /// DEPARTURE: docs/43-shell.md#the-video-options -- the game has no row for a window, which its
@@ -82,7 +94,12 @@ pub(super) fn page(shell: &Shell) -> Page {
                 shell.word(6107, "Water reflections"),
                 act(Set::Reflections),
             ),
-            greyed(Kind::Check { on: false }, shell.word(6108, "Environment bump mapping (EMBM)")),
+            (
+                Kind::Check { on: seen.embm },
+                shell.word(6108, "Environment bump mapping (EMBM)"),
+                // It says how a reflection is drawn, and without one it says nothing.
+                act(Set::Embm).filter(|_| seen.reflections),
+            ),
             greyed(Kind::Check { on: false }, shell.word(6109, "Emboss bump mapping")),
             greyed(Kind::Check { on: false }, shell.word(6111, "Hardware cursor")),
             (
@@ -123,6 +140,7 @@ impl Shell {
             }
             Set::Fullscreen => picture.fullscreen = !picture.fullscreen,
             Set::Reflections => picture.reflections = !picture.reflections,
+            Set::Embm => picture.embm = !picture.embm,
             Set::Subtitles => picture.subtitles = !picture.subtitles,
             Set::Keep => {
                 self.video.picture = self.seen;
@@ -164,7 +182,7 @@ mod tests {
 
     const SIZES: [(u32, u32); 4] = [(640, 480), (800, 600), (1024, 768), (1280, 720)];
     const PICTURE: Picture =
-        Picture { fullscreen: false, window: (800, 600), reflections: true, subtitles: true };
+        Picture { fullscreen: false, window: (800, 600), reflections: true, embm: true, subtitles: true };
     const FULLSCREEN: &str = "Fullscreen (Alt+Enter)";
 
     fn on_the_page() -> Shell {
@@ -206,10 +224,30 @@ mod tests {
             let page = shell.page();
             (0..page.rows.len()).filter(|&n| !page.rows[n].enabled).collect()
         };
-        assert_eq!(grey(&shell), [0, 2, 4, 5, 6], "adapter, quality, two bump maps and the cursor");
+        assert_eq!(grey(&shell), [0, 2, 5, 6], "adapter, quality, the embossing and the cursor");
         assert_eq!(shell.page().rows[1].text, "1600x1200x32", "the pixels that are drawn");
         click(&mut shell, FULLSCREEN);
-        assert_eq!(grey(&shell), [0, 1, 2, 4, 5, 6], "and fullscreen the size, which is the monitor's");
+        assert_eq!(grey(&shell), [0, 1, 2, 5, 6], "and fullscreen the size, which is the monitor's");
+    }
+
+    /// The bump map is a way to reflect: it is set by its own row, and has none to set while
+    /// nothing reflects, keeping what it was.
+    #[test]
+    fn the_bump_map_is_set_while_the_water_reflects() {
+        const EMBM: &str = "Environment bump mapping (EMBM)";
+        let mut shell = on_the_page();
+        asked(&mut shell);
+        click(&mut shell, EMBM);
+        let plain = Picture { embm: false, ..PICTURE };
+        assert_eq!(asked(&mut shell).0, [plain]);
+        assert_eq!(shell.page().rows[4].kind, Kind::Check { on: false });
+        click(&mut shell, "Water reflections");
+        assert!(!shell.page().rows[4].enabled);
+        click(&mut shell, "Water reflections");
+        assert_eq!(asked(&mut shell).0.last(), Some(&plain));
+        assert!(shell.page().rows[4].enabled);
+        click(&mut shell, "ok_button");
+        assert_eq!(asked(&mut shell).1, [plain]);
     }
 
     #[test]

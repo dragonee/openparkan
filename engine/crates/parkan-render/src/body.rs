@@ -154,18 +154,38 @@ pub fn additive_blend() -> wgpu::BlendState {
 
 pub struct BodyRenderer {
     pipeline: wgpu::RenderPipeline,
-    camera: wgpu::Buffer,
-    camera_group: wgpu::BindGroup,
+    /// The scene's camera, and the one of a mirror drawn into the frame.
+    cameras: [(wgpu::Buffer, wgpu::BindGroup); 2],
     skins: Vec<wgpu::BindGroup>,
     white: wgpu::BindGroup,
     vertices: wgpu::Buffer,
-    /// This frame's quads: skin, first vertex.
-    draws: Vec<(Option<usize>, u32)>,
+    /// This frame's quads through each camera: skin, first vertex.
+    draws: [Vec<(Option<usize>, u32)>; 2],
 }
 
 /// How many bodies a frame may draw: no shipped section starts more than the sun and the
 /// moon, and one file's second sun aside they never overlap.
 const CAPACITY: usize = 4;
+
+/// Which of the two cameras the bodies are drawn through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Through {
+    Scene = 0,
+    Mirror = 1,
+}
+
+/// A body's quad with what lies below `floor` cut off, and the share of its height kept: its top
+/// and its bottom edges are level, so the cut moves the bottom one up. `None` with nothing left.
+fn above([tl, tr, br, bl]: [Vec3; 4], floor: f32) -> Option<([Vec3; 4], f32)> {
+    if bl.z >= floor {
+        return Some(([tl, tr, br, bl], 1.0));
+    }
+    if tl.z <= floor {
+        return None;
+    }
+    let kept = (tl.z - floor) / (tl.z - bl.z);
+    Some(([tl, tr, tr.lerp(br, kept), tl.lerp(bl, kept)], kept))
+}
 
 impl BodyRenderer {
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, bank: &GpuTextures) -> Self {
@@ -187,16 +207,19 @@ impl BodyRenderer {
         let skin = |view, label| skin_group(device, &skin_layout, bank, view, label);
         let skins = bank.stored.iter().map(|v| skin(v, "sky body skin")).collect();
         let white = skin(&bank.white, "sky body white");
-        let camera = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("sky body camera"),
-            size: 64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let camera_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("sky body camera"),
-            layout: &camera_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: camera.as_entire_binding() }],
+        let cameras = std::array::from_fn(|_| {
+            let camera = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("sky body camera"),
+                size: 64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("sky body camera"),
+                layout: &camera_layout,
+                entries: &[wgpu::BindGroupEntry { binding: 0, resource: camera.as_entire_binding() }],
+            });
+            (camera, group)
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("sky body"),
@@ -239,41 +262,60 @@ impl BodyRenderer {
         });
         let vertices = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("sky body"),
-            size: (CAPACITY * 6 * std::mem::size_of::<GpuVertex>()) as u64,
+            size: (2 * CAPACITY * 6 * std::mem::size_of::<GpuVertex>()) as u64,
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { pipeline, camera, camera_group, skins, white, vertices, draws: Vec::new() }
+        Self { pipeline, cameras, skins, white, vertices, draws: [Vec::new(), Vec::new()] }
     }
 
     /// This frame's camera and bodies. The quad is built about the eye, as the dome is
     /// drawn at the camera, so a body stays put however far the player walks.
-    pub fn prepare(&mut self, queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, sprites: &[Sprite]) {
-        queue.write_buffer(&self.camera, 0, bytemuck::bytes_of(&view_proj.to_cols_array()));
-        self.draws.clear();
+    ///
+    /// A mirror's have what lies below `floor`, its clip plane, cut off.
+    pub fn prepare(
+        &mut self,
+        queue: &wgpu::Queue,
+        through: Through,
+        view_proj: Mat4,
+        eye: Vec3,
+        sprites: &[Sprite],
+        floor: Option<f32>,
+    ) {
+        let camera = through as usize;
+        queue.write_buffer(&self.cameras[camera].0, 0, bytemuck::bytes_of(&view_proj.to_cols_array()));
+        let first = camera * CAPACITY * 6;
+        let draws = &mut self.draws[camera];
+        draws.clear();
         let mut vertices: Vec<GpuVertex> = Vec::with_capacity(sprites.len() * 6);
         for sprite in sprites.iter().take(CAPACITY) {
-            let [tl, tr, br, bl] = corners(eye, sprite);
+            let quad = corners(eye, sprite);
+            let Some(([tl, tr, br, bl], kept)) = floor.map_or(Some((quad, 1.0)), |z| above(quad, z)) else {
+                continue;
+            };
             let [u0, v0, du, dv] = sprite.cell;
+            let dv = dv * kept;
             let uv = [[u0, v0], [u0 + du, v0], [u0 + du, v0 + dv], [u0, v0 + dv]];
-            self.draws.push((sprite.texture, vertices.len() as u32));
+            draws.push((sprite.texture, (first + vertices.len()) as u32));
             for (p, uv) in [(tl, uv[0]), (tr, uv[1]), (br, uv[2]), (tl, uv[0]), (br, uv[2]), (bl, uv[3])] {
                 vertices.push(GpuVertex { position: p.to_array(), uv, tint: sprite.tint });
             }
         }
         if !vertices.is_empty() {
-            queue.write_buffer(&self.vertices, 0, bytemuck::cast_slice(&vertices));
+            let at = first * std::mem::size_of::<GpuVertex>();
+            queue.write_buffer(&self.vertices, at as u64, bytemuck::cast_slice(&vertices));
         }
     }
 
-    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
-        if self.draws.is_empty() {
+    pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>, through: Through) {
+        let draws = &self.draws[through as usize];
+        if draws.is_empty() {
             return;
         }
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.camera_group, &[]);
+        pass.set_bind_group(0, &self.cameras[through as usize].1, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
-        for &(texture, first) in &self.draws {
+        for &(texture, first) in draws {
             let skin = texture.and_then(|i| self.skins.get(i)).unwrap_or(&self.white);
             pass.set_bind_group(1, skin, &[]);
             pass.draw(first..first + 6, 0..1);
@@ -287,6 +329,18 @@ mod tests {
 
     fn sprite(toward: Vec3, extent: [f32; 2]) -> Sprite {
         Sprite { toward, extent, texture: None, cell: [0.0, 0.0, 1.0, 1.0], tint: [1.0; 4] }
+    }
+
+    /// The mirror drawn into the frame is clipped at the water: of a moon half down behind it the
+    /// upper half is left, with the upper half of its picture, and of one under it nothing.
+    #[test]
+    fn a_mirrored_body_is_cut_at_the_water() {
+        let quad = corners(Vec3::ZERO, &sprite(Vec3::Y, [1.0, 1.0]));
+        let ([tl, _, br, bl], kept) = above(quad, 0.0).unwrap();
+        assert!((kept - 0.5).abs() < 1e-3 && bl.z.abs() < 0.1 && br.z.abs() < 0.1, "{kept} {bl}");
+        assert_eq!(tl, quad[0]);
+        assert_eq!(above(quad, -1.0e6), Some((quad, 1.0)));
+        assert_eq!(above(quad, 1.0e6), None);
     }
 
     #[test]

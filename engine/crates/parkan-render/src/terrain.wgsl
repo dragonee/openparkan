@@ -30,7 +30,11 @@ struct Frame {
     // x: how many of the point lights light every surface in their range, which come first;
     // y: how many there are.
     point_counts: vec4<f32>,
-    points: array<PointLight, 64>,
+};
+
+// Every point light of the scene, one list for all of a frame's views.
+struct PointLights {
+    points: array<PointLight, 1024>,
 };
 
 // What the frame's point lights give a landscape vertex: the landscape's draw item carries the
@@ -46,7 +50,7 @@ fn point_lights(world: vec3<f32>, normal: vec3<f32>) -> vec3<f32> {
     let n = normalize(normal);
     let everyones = i32(frame.point_counts.x);
     for (var i = 0; i < everyones; i++) {
-        let light = frame.points[i];
+        let light = lights.points[i];
         let to = light.position.xyz - world;
         let d = length(to);
         if d > light.position.w || d <= 0.0 {
@@ -86,6 +90,7 @@ struct Layers {
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<uniform> lights: PointLights;
 @group(1) @binding(0) var<uniform> layers: Layers;
 @group(1) @binding(1) var layer1: texture_2d<f32>;
 @group(1) @binding(2) var layer2: texture_2d<f32>;

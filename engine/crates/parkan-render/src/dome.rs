@@ -95,6 +95,8 @@ struct Uniform {
     /// The stars the nebula's draw lays over it: their scale, their offset on both
     /// coordinates, and 1 where they are drawn.
     stars: [f32; 4],
+    /// The height, in the cap's own frame, that nothing below draws at, and 1 where there is one.
+    floor: [f32; 4],
 }
 
 /// Vertex colours, alpha and all: the dome's gradient over the nebula.
@@ -300,6 +302,7 @@ impl DomeRenderer {
             lighting.eye,
             lighting,
             &self.layers,
+            None,
         );
         let vertices: Vec<GpuVertex> = self
             .positions
@@ -325,7 +328,8 @@ impl DomeRenderer {
     }
 
     /// The three layers' uniforms for a camera at `eye`: the cap at the camera, the clouds' cap
-    /// lowered below it.
+    /// lowered below it. Nothing of them below the world's `floor` draws, where there is one.
+    #[allow(clippy::too_many_arguments)]
     fn place(
         passes: [&Pass; 3],
         queue: &wgpu::Queue,
@@ -333,6 +337,7 @@ impl DomeRenderer {
         eye: Vec3,
         lighting: &Lighting,
         layers: &Layers,
+        floor: Option<f32>,
     ) {
         let [nebula, gradient, clouds] = passes;
         let placed = view_proj * Mat4::from_translation(eye);
@@ -342,7 +347,10 @@ impl DomeRenderer {
                     (TEXTURED, Some(_)) => [STARS_UV_SCALE, layers.stars_drift, 1.0, 0.0],
                     _ => [0.0; 4],
                 };
-                let u = Uniform { view_proj: matrix.to_cols_array(), tint, uv_scale, mode, uv_offset, stars };
+                let origin = if mode == CLOUDS { eye.z - CLOUD_DROP } else { eye.z };
+                let floor = floor.map_or([0.0; 4], |z| [z - origin, 1.0, 0.0, 0.0]);
+                let view_proj = matrix.to_cols_array();
+                let u = Uniform { view_proj, tint, uv_scale, mode, uv_offset, stars, floor };
                 queue.write_buffer(&pass.uniform, 0, bytemuck::bytes_of(&u));
             };
         // The nebula's vertices carry the sky's one constant colour: white, and 0xff00ff00
@@ -362,9 +370,19 @@ impl DomeRenderer {
 
     /// The reflection camera, at its own eye, for [`DomeRenderer::draw_reflection`]. The
     /// clouds' vertices are the scene's: the shade lights and fogs the cap about its own origin.
-    pub fn prepare_reflection(&self, queue: &wgpu::Queue, view_proj: Mat4, eye: Vec3, lighting: &Lighting) {
+    ///
+    /// `floor` is the mirror's clip plane, for the one drawn into the frame: the clouds' cap
+    /// reaches below the water all round, and would show over the real horizon.
+    pub fn prepare_reflection(
+        &self,
+        queue: &wgpu::Queue,
+        view_proj: Mat4,
+        eye: Vec3,
+        lighting: &Lighting,
+        floor: Option<f32>,
+    ) {
         let [nebula, gradient, clouds] = &self.mirrored;
-        Self::place([nebula, gradient, clouds], queue, view_proj, eye, lighting, &self.layers);
+        Self::place([nebula, gradient, clouds], queue, view_proj, eye, lighting, &self.layers, floor);
     }
 
     fn skin(&self, texture: Option<usize>) -> &wgpu::BindGroup {
@@ -392,14 +410,20 @@ impl DomeRenderer {
     }
 
     /// The sky as the reflection camera sees it: the sky's `0x800` pass, which the mirror runs
-    /// (`Terrain.dll:0x10084762`), draws the layers at the camera and the clouds, and no body,
-    /// no flare and no weather (docs/03-terrain.md, "What the mirror draws").
+    /// (`Terrain.dll:0x10084762`), draws the layers at the camera and the clouds, no flare and no
+    /// weather, and a body between the two for `REFLECTION` alone (`0x1007d8f6`;
+    /// docs/03-terrain.md, "What the mirror draws"): here the layers at the camera.
     pub fn draw_reflection(&self, pass: &mut wgpu::RenderPass<'_>) {
-        let [nebula, gradient, clouds] = &self.mirrored;
+        let [nebula, gradient, _] = &self.mirrored;
         if self.layers.nebula.is_some() {
             self.layer(pass, nebula, self.layers.nebula);
         }
         self.layer(pass, gradient, None);
+    }
+
+    /// The clouds as the reflection camera sees them.
+    pub fn draw_reflection_clouds(&self, pass: &mut wgpu::RenderPass<'_>) {
+        let [_, _, clouds] = &self.mirrored;
         if self.layers.clouds.is_some() {
             self.layer_of(pass, clouds, self.layers.clouds, &self.cloud_vertices);
         }

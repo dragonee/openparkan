@@ -1688,6 +1688,13 @@ landscape's cell draw at `0x1004482a`–`0x1004485d`). The entries are copies of
 position and the direction through its owner's placement and leaves the colour, the range
 and the attenuation as they are.
 
+**No light is dropped for want of room**, and a map can need them all: *Interception* has 114 to
+117 on in a frame, *The Convoy* 215 and *The Lost Key* 206 (*measured*). *Seen* there (Part 7, 0:44 to
+0:49): its small cup plants, `s_tree_30`, glow orange wherever they stand. openparkan hands its
+shaders one list for the frame, which gives a vertex the same light, a light giving nothing past its
+range; until 2026-12-23 it kept the 64 whose reach came nearest the eye, and the cups were dark until
+the camera was near. It leaves out only a light whose whole reach lies past the fog's end.
+
 - **For a mesh** (slot 13, `0x100478c0`, which `AniMesh.dll`'s render calls once for the
   object, `0x10014dd0`) the shade walks the registered light managers (slot 22,
   `0x100472b0`, over the registry slot 10 fills, `0x10046de0`), passing over one with no

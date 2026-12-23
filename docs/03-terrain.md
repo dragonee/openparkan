@@ -2475,9 +2475,29 @@ in the GUID tables of `Ngi32.dll` (`0x10031308`, `0x100312f8`), `World3D.dll` an
 imports a routine whose name holds *gamma*.
 
 openparkan lights a liquid's twin with the frame's point lights as the read does
-(`parkan-render`'s `terrain.wgsl`, `point_lights`). It draws `REFLECTION_SHIFTED`,
+(`parkan-render`'s `terrain.wgsl`, `point_lights`). ~~It draws `REFLECTION_SHIFTED`,
 as the install's ini has it, so this mode's colour is not drawn, and nothing in
-it changes.
+it changes.~~ It draws this mode too since 2026-12-23
+([below](#both-modes-drawn-beside-the-recordings--measured-and-seen)).
+
+### Both modes drawn beside the recordings — *measured*, and *seen*
+
+openparkan draws `REFLECTION` as read since 2026-12-23, where `EMBM` is 0 or has no line: the scene
+reflected in the water plane into the frame after the sky, without the sky's quad and with the
+bodies, every class and its sprites; the liquid over it at a tenth, its microtexture doubled over
+that; the depth cleared; and the scene without the liquid. The mean of three boxes of *Foggy
+Island*'s lava sea at briefing time 9 s ("Let's Play - Parkan: Iron Strategy, Part 7 "Interception,
+Foggy Island"", SClHxo5ydjQ), of 255:
+
+| | first | second | third |
+|---|---|---|---|
+| the recording | (181, 0, 18) | (193, 2, 16) | (170, 0, 25) |
+| openparkan, `REFLECTION` | (184, 2, 20) | (201, 7, 19) | (173, 2, 27) |
+| openparkan, `REFLECTION_SHIFTED` | (141, 1, 25) | (129, 4, 25) | (158, 2, 29) |
+
+So the mode is what the lava's brightness was, and the third control on which the recordings ran. *The
+Silver Eye*'s lava at 38 s shows its cells and the mirrored plant as Part 5 does at 1:25, and training
+mission 1's lake at 91 s the hillside, darker and greener than its hill.
 
 ### Not established
 
@@ -2622,9 +2642,13 @@ it changes.
   shows the lava's own texture and its mirror in one frame, at a red past what
   `REFLECTION_SHIFTED` can give
   ([What the recording shows](#what-the-recording-shows--measured)). So those
-  machines' `Iron_3D.ini` sent `EMBM` as 0, or had no `EMBM` line. The engine
+  machines' `Iron_3D.ini` sent `EMBM` as 0, or had no `EMBM` line. ~~The engine
   draws `REFLECTION_SHIFTED` alone, as this install's ini has it; drawing
-  `REFLECTION` as well, behind a switch a player sets, is not done.
+  `REFLECTION` as well, behind a switch a player sets, is not done.~~ **Done**
+  2026-12-23: the *EMBM* row of the video options picks between the two
+  ([43-shell.md](43-shell.md#the-video-options)), and the lava comes out as the
+  recordings' under `REFLECTION`
+  ([Both modes drawn](#both-modes-drawn-beside-the-recordings--measured-and-seen)).
 - ~~**The microtexture on a liquid drawn without its reflection.** A water face
   skips the one-pass second stage (`0x1002b49d`) and takes the microtexture
   in passes of their own, within 260 units of the eye over the field of view

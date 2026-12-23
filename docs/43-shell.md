@@ -267,7 +267,7 @@ Here:
 | the size | `DISPLAY_WIDTH`, `DISPLAY_HEIGHT` | the window's, by its arrows, through the common sizes its monitor has room for; it says the pixels drawn. Grey in fullscreen, whose size is the monitor's |
 | *Render quality* | `RENDER_QUALITY` | grey |
 | *Water reflections* | `REFLECTIONS` | on: water shows the world above it. Off: it is drawn with its own material, as the ground is, which is what the game does with the setting off ([03-terrain.md](03-terrain.md#how-a-water-face-draws--read)) |
-| *EMBM* | `EMBM` | grey: the reflection always goes through the bump map |
+| *EMBM* | `EMBM` | on: the reflection is a small picture shown through the bump map. Off: the world is drawn upside down under the liquid at the screen's own size, as both recordings have it, and lava is much brighter ([03-terrain.md](03-terrain.md#both-modes-drawn-beside-the-recordings--measured-and-seen)). Grey while the reflections are off |
 | *Emboss bump mapping* | `EMBOSS_BUMP` | grey |
 | *Hardware cursor* | `FORCE_SOFTWARE_CURSOR` | grey: the game's cursor is always drawn by the engine |
 | *Briefing text subtitles* | `SUBTITLES` | the briefing's text under its picture |
@@ -278,8 +278,9 @@ Here:
 - **OK keeps** them in the player's own `Iron_3D.ini`; **Cancel and Esc put
   back** the window there was. Alt+Enter is kept as it is pressed, and Cancel
   leaves it.
-- **The two switches the player has not set** are as the install's ini has them,
-  and on without one.
+- **The three switches, where the player has not set them,** are as the install's ini has
+  them. Without a line the reflections and the subtitles are on, and *EMBM* is off, which is
+  how the game takes a missing one.
 
 ## Fullscreen and the window
 

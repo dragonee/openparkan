@@ -80,7 +80,19 @@ fn picture_from(own: &str, install: impl Fn(&str) -> Option<String>) -> Picture 
         fullscreen: fullscreen.unwrap_or(default.fullscreen),
         window: size.unwrap_or(default.window),
         reflections: on("REFLECTIONS", default.reflections),
+        embm: on("EMBM", default.embm),
         subtitles: on("SUBTITLES", default.subtitles),
+    }
+}
+
+/// Which of the game's ways water reflects `picture` asks for: `REFLECTIONS` and `EMBM` as its
+/// shade copies them, with no test of the device between (`Terrain.dll:0x10046d94`).
+pub fn reflections(picture: &Picture) -> parkan_render::terrain::Reflections {
+    use parkan_render::terrain::Reflections;
+    match (picture.reflections, picture.embm) {
+        (false, _) => Reflections::Off,
+        (true, false) => Reflections::InFrame,
+        (true, true) => Reflections::Shifted,
     }
 }
 
@@ -91,7 +103,7 @@ pub fn keep_picture(picture: &Picture) -> Result<()> {
 
 fn with_picture(text: &str, p: &Picture) -> String {
     let text = with_window(text, Some(p.fullscreen), Some(p.window));
-    [("REFLECTIONS", p.reflections), ("SUBTITLES", p.subtitles)]
+    [("REFLECTIONS", p.reflections), ("EMBM", p.embm), ("SUBTITLES", p.subtitles)]
         .iter()
         .fold(text, |text, &(key, on)| settings::with_value(&text, SECTION, key, if on { "1" } else { "0" }))
 }
@@ -208,8 +220,29 @@ mod tests {
         };
         assert_eq!(picture_from("", |_| None), Picture::default());
         assert_eq!(picture_from("", install), Picture { reflections: false, ..Picture::default() });
-        let set = Picture { fullscreen: true, window: (1366, 768), reflections: true, subtitles: false };
+        let set = Picture {
+            fullscreen: true,
+            window: (1366, 768),
+            reflections: true,
+            embm: true,
+            subtitles: false,
+        };
         assert_eq!(picture_from(&with_picture("[CS]\nGAME_LEVEL=1\n", &set), install), set);
+    }
+
+    /// `REFLECTIONS` and `EMBM` pick among the game's three ways of drawing a liquid, and an ini
+    /// without `EMBM` asks for the mirror in the frame, as one that says 0 does.
+    #[test]
+    fn the_inis_two_keys_pick_how_water_reflects() {
+        use parkan_render::terrain::Reflections;
+        for (ini, way) in [
+            ("[CS]\nREFLECTIONS=1\nEMBM=1\n", Reflections::Shifted),
+            ("[CS]\nREFLECTIONS=1\nEMBM=0\n", Reflections::InFrame),
+            ("[CS]\nREFLECTIONS=1\n", Reflections::InFrame),
+            ("[CS]\nREFLECTIONS=0\nEMBM=1\n", Reflections::Off),
+        ] {
+            assert_eq!(reflections(&picture_from(ini, |_| None)), way, "{ini}");
+        }
     }
 
     #[test]

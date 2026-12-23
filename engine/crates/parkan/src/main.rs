@@ -1049,7 +1049,7 @@ fn screenshot(
         world.terrain.catch_up(p.ground.cuts(), &mut world.store)?;
     }
     let mut renderer = Renderer::new(&gpu.device, parkan_render::CAPTURE_FORMAT);
-    renderer.set_reflections(prefs::picture(game).reflections);
+    renderer.set_reflections(prefs::reflections(&prefs::picture(game)));
     renderer.set_world(
         &gpu.device,
         &gpu.queue,
@@ -1640,7 +1640,7 @@ impl App {
     /// A renderer with the mission's world, for a target of `format`.
     fn renderer(&self, gpu: &Gpu, format: wgpu::TextureFormat) -> Renderer {
         let mut renderer = Renderer::new(&gpu.device, format);
-        renderer.set_reflections(prefs::picture(&self.game).reflections);
+        renderer.set_reflections(prefs::reflections(&prefs::picture(&self.game)));
         let w = &self.world;
         renderer.set_world(&gpu.device, &gpu.queue, &w.store.textures, Some(&w.terrain), Some(&w.objects));
         if let Some(p) = self.play.as_ref() {
