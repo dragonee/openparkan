@@ -2026,6 +2026,10 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     // `0x20` and the draw passes it over, naming no room (`0x100135d4`-`0x10013647`).
     let near_at = front(120.0, 55.0);
     assert!(!drawn(near_at, 1.3)[hall], "no hall behind the shut door");
+    // Nor is its quad drawn, black from afar as an open doorway's is, so the shut door shows
+    // from any distance (docs/24, "A doorway is tied to the door in it"). The three doors have a
+    // tied doorway on either side.
+    assert_eq!(play.shut_doorways(plant).len(), 6, "the front door's two and the side doors' four");
     let open = |play: &mut parkan_world::play::Play, value: f32| {
         let b = play.buildings.iter().position(|b| b.target == plant && b.part == 0).unwrap();
         let door = play.buildings[b].doors.iter_mut().find(|d| d.nodes.contains(&front_door)).unwrap();
@@ -2033,6 +2037,7 @@ fn the_large_factory_draws_the_rooms_its_portals_reach_from_the_eye() {
     };
     let mut play = play;
     open(&mut play, 0.25);
+    assert_eq!(play.shut_doorways(plant).len(), 4, "the opening door's two are drawn again");
     let drawn =
         |eye: glam::Vec3, field: f32| play.drawn_cells(plant, eye, field, true).expect("cells").remove(0);
     // Once it moves, the hall, and still not the pod room.

@@ -3099,6 +3099,23 @@ mod tests {
         assert!(fog[1] - leaf[1] > 2.0, "the leaf shows, faintly: {leaf:?} against {fog:?}");
     }
 
+    /// A shut door shows from any distance: the black quad of the doorway behind it, which an open
+    /// one shows from afar, is tied to it and not drawn while it is shut (docs/24-motion.md, "A
+    /// doorway is tied to the door in it"). At 28 s *The Dead City*'s briefing looks at
+    /// the Research Center from some 220 m, its hatch shut, as "Let's Play - Parkan: Iron Strategy,
+    /// Part 9 "Dead City"" has it (jCwaTHDE8RM, 0:54); it was a black hole.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn c04_m02s_briefing_shows_the_research_centers_shut_door_from_afar() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.02 --briefing-at 28 --size 1024x768";
+        let (width, pixels) = screenshot_of("door", flags);
+        let at = (398..420).flat_map(|y| (672..684).map(move |x| (y * width + x) * 4));
+        let (sum, n) = at.fold((0u32, 0u32), |(sum, n), at| {
+            (sum + pixels[at..at + 3].iter().map(|&c| u32::from(c)).sum::<u32>(), n + 3)
+        });
+        assert!(sum / n > 30, "the door's leaf is black: {} of 255", sum / n);
+    }
+
     /// C01 M01's briefing at 73.5 s looks south over the stacks, where the sky is `NEBULA_1.0`
     /// alone. The sky's update slides its coordinates by (*t* mod 300 s) ÷ 300 along both axes
     /// (docs/10-sky.md, "The layers drift"), and three boxes of that sky come within 12 levels

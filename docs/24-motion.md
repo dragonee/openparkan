@@ -3886,7 +3886,11 @@ Factory's `i06` holds the front door `i05` and the doorways to `o01` and to the 
 `fr_b_tower`'s and `fr_l_gener`'s double doors tie both leaves to each doorway. No sign and no open portal
 is tied, where the same search ties the 102. So **a shut door hides the room behind it**, whatever
 the distance: through the Large Factory's open entrance quads the eye reaches `i06`, and no further
-by that way while `i05` is shut.
+by that way while `i05` is shut. And it **shows from any distance**, the quad that would black it out
+from afar being the one passed over: *seen* in "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"" (jCwaTHDE8RM,
+0:54, 0:59 and 28:38) on the Research Center from about 220 m and on the Large Factory. openparkan
+walked the rooms so and drew the quads all the same, a black hole for each shut door past 95 m, until
+2026-12-23.
 `fr_b_plant`'s level 0 holds 32 of the first, 4 signs and 9 open quads, the two
 at the entrance on `o01` among them (`0x148`). `PG23.0` is an atlas of arrows
 and pictograms, which the `PORTAL_*` materials' green ambient lights: these are
