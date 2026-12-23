@@ -100,11 +100,30 @@ pub struct NodePool {
     pub instances: Vec<usize>,
 }
 
+/// What is kept of a target beside what a round strikes of it: which object it is, and what its
+/// parts were loaded with.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Placed {
+    /// The mission object it is.
+    pub object: usize,
+    /// Its mission object kind: building, unit, vegetation or rock.
+    pub kind: u32,
+    /// Its parts' nodes' `.exp`: what a node plays when it is destroyed.
+    pub explosions: Vec<Vec<Option<Explosion>>>,
+    /// Its parts' wears: the material names their batches index.
+    pub wears: Vec<Vec<String>>,
+    /// Its parts' meshes with their wears, for drawing them node by node.
+    #[serde(with = "crate::save::loaded_parts")]
+    pub meshes: Vec<Rc<crate::assembly::LoadedMesh>>,
+    /// How long it lasts once dead: its first part's controller's `+92`, ms.
+    pub death_ms: f64,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Battle {
     pub combat: Combat,
-    /// The mission object each target is.
-    pub objects: Vec<usize>,
+    /// The rest of each of [`Combat::targets`], by the same number ([`Battle::add`]).
+    pub placed: Vec<Placed>,
     /// Each round kind's record.
     pub kinds: Vec<Loaded>,
     /// Each round kind's pooled instances, once drawing is set up.
@@ -114,17 +133,6 @@ pub struct Battle {
     /// ([`Battle::round_instances`]).
     #[serde(default)]
     pub node_pools: Vec<Vec<NodePool>>,
-    /// Each target's parts' nodes' `.exp`: what a node plays when it is destroyed.
-    pub explosions: Vec<Vec<Vec<Option<Explosion>>>>,
-    /// Each target's parts' wears: the material names their batches index.
-    pub wears: Vec<Vec<Vec<String>>>,
-    /// Each target's mission object kind: building, unit, vegetation or rock.
-    pub placed_kinds: Vec<u32>,
-    /// Each target's parts' meshes with their wears, for drawing them node by node.
-    #[serde(with = "crate::save::loaded_parts")]
-    pub meshes: Vec<Vec<Rc<crate::assembly::LoadedMesh>>>,
-    /// How long each target lasts once dead: its first part's controller's `+92`, ms.
-    pub death_ms: Vec<f64>,
     kind_of: HashMap<String, usize>,
 }
 
@@ -275,15 +283,10 @@ impl Battle {
         let player = hero.and_then(|h| mission.objects.get(h)).and_then(mission::Object::clan_id);
         let mut battle = Battle {
             combat: Combat::default(),
-            objects: Vec::new(),
+            placed: Vec::new(),
             kinds: Vec::new(),
             pools: Vec::new(),
             node_pools: Vec::new(),
-            explosions: Vec::new(),
-            wears: Vec::new(),
-            placed_kinds: Vec::new(),
-            meshes: Vec::new(),
-            death_ms: Vec::new(),
             kind_of: HashMap::new(),
         };
         for (i, object) in mission.objects.iter().enumerate() {
@@ -456,12 +459,14 @@ impl Battle {
                 mission::KIND_VEGETATION | mission::KIND_ROCK
             )),
         });
-        self.objects.push(index);
-        self.explosions.push(blasts);
-        self.wears.push(part_wears);
-        self.placed_kinds.push(object.kind);
-        self.meshes.push(part_meshes);
-        self.death_ms.push(lasts);
+        self.placed.push(Placed {
+            object: index,
+            kind: object.kind,
+            explosions: blasts,
+            wears: part_wears,
+            meshes: part_meshes,
+            death_ms: lasts,
+        });
         Some(self.combat.targets.len() - 1)
     }
 

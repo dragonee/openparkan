@@ -414,7 +414,7 @@ pub fn draw_in(
     // Every unit in the level's order, the mission's, the hero at its own place among them.
     let mut hero_drawn = false;
     for (t, u) in play.units.iter().enumerate() {
-        if !hero_drawn && play.battle.objects.get(t).is_some_and(|&o| o > play.hero.object) {
+        if !hero_drawn && play.battle.placed.get(t).is_some_and(|p| p.object > play.hero.object) {
             hero(ink);
             hero_drawn = true;
         }

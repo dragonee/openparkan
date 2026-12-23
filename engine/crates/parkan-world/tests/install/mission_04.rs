@@ -835,7 +835,7 @@ fn mission_04s_research_center_message_plays_once_for_the_helicopter_or_the_hero
     // The HQ, the player's, and a unit made in play stand in the route: nothing.
     play.units[hq].clan = Some(play.player_clan);
     let project = parkan_world::factory::Project {
-        path: m.objects[play.battle.objects[heli]].path.clone(),
+        path: m.objects[play.battle.placed[heli].object].path.clone(),
         name: "TFW-2 Warrior".into(),
         type_word: play.units[heli].type_word,
         chassis_size: 1,

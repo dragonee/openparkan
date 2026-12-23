@@ -2473,7 +2473,7 @@ fn c03_m01s_plant_blown_apart_throws_lumps_of_its_own_materials() {
                 && play.commander.paths[t].to_ascii_lowercase().ends_with("s_tree_31")
         })
         .expect("the plant by the bridge");
-    let wear = play.battle.wears[plant][0].clone();
+    let wear = play.battle.placed[plant].wears[0].clone();
     assert!(!wear.is_empty());
     play.pending_events.push(Event::Staged { target: plant, part: 0, node: 0 });
     play_for(&mut play, 0.05, |_| {});
@@ -2851,7 +2851,7 @@ fn a_radar_weighs_a_building_through_its_agent_and_a_dummy_as_its_chassis() {
     let contacts = play.contacts();
     let mass_of = |name: &str| {
         let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with(name)).unwrap();
-        let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+        let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
         contacts[t].signature[0]
     };
     for (name, kg) in [
@@ -2868,11 +2868,11 @@ fn a_radar_weighs_a_building_through_its_agent_and_a_dummy_as_its_chassis() {
     let contacts = play.contacts();
     let dummies: Vec<usize> = (0..m.objects.len())
         .filter(|&o| m.objects[o].path.to_ascii_lowercase().contains("targ.dat"))
-        .map(|o| play.battle.objects.iter().position(|&b| b == o).unwrap())
+        .map(|o| play.battle.placed.iter().position(|p| p.object == o).unwrap())
         .collect();
     assert_eq!(dummies.len(), 5);
     for &t in &dummies {
-        let large = m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("m_targ.dat");
+        let large = m.objects[play.battle.placed[t].object].path.to_ascii_lowercase().ends_with("m_targ.dat");
         let kg = if large { 74_538.4 } else { 8_024.7 };
         let [mass, electronics, drive] = contacts[t].signature;
         assert!((mass - kg).abs() < 0.5 && electronics == 0.0 && drive == 0.0, "{:?}", contacts[t].signature);
@@ -2881,7 +2881,7 @@ fn a_radar_weighs_a_building_through_its_agent_and_a_dummy_as_its_chassis() {
     let small = dummies
         .iter()
         .copied()
-        .find(|&t| m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("l_targ.dat"))
+        .find(|&t| m.objects[play.battle.placed[t].object].path.to_ascii_lowercase().ends_with("l_targ.dat"))
         .unwrap();
     let at = contacts[small].position;
     let radar = &play.hero.radar;

@@ -310,7 +310,7 @@ fn c02_m01s_heavy_warbot_objective_completes_once_the_dead_warbot_is_deleted() {
     play.tick(tick, [0.0; 2]);
     assert!(!play.battle.combat.targets[t].alive);
     assert_eq!(play.progression.as_ref().unwrap().progress.owner(22), 65534, "destroyed, not yet deleted");
-    let lasts = play.battle.death_ms[t];
+    let lasts = play.battle.placed[t].death_ms;
     for _ in 0..((lasts / 1000.0).ceil() as usize * 60 + 5 * 60) {
         play.tick(tick, [0.0; 2]);
     }
@@ -3950,7 +3950,7 @@ fn c02_m04s_lamps_go_out_as_its_suns_light_passes_1_1_and_a_building_raised_by_d
         .map(|t| (t, lamps(&play, t, "").1))
         .find(|&(_, n)| n > 0)
         .expect("a building with lamps, put out");
-    let path = m.objects[play.battle.objects[first]].path.clone();
+    let path = m.objects[play.battle.placed[first].object].path.clone();
     let type_word = play.units[first].type_word;
     let from = play.battle.combat.targets[teleport].position;
     let second = (0..32)

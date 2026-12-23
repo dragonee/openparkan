@@ -181,7 +181,7 @@ impl App {
         // What has been deleted, of what is drawn whole; a node by node one's nodes are hidden
         // as they are placed.
         for (instance, object) in objects.instances.iter_mut().zip(&objects.placed) {
-            let target = play.battle.objects.iter().position(|o| o == object);
+            let target = play.battle.placed.iter().position(|p| p.object == *object);
             instance.hidden |= target.is_some_and(|t| play.deleted.get(t) == Some(&true));
         }
         self.world.objects = objects;

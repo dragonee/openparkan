@@ -1522,7 +1522,7 @@ fn every_tiny_and_small_robot_on_the_ground_passes_under_a_waiting_canopy() {
         let Some(mut play) = parkan_world::play::Play::load(&game, &m).unwrap() else { continue };
         play_for(&mut play, 1.0, |_| {});
         for (t, r) in &play.robots {
-            let path = m.objects[play.battle.objects[*t]].path.to_ascii_lowercase();
+            let path = m.objects[play.battle.placed[*t].object].path.to_ascii_lowercase();
             let ground_robot = !r.flyer && !path.contains("\\animal\\") && !path.contains("\\hero\\");
             if r.size_class > 2 || !ground_robot {
                 continue;

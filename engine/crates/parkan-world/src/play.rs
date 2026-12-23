@@ -766,7 +766,10 @@ fn aim_and_fire(
         let solid = |id: usize| {
             id != t
                 && Some(id) != target
-                && matches!(battle.placed_kinds.get(id), Some(&(KIND_BUILDING | KIND_VEGETATION | KIND_ROCK)))
+                && matches!(
+                    battle.placed.get(id).map(|p| p.kind),
+                    Some(KIND_BUILDING | KIND_VEGETATION | KIND_ROCK)
+                )
         };
         let allies = seen
             .iter()
@@ -1315,11 +1318,13 @@ fn share(obstacle_mass: f32, mover_mass: f32) -> f32 {
 /// areals (`ArealMap.dll:0x1000f660`): the four lower corners of its mesh's box, in the box's
 /// order, placed and scaled as the object is.
 fn scenery_footprints(mission: &Mission, battle: &Battle) -> Vec<Vec<Vec2>> {
-    (0..battle.objects.len())
-        .filter(|&t| matches!(battle.placed_kinds.get(t), Some(&(KIND_VEGETATION | KIND_ROCK))))
-        .filter_map(|t| {
-            let object = &mission.objects[battle.objects[t]];
-            let corners = battle.meshes.get(t)?.first()?.mesh.corners?;
+    battle
+        .placed
+        .iter()
+        .filter(|p| matches!(p.kind, KIND_VEGETATION | KIND_ROCK))
+        .filter_map(|p| {
+            let object = &mission.objects[p.object];
+            let corners = p.meshes.first()?.mesh.corners?;
             let scale = object.placed_scale();
             let (sin, cos) = object.rotation.sin_cos();
             let at = Vec2::new(object.position[0], object.position[1]);
@@ -1391,8 +1396,8 @@ impl Play {
         let mut emplacements = Vec::new();
         let mut dummies = Vec::new();
         let mut weights = BTreeMap::new();
-        for t in 0..battle.objects.len() {
-            let o = battle.objects[t];
+        for t in 0..battle.placed.len() {
+            let o = battle.placed[t].object;
             let placed = &mission.objects[o];
             if placed.kind == KIND_UNIT
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
@@ -1467,7 +1472,7 @@ impl Play {
                 fx.preload_explosion(e);
             }
         }
-        for e in battle.explosions.iter().flatten().flatten().flatten() {
+        for e in battle.placed.iter().flat_map(|p| &p.explosions).flatten().flatten() {
             fx.preload_explosion(e);
         }
         fx.preload_shields(&battle.combat);
@@ -1483,8 +1488,8 @@ impl Play {
             crate::robot::designation(&mut assembly, profiles.as_ref(), object.kind, &object.path)
         };
         let mut units = Vec::new();
-        for &o in &battle.objects {
-            let object = &mission.objects[o];
+        for p in &battle.placed {
+            let object = &mission.objects[p.object];
             let designation = if object.kind == KIND_UNIT {
                 crate::robot::designation(&mut assembly, profiles.as_ref(), object.kind, &object.path)
             } else {
@@ -1501,7 +1506,7 @@ impl Play {
             });
         }
         let mut buildings: Vec<Building> = (0..battle.combat.targets.len())
-            .filter_map(|t| Building::load(&mut assembly, mission, battle.objects[t], t))
+            .filter_map(|t| Building::load(&mut assembly, mission, battle.placed[t].object, t))
             .collect();
         for b in &mut buildings {
             if let Some(part) = battle.combat.targets.get(b.target).and_then(|t| t.parts.get(b.part)) {
@@ -1522,8 +1527,8 @@ impl Play {
         ground.set_cuts(cuts);
         // Each placed building's lowest contour corner, the height its own collision pass
         // drops a bubble contact under ([`Target::bubble_floor`]).
-        for (t, &o) in battle.objects.iter().enumerate() {
-            let object = &mission.objects[o];
+        for (t, p) in battle.placed.iter().enumerate() {
+            let object = &mission.objects[p.object];
             if object.kind != KIND_BUILDING {
                 continue;
             }
@@ -1538,7 +1543,7 @@ impl Play {
             }
         }
         let materials_for = |t: usize, part: usize, material: u16| {
-            let name = battle.wears.get(t)?.get(part)?.get(usize::from(material & 0xFF))?;
+            let name = battle.placed.get(t)?.wears.get(part)?.get(usize::from(material & 0xFF))?;
             materials.get(name).map(|m| (m.surface, m.damage_rate))
         };
         ground.solids = battle
@@ -1547,7 +1552,7 @@ impl Play {
             .iter()
             .enumerate()
             .map(|(t, target)| {
-                let building = mission.objects[battle.objects[t]].kind == KIND_BUILDING;
+                let building = mission.objects[battle.placed[t].object].kind == KIND_BUILDING;
                 Solid::from_parts(&target.parts, target.centre, target.radius, building, |part, material| {
                     materials_for(t, part, material)
                 })
@@ -1556,7 +1561,7 @@ impl Play {
         // The hero's own faces carry its mass, so a unit that meets it shares the push by the
         // squares of the two (docs/24, "Collision between objects"). Every other unit's is set
         // as its solid is refreshed each frame.
-        if let Some(t) = battle.objects.iter().position(|&o| o == hero.object)
+        if let Some(t) = battle.placed.iter().position(|p| p.object == hero.object)
             && let Some(s) = ground.solids.get_mut(t)
         {
             s.mass = hero.heft.mass(|p, n| node_share(battle.combat.hero_life(p), n));
@@ -1564,22 +1569,22 @@ impl Play {
         let player_clan = mission.objects[hero.object].clan_id().unwrap_or(0);
         let hero_id = mission.objects[hero.object].logical_id;
         let names: Vec<String> = battle
-            .objects
+            .placed
             .iter()
-            .map(|&o| {
-                let object = &mission.objects[o];
+            .map(|p| {
+                let object = &mission.objects[p.object];
                 let stem = object.path.rsplit(['\\', '/']).next().unwrap_or(&object.path);
                 if object.name.is_empty() { stem.to_owned() } else { object.name.clone() }
             })
             .collect();
         let target_count = battle.combat.targets.len();
         let factories: Vec<Factory> = (0..target_count)
-            .filter_map(|t| Factory::load(&mut assembly, mission, battle.objects[t], t))
+            .filter_map(|t| Factory::load(&mut assembly, mission, battle.placed[t].object, t))
             .collect();
         let building_effects: Vec<BuildingEffects> = (0..target_count)
-            .flat_map(|t| BuildingEffects::load(&mut assembly, mission, battle.objects[t], t))
+            .flat_map(|t| BuildingEffects::load(&mut assembly, mission, battle.placed[t].object, t))
             .collect();
-        let battle_objects = battle.objects.clone();
+        let battle_objects: Vec<usize> = battle.placed.iter().map(|p| p.object).collect();
         let mut play = Play {
             hero,
             ground,
@@ -1777,7 +1782,7 @@ impl Play {
         match (hit.solid, hit.face) {
             (Some((s, f)), _) => {
                 let (part, material) = self.ground.solids.get(s)?.faces.get(f)?.skin?;
-                let wear = self.battle.wears.get(s)?.get(usize::from(part))?;
+                let wear = self.battle.placed.get(s)?.wears.get(usize::from(part))?;
                 wear.get(usize::from(material & 0xFF)).map(String::as_str)
             }
             (None, Some(f)) => {
@@ -2929,8 +2934,9 @@ impl Play {
     /// and a round's own material manager.
     fn preload_owner_materials(&mut self) {
         let mut lists: Vec<Rc<[String]>> = Vec::new();
-        for t in 0..self.battle.explosions.len() {
-            let plays = self.battle.explosions[t].iter().flatten().flatten().cloned().collect::<Vec<_>>();
+        for t in 0..self.battle.placed.len() {
+            let plays =
+                self.battle.placed[t].explosions.iter().flatten().flatten().cloned().collect::<Vec<_>>();
             if plays.iter().any(|e| self.fx.plays_nameless_lump(e)) {
                 lists.extend(self.owner_materials(t));
             }
@@ -2954,7 +2960,7 @@ impl Play {
     /// Target `t`'s own materials as its manager's material manager holds them: list 0, its first
     /// part's wear (docs/11, "What an explosion plays").
     fn owner_materials(&self, t: usize) -> Option<Rc<[String]>> {
-        self.battle.wears.get(t)?.first().map(|w| w.clone().into())
+        self.battle.placed.get(t)?.wears.first().map(|w| w.clone().into())
     }
 
     /// The hero's own materials, its first part's wear.
@@ -3024,8 +3030,8 @@ impl Play {
     /// `p1` strikes on part `part` of `target`, whatever kind of thing that target is.
     pub fn class_struck_by(&self, target: usize, part: usize, p0: Vec3, p1: Vec3) -> Option<u8> {
         let p = self.battle.combat.target(target)?.parts.get(part)?;
-        let wear = match self.battle.wears.get(target) {
-            Some(wears) => wears.get(part)?,
+        let wear = match self.battle.placed.get(target) {
+            Some(placed) => placed.wears.get(part)?,
             None => &self.hero.parts.get(part)?.mesh.wear.materials,
         };
         let name = struck_wear(p, wear, p0, p1)?;
@@ -3132,7 +3138,7 @@ impl Play {
                 Event::ShieldHit { target, point } => self.shield_flash(target, point, now),
                 Event::Killed { target } => {
                     self.deaths
-                        .push((target, now + self.battle.death_ms.get(target).copied().unwrap_or(0.0)));
+                        .push((target, now + self.battle.placed.get(target).map_or(0.0, |p| p.death_ms)));
                 }
                 Event::Ended { round, end } => self.spend(round, end, now),
                 // KillGameObject takes the round's effect manager and every effect on it.
@@ -3161,7 +3167,7 @@ impl Play {
                 self.building_effects.retain(|b| b.target != target);
                 self.fx.retain(|o, _| !matches!(o, Owner::Building(t, _) if *t == target));
             }
-            self.killed.push(self.battle.objects[target]);
+            self.killed.push(self.battle.placed[target].object);
             // No object answers a deleted unit's id any more: function 52 gives `ERROR`.
             if let (Some(unit), Some(p)) = (self.units.get(target), self.progression.as_mut()) {
                 p.progress.deleted(unit.logical_id);
@@ -3330,7 +3336,7 @@ impl Play {
             }
         }
         for (target, at) in &mut self.deaths {
-            let delay = self.battle.death_ms.get(*target).copied().unwrap_or(0.0);
+            let delay = self.battle.placed.get(*target).map_or(0.0, |p| p.death_ms);
             let last = self
                 .flights
                 .iter()
@@ -3346,10 +3352,7 @@ impl Play {
     /// A placed object's faces again, once its nodes' blocks or visibility changed; a robot's
     /// are rebuilt every tick.
     pub(crate) fn rebuild_solid(&mut self, t: usize) {
-        if self.robots.iter().any(|(rt, _)| *rt == t)
-            || t >= self.battle.combat.targets.len()
-            || t >= self.battle.wears.len()
-        {
+        if self.robots.iter().any(|(rt, _)| *rt == t) || t >= self.battle.combat.targets.len() {
             return;
         }
         let mut solid = self.building_solid(t);
@@ -3377,11 +3380,11 @@ impl Play {
     /// Target `t`'s faces, built afresh from its parts as they stand.
     pub fn building_solid(&self, t: usize) -> Solid {
         let target = &self.battle.combat.targets[t];
-        let wears = self.battle.wears.get(t);
-        let building = self.battle.placed_kinds.get(t) == Some(&KIND_BUILDING);
+        let placed = self.battle.placed.get(t);
+        let building = placed.is_some_and(|p| p.kind == KIND_BUILDING);
         let materials = &self.materials;
         Solid::from_parts(&target.parts, target.centre, target.radius, building, |part, material| {
-            let name = wears?.get(part)?.get(usize::from(material & 0xFF))?;
+            let name = placed?.wears.get(part)?.get(usize::from(material & 0xFF))?;
             materials.get(name).map(|m| (m.surface, m.damage_rate))
         })
     }
@@ -6684,9 +6687,9 @@ impl Play {
             Event::Staged { target, part, node } => {
                 let Some(Some(exp)) = self
                     .battle
-                    .explosions
+                    .placed
                     .get(*target)
-                    .and_then(|p| p.get(*part))
+                    .and_then(|p| p.explosions.get(*part))
                     .and_then(|p| p.get(*node))
                     .cloned()
                 else {

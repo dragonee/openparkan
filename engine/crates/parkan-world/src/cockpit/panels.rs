@@ -271,7 +271,7 @@ impl Panels {
             .iter()
             .enumerate()
             .filter(|(_, u)| u.kind == KIND_UNIT)
-            .map(|(t, _)| (play.battle.objects.get(t).copied().unwrap_or(usize::MAX), Some(t)))
+            .map(|(t, _)| (play.battle.placed.get(t).map_or(usize::MAX, |p| p.object), Some(t)))
             .collect();
         order.push((play.hero.object, None));
         order.sort_by_key(|&(object, _)| object);

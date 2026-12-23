@@ -311,7 +311,7 @@ impl Play {
         let hero = (!self.hero_dead() && within(self.hero_place(), MAP_UNIT_REACH))
             .then_some(self.battle.combat.hero_index());
         let unit = match (hero, near(KIND_UNIT, MAP_UNIT_REACH)) {
-            (Some(_), Some(t)) if self.battle.objects[t] < self.hero.object => Some(t),
+            (Some(_), Some(t)) if self.battle.placed[t].object < self.hero.object => Some(t),
             (Some(h), _) => Some(h),
             (None, t) => t,
         };

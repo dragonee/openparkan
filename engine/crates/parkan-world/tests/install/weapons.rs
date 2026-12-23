@@ -153,7 +153,7 @@ fn the_heros_laser_kills_a_small_target_in_two_hits() {
     // the player's ally, so no level ratio.
     let object = 1;
     assert!(m.objects[object].path.to_ascii_lowercase().ends_with("l_targ.dat"));
-    let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+    let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
     let life = play.battle.combat.targets[t].parts[0].life.as_ref().unwrap();
     assert_eq!(life.nodes[0].max, 500.0);
 
@@ -204,7 +204,7 @@ fn the_heros_laser_kills_a_small_target_in_two_hits() {
         play.battle.combat.first_hit(&play.ground, None, o + s * 5.0, o + s * 200.0, 0.0).unwrap();
     let struck = parkan_world::play::struck_wear(
         &play.battle.combat.targets[t].parts[part],
-        &play.battle.wears[t][part],
+        &play.battle.placed[t].wears[part],
         o + s * 5.0,
         o + s * 200.0,
     )
@@ -392,7 +392,7 @@ fn a_tiny_towers_minus_one_battery_reads_full_and_serves_it_with_its_fitted_batt
     let m = mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.03").unwrap();
     let mut play = Play::load(&game, &m).unwrap().expect("a hero");
     let towers: Vec<usize> = (0..play.robots.len())
-        .filter(|&r| m.objects[play.battle.objects[play.robots[r].0]].path.ends_with("12tower.dat"))
+        .filter(|&r| m.objects[play.battle.placed[play.robots[r].0].object].path.ends_with("12tower.dat"))
         .collect();
     assert_eq!(towers.len(), 2);
     for &r in &towers {
@@ -522,7 +522,7 @@ fn the_hero_destroys_mission_01s_five_targets() {
     play.hero.key("SCAN_W_1", true); // the laser alone
     let pitch = play.hero.rig.pitch.unwrap();
     for &object in &dummies {
-        let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+        let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
         let centre = play.battle.combat.targets[t].centre;
         let base = m.objects[object].position[2];
         let mut aimed = false;
@@ -629,7 +629,7 @@ fn the_plasma_rifle_holds_its_fire_without_a_target_and_its_bolt_follows_one() {
                 .ends_with(&std::env::var("TARG").unwrap_or("l_targ.dat".into()).to_ascii_lowercase())
         })
         .unwrap();
-    let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+    let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
     stand_facing(&mut play, t, 60.0, 0.0);
     let mut fired = None;
     for _ in 0..180 {
@@ -671,7 +671,7 @@ fn the_missiles_lock_draws_corners_closing_on_the_target_and_beeps_as_it_locks_a
     let mut cockpit = Cockpit::open(&game, &pages, &play).unwrap();
     let (font, menu) = (GameFont::ui(&game, "GAME_FONT").unwrap(), GameFont::ui(&game, "MENU_FONT").unwrap());
     let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with("l_targ.dat")).unwrap();
-    let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+    let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
     stand_facing(&mut play, t, 60.0, 0.0);
     // The fire button stays up: the lock counts all the same.
     let (mut zooms, mut readies, mut shares) = (Vec::new(), Vec::new(), Vec::new());
@@ -730,7 +730,7 @@ fn a_laser_beam_stands_from_the_muzzle_three_quarters_of_a_second_after_its_roun
     play.tick(tick, [0.0; 2]);
     play.hero.key("SCAN_W_1", false);
     let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with("l_targ.dat")).unwrap();
-    let t = play.battle.objects.iter().position(|&o| o == object).unwrap();
+    let t = play.battle.placed.iter().position(|p| p.object == object).unwrap();
     stand_facing(&mut play, t, 60.0, 0.0);
     play.hero.key("SCAN_LMOUSE", true);
     let mut stopped = None;
@@ -801,13 +801,13 @@ fn a_dummys_part_is_damaged_at_half_knocked_off_at_nothing_and_its_base_takes_th
     let (mut play, m) = mission_01_play();
     let tick = 1000.0 / 60.0;
     let target_of =
-        |play: &Play, object: usize| play.battle.objects.iter().position(|&o| o == object).unwrap();
+        |play: &Play, object: usize| play.battle.placed.iter().position(|p| p.object == object).unwrap();
     // Object 1, an `l_targ` on `r_h_01`: base ASbs, ASd1 and ASd2 on it, ASd3 on ASd2
     // (docs/26, "What the shipped files give").
     assert!(m.objects[1].path.to_ascii_lowercase().ends_with("l_targ.dat"));
     let t = target_of(&play, 1);
     let big = target_of(&play, 31);
-    assert_eq!((play.battle.death_ms[t], play.battle.death_ms[big]), (3000.0, 5000.0));
+    assert_eq!((play.battle.placed[t].death_ms, play.battle.placed[big].death_ms), (3000.0, 5000.0));
     let life = |play: &Play| play.battle.combat.targets[t].parts[0].life.clone().unwrap();
     assert_eq!(life(&play).nodes.iter().map(|n| n.stages).collect::<Vec<_>>(), vec![1, 2, 2, 2]);
     let hit = |play: &mut Play, node: usize, damage: f32| {
@@ -1090,9 +1090,9 @@ fn c01_m03s_units_wear_their_fitted_armour_on_every_node_and_it_cuts_a_laser_bol
     let light = (0.62362, 0.00014);
     assert!(play.hero_lives().all(|l| near(l.armour, light)), "the hero's i_arm_l_02 on every part");
     let of = |path: &str| {
-        let objects = &play.battle.objects;
-        (0..objects.len())
-            .filter(|&t| m.objects[objects[t]].path.eq_ignore_ascii_case(path))
+        let placed = &play.battle.placed;
+        (0..placed.len())
+            .filter(|&t| m.objects[placed[t].object].path.eq_ignore_ascii_case(path))
             .collect::<Vec<_>>()
     };
     for (path, armour) in [
@@ -1116,7 +1116,7 @@ fn c01_m03s_units_wear_their_fitted_armour_on_every_node_and_it_cuts_a_laser_bol
     // An enemy `12wel2`'s hull: 320 hit points at MEDIUM's level ratio of 0.7.
     let wel = *of("UNITS\\UNITS\\BATTLE\\12wel2.dat")
         .iter()
-        .find(|&&t| m.objects[play.battle.objects[t]].clan_id() == Some(1))
+        .find(|&&t| m.objects[play.battle.placed[t].object].clan_id() == Some(1))
         .expect("an enemy 12wel2");
     let hull = play.battle.combat.targets[wel].parts[0].life.as_mut().unwrap();
     assert!((hull.nodes[0].max - 224.0).abs() < 0.01);
@@ -1347,7 +1347,7 @@ fn mission_01s_trees_and_stones_carry_node_life_at_their_placement_scale_cubed()
 
     let (mut play, m) = mission_01_play();
     let tick = 1000.0 / 60.0;
-    let target_of = |object: usize| play.battle.objects.iter().position(|&o| o == object).unwrap();
+    let target_of = |object: usize| play.battle.placed.iter().position(|p| p.object == object).unwrap();
     let maxima = |t: usize| {
         play.battle.combat.targets[t].parts[0]
             .life
@@ -1373,7 +1373,7 @@ fn mission_01s_trees_and_stones_carry_node_life_at_their_placement_scale_cubed()
 
     // Its controller's +92 is 5,000 ms on 79 of the 81 scenery records, and it is agent
     // kind 10, not a building: node 0's death kills it and it is deleted five seconds on.
-    assert_eq!(play.battle.death_ms[tree], 5000.0);
+    assert_eq!(play.battle.placed[tree].death_ms, 5000.0);
     play.battle.combat.targets[tree].parts[0].life.as_mut().unwrap().hit(0, 81_000.0);
     let events = play.tick(tick, [0.0; 2]);
     assert!(events.iter().any(|e| matches!(e, Event::Killed { target } if *target == tree)));
@@ -1402,7 +1402,7 @@ fn a_strike_on_mission_01s_bridge_plays_the_machine_surface_a_strike_on_a_unit_d
 
     let (play, _) = mission_01_play();
     let buildings: Vec<usize> = (0..play.battle.combat.targets.len())
-        .filter(|&t| play.battle.placed_kinds.get(t) == Some(&KIND_BUILDING))
+        .filter(|&t| play.battle.placed.get(t).is_some_and(|p| p.kind == KIND_BUILDING))
         .collect();
     assert_eq!(buildings.len(), 2, "Mission 01 places the two halves of a bridge");
 
@@ -1412,7 +1412,7 @@ fn a_strike_on_mission_01s_bridge_plays_the_machine_surface_a_strike_on_a_unit_d
     for t in buildings {
         let centre = play.battle.combat.targets[t].centre;
         for (part, p) in play.battle.combat.targets[t].parts.iter().enumerate() {
-            let Some(wear) = play.battle.wears.get(t).and_then(|w| w.get(part)) else { continue };
+            let Some(wear) = play.battle.placed.get(t).and_then(|p| p.wears.get(part)) else { continue };
             for step in 0..24 {
                 let k = step as f32 / 24.0;
                 let over = centre + Vec3::new((k * 19.0).sin() * 6.0, (k * 23.0).cos() * 6.0, 300.0);

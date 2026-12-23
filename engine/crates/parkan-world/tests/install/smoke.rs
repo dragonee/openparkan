@@ -482,7 +482,7 @@ fn finite(what: &str, v: Vec3) {
 fn sound(play: &Play) {
     let targets = &play.battle.combat.targets;
     assert!(
-        [play.units.len(), play.names.len(), play.deleted.len(), play.battle.objects.len()]
+        [play.units.len(), play.names.len(), play.deleted.len(), play.battle.placed.len()]
             .iter()
             .all(|&n| n == targets.len()),
         "every target has its unit, its name and its object"

@@ -329,7 +329,9 @@ fn mission_01s_helicopter_turns_its_rotors_and_the_warbots_their_dishes_as_read(
     let robot = |play: &parkan_world::play::Play, name: &str| {
         play.robots
             .iter()
-            .position(|(t, _)| m.objects[play.battle.objects[*t]].path.to_ascii_lowercase().ends_with(name))
+            .position(|(t, _)| {
+                m.objects[play.battle.placed[*t].object].path.to_ascii_lowercase().ends_with(name)
+            })
             .unwrap_or_else(|| panic!("{name} is a robot"))
     };
     let (helic, mf1, e1) =
@@ -976,7 +978,9 @@ fn mission_01s_bridges_start_their_signal_lights() {
     let bridges: Vec<_> = play
         .building_effects
         .iter()
-        .filter(|b| m.objects[play.battle.objects[b.target]].path.to_ascii_lowercase().contains("bridge"))
+        .filter(|b| {
+            m.objects[play.battle.placed[b.target].object].path.to_ascii_lowercase().contains("bridge")
+        })
         .collect();
     // Both `m_bridge.dat` placements run `fr_m_brige.ctl`'s load group: two green and two red
     // signal lights and a small red light (its sphere effects are construction's).
@@ -1152,7 +1156,8 @@ fn c03_m02s_buildings_and_units_wear_their_clans_insignia() {
             *worn.entry((u.kind, want)).or_default() += 1;
             // Whatever carries a sign is drawn node by node, the drawing that takes the
             // track: what is drawn whole, a bridge's half, wears none.
-            let signed = play.battle.meshes[t]
+            let signed = play.battle.placed[t]
+                .meshes
                 .iter()
                 .flat_map(|m| &m.wear.materials)
                 .any(|m| matches!(m.to_ascii_uppercase().as_str(), "B_LBL_01" | "R_LBL_01"));
@@ -1192,7 +1197,7 @@ fn a_captured_warbot_and_a_captured_factory_wear_the_takers_insignia() {
     let bot = bots[0];
     let neutral = before.insignia(bot);
     let mut emblems = 0;
-    for loaded in &play.battle.meshes[bot] {
+    for loaded in &play.battle.placed[bot].meshes {
         for node in 0..loaded.mesh.nodes.len() {
             let on = |store: &mut TextureStore, track| {
                 models::build_node(loaded, node, 0, &mut OnTrack { skins: store, track }).unwrap()
@@ -1442,8 +1447,10 @@ fn c03_m02s_large_factories_roofs_take_their_deflectors_blue_light() {
         parkan_formats::mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.02").unwrap();
     let mut play = campaign_play(gamedir::C03_MISSION_02);
     play_for(&mut play, 2.0, |_| {});
-    let factories: Vec<usize> = (0..play.battle.objects.len())
-        .filter(|&t| m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with("lplant01.dat"))
+    let factories: Vec<usize> = (0..play.battle.placed.len())
+        .filter(|&t| {
+            m.objects[play.battle.placed[t].object].path.to_ascii_lowercase().ends_with("lplant01.dat")
+        })
         .collect();
     assert_eq!(factories.len(), 2, "Enemy 1's and Enemy 2's");
     let now = play.hero.time_ms;
@@ -2095,7 +2102,8 @@ fn a_building_made_in_play_cuts_the_drawn_landscape_and_lays_its_footing_as_a_pl
     assert!(!t.catch_up(play.ground.cuts(), &mut store).unwrap(), "once");
 
     // Drawn node by node, as everything made in play is, with its lit batches on its page.
-    let lit: Vec<usize> = play.battle.meshes[plant]
+    let lit: Vec<usize> = play.battle.placed[plant]
+        .meshes
         .iter()
         .flat_map(|loaded| {
             (0..loaded.mesh.nodes.len())

@@ -122,7 +122,7 @@ fn mission_01_marks_dummies_magenta_the_enemy_red_neutral_bots_grey_and_its_own_
     let (fresh, m) = mission_01_play();
     let colour = |play: &parkan_world::play::Play, t: usize| play.mark_colour(play.units[t].clan);
     let dummies: Vec<usize> = (0..fresh.units.len())
-        .filter(|&t| m.objects[fresh.battle.objects[t]].path.to_ascii_lowercase().contains("targ.dat"))
+        .filter(|&t| m.objects[fresh.battle.placed[t].object].path.to_ascii_lowercase().contains("targ.dat"))
         .collect();
     assert_eq!(dummies.len(), 5);
     assert!(dummies.iter().all(|&t| colour(&fresh, t) == MARK_NEUTRAL), "the Trgt clan's word 1: magenta");
@@ -197,7 +197,7 @@ fn mission_01s_cockpit_names_its_units_lists_its_guns_and_frames_its_target_as_r
     // "Name and status": each clan counts its own units in file order.
     let target_of = |play: &Play, suffix: &str| {
         (0..play.units.len())
-            .filter(|&t| m.objects[play.battle.objects[t]].path.to_ascii_lowercase().ends_with(suffix))
+            .filter(|&t| m.objects[play.battle.placed[t].object].path.to_ascii_lowercase().ends_with(suffix))
             .collect::<Vec<_>>()
     };
     let name = |t: usize| cockpit.panels.names[t].clone();
@@ -211,7 +211,7 @@ fn mission_01s_cockpit_names_its_units_lists_its_guns_and_frames_its_target_as_r
         ("MFW-1 Warrior".into(), "TFW-2 Warrior".into(), "TSW-1 Warrior".into())
     );
     let mut dummies = target_of(&play, "targ.dat");
-    dummies.sort_by_key(|&t| play.battle.objects[t]);
+    dummies.sort_by_key(|&t| play.battle.placed[t].object);
     assert_eq!(
         dummies.iter().map(|&t| name(t)).collect::<Vec<_>>(),
         (1..=5).map(|n| format!("SSW-{n} Warrior")).collect::<Vec<_>>()
@@ -335,7 +335,7 @@ fn every_unit_named_raises_its_clans_count_and_the_small_towers_robots_are_tiny_
         (0..play.units.len())
             .filter(|&t| !panels.names[t].is_empty())
             .map(|t| {
-                let path = &m.objects[play.battle.objects[t]].path;
+                let path = &m.objects[play.battle.placed[t].object].path;
                 (path.rsplit('\\').next().unwrap().to_owned(), panels.names[t].clone())
             })
             .collect::<Vec<_>>()
@@ -358,7 +358,7 @@ fn every_unit_named_raises_its_clans_count_and_the_small_towers_robots_are_tiny_
     assert_eq!(of(&named, "12wlk1.dat"), ["SSW-8 Warrior"]);
     assert_eq!(of(&named, "12tower.dat"), ["Tiny Tower", "Tiny Tower"]);
     let towers: Vec<usize> = (0..play.units.len())
-        .filter(|&t| m.objects[play.battle.objects[t]].path.ends_with("12tower.dat"))
+        .filter(|&t| m.objects[play.battle.placed[t].object].path.ends_with("12tower.dat"))
         .collect();
     for &t in &towers {
         let (u, d) = (&play.units[t], play.units[t].designation);
@@ -1085,7 +1085,10 @@ fn a_camouflaged_hero_wears_the_grounds_first_material_and_a_bridges_deck_on_it(
     let deck = play.hero.walker.ground.expect("the deck holds the hero");
     let (bridge, _) = deck.solid.expect("a face of the bridge, not the gorge under it");
     let worn = play.camouflage().expect("the deck's batch has a material").to_owned();
-    assert!(play.battle.wears[bridge].iter().flatten().any(|name| *name == worn), "{worn} is the bridge's");
+    assert!(
+        play.battle.placed[bridge].wears.iter().flatten().any(|name| *name == worn),
+        "{worn} is the bridge's"
+    );
     assert!(!play.ground.land.layer1.contains(&worn), "{worn} is not the landscape's");
 
     play.hero.pilot.switches.camouflage = false;

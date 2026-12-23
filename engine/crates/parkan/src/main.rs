@@ -666,11 +666,11 @@ fn feed(
 /// Play the hero for `--ticks`, holding `--hold` and moving `--mouse`, from `--face`.
 fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
     if let Some((name, distance)) = &args.face {
-        let target = play.battle.objects.iter().position(|&o| {
+        let target = play.battle.placed.iter().position(|p| {
             loaded
                 .mission
                 .objects
-                .get(o)
+                .get(p.object)
                 .is_some_and(|m| m.path.to_ascii_lowercase().ends_with(name.as_str()))
         });
         match target {
@@ -679,11 +679,11 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
         }
     }
     if let Some(name) = &args.pod {
-        let target = play.battle.objects.iter().position(|&o| {
+        let target = play.battle.placed.iter().position(|p| {
             loaded
                 .mission
                 .objects
-                .get(o)
+                .get(p.object)
                 .is_some_and(|m| m.path.to_ascii_lowercase().ends_with(name.as_str()))
         });
         if !target.is_some_and(|t| play.stand_on_pod(t)) {
@@ -721,9 +721,9 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
     if let Some(name) = &args.take {
         let unit = play.robots.iter().map(|(t, _)| *t).find(|&t| {
             play.battle
-                .objects
+                .placed
                 .get(t)
-                .and_then(|&o| loaded.mission.objects.get(o))
+                .and_then(|p| loaded.mission.objects.get(p.object))
                 .is_some_and(|o| o.path.to_ascii_lowercase().ends_with(name.as_str()))
         });
         if !unit.is_some_and(|t| play.telepresence(t, 0)) {
@@ -789,7 +789,7 @@ fn rehearse(play: &mut scene::Play, loaded: &scene::Loaded, args: &Args) {
         play.command_frame(play.hero.time_ms / 1000.0, parkan_world::command::Edges::default());
         for e in play.tick(TICK_MS, args.mouse) {
             if let parkan_sim::combat::Event::Killed { target } = e
-                && let Some(&object) = play.battle.objects.get(target)
+                && let Some(object) = play.battle.placed.get(target).map(|p| p.object)
             {
                 kills.push(object);
             }
@@ -877,8 +877,8 @@ fn project_of(play: &scene::Play, path: &str) -> parkan_world::factory::Project 
 /// `ORDER_ROBOT_UPGRADE` on the player's building whose path ends in NAME, replacing its list,
 /// as the commander's Upgrade row gives it (docs/32, "Upgrading a building").
 fn order_upgrade(play: &mut scene::Play, loaded: &scene::Loaded, name: &str) -> bool {
-    let building = play.battle.objects.iter().position(|&o| {
-        loaded.mission.objects.get(o).is_some_and(|m| m.path.to_ascii_lowercase().ends_with(name))
+    let building = play.battle.placed.iter().position(|p| {
+        loaded.mission.objects.get(p.object).is_some_and(|m| m.path.to_ascii_lowercase().ends_with(name))
     });
     let Some(building) = building.filter(|&b| play.units[b].clan == Some(play.player_clan)) else {
         return false;
@@ -977,7 +977,7 @@ fn report(play: &scene::Play) {
             .iter()
             .filter(|t| t.alive && t.parts.iter().any(|p| p.life.is_some()))
             .count(),
-        play.targets.current.map(|t| play.battle.objects[t]),
+        play.targets.current.map(|t| play.battle.placed[t].object),
         play.progression.as_ref().map(|p| p.progress.objectives.iter().map(|o| o.state).collect::<Vec<_>>()),
     ); // The unit the player drives, where it is not the hero on foot.
     if let parkan_world::play::Mode::Driving(t) | parkan_world::play::Mode::Manual(t) = play.mode()
@@ -986,7 +986,7 @@ fn report(play: &scene::Play) {
         let b = &robot.walker.body;
         println!(
             "           driving object {} at ({:.2}, {:.2}, {:.2})  speed {:5.2} m/s  heading {:+.3}",
-            play.battle.objects[t],
+            play.battle.placed[t].object,
             b.position.x,
             b.position.y,
             b.position.z,

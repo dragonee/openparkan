@@ -197,7 +197,7 @@ fn mission_01s_dummies_stand_with_their_poles_in_the_ground() {
     let dummies: Vec<(usize, bool)> = (0..m.objects.len())
         .filter_map(|o| {
             let path = m.objects[o].path.to_ascii_lowercase();
-            let t = play.battle.objects.iter().position(|&b| b == o)?;
+            let t = play.battle.placed.iter().position(|p| p.object == o)?;
             path.ends_with("targ.dat").then(|| (t, path.ends_with("m_targ.dat")))
         })
         .collect();

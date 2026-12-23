@@ -810,7 +810,7 @@ the game's.
 | | |
 |---|---|
 | `OPARKSAV` | the magic |
-| `uint32` | the version, 3 |
+| `uint32` | the version, 4 |
 | `uint32`, then that many bytes | the head, in CBOR: the mission's directory, the game level, the slot's name, when it was made, the program that made it, and a SHA-256 of the mission's `data.tma`, the map's `Land.msh` and `Land.map` and `objects.rlb` |
 | to 32 bytes before the end | the state, in CBOR, deflated |
 | the last 32 bytes | a SHA-256 of everything before them |

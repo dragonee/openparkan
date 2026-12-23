@@ -48,7 +48,7 @@ pub(crate) fn mission_01_captured(standby: bool) -> (parkan_world::play::Play, [
     let tick = 1000.0 / 60.0;
     let target_of = |path: &str| {
         let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with(path)).unwrap();
-        play.battle.objects.iter().position(|&o| o == object).unwrap()
+        play.battle.placed.iter().position(|p| p.object == object).unwrap()
     };
     let bots = [target_of("tut1_mf1.dat"), target_of("helic.dat"), target_of("tut1_e1.dat")];
     for bot in [bots[0], bots[1]] {
@@ -110,9 +110,9 @@ pub(crate) fn object_target(
     name: &str,
 ) -> usize {
     play.battle
-        .objects
+        .placed
         .iter()
-        .position(|&o| m.objects[o].path.to_ascii_lowercase().ends_with(name))
+        .position(|p| m.objects[p.object].path.to_ascii_lowercase().ends_with(name))
         .unwrap_or_else(|| panic!("no {name}"))
 }
 

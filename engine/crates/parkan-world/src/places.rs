@@ -279,7 +279,7 @@ impl Play {
     /// Every building's teleport places, loaded once the play is.
     pub(crate) fn load_places(&mut self, mission: &Mission) {
         self.places = (0..self.battle.combat.targets.len())
-            .filter_map(|t| Places::load(&mut self.assembly, mission, self.battle.objects[t], t))
+            .filter_map(|t| Places::load(&mut self.assembly, mission, self.battle.placed[t].object, t))
             .collect();
     }
 

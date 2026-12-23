@@ -874,7 +874,7 @@ impl Play {
             *d = true;
         }
         self.battle.combat.gone.insert(b);
-        if let Some(&object) = self.battle.objects.get(b) {
+        if let Some(object) = self.battle.placed.get(b).map(|p| p.object) {
             self.killed.push(object);
         }
         self.buildings.retain(|x| x.target != b);

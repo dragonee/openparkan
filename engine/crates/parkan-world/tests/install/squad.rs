@@ -13,7 +13,7 @@ fn a_neutral_warbot_makes_itself_the_target_and_enter_captures_both_for_the_seco
     let tick = 1000.0 / 60.0;
     let target_of = |path: &str| {
         let object = m.objects.iter().position(|o| o.path.to_ascii_lowercase().ends_with(path)).unwrap();
-        play.battle.objects.iter().position(|&o| o == object).unwrap()
+        play.battle.placed.iter().position(|p| p.object == object).unwrap()
     };
     let (mf1, helic) = (target_of("tut1_mf1.dat"), target_of("helic.dat"));
     let vacant = play.progression.as_ref().unwrap().strings[&STRING_VACANT_VEHICLE].clone();
@@ -423,7 +423,7 @@ fn wingmen_follow_seek_and_destroy_stand_by_and_fail_a_refit_with_no_dock() {
     }
     assert!(killed.is_some(), "the wingmen destroy tut1_e1");
     run(&mut play, 6);
-    assert!(play.killed.contains(&play.battle.objects[e1]) && play.deleted[e1]);
+    assert!(play.killed.contains(&play.battle.placed[e1].object) && play.deleted[e1]);
 }
 
 /// The AI's camouflage (docs/25, "When the AI wears it"), as training mission 1's recording has
@@ -532,9 +532,9 @@ fn interceptions_transports_wear_the_ground_while_the_hero_is_past_150_metres_an
     let mut play = Play::load(&game, &m).unwrap().expect("a hero");
     play.load_progression(&game, &dir, &m).unwrap();
     let enemy = m.clans.iter().position(|c| c.name == "enemy").unwrap() as i64;
-    let transports: Vec<usize> = (0..play.battle.objects.len())
+    let transports: Vec<usize> = (0..play.battle.placed.len())
         .filter(|&t| {
-            let o = &m.objects[play.battle.objects[t]];
+            let o = &m.objects[play.battle.placed[t].object];
             o.path.to_ascii_lowercase().ends_with("34tbwlk1.dat") && o.clan_id() == Some(enemy)
         })
         .collect();
@@ -1423,7 +1423,7 @@ fn explode_in_the_unit_box_blows_the_warbot_up_six_tenths_of_a_second_later() {
     cockpit.update(&mut play, now);
     cockpit.commander.turn(&mut play, 1, now);
     play.select_unit_alone(bot);
-    assert!(play.battle.explosions[bot][0][0].is_some(), "node 0 names an explosion");
+    assert!(play.battle.placed[bot].explosions[0][0].is_some(), "node 0 names an explosion");
 
     let [x, y, ..] = EXPLODE_BUTTON;
     let button = [x + 17.0, y + 10.0];
@@ -2546,7 +2546,7 @@ fn mission_04s_helicopter_lands_by_the_factory_and_goes_from_its_pod_straight_in
                 break;
             }
         }
-        let path = &m.objects[play.battle.objects[building]].path;
+        let path = &m.objects[play.battle.placed[building].object].path;
         let taken = taken.unwrap_or_else(|| panic!("{path} is not taken"));
         eprintln!("{path} taken {taken:.1} s on, landing at {landed:?}");
         assert!(pace.contains(&taken), "{path} taken in {taken:.1} s, not {pace:?}");

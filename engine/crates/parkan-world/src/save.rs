@@ -38,7 +38,7 @@ pub type Said = Vec<(Sender, String)>;
 /// it leaves the saves before it refused all the same, their state having no such field; one that
 /// comes to mean something else is this number's to tell.
 pub const MAGIC: [u8; 8] = *b"OPARKSAV";
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 /// What the game's own saves start with (docs/17, "The header").
 const GAMES_MAGIC: &[u8] = b"SLOT";
 /// The check at the end: a SHA-256 of all before it.
@@ -495,7 +495,7 @@ pub(crate) mod loaded {
     }
 }
 
-/// Each target's parts' meshes, so named.
+/// A target's parts' meshes, so named.
 pub(crate) mod loaded_parts {
     use super::*;
 
@@ -503,15 +503,11 @@ pub(crate) mod loaded_parts {
     #[serde(transparent)]
     struct One(#[serde(with = "loaded")] Rc<LoadedMesh>);
 
-    pub fn serialize<S: serde::Serializer>(all: &[Vec<Rc<LoadedMesh>>], to: S) -> Result<S::Ok, S::Error> {
-        let all: Vec<Vec<One>> = all.iter().map(|t| t.iter().cloned().map(One).collect()).collect();
-        all.serialize(to)
+    pub fn serialize<S: serde::Serializer>(all: &[Rc<LoadedMesh>], to: S) -> Result<S::Ok, S::Error> {
+        to.collect_seq(all.iter().cloned().map(One))
     }
 
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
-        from: D,
-    ) -> Result<Vec<Vec<Rc<LoadedMesh>>>, D::Error> {
-        let all = Vec::<Vec<One>>::deserialize(from)?;
-        Ok(all.into_iter().map(|t| t.into_iter().map(|One(m)| m).collect()).collect())
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(from: D) -> Result<Vec<Rc<LoadedMesh>>, D::Error> {
+        Ok(Vec::<One>::deserialize(from)?.into_iter().map(|One(m)| m).collect())
     }
 }

@@ -702,7 +702,7 @@ fn unit_instances(
             let Some(target) = play.battle.combat.targets.get(t) else { return (instances, paints) };
             let noded: Vec<_> = view.targets.iter().filter(|e| e.1 == t).collect();
             if noded.is_empty() {
-                let object = play.battle.objects[t];
+                let object = play.battle.placed[t].object;
                 if let Some(i) = renderer_placed(view, object) {
                     instances.push(i);
                     paints.push(colour(None));
@@ -733,7 +733,7 @@ fn unit_instances(
 /// Whether target `t`'s nodes are drawn by the water's mirror: a building's and a tree's or a
 /// stone's are, a unit's is not (`models::in_mirror`).
 fn target_in_mirror(play: &Play, t: usize) -> bool {
-    play.battle.placed_kinds.get(t).is_none_or(|&kind| models::in_mirror(kind))
+    play.battle.placed.get(t).is_none_or(|p| models::in_mirror(p.kind))
 }
 
 /// The instance a whole placed object draws with, if it has one.
@@ -1139,7 +1139,7 @@ pub fn sync(
     // The same lights as the shade's lighter takes them, and whose each whole placed object is.
     renderer.set_point_lights(&point_lights(play), eye);
     let target_of: std::collections::HashMap<usize, usize> =
-        play.battle.objects.iter().enumerate().map(|(t, &object)| (object, t)).collect();
+        play.battle.placed.iter().enumerate().map(|(t, p)| (p.object, t)).collect();
     for (i, object) in objects.placed.iter().enumerate() {
         if let Some(&t) = target_of.get(object) {
             UnitLight::of(play, Some(t)).put(renderer, queue, i);
@@ -1392,8 +1392,9 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
     // after it, so no node's instance may be counted before the last removal.
     let noded: Vec<usize> =
         (0..play.battle.combat.targets.len()).filter(|&t| play.drawn_by_node(t)).collect();
-    let leaving: Vec<usize> =
-        std::iter::once(play.hero.object).chain(noded.iter().map(|&t| play.battle.objects[t])).collect();
+    let leaving: Vec<usize> = std::iter::once(play.hero.object)
+        .chain(noded.iter().map(|&t| play.battle.placed[t].object))
+        .collect();
     for object in leaving {
         if let Some(i) = objects.placed.iter().position(|&p| p == object) {
             objects.placed.remove(i);
@@ -1459,7 +1460,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
     for t in noded {
         let target = &play.battle.combat.targets[t];
         for (p, part) in target.parts.iter().enumerate() {
-            let Some(loaded) = play.battle.meshes.get(t).and_then(|m| m.get(p)) else { continue };
+            let Some(loaded) = play.battle.placed.get(t).and_then(|x| x.meshes.get(p)) else { continue };
             for node in 0..part.mesh.nodes.len() {
                 let stages = part.life.as_ref().and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
                 for variant in 0..usize::from(stages) {
@@ -1588,7 +1589,7 @@ pub fn add_targets(
     for &t in added.iter().filter(|&&t| t != usize::MAX) {
         let target = &play.battle.combat.targets[t];
         for (p, part) in target.parts.iter().enumerate() {
-            let Some(loaded) = play.battle.meshes.get(t).and_then(|m| m.get(p)) else { continue };
+            let Some(loaded) = play.battle.placed.get(t).and_then(|x| x.meshes.get(p)) else { continue };
             for node in 0..part.mesh.nodes.len() {
                 let stages = part.life.as_ref().and_then(|l| l.nodes.get(node)).map_or(1, |l| l.stages);
                 for variant in 0..usize::from(stages) {
