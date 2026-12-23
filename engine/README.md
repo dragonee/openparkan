@@ -1491,7 +1491,8 @@ the hero hurt or lost, the mission's end: `--mission MISSIONS/CAMPAIGN/CAMPAIGN.
 Convoy's first raid out with the hero in its bunker.
 
 F7, or K, saves the game where it stands and the message box says *"Game saved..."*; F8, or O,
-loads that save, from any mission and over the *MISSION FAILED* panel too, and comes back on foot.
+loads that save, from any mission and over the *MISSION FAILED* panel too, and comes back on foot, or
+aboard the bot the save was made aboard.
 The game menu's *Save game* has six slots more: click one to select it, again to type its name, and
 then *Save* or Enter. The menus' *Load game* lists all seven, and the game menu's *Load game* and L
 after a loss lead there. The training campaign is not saved, as the game's is not. The saves are

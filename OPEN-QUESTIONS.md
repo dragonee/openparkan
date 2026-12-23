@@ -55,6 +55,16 @@ Nothing open since 2026-12-23, when the thirty-first round closed the last line
   the saucer's near leg, keeps its unlit colour with all about it white. openparkan lights the ground evenly,
   with Part 8's light discs too. Not read: whether the wedge is one face of `Land.msh`, and what leaves it out
   of the light's faces.
+- [ ] Why a cannon's shot shows no smoke from the driver's seat. *Raised 2026-12-23 from checking
+  C04 M01 against a recording* ("Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"",
+  Q5lESz4E-dw). Known: the `L152mmC`'s shot group creates `smoke_gunf_b_gun` with action 4 as a stroke
+  starts, one type-7 burst of the added `fire_smoke_y2_ADD` over 3 s
+  ([29-weapons](docs/29-weapons.md#what-a-shot-plays--read-and-measured)), and openparkan draws it as
+  a near-white cloud that hides the barrels for about half a second. The recording's barrels are clear
+  the moment the flash is cut (4:54.5), and zoomed the view is clean at 11:44.2. Not read: whether an
+  effect a shot group makes with action 4 runs at once or waits for a start, whether the unit the
+  camera rides leaves it out, or whether it is drawn far smaller or fainter. Nor looked at: another
+  unit's cannon seen from outside.
 
 Before them, nothing was open since 2026-12-23, when the explosion's red on the grass closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)).

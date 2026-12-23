@@ -750,7 +750,10 @@ has made afresh at mode 0: the boarding's own handler, `0x100637c0`
 ([39-boarding.md](39-boarding.md#boarding--read)). So, *derived*:
 
 - **a save made aboard a bot loads aboard it**, and whatever stood on the bot — an
-  HQ's command view, telepresence from it, the game menu — is gone;
+  HQ's command view, telepresence from it, the game menu — is gone. *Seen* in "Let's Play -
+  Parkan: Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw): the save at 3:32 is made aboard
+  the *LWW-1 Warrior*, the warbot is destroyed at 4:02 and the hero killed on foot at 4:15.8,
+  and the load at 4:17.3 opens in the warbot's cockpit at 4:17.7;
 - **every other mode is gone with it**: a save made in a command view, in
   telepresence from a bunker, on a building's screen or under the menu with the hero
   on foot loads on foot — the recording's bunker above;
@@ -955,8 +958,9 @@ switch since 2026-12-20 ([engine/README.md](../engine/README.md#departures)).
   unknown chunks above are where they would be.~~ **Read** 2026-12-15: one record
   of the mode stack, the bot the hero boarded from foot, by logical id
   (`0x10063130`); the load boards it again, so a save made aboard loads aboard and
-  any other loads on foot ([Loading](#loading--read-and-seen)). Not seen: no
-  recording looked at loads a save made aboard.
+  any other loads on foot ([Loading](#loading--read-and-seen)). ~~Not seen: no
+  recording looked at loads a save made aboard.~~ **Seen** 2026-12-23, in Part 8
+  ([Loading](#loading--read-and-seen)).
 - ~~**What a load does with a slot whose file is gone.** The shell's screen and
   the quick load both test the file first; `Run`'s own open (`0x1005de8e`) is
   not followed past a failed `fopen`.~~ **Read** 2026-12-15: `Run` reads from the
