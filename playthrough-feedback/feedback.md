@@ -191,6 +191,24 @@ SWW of its own at the pod 17 s after the player's taker has left it (Part 6.5 ha
 six times, 23:45–31:45; while the taker stands on the pod the pod serves no one else). Campaign 02's generator core, set against
 Parts 3 and 4 again, is the small light of the recording.
 
+Missions 03 and 04 checked on 2026-12-23 against "Let's Play - Parkan: Iron Strategy, Part 7
+"Interception, Foggy Island"" (SClHxo5ydjQ), which plays both from the campaign menu to their wins,
+the hero killed twice on Mission 03. The level it is played on is not established. Both briefings'
+lead-ins, cameras, cuts and fades (within 0.1 s) and subtitles; both objectives screens; the first
+cockpits' weapons, counters and radar; the information assistant's convoy line, 16.1 s into play
+against 17.0 on the video with 5.1 s of menus inside it; the convoy's pace, by the satellite map;
+the names MTW-2 with its red *"Dangerous!"*, MTW-3, -4, -6 and -10, LWW-5, LST-1, LFW-2, Light Tower,
+Tiny Tower and Small Generator; the captures of the hangar, the tower and both generators, and the
+tower's pod opening its guns; Mission 04's first objective with its line; its vacant flyer taken and
+boarded by one Enter, and the hero on foot and alive when it is shot down under him; the Teleport's
+pod; the pod rooms' look; and the camouflaged hero's flat figure indoors already match the recording.
+The Light Tower's fire is no difference that can be shown: the recording's hero crosses it for about
+5 s, through two white flashes, and falls at the third (9:29.6-9:34.7), and 36 engine heroes walking
+across it at the same range fell after anything from 1.7 to 14 s or not at all in 15.
+
+Not compared: the names of Mission 04's three warbots (SWW-4, SSW-5, SWW-6 in the recording), the
+repair in the hangar, and the wins played from start to end.
+
 ## Mission 01 - The Silver Eye
 
 - Mechanics
@@ -322,3 +340,27 @@ Parts 3 and 4 again, is the small light of the recording.
   - [x] As on Mission 01: the hard-edged cloud layer, and the heavier haze and paler ground, in every briefing pair
     - Fixed 2026-10-01 with Campaign 02's: at briefing time 29 s the left hill is (112, 25, 36) in the recording and (113, 27, 37) in the engine, where it was (164, 42, 54); at 54 s the cracked ground (59, 7, 10) against (57, 11, 14), where it was (89, 8, 15)
   - [ ] One face of the Outpost at briefing time 54 s is plain red in the recording, (136, 14, 24), and lavender in the engine, (188, 42, 71), lit there by the second light; the ground and the sky of the same frame agree (queued in docs/10)
+
+## Mission 03 - Interception
+
+- Mechanics
+  - [ ] The wingmen's rows never change places
+    - In the recording they do, all three units alive throughout: MWW-4, LTC-2, MWW-3 at 0:59.6; LTC-2, MWW-3, MWW-4 at 1:06; LTC-2, MWW-4, MWW-3 at 1:44-1:56; MWW-4 first again at 2:30, MWW-3 first at 2:36 and LTC-2 first at 2:44
+    - The engine lists LTC-2, MWW-3, MWW-4 always: `Radar`'s takt (`parkan-sim/src/targeting.rs`) takes the contacts in the order the mission places its objects
+    - It is more than looks. A digit picks a wingman by its row, and Tab and E step through the same list. What order the game's scan gives is not read (queued)
+- Visuals
+  - [ ] Most of the map's lights are left out of a frame
+    - In the recording the small cup plants (`s_tree_30`) glow orange wherever they stand, in the briefing (0:44-0:49) and in play. In the engine they are dark until the camera is near
+    - Cause, confirmed: the engine keeps the 64 lights nearest the eye (`MAX_POINT_LIGHTS`, a marked stand-in) and this map has 114 to 117. In a throwaway build that keeps 256 the plants glow. The game gathers its lights for each object and each landscape cell, with no such limit (docs/11, "What a light does to a surface"), so this is read and only the engine lags
+    - It is general. Counted in a frame: C01 M03 98, C02 M03 206, C02 M04 160, C03 M01 183, C03 M02 215, C03 M04 65, C04 M02 175
+  - [ ] The Light Tower's figure on the target panel has two blocks hanging under its disc
+    - The recording's figure is flat underneath (9:25, 10:38.5, 10:45). The engine's shows the tower's entrance and shaft, which are under the ground
+    - Cause: the panel draws each node's level-0 shape where the game draws its level-1 shape (docs/35, "The unit in the middle"; a marked stand-in). The tower's body `o01` reaches down to -9.4 at level 0 and stops at 2.7 at level 1
+  - [ ] The flame behind the ridge stays a thin line (briefing time 21.5-25.3 s, 0:35.5-0:39.3)
+    - In the recording it leaps and sinks over the crest from one half-second to the next, yellow at its foot and orange above. In the engine it lies low along the crest, and close to, it leans over the ground instead of rising
+    - Probably the plant `s_tree_34` at (1239.8, 1870.8) and its `tree_light_34`, a type-8 stream. Neither the plant nor the cause is confirmed; keeping 256 lights does not change it
+
+## Mission 04 - Foggy Island
+
+- Visuals
+  - [ ] As on Mission 01: the lava is dim, (129, 2, 23) in the engine against (189, 2, 16) in the recording at briefing time 9 s. Here it is the whole sea
