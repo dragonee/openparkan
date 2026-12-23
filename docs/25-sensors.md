@@ -396,7 +396,9 @@ how far each was from the spider then was not measured. ~~*Not seen*: an enemy's
 ground's texture~~ — **seen** 2026-12-20: *Interception*'s two gunless transports walk in the
 ground's rock while the uncamouflaged hero closes from 200 m, and each turns to its own skin
 whole at a check of its own once he is within 150 m, 146.583 and 146.983 s of Part 7
-([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)). *Not seen*:
+([07-objects.md](07-objects.md#what-a-camouflaged-machine-wears--read-and-seen)). So does
+*Brute Force*'s sleeping Transformer, *LSW-1 Warrior*, in "Part 8 "Brute Force"" (Q5lESz4E-dw):
+in the rock's texture from 6:48, and in its own blue and yellow from 6:54.5. *Not seen*:
 one going off a radar by it. At 15:07 to 15:10 of "Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ) an enemy
 spider 173 m off is in its own white skin, in the middle of a fight that does not show
 whether it has fired in the last 10 s; and Part 7's *Interception*, where the radar would
