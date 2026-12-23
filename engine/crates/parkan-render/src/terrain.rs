@@ -7,7 +7,7 @@ use parkan_world::terrain::{Layer, Terrain, WaterBox};
 use wgpu::util::DeviceExt;
 
 use crate::DEPTH_FORMAT;
-use crate::frame::FrameUniform;
+use crate::frame::{FrameUniform, PointBuffer};
 use crate::textures::GpuTextures;
 
 #[repr(C)]
@@ -216,6 +216,29 @@ fn ground_primitive() -> wgpu::PrimitiveState {
     }
 }
 
+/// What a liquid shows, by `UseReflections` and `UseEMBMReflections`, which the game takes from
+/// `Iron_3D.ini`'s `REFLECTIONS` and `EMBM` as they stand (docs/03-terrain.md, "Water reflects").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Reflections {
+    /// Its own material, and its microtexture over it.
+    Off,
+    /// `REFLECTION`: the mirrored scene drawn into the frame after the sky, at the screen's own
+    /// size, with a tenth of the liquid over it and its microtexture doubled over that; the
+    /// scene's camera then leaves the liquid's faces out, and what they would cover shows it.
+    InFrame,
+    /// `REFLECTION_SHIFTED`: the mirrored scene drawn into a small texture first, which the
+    /// liquid's faces show through the bump map, tinted by their lit colour.
+    #[default]
+    Shifted,
+}
+
+/// The `REFLECTION` camera's clip matrix, for a scene camera of `view_proj` over water at
+/// `level`: the scene's own with the world reflected in the plane before it, the identity with
+/// −1 for z and twice the level in z's translation (`Terrain.dll:0x100842f8`, `0x100843ce`).
+pub fn mirrored_view_proj(view_proj: Mat4, level: f32) -> Mat4 {
+    view_proj * Mat4::from_translation(Vec3::Z * 2.0 * level) * Mat4::from_scale(Vec3::new(1.0, 1.0, -1.0))
+}
+
 /// The reflection's side on a `width` × `height` screen.
 pub fn reflection_size(width: u32, height: u32) -> u32 {
     let side = width.min(height).max(1);
@@ -275,6 +298,8 @@ pub struct TerrainRenderer {
     water_pipeline: wgpu::RenderPipeline,
     /// A liquid's face into the mirror, a tenth of it over what it mirrors.
     mirrored_liquid_pipeline: wgpu::RenderPipeline,
+    /// The same into the frame's own mirror, with no depth test (`Terrain.dll:0x10044984`).
+    in_frame_liquid_pipeline: wgpu::RenderPipeline,
     /// A liquid's microtexture over the liquid, where the liquid is drawn as its material.
     liquid_micro_pipeline: wgpu::RenderPipeline,
     water_layout: wgpu::BindGroupLayout,
@@ -283,10 +308,9 @@ pub struct TerrainRenderer {
     reflection: Option<Reflection>,
     /// Whether this frame's reflection was drawn, so the water shows it.
     reflecting: std::cell::Cell<bool>,
-    /// `UseReflections`, as this frame's reflection was asked for: off, a liquid is drawn as its
-    /// material with its microtexture over it; on, it takes no microtexture in any camera
-    /// (`Terrain.dll:0x100447f0`-`0x1004480e`).
-    reflections: std::cell::Cell<bool>,
+    /// What a liquid shows this frame. Under [`Reflections::Shifted`] it takes no microtexture in
+    /// any camera (`Terrain.dll:0x100447f0`-`0x1004480e`).
+    reflections: std::cell::Cell<Reflections>,
     /// The landscape's squares at both levels, where the map has them, and the level each square
     /// was last drawn at: the landscape's groups lead [`TerrainRenderer::groups`], and their faces
     /// lead the index buffer, at level 0 throughout as it is made.
@@ -301,6 +325,7 @@ impl TerrainRenderer {
         format: wgpu::TextureFormat,
         terrain: &Terrain,
         textures: &GpuTextures,
+        points: &PointBuffer,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("terrain.wgsl"),
@@ -328,7 +353,10 @@ impl TerrainRenderer {
         };
         let frame_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("terrain frame"),
-            entries: &[uniform(0, wgpu::ShaderStages::VERTEX_FRAGMENT)],
+            entries: &[
+                uniform(0, wgpu::ShaderStages::VERTEX_FRAGMENT),
+                uniform(1, wgpu::ShaderStages::VERTEX),
+            ],
         });
         let group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("terrain layers"),
@@ -431,6 +459,13 @@ impl TerrainRenderer {
             Some(mirrored_liquid_blend()),
             solid,
         );
+        let in_frame_liquid_pipeline = make(
+            "mirrored liquid in the frame",
+            &pipeline_layout,
+            "fs_mirrored_liquid",
+            Some(mirrored_liquid_blend()),
+            (true, wgpu::CompareFunction::Always),
+        );
         // The microtexture's item tests depth and writes none (`0x1002ba04`, `0x1002ba0e`), over
         // the very triangles the liquid's own item wrote.
         let liquid_micro_pipeline = make(
@@ -447,22 +482,15 @@ impl TerrainRenderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let frame_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("terrain frame"),
-            layout: &frame_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: frame.as_entire_binding() }],
-        });
+        let frame_bind_group = points.bind(device, "terrain frame", &frame_layout, &frame);
         let reflection_frame = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("reflection frame"),
             size: std::mem::size_of::<FrameUniform>() as u64,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let reflection_frame_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("reflection frame"),
-            layout: &frame_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: reflection_frame.as_entire_binding() }],
-        });
+        let reflection_frame_bind_group =
+            points.bind(device, "reflection frame", &frame_layout, &reflection_frame);
         let water_uniform = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("water"),
             size: std::mem::size_of::<WaterUniform>() as u64,
@@ -606,13 +634,14 @@ impl TerrainRenderer {
             reflection_frame_bind_group,
             water_pipeline,
             mirrored_liquid_pipeline,
+            in_frame_liquid_pipeline,
             liquid_micro_pipeline,
             water_layout,
             water_uniform,
             water_sampler,
             reflection: None,
             reflecting: std::cell::Cell::new(false),
-            reflections: std::cell::Cell::new(false),
+            reflections: std::cell::Cell::new(Reflections::Off),
             levels: Some(terrain.levels.clone()).filter(|l| !l.runs.is_empty()),
             chosen: Vec::new(),
         }
@@ -643,32 +672,45 @@ impl TerrainRenderer {
         queue.write_buffer(&self.frame, 0, bytemuck::bytes_of(&FrameUniform::new(view_proj, lighting)));
     }
 
-    /// This frame's reflection, for a `screen` of that size seen from `lighting`'s eye, where
-    /// `reflections` (`UseReflections`) is on: its texture made at its side, its frame and the
-    /// water's uniforms written. Returns the reflection camera's matrix and its lighting, clipped
-    /// below the water, or none with the setting off, on a map without water or with the eye
-    /// not above it.
+    /// This frame's reflection, for a `screen` of that size seen from `lighting`'s eye through
+    /// `scene`, as `reflections` has it: its frame's uniforms written, and under
+    /// [`Reflections::Shifted`] its texture made at its side and the water's uniforms with it.
+    /// Returns the reflection camera's matrix and its lighting, clipped below the water, or none
+    /// with reflections off, on a map without water or with the eye not above it.
     ///
     /// Unless the mirror is `due` -- the scene met a liquid's face in the frame before
     /// (`Terrain.dll:0x10083e20`, `0x10042910`) -- none is drawn, and the water's surface still
     /// reads the texture, as the last mirror drawn left it: the scene's water is the
     /// `REFLECTION_SHIFTED` surface whatever the mirror did (`0x10043af4`-`0x10043b39`).
+    #[allow(clippy::too_many_arguments)]
     pub fn prepare_reflection(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         lighting: &crate::frame::Lighting,
+        scene: Mat4,
         (width, height): (u32, u32),
-        reflections: bool,
+        reflections: Reflections,
         due: bool,
     ) -> Option<(Mat4, FrameUniform)> {
         self.reflecting.set(false);
         self.reflections.set(reflections);
-        if !reflections {
+        if reflections == Reflections::Off {
             return None;
         }
         let water = self.water_box?;
-        let view_proj = reflection_view_proj(lighting.eye, &water)?;
+        let shifted = reflection_view_proj(lighting.eye, &water)?;
+        let eye = Vec3::new(lighting.eye.x, lighting.eye.y, 2.0 * water.level - lighting.eye.z);
+        let mirrored = |view_proj: Mat4| {
+            FrameUniform::new(view_proj, &crate::frame::Lighting { eye, ..lighting.clone() })
+                .clipped_below(water.level - CLIP_BELOW_WATER)
+        };
+        if reflections == Reflections::InFrame {
+            let view_proj = mirrored_view_proj(scene, water.level);
+            let uniform = mirrored(view_proj);
+            queue.write_buffer(&self.reflection_frame, 0, bytemuck::bytes_of(&uniform));
+            return due.then_some((view_proj, uniform));
+        }
         if !due {
             self.write_water(queue, &water, lighting);
             self.reflecting.set(self.reflection.is_some());
@@ -678,13 +720,11 @@ impl TerrainRenderer {
         if self.reflection.as_ref().is_none_or(|r| r.side != side) {
             self.reflection = Some(self.make_reflection(device, side));
         }
-        let eye = Vec3::new(lighting.eye.x, lighting.eye.y, 2.0 * water.level - lighting.eye.z);
-        let uniform = FrameUniform::new(view_proj, &crate::frame::Lighting { eye, ..*lighting })
-            .clipped_below(water.level - CLIP_BELOW_WATER);
+        let uniform = mirrored(shifted);
         queue.write_buffer(&self.reflection_frame, 0, bytemuck::bytes_of(&uniform));
         self.write_water(queue, &water, lighting);
         self.reflecting.set(true);
-        Some((view_proj, uniform))
+        Some((shifted, uniform))
     }
 
     /// The water's uniforms: its box, and the bump map's drift by the clock.
@@ -741,14 +781,17 @@ impl TerrainRenderer {
 
     /// The ground as the camera above the water sees it: a liquid's bed is not drawn
     /// (`0x10043c43`), and the water shows this frame's reflection where there is one. With
-    /// `UseReflections` off a liquid is drawn as its material, and its microtexture after it, in
-    /// the layer after the liquid's (`0x10043a4c`-`0x10043a62`).
+    /// [`Reflections::Off`] a liquid is drawn as its material, and its microtexture after it, in
+    /// the layer after the liquid's (`0x10043a4c`-`0x10043a62`); under [`Reflections::InFrame`]
+    /// the scene's camera passes over its faces, whether the mirror was drawn or not
+    /// (`0x1004449b`).
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_bind_group(0, &self.frame_bind_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
         let reflection = self.reflection.as_ref().filter(|_| self.reflecting.get());
-        for g in self.groups.iter().filter(|g| !g.bed) {
+        let left_out = self.reflections.get() == Reflections::InFrame;
+        for g in self.groups.iter().filter(|g| !g.bed && !(g.water && left_out)) {
             match reflection {
                 Some(r) if g.water => {
                     pass.set_pipeline(&self.water_pipeline);
@@ -759,9 +802,13 @@ impl TerrainRenderer {
             pass.set_bind_group(1, &g.bind_group, &[]);
             pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
         }
-        if self.reflections.get() {
-            return;
+        if self.reflections.get() == Reflections::Off {
+            self.draw_liquid_micro(pass);
         }
+    }
+
+    /// The liquids' microtextures over the liquids just drawn, through the same camera.
+    fn draw_liquid_micro(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_pipeline(&self.liquid_micro_pipeline);
         for g in self.groups.iter().filter(|g| g.liquid_micro && !g.bed) {
             pass.set_bind_group(1, &g.bind_group, &[]);
@@ -789,14 +836,26 @@ impl TerrainRenderer {
     /// and the sky, as an ordinary surface with no microtexture (`0x1004480e`), depth-tested and
     /// written, and at a tenth of itself over what it mirrors ([`MIRRORED_LIQUID_ALPHA`]). The
     /// objects' see-through batches and every sprite come after it, and its depth hides them.
+    ///
+    /// Under `REFLECTION` they go to layer 12, after everything else the mirror holds, the
+    /// sprites among it, with no depth test (`0x1004452f`, `0x10044984`), and their microtexture
+    /// is doubled over them in layer 13 (`0x10043a4c`).
     pub fn draw_reflection_liquid(&self, pass: &mut wgpu::RenderPass<'_>) {
-        pass.set_pipeline(&self.mirrored_liquid_pipeline);
+        let in_frame = self.reflections.get() == Reflections::InFrame;
+        pass.set_pipeline(if in_frame {
+            &self.in_frame_liquid_pipeline
+        } else {
+            &self.mirrored_liquid_pipeline
+        });
         pass.set_bind_group(0, &self.reflection_frame_bind_group, &[]);
         pass.set_vertex_buffer(0, self.vertices.slice(..));
         pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
         for g in self.groups.iter().filter(|g| !g.bed && g.water) {
             pass.set_bind_group(1, &g.bind_group, &[]);
             pass.draw_indexed(g.start..g.start + g.count, 0, 0..1);
+        }
+        if in_frame {
+            self.draw_liquid_micro(pass);
         }
     }
 }
@@ -818,6 +877,22 @@ mod tests {
             .validate(&module)
             .unwrap_or_else(|e| panic!("{label}: {e:?}"));
         }
+    }
+
+    /// What stands over the water is drawn in the frame where its mirror image under the water
+    /// would be, and the water's own points where they are.
+    #[test]
+    fn the_mirror_in_the_frame_draws_a_point_where_its_image_under_the_water_is() {
+        let eye = Vec3::new(700.0, 600.0, 14.0);
+        let view = Mat4::look_at_rh(eye, Vec3::new(800.0, 700.0, 0.0), Vec3::Z);
+        let scene = Mat4::perspective_infinite_reverse_rh(0.9, 4.0 / 3.0, 0.5) * view;
+        let mirrored = mirrored_view_proj(scene, TUT_1.level);
+        let tree = Vec3::new(790.0, 705.0, 9.0);
+        let image = Vec3::new(tree.x, tree.y, 2.0 * TUT_1.level - tree.z);
+        let shore = Vec3::new(780.0, 690.0, TUT_1.level);
+        assert!((mirrored.project_point3(tree) - scene.project_point3(image)).length() < 1e-4);
+        assert!((mirrored.project_point3(shore) - scene.project_point3(shore)).length() < 1e-4);
+        assert!(mirrored.project_point3(tree).y < scene.project_point3(tree).y, "it hangs down");
     }
 
     #[test]

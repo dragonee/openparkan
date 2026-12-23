@@ -6,6 +6,8 @@ struct Camera {
     fog_colour: vec4<f32>,
     // x start, y end; z 1 while the camera's infrared is on.
     fog: vec4<f32>,
+    // x the height nothing below draws at, where y is 1: a mirror's clip plane.
+    floor: vec4<f32>,
 };
 
 struct Skin {
@@ -84,6 +86,9 @@ fn vs_main(v: VertexIn) -> VertexOut {
 // they are.
 @fragment
 fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
+    if camera.floor.y > 0.5 && v.world.z < camera.floor.x {
+        discard;
+    }
     let texel = textureSample(skin, skin_sampler, v.uv);
     // A blending mode's alpha test, `GREATEREQUAL` against a reference of 1 of 255
     // (`Ngi32.dll:0x10006be0`): a fragment whose alpha comes to 0 is dropped. Mode 0 tests

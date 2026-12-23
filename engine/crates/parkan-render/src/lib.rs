@@ -130,6 +130,8 @@ pub struct Renderer {
     previews: Option<ModelRenderer>,
     preview_bank: Option<GpuTextures>,
     lighting: frame::Lighting,
+    /// The lighting's point lights, on the device.
+    points: frame::PointBuffer,
     dome: Option<(dome::DomeRenderer, Vec<[f32; 4]>)>,
     /// The sun's and the moon's sprites, drawn over the dome.
     bodies: Option<body::BodyRenderer>,
@@ -148,8 +150,8 @@ pub struct Renderer {
     reflection_frame: Option<models::ViewFrame>,
     /// The interface's fonts are smoothed as they are stretched.
     smooth: bool,
-    /// `UseReflections` (docs/03, "The settings").
-    reflections: bool,
+    /// `UseReflections` and `UseEMBMReflections` (docs/03, "The settings").
+    reflections: terrain::Reflections,
     /// Whether this frame's mirror is drawn: the scene's camera met a liquid's face in the frame
     /// before (`Terrain.dll:0x10042910`, docs/03, "When it draws").
     mirror_due: bool,
@@ -240,6 +242,7 @@ impl Renderer {
             previews: None,
             preview_bank: None,
             lighting: frame::Lighting::default(),
+            points: frame::PointBuffer::new(device),
             dome: None,
             bodies: None,
             body_sprites: Vec::new(),
@@ -253,7 +256,7 @@ impl Renderer {
             views: Vec::new(),
             reflection_frame: None,
             smooth: false,
-            reflections: true,
+            reflections: terrain::Reflections::default(),
             mirror_due: true,
             field: 1.0,
         }
@@ -266,15 +269,22 @@ impl Renderer {
         self.smooth = smooth;
     }
 
-    /// Whether water shows the world above it, or is drawn with its own material as the ground is
-    /// (docs/03, "How a water face draws").
-    pub fn set_reflections(&mut self, reflections: bool) {
+    /// Which way water shows the world above it, or that it is drawn with its own material as the
+    /// ground is (docs/03, "How a water face draws").
+    pub fn set_reflections(&mut self, reflections: terrain::Reflections) {
         self.reflections = reflections;
     }
 
-    /// Whether the water's reflection is drawn, `UseReflections`.
-    pub fn reflections(&self) -> bool {
+    pub fn reflections(&self) -> terrain::Reflections {
         self.reflections
+    }
+
+    /// Whether the mirror drawn into the frame draws a placed object's instance, where that is not
+    /// what the scene does ([`models::ModelRenderer::set_mirrored`]).
+    pub fn set_mirrored(&mut self, index: usize, mirrored: bool) {
+        if let Some(objects) = self.objects.as_mut() {
+            objects.set_mirrored(index, mirrored);
+        }
     }
 
     /// Whether the frames from now on draw the water's mirror, `UseReflections` allowing: the
@@ -328,8 +338,9 @@ impl Renderer {
         objects: Option<&parkan_world::models::Objects>,
     ) {
         let bank = GpuTextures::new(device, queue, textures);
-        self.terrain = terrain.map(|t| TerrainRenderer::new(device, queue, self.display, t, &bank));
-        self.objects = objects.map(|o| ModelRenderer::new(device, self.display, o, &bank));
+        self.terrain =
+            terrain.map(|t| TerrainRenderer::new(device, queue, self.display, t, &bank, &self.points));
+        self.objects = objects.map(|o| ModelRenderer::new(device, self.display, o, &bank, &self.points));
         self.reflection_frame = self.objects.as_ref().map(|o| o.view_frame(device));
         self.bank = Some(bank);
     }
@@ -380,9 +391,9 @@ impl Renderer {
     }
 
     /// The effects' point lights the scene is lit with from now on, beside the lighting's own:
-    /// of `lights`, those whose reach comes nearest the eye.
+    /// of `lights`, those that reach something the lighting's fog leaves to be seen.
     pub fn set_point_lights(&mut self, lights: &[frame::PointLight], eye: Vec3) {
-        self.lighting.points = frame::Points::nearest(lights, eye);
+        self.lighting.points = frame::Points::nearest(lights, eye, self.lighting.fog_end);
     }
 
     /// The sky dome's shape, drawn from now on. `set_world` must have run: the dome's
@@ -534,7 +545,22 @@ impl Renderer {
         quads: &[sprites::Quad],
     ) {
         if let Some(s) = self.sprites.as_mut() {
-            s.prepare(device, queue, view_proj, &self.lighting, quads);
+            s.prepare(device, queue, sprites::Through::Scene, view_proj, &self.lighting, None, quads);
+        }
+    }
+
+    /// The effect quads of the mirror drawn into the frame, turned to face its `eye` and drawn
+    /// through its `view_proj`, nothing of them below its clip plane.
+    pub fn set_mirrored_sprites(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        (view_proj, eye, floor): (Mat4, Vec3, f32),
+        quads: &[sprites::Quad],
+    ) {
+        if let Some(s) = self.sprites.as_mut() {
+            let lighting = frame::Lighting { eye, ..self.lighting.clone() };
+            s.prepare(device, queue, sprites::Through::Mirror, view_proj, &lighting, Some(floor), quads);
         }
     }
 
@@ -547,7 +573,7 @@ impl Renderer {
         objects: &parkan_world::models::Objects,
     ) {
         let bank = GpuTextures::new(device, queue, textures);
-        self.previews = Some(ModelRenderer::new(device, self.display, objects, &bank));
+        self.previews = Some(ModelRenderer::new(device, self.display, objects, &bank, &self.points));
         self.preview_bank = Some(bank);
         // Frames made for the old previews' layout are not kept.
         self.views.retain(|(v, _)| !v.previews);
@@ -653,11 +679,19 @@ impl Renderer {
             self.depth = Some((texture.create_view(&Default::default()), width, height));
         }
         queue.write_buffer(&self.camera, 0, bytemuck::bytes_of(&view_proj.to_cols_array()));
+        self.points.write(queue, &self.lighting.points);
         if let Some((dome, colours)) = &self.dome {
             dome.prepare(queue, view_proj, &self.lighting, colours);
         }
         if let Some(bodies) = self.bodies.as_mut() {
-            bodies.prepare(queue, view_proj, self.lighting.eye, &self.body_sprites);
+            bodies.prepare(
+                queue,
+                body::Through::Scene,
+                view_proj,
+                self.lighting.eye,
+                &self.body_sprites,
+                None,
+            );
         }
         let this_frames_flare = self.this_frames_flare;
         if let Some(f) = self.flare.as_mut() {
@@ -669,12 +703,18 @@ impl Renderer {
         }
         let (reflections, due) = (self.reflections, self.mirror_due);
         let reflection = self.terrain.as_mut().and_then(|t| {
-            t.prepare_reflection(device, queue, &self.lighting, (width, height), reflections, due)
+            t.prepare_reflection(device, queue, &self.lighting, view_proj, (width, height), reflections, due)
         });
+        let in_frame = reflections == terrain::Reflections::InFrame;
         if let Some((reflected, uniform)) = &reflection {
+            let [x, y, z, _] = uniform.eye;
+            let eye = Vec3::new(x, y, z);
+            let floor = in_frame.then_some(uniform.fog[2]);
             if let Some((dome, _)) = &self.dome {
-                let [x, y, z, _] = uniform.eye;
-                dome.prepare_reflection(queue, *reflected, Vec3::new(x, y, z), &self.lighting);
+                dome.prepare_reflection(queue, *reflected, eye, &self.lighting, floor);
+            }
+            if let Some(bodies) = self.bodies.as_mut().filter(|_| in_frame) {
+                bodies.prepare(queue, body::Through::Mirror, *reflected, eye, &self.body_sprites, floor);
             }
             if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
                 objects.prepare_view(queue, frame, uniform);
@@ -706,7 +746,8 @@ impl Renderer {
         }
         let clear = sky_quad(&self.lighting);
         let mut encoder = device.create_command_encoder(&Default::default());
-        // The water's reflection first (`Terrain.dll:0x100844c0`): the sky's layers and clouds,
+        // Under `REFLECTION_SHIFTED` the water's reflection first (`Terrain.dll:0x100844c0`): the
+        // sky's layers and clouds,
         // the ground and the objects the mirror's object mask takes -- buildings and scenery, no
         // unit and no round (`0x10081544`, docs/03, "What the mirror draws") -- then the liquid's
         // own faces at a tenth of themselves over all of that, and the see-through batches,
@@ -721,7 +762,7 @@ impl Renderer {
         // in front only and the sheet from either side (`Terrain.dll:0x1001dd56`): such a
         // sprite shows over the lake by the shore. In the install that is a tree's fall alone;
         // here no sprite.
-        if let (Some(terrain), Some(_)) = (&self.terrain, &reflection)
+        if let (Some(terrain), Some(_)) = (&self.terrain, reflection.as_ref().filter(|_| !in_frame))
             && let Some((colour, depth)) = terrain.reflection_targets()
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -746,14 +787,15 @@ impl Renderer {
             });
             if let Some((dome, _)) = &self.dome {
                 dome.draw_reflection(&mut pass);
+                dome.draw_reflection_clouds(&mut pass);
             }
             terrain.draw_reflection(&mut pass);
             if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
-                objects.draw_through(&mut pass, frame, false);
+                objects.draw_through(&mut pass, frame, false, false);
             }
             terrain.draw_reflection_liquid(&mut pass);
             if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
-                objects.draw_through(&mut pass, frame, true);
+                objects.draw_through(&mut pass, frame, false, true);
             }
         }
         {
@@ -784,12 +826,40 @@ impl Renderer {
             // The bodies go over the dome and under the scene: they write no depth, so
             // the ground and the objects drawn next paint over them.
             if let Some(bodies) = &self.bodies {
-                bodies.draw(&mut pass);
+                bodies.draw(&mut pass, body::Through::Scene);
             }
             // The clouds are the last of the sky's layers, so they pass in front of a
             // body: the cap they ride is 5000 below the camera and that much nearer.
             if let Some((dome, _)) = &self.dome {
                 dome.draw_clouds(&mut pass);
+            }
+            // Under `REFLECTION` the mirror comes here, into the frame between the sky and the
+            // world (`0x1008468e`-`0x100846a9`): the sky again without its quad, which would wipe
+            // the scene's (`0x1007a328`), the bodies with it, the ground, every object, their
+            // see-through batches and the sprites, then a tenth of the liquid over all of that and
+            // its microtexture doubled over it. The depth is cleared after it, and the scene covers
+            // everything but the liquid, whose faces it leaves out.
+            if let (Some(terrain), Some(_)) = (&self.terrain, reflection.as_ref().filter(|_| in_frame)) {
+                if let Some((dome, _)) = &self.dome {
+                    dome.draw_reflection(&mut pass);
+                }
+                if let Some(bodies) = &self.bodies {
+                    bodies.draw(&mut pass, body::Through::Mirror);
+                }
+                if let Some((dome, _)) = &self.dome {
+                    dome.draw_reflection_clouds(&mut pass);
+                }
+                terrain.draw_reflection(&mut pass);
+                if let (Some(objects), Some(frame)) = (&self.objects, &self.reflection_frame) {
+                    objects.draw_through(&mut pass, frame, true, false);
+                    objects.draw_through(&mut pass, frame, true, true);
+                }
+                if let Some(sprites) = &self.sprites {
+                    sprites.draw(&mut pass, sprites::Through::Mirror);
+                }
+                terrain.draw_reflection_liquid(&mut pass);
+                drop(pass);
+                pass = pass_over(&mut encoder, display, depth, "scene", wgpu::LoadOp::Clear(0.0));
             }
             if let Some(terrain) = &self.terrain {
                 terrain.draw(&mut pass);
@@ -810,7 +880,7 @@ impl Renderer {
         // The effects over the scene, in a pass of their own after it.
         if let Some(sprites) = &self.sprites {
             let mut pass = pass_over(&mut encoder, display, depth, "effects", wgpu::LoadOp::Load);
-            sprites.draw(&mut pass);
+            sprites.draw(&mut pass, sprites::Through::Scene);
         }
         // The flare over the whole scene, in the lens rather than the world.
         if let Some(f) = &self.flare {

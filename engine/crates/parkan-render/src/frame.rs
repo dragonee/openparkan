@@ -27,14 +27,12 @@ impl Light {
     pub const OFF: Light = Light { direction: Vec3::NEG_Z, colour: [0.0; 3] };
 }
 
-/// The most point lights a frame carries.
-///
-/// STAND-IN: docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured -- the game
-/// gathers a list for each draw item, every light whose reach meets the object's sphere or the
-/// landscape cell's box (`Terrain.dll:0x100479c0`, `0x10047bb0`), and its lighter walks all of
-/// it. Here a frame carries one list, the 64 lights whose reach comes nearest the eye, and each
-/// lights whatever stands inside its range.
-pub const MAX_POINT_LIGHTS: usize = 64;
+/// The most point lights the shaders have room for, 48 bytes each in the 64 KiB every device
+/// binds. The game has no such number: it gathers a list for each draw item, every light whose
+/// reach meets the object's sphere or the landscape cell's box (`Terrain.dll:0x100479c0`,
+/// `0x10047bb0`), and its lighter walks all of it. A light gives nothing past its range, so one
+/// list of all of them lights each vertex the same. The missions' own lights come to 215 at most.
+pub const MAX_POINT_LIGHTS: usize = 1024;
 
 /// A point light as the shade's lighter takes it (docs/11, "What a light does to a surface"):
 /// its colour times the cosine at a vertex times a₀ + a₁ x + a₂ x², x the share of its range
@@ -52,53 +50,82 @@ pub struct PointLight {
     pub owner: u32,
 }
 
-impl PointLight {
-    const OFF: PointLight = PointLight {
-        position: Vec3::ZERO,
-        range: 0.0,
-        colour: [0.0; 3],
-        attenuation: [1.0, 0.0, 0.0],
-        owner: 0,
-    };
-}
-
 /// A frame's point lights: those that light everything first, then the owners' own.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Points {
-    lights: [PointLight; MAX_POINT_LIGHTS],
+    lights: std::sync::Arc<[PointLight]>,
     shared: usize,
-    count: usize,
-}
-
-impl Default for Points {
-    fn default() -> Self {
-        Self { lights: [PointLight::OFF; MAX_POINT_LIGHTS], shared: 0, count: 0 }
-    }
 }
 
 impl Points {
     /// The lights of `all` a frame seen from `eye` carries, at most [`MAX_POINT_LIGHTS`]: those
     /// that light everything first, then the owners' own, each kind by how near its reach
-    /// comes to the eye.
-    pub fn nearest(all: &[PointLight], eye: Vec3) -> Self {
-        let mut kept: Vec<&PointLight> = all.iter().filter(|l| l.range > 0.0).collect();
+    /// comes to the eye. One whose reach ends past `sight`, where the fog is whole, lights
+    /// nothing that shows, and is left out.
+    pub fn nearest(all: &[PointLight], eye: Vec3, sight: f32) -> Self {
         let reach = |l: &PointLight| (l.position.distance(eye) - l.range).max(0.0);
+        let mut kept: Vec<PointLight> =
+            all.iter().filter(|l| l.range > 0.0 && reach(l) <= sight).copied().collect();
         kept.sort_by(|a, b| (a.owner != 0).cmp(&(b.owner != 0)).then(reach(a).total_cmp(&reach(b))));
         kept.truncate(MAX_POINT_LIGHTS);
-        let mut lights = [PointLight::OFF; MAX_POINT_LIGHTS];
-        for (slot, light) in lights.iter_mut().zip(&kept) {
-            *slot = **light;
-        }
-        Self { lights, shared: kept.iter().filter(|l| l.owner == 0).count(), count: kept.len() }
+        Self { shared: kept.iter().filter(|l| l.owner == 0).count(), lights: kept.into() }
     }
 
     pub fn as_slice(&self) -> &[PointLight] {
-        &self.lights[..self.count]
+        &self.lights
+    }
+
+    /// The lights in the layout the shaders read.
+    pub fn uniforms(&self) -> Vec<PointUniform> {
+        let uniform = |p: &PointLight| PointUniform {
+            position: [p.position.x, p.position.y, p.position.z, p.range],
+            colour: [p.colour[0], p.colour[1], p.colour[2], p.owner as f32],
+            attenuation: [p.attenuation[0], p.attenuation[1], p.attenuation[2], 0.0],
+        };
+        self.lights.iter().map(uniform).collect()
+    }
+}
+
+/// The scene's point lights on the device, which every view of a frame reads: a view that is
+/// lit by none says so in its own [`FrameUniform::point_counts`].
+#[derive(Clone)]
+pub struct PointBuffer(wgpu::Buffer);
+
+impl PointBuffer {
+    pub fn new(device: &wgpu::Device) -> Self {
+        Self(device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("point lights"),
+            size: (MAX_POINT_LIGHTS * std::mem::size_of::<PointUniform>()) as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        }))
+    }
+
+    pub fn write(&self, queue: &wgpu::Queue, points: &Points) {
+        queue.write_buffer(&self.0, 0, bytemuck::cast_slice(&points.uniforms()));
+    }
+
+    /// A view's bind group: its own frame, then the lights.
+    pub fn bind(
+        &self,
+        device: &wgpu::Device,
+        label: &str,
+        layout: &wgpu::BindGroupLayout,
+        frame: &wgpu::Buffer,
+    ) -> wgpu::BindGroup {
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some(label),
+            layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: frame.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: self.0.as_entire_binding() },
+            ],
+        })
     }
 }
 
 /// The lights and fog a frame is drawn with.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Lighting {
     /// The sun object's two directional lights (`docs/10-sky.md`, "What the sun does
     /// with its seven values").
@@ -196,7 +223,6 @@ pub struct FrameUniform {
     /// x how many of the point lights light every surface, which come first; y how many
     /// there are.
     pub point_counts: [f32; 4],
-    pub points: [PointUniform; MAX_POINT_LIGHTS],
 }
 
 impl FrameUniform {
@@ -218,12 +244,7 @@ impl FrameUniform {
             fog: [l.fog_start, l.fog_end, 0.0, 0.0],
             eye: [l.eye.x, l.eye.y, l.eye.z, l.field],
             paint: [0.0, if l.infrared { 1.0 } else { 0.0 }, 0.0, 0.0],
-            point_counts: [l.points.shared as f32, l.points.count as f32, 0.0, 0.0],
-            points: l.points.lights.map(|p| PointUniform {
-                position: [p.position.x, p.position.y, p.position.z, p.range],
-                colour: [p.colour[0], p.colour[1], p.colour[2], p.owner as f32],
-                attenuation: [p.attenuation[0], p.attenuation[1], p.attenuation[2], 0.0],
-            }),
+            point_counts: [l.points.shared as f32, l.points.lights.len() as f32, 0.0, 0.0],
         }
     }
 
@@ -387,14 +408,23 @@ mod tests {
         let mut l = Lighting::default();
         l.lights[1] = Light { direction: Vec3::new(0.0, 0.0, -2.0), colour: [0.3, 0.3, 0.4] };
         let u = FrameUniform::new(Mat4::IDENTITY, &l);
-        // A mat4, ten vec4s and three more a point light, no padding: what `Frame` in
-        // model.wgsl and terrain.wgsl is.
-        assert_eq!(std::mem::size_of::<FrameUniform>(), 64 + 10 * 16 + MAX_POINT_LIGHTS * 48);
+        // A mat4 and ten vec4s, no padding: what `Frame` in model.wgsl and terrain.wgsl is.
+        assert_eq!(std::mem::size_of::<FrameUniform>(), 64 + 10 * 16);
         assert_eq!(u.point_counts, [0.0; 4], "no point light until a scene hands one over");
         assert_eq!(u.paint, [0.0; 4], "the scene does not paint");
         assert_eq!(u.second_direction, [0.0, 0.0, -1.0, 0.0], "normalised");
         assert_eq!(u.second_colour, [0.3, 0.3, 0.4, 1.0]);
         assert_eq!(u.light_colour, [0.85, 0.85, 0.8, 1.0], "display space, as given");
+    }
+
+    /// Both shaders have the room the buffer has, and it is one every device binds.
+    #[test]
+    fn the_shaders_have_room_for_every_light_the_buffer_holds() {
+        let room = format!("array<PointLight, {MAX_POINT_LIGHTS}>");
+        for shader in [include_str!("model.wgsl"), include_str!("terrain.wgsl")] {
+            assert!(shader.contains(&room), "{room}");
+        }
+        assert!(MAX_POINT_LIGHTS * std::mem::size_of::<PointUniform>() <= 64 << 10);
     }
 
     #[test]
@@ -427,24 +457,34 @@ mod tests {
         };
         let dark = PointLight { range: 0.0, ..light(1.0, 0) };
         let all = [light(50.0, 3), light(30.0, 0), dark, light(10.0, 5), light(900.0, 0)];
-        let points = Points::nearest(&all, Vec3::ZERO);
+        let points = Points::nearest(&all, Vec3::ZERO, f32::MAX);
         let order: Vec<(f32, u32)> = points.as_slice().iter().map(|l| (l.position.x, l.owner)).collect();
         assert_eq!(order, [(30.0, 0), (900.0, 0), (10.0, 5), (50.0, 3)], "a light of no range is left out");
+        let third = points.uniforms()[2];
         let u = FrameUniform::new(Mat4::IDENTITY, &Lighting { points, ..Lighting::default() });
         assert_eq!(u.point_counts, [2.0, 4.0, 0.0, 0.0]);
-        assert_eq!(u.points[2].position, [10.0, 0.0, 0.0, 7.0]);
-        assert_eq!(u.points[2].colour, [0.0, 0.0, 0.9, 5.0]);
-        assert_eq!(u.points[2].attenuation, [1.0, 1.0, 0.0, 0.0]);
+        assert_eq!(third.position, [10.0, 0.0, 0.0, 7.0]);
+        assert_eq!(third.colour, [0.0, 0.0, 0.9, 5.0]);
+        assert_eq!(third.attenuation, [1.0, 1.0, 0.0, 0.0]);
 
-        let many: Vec<PointLight> = (0..100).map(|i| light(i as f32 * 20.0, 0)).collect();
-        let kept = Points::nearest(&many, Vec3::ZERO);
-        assert_eq!(kept.as_slice().len(), MAX_POINT_LIGHTS);
-        assert!(kept.as_slice().iter().all(|l| l.position.x < 64.0 * 20.0), "the nearest are kept");
+        // The most any mission has: every one is carried.
+        let mission: Vec<PointLight> = (0..215).map(|i| light(i as f32 * 20.0, 0)).collect();
+        assert_eq!(Points::nearest(&mission, Vec3::ZERO, f32::MAX).as_slice().len(), 215);
+
+        let most = MAX_POINT_LIGHTS;
+        let many: Vec<PointLight> = (0..most + 50).map(|i| light(i as f32 * 20.0, 0)).collect();
+        let kept = Points::nearest(&many, Vec3::ZERO, f32::MAX);
+        assert_eq!(kept.as_slice().len(), most);
+        assert!(kept.as_slice().iter().all(|l| l.position.x < most as f32 * 20.0), "the nearest are kept");
         // A lamp's own light never crowds out one that lights everything.
-        let mut crowded: Vec<PointLight> = (0..100).map(|i| light(i as f32, 7)).collect();
+        let mut crowded: Vec<PointLight> = (0..most + 50).map(|i| light(i as f32, 7)).collect();
         crowded.push(light(5000.0, 0));
-        let kept = Points::nearest(&crowded, Vec3::ZERO);
+        let kept = Points::nearest(&crowded, Vec3::ZERO, f32::MAX);
         assert_eq!((kept.shared, kept.as_slice()[0].position.x), (1, 5000.0));
+        // One that reaches back out of the whole fog is kept.
+        let fogged = [light(306.0, 0), light(308.0, 0)];
+        let kept = Points::nearest(&fogged, Vec3::ZERO, 300.0);
+        assert_eq!(kept.as_slice().iter().map(|l| l.position.x).collect::<Vec<_>>(), [306.0]);
     }
 
     #[test]

@@ -288,28 +288,38 @@ impl Sight {
     }
 }
 
-/// The water's mirror under `REFLECTION_SHIFTED`, as an effect's test meets it: the frame's first
-/// camera, so the one whose answer an instance keeps for the rest of its manager's tick
-/// (docs/03-terrain.md, "A sprite that goes without the depth test").
+/// The water's mirror as an effect's test meets it: under `REFLECTION_SHIFTED` the frame's first
+/// camera, and under `REFLECTION` the first after the sky's, so the one whose answer an instance
+/// keeps for the rest of its manager's tick (docs/03-terrain.md, "A sprite that goes without the
+/// depth test").
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mirror {
     /// The scene's eye mirrored in the water plane.
     pub eye: Vec3,
-    /// The pyramid from that eye through the water box (`Terrain.dll:0x1008409c`,
-    /// `0x10081f90`), out to the camera's far plane.
+    /// Its camera: the pyramid from that eye through the water box (`Terrain.dll:0x1008409c`,
+    /// `0x10081f90`), or the scene's own reflected in the plane (`0x100842f8`).
+    pub view_proj: glam::Mat4,
+    /// That camera's planes, out to its far plane.
     pub planes: Planes,
-    /// Its texture's square over the scene camera's field (`0x1001ff65`, `0x10083ee5`).
+    /// Its texture's square over the scene camera's field (`0x1001ff65`, `0x10083ee5`), or the
+    /// screen's own.
     pub lens: Lens,
+    /// The height of its clip plane, half a metre under the water: nothing below it is drawn
+    /// (`0x10084426`).
+    pub floor: f32,
+    /// It is `REFLECTION`'s, drawn into the frame, whose object mask takes every class
+    /// (`0x100814ed`-`0x10081542`).
+    pub in_frame: bool,
 }
 
 impl Mirror {
-    /// The mirror's far plane: its buffering camera's projection passes 700 (`0x10081a76`),
-    /// and it looks straight up, so its depth is the height over its eye.
+    /// The mirror's far plane: its buffering camera's projection passes 700 (`0x10081a76`).
     pub const FAR: f32 = 700.0;
 
     /// Whether a sphere is inside the mirror's six planes, the far one with them.
     pub fn holds(&self, centre: Vec3, radius: f32) -> bool {
-        self.planes.hold(centre, radius) && centre.z - self.eye.z < Self::FAR + radius
+        // The depth is the clip's w: the height over the eye for the one that looks straight up.
+        self.planes.hold(centre, radius) && self.view_proj.row(3).dot(centre.extend(1.0)) < Self::FAR + radius
     }
 }
 

@@ -33,7 +33,11 @@ struct Frame {
     // x: how many of the point lights light every surface in their range, which come first;
     // y: how many there are.
     point_counts: vec4<f32>,
-    points: array<PointLight, 64>,
+};
+
+// Every point light of the scene, one list for all of a frame's views.
+struct PointLights {
+    points: array<PointLight, 1024>,
 };
 
 // A directional light of the instance's own: the direction it travels, and its colour.
@@ -97,7 +101,7 @@ fn point_lights(world: vec3<f32>, normal: vec3<f32>, owner: f32, to_eye: vec3<f3
     let everyones = i32(frame.point_counts.x);
     let count = i32(frame.point_counts.y);
     for (var i = 0; i < count; i++) {
-        let light = frame.points[i];
+        let light = lights.points[i];
         if i >= everyones && light.colour.w != owner {
             continue;
         }
@@ -140,6 +144,7 @@ struct Look {
 };
 
 @group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<uniform> lights: PointLights;
 @group(1) @binding(0) var<uniform> instance: Instance;
 @group(2) @binding(0) var<uniform> look: Look;
 @group(2) @binding(1) var skin: texture_2d<f32>;

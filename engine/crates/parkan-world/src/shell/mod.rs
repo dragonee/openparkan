@@ -696,7 +696,9 @@ impl Shell {
         self.next = self.now + SCROLL_MS;
         match &act {
             Act::PlayMusic
-            | Act::Video(video::Set::Fullscreen | video::Set::Reflections | video::Set::Subtitles) => {
+            | Act::Video(
+                video::Set::Fullscreen | video::Set::Reflections | video::Set::Embm | video::Set::Subtitles,
+            ) => {
                 self.events.push(Event::Sound(SOUND_CHECK));
             }
             // An arrow clicks as what it moves has moved.

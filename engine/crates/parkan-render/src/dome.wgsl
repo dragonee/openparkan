@@ -16,6 +16,9 @@ struct Layer {
     // The stars the nebula's draw lays over it (render phase 4, `Terrain.dll:0x100795e4`):
     // their scale, their offset on both coordinates, and 1 where they are drawn.
     stars: vec4<f32>,
+    // The height, in the cap's own frame, that nothing below draws at, where y is 1: the clip
+    // plane of a mirror drawn into the frame.
+    floor: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> layer: Layer;
@@ -39,6 +42,7 @@ struct VertexOut {
     @location(1) colour: vec4<f32>,
     @location(2) spill: vec4<f32>,
     @location(3) star_uv: vec2<f32>,
+    @location(4) height: f32,
 };
 
 @vertex
@@ -49,11 +53,15 @@ fn vs_main(v: VertexIn) -> VertexOut {
     out.star_uv = v.uv * layer.stars.x + vec2<f32>(layer.stars.y, layer.stars.y);
     out.colour = v.colour;
     out.spill = v.spill;
+    out.height = v.position.z;
     return out;
 }
 
 @fragment
 fn fs_main(v: VertexOut) -> @location(0) vec4<f32> {
+    if layer.floor.y > 0.5 && v.height < layer.floor.x {
+        discard;
+    }
     if layer.mode == 0u {
         return v.colour;
     }
