@@ -826,8 +826,10 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// seeds 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`), 21 of 21. That was with 200 shells
 /// a cannon; with its clips' 60 it won 19, for two reasons: its rockets passed where the flyer had
 /// been, and once its clips were empty it held its lasers for as long as the flyer kept 100 m off.
-/// With the sight led and the lasers let go it wins 20. The one it loses is hard on seed 3, the
+/// With the sight led and the lasers let go it won 20. The one it lost was hard on seed 3, the
 /// battery flat with 6,929 of the body's 83,000 left; a player would get out and end it on foot.
+/// Since a turret's nodes play the body's frames and a clan's first power is its whole briefing's,
+/// it wins 19: hard on seed 3 with them, and not on 1 or 12345.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
