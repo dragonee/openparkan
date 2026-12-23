@@ -2996,3 +2996,35 @@ fn wingmen_on_follow_me_go_for_an_enemy_and_turn_back_60_metres_from_the_hero() 
         }
     }
 }
+
+/// The wingmen's rows follow the radar's scan, which goes over the landscape's cells column by
+/// column (docs/25, "The order a scan finds things in"). *Interception* opens with the MWW-4 one
+/// cell south of the other two, and the rows in "Let's Play - Parkan: Iron Strategy, Part 7
+/// "Interception, Foggy Island"" (SClHxo5ydjQ) read MWW-4, LTC-2, MWW-3 at 0:59.6. By 1:06 it has
+/// joined their cell, and stands last: LTC-2, MWW-3, MWW-4.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m03s_wingmen_are_listed_by_their_cell_and_a_unit_that_comes_into_one_is_its_last() {
+    use glam::Vec3;
+
+    let mut play = campaign_play(gamedir::C03_MISSION_03);
+    let rows = |play: &parkan_world::play::Play| -> Vec<i32> {
+        play.wingmen().iter().map(|&r| play.units[play.robots[r].0].logical_id).collect()
+    };
+    let (ltc_2, mww_3, mww_4) = (3, 4, 5);
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    assert_eq!(rows(&play), [mww_4, ltc_2, mww_3]);
+    // Standing, nobody is filed again.
+    for _ in 0..120 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert_eq!(rows(&play), [mww_4, ltc_2, mww_3]);
+
+    let r = play.robots.iter().position(|(t, _)| play.units[*t].logical_id == mww_4).unwrap();
+    let at = play.robots[r].1.walker.body.position;
+    put(&mut play.robots[r].1.walker, &play.ground, at + Vec3::new(0.0, 40.0, 40.0));
+    for _ in 0..60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    assert_eq!(rows(&play), [ltc_2, mww_3, mww_4]);
+}

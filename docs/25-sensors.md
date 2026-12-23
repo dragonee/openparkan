@@ -106,6 +106,36 @@ clan's lists while the bot it rides is
 The third argument `iron3d.dll` passes slot 9, `0xf00000`, is read nowhere in it
 (`0x1000ef50`–`0x1000f1be`, which returns `ret 0x14`); no other module names the constant.
 
+### The order a scan finds things in — *read*, *measured* and *seen*
+
+The answers go on the list as they are met (`Control.dll:0x10024390`), and the target list keeps
+that order (`iron3d.dll:0x10091b90`), so it is the order of the wingmen's rows, of the digit that
+picks one and of what Tab and E step to.
+
+**The landscape does not hand out its children as a list; it is walked by its cells** (*read*). Its
+`IGameObject` slot 15 (`Terrain.dll:0x1008b020`) calls its interface `0x18` slot 8 (`0x1001cc70`),
+which goes over the cells of the map's own grid that the sphere's box covers, held to the grid
+(`0x1001ce5d`–`0x1001ceba`), **x in the outer loop and y in the inner** (`0x1001cec0`–`0x1001d15a`).
+In a cell it takes the objects in the order of the cell's list, each once, at the first cell it is met
+in (`0x1001d0e1`), if its sphere meets the scan's.
+
+**An object that moves goes to the end of its cells' lists** (*read*). The landscape hears of each
+child's coming and going (slot 20, `0x1001f150`): before a move it takes it out of every cell its
+sphere covers, and after it puts it at the end of every cell the sphere covers now. `PlaceObject`
+does neither where the sixteen numbers of the matrix are the ones it has (`0x1008a9b0`). So what
+stands still keeps its turn, and among those that move the last to have moved comes last. An object
+on a building is the building's child, found after it in the order it came aboard
+(`PlaceObjectOnWorldFace`, `0x10025fc0`, which changes the parent only where the face's object or part
+is another).
+
+*Measured*, on *Interception*: 16 × 16 cells of 174.66 m. The MWW-4 starts in cell (4, 3) and the
+LTC-2 and the MWW-3 in (4, 4). *Seen*: the rows read MWW-4, LTC-2, MWW-3 at 0:59.6 ("Let's Play -
+Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ), and LTC-2, MWW-3, MWW-4
+at 1:06, when the MWW-4 has come into their cell. They change again at 1:44, 2:30, 2:36 and 2:44 as
+the three move. openparkan keeps the cells so
+(`c03_m03s_wingmen_are_listed_by_their_cell_and_a_unit_that_comes_into_one_is_its_last`); until
+2026-12-23 it listed contacts as the mission places its objects, and no row ever moved.
+
 **Only one radar counts per control system** — *read*. The component factory
 keeps a single radar pointer, overwritten by each class-8 record it builds
 (`0x1002d5d2`), and the query asks that one. *Measured*: no `.ctl` carries two.

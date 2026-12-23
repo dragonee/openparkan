@@ -357,7 +357,12 @@ impl Play {
     /// names them, and the placement hangs the unit there (`Terrain.dll:0x10025fc0`), so they are
     /// its parent and its joint (docs/31, "The node test").
     pub(crate) fn standing_on(&self, r: usize) -> Option<(usize, usize, usize)> {
-        let (b, face) = self.robots.get(r)?.1.walker.ground.and_then(|h| h.solid)?;
+        self.joint_under(&self.robots.get(r)?.1.walker)
+    }
+
+    /// The building a walker stands on, its part and its node.
+    pub(crate) fn joint_under(&self, walker: &parkan_sim::machine::Walker) -> Option<(usize, usize, usize)> {
+        let (b, face) = walker.ground.and_then(|h| h.solid)?;
         if self.units.get(b)?.kind != KIND_BUILDING {
             return None;
         }

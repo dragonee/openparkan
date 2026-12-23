@@ -10,6 +10,45 @@ use serde::{Deserialize, Serialize};
 pub const AIM_BUILDING_SPHERE: f32 = 0.4;
 pub const AIM_SPHERE: f32 = 0.6;
 
+/// The cells the landscape keeps its objects in: the grid's corner, a cell's size, and how many
+/// there are across and down (docs/25, "The order a scan finds things in").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cells {
+    pub lo: [f32; 2],
+    pub size: [f32; 2],
+    pub count: [usize; 2],
+}
+
+impl Cells {
+    /// The cell a point lies in, one past the grid's edge taken as the edge's
+    /// (`Terrain.dll:0x1001ce5d`-`0x1001ceba`, `0x1001f4fa`-`0x1001f55a`).
+    pub fn at(&self, p: [f32; 2]) -> [usize; 2] {
+        [0, 1].map(|a| {
+            let cell = if self.size[a] > 0.0 { (p[a] - self.lo[a]) / self.size[a] } else { 0.0 };
+            // A cast to an unsigned number holds what is below 0 to 0.
+            (cell.floor() as usize).min(self.count[a].saturating_sub(1))
+        })
+    }
+}
+
+/// Where the walk down the world's tree comes to an object: the first cell its sphere covers and
+/// its turn in the cell's list, or, for one that stands on a building, the building's, and its own
+/// turn on the building's list of what stands on it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Filed {
+    pub cell: [usize; 2],
+    pub turn: u64,
+    pub aboard: Option<u64>,
+}
+
+impl Filed {
+    /// Its place in a walk over the cells from `low` on, column by column, which takes an object
+    /// in the first cell it is met in (`Terrain.dll:0x1001cec0`-`0x1001d15a`).
+    pub fn place(self, low: [usize; 2]) -> Self {
+        Self { cell: [0, 1].map(|a| self.cell[a].max(low[a])), ..self }
+    }
+}
+
 /// What the list knows of an object, by the caller's numbering.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Contact {
@@ -29,6 +68,8 @@ pub struct Contact {
     /// away"): its mass, its area × what it asks on channels 0, 2 and 5, and its volume × what
     /// it asks on channels 0, 3 and 4, each cut by its detection shield.
     pub signature: [f32; 3],
+    /// Where a scan comes to it.
+    pub filed: Filed,
 }
 
 /// The radar's answer, kept for its period (`Control.dll:0x10024390`).
@@ -77,16 +118,27 @@ impl Radar {
             .any(|(sense, signature)| sense * self.level * signature * falloff >= 1.0)
     }
 
+    /// What a new scan at `at` finds, less `own`, in the order it finds it: the world's walk goes
+    /// over the landscape's `cells` its sphere's box covers, and through each one's list
+    /// (docs/25, "The order a scan finds things in").
+    fn find(&self, at: Vec3, own: Option<usize>, world: &[Contact], cells: &Cells) -> Vec<usize> {
+        let low = cells.at([at.x - self.range, at.y - self.range]);
+        let mut found: Vec<usize> =
+            (0..world.len()).filter(|&i| Some(i) != own && self.sees(at, &world[i])).collect();
+        found.sort_by_key(|&i| world[i].filed.place(low));
+        found
+    }
+
     /// The contacts of a radar at `at` by `now_ms`: none while its node is destroyed
     /// (`0x10024390` asks slot 2 first), the last answer while it is fresh, otherwise a new scan
     /// of the objects in [`Radar::sees`]' reach.
-    pub fn scan(&mut self, now_ms: f64, at: Vec3, world: &[Contact]) -> &[usize] {
+    pub fn scan(&mut self, now_ms: f64, at: Vec3, world: &[Contact], cells: &Cells) -> &[usize] {
         if self.broken {
             return &[];
         }
         if now_ms >= self.next_ms {
             self.next_ms = now_ms + f64::from(self.period_ms);
-            self.contacts = (0..world.len()).filter(|&i| self.sees(at, &world[i])).collect();
+            self.contacts = self.find(at, None, world, cells);
         }
         &self.contacts
     }
@@ -125,12 +177,20 @@ impl Heard {
 
     /// The list's takt on a machine at `at` with `radar`: nothing while the radar is broken, the
     /// last answer while it is fresh, else a new scan of `world`, less the machine itself, `own`.
-    pub fn takt(&mut self, now_ms: f64, radar: &Radar, at: Vec3, own: usize, world: &[Contact]) {
+    pub fn takt(
+        &mut self,
+        now_ms: f64,
+        radar: &Radar,
+        at: Vec3,
+        own: usize,
+        world: &[Contact],
+        cells: &Cells,
+    ) {
         if radar.broken {
             *self = Self::default();
         } else if self.due(now_ms) {
             self.next_ms = now_ms + f64::from(radar.period_ms);
-            self.contacts = (0..world.len()).filter(|&i| i != own && radar.sees(at, &world[i])).collect();
+            self.contacts = radar.find(at, Some(own), world, cells);
         }
     }
 
@@ -315,8 +375,11 @@ mod tests {
             friend,
             unlisted: false,
             signature: [1.0e6; 3],
+            filed: Filed::default(),
         }
     }
+
+    const CELLS: Cells = Cells { lo: [0.0; 2], size: [100.0; 2], count: [16; 2] };
 
     /// The fitted radar parts' sensitivities (docs/25, "A radar is five values").
     const PART: [f32; 3] = [0.05, 0.7, 25.0];
@@ -353,17 +416,42 @@ mod tests {
     fn the_radar_sees_live_objects_within_range_and_holds_its_answer_for_its_period() {
         let mut world = vec![unit(0.0, 100.0, false, false), unit(0.0, 400.0, true, false)];
         let mut radar = Radar::new(300.0, 750.0, PART);
-        assert_eq!(radar.scan(0.0, Vec3::ZERO, &world), &[0]);
+        assert_eq!(radar.scan(0.0, Vec3::ZERO, &world, &CELLS), &[0]);
         world[1].position.y = 200.0;
-        assert_eq!(radar.scan(700.0, Vec3::ZERO, &world), &[0], "still the last answer");
-        assert_eq!(radar.scan(750.0, Vec3::ZERO, &world), &[0, 1]);
+        assert_eq!(radar.scan(700.0, Vec3::ZERO, &world, &CELLS), &[0], "still the last answer");
+        assert_eq!(radar.scan(750.0, Vec3::ZERO, &world, &CELLS), &[0, 1]);
         world[0].alive = false;
-        assert_eq!(radar.scan(1500.0, Vec3::ZERO, &world), &[1]);
+        assert_eq!(radar.scan(1500.0, Vec3::ZERO, &world, &CELLS), &[1]);
         radar.broken = true;
         assert!(
-            radar.scan(3000.0, Vec3::ZERO, &world).is_empty(),
+            radar.scan(3000.0, Vec3::ZERO, &world, &CELLS).is_empty(),
             "a radar whose node is destroyed sees nothing"
         );
+    }
+
+    #[test]
+    fn a_scan_finds_the_cells_in_columns_and_each_cells_objects_by_their_turn() {
+        let filed = |cell: [usize; 2], turn: u64, aboard: Option<u64>| Contact {
+            filed: Filed { cell, turn, aboard },
+            ..unit(850.0, 850.0, false, false)
+        };
+        let world = [
+            filed([8, 8], 9, None),
+            filed([8, 8], 4, None),
+            filed([8, 7], 11, None),
+            filed([7, 9], 12, None),
+            // A building, found first of its cell, and the two on it, the later one first.
+            filed([8, 8], 1, None),
+            filed([8, 8], 1, Some(20)),
+            filed([8, 8], 1, Some(15)),
+        ];
+        let from = |range: f32| {
+            let mut radar = Radar::new(range, 750.0, PART);
+            radar.scan(0.0, Vec3::new(850.0, 850.0, 0.0), &world, &CELLS).to_vec()
+        };
+        assert_eq!(from(300.0), [3, 2, 4, 6, 5, 1, 0]);
+        // The sphere's box starts at column 8, row 8: what reaches in from before it is met there.
+        assert_eq!(from(40.0), [4, 6, 5, 1, 0, 2, 3]);
     }
 
     #[test]
