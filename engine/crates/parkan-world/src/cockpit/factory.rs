@@ -319,6 +319,7 @@ pub fn panel(
                         kind: parkan_formats::mission::KIND_UNIT,
                         path: project.path.clone(),
                         version: 0,
+                        placing: false,
                     },
                     viewport,
                     view_proj,

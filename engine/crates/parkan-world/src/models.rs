@@ -164,6 +164,21 @@ pub struct Vertex {
     pub lightmap: [f32; 2],
 }
 
+impl Vertex {
+    /// The vertex `t` of the way from this one to `other`.
+    fn toward(&self, other: &Vertex, t: f32) -> Vertex {
+        fn mix<const N: usize>(a: [f32; N], b: [f32; N], t: f32) -> [f32; N] {
+            std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t)
+        }
+        Vertex {
+            position: mix(self.position, other.position, t),
+            normal: mix(self.normal, other.normal, t),
+            uv: mix(self.uv, other.uv, t),
+            lightmap: mix(self.lightmap, other.lightmap, t),
+        }
+    }
+}
+
 /// Triangles of one model drawn with one material, as a range of `Model::indices`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Group {
@@ -237,6 +252,46 @@ pub struct Model {
 }
 
 impl Model {
+    /// Take away what of the model lies under `z` in its own frame, a triangle through it cut
+    /// along it.
+    pub fn cut_below(&mut self, z: f32) {
+        let indices = std::mem::take(&mut self.indices);
+        for group in &mut self.groups {
+            let old = group.start as usize..(group.start + group.count) as usize;
+            group.start = self.indices.len() as u32;
+            for tri in indices[old].as_chunks::<3>().0 {
+                // The corners over the cut, and where the edges cross it, in their order round.
+                let mut kept: Vec<u32> = Vec::with_capacity(4);
+                for k in 0..3 {
+                    let (i, j) = (tri[k], tri[(k + 1) % 3]);
+                    let (a, b) = (self.vertices[i as usize], self.vertices[j as usize]);
+                    let (over, next) = (a.position[2] - z, b.position[2] - z);
+                    if over >= 0.0 {
+                        kept.push(i);
+                    }
+                    if (over >= 0.0) != (next >= 0.0) {
+                        kept.push(self.vertices.len() as u32);
+                        self.vertices.push(a.toward(&b, over / (over - next)));
+                    }
+                }
+                for k in 2..kept.len() {
+                    self.indices.extend([kept[0], kept[k - 1], kept[k]]);
+                }
+            }
+            group.count = self.indices.len() as u32 - group.start;
+        }
+        self.groups.retain(|g| g.count > 0);
+        // Only the corners still drawn are kept.
+        let all = std::mem::take(&mut self.vertices);
+        let mut moved: HashMap<u32, u32> = HashMap::new();
+        for index in &mut self.indices {
+            *index = *moved.entry(*index).or_insert_with(|| {
+                self.vertices.push(all[*index as usize]);
+                self.vertices.len() as u32 - 1
+            });
+        }
+    }
+
     /// The lowest z of the model's own frame, where it meets the ground.
     pub fn lowest(&self) -> f32 {
         self.vertices.iter().map(|v| v.position[2]).fold(f32::MAX, f32::min)
@@ -568,6 +623,57 @@ mod tests {
 
     use super::*;
     use crate::textures::Phase;
+
+    #[test]
+    fn a_model_cut_below_a_height_keeps_what_is_over_it_and_cuts_a_triangle_through_it() {
+        let at = |x: f32, z: f32| Vertex { position: [x, 0.0, z], uv: [x, z], ..Default::default() };
+        let look = Look { material: String::new(), blend_mode: 0, still: Phase::PLAIN, animation: None };
+        let group = |start| Group {
+            start,
+            count: 3,
+            look: look.clone(),
+            lightmap: None,
+            portal: None,
+            see_through: false,
+        };
+        // Over the cut, under it, one corner over it and two corners over it.
+        let mut model = Model {
+            vertices: vec![
+                at(0.0, 1.0),
+                at(1.0, 1.0),
+                at(0.0, 2.0),
+                at(0.0, -1.0),
+                at(1.0, -1.0),
+                at(0.0, -2.0),
+                at(0.0, 2.0),
+                at(-2.0, -2.0),
+                at(2.0, -2.0),
+                at(0.0, -2.0),
+                at(2.0, 2.0),
+                at(-2.0, 2.0),
+            ],
+            indices: (0..12).collect(),
+            groups: vec![group(0), group(3), group(6), group(9)],
+            ..Default::default()
+        };
+        model.cut_below(0.0);
+        assert_eq!(
+            model.groups.iter().map(|g| (g.start, g.count)).collect::<Vec<_>>(),
+            [(0, 3), (3, 3), (6, 6)]
+        );
+        assert_eq!(model.lowest(), 0.0);
+        let area = |g: &Group| -> f32 {
+            let corner =
+                |i: u32| glam::Vec3::from(model.vertices[model.indices[i as usize] as usize].position);
+            (g.start..g.start + g.count)
+                .step_by(3)
+                .map(|i| (corner(i + 1) - corner(i)).cross(corner(i + 2) - corner(i)).y / 2.0)
+                .sum()
+        };
+        // Each keeps its own way round: the whole one's area, a quarter of 8 and three quarters.
+        assert_eq!(model.groups.iter().map(area).collect::<Vec<_>>(), [-0.5, -2.0, -6.0]);
+        assert!(model.vertices.iter().all(|v| v.uv == [v.position[0], v.position[2]]), "cut with the edge");
+    }
 
     fn slot(first_triangle: u16, first_batch: u16) -> Slot {
         Slot {

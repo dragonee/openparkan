@@ -418,6 +418,9 @@ pub struct PreviewKey {
     pub path: String,
     /// Bumped each time the design at `path` changes, so the model is built again.
     pub version: u64,
+    /// A building being placed, built without what of it is underground
+    /// ([`crate::play::Play::placement_shape`]).
+    pub placing: bool,
 }
 
 /// What a panel's preview holds, its model view (`+0x4dffc`, docs/37, "What the fits do to the
@@ -1748,7 +1751,12 @@ fn draw_session(
         let (view_proj, model) = preview_camera(centre, radius, angle, vp);
         project_camera = Some((view_proj, model));
         previews.push(Preview {
-            key: PreviewKey { kind: KIND_UNIT, path: s.design_path.clone(), version: s.version },
+            key: PreviewKey {
+                kind: KIND_UNIT,
+                path: s.design_path.clone(),
+                version: s.version,
+                placing: false,
+            },
             viewport: vp,
             view_proj,
             model,
@@ -1765,7 +1773,12 @@ fn draw_session(
         let vp = viewport(rect);
         let (view_proj, model) = preview_camera(centre, radius, angle, vp);
         previews.push(Preview {
-            key: PreviewKey { kind: parkan_formats::mission::KIND_ROCK, path: part, version: 0 },
+            key: PreviewKey {
+                kind: parkan_formats::mission::KIND_ROCK,
+                path: part,
+                version: 0,
+                placing: false,
+            },
             viewport: vp,
             view_proj,
             model,

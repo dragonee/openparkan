@@ -1584,7 +1584,8 @@ the cursor at a screen edge turns it, Z zooms; the icon column opens the unit an
 pages, a click selects and orders in the world or on the map (M), a drag bands units, the right
 button undoes, and Esc peels back the map and the page before leaving. `--page N`,
 `--camera-yaw RAD` and `--ghost X,Y` draw command mode's screenshots after `--pod sbunk01.dat
---ticks 400` on Mission 03, and `--build X,Y` orders the first builder to build a mine there
+--ticks 400` on Mission 03 (`--ghost X,Y,ROW` places another building than the mine, by its Build
+row, 1 the warehouse's to 6 the heavy tower's), and `--build X,Y` orders the first builder to build a mine there
 before `--ticks` play. `--upgrade NAME` orders the player's first builder, or one made beside the
 hero, to upgrade the player's building whose path ends in NAME, and `--sight-level` brings
 the hero's sight down to level as it is placed. `--capture` gives every unit of the player's clan that may capture
@@ -1941,4 +1942,5 @@ has a row here, and a switch that restores the game's behaviour.
 | A save slot never used is named *empty*, which a name typed into it starts with | it opens blank, and a save given no name takes its mission's | none | [39](../docs/39-boarding.md#the-game-menu--read) |
 | The menus' *Load game* lists each save by its name alone | its mission's name comes after it | none | [43](../docs/43-shell.md#load-game--read) |
 | A load clears every behaviour's task stack and gives the unit's orders again from the start, and a builder's build, its construction sphere and an upgrade not at all | every unit goes on with its tasks as they stood when it was saved, those three half done among them | none: the engine's saves are not the game's | [17](../docs/17-saves.md#the-engines-own-saves) |
+| A building being placed is drawn through the ground, its footings and the buried rooms its portals name with it | what of it lies under its ground plan's ring, where the ground will meet it, is not drawn | none | [32](../docs/32-builder.md#the-model-under-the-cursor) |
 | Save writes a design into the game's own `units/<name>.dat` | save writes `<name>.dat` to `openparkan/units` in the player's own data folder, as an install need not be writable; load lists that folder as well as `units/` | `--save-to-game` | [37](../docs/37-designer.md#the-buttons--read-and-seen) |

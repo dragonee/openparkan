@@ -264,8 +264,9 @@ struct Args {
     help_screen: Option<usize>,
     /// `--page N`: a screenshot in command mode with the commander panel on page N.
     page: Option<u8>,
-    /// `--ghost X,Y`: a screenshot in command mode with the first builder placing a mine at X,Y.
-    ghost: Option<[f32; 2]>,
+    /// `--ghost X,Y[,ROW]`: a screenshot in command mode with the first builder placing a building
+    /// at X,Y: a mine, or the one of that Build row, 0 the mine's to 6 the heavy tower's.
+    ghost: Option<([f32; 2], usize)>,
     /// `--camera-yaw RAD`: command mode's camera turned to that yaw for a screenshot.
     camera_yaw: Option<f32>,
     /// `--build X,Y`: the first builder of the player's clan is ordered to build a mine at X,Y
@@ -457,7 +458,9 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
             "--sight-level" => out.sight_level = true,
             "--ghost" => {
                 let v: Vec<f32> = value()?.split(',').map(str::parse).collect::<Result<_, _>>()?;
-                out.ghost = v.get(..2).map(|v| [v[0], v[1]]);
+                let row = v.get(2).map_or(0, |&r| r as usize);
+                anyhow::ensure!(row < parkan_sim::hq::BUILD_TYPES.len(), "--ghost's ROW is 0 to 6");
+                out.ghost = v.get(..2).map(|v| ([v[0], v[1]], row));
             }
             "--briefing-at" => out.briefing_at = Some(value()?.parse()?),
             "--face" => {
@@ -1129,11 +1132,11 @@ fn screenshot(
                     hud.cockpit.update(p, p.hero.time_ms);
                     hud.cockpit.commander.turn(p, page, p.hero.time_ms);
                 }
-                if let Some([x, y]) = args.ghost
+                if let Some(([x, y], row)) = args.ghost
                     && let Some(&builder) = p.own_units_within(parkan_world::selection::BUILDERS).first()
                 {
                     p.select_unit_alone(builder);
-                    p.open_pick(parkan_sim::hq::Act::Build(parkan_sim::hq::BUILD_TYPES[0]));
+                    p.open_pick(parkan_sim::hq::Act::Build(parkan_sim::hq::BUILD_TYPES[row]));
                     let z = p.ground.below(x, y, 1.0e5).map_or(0.0, |h| h.point.z);
                     let eye = p.eye().position;
                     let direction = (Vec3::new(x, y, z) - eye).normalize();
