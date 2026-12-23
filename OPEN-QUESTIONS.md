@@ -57,16 +57,7 @@ transport's second hold unanswered
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-- [ ] What folds the Transformer's turret. *Raised 2026-12-23 from checking C04 M02 against a recording*
-  ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"", jCwaTHDE8RM).
-  Known: standing paused in the briefing (1:09 to 1:12.5) `42_trans.dat` has its two launcher boxes on top
-  of the hull with the radar low between them, and so has the sleeping `41_trans.dat` of C04 M01 in Part 8
-  (Q5lESz4E-dw, 6:49 to 6:53). openparkan folds the legs, but leaves the boxes at the hull's sides and the
-  radar standing above them. The turret is `e_tur_bt_09`; its controller `o_tur_bt_09.ctl` has one type-1
-  part of 2 entries, a radar, a type-4 part and a deflector, and no class-24 arm. Not read: which
-  channels move the boxes and the radar, what drives them, and whether they rise as the unit wakes.
-
-Before it, nothing was open since 2026-12-23, when the order of the radar's contacts closed
+Nothing open since 2026-12-23, when what folds the Transformer's turret closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)).
 
 ## AI, scripts, packages and economy
@@ -74,26 +65,21 @@ Before it, nothing was open since 2026-12-23, when the order of the radar's cont
 [15-behaviour](docs/15-behaviour.md#what-is-not-read-here), [31-packages](docs/31-packages.md#not-established),
 [23-economy](docs/23-economy.md#not-established), [32-builder](docs/32-builder.md#not-established)
 
-- [ ] What function 3, a clan's spare power, answers at the clan's first takt. *Raised 2026-12-23 from
-  checking C04 M02 against a recording*
-  ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"", jCwaTHDE8RM).
-  Known: it is the distributor's power available less demanded at its last step
-  (`Behavior.dll:0x10019e80`, [23-economy](docs/23-economy.md)). openparkan's first step is over no time, so
-  the first takt reads 0 there, 1.9 at 7.5 s and about 2.2 after. `c4m2e2`'s `Problems0` takes 0.2 or less
-  for a shortage, and by that `Enm2` builds seven small flyers by 64 s, where the recording has it build
-  ground units alone, LWW-5 and LWW-7 among them, the seventh by about 312 s. Answered 1.0 at that takt,
-  openparkan builds ground units alone, the seventh at 256.5 s. Not read: whether the distributor steps before the first clan takt and
-  over what time, and what the two totals hold before it does. `c3m1e` tests function 3 too, at 0.5. The
-  seven SFW-X Warriors of [16-research](docs/16-research.md) were measured on openparkan and go with it.
-- [ ] What holds the monster of C04 M02 back on its first raid. *Raised 2026-12-23 from checking C04 M02
-  against a recording* (the same). Known: `42_mons.dat`, id 15, is ordered out of its shutdown with the
-  first warning, at 59.9 s in the recording and 59.0 in openparkan. The recording has it at (1431, 807) at
-  149.5 s and the Small Bunker down at about 156; openparkan has the bunker down between 138.6 and
-  142.5 s. Both do about 23 m/s on the last stretch, and by an estimate the second raid does not lag. Not read: whether a
-  unit takes time to come out of a shutdown, and how the first leg, to (1467, 1309), is walked; the
-  recording does not see the monster before 3:44.
+- [ ] What holds the monster of C04 M02 back on its raids. *Raised 2026-12-23 from checking C04 M02
+  against a recording* ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"", jCwaTHDE8RM). Known:
+  `42_mons.dat`, id 15, a Large Flying L-7f, is ordered out of its shutdown with the first warning, at
+  59.9 s in the recording and 59.0 in openparkan. The recording has it at (1431, 807) at 149.5 s and the
+  Small Bunker down at about 156; openparkan has the bunker down between 138.6 and 142.5. On the second
+  raid the first leg, to (250, 1119), agrees within about 2 s, and from (248, 1135) to (737, 200), by
+  (300, 325) and (481, 277), the recording takes 62 s (936.5 to 998.5) and openparkan 51.5; from there on
+  both do 28 to 30 m/s. The recording's map does not show it between. Ruled out: a delay in leaving the
+  shutdown (`Behavior.dll:0x10031b30`, `0x10031bd0` only clear the walker and the fight module), a late
+  order, a lower speed throughout, and the enemy's other units, which are right since and change nothing.
+  Its points are as read, 15 m over the ground every 20 m ([24-motion](docs/24-motion.md)). Not read:
+  what a flyer does between one order to go and the next, and how it takes a slope it climbs at its top
+  15 m/s.
 
-Before them, nothing was open since 2026-12-20, when the twenty-ninth round closed the last two lines
+Before it, nothing was open since 2026-12-23, when what function 3 answers a clan at its first takt closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)).
 
 ## Mission progression
