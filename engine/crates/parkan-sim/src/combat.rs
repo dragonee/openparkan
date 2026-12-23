@@ -560,6 +560,10 @@ pub struct Combat {
     /// up: no object answers their id, so a round one of them fired is worth nothing where it
     /// goes off (`Control.dll:0x10011783`, docs/26, "Whose hit it is, and whom it spares").
     pub gone: std::collections::BTreeSet<usize>,
+    /// Targets that are invulnerable, property 162 (`Control.dll` `+0x5b0`): a hit tells one who
+    /// fired and spends its shield, and reaches none of its nodes (`0x1000ed40`-`0x1000ed48`).
+    #[serde(default)]
+    pub invulnerable: std::collections::BTreeSet<usize>,
     /// The blasts that went off in a step's collision pass, for the rounds still in the air:
     /// each centre, radius and damage, and the round it was.
     pub bursts: Vec<(Vec3, f32, f32, u64)>,
@@ -1449,7 +1453,7 @@ impl Combat {
                 _ => None,
             };
             let damage = self.shield_step(t, point, radius, carried, damage, events);
-            if damage <= 0.0 || t == firer {
+            if damage <= 0.0 || t == firer || self.invulnerable.contains(&t) {
                 continue;
             }
             self.falloff(t, point, radius, damage, None, events);
@@ -1544,7 +1548,7 @@ impl Combat {
             HIT_DIRECT => match struck {
                 Struck::Node(t, p, n, normal) => {
                     events.push(hurt(t));
-                    if t != firer {
+                    if t != firer && !self.invulnerable.contains(&t) {
                         // The hit's own axis is what its `.exp`'s placement picks off the round's
                         // node (`0x100115e3`): its second axis, the round's flight, for placement
                         // 0, and the struck face's vector for 7, which the engine takes for the
@@ -2370,6 +2374,7 @@ mod tests {
             targets: vec![post(Vec3::new(20.0, 30.0, 0.0), 500.0)],
             absent: Default::default(),
             gone: Default::default(),
+            invulnerable: Default::default(),
             bursts: Vec::new(),
             walks: Vec::new(),
             life_jitter: Default::default(),
@@ -2489,6 +2494,7 @@ mod tests {
             targets: vec![post(Vec3::new(20.0, 16.0, 0.0), 5000.0), post(Vec3::new(20.0, 12.0, 0.0), 5000.0)],
             absent: Default::default(),
             gone: Default::default(),
+            invulnerable: Default::default(),
             bursts: Vec::new(),
             walks: Vec::new(),
             life_jitter: Default::default(),
@@ -2561,6 +2567,39 @@ mod tests {
         assert!(events.contains(&Event::Hurt { target: 0, owner: Some(0) }), "and it is told");
         let whole = c.targets[0].parts[0].life.as_ref().unwrap();
         assert_eq!(whole.nodes[0].life, whole.nodes[0].max);
+    }
+
+    /// An invulnerable target (`Control.dll:0x1000ed40`) is told of a hit and its shield pays for
+    /// it, a blast's or a direct one, and none of its nodes is touched; once it is not, it is hurt.
+    #[test]
+    fn an_invulnerable_target_is_told_of_a_hit_and_loses_no_life() {
+        let g = floor();
+        for (kind, hit) in [(HIT_DIRECT, true), (HIT_AREA, true), (HIT_AREA, false)] {
+            let boom = Some(explosion(kind, 200.0, 10.0));
+            let shell = RoundKind {
+                name: "shell".into(),
+                top_speed: 1200.0,
+                range: if hit { 100.0 } else { 20.0 },
+                radius: 0.1,
+                hit_points: 0.0,
+                hit: boom.clone().filter(|_| hit),
+                range_end: boom.filter(|_| !hit),
+                ..RoundKind::default()
+            };
+            let mut c = Combat {
+                kinds: vec![shell],
+                targets: vec![post(Vec3::new(20.0, 30.0, 0.0), 500.0)],
+                ..Default::default()
+            };
+            c.invulnerable.insert(0);
+            for hurts in [false, true] {
+                c.fire(0, None, Vec3::new(20.0, 5.0, 1.0), Vec3::Y, Vec3::ZERO, 1.0, None);
+                let events: Vec<Event> = (0..4).flat_map(|_| c.tick(1.0 / 60.0, &g)).collect();
+                assert!(events.contains(&Event::Hurt { target: 0, owner: None }), "{kind} {hit}: {events:?}");
+                assert_eq!(!damage_of(&events).is_empty(), hurts, "{kind} {hit}: {events:?}");
+                c.invulnerable.clear();
+            }
+        }
     }
 
     /// A hit is worth `ratio × .exp damage + lost life` only while the object that fired it

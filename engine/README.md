@@ -445,13 +445,18 @@ the own panel's unit while aboard.
   shows the selected unit's box (icons, name and status, its rated lines, the drive and
   Explode! buttons), a row a unit with its life, and the order menu the selection is
   offered; a row click selects that unit alone. Standby, Search and capture, Seek and
-  destroy, Refit and Transport minerals give their orders at once. The factory page
+  destroy, Refit, Transport minerals and Search minerals give their orders at once. The factory page
   draws the selected factory's panel over its rows, and the other building pages a row
   a building, Strategic control moving command mode to a bunker. On Mission 03 the
   builder is offered Build Mine alone of the Build rows. The commander's satellite map
   stands under its title bar and marks the camera in yellow; the message box moves to
   the bottom right.
-- A build order walks its builder to the site at full speed. On arrival the scheme's first
+- A build order walks its builder to the site at full speed. One for anything but a mine, given
+  to a builder with under 100 ore, goes by its clan's nearest mine or storage with more than 150
+  first, and loads the building's cost there at 100 a second; so on *The third party* the builder
+  is back at the mine for every building, and never has two going up. An order given while it
+  gets out of the last one's sphere waits until it is out. A building going up counts
+  as owned, so its Build row is off the menu from the start. On arrival the scheme's first
   building appears for the builder's clan, on its clan's list at once (function 34
   counts it), the builder pays its ore, going below 0, and is left with no order; the
   building runs its 41 s construction sphere: the sign up for 35 s, sending everyone out
@@ -501,7 +506,8 @@ the own panel's unit while aboard.
   Esc puts it away with *"Building was cancelled by user"*.
 - The selected units and the unit under the cursor are bracketed in the world in the marking
   rule's colour, the player's named in green, with their class icon and bars. Each lode's
-  plume, `env_mineral`, shows on the ground under it until a building stands within 80.
+  plume, `env_mineral`, shows on the ground under it once it is found (the game shows it before
+  that too), until a building stands within 80.
 - Telepresence: a unit page's three drive buttons take the selected unit over (mode 2) with
   its own cockpit and table while the hero stays in the bunker; Esc goes back to the command
   view with the camera where it was left. At auto-driver level 1 the unit's AI walks it on
@@ -1079,7 +1085,9 @@ More feedback on the first chapter: armour, docks, turrets, batteries and repair
   out of the world — its target, solid, doors, pod, places, factory, effects and ore all go —
   and the scheme's next `.dat` is made where it stood, the same clan's, carrying the old one's
   ore and running the sphere an upgrade's new building gets (parameter 2, 4 s); the builder is
-  let go when that stops. Nothing charges ore for it, as read. On C03 M01
+  let go when that stops. From its arrival until then it takes no order and nothing hurts it,
+  so an upgrade begun is always finished; and the new building answers to the old one's logic
+  id. Nothing charges ore for it, as read. On C03 M01
   a builder sent at the captured Small Factory has it standing as a Medium Factory — the one
   building that mission's tree researches — 50 s later, and the row then goes, the Large
   Factory above it being unresearched.
@@ -1864,7 +1872,6 @@ engine pass replaces each with what was read and removes its row.
 | M12 | the areal under the point, a flyer's none, as the follower's spot; the pasture pick and its timer on a 32-bit xorshift of the play's | the walk is `MWalker::SetTarget`'s (`Behavior.dll:0x10001960`, `0x1003bad0`), which takes a point once the search finds the way to it (`0x1003bfdf`); the pick and the timer are `ArealMap.dll`'s `rand()` | [31](../docs/31-packages.md#migrate-an-animals-pasture--read-and-measured) |
 | M13 | every list holds its 750 ms out | an AI-run unit's list on the maps is made again before its radar's 750 ms: the AI's own ask under another class mask throws the answer away, every 0.45 to 1.9 s by the game's random stream | [35](../docs/35-hud.md#the-panel-in-the-cockpit--read-and-seen) |
 | M14 | a look is see-through when any of its phases has an ambient alpha below 1, decided once | the mesh draw asks the phase it draws that frame (`Terrain.dll:0x1004555e`): `FIRESTORM`, the one material of 905 whose alpha moves, is see-through only while it is below 1 | [07](../docs/07-objects.md#what-a-blended-batch-writes-and-the-alpha-tests-reference--read) |
-| M14 | the builder is hurt as it always is; the sphere's kill passes it over | a builder is invulnerable, property 162, from its arrival at the building it upgrades until that building's sphere stops | [32](../docs/32-builder.md#upgrading-a-building--read) |
 | M14 | every part a unit has in the air is taken out of it as its dock starts to serve it | each goes as its own node is restored: the dock's gain runs the node update with its restore flag set (`Control.dll:0x1000e9c2`, `0x10010ba0`), and the stage walk then drops the flight of a node no longer destroyed (`0x10011220`) | [26](../docs/26-damage.md#repair-a-units-own-repair-unit-switched-on-and-off--read-and-measured), [27](../docs/27-ownership.md#what-a-dock-gives--read) |
 | M14 | a building's shield takes the level its batteries serve its efficiency at, and its shield's and deflector's draws come out of no battery | a building's fight shield and deflector draw on its batteries with everything else on their channels | [23](../docs/23-economy.md#bots-spend-power-through-the-same-code-priced-by-part--read-and-measured), [26](../docs/26-damage.md#power--read) |
 | M14 | a building's KPD is its efficiency times the share its batteries serve, its efficiency part always intact | KPD is asked as `0x300`, so the value getter multiplies it by the life left in the part's node too (`Control.dll:0x10021d00`), and a damaged centre, factory or mine works the slower, and a destroyed part's at 0; Part 6's research at 0.40 needs none of it | [23](../docs/23-economy.md#efficiency-is-a-buildings-size) |
@@ -1928,6 +1935,7 @@ has a row here, and a switch that restores the game's behaviour.
 | F1 opens the help screen on the page it was last on, the mission's at first, with a message in the box saying to press it to see more | with a message in the box it opens the message history, at its end | none | [35](../docs/35-hud.md#the-help-screen--read) |
 | Esc is taken for a wingman menu left open into a command view or a building's screen, where it does nothing, and so does not lead out | the menu is passed over there | none | [31](../docs/31-packages.md#the-wingman-menu-from-first-person--read-and-measured) |
 | The *Video options* have eight rows and none for a window, which the ini alone asks for | a ninth under them switches fullscreen, and the page's icons stand a row lower | none: the eight stand where they did | [43](../docs/43-shell.md#the-video-options) |
+| A lode nobody has found shows its plume from the moment the mission loads | it shows once it is found | none | [32](../docs/32-builder.md#a-mine-must-stand-on-a-lode) |
 | Switched away from, a mission goes on unseen, about ten passes a second | it stands still, its briefing and its sounds with it, and goes on from there once the window has the keyboard back | `--run-on` | [14](../docs/14-controls.md#leaving-the-window-lets-every-key-up--read) |
 | A win is written to the install's `MISSIONS/dispatcher.ini`, and the menus open by it | both are done with a file of that name in the player's own data folder, and the install's is not read | `--save-to-game` | [43](../docs/43-shell.md#which-missions-are-open--read) |
 | A save slot never used is named *empty*, which a name typed into it starts with | it opens blank, and a save given no name takes its mission's | none | [39](../docs/39-boarding.md#the-game-menu--read) |

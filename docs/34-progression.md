@@ -126,7 +126,8 @@ It hands the record on twice:
   2, 3 and 8 alone: event 6 is the table's sixth entry (`0x10005e34`), the
   return at `0x10005e2c`. A building's id runs one for 3 and 7 alone
   (`0x10005da6`–`0x10005dae`).
-- **The callback** reads the record's first word and acts on 2, *mine found*,
+- **The callback** reads the record's first word and acts on 2, *mine found*
+  ([31-packages.md](31-packages.md#the-minerals-search-tick-by-tick--read)),
   and `0x104`, *low resources*, alone (`iron3d.dll:0x1007e776`–`0x1007e79e`).
 
 So a unit standing in a route leaves its id in its clan's `dCurrentSender`,
@@ -1870,7 +1871,9 @@ unit that is not a building on two tests of its own, and otherwise what `MakeNew
   live forward top speed is under 0.5 m/s or not above its triple 2's;
 - `MakeNewOrder` refusing in the editor, for a network mirror, before the unit's init, or where its
   task list will not insert or start the order (`0x10004312`–`0x10004345`, *"Incorrect Order
-  parameter"*).
+  parameter"*); and refusing a builder that has begun an upgrade every order until it is done
+  (`0x100044ef`–`0x1000452d`,
+  [32-builder.md](32-builder.md#upgrading-a-building--read)).
 
 Unit 14, a Large Wheel Chs L-32 with four winged SSMs, is no Tiny Tower, and a single game is no
 editor and has no mirrors; so a living unit 14 is refused the bunker only with its drive brought

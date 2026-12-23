@@ -488,8 +488,13 @@ impl Player {
     }
 
     /// Into building `b` and onto its pod, and stand there until `done`: by the search's way in, or
-    /// from a spot outside that has one.
+    /// from a spot outside that has one. Where it is `done` already the hero stays where it is: the
+    /// way in is kept to go out by, and one it had not walked would have it go out from the pod it
+    /// is not on, which from outside runs it up the building's ledges, to stand there for good.
     fn stand_on_pod(&mut self, b: usize, done: impl Fn(&Player) -> bool) -> bool {
+        if done(self) {
+            return true;
+        }
         let parts = &self.play.battle.combat.targets[b].parts;
         let pod = self.play.buildings.iter().find(|x| x.target == b);
         let pod = pod.and_then(|x| x.pod_centre(&parts[x.part])).expect("a pod");
@@ -621,7 +626,7 @@ impl Player {
         self.follow(&chamber, 30, |p| p.outcome().is_some())
     }
 
-    /// Building `b` taken at its pod.
+    /// Building `b` taken at its pod, if it is not the player's already.
     fn take(&mut self, b: usize) -> bool {
         self.stand_on_pod(b, |p| p.mine(b))
     }
@@ -853,6 +858,8 @@ fn c04_m01_is_won_as_its_monsters_fight_and_the_neutral_warbot_ends_the_last_on_
 /// comes for the bunker from 60 s on, and once its bombs bring the bunker down the view is lost
 /// with it, and whoever stands on it then, the hero made whole or not
 /// ([`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`]).
+///
+/// Won on the play's own walk seed and on 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`).
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport_they_raise() {
@@ -922,7 +929,6 @@ fn c04_m02_is_won_by_the_flyers_capture_the_ruins_the_generator_and_the_teleport
             }
         }
         p.say("nobody on the way to either generator");
-        // From its pod, as before.
         assert!(p.take(generator), "the generator, still his");
         p.go_through(teleport)
     });

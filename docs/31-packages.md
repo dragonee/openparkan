@@ -622,9 +622,40 @@ readers were not traced, that is marked.
   `0x1003075d`), from the whole map's list, not from what the clan has seen. It
   walks there; within 10 m it marks the lode found for everyone, logs "Resource
   Found" (`0x10030535`) and ends. **The lodes come from the mission file**
-  ([Mineral lodes](#mineral-lodes--read-and-measured)).
+  ([Mineral lodes](#mineral-lodes--read-and-measured)), and
+  [below](#the-minerals-search-tick-by-tick--read) is each tick of it.
 - **Transport minerals, Build, Upgrade.** These are the transport, build and
   upgrade tasks; [32-builder.md](32-builder.md) covers what they do.
+
+### The minerals search, tick by tick — *read*
+
+It is the capture's task (vtable `0x10059cf8`) with another flag set, and shares
+its slots.
+
+- **What makes it one** (slot 3, `0x10030110`): bit `0x10000000` of the type, tested
+  before the building bit `0x80000000`. It sets `+0x58`, asks nothing of the unit's size, and
+  leaves the timer at 15 s and up to 15 more. A type with neither bit is refused.
+- **The plan** (slot 15, `0x1003070e`–`0x100307ea`) walks the areal map's lodes (slots 25 and
+  26), keeps the number of the nearest one not found across the ground at `+0x70`, the first
+  of equals, and walks to it at the unit's speed × `Go_SpeedPercent`. With none left it goes on to
+  the random point any search with nothing to go for takes, never to the capturer's retreat, which
+  asks for `+0x5c` (`0x10030af5`).
+- **Each tick** (slot 7, `0x10030300`):
+  - its lode found meanwhile, by whomever: it plans the next (`0x100303a5`);
+  - no lode picked: the timer plans again (`0x100303c9`);
+  - its walker busy: nothing;
+  - its walker idle: a flyer the first time only sets `+0x7c` and plans the same walk again
+    (`0x10030412`); after that, more than 10 from the lode across the ground it plans again,
+    and within 10 it has found it.
+- **Finding it** (`0x10030556`–`0x10030624`) writes the lode back with its found word 1 and
+  sends the behaviour's notice **2**, with the lode's place, before it ends. The clan's script runs
+  `Mech_Mineral_Found`, which has no body in any of the 58 (*measured*; the control,
+  `Hero_Teleported`, has one in 7). The game's callback (`iron3d.dll:0x1007e861`) puts string
+  2102, *"Minerals found..."*, in the messages as the System's, and plays `VOICE_MINE_FOUND`,
+  with `_S` or `_B` by the unit's size. Nothing on the way asks whose unit it is, but in a
+  network game, where another player's record is given no callback (`0x100758dc`).
+- **What may pull it off** (slot 12, `0x10030000`): no engagement and no hit, which it answers 0;
+  a refit as any task lets one.
 
 ## The escape — *read*
 

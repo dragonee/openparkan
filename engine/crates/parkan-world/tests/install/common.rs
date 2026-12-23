@@ -180,6 +180,23 @@ pub(crate) fn mission_04_play() -> (parkan_world::play::Play, parkan_formats::mi
     (play, m)
 }
 
+/// Unit `t`'s escape run to its end, as a player's first order finds it: one given over an escape
+/// waits behind it (`Behavior.dll:0x10004546`). Mission 04's helicopter starts over an areal no
+/// link leaves and is given one at once, and the recording's player orders it 86 s in.
+pub(crate) fn play_out_escape(play: &mut parkan_world::play::Play, t: usize) {
+    let escaping = |play: &parkan_world::play::Play| {
+        matches!(play.machine(t).unwrap().behaviour.task(), parkan_sim::behaviour::Task::Leave { .. })
+    };
+    play_for(play, 0.1, |_| {});
+    for _ in 0..90 {
+        if !escaping(play) {
+            return;
+        }
+        play_for(play, 1.0, |_| {});
+    }
+    panic!("still escaping after 90 s");
+}
+
 /// Enter, `CMD_ENTER_STATE`, from the view the player has.
 pub(crate) fn press_enter(play: &mut parkan_world::play::Play) {
     let eye = play.eye();

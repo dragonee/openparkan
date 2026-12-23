@@ -442,7 +442,10 @@ offered only when all of these hold:
    (`0x1007a8e0`) it looks at the seven Types (listed at `0x1007a902`) and marks
    one when the clan owns a building of it (`0x100729a0` on the level's building
    list, `+0x71c`); a mark, once made, stays (`0x1007a9a6`);
-3. **the clan owns no building of that Type now** (`0x10034010` → `0x100729a0`);
+3. **the clan owns no building of that Type now** (`0x10034010` → `0x100729a0`),
+   one still going up included: only a record's clan `+0x24` and Type `+0x2c` are
+   looked at, and it has its record from the frame after it is made
+   ([32-builder.md](32-builder.md#building-a-building-tick-by-tick--read-and-seen));
 4. **no builder of the clan is already on its way to build one**: none has order
    7 at the head of its list with that Type as its parameter (`0x10033ea0`);
 5. **every part of the Type's first building is researched**: the research tree
@@ -832,8 +835,8 @@ Mission 04, on the Enhanced Research Center's pod
    once, in command order, as the row test allows; a click presses the row for
    1 s, plays `BUTTON_CLICK` and executes. Rebuild every 2 s.
 9. **Build rows**: offer one only to a living builder with its beam, while the
-   clan owns no building of the Type (and has owned none since the menu last
-   opened), no builder of the clan is heading off to build one, and the scheme's
+   clan owns no building of the Type, one going up included (and has owned none since
+   the menu last opened), no builder of the clan is heading off to build one, and the scheme's
    first building's parts are all researched. On Mission 03 that is the mine
    alone. **Upgrade rows**: offer one to a living builder with its beam while
    the clan has a building of the Type, not a generator, hangar, main teleport,

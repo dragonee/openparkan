@@ -50,10 +50,16 @@ pub const BRIDGE: u32 = 0x8000_1000;
 pub const MAIN_TELEPORT: u32 = 0x8000_0200;
 /// A capture's plan takes a generator at half its distance (`0x100308ac`).
 pub const GENERATOR: u32 = 0x8000_0002;
+/// The mine's, which a builder goes straight to the site of (`0x10028ff4`).
+pub const MINE: u32 = 0x8000_0004;
 /// The largest size class that may capture (`0x100301a9`), and the bit a building's logic id
 /// and a capture's type mask carry.
 pub const CAPTURE_SIZE_MAX: u8 = 2;
 pub const BUILDING_BIT: u32 = 0x8000_0000;
+/// The bit that makes a search by type one for minerals (`0x10030169`), whatever else the type
+/// holds, and how near its lode across the ground it finds it (`0x10030535`).
+pub const LODE_BIT: u32 = 0x1000_0000;
+pub const LODE_FOUND_WITHIN: f32 = 10.0;
 /// The attack (`0x10027580`): the band short of the target, the reach aside, the distance
 /// under which it fights, its speeds while fighting, and its timers (fixed, random) ms.
 pub const ATTACK_SHORT: (f32, f32) = (50.0, 50.0);
@@ -178,6 +184,11 @@ pub const GO_PATROL_RADIUS: i32 = 150;
 /// `Build_SpeedPercent` and `Transport_SpeedPercent` (`Behavior.dll:0x10016250`).
 pub const BUILD_SPEED: f32 = 1.0;
 pub const TRANSPORT_SPEED: f32 = 1.0;
+/// `Building_Cost`: a builder holding this much ore sets off for its site, whatever the building
+/// costs (`0x10029047`), and one holding less loads at a mine or a storage holding more than
+/// [`ORE_SOURCE_COSTS`] times it (`0x100291d7`).
+pub const BUILDING_COST: f32 = 100.0;
+pub const ORE_SOURCE_COSTS: f32 = 1.5;
 /// A transport turned away from a full storage walks aside at a quarter of its top speed, a
 /// compiled 0.25 rather than `Transport_SpeedPercent` (`0x1003232a`, the float at `0x10059aa4`).
 pub const TRANSPORT_ASIDE_SPEED: f32 = 0.25;
@@ -255,10 +266,16 @@ pub enum UpgradeState {
 }
 
 /// Where a build task stands (`+0x5c`, `0x10028b80`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum BuildState {
-    /// Given, not yet walking.
+    /// 0: given, and yet to choose between the site and a trip for ore (`0x10028ff0`).
     Start,
+    /// 1, GoToStorage: walking to the ore place of its clan's mine or storage `holder`, by logic
+    /// id (`+0x58`).
+    ToOre { holder: i32 },
+    /// 2, OreOnBoard: loading there until it holds the building's cost. `since_ms`: its last takt
+    /// (`+0x50`).
+    Loading { holder: i32, since_ms: f64 },
     /// 3, GoToBuild: walking to the site.
     Going,
     /// 4, Wait: at the site; the building is made on the takt after.
@@ -448,6 +465,29 @@ impl std::fmt::Debug for Usable<'_> {
     }
 }
 
+/// A mineral lode (`data.tma`'s trailer record, docs/31, "Mineral lodes").
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Lode {
+    pub position: Vec3,
+    /// Already found, by whichever clan: the minerals search skips it.
+    pub found: bool,
+}
+
+/// The ore a build goes by (docs/32, "Building a building"); all nothing for a unit that is not
+/// building.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BuildOre {
+    /// What the builder holds, below zero while it owes, and what its building costs.
+    pub held: f32,
+    pub cost: f32,
+    /// What the mine or storage its task has picked holds, and whether it is still its clan's;
+    /// `None` with none picked or the one picked gone.
+    pub holder: Option<(f32, bool)>,
+    /// The one to pick now, by logic id, and its ore place: the nearest of its clan's with more
+    /// than [`ORE_SOURCE_COSTS`] times [`BUILDING_COST`].
+    pub source: Option<(i32, Vec3)>,
+}
+
 /// What a takt has to go on.
 #[derive(Clone, Copy, Debug)]
 pub struct Senses<'a> {
@@ -458,6 +498,11 @@ pub struct Senses<'a> {
     pub seen: &'a [Seen],
     /// The buildings' places, for a capture; empty when the unit runs none.
     pub places: &'a [Places],
+    /// The map's lodes, all of them, whatever the unit's clan has seen (docs/31, "Where a search
+    /// looks").
+    pub lodes: &'a [Lode],
+    /// A builder's ore and where there is more, for a build.
+    pub ore: BuildOre,
     /// Every dock a refit of this unit may pick, for a refit (docs/27, "Which dock a refit
     /// picks"), each weighed by its reach where the takt may pick one.
     pub docks: &'a [Dock],
@@ -657,6 +702,9 @@ pub enum Search {
     Capture(u32),
     /// Capture building: one building, by logic id; done once it is the unit's clan's.
     Building(i32),
+    /// Search minerals: the nearest lode of the map not yet found, by its number, once one is
+    /// picked (`+0x70`); done once the unit stands by it.
+    Minerals(Option<usize>),
 }
 
 /// What a patrol guards (slot 3, `0x1002d520`).
@@ -810,6 +858,8 @@ impl Task {
     fn refit_priority(&self, condition: Condition) -> f32 {
         match self {
             Task::StayGround | Task::Shutdown | Task::Leave { .. } | Task::Reload { .. } => 0.0,
+            // One begun lets nothing through (`0x10033200`-`0x10033229`).
+            Task::Upgrade { state, .. } if *state != UpgradeState::Going => 0.0,
             Task::Search { search: Search::Capture(_) | Search::Building(_), .. } => {
                 let low = condition.life <= CAPTURE_REFIT_LIFE || condition.charge <= CAPTURE_REFIT_CHARGE;
                 if low { 1.0 } else { 0.0 }
@@ -862,6 +912,9 @@ impl Task {
                 let p = order.parameter as f32;
                 let radius = if p > 20.0 && p < 30.0 { p } else { FOLLOW_RADIUS };
                 Task::Follow { leader, radius, measure_ms: 0.0, pick_ms: 0.0, refused: 0 }
+            }
+            (orders::SEARCH, Target::TypeMask(mask)) if mask & LODE_BIT != 0 => {
+                Task::search(Search::Minerals(None))
             }
             (orders::SEARCH, Target::TypeMask(mask)) => Task::search(Search::Capture(mask)),
             // A script's `ORDER_ROBOT_CAPTURE` builds the same search on one building (docs/31,
@@ -976,6 +1029,14 @@ pub struct Behaviour {
     timers: ModuleRand,
     /// A capture's last plan walked in, so a walk refused since is that one.
     walked_in: bool,
+    /// The lode its search found since the unit was last asked ([`Behaviour::take_found`]), which
+    /// it is as each takt ends, so no save holds one.
+    #[serde(skip)]
+    found: Option<usize>,
+    /// The ore a build took aboard since the unit was last asked ([`Behaviour::take_loaded`]),
+    /// kept as `found` is.
+    #[serde(skip)]
+    loaded: Option<(i32, f32)>,
     seed: u32,
 }
 
@@ -996,6 +1057,8 @@ impl Behaviour {
             check_ms: 0.0,
             timers: ModuleRand(seed | 1),
             walked_in: false,
+            found: None,
+            loaded: None,
             seed: seed | 1,
         }
     }
@@ -1032,10 +1095,65 @@ impl Behaviour {
         now_ms + fixed + random * f64::from(self.random())
     }
 
-    /// An order replaces every task.
-    pub fn order(&mut self, order: &Order) {
-        self.tasks = vec![Task::from_order(order)];
-        self.task_started();
+    /// An order given to replace every task: whether it is let in ([`Behaviour::admits`]). One its
+    /// task refuses leaves the unit with nothing to do.
+    pub fn order(&mut self, order: &Order) -> bool {
+        if !self.admits(order) {
+            return false;
+        }
+        self.put(Task::from_order(order), orders::INSERT_REPLACE);
+        true
+    }
+
+    /// Whether the running task lets an order in at all, which `MBehaviour::MakeNewOrder`
+    /// (`0x10004280`) asks before it looks at the insert mode: a builder that has begun its upgrade
+    /// takes none until that is done (`0x100044f6`, its state asked at `0x10033a60`), and one still
+    /// on its way to it any but another upgrade (`0x10004415`-`0x10004449`).
+    pub fn admits(&self, order: &Order) -> bool {
+        match self.task() {
+            Task::Upgrade { state, .. } => state == UpgradeState::Going && order.code != orders::UPGRADE,
+            _ => true,
+        }
+    }
+
+    /// `task` put in the list as `insert` says. While the unit is getting out of somewhere it goes
+    /// to the end whatever its insert mode, and orders waiting behind the escape are taken out
+    /// first (`0x10004546`-`0x10004565`): no order cuts an escape short, and one given after
+    /// another takes its place. The walk takes out index 1, then 2, up to the count it began with,
+    /// from a list that closes up behind it (`0x10010b90`), so of several it leaves every second;
+    /// and with each taken out the escape starts again (`0x100179a1`).
+    fn put(&mut self, task: Task, insert: u32) {
+        if let Task::Leave { from, goal } = self.task() {
+            self.tasks.pop();
+            let waiting = self.orders_held();
+            let first = self.tasks.len() - waiting;
+            let mut left: Vec<Task> = self.tasks[first..].iter().rev().skip(1).step_by(2).copied().collect();
+            left.reverse();
+            self.tasks = vec![task];
+            self.tasks.extend(left);
+            self.tasks.push(Task::Leave { from, goal: goal.filter(|_| waiting == 0) });
+            return;
+        }
+        // One put behind others waits its turn; put on an empty stack it starts
+        // (`0x10017948`).
+        let starts = insert != orders::INSERT_TO_END || self.orders_held() == 0;
+        match insert {
+            orders::INSERT_TO_START => self.tasks.push(task),
+            orders::INSERT_TO_END => match self.tasks.first() {
+                Some(Task::Stop) | None => {
+                    if self.tasks.is_empty() {
+                        self.tasks.push(task);
+                    } else {
+                        self.tasks[0] = task;
+                    }
+                }
+                Some(_) => self.tasks.insert(0, task),
+            },
+            _ => self.tasks = vec![task],
+        }
+        if starts {
+            self.task_started();
+        }
     }
 
     /// Starting any task switches the unit's camouflage and its repair system off
@@ -1049,13 +1167,16 @@ impl Behaviour {
 
     /// The task on top ended, however it did, and the one beneath it starts (`0x10034930`): a
     /// patrol draws a fresh loop, migrate asks for its pasture and walks to a new point, and
-    /// follow zeroes its two timers, so it measures at once (`0x1002ae00`). An empty stack's own
+    /// follow zeroes its two timers, so it measures at once (`0x1002ae00`). A build chooses again
+    /// between its site and a trip for ore (`0x10028b15`): left where it was, with its walker idle
+    /// after an escape or a fight, it would pass for one that had got there. An empty stack's own
     /// stop does not start (`0x10034b06`).
     fn beneath_started(&mut self) {
         match self.tasks.last_mut() {
             Some(Task::Patrol { next_loop_ms, .. }) => *next_loop_ms = None,
             Some(Task::Migrate { started, .. }) => *started = false,
             Some(Task::Follow { measure_ms, pick_ms, .. }) => (*measure_ms, *pick_ms) = (0.0, 0.0),
+            Some(Task::Build { state, .. }) => *state = BuildState::Start,
             _ => {}
         }
         if self.orders_held() > 0 {
@@ -1093,32 +1214,24 @@ impl Behaviour {
         self.repair_sent.take()
     }
 
+    /// The lode a minerals search has found and ended on since this was last asked, by its number.
+    pub fn take_found(&mut self) -> Option<usize> {
+        self.found.take()
+    }
+
+    /// The ore a build has loaded since this was last asked: the mine or storage it is out of, by
+    /// logic id, and how much.
+    pub fn take_loaded(&mut self) -> Option<(i32, f32)> {
+        self.loaded.take()
+    }
+
     /// An order put in the list as `insert` says (`INSERT_ORDER_*`): replacing every task,
     /// before the running one, or after the rest. A stop at the bottom is the empty
-    /// stack's own task, which an order to the end takes the place of. False when the task
-    /// refuses its target, leaving the tasks as they were.
+    /// stack's own task, which an order to the end takes the place of. False when it is not let
+    /// in ([`Behaviour::admits`]) or the task refuses its target, leaving the tasks as they were.
     pub fn insert_order(&mut self, order: &Order, insert: u32) -> bool {
-        let Some(task) = Task::try_from_order(order) else { return false };
-        // One put behind others waits its turn; put on an empty stack it starts
-        // (`0x10017948`).
-        let starts = insert != orders::INSERT_TO_END || self.orders_held() == 0;
-        match insert {
-            orders::INSERT_TO_START => self.tasks.push(task),
-            orders::INSERT_TO_END => match self.tasks.first() {
-                Some(Task::Stop) | None => {
-                    if self.tasks.is_empty() {
-                        self.tasks.push(task);
-                    } else {
-                        self.tasks[0] = task;
-                    }
-                }
-                Some(_) => self.tasks.insert(0, task),
-            },
-            _ => self.tasks = vec![task],
-        }
-        if starts {
-            self.task_started();
-        }
+        let Some(task) = Task::try_from_order(order).filter(|_| self.admits(order)) else { return false };
+        self.put(task, insert);
         true
     }
 
@@ -1785,6 +1898,11 @@ impl Behaviour {
                 self.fire = FireMode::Nearest;
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
             }
+            Task::Search { search: Search::Minerals(lode), next_ms, landing, started, .. } => {
+                let walk = self.minerals_takt(lode, next_ms, landing, started, senses)?;
+                self.fire = FireMode::Nearest;
+                Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
+            }
             Task::Search { search, next_ms, building, landing, started } => {
                 let walk = self.capture_takt(search, next_ms, building, landing, started, senses)?;
                 self.fire = FireMode::Nearest;
@@ -1855,10 +1973,15 @@ impl Behaviour {
                 Some(Takt { walk, target: self.fire_target(senses), fire_freely: true })
             }
             Task::Build { type_word, site, state } => {
+                // A walk its walker takes nowhere fails the build, and its order goes (`0x10028b33`,
+                // `0x100349bc`): its idle walker is no arrival.
+                if senses.walk_refused && matches!(state, BuildState::ToOre { .. } | BuildState::Going) {
+                    return None;
+                }
                 self.fire = FireMode::Nearest;
                 let (walk, state) = match state {
-                    BuildState::Start => {
-                        (Walk::To(Vec3::new(site[0], site[1], site[2]), BUILD_SPEED), BuildState::Going)
+                    BuildState::Start | BuildState::ToOre { .. } | BuildState::Loading { .. } => {
+                        self.build_ore_takt(type_word, site, state, senses)?
                     }
                     BuildState::Going if senses.walker_idle => (Walk::Clear, BuildState::Arrived),
                     BuildState::Going => (Walk::Keep, BuildState::Going),
@@ -1873,7 +1996,9 @@ impl Behaviour {
             // there and ends the task when it is done. A building gone, lost to another clan or
             // no longer seen ends it ("dead, enemy or fully upgraded building").
             Task::Upgrade { building, state, goal } => {
-                let it = *senses.find(building).filter(|s| s.building && s.own)?;
+                // Its clan is asked on the way alone (`0x10033478`).
+                let kept = |s: &&Seen| s.building && (s.own || state == UpgradeState::Working);
+                let it = *senses.find(building).filter(kept)?;
                 let (mut state, mut goal) = (state, goal);
                 let mut walk = Walk::Keep;
                 if state == UpgradeState::Going {
@@ -2072,6 +2197,108 @@ impl Behaviour {
             }
         }
         point
+    }
+
+    /// A build's takt before it sets off for its site (docs/32, "Building a building"): the choice
+    /// between the site and a trip for ore, the walk to the ore, and the loading. `None` when it
+    /// has too little to build with and there is nowhere to load, which ends the task.
+    fn build_ore_takt(
+        &mut self,
+        type_word: u32,
+        site: [f32; 4],
+        state: BuildState,
+        senses: &Senses,
+    ) -> Option<(Walk, BuildState)> {
+        let BuildOre { held, cost, holder: picked, source } = senses.ore;
+        let to_site = (Walk::To(Vec3::new(site[0], site[1], site[2]), BUILD_SPEED), BuildState::Going);
+        // The chooser (`0x10028ff0`): a mine is never fetched for.
+        let choose = || {
+            if type_word == MINE || held >= BUILDING_COST {
+                return Some(to_site);
+            }
+            source.map(|(holder, place)| {
+                (Walk::Inside(holder, place, TRANSPORT_SPEED), BuildState::ToOre { holder })
+            })
+        };
+        match (state, picked) {
+            // Its walker done, wherever that leaves it, it loads from the next takt on
+            // (`0x10028e28`).
+            (BuildState::ToOre { holder }, Some((_, true))) => Some(if senses.walker_idle {
+                (Walk::Clear, BuildState::Loading { holder, since_ms: senses.now_ms })
+            } else {
+                (Walk::Keep, state)
+            }),
+            // No more than the holder has nor than the building asks for (`0x10028c24`-`0x10028d3b`):
+            // the builder's own `MaximumOre` is not looked at.
+            (BuildState::Loading { holder, since_ms }, Some((there, _))) => {
+                let rate = crate::economy::TRANSPORT_ORE_PER_SECOND;
+                let load = (rate * ((senses.now_ms - since_ms) / 1000.0) as f32)
+                    .min(there)
+                    .min(cost - held)
+                    .max(0.0);
+                self.loaded = Some((holder, load));
+                Some(if held + load >= cost {
+                    to_site
+                } else {
+                    (Walk::Clear, BuildState::Loading { holder, since_ms: senses.now_ms })
+                })
+            }
+            // Only starting, or its holder gone or, on the way there, another clan's: it chooses
+            // again (`0x10028bfc`, `0x10028e46`).
+            _ => choose(),
+        }
+    }
+
+    /// A minerals search's takt (docs/31, "Search minerals"): its start (slot 6, `0x10030280`),
+    /// then slot 7 (`0x10030300`). It plans again when its lode is found by another
+    /// (`0x100303a5`), when its timer fires with no lode picked (`0x100303c9`), and when its walker
+    /// comes idle more than [`LODE_FOUND_WITHIN`] from the lode; idle nearer than that it has found
+    /// it, and ends. A flyer's first idle only sets the landing flag and plans the same walk again
+    /// (`0x10030412`).
+    fn minerals_takt(
+        &mut self,
+        lode: Option<usize>,
+        next_ms: f64,
+        landing: bool,
+        started: bool,
+        senses: &Senses,
+    ) -> Option<Walk> {
+        let (mut lode, mut next_ms, mut landing) = (lode, next_ms, landing);
+        let picked = lode.and_then(|i| senses.lodes.get(i));
+        let across = |l: &Lode| l.position.truncate().distance(senses.position.truncate());
+        let plan = if !started {
+            next_ms = self.timer(senses.now_ms, SEARCH_RESCAN_MS);
+            landing = !senses.flyer;
+            true
+        } else if picked.is_some_and(|l| l.found) {
+            true
+        } else if picked.is_none() && senses.now_ms > next_ms {
+            next_ms = self.timer(senses.now_ms, SEARCH_RESCAN_MS);
+            true
+        } else if !senses.walker_idle {
+            false
+        } else if landing && picked.is_some_and(|l| across(l) <= LODE_FOUND_WITHIN) {
+            self.found = lode;
+            return None;
+        } else {
+            landing = true;
+            true
+        };
+        let mut walk = Walk::Keep;
+        if plan {
+            // Slot 15 (`0x1003070e`-`0x100307ea`): the nearest not found across the ground, the
+            // first of equals, its z 0 as the game keeps every lode's; with none it roams.
+            let unfound = senses.lodes.iter().enumerate().filter(|(_, l)| !l.found);
+            lode = unfound.min_by(|(_, a), (_, b)| across(a).total_cmp(&across(b))).map(|(i, _)| i);
+            let goal = match lode {
+                Some(i) => senses.lodes[i].position.with_z(0.0),
+                None => self.roam(senses, senses.position),
+            };
+            walk = Walk::To(goal, GO_SPEED);
+        }
+        *self.tasks.last_mut()? =
+            Task::Search { search: Search::Minerals(lode), next_ms, building: None, landing, started: true };
+        Some(walk)
     }
 
     /// A capture search's takt (docs/31, "The capture, tick by tick"): its start, then slot 7.
@@ -2365,6 +2592,8 @@ mod tests {
             position: at,
             seen,
             places: &[],
+            lodes: &[],
+            ore: BuildOre::default(),
             docks: &[],
             on_building: None,
             condition: Condition::default(),
@@ -3149,6 +3378,56 @@ mod tests {
         assert_eq!(b.task(), Task::Stop);
     }
 
+    /// Search minerals (`0x100306f0`, `0x10030300`): to the nearest lode not found across the
+    /// ground, past any building or hostile it knows; on to the next should another find it
+    /// first; found within 10 of it once its walker stops, and over. With none left it roams, and
+    /// it never makes off from a hostile as a capture with nothing to take does.
+    #[test]
+    fn search_minerals_walks_to_the_nearest_lode_not_found_and_ends_within_10_of_it() {
+        let lode = |x: f32, found: bool| Lode { position: Vec3::new(x, 0.0, 37.0), found };
+        let lodes = [lode(100.0, true), lode(900.0, false), lode(500.0, false)];
+        let plant = Seen { building: true, type_word: 0x8000_0010, ..unit(-9, 60.0, 0.0) };
+        let hostile = Seen { hostile: true, ..unit(5, 80.0, 0.0) };
+        let seen = [plant, hostile];
+        let at = |now_ms: f64, x: f32, idle: bool| senses(&seen, now_ms, Vec3::new(x, 0.0, 2.0), idle);
+        let order =
+            Order { code: orders::SEARCH, parameter: 0, target: Target::TypeMask(crate::hq::MINERALS) };
+        let to = |x: f32| Walk::To(Vec3::new(x, 0.0, 0.0), GO_SPEED);
+
+        let mut b = Behaviour::new(7);
+        b.order(&order);
+        assert_eq!(b.takt(&Senses { lodes: &lodes, ..at(0.0, 0.0, true) }).walk, to(500.0));
+        // Neither its timer nor the hostile by it turns it aside while it walks.
+        let t = b.takt(&Senses { lodes: &lodes, ..at(60_000.0, 200.0, false) });
+        assert_eq!((t.walk, b.tasks.len()), (Walk::Keep, 1));
+        // Another finds that lode: on to the next at once.
+        let mut fewer = lodes;
+        fewer[2].found = true;
+        assert_eq!(b.takt(&Senses { lodes: &fewer, ..at(61_000.0, 300.0, false) }).walk, to(900.0));
+        // Stopped short it walks on; passing within 10 finds nothing; stopped there finds it.
+        assert_eq!(b.takt(&Senses { lodes: &fewer, ..at(62_000.0, 889.0, true) }).walk, to(900.0));
+        assert_eq!(b.takt(&Senses { lodes: &fewer, ..at(63_000.0, 895.0, false) }).walk, Walk::Keep);
+        assert_eq!(b.take_found(), None);
+        b.takt(&Senses { lodes: &fewer, ..at(64_000.0, 890.0, true) });
+        assert_eq!((b.take_found(), b.take_found(), b.task()), (Some(1), None, Task::Stop));
+
+        // A flyer over its lode plans once more before it finds it (`0x10030412`).
+        let mut flyer = Behaviour::new(7);
+        flyer.order(&order);
+        let over = |now_ms: f64| Senses { lodes: &lodes, flyer: true, ..at(now_ms, 499.0, true) };
+        assert_eq!(flyer.takt(&over(0.0)).walk, to(500.0));
+        assert_eq!((flyer.takt(&over(1000.0)).walk, flyer.take_found()), (to(500.0), None));
+        flyer.takt(&over(2000.0));
+        assert_eq!(flyer.take_found(), Some(2));
+
+        // With every lode found it roams, inside the map by 100.
+        let mut idle = Behaviour::new(3);
+        idle.order(&order);
+        let Walk::To(p, _) = idle.takt(&at(0.0, 0.0, true)).walk else { panic!() };
+        assert!((100.0..=1900.0).contains(&p.x) && (100.0..=1900.0).contains(&p.y), "roams: {p}");
+        assert!(matches!(idle.task(), Task::Search { search: Search::Minerals(None), .. }));
+    }
+
     #[test]
     fn seek_and_destroy_walks_to_the_nearest_enemy_and_otherwise_roams_and_refit_fails() {
         let far_enemy = Seen { hostile: true, ..unit(5, 1500.0, 0.0) };
@@ -3599,6 +3878,154 @@ mod tests {
                 state: BuildState::Arrived
             }
         );
+    }
+
+    /// A builder's trip for ore (`0x10028b80`, `0x10028ff0`): none with 100 aboard or for a mine;
+    /// else to its clan's holder, 100 a second there from the takt after it arrives until it holds
+    /// the building's whole cost, what it owed made good, and on to the site.
+    #[test]
+    fn a_build_with_under_100_ore_aboard_loads_its_buildings_cost_on_the_way() {
+        const STORAGE: u32 = 0x8000_0008;
+        let build = |type_word: u32| Order {
+            code: orders::BUILD,
+            parameter: type_word as i32,
+            target: Target::Placement([900.0, 0.0, 0.0, 0.5]),
+        };
+        let site = Walk::To(Vec3::new(900.0, 0.0, 0.0), 1.0);
+        let place = Vec3::new(300.0, 0.0, 0.0);
+        let inside = Walk::Inside(-7, place, 1.0);
+        let at =
+            |now_ms: f64, idle: bool, ore: BuildOre| Senses { ore, ..senses(&[], now_ms, Vec3::ZERO, idle) };
+        let owing = BuildOre { held: -340.0, cost: 670.0, holder: None, source: Some((-7, place)) };
+        let given = |type_word: u32, ore: BuildOre| {
+            let mut b = Behaviour::new(2);
+            b.order(&build(type_word));
+            let walk = b.takt(&at(0.0, true, ore)).walk;
+            (b, walk)
+        };
+        let state = |b: &Behaviour| match b.task() {
+            Task::Build { state, .. } => Some(state),
+            _ => None,
+        };
+
+        assert_eq!(given(STORAGE, BuildOre { held: 100.0, ..owing }).1, site, "100 is enough to set off");
+        assert_eq!(given(MINE, owing).1, site, "a mine is never fetched for");
+        let (b, walk) = given(STORAGE, BuildOre { source: None, ..owing });
+        assert_eq!((walk, b.task()), (Walk::Clear, Task::Stop), "nowhere to load: it cannot run");
+        assert_eq!(given(STORAGE, BuildOre { held: 99.0, ..owing }).1, inside);
+
+        let (mut b, walk) = given(STORAGE, owing);
+        assert_eq!((walk, state(&b)), (inside, Some(BuildState::ToOre { holder: -7 })));
+        let picked = |held: f32, there: f32| BuildOre { held, holder: Some((there, true)), ..owing };
+        assert_eq!(b.takt(&at(500.0, false, picked(-340.0, 500.0))).walk, Walk::Keep);
+        b.takt(&at(1000.0, true, picked(-340.0, 500.0)));
+        assert_eq!(
+            (state(&b), b.take_loaded()),
+            (Some(BuildState::Loading { holder: -7, since_ms: 1000.0 }), None)
+        );
+        b.takt(&at(1500.0, true, picked(-340.0, 500.0)));
+        assert_eq!((b.take_loaded(), b.take_loaded()), (Some((-7, 50.0)), None));
+        // No more than the holder has, and with none there it waits for more.
+        b.takt(&at(2500.0, true, picked(-290.0, 20.0)));
+        assert_eq!(b.take_loaded(), Some((-7, 20.0)));
+        b.takt(&at(3500.0, true, picked(-270.0, 0.0)));
+        assert_eq!(
+            (b.take_loaded(), state(&b)),
+            (Some((-7, 0.0)), Some(BuildState::Loading { holder: -7, since_ms: 3500.0 }))
+        );
+        // The last of it, no more than the cost, and off to the site in the same takt.
+        let t = b.takt(&at(4500.0, true, picked(640.0, 500.0)));
+        assert_eq!((b.take_loaded(), t.walk, state(&b)), (Some((-7, 30.0)), site, Some(BuildState::Going)));
+    }
+
+    /// The holder lost on the way sends it to the next (`0x10028e46`); a task over the build ending
+    /// starts the build again (`0x10034930`), wherever it was; and a walk refused ends it.
+    #[test]
+    fn a_build_picks_again_with_its_holder_lost_or_after_an_escape_and_ends_with_its_walk_refused() {
+        let order = Order {
+            code: orders::BUILD,
+            parameter: 0x8000_0008_u32 as i32,
+            target: Target::Placement([900.0, 0.0, 0.0, 0.5]),
+        };
+        let source = |id: i32| Some((id, Vec3::new(300.0, 0.0, 0.0)));
+        let ore = BuildOre { held: 0.0, cost: 670.0, holder: None, source: source(-7) };
+        let at =
+            |now_ms: f64, idle: bool, ore: BuildOre| Senses { ore, ..senses(&[], now_ms, Vec3::ZERO, idle) };
+        let to_ore = |b: &Behaviour, id: i32| matches!(b.task(), Task::Build { state: BuildState::ToOre { holder }, .. } if holder == id);
+        let mut b = Behaviour::new(2);
+        b.order(&order);
+        b.takt(&at(0.0, true, ore));
+        assert!(to_ore(&b, -7));
+        for lost in [None, Some((500.0, false))] {
+            let next = BuildOre { holder: lost, source: source(-8), ..ore };
+            assert!(matches!(b.takt(&at(500.0, false, next)).walk, Walk::Inside(-8, ..)));
+            assert!(to_ore(&b, -8));
+        }
+
+        // Going to its site with its ore aboard, sent off a building; the walker idle as that ends.
+        let full = BuildOre { held: 670.0, source: None, ..ore };
+        let mut b = Behaviour::new(2);
+        b.order(&order);
+        b.takt(&at(0.0, true, full));
+        b.tasks.push(Task::Leave { from: None, goal: Some(Vec3::Y) });
+        let t = b.takt(&at(1000.0, true, full));
+        assert_eq!(t.walk, Walk::To(Vec3::new(900.0, 0.0, 0.0), 1.0), "it sets off again");
+        assert!(matches!(b.task(), Task::Build { state: BuildState::Going, .. }), "{:?}", b.task());
+        b.takt(&Senses { walk_refused: true, ..at(2000.0, true, full) });
+        assert_eq!(b.task(), Task::Stop, "no way to its site: the order is over, and nothing is built");
+    }
+
+    /// `MBehaviour::MakeNewOrder` asks the running task before the insert mode. A builder at its
+    /// upgrade refuses everything (`0x100044f6`); one on its way there, another upgrade alone
+    /// (`0x10004415`).
+    #[test]
+    fn a_builder_at_its_upgrade_takes_no_order_and_one_on_its_way_to_it_any_but_another_upgrade() {
+        use orders::{INSERT_REPLACE, INSERT_TO_END, INSERT_TO_START};
+        let go = Order { code: orders::GO, parameter: 0, target: Target::Place([5.0, 0.0, 0.0]) };
+        let at = |state: UpgradeState| Task::Upgrade { building: 40, state, goal: None };
+        for insert in [INSERT_REPLACE, INSERT_TO_START, INSERT_TO_END] {
+            for state in [UpgradeState::Arrived, UpgradeState::Working] {
+                let mut b = Behaviour::new(3);
+                b.tasks = vec![at(state)];
+                for order in [go, upgrade(41)] {
+                    assert!(!b.insert_order(&order, insert) && !b.order(&order), "{state:?}, {order:?}");
+                    assert_eq!(b.tasks, [at(state)]);
+                }
+            }
+            let mut b = Behaviour::new(3);
+            b.tasks = vec![at(UpgradeState::Going)];
+            assert!(!b.insert_order(&upgrade(41), insert) && !b.order(&upgrade(41)));
+            assert_eq!(b.tasks, [at(UpgradeState::Going)]);
+            assert!(b.insert_order(&go, insert));
+        }
+        let mut b = Behaviour::new(3);
+        b.tasks = vec![at(UpgradeState::Going)];
+        assert!(b.order(&go) && matches!(b.tasks[..], [Task::Go { .. }]), "sent elsewhere on its way");
+    }
+
+    /// An escape is run to its end (`0x10004546`): an order given over it waits behind it, whatever
+    /// its insert mode, in the place of the one waiting there, and of several waiting in the place
+    /// of the first, the third and so on.
+    #[test]
+    fn an_order_given_over_an_escape_waits_for_its_end_in_the_place_of_the_one_waiting() {
+        let to = |x: f32| Order { code: orders::GO, parameter: 0, target: Target::Place([x, 0.0, 0.0]) };
+        let go = |x: f32| Task::from_order(&to(x));
+        let leave = |goal: Option<Vec3>| Task::Leave { from: Some(-7), goal };
+        for insert in [orders::INSERT_REPLACE, orders::INSERT_TO_START, orders::INSERT_TO_END] {
+            for idle in [vec![], vec![Task::Stop]] {
+                let mut b = Behaviour::new(3);
+                b.tasks = idle;
+                b.tasks.push(leave(Some(Vec3::Y)));
+                assert!(b.insert_order(&to(1.0), insert));
+                assert_eq!(b.tasks, [go(1.0), leave(Some(Vec3::Y))], "it goes on as it was");
+                assert!(b.insert_order(&to(2.0), insert));
+                assert_eq!(b.tasks, [go(2.0), leave(None)], "and starts again, the first taken out");
+            }
+            let mut b = Behaviour::new(3);
+            b.tasks = vec![go(4.0), go(3.0), go(2.0), go(1.0), leave(Some(Vec3::Y))];
+            assert!(b.insert_order(&to(9.0), insert));
+            assert_eq!(b.tasks, [go(9.0), go(4.0), go(2.0), leave(None)]);
+        }
     }
 
     #[test]

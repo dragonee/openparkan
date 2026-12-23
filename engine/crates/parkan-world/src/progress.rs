@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use parkan_formats::mission::{self, Mission, Value};
 use parkan_formats::{gamedir, scr};
-use parkan_sim::behaviour::Task;
+use parkan_sim::behaviour::{Task, UpgradeState};
 use parkan_sim::orders::{self, Order, Target};
 use parkan_sim::planner::{self, Action, Candidate, Planner, Problem, Seen};
 use parkan_sim::progression::{self, ClanTakt, Notice, Progress};
@@ -652,6 +652,14 @@ impl Answers<'_> {
         // `0x100044dd`): a factory going up, or being upgraded, takes no build (docs/36, "What a
         // factory going up takes").
         if building && c.order == Some(orders::SHOW_UPGRADE) && order.code != orders::SHOW_UPGRADE {
+            return false;
+        }
+        // A builder at an upgrade guards itself the same way (`0x10004415`, `0x100044f6`).
+        if self
+            .progress
+            .upgrade(id)
+            .is_some_and(|s| s != UpgradeState::Going || order.code == orders::UPGRADE)
+        {
             return false;
         }
         if order.code == orders::CONSTRUCT && building {

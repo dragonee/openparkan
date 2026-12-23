@@ -1023,6 +1023,153 @@ fn c03_m01s_builder_upgrades_the_captured_factory_to_the_medium_one_its_clan_has
     assert!(!panel.menu.contains(&19), "no Upgrade Factory left: {:?}", panel.menu);
 }
 
+/// C03 M01 with the neutral clan's factory and builder made the player's, and the builder at the
+/// factory's upgrade: the play, the builder and the factory.
+fn an_upgrade_begun() -> (parkan_world::play::Play, usize, usize) {
+    use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};
+    let mut play = campaign_play(gamedir::C03_MISSION_01);
+    play.progression = None;
+    let of = |play: &parkan_world::play::Play, word: u32, kind: u32| {
+        let is = |u: &parkan_world::play::Unit| u.kind == kind && u.type_word == word && u.clan == Some(2);
+        play.units.iter().position(is).unwrap_or_else(|| panic!("the neutral clan's 0x{word:08x}"))
+    };
+    let factory = of(&play, 0x8000_0010, KIND_BUILDING);
+    let builder = of(&play, 0x0100_4000, KIND_UNIT);
+    for t in [factory, builder] {
+        play.units[t].clan = Some(play.player_clan);
+    }
+    play.select_unit_alone(builder);
+    assert!(play.can_take(builder), "its buttons are lit before");
+    assert!(play.hq_command(19).is_some(), "Upgrade Factory");
+    for _ in 0..90 {
+        if upgrading(&play, builder) {
+            return (play, builder, factory);
+        }
+        seconds(&mut play, 1);
+    }
+    panic!("it never begins: {:?}", play.machine(builder).unwrap().behaviour.task());
+}
+
+fn seconds(play: &mut parkan_world::play::Play, n: usize) {
+    for _ in 0..(30 * n) {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+    }
+}
+
+fn upgrading(play: &parkan_world::play::Play, builder: usize) -> bool {
+    use parkan_sim::behaviour::{Task, UpgradeState};
+    matches!(
+        play.machine(builder).unwrap().behaviour.task(),
+        Task::Upgrade { state: UpgradeState::Working, .. }
+    )
+}
+
+/// The Medium Factory an upgrade has just made, the last target there is.
+fn medium_factory(play: &parkan_world::play::Play) -> usize {
+    let made = play.units.len() - 1;
+    let path = play.units[made].path.to_ascii_lowercase();
+    assert!(path.contains("mplant01"), "the Medium Factory stands: {path}");
+    made
+}
+
+/// A builder that has begun an upgrade takes no order until it is done
+/// (`MBehaviour::MakeNewOrder`, `Behavior.dll:0x100044f6`, `0x10033a60`), so the building is never
+/// left in its dome; and the building it makes keeps the old one's logic id (`0x1003371a`), by which
+/// the builder's task finds it, waits its sphere out and ends. The engine let the builder go off to
+/// anything else: the factory was left under the dome for good, offered for an upgrade again. And
+/// an upgrade that did end left the builder's order standing, so that its Manual, Gunner and
+/// Automatic buttons stayed grey.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_builder_takes_no_order_while_it_upgrades_and_can_be_taken_over_once_it_has() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::orders::{GO, Order, Target};
+
+    let (mut play, builder, factory) = an_upgrade_begun();
+    let id = play.units[factory].logical_id;
+    let task = |play: &parkan_world::play::Play| play.machine(builder).unwrap().behaviour.task();
+    assert!(!play.can_take(builder), "its buttons are grey while it upgrades");
+
+    // 35 s in, the dome up, it is sent off somewhere else, as a Route and as Standby are given.
+    seconds(&mut play, 35);
+    assert!(play.battle.combat.invulnerable.contains(&builder), "nothing hurts it (`0x1003356f`)");
+    let away = play.battle.combat.targets[builder].position + glam::Vec3::new(60.0, 0.0, 0.0);
+    let go = Order { code: GO, parameter: 0, target: Target::Place(away.to_array()) };
+    play.dispatch(go);
+    assert!(play.hq_command(0).is_some(), "Standby");
+    seconds(&mut play, 1);
+    assert!(upgrading(&play, builder), "it goes on with the upgrade: {:?}", task(&play));
+    assert!(play.building_itself(factory), "and the factory's sphere with it");
+    assert!(!play.hq_rows().contains(&19), "so it is not offered again: {:?}", play.hq_rows());
+
+    // The swap 50 s in, and 4 s more of the new factory's own sphere.
+    seconds(&mut play, 16);
+    let made = medium_factory(&play);
+    assert_eq!(play.units[made].logical_id, id, "under the old one's id");
+    assert!(upgrading(&play, builder) && play.building_itself(made), "the builder waits its sphere out");
+    seconds(&mut play, 4);
+    assert!(!play.building_itself(made));
+    assert_eq!(task(&play), Task::Stop, "the builder is done");
+    assert!(!play.battle.combat.invulnerable.contains(&builder));
+    assert!(play.can_take(builder), "and its buttons are lit again");
+    play.dispatch(go);
+    assert!(matches!(task(&play), Task::Go { .. }), "and it takes orders: {:?}", task(&play));
+}
+
+/// A builder dead with its upgrade half done has the new building made at once
+/// (`Behavior.dll:0x10033655`): the old one is not left in its dome.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_factory_is_made_at_once_when_its_builder_dies_at_the_upgrade() {
+    use parkan_world::construction::DOME;
+    use parkan_world::fx::Owner;
+    let (mut play, builder, factory) = an_upgrade_begun();
+    seconds(&mut play, 20);
+    assert!(play.fx.owned(Owner::Building(factory, DOME)).next().is_some(), "the dome is up");
+    let targets = play.units.len();
+    play.battle.combat.life_kill(builder);
+    seconds(&mut play, 1);
+    assert_eq!(play.units.len(), targets + 1);
+    let made = medium_factory(&play);
+    assert!(play.fx.owned(Owner::Building(factory, DOME)).next().is_none(), "the old one's dome is gone");
+    seconds(&mut play, 5);
+    assert!(play.battle.combat.targets[made].alive && !play.building_itself(made));
+}
+
+/// A game saved while the engine still let a builder leave its upgrade can hold a factory left in
+/// its dome, with no sphere running, and a builder whose order still reads *Upgrade*. Upgrading the
+/// factory again takes the dome away with the old building, and the builder can be taken over.
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m01s_factory_left_in_its_dome_by_an_older_save_is_freed_by_upgrading_it_again() {
+    use parkan_sim::behaviour::Task;
+    use parkan_world::construction::DOME;
+    use parkan_world::fx::Owner;
+    let (mut play, builder, factory) = an_upgrade_begun();
+    seconds(&mut play, 36);
+    // As the engine left it.
+    play.construction.upgrades.clear();
+    play.construction.spheres.retain(|s| s.target != factory);
+    play.machine_mut(builder).unwrap().behaviour.tasks = vec![Task::Stop];
+    seconds(&mut play, 30);
+    assert!(play.fx.owned(Owner::Building(factory, DOME)).next().is_some(), "the dome stays up");
+    assert!(play.can_take(builder), "the builder's buttons go by what it is at");
+
+    play.select_unit_alone(builder);
+    assert!(play.hq_command(19).is_some(), "it is offered again");
+    for _ in 0..90 {
+        if upgrading(&play, builder) {
+            break;
+        }
+        seconds(&mut play, 1);
+    }
+    seconds(&mut play, 56);
+    let made = medium_factory(&play);
+    assert!(play.fx.owned(Owner::Building(factory, DOME)).next().is_none(), "the dome went with it");
+    assert!(play.battle.combat.targets[made].alive && !play.building_itself(made));
+    assert!(play.battle.combat.targets[builder].alive && play.can_take(builder));
+}
+
 /// A builder already 20 to 70 past the building's construction sphere takes no walk for its
 /// upgrade: the task's start leaves it there and its first takt finds its walker done
 /// (`Behavior.dll:0x1003393d`-`0x10033975`, docs/32, "The point beside the building").

@@ -898,8 +898,7 @@ fn order_upgrade(play: &mut scene::Play, loaded: &scene::Loaded, name: &str) -> 
         target: parkan_sim::orders::Target::LogicId(play.units[building].logical_id),
     };
     let Some(robot) = play.robots.of_mut(builder) else { return false };
-    robot.order = Some(order);
-    robot.behaviour.insert_order(&order, parkan_sim::orders::INSERT_REPLACE)
+    robot.take_order(order)
 }
 
 /// `--wingmen`: the hero stands 12 m from each neutral warbot in turn, targets it and presses

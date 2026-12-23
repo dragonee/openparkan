@@ -208,6 +208,11 @@ pub struct Contact {
     /// leave to be ordered").
     #[serde(default)]
     pub leave_lost: bool,
+    /// How far the upgrade it is on has come, if it is on one: begun, it is refused every order,
+    /// and on the way to it another upgrade (`MBehaviour::MakeNewOrder`, `Behavior.dll:0x10004402`-
+    /// `0x10004504`, [`crate::behaviour::Behaviour::admits`]).
+    #[serde(default)]
+    pub upgrade: Option<crate::behaviour::UpgradeState>,
 }
 
 impl Default for Contact {
@@ -220,6 +225,7 @@ impl Default for Contact {
             order: None,
             negative_battery: false,
             leave_lost: false,
+            upgrade: None,
         }
     }
 }
@@ -544,6 +550,8 @@ impl Progress {
         if self.file(clan, id, type_word) {
             *self.filed.entry((clan, type_word)).or_default() += 1;
         }
+        // What an upgrade makes stands under the id of the building it replaces.
+        self.buildings.retain(|b| b.id != id);
         self.buildings.push(Building {
             id,
             clan,
@@ -615,6 +623,11 @@ impl Progress {
     /// ([`Contact::leave_lost`]).
     pub fn leave_lost(&self, id: i32) -> bool {
         self.units.iter().any(|u| u.id == id && u.contact.leave_lost)
+    }
+
+    /// How far the upgrade unit `id` is on has come, if it is on one ([`Contact::upgrade`]).
+    pub fn upgrade(&self, id: i32) -> Option<crate::behaviour::UpgradeState> {
+        self.units.iter().find(|u| u.id == id).and_then(|u| u.contact.upgrade)
     }
 
     /// The order now at the head of the list of the object of logical id `id`: an order that

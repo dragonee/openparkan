@@ -9,7 +9,7 @@ use parkan_world::hud::{Pages, Space};
 use parkan_world::play::{Mode, Play};
 use parkan_world::text::GameFont;
 
-use super::common::{mission_03_play, mission_04_play, object_target, play_for};
+use super::common::{mission_03_play, mission_04_play, object_target, play_for, play_out_escape};
 
 const SPACE: Space = Space { width: 640.0, height: 480.0, stretch: false };
 
@@ -164,7 +164,7 @@ fn a_selected_units_mark_on_the_map_is_outlined_in_white_with_its_route_from_it(
     let (mut play, m) = mission_04_play();
     let heli = object_target(&play, &m, "tut4_f1.dat");
     play.units[heli].clan = Some(play.player_clan);
-    play_for(&mut play, 0.1, |_| {});
+    play_out_escape(&mut play, heli);
     let mut screen = Screen::open(&play);
     let green = quads(&screen.frame(&mut play, None), map::HERO_GREEN).len();
     screen.cockpit.map.open = true;
@@ -301,4 +301,82 @@ fn the_helicopter_marks_the_buildings_the_recordings_map_shows_on_eight_frames()
         let known = known_to_player(&play);
         assert_eq!([known[plant], known[centre]], shown, "{at} s");
     }
+}
+
+/// An enemy's new building shows on the maps no sooner than one of the player's radars has it.
+/// Single.02's two enemies build from the start, out of every radar of the player's.
+///
+/// A radar's answer is kept 750 ms by the targets' numbers, the hero's the one after the last, so
+/// the building that took that number stood on the map for what was left of every answer with the
+/// hero in it: one flash for each building an enemy put up.
+#[test]
+#[ignore = "needs the game install"]
+fn an_enemys_new_building_does_not_flash_on_the_maps_far_from_every_radar() {
+    let mut play = crate::common::campaign_play_at("MISSIONS/Single.02", Some(0));
+    let placed = play.units.len();
+    let mut flashes: Vec<String> = Vec::new();
+    let mut shown = std::collections::BTreeSet::new();
+    for step in 0..(30 * 240) {
+        play.tick(1000.0 / 30.0, [0.0; 2]);
+        let known = known_to_player(&play);
+        for t in (placed..play.units.len()).filter(|&t| play.units[t].clan != Some(play.player_clan)) {
+            let at = play.battle.combat.targets[t].position;
+            let nearest = play
+                .robots
+                .iter()
+                .chain(&play.emplacements)
+                .filter(|(o, _)| play.units[*o].clan == Some(play.player_clan))
+                .map(|(_, r)| r.walker.body.position.distance(at) - r.radar.range)
+                .chain([play.hero.walker.body.position.distance(at) - play.hero.radar.range])
+                .fold(f32::MAX, f32::min);
+            if known[t] && nearest > 50.0 && shown.insert(t) {
+                flashes.push(format!(
+                    "{:.1} s: {} of clan {:?}, {nearest:.0} m past every radar",
+                    step as f32 / 30.0,
+                    play.units[t].path,
+                    play.units[t].clan,
+                ));
+            }
+        }
+    }
+    let built = play.units.len() - placed;
+    assert!(built >= 2, "the enemies built {built}");
+    assert!(flashes.is_empty(), "{built} made, seen out of every radar:\n{}", flashes.join("\n"));
+}
+
+/// A round on its way to the hero, and a gun laid on it, stay the hero's as a unit is made, which
+/// takes the number the hero had: a missile fired at the hero would else turn for the new unit.
+#[test]
+#[ignore = "needs the game install"]
+fn what_is_aimed_at_the_hero_stays_aimed_at_it_as_a_unit_is_made() {
+    let mut play = crate::common::campaign_play_at("MISSIONS/Single.02", Some(0));
+    play_for(&mut play, 0.1, |_| {});
+    let was = play.battle.combat.hero_index();
+    let builder = play.own_units_within(parkan_world::selection::BUILDERS)[0];
+    assert!(play.heard[&builder].contacts.contains(&was), "the builder's radar has the hero");
+    let hero = play.hero.walker.body.position;
+    let round = play.battle.combat.fire(0, Some(builder), hero, Vec3::Z, Vec3::ZERO, 1.0, Some(was));
+    let r = play.robots.iter().position(|(t, _)| play.units[*t].clan == Some(1)).expect("an enemy");
+    play.robots[r].1.fire_target = Some(was);
+    // As from a bot driven by telepresence, whose radar has the hero where it stands.
+    play.targets.listed = vec![builder, was];
+    play.targets.current = Some(was);
+    let project = parkan_world::factory::Project {
+        path: "UNITS\\UNITS\\BUILDER\\b_m_trk1.dat".into(),
+        name: "SSW-X Builder".into(),
+        type_word: parkan_world::selection::BUILDERS,
+        chassis_size: 3,
+        ore: 0.0,
+        power: 0.0,
+        lines: Vec::new(),
+        sphere: None,
+    };
+    let made = play.spawn(&project, 1, Vec3::new(2700.0, 900.0, 10.0), 0.0).expect("an enemy's builder");
+    let now = play.battle.combat.hero_index();
+    assert_eq!((made, now), (was, was + 1), "the unit has the hero's number, and the hero the next");
+    let round = play.battle.combat.rounds.iter().find(|x| Some(x.id) == round).expect("in the air");
+    assert_eq!(round.target, Some(now));
+    assert_eq!(play.robots[r].1.fire_target, Some(now));
+    assert_eq!((&play.targets.listed, play.targets.current), (&vec![builder, now], Some(now)));
+    assert!(play.heard[&builder].contacts.contains(&now) && !known_to_player(&play)[made]);
 }

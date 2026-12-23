@@ -4,11 +4,12 @@
 use glam::Vec3;
 use parkan_formats::landmesh::FLAGS_LIQUID_BED_BIT;
 use parkan_formats::mission::{KIND_BUILDING, KIND_UNIT};
+use parkan_sim::behaviour::Task;
 
 use super::{
     BOARDABLE_SIZE, CAPTURE_REACH, Driving, LEAVE_DROP, LEAVE_FLYER_HEIGHT, LEAVE_PLACES,
-    MESSAGE_FLYER_TAKEN, Mode, ORDER_UPGRADE, Play, STRING_RISK_AREA, TOWERS, VOICE_RISK_AREA,
-    VOICE_SELECTED_B, clear_orders, leave_yaw, turret_alive,
+    MESSAGE_FLYER_TAKEN, Mode, Play, STRING_RISK_AREA, TOWERS, VOICE_RISK_AREA, VOICE_SELECTED_B,
+    clear_orders, leave_yaw, turret_alive,
 };
 use crate::hero::Reach;
 use crate::progress::Say;
@@ -994,7 +995,7 @@ impl Play {
             && u.clan == Some(self.player_clan)
             && target.alive
             && turret_alive(robot, target)
-            && robot.order.is_none_or(|o| o.code != ORDER_UPGRADE)
+            && !matches!(robot.behaviour.task(), Task::Upgrade { .. })
     }
 
     /// Mode 2 → 4 (`0x10063f30`): the unit let go, the selection cleared, and the camera held
