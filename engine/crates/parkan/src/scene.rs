@@ -1121,6 +1121,8 @@ fn disc_quads(
 /// hand over this frame's effect sprites and point lights as seen from `eye`, or for the
 /// instances the water's `mirror` draws first, as it answered them.
 ///
+/// `view_proj` places what is drawn, and `seen` says what is ([`Frame::seen_through`]).
+///
 /// `weather` is the camera the rain and the snow are kept about and drawn through, where the
 /// frame is drawn through one the game's weather would draw in. `view`, the hero's and the
 /// robots' instances node by node, gives each robot the body its shadow is cast from
@@ -1133,21 +1135,22 @@ pub fn sync(
     play: &mut Play,
     objects: &Objects,
     view_proj: glam::Mat4,
+    seen: glam::Mat4,
     eye: Vec3,
     weather: Option<&parkan_sim::weather::View>,
     view: Option<&OwnView>,
     mirror: Option<&parkan_world::fx::Mirror>,
 ) {
     let shadows = match view {
-        Some(v) => robot_shadows(renderer, queue, play, objects, v, view_proj, eye),
+        Some(v) => robot_shadows(renderer, queue, play, objects, v, seen, eye),
         None => Vec::new(),
     };
     // The draws step the bursts' fall and turn the lumps (docs/11, "Type 10 is a lump of
     // geometry"): the mirror's, where it draws an instance, and the scene's.
     let mirrors = |play: &Play, owner: Owner| owner_in_mirror(play, mirror, owner);
-    let drawn = play.effects_drawn(eye, view_proj, mirror, |owner| mirrors(play, owner));
+    let drawn = play.effects_drawn(eye, seen, mirror, |owner| mirrors(play, owner));
     play.fx.drawn(play.hero.time_ms, &drawn);
-    let sprites = play.sprites_after_mirror(eye, view_proj, mirror, |owner| mirrors(play, owner));
+    let sprites = play.sprites_after_mirror(eye, seen, mirror, |owner| mirrors(play, owner));
     // What a lump's first draw lights it with: the frame's own lighting, and the effects' point
     // lights that light everything, and where it is a node's explosion, the exploding object's
     // own -- its owner-only lights, and none of the sun's two where it stands in an interior.
@@ -1178,7 +1181,7 @@ pub fn sync(
     }
     let mut quads = effect_quads(play, sprites, eye, &light);
     quads.extend(shadows);
-    quads.extend(disc_quads(play, eye, view_proj, &light.frame));
+    quads.extend(disc_quads(play, eye, seen, &light.frame));
     // The rain and the snow over everything in the world, the depth test off: screen-space
     // quads filed in group 1, layer 8, in the pass the world's draw ends with
     // (`Terrain.dll:0x100754dc`, docs/10, "The weather"). Each corner is the world point drawn
@@ -1706,6 +1709,10 @@ pub fn add_targets(
     Ok(!added.is_empty() || reskinned)
 }
 
+/// How far a briefing's viewport stands in from the picture's top and bottom, pixels
+/// (`iron3d.dll:0x100319e0`).
+const BRIEFING_EDGE: u32 = 75;
+
 /// What a frame of the mission is drawn from: the camera and the picture's size, the sky's clock,
 /// and whether the camera is a briefing's.
 #[derive(Clone, Copy)]
@@ -1728,7 +1735,21 @@ impl Frame {
     }
 
     pub fn meets_liquid(&self, world: &World) -> bool {
-        meets_liquid(world, self.eye.position, self.view_proj, self.eye.fov_x)
+        meets_liquid(world, self.eye.position, self.seen_through(), self.eye.fov_x)
+    }
+
+    /// The camera its objects and the landscape's cells are taken as seen through. A camera's six
+    /// planes and its far rectangle are its viewport's, whose height over its width is their
+    /// slope (`Terrain.dll:0x1008247a`-`0x100825c5`), and a briefing's viewport is not the
+    /// picture: it is created at, and put back each frame to, (0, 75) to (the width, the height
+    /// less 75), in pixels (`iron3d.dll:0x100319e0`, `0x100317ee`). So a tree under the lower
+    /// bar is out of view, and its smoke with it.
+    pub fn seen_through(&self) -> glam::Mat4 {
+        let (width, height) = self.size;
+        if !self.briefing || height <= 2 * BRIEFING_EDGE {
+            return self.view_proj;
+        }
+        crate::camera::first_person(&self.eye, width as f32 / (height - 2 * BRIEFING_EDGE) as f32)
     }
 }
 
@@ -1779,7 +1800,8 @@ pub fn set_frame(
         let weather = (!play.in_a_room(at)).then(|| frame.weather());
         let (device, queue) = (&gpu.device, &gpu.queue);
         let (weather, mirror) = (weather.as_ref(), mirror.as_ref());
-        sync(renderer, device, queue, play, &world.objects, view_proj, at, weather, view, mirror);
+        let seen = frame.seen_through();
+        sync(renderer, device, queue, play, &world.objects, view_proj, seen, at, weather, view, mirror);
         if let Some(v) = view {
             let outside = briefing || play.view_mode().shows_cursor() || play.outer_shows();
             let on_a_unit = !briefing && play.camera_on_a_unit();

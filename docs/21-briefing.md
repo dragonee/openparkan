@@ -391,6 +391,14 @@ The screen draw (`0x100315b0`) makes these GUI-server calls
   width, display height − 75) in pixels (`0x100317ee`), the rectangle the
   camera was created with (`0x100319e0`). At 640 × 480 that is exactly the gap
   between the bars; above that it reaches under them.
+- That rectangle is also what the camera takes in. Its six planes and its far
+  rectangle are its viewport's (`Terrain.dll:0x1008247a`–`0x100825c5`), so a tree
+  that stands under it is not seen, and an effect that draws only while its owner
+  is (`0x800`) is not drawn, though the frame's own shape would have it in. *Seen* in
+  "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"" (jCwaTHDE8RM, 0:41.5 to 0:45.5):
+  the plume of the tree `s_tree_43` at (1021, 320), whose sphere of 24.8 reaches a whole
+  4:3 frame's lower edge from 16 to 19.7 s and never this rectangle's, is in none of
+  its frames. openparkan drew it along the picture's lower edge until 2026-12-23.
 
 *Measured* at 960 × 720:
 - the bars cover y < 112 and y ≥ 608;

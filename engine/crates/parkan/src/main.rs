@@ -3099,6 +3099,29 @@ mod tests {
         assert!(fog[1] - leaf[1] > 2.0, "the leaf shows, faintly: {leaf:?} against {fog:?}");
     }
 
+    /// A briefing's camera takes in the strip between 75 pixels from the picture's top and 75 from
+    /// its bottom (docs/21-briefing.md, "The screen"). In *The Dead City*'s first shot the
+    /// tree `s_tree_43` stands under that strip and still in the whole picture, from 16 to 20 s; its
+    /// plume draws only while the tree is in the camera's view (`0x800`), so none of it drifts over
+    /// the strip's lower edge, and the recording shows none ("Let's Play - Parkan: Iron Strategy,
+    /// Part 9 "Dead City"", jCwaTHDE8RM, 0:41.5 to 0:45.5). The ground there is redder than it is
+    /// green; the plume, yellow, is not.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn c04_m02s_briefing_draws_no_smoke_of_a_tree_under_its_lower_bar() {
+        for seconds in ["16.5", "18"] {
+            let flags = format!(
+                "--mission MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.02 --briefing-at {seconds} --size 1024x768"
+            );
+            let (width, pixels) = screenshot_of(&format!("smoke-{seconds}"), &flags);
+            let yellow = (560..640)
+                .flat_map(|y| (100..900).map(move |x| (y * width + x) * 4))
+                .filter(|&at| pixels[at + 1] > pixels[at + 2].saturating_add(10))
+                .count();
+            assert!(yellow < 50, "{yellow} pixels of smoke at {seconds} s");
+        }
+    }
+
     /// A shut door shows from any distance: the black quad of the doorway behind it, which an open
     /// one shows from afar, is tied to it and not drawn while it is shut (docs/24-motion.md, "A
     /// doorway is tied to the door in it"). At 28 s *The Dead City*'s briefing looks at

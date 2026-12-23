@@ -3557,7 +3557,8 @@ with 2; one with no geometry by its own place), and it is filed again as it move
 camera it draws with, the far corners put 700 along its forward axis; the rectangle about them,
 each of its cells seen unless its box, −100 to 500 high, lies wholly past one of the six planes,
 the eye's own seen; and an owner drawn from the cells the square about its agent's sphere covers,
-seen from a seen one. An owner in none is not drawn, its sprites with or without `0x800`; a round
+seen from a seen one. Under a briefing the camera's planes are its viewport's, 75 pixels in from the
+picture's top and bottom ([21-briefing.md](21-briefing.md)), not the picture's. An owner in none is not drawn, its sprites with or without `0x800`; a round
 is drawn wherever it is, seen only from a seen cell. *Measured* on Mission 02, by the install test
 `a_building_in_no_cell_the_landscape_walks_draws_none_of_its_sprites`: a building's chimney
 smoke, `smoke_fr_02`, which carries no `0x800`, had all 72 of its sprites drawn with the camera's
