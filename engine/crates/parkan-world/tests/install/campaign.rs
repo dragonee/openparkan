@@ -642,7 +642,7 @@ fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_
     let state = |play: &parkan_world::play::Play| {
         let p = play.progression.as_ref().unwrap();
         let script = &p.others[enemy].script;
-        (p.others[enemy].takt.clock(), script.dword("df1"), script.dword("dT6"), script.dword("dT1"))
+        (p.others[enemy].takt.clock(), script.dword("df1"), script.dword("dT6"))
     };
     let whole = |play: &mut parkan_world::play::Play| {
         let combat = &mut play.battle.combat;
@@ -667,16 +667,17 @@ fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_
         }
         assert!(seconds < 1_400.0, "the second timer passed by now: {:?}", state(&play));
     }
-    let (clock, _, answered, target) = state(&play);
+    let (clock, _, answered) = state(&play);
     eprintln!(
         "the second raid at {seconds:.1} s, clock {clock}; unit 14's slowest live top {slowest:.2} m/s"
     );
     assert_eq!(clock, 1127, "the takt whose clock passes 1120");
-    assert_eq!(target, Some(bunker_id as u32), "fn71 finds the bunker standing");
     assert!(play.battle.combat.targets[raider].alive, "unit 14 lives");
     assert!(slowest > 10.0, "its leave to be ordered never in doubt: {slowest} m/s");
     assert_eq!(answered, Some(1), "function 15 answered 1, so I02 is said");
-    // The order reaches its tasks after the progression's tick: a tick on, it is at the bunker.
+    // The order reaches its tasks after the progression's tick: a tick on, it is at the bunker,
+    // which `fn71` found standing. The script's own `dT1` does not say so for long: a warbot wanted
+    // in the same takt puts its design there (`PBM_ROBOT_NEEDED_Start`, node 14).
     play.tick(1000.0 / 60.0, [0.0; 2]);
     let task = play.robots.iter().find(|(t, _)| *t == raider).map(|(_, r)| r.behaviour.task());
     assert!(matches!(task, Some(Task::Attack { target: Some(id), .. }) if id == bunker_id), "{task:?}");
@@ -3415,9 +3416,9 @@ fn single_01s_enemy_researches_what_it_could_not_build_and_its_best_design_chang
 /// built from (docs/16, "What function 41 does for a clan"). Function 41 runs again as each
 /// research ends and marks what it finished: the Large Howitzer at about 275 s and `32_l2` with
 /// it, then the Large Missile Lr and `AI_LW_31`, 14,878 at `SELECT_BEST_COMBAT`, at the head of
-/// the ranking. No build follows only while every one of its 8 minds is held, which its seven
-/// SFW-X Warriors and its transport do from about a minute in; a mind freed, its next want's build
-/// is drawn from the new ranking, over the hard level's two at its head.
+/// the ranking. Builds go on to the clan's eighth mind, some two minutes later, and stop there; a
+/// mind freed, its next want's build is drawn from the new ranking, over the hard level's two at
+/// its head.
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free() {
@@ -3442,22 +3443,25 @@ fn c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free
     let lw31 = "units\\units\\ai\\AI_LW_31.dat";
     assert!(!marked(&play, lw31) && !marked(&play, "units\\units\\ai\\32_l2.dat"));
     let mut seconds = 0.0;
-    let mut full = None;
     while !marked(&play, lw31) {
         play.tick(tick, [0.0; 2]);
         seconds += tick / 1000.0;
-        if full.is_none() && robots(&play).len() == 8 {
-            full = Some(seconds);
-        }
         assert!(seconds < 600.0, "its second research marked within ten minutes");
     }
     assert!(marked(&play, "units\\units\\ai\\32_l2.dat"), "the first research marked too");
-    assert!(full.is_some_and(|f| f < 120.0), "every mind held early: {full:?}");
-    assert_eq!(play.free_minds(clan), 0, "and still at {seconds} s");
     let building = |play: &parkan_world::play::Play| {
         play.factories.iter().any(|f| play.units[f.target].clan == Some(clan) && f.build.is_some())
     };
-    assert!(!building(&play), "no build with every mind held");
+    while play.free_minds(clan) > 0 || building(&play) {
+        play.tick(tick, [0.0; 2]);
+        seconds += tick / 1000.0;
+        assert!(seconds < 900.0, "every mind held within a quarter of an hour");
+    }
+    // Held for some four takts, with none lost to the war meanwhile.
+    for _ in 0..(30 * 30) {
+        play.tick(tick, [0.0; 2]);
+        assert!(play.free_minds(clan) > 0 || !building(&play), "no build with every mind held");
+    }
 
     // A mind freed: its next want builds, the store marked from the book as the order comes.
     let victim = robots(&play)[0];
@@ -4511,4 +4515,55 @@ fn a_dock_room_lights_whoever_stands_in_it_red_steadily_and_whatever_its_clan() 
             on(&docked, Vec3::NEG_Z)
         );
     }
+}
+
+/// *The Dead City*'s enemy has power to spare at its first takt, and so builds warbots of its best
+/// combat designs, on the ground, where "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City""
+/// (jCwaTHDE8RM) shows two new ones by about 120 s and its map none but ground units. Its
+/// distributor's first step is over all the time since `Init`, the briefing's included (docs/23,
+/// "How often, and where it settles"); over none, function 3 answers 0, `Problems0` takes that for a
+/// shortage at its 0.2, and the clan spends its minds on the fastest designs, seven unarmed flyers by
+/// 64 s.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_enemy_has_power_to_spare_from_its_first_takt_and_builds_for_the_ground() {
+    let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(0));
+    let clan = play.clans.iter().position(|c| c.name == "Enm2").unwrap() as i64;
+    let placed = play.units.len();
+    let tick = 1000.0 / 30.0;
+    play.tick(tick, [0.0; 2]);
+    let (out, lack) = play.economy.power[&clan];
+    assert!(out - lack > 0.2, "function 3 at the first takt: {out} given, {lack} asked");
+    for _ in 0..(135 * 30) {
+        play.tick(tick, [0.0; 2]);
+    }
+    let built: Vec<&str> =
+        play.units[placed..].iter().filter(|u| u.clan == Some(clan)).map(|u| u.name.as_str()).collect();
+    assert!((2..=4).contains(&built.len()), "the recording's pace: {built:?}");
+    // A name's second letter is its chassis: F flies.
+    assert!(built.iter().all(|name| name.as_bytes()[1] != b'F'), "ground units alone: {built:?}");
+}
+
+/// A briefing's length is in that first step's `dt`: paused under it, no clan is given anything, and
+/// the takt that follows has what its generators gave all the while.
+#[test]
+#[ignore = "needs the game install"]
+fn a_clans_first_distribution_step_is_over_its_whole_briefing() {
+    let mut play = campaign_play(gamedir::C04_MISSION_02);
+    let tick = 1000.0 / 60.0;
+    let given = |play: &parkan_world::play::Play| play.economy.power.values().map(|p| p.0).sum::<f32>();
+    play.paused = true;
+    for _ in 0..(20 * 60) {
+        play.tick(tick, [0.0; 2]);
+    }
+    assert_eq!(given(&play), 0.0, "no step under the briefing");
+    play.paused = false;
+    play.tick(tick, [0.0; 2]);
+    let first = given(&play);
+    for _ in 0..60 {
+        play.tick(tick, [0.0; 2]);
+    }
+    // 20 s of briefing and the second the load has left, against a step of 192 to 255 ms.
+    let ratio = first / given(&play);
+    assert!((21.0 / 0.28..21.1 / 0.19).contains(&ratio), "the first step gave {ratio} times a later one");
 }

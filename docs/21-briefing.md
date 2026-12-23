@@ -297,7 +297,10 @@ after the model's end (*measured*).
 - **The clan scripts wait.** The game frame calls no SuperAI `Mission` handler
   and no clan takt in state 5
   ([34-progression.md](34-progression.md#when-the-mission-handler-runs--read)),
-  so no mission message plays until the briefing is over (*derived*). It also
+  so no mission message plays until the briefing is over (*derived*). Their
+  distributors' clocks run on under it, started as the mission loads, so a clan's
+  first takt opens on a distribution step as long as the briefing
+  ([23-economy.md](23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)). It also
   skips the driven unit's loss test (`0x1005ed75`).
 - **Nothing in the briefing moves a unit.** The hero stands at its spawn: the
   camera of waypoints 8–12 looks at (433.119, 477.063, 14.099), the hero's

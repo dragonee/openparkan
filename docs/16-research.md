@@ -991,18 +991,21 @@ for the first order's 43 ore, and `AI_LW_31`, worth 14,878, goes to the head for
 the second's 19.5, ahead of `AI_LS_21`. An order for a design does not build it: a
 factory is told at the clan's next want, a free mind permitting.
 
-**In play** (*measured* on openparkan's engine, 2026-12-18: C04 M02 on hard, the hero
-idle). `Enm2` builds seven SFW-X Warriors, `speed_cpt` and `speed_c4` at its first wants'
-`SELECT_FASTEST`, and with its transport they hold all 8 of its minds from 63 s; its
-`PBM_ROBOT_NEEDED` is gone by 189 s. Its research runs on: the Large Howitzer is in at
+**In play** (*measured* on openparkan's engine, C04 M02 on hard, the hero idle; 2026-12-18,
+and again 2026-12-23). `Enm2`'s research runs on by itself: the Large Howitzer is in at
 275.2 s, and function 41 runs again at 276.8 s, marks `32_l2` with two others, 43 to 46,
 and orders `AI_LW_31`; that is in at 316.7 s and marked at 322.9 s, 47, and the Large HQ
-Turret at 426.5 s, 48. No build follows only because no mind is free: the handlers open on
-`dFreeMindNumber <= 0` ([23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)).
-Its transport exploded at 330 s, the next want, at `SELECT_BEST_COMBAT`, builds at 338.1 s
-from a ranking `AI_LW_31` heads, and draws `AI_LS_21`, second of the hard level's two
-(`c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free`). The
-engine keeps the factory's copy of the bytes beside the clan's book and copies the book in
+Turret at 426.5 s, 48. The next build draws from a ranking `AI_LW_31` heads, over the hard
+level's two at its head. Builds go on until no mind is free, the handlers opening on
+`dFreeMindNumber <= 0` ([23-economy.md](23-economy.md#the-bot-limit-is-the-clans-mind-count--read-and-measured)),
+the seventh Warrior at 443 s, and one freed then, the next want is built from that ranking
+too (`c04_m02s_enemy_builds_from_the_ranking_its_research_moved_once_a_mind_is_free`).
+~~`Enm2` builds seven SFW-X Warriors, `speed_cpt` and `speed_c4` at its first wants'
+`SELECT_FASTEST`, and with its transport they hold all 8 of its minds from 63 s.~~ That was
+openparkan's own: it had function 3 answer 0 at the first takt, where the game has a whole
+briefing's power given
+([23-economy.md](23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)).
+The engine keeps the factory's copy of the bytes beside the clan's book and copies the book in
 at each build order (`play.rs`, `ai_build`); in the game they are one record's `+0x104`.
 With no build order the copy reads as it was last copied, which is the "unmarked at 900 s"
 the fifteenth round saw.
@@ -1179,9 +1182,8 @@ warbot and construct it in the Factory."*
   900 s with no build order after it~~ (queued by the fifteenth round). **Measured**
   2026-12-18: it is, once a mind is free, and the store was never left unmarked. Function
   41 runs again as each research ends, at 276.8, 322.9 and 428.1 s, and the book marks 46,
-  47 and 48. What holds the build back is the read's mind count: seven SFW-X Warriors and the
-  transport hold all 8 from 63 s. One freed at 330 s, the next build at 338.1 s draws from a
-  ranking `AI_LW_31`, researched at 316.7 s, heads. The "unmarked" ranking was the engine's
+  47 and 48. What held the build back was the read's mind count, ~~seven SFW-X Warriors and the
+  transport holding all 8 from 63 s~~, an army of openparkan's own making (corrected 2026-12-23). The "unmarked" ranking was the engine's
   factory copy of the bytes, which it takes from the book only at a build order
   ([In play](#what-function-41-does-for-a-clan--read-and-measured)).
 
