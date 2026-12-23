@@ -1616,21 +1616,102 @@ pub fn add_targets(
     Ok(!added.is_empty() || reskinned)
 }
 
+/// What a frame of the mission is drawn from: the camera and the picture's size, the sky's clock,
+/// and whether the camera is a briefing's.
+#[derive(Clone, Copy)]
+pub struct Frame {
+    /// Where the fog is measured from, what the flare's gate looks along, and the field of view a
+    /// portal quad's fade is scaled by.
+    pub eye: hero::Eye,
+    pub view_proj: glam::Mat4,
+    pub size: (u32, u32),
+    /// Seconds into the mission.
+    pub seconds: f64,
+    pub briefing: bool,
+}
+
+impl Frame {
+    /// The camera the rain and the snow are kept about and drawn through.
+    pub fn weather(&self) -> parkan_sim::weather::View {
+        let (e, (width, height)) = (&self.eye, self.size);
+        parkan_sim::weather::View::new(e.position, e.forward, e.up, e.fov_x, (width as f32, height as f32))
+    }
+
+    pub fn meets_liquid(&self, world: &World) -> bool {
+        meets_liquid(world, self.eye.position, self.view_proj, self.eye.fov_x)
+    }
+}
+
+/// Hand the renderer all of a frame but its HUD: the light, the sky and the flare, and with a play
+/// the battle ([`sync`]) and the view from its cockpit ([`place_own_view`]). The window's frames
+/// and a `--screenshot` both come through here, so what one draws the other does.
+///
+/// `liquid_met` is whether the frame before met a liquid's face, which draws the water's mirror in
+/// this one (docs/03-terrain.md, "When it draws"), and is left saying whether this one did.
+///
+/// The light the HUD's model views are drawn in is handed back: they are cameras of their own, and
+/// the infrared is the scene camera's flag alone, cleared before anything else is drawn
+/// (`Terrain.dll:0x1008481a`).
+pub fn set_frame(
+    renderer: &mut parkan_render::Renderer,
+    gpu: &parkan_render::Gpu,
+    world: &World,
+    play: Option<&mut Play>,
+    view: Option<&OwnView>,
+    frame: &Frame,
+    liquid_met: &mut bool,
+) -> Option<parkan_render::frame::Lighting> {
+    let &Frame { eye, view_proj, size, seconds, briefing } = frame;
+    let (at, field) = (eye.position, eye.fov_x);
+    // The camera's infrared is the view's flag `0x20`, which the hero's N turns; the briefing
+    // runs before any input does.
+    let infrared = !briefing && play.as_deref().is_some_and(|p| p.infrared());
+    let line_clear = sun_line_clear(world, play.as_deref(), seconds, at, eye.far);
+    let lit = |infrared| lighting(world, seconds, at, eye.forward, field, infrared, line_clear);
+    renderer.set_field(field);
+    if let Some((lighting, colours)) = lit(infrared) {
+        renderer.set_lighting(lighting);
+        renderer.set_dome_colours(colours);
+        renderer.set_sky_layers(sky_layers(world, seconds));
+        renderer.set_body_sprites(&gpu.device, body_sprites(world, seconds, infrared));
+        renderer.set_flare(&gpu.device, flare(world, seconds, infrared, line_clear));
+    }
+    if let Some(play) = play {
+        // The effects' levels are cut from their size in this picture's own pixels (docs/11,
+        // "An instance's level").
+        play.lens = parkan_sim::effects::Lens::new(size.0 as f32, field);
+        let due = std::mem::replace(liquid_met, frame.meets_liquid(world));
+        renderer.set_mirror_due(due);
+        let mirror = mirror(world, renderer.reflections() && due, at, field, size);
+        // A camera in a building's room is not handed the weather's pass (docs/10, "The
+        // weather").
+        let weather = (!play.in_a_room(at)).then(|| frame.weather());
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        let (weather, mirror) = (weather.as_ref(), mirror.as_ref());
+        sync(renderer, device, queue, play, &world.objects, view_proj, at, weather, view, mirror);
+        if let Some(v) = view {
+            let outside = briefing || play.view_mode().shows_cursor() || play.outer_shows();
+            let on_a_unit = !briefing && play.camera_on_a_unit();
+            place_own_view(renderer, queue, v, play, outside, (at, field, on_a_unit));
+        }
+    }
+    lit(false).map(|l| l.0)
+}
+
 /// Put each node of the hero's own view where the hero's pose has it this frame: the
 /// chassis playing its frames, the turret its channels, as the eye is placed. From
 /// `outside`, as a briefing's camera sees it, the hero is drawn whole instead: each node's
 /// level-0 slot of the variant its stage draws.
 ///
-/// A building drawn node by node draws only the cells `eye`, the drawing camera's position, field
-/// of view and whether it hangs on a unit, sees through its portals ([`Play::drawn_cells`]); with
-/// no eye, as for the top-down picture, every cell.
+/// A building drawn node by node draws only the cells the drawing camera, by its position, its
+/// field of view and whether it hangs on a unit, sees through its portals ([`Play::drawn_cells`]).
 pub fn place_own_view(
     renderer: &mut parkan_render::Renderer,
     queue: &wgpu::Queue,
     view: &OwnView,
     play: &Play,
     outside: bool,
-    eye: Option<(Vec3, f32, bool)>,
+    (at, field, unit_camera): (Vec3, f32, bool),
 ) {
     use glam::Mat4;
     // Aboard a bot the hero is out of the world, and the bot's cockpit is drawn in place of
@@ -1692,13 +1773,11 @@ pub fn place_own_view(
         let Some(part) = play.battle.combat.targets.get(t).and_then(|target| target.parts.get(p)) else {
             continue;
         };
-        let celled = eye.and_then(|(at, field, unit_camera)| {
-            cells
-                .entry(t)
-                .or_insert_with(|| play.drawn_cells(t, at, field, unit_camera))
-                .as_ref()
-                .and_then(|c| c.get(p)?.get(node).copied())
-        });
+        let celled = cells
+            .entry(t)
+            .or_insert_with(|| play.drawn_cells(t, at, field, unit_camera))
+            .as_ref()
+            .and_then(|c| c.get(p)?.get(node).copied());
         let shown = celled != Some(false)
             && match part.life.as_ref().and_then(|l| l.nodes.get(node)) {
                 Some(life) => !life.hidden() && life.block() == variant,

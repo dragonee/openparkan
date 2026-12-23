@@ -1061,95 +1061,47 @@ fn screenshot(
         renderer.set_dome(&gpu.device, &parkan_sim::sky::dome(), &parkan_sim::sky::dome_indices());
     }
     let aspect = width as f32 / height as f32;
-    let view_proj = if args.top_down {
-        top_down(&world.terrain, aspect)
-    } else if let Some([x, y, z, tx, ty, tz]) = args.look {
-        let (eye, target) = (Vec3::new(x, y, z), Vec3::new(tx, ty, tz));
-        glam::Mat4::perspective_infinite_reverse_rh(
-            camera::DEBUG_FOV_Y_DEGREES.to_radians(),
-            aspect,
-            camera::NEAR,
-        ) * glam::Mat4::look_at_rh(eye, target, Vec3::Z)
-    } else if let Some(b) = &briefing {
-        camera::first_person(&b.eye(), aspect)
+    // The camera drawn; the map from above keeps the eye of the camera it stands in for.
+    let (eye, view_proj) = if let Some([x, y, z, tx, ty, tz]) = args.look {
+        let (position, target) = (Vec3::new(x, y, z), Vec3::new(tx, ty, tz));
+        let eye = parkan_world::hero::Eye {
+            position,
+            forward: (target - position).normalize_or(Vec3::Y),
+            up: Vec3::Z,
+            fov_x: camera::debug_field(aspect),
+            near: camera::NEAR,
+            far: camera::FAR,
+        };
+        let fov_y = camera::DEBUG_FOV_Y_DEGREES.to_radians();
+        let proj = glam::Mat4::perspective_infinite_reverse_rh(fov_y, aspect, camera::NEAR);
+        (eye, proj * glam::Mat4::look_at_rh(position, target, Vec3::Z))
     } else if let Some(p) = &play {
-        camera::first_person(&p.eye(), aspect)
+        let eye = briefing.as_ref().map_or_else(|| p.eye(), |b| b.eye());
+        (eye, camera::first_person(&eye, aspect))
     } else {
-        start_camera(loaded).view_proj(aspect)
+        let c = start_camera(loaded);
+        (c.eye(aspect), c.view_proj(aspect))
     };
-    // Where the fog is measured from and the flare gate looks along: the camera drawn, and
-    // the field of view a portal quad's fade is scaled by.
-    let (eye, forward, up, field, far, seconds) = match (&play, args.look) {
-        (_, Some([x, y, z, tx, ty, tz])) => {
-            let (eye, target) = (Vec3::new(x, y, z), Vec3::new(tx, ty, tz));
-            (
-                eye,
-                (target - eye).normalize_or(Vec3::Y),
-                Vec3::Z,
-                camera::debug_field(aspect),
-                camera::FAR,
-                play.as_ref().map_or(0.0, |p| p.hero.time_ms / 1000.0),
-            )
-        }
-        (Some(p), None) => {
-            let e = briefing.as_ref().map_or_else(|| p.eye(), |b| b.eye());
-            (e.position, e.forward, e.up, e.fov_x, e.far, p.hero.time_ms / 1000.0)
-        }
-        (None, None) => {
-            let c = start_camera(loaded);
-            (c.position, c.forward(), Vec3::Z, camera::debug_field(aspect), camera::FAR, 0.0)
-        }
+    let view_proj = if args.top_down { top_down(&world.terrain, aspect) } else { view_proj };
+    let frame = scene::Frame {
+        eye,
+        view_proj,
+        size: (width, height),
+        seconds: play.as_ref().map_or(0.0, |p| p.hero.time_ms / 1000.0),
+        briefing: briefing.is_some(),
     };
-    // The camera's infrared is the view's flag `0x20`, which the hero's N turns; the briefing
-    // runs before any input does.
-    let infrared = briefing.is_none() && play.as_ref().is_some_and(|p| p.infrared());
-    let line_clear = scene::sun_line_clear(&world, play.as_ref(), seconds, eye, far);
-    renderer.set_field(field);
-    if let Some((lighting, colours)) =
-        scene::lighting(&world, seconds, eye, forward, field, infrared, line_clear)
+    // A picture stands for a frame whose frame before looked the same way: it met what this one
+    // meets of the water, and, drawn a tick before, left the weather so that a raindrop has the
+    // length the window's frames give it.
+    let mut liquid_met = frame.meets_liquid(&world);
+    if let Some(p) = play.as_mut()
+        && let Some(w) = p.weather.as_mut()
     {
-        renderer.set_lighting(lighting);
-        renderer.set_dome_colours(colours);
-        renderer.set_sky_layers(scene::sky_layers(&world, seconds));
-        renderer.set_body_sprites(&gpu.device, scene::body_sprites(&world, seconds, infrared));
-        renderer.set_flare(&gpu.device, scene::flare(&world, seconds, infrared, line_clear));
+        w.specks(p.hero.time_ms - TICK_MS, &frame.weather());
     }
+    let lighting =
+        scene::set_frame(&mut renderer, &gpu, &world, play.as_mut(), view.as_ref(), &frame, &mut liquid_met);
     if let Some(p) = play.as_mut() {
-        // The weather as a frame drawn a tick before left it, so a raindrop has the length the
-        // window's frames give it.
-        let weather = parkan_sim::weather::View::new(eye, forward, up, field, (width as f32, height as f32));
-        let before = p.hero.time_ms - TICK_MS;
-        if let Some(w) = p.weather.as_mut() {
-            w.specks(before, &weather);
-        }
-        // A camera in a building's room is not handed the weather's pass (docs/10, "The
-        // weather").
-        let weather = (!args.top_down && !p.in_a_room(eye)).then_some(&weather);
-        // The effects' levels are cut from their size in this picture's own pixels (docs/11,
-        // "An instance's level").
-        p.lens = parkan_sim::effects::Lens::new(width as f32, field);
-        // A picture stands for a frame whose frame before looked the same way: its mirror is
-        // drawn where this one meets a liquid's face (docs/03-terrain.md, "When it draws").
-        let due = scene::meets_liquid(&world, eye, view_proj, field);
-        renderer.set_mirror_due(due);
-        let mirror = scene::mirror(&world, renderer.reflections() && due, eye, field, (width, height));
-        scene::sync(
-            &mut renderer,
-            &gpu.device,
-            &gpu.queue,
-            p,
-            &world.objects,
-            view_proj,
-            eye,
-            weather,
-            view.as_ref(),
-            mirror.as_ref(),
-        );
-        if let Some(v) = &view {
-            let outside = briefing.is_some() || p.view_mode().shows_cursor() || p.outer_shows();
-            let cells = (!args.top_down).then_some((eye, field, briefing.is_none() && p.camera_on_a_unit()));
-            scene::place_own_view(&mut renderer, &gpu.queue, v, p, outside, cells);
-        }
         scene::panel_fonts(&mut renderer, &gpu.device, &gpu.queue, game);
         let outcome =
             scene::draw_outcome(&mut renderer, &gpu.device, &gpu.queue, p, hud_space(width, height, args));
@@ -1234,11 +1186,6 @@ fn screenshot(
                         hud.cockpit.say(sender, text, now);
                     }
                 }
-                // The HUD's model views are cameras of their own, and the infrared is the scene
-                // camera's flag alone: it is cleared before anything else is drawn
-                // (`Terrain.dll:0x1008481a`).
-                let lighting =
-                    scene::lighting(&world, seconds, eye, forward, field, false, line_clear).map(|l| l.0);
                 if let Some(v) = &view {
                     scene::draw_hud(
                         &mut renderer,
@@ -2460,108 +2407,56 @@ impl App {
         let seconds = self.sky_seconds();
         let Some(r) = self.running.as_mut() else { return };
         let aspect = r.config.width as f32 / r.config.height.max(1) as f32;
-        let (eye, forward, field, far) = match &self.play {
+        let (eye, view_proj) = match &self.play {
             Some(p) => {
-                let e = self.briefing.as_ref().map_or_else(|| p.eye(), |b| b.eye());
-                (e.position, e.forward, e.fov_x, e.far)
+                let eye = self.briefing.as_ref().map_or_else(|| p.eye(), |b| b.eye());
+                (eye, camera::first_person(&eye, aspect))
             }
-            None => (self.camera.position, self.camera.forward(), camera::debug_field(aspect), camera::FAR),
+            None => (self.camera.eye(aspect), self.camera.view_proj(aspect)),
         };
-        let infrared = self.briefing.is_none() && self.play.as_ref().is_some_and(|p| p.infrared());
-        let line_clear = scene::sun_line_clear(&self.world, self.play.as_ref(), seconds, eye, far);
-        r.renderer.set_field(field);
-        if let Some((lighting, colours)) =
-            scene::lighting(&self.world, seconds, eye, forward, field, infrared, line_clear)
-        {
-            r.renderer.set_lighting(lighting);
-            r.renderer.set_dome_colours(colours);
-            r.renderer.set_sky_layers(scene::sky_layers(&self.world, seconds));
-            r.renderer.set_body_sprites(&r.gpu.device, scene::body_sprites(&self.world, seconds, infrared));
-            r.renderer.set_flare(&r.gpu.device, scene::flare(&self.world, seconds, infrared, line_clear));
-        }
-        // The HUD's model views are cameras of their own: no infrared reaches them.
-        let lighting =
-            scene::lighting(&self.world, seconds, eye, forward, field, false, line_clear).map(|l| l.0);
-        let view_proj = match self.play.as_mut() {
-            Some(play) => {
-                let briefing = self.briefing.as_ref();
-                let eye = briefing.map_or_else(|| play.eye(), |b| b.eye());
-                let view_proj = camera::first_person(&eye, aspect);
-                let screen = hud_space(r.config.width, r.config.height, &self.args);
-                let outcome = scene::draw_outcome(&mut r.renderer, &r.gpu.device, &r.gpu.queue, play, screen);
-                if let Some(b) = briefing {
-                    scene::draw_briefing(&mut r.renderer, &r.gpu.device, &r.gpu.queue, b, screen);
-                }
-                let weather = parkan_sim::weather::View::new(
-                    eye.position,
-                    eye.forward,
-                    eye.up,
-                    eye.fov_x,
-                    (r.config.width as f32, r.config.height as f32),
-                );
-                play.lens = parkan_sim::effects::Lens::new(r.config.width as f32, eye.fov_x);
-                let size = (r.config.width, r.config.height);
-                // The mirror is drawn where the frame before met a liquid's face.
-                let due = std::mem::replace(
-                    &mut self.liquid_met,
-                    scene::meets_liquid(&self.world, eye.position, view_proj, eye.fov_x),
-                );
-                r.renderer.set_mirror_due(due);
-                let mirror = scene::mirror(
-                    &self.world,
-                    r.renderer.reflections() && due,
-                    eye.position,
-                    eye.fov_x,
-                    size,
-                );
-                scene::sync(
+        let size = (r.config.width, r.config.height);
+        let briefing = self.briefing.as_ref();
+        let frame = scene::Frame { eye, view_proj, size, seconds, briefing: briefing.is_some() };
+        let lighting = scene::set_frame(
+            &mut r.renderer,
+            &r.gpu,
+            &self.world,
+            self.play.as_mut(),
+            self.view.as_ref(),
+            &frame,
+            &mut self.liquid_met,
+        );
+        if let Some(play) = self.play.as_mut() {
+            let screen = hud_space(size.0, size.1, &self.args);
+            let outcome = scene::draw_outcome(&mut r.renderer, &r.gpu.device, &r.gpu.queue, play, screen);
+            if let Some(b) = briefing {
+                scene::draw_briefing(&mut r.renderer, &r.gpu.device, &r.gpu.queue, b, screen);
+            }
+            if let (Some(v), Some(hud)) = (&self.view, self.hud.as_mut()) {
+                hud.clock_ms = self.started.elapsed().as_secs_f64() * 1000.0;
+                hud.cockpit.clock_ms = hud.clock_ms;
+                let (voices, sounds) = scene::draw_hud(
                     &mut r.renderer,
                     &r.gpu.device,
                     &r.gpu.queue,
+                    hud,
                     play,
-                    &self.world.objects,
+                    v,
+                    (r.config.width, r.config.height),
                     view_proj,
-                    eye.position,
-                    (!play.in_a_room(eye.position)).then_some(&weather),
-                    self.view.as_ref(),
-                    mirror.as_ref(),
+                    lighting,
+                    !outcome && briefing.is_none(),
                 );
-                if let Some(v) = &self.view {
-                    let outside = briefing.is_some() || play.view_mode().shows_cursor() || play.outer_shows();
-                    let cells =
-                        Some((eye.position, eye.fov_x, briefing.is_none() && play.camera_on_a_unit()));
-                    scene::place_own_view(&mut r.renderer, &r.gpu.queue, v, play, outside, cells);
-                    if let Some(hud) = self.hud.as_mut() {
-                        hud.clock_ms = self.started.elapsed().as_secs_f64() * 1000.0;
-                        hud.cockpit.clock_ms = hud.clock_ms;
-                        let (voices, sounds) = scene::draw_hud(
-                            &mut r.renderer,
-                            &r.gpu.device,
-                            &r.gpu.queue,
-                            hud,
-                            play,
-                            v,
-                            (r.config.width, r.config.height),
-                            view_proj,
-                            lighting,
-                            !outcome && briefing.is_none(),
-                        );
-                        if let (Some(audio), Some(progression)) =
-                            (self.audio.as_mut(), play.progression.as_ref())
-                        {
-                            for sound in voices.into_iter().filter_map(|n| progression.sound(n)) {
-                                audio.queue(&sound);
-                            }
-                            for sound in sounds.into_iter().filter_map(|n| progression.sound(n)) {
-                                audio.play_now(&sound);
-                            }
-                        }
+                if let (Some(audio), Some(progression)) = (self.audio.as_mut(), play.progression.as_ref()) {
+                    for sound in voices.into_iter().filter_map(|n| progression.sound(n)) {
+                        audio.queue(&sound);
+                    }
+                    for sound in sounds.into_iter().filter_map(|n| progression.sound(n)) {
+                        audio.play_now(&sound);
                     }
                 }
-                view_proj
             }
-            None => self.camera.view_proj(aspect),
-        };
+        }
         self.view_proj = Some(view_proj);
         r.show(view_proj);
     }

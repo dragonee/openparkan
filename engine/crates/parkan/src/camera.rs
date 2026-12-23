@@ -38,6 +38,11 @@ impl FlyCamera {
         self.forward().cross(Vec3::Z).normalize_or_zero()
     }
 
+    pub fn eye(&self, aspect: f32) -> Eye {
+        let (position, forward, fov_x) = (self.position, self.forward(), debug_field(aspect));
+        Eye { position, forward, up: Vec3::Z, fov_x, near: NEAR, far: FAR }
+    }
+
     pub fn view_proj(&self, aspect: f32) -> Mat4 {
         let view = Mat4::look_to_rh(self.position, self.forward(), Vec3::Z);
         let proj = Mat4::perspective_infinite_reverse_rh(DEBUG_FOV_Y_DEGREES.to_radians(), aspect, NEAR);
