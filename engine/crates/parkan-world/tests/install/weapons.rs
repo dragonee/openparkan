@@ -4,6 +4,15 @@
 use crate::common::*;
 use parkan_formats::gamedir;
 
+/// A round of an enemy's at the hero from ten metres off, heavy enough to kill it whole.
+fn shoot_the_hero_dead(play: &mut parkan_world::play::Play) {
+    let kind = play.hero.robot.rounds.iter().flatten().copied().next().expect("a round the hero's guns fire");
+    let (centre, _) = play.battle.combat.hero.as_ref().unwrap().agent_sphere;
+    let from = centre + 10.0 * play.hero.walker.body.forward();
+    let enemy = play.robots[0].0;
+    play.battle.combat.fire(kind, Some(enemy), from, centre - from, glam::Vec3::ZERO, 1.0e6, None).unwrap();
+}
+
 /// The hero shot dead has its next life update as any wreck has: the control tick asks after no
 /// death on its way to it (`Control.dll:0x1000c7f5`) and deletes the unit only at its end, once the
 /// controller's `+92` ms are up (`0x1000c93f`), which on the hero's is longer than the longest wait
@@ -26,13 +35,8 @@ fn a_dead_hero_has_its_next_life_update_as_any_wreck() {
     let lasts = play.hero.walker.controller.death_ms;
     assert!(lasts > 282, "its body outlasts the wait for an update: {lasts} ms");
 
-    // A round of an enemy's from ten metres off, heavy enough to kill it whole.
     play.hero.pilot.switches.repair = true;
-    let kind = play.hero.robot.rounds.iter().flatten().copied().next().expect("a round the hero's guns fire");
-    let (centre, _) = play.battle.combat.hero.as_ref().unwrap().agent_sphere;
-    let from = centre + 10.0 * play.hero.walker.body.forward();
-    let enemy = play.robots[0].0;
-    play.battle.combat.fire(kind, Some(enemy), from, centre - from, glam::Vec3::ZERO, 1.0e6, None).unwrap();
+    shoot_the_hero_dead(&mut play);
     let (mut died, mut turned) = (None, None);
     for frame in 1..=120 {
         for event in play.tick(tick, [0.0; 2]) {
@@ -48,6 +52,38 @@ fn a_dead_hero_has_its_next_life_update_as_any_wreck() {
     let turned = turned.expect("it has the update that sees its death");
     assert!((1..=18).contains(&(turned - died)), "at its next update: died at {died}, critical at {turned}");
     assert!(burning(&play) && !play.hero.pilot.switches.repair, "the update switched its repair off");
+}
+
+/// The dead hero's target list stops: its unit record's takt, which runs the list's, returns at
+/// once for a record whose owner word is `0xfffe`, a dead unit's (`iron3d.dll:0x100756a8`), so an
+/// enemy that comes by its body is not called out and is no target of its. The engine ran the list
+/// on, and "enemy detected" was said over the mission's failure.
+#[test]
+#[ignore = "needs the game install"]
+fn an_enemy_that_comes_by_a_dead_hero_is_not_called_out() {
+    use parkan_world::progress::{Say, VOICE_ENEMY_DETECTED};
+
+    let called_out = |dead: bool| {
+        let (mut play, _) = mission_01_play();
+        let enemy = play.names.iter().position(|n| n == "tut1_e1").expect("Mission 01's one enemy");
+        let r = play.robots.iter().position(|(t, _)| *t == enemy).unwrap();
+        play_for(&mut play, 2.0, |_| {});
+        assert_eq!(play.targets.current, None, "nothing hostile is near");
+        if dead {
+            shoot_the_hero_dead(&mut play);
+        }
+        play_for(&mut play, 2.0, |_| {});
+        assert_eq!(play.hero.dead(), dead);
+        play.says.clear();
+
+        let at = play.hero.walker.body.position + 40.0 * play.hero.walker.body.forward();
+        put(&mut play.robots[r].1.walker, &play.ground, at);
+        let voice = play.progression.as_ref().unwrap().sound(VOICE_ENEMY_DETECTED).unwrap();
+        play_for(&mut play, 2.0, |_| {});
+        (play.says.contains(&Say::Voice(voice)), play.targets.current == Some(enemy))
+    };
+    assert_eq!(called_out(false), (true, true), "a living hero's list finds it");
+    assert_eq!(called_out(true), (false, false), "a dead one's does not");
 }
 
 #[test]

@@ -648,6 +648,10 @@ list on the unit the player drives:
   `0x1007572d`). Life-system slot 9 (`Control.dll:0x1000ef50`) runs the radar
   query ([above](#a-scan-is-a-sphere-a-falloff-and-three-tests--read)) and
   pairs each id with its owner word.
+- **A dead unit's list stops** (*read* 2026-12-23). The record's takt returns at
+  once when its owner word is `0xfffe` (`0x100756a8` → `0x100756b9`), a dead
+  unit's ([26-damage.md](26-damage.md#hit-points--read-and-measured)), so nothing
+  that comes by a dead hero is listed, taken as a target or called out.
 - **Left out** (`0x10091c80`): a `ROBOT_HERO` (`0x1020000`) of the player's
   clan (game `+0xad0`), and any `BUILDING_BRIDGE` (`0x80001000`) or
   `BUILDING_RUINE` (`0x80002000`).

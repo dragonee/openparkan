@@ -2601,10 +2601,14 @@ impl Play {
     }
 
     /// The target list's takt on the hero, and the neutral units that make themselves its
-    /// target (`iron3d.dll:0x100757ad`).
+    /// target (`iron3d.dll:0x100757ad`). A dead hero has none: its unit record's takt returns at
+    /// once for the owner word `0xfffe` (`0x100756a8`).
     fn update_targets(&mut self) {
-        let mut world = self.contacts();
         let driven = self.driven_target();
+        if driven.is_none() && self.hero.dead() {
+            return;
+        }
+        let mut world = self.contacts();
         if let Some(c) = driven.and_then(|t| world.get_mut(t)) {
             // The driven bot is not its own contact.
             c.alive = false;
