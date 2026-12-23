@@ -6,6 +6,13 @@ worked the same day, in six packages that are all on `main`. A ticked line under
 engine and tested there. What is left wants a person or another computer.
 What is not known about the game itself is in [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 
+**The second, [v0.1.0-alpha.2](https://github.com/dragonee/openparkan/releases/tag/v0.1.0-alpha.2),
+was published on 2026-12-23.** Its macOS build waited an hour for a runner: GitHub gave up four times
+for want of a free one, and `gh run rerun RUN --failed` each time started that build alone again.
+Before it was published the Linux package played half a minute of Mission 01 in an Ubuntu 22.04
+container and the macOS one the same on Apple silicon, neither in a window. Its Windows package and
+the Intel half of its macOS one have not been run. What is under *Left* below stands for it too.
+
 ## The release
 
 - [x] **Built** from the tag by the release workflow, its tests first, all three packages at the first
