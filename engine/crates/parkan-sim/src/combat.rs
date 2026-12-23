@@ -342,6 +342,16 @@ impl Target {
         }
     }
 
+    /// Carry it by the motion `by`, turn and all: its nodes and every sphere about them.
+    pub fn carry(&mut self, by: &Pose) {
+        for node in self.parts.iter_mut().flat_map(|p| &mut p.nodes) {
+            *node = by.compose(node);
+        }
+        for at in [&mut self.position, &mut self.centre, &mut self.aim, &mut self.agent_sphere.0] {
+            *at = Vec3::from_array(by.apply(at.to_array().map(f64::from)).map(|c| c as f32));
+        }
+    }
+
     /// The owner word reads `0xfffe` (`Control.dll:0x10011098`): node 0 or a vital node of its
     /// first part is destroyed. A unit so marked is dead; a building is a shell.
     pub fn marked(&self) -> bool {

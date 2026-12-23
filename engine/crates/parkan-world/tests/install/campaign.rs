@@ -3192,13 +3192,14 @@ fn c04_m02s_ruins_clear_the_teleports_ground_and_put_it_down_standing_for_the_pl
     let scenery: Vec<usize> = (0..play.units.len())
         .filter(|&t| matches!(play.units[t].kind, mission::KIND_VEGETATION | mission::KIND_ROCK))
         .collect();
-    // The two by their name and place: the mission has another `s_tree_44` far off.
+    // The two by their name and place, near enough: they are set down along the slope, a metre or so
+    // from where the file has them, and the mission has another `s_tree_44` far off.
     let named = |name: &str, x: f32, y: f32| {
         *scenery
             .iter()
             .find(|&&t| {
                 let p = play.battle.combat.targets[t].position;
-                play.units[t].name == name && (p.x - x).abs() < 0.1 && (p.y - y).abs() < 0.1
+                play.units[t].name == name && (p.x - x).hypot(p.y - y) < 3.0
             })
             .expect(name)
     };

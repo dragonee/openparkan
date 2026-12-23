@@ -4288,3 +4288,25 @@ Read one slot either way, none of the seven name witnesses agrees.
   object is made with and every collision pass puts back (`0x1001f3ae`, `0x1001c0bb`), so it plays
   **slot 11**, the stars, on the 50 rounds of 66 that name one, standing on end
   ([What an explosion plays](#what-an-explosion-plays--read-and-measured)). openparkan does now.
+- **Why the flame of `tree_light_34` stands so high** (raised 2026-12-23 from checking C03 M03 against
+  "Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ). The plant is
+  the `s_tree_34` at (1239.8, 1870.8), behind the ridge of the briefing's shot from 21.4 to 23.2 s. Its
+  type-8 stream lays particles 10 to 12 m long and wide and 3.5 to 6 m tall within 6 m to each side and
+  3.5 up. Over twelve frames at 1428 pixels across, by the pixels between orange and yellow:
+
+  | | tall over the crest | across | pixels |
+  |---|---:|---:|---:|
+  | the recording | 10 | 28 | 146 |
+  | openparkan, the plant leaning with its hill | 4.5 | 29.5 | 83 |
+  | openparkan with it upright, before 2026-12-23 | 2 | 17 | 23 |
+
+  The recording's puffs rise 7 to 8 m over the crest as they fade, in tongues that fan out. Ruled out:
+  the plant's lean, which is read and accounts for the width
+  ([24-motion.md](24-motion.md#a-tree-or-a-stone-is-set-down-once--read-measured-and-seen)); twice and
+  three times that lean, 36 and 39.5 px across; the size's z as large as its x, 11 px tall and 38
+  across; the number of lights; the level of detail; the camera and the skyline, which agree. A
+  particle whose first axis stands straight up is 12.5 px tall and 20.5 across, the nearest in kind: the
+  first axis is the way the effect moved since the last emission, which is nothing for a plant
+  ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured)). So what is not known is
+  whether that difference is really nothing in the game, where it would come from, or what else would
+  stand the particles up.

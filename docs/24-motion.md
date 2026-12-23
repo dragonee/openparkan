@@ -1690,6 +1690,53 @@ placed designs `21swlk1` and `22swlk1` never take the bunker — the first ends
 ([Collision between objects](#collision-between-objects--read)), all three
 take it: `21swlk1` in 61 s, `22swlk1` in 14 and the SSW-X in 15.
 
+### A tree or a stone is set down once — *read*, *measured* and *seen*
+
+The control tick sends a tree or a stone, agent kind 10, past its states (`0x1000c294`), so the
+ground contact above never holds one. **Its attach sets it down instead**: at the end of message 4
+with a non-zero argument, after the load group has run (`Control.dll:0x10031997`), kind 10 alone goes
+to `0x10018800` (`0x100319a5`–`0x100319ad`), the routine that also places an object with no parent
+([39-boarding.md](39-boarding.md)).
+
+1. **Each contact point of its first state looks for the ground** as a machine's does (`0x100195a0`:
+   the face over it less than the node sphere's radius up, else the face below).
+2. **The righting bits choose the rest.** With `0xC0` it moves along the world's up by the mean
+   height of the ground over its contacts (`0x100189d6`–`0x10018b1e`). With `0x30` it measures those
+   heights along its own up, moves by their mean (`0x10018edf`–`0x10018f3a`), and **turns about the
+   contacts' middle until it stands along the ground**: on one contact until its up is the normal of
+   the face under it (`0x100190ae`, `0x100191ac`–`0x10019270`), on three or more by the mean of the
+   turns that would each bring one contact to its ground (`0x10018f52`–`0x10019058`).
+3. A turn under 0.01 rad is left out (`0x100192f4`). The rest is made a matrix by `g_FastProc`'s
+   `+0x38`, the transpose of the right-handed one (`Ngi32.dll:0x10017e60`), so the axis *normal × up*
+   takes the up to the normal. A normalise of the zero vector that one contact gives is 0 in every
+   build of that slot, so one contact's lean is never lost.
+4. The object is handed the result (`IGameObject` slot 7, `0x100194e7`), and its effects, whose frames
+   are kept in the node's space, go with it.
+
+The parent files it first, as the file places it (`World3D.dll:0x10008473`), so **the areals are cut
+from the file's place** ([below](#a-tree-or-a-stone-cuts-the-areals-it-stands-on--read-and-measured))
+and what is drawn, struck and lit is the one set down.
+
+*Measured*, over the 401 trees and stones of the 29 missions: 250 aim at up and 151 at the ground.
+**The files already hold them set down**: from the 25th percentile to the 95th their origins move up
+or down by under 1 mm, a stone of *The Last Gate*'s the most, 3.98 m. What is worked out at the load is the
+lean, which no file carries, every one of them being turned about z alone: **123 lean past half a
+degree** and 19 past 10°, a stone on *The Iron Monster*'s cliff the most, 65.7°. 78 of the 80 controllers have one contact, one has three and
+one four. No tree or stone has two, for which the routine has a third rule (`0x100190cb`).
+
+*Seen*, on *Ballen's Crossing*'s briefing ("Let's Play - Parkan: Iron Strategy, Part 3", UfyUzq8k2kY,
+598.5 to 601.5 s): the great stone at the left of the first shot, `s_stone_07` at (1142, 358), leans
+over to the right, its lit top edge falling to the ground at the right. Set along its slope, 27.7°,
+openparkan draws it so; *the control*, upright as the file has it, shows a wall with a level foot.
+And the direction, on the burning crater behind the ridge of *Interception*'s briefing, 12.5°: its
+flame shows over the crest by 4.5 px as read, by 2 upright and by 1 leaning the other way, against the
+recording's 10 ([11-effects.md](11-effects.md#not-resolved) has what is left of that).
+
+The `0xC0` branch makes its axis of *hull's up × world's up*, the other way about from the ground
+branch's, and puts it through the same matrix, so on a hull that already leans it would turn it further
+over (*derived*). No tree or stone does when it is set down. What it makes of an object with no parent
+that leans is not followed.
+
 ### A contact point sits on one node and dies with another — *measured*
 
 The contact names a control point, and the point's first triple carries **two**

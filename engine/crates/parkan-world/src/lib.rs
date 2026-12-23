@@ -34,6 +34,7 @@ pub mod resources;
 pub mod robot;
 pub mod save;
 pub mod selection;
+pub mod setdown;
 pub mod settings;
 pub mod shell;
 pub mod shields;
