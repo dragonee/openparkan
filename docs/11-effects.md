@@ -2196,48 +2196,69 @@ upper presets and 0 under the lowest, `RENDER_QUALITY=0` (`0x1005fd9c`, `0x1005f
   the knee: on at once, highest early and falling to the end (*derived*). The recording's grass
   has that shape.
 
-  **From the same place** (*measured* 2026-12-20). The radar puts the hero there. Its magenta
-  mark, a big dummy, closes dead ahead from 164.5 to 127.5 m over 145.0–147.5 s, the heading 1.5°
-  from east by the north mark's 178.5°, and is gone at 148.0 s. The dummy is `M_targ` at
-  (1058.7, 445.7): its smoke at 149.7 s stands at x 380–390 of 960, where openparkan draws that
-  dummy from (955, 443) at −7°, the heading the north mark gives from 150.0 s on. The hero's walk
-  after 147.5 s is not measured, so the place is good to about 20 m along that line. The third
-  window, 150.77 s, is seen from a still camera (the north mark holds at −172.9°), and its flash
-  stands on the island's skyline at (460, 300), 5.3° south of east. Over the island's grass,
-  51 303 px that are grass in the frame before and in the one after, its red gains +31 in the
-  first frame, +41 at 0.17 s, +37 at 0.33 s, +29 at 0.43 s and +21 at 0.57 s. At the peak that is
-  (+41, +22, +8) over (112, 104, 48), +59 on the grass's near half against +23 on its far half,
-  and +6 at its far left.
+  ~~**From the same place** (2026-12-20): the radar puts the hero at (955, 443), the dummy is the
+  big one, `M_targ` at (1058.7, 445.7), and openparkan's `aim_exp_L` lays 1.1 to 2.5 times the
+  recording's red on the grass.~~ **Corrected** 2026-12-23: it was the wrong dummy, its effect the
+  wrong one of the two, and the hero 50 m from there.
 
-  openparkan is drawn from (955, 443) at −7° with `aim_exp_L` set off on the flash's bearing.
-  With the mission 100 s old, its grass at (94, 82, 37), the blast on the ground 80 to 260 m out
-  at the `.exp`'s radius, 15, makes the grass gain +91 to +46 at 0.18 s, the farther the less.
-  With the mission 150 s old its grass is (118, 111, 55), where the recording's is
-  (112, 104, 48); there, at the size a part's own blast takes, the radius times the part's
-  6.4–7.6 m sphere (`Control.dll:0x10011755`), it gains +104, alike over the whole island. At
-  100 s and size 15, 100 m out and 32 m up, its red runs 1.00 at 67 ms, 0.95 at
-  0.18 s, 0.81 at 0.32 s, 0.63 at 0.45 s and 0.48 at 0.55 s of its peak, where the recording's
-  runs 0.76, 1.00 at 0.17 s, 0.91 at 0.33 s, 0.70 at 0.43 s and 0.51 at 0.57 s. So the engine's
-  light on the grass falls over the window as the recording's does and ends with it, and lays
-  1.1 to 2.5 times the recording's red at the peak. Which part blew up, how far out and at what
-  size are not fixed; at a part's own size the engine's light would lay its red on the whole
-  island alike, which the recording's does not.
+  **Which dummy, and from where** (*measured* 2026-12-23). Both `M_targ` are shot earlier, at about
+  128 and 136 s. The one that dies at 147.73 s is the small `l_targ` at (1045.8, 495.2), 125 m off
+  by the target panel, whose parts all explode with `explode_aim_S`: `aim_exp_S`, radius 5.5. The
+  two `l_targ` still standing on the skyline, at (1279.3, 592.8) and (1259.8, 458.0), and the shot
+  one fix the hero by their columns: (920.2, 491.9) at 147.53 s, 125.6 m from the dummy where the
+  panel reads 125 (the control), and **(950.5, 493.5)** from 149.8 s on, 95 m from it, facing 6.7°
+  south of east. Drawn from there openparkan stands all three on the recording's columns.
 
-  **Two reads leave the engine as it is** (*read* 2026-12-20). The size: the damage stage fills a
+  **The three flashes are its four parts** (*measured*, the parts *inferred* from place, outline
+  and light). A part's blast is 5.5 × its node sphere in size, and its light reaches 6 to 15 times
+  that:
+
+  | flash | what blew up | where | size |
+  |---|---|---|---:|
+  | 147.73 s | the base, `ASbs`, sphere 3.23 m | where the dummy stood | 17.8 |
+  | 149.83 s | `ASd2` and the `ASd3` it took along, 2.1 s into the flight | on the ground, by the dummy's foot | 10.9 and 8.25 |
+  | 150.77 s | the side panel `ASd1`, damaged, sphere 1.83 m, 3.03 s into the flight | in the air, about (1050, 486, 15.4), 100 m off | 10.1 |
+
+  3.03 s is the 3,000 ms a knocked-off part flies
+  ([26-damage.md](26-damage.md#how-a-knocked-off-part-flies--read)). The panel is ranged by its
+  own mirror in the lake, 99.6 ± 2.5 m, and by its fall, which fits gravity 10; the blast's ball
+  is as wide in the recording as openparkan draws it at 10.1, where 8.25 is too small and 10.9
+  too large.
+
+  **openparkan's light against the recording's** (*measured*). Each blast is set off in openparkan
+  at that place and size and drawn from the hero's place, the unlit frame taken from the lit one,
+  over 20 to 30 cells of grass, the frames laid on each other by the skyline. The mean gain in red,
+  recording / openparkan:
+
+  | seconds in | 0.03–0.07 | 0.1–0.13 | 0.17–0.2 | 0.3–0.35 | 0.4–0.45 | 0.5–0.55 |
+  |---|---|---|---|---|---|---|
+  | first | 41 / 49 | 42 / 50 | 44 / 51 | 39 / 46 | 29 / 38 | 23 / 26 |
+  | second | 46 / 50 | 60 / 67 | 65 / 73 | 63 / 73 | 64 / 69 | 44 / 54 |
+  | third | | | 36 / 43 | 34 / 39 | 29 / 35 | 22 / 28 |
+
+  So the engine's is **1.1 to 1.3 times the recording's**, over all three and through the whole
+  window, and it falls off across the grass as the recording's does: scaled by one number a flash,
+  the cells 0.17–0.2 s in agree to 3 to 5 levels of up to 132. The number is 0.86, 0.89 and 0.85. (The third's
+  first frame is left out: the recording's is part-lit, 29 against 53.)
+  The controls: the second flash with `ASd2` alone gives 0.7 of the recording's red and with
+  `ASd3` alone 0.5, so both went off, as the read has a destroyed part take its child along; and
+  `aim_exp_L` with its own radius, 15, in the first's place (size 48.5) gives 2.2 times it and
+  lights the grass nearly alike, +74 to +108 where the recording's runs +1 to +91. Nearly all of
+  the light is the disc: with no disc drawn openparkan's vertex light adds 0 to 2 levels to this
+  grass, the blast standing low over it.
+
+  The size and the falloff are as read (*read* 2026-12-20). The damage stage fills a
   sphere block from the node (`Control.dll:0x1001153c`–`0x10011578`, its radius at `+0x9c`),
   multiplies it by the `.exp`'s radius unless the object is a round (`0x10011744`–`0x1001175f`),
   and hands the product to the effect manager as the instance's scale on all three axes
-  (`0x1001186d`–`0x10011897`). A light's range is taken through that matrix, so a knocked-off
-  part's blast light reaches 6 × 2 × 15 × its sphere at first, as openparkan has it. The falloff:
-  the point-light routine tests d² against the range squared (`Ngi32.dll:0x100165bb`), dots the
-  byte normal with the unnormalised way to the light and passes over what is not above 0
-  (`0x1001663d`), takes 1/d by `rsqrtss` (`0x10016661`), x = (range − d) × 1/range
-  (`0x1001667c`–`0x10016683`), a₀ + a₁ x + a₂ x² (`0x1001669a`–`0x100166ac`), and adds diffuse ×
-  colour × falloff × (n · L) × 1/d to the vertex (`0x10016762`–`0x10016787`). That is
-  `point_lights` in `terrain.wgsl` term for term, and the disc is drawn as read above. So the gap
-  stands on the place, about 20 m along its line, and on which part blew up: by the read a part
-  with M_targ's 6.4–7.6 m spheres would light the island alike, and the recording's red is +6 at
-  its far left.
+  (`0x1001186d`–`0x10011897`). The point-light routine tests d² against the range squared
+  (`Ngi32.dll:0x100165bb`), dots the byte normal with the unnormalised way to the light and passes
+  over what is not above 0 (`0x1001663d`), takes 1/d by `rsqrtss` (`0x10016661`), x = (range − d) ×
+  1/range (`0x1001667c`–`0x10016683`), a₀ + a₁ x + a₂ x² (`0x1001669a`–`0x100166ac`), and adds
+  diffuse × colour × falloff × (n · L) × 1/d to the vertex (`0x10016762`–`0x10016787`). That is
+  `point_lights` in `terrain.wgsl` term for term, and openparkan keeps it. **What takes the last
+  tenth or so off the recording's red is not established**: a row's slip between the frames moves
+  the ratio by 0.015 and the blast 5 m farther off by 0.02, and neither closes it.
 - **A gun's flash is not seen as a pool either.** In Part 6 at 48:23–48:28 the player is in *MWW-24
   Warrior*, its target 246 to 265 m off, and at every shot of its cannon the near ground under the
   game view goes red. The cannon is `gun_can152_fx`'s: `gun_can_03.wav` is in the audio at
@@ -4215,11 +4236,14 @@ Read one slot either way, none of the seven name witnesses agrees.
   150.77 s. Each time the island's grass is lit for 17 or 18 frames, within a frame of the 0.6 s
   window of the dummies' `aim_exp_S` and `aim_exp_L` light: on at once, highest at 0.2 s and falling to the end, as the
   read's falling colour and growing range give
-  ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)). Still
-  open: which of the dummy's parts blew up at 150.77 s, how far out and at what size. openparkan,
-  drawn from the radar's place (955, 443), lays 1.1 to 2.5 times the recording's red on the grass
-  at the peak, falling as the recording's does; at a part's own size its light would lay its red
-  on the whole island alike. ~~And what the red is that climbs through each 250 ms
+  ([What a light does to a surface](#what-a-light-does-to-a-surface--read-and-measured)).
+  ~~Still open: which of the dummy's parts blew up at 150.77 s, how far out and at what size;
+  openparkan lays 1.1 to 2.5 times the recording's red.~~ **Answered** 2026-12-23: the small dummy
+  `l_targ` at (1045.8, 495.2), seen from (950.5, 493.5) and not (955, 443): its base at 147.73 s,
+  `ASd2` with `ASd3` at 149.83 s, and the panel `ASd1` in the air 100 m off at 150.77 s, at size
+  10.1. The 2.5 was the big dummy's effect from the wrong place; with the right ones openparkan's
+  red is 1.1 to 1.3 times the recording's and spread as it is, and that remainder is not
+  established (same section). ~~Still open: what the red is that climbs through each 250 ms
   stroke of Part 6's *MWW-24* cannon at 48:23–48:28: the read and openparkan fade that flash's
   light over 2.25 m (same section).~~ **Answered** 2026-12-23: no light, but the red rim of the
   flash's own sprite, `NE_Gun02`, seen through the zoom from 0.94 m above the muzzle; openparkan

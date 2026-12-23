@@ -2441,7 +2441,9 @@ correlation over the minute from 120 s is 0.21 and its best in the first and
 third windows 0.20 and 0.25. The control is the cannon's `H_fire_cannon.wav`,
 which the same search finds at 147.71 s (0.53), as the cannon's count falls from
 469 to 468. The first and third windows' sound is not separated, and their light
-is *inferred* to be the same.
+is ~~*inferred* to be the same~~ *measured* 2026-12-23 to be the same dummy's: one
+small `l_targ`, its base in the first window, two of its parts in the second and the
+last in the third ([11-effects.md](11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 **The light reaches the doubled pass** — *read*. The cell draw keeps every point
 light whose range box meets a cell in that cell's list

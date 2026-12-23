@@ -728,8 +728,26 @@ fn a_dummys_part_is_damaged_at_half_knocked_off_at_nothing_and_its_base_takes_th
     assert!(!play.ground.solids[t].faces.is_empty());
 
     // The base: every part still standing goes with it, and the unit is deleted 3 s on.
+    let (_, radius) = play.battle.combat.targets[t].slot_sphere((0, 0)).unwrap();
     let events = hit(&mut play, 0, 500.0);
     assert!(has(&events, &|e| matches!(e, Event::Killed { target } if *target == t)));
+    // Its blast is `aim_exp_S` at the `.exp`'s 5.5 times the base's own 3.23 m sphere, so its light
+    // leaves at (2, 1, 0) over 6 × 17.8 m: the light on the island at 147.73 s of Line of Fire's
+    // recording (docs/11, "What a light does to a surface").
+    assert!((radius - 3.2314).abs() < 1e-3, "{radius}");
+    let light = play
+        .fx
+        .instances
+        .iter()
+        .filter(|(_, i)| (i.scale - 5.5 * radius).abs() < 1e-3)
+        .find_map(|(_, i)| {
+            let mut lights = Vec::new();
+            i.lights(i.start_ms + 1.0, &mut lights);
+            lights.first().copied()
+        })
+        .expect("the base's blast is lit");
+    assert!((light.colour - glam::Vec3::new(2.0, 1.0, 0.0)).length() < 0.01, "{}", light.colour);
+    assert!((light.range - 6.0 * 5.5 * radius).abs() < 0.5, "{} m", light.range);
     play.tick(tick, [0.0; 2]);
     assert!([0, 2, 3].iter().all(|&n| life(&play).nodes[n].hidden()), "{:?}", life(&play).nodes);
     assert!(play.ground.solids[t].faces.is_empty(), "nothing left to collide with");
