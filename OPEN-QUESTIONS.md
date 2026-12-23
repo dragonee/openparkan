@@ -31,7 +31,16 @@ Nothing open since 2026-12-23, when the thirty-first round closed the last line
 
 [11-effects](docs/11-effects.md#not-resolved)
 
-Nothing open since 2026-12-23, when the explosion's red on the grass closed
+- [ ] What stands the flame of `tree_light_34` up. *Raised 2026-12-23 from checking C03 M03 against a
+  recording* ("Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ).
+  The burning crater `s_tree_34` behind the ridge of the briefing's shot (21.4 to 23.2 s) shows 10 px of
+  flame over the crest there and 4.5 in openparkan, as wide in both, its puffs rising 7 to 8 m as they
+  fade. The plant's lean along its hill was half of the difference and is done. Ruled out: more lean,
+  larger sprites, the number of lights, the level of detail and the camera. A particle whose first axis
+  stood straight up would be nearest; the read lays it along the way the effect moved since the last
+  emission, which is nothing for a plant ([11-effects](docs/11-effects.md#not-resolved)).
+
+Before it, nothing was open since 2026-12-23, when the explosion's red on the grass closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)).
 
 ## Motion, ground and controls
@@ -48,19 +57,7 @@ transport's second hold unanswered
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-- [ ] In what order the radar's scan lists its contacts, and what changes it. *Raised 2026-12-23 from
-  checking C03 M03 against a recording* ("Let's Play - Parkan: Iron Strategy, Part 7 "Interception,
-  Foggy Island"", SClHxo5ydjQ). Known: the scan walks the world's object tree from its root
-  (`Terrain.dll:0x10025f40`, [25-sensors](docs/25-sensors.md#a-scan-is-a-sphere-a-falloff-and-three-tests--read)),
-  and the target list and the wingmen's rows keep the scan's order
-  ([31-packages](docs/31-packages.md)). In the recording the three wingmen's rows change places at least
-  five times in the first 105 s of play, with none of them lost. openparkan lists contacts in the order
-  the mission places its objects, so its rows never move. Not read: the order in which an object's
-  children are kept and handed out (slot 15), whether a unit that moves is taken out and put back among
-  them, and if so when and at which end. It decides which wingman a digit picks and what Tab and E
-  step to.
-
-Before it, nothing was open since 2026-12-23, when the thirty-first round closed the last line
+Nothing open since 2026-12-23, when the order of the radar's contacts closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)).
 
 ## AI, scripts, packages and economy
