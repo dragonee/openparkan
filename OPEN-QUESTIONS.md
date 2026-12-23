@@ -39,8 +39,24 @@ Nothing open since 2026-12-23, when the thirty-first round closed the last line
   larger sprites, the number of lights, the level of detail and the camera. A particle whose first axis
   stood straight up would be nearest; the read lays it along the way the effect moved since the last
   emission, which is nothing for a plant ([11-effects](docs/11-effects.md#not-resolved)).
+- [ ] What keeps the smoke of `hero_breath` off the picture. *Raised 2026-12-24 from checking C05 M01 against
+  a recording* ("Let's Play - Parkan: Iron Strategy, Part 10 "The Last Gate" (Final)", hR6FlNr1H38).
+  Known: the hero faces the briefing's camera from 0:29.6 to 0:47.6 with no smoke in 36 frames, and at 0:59.6
+  of Part 8 (Q5lESz4E-dw), C04 M01; openparkan draws the effect's type-7 `smoke_ADD` before his chest on and
+  off, plainly at briefing time 14, 16 and 19 s. The effect has `0x800`, so it draws only with a pass, and the
+  unit's own draw gives one where its sphere is not past any of the camera's six planes
+  (`AniMesh.dll:0x10014c3d`–`0x10014c70`, [11-effects](docs/11-effects.md#which-draw-reaches-a-units-own-manager--read-and-measured)).
+  The picture's lower edge cuts the hero, or comes near it, at every one of those moments, so a test for a
+  sphere wholly inside would do it, and the recording does not tell the two apart. Not read: which of the two
+  that test is, whether the briefing's draw carries the flag 1, and whether the type-7 block draws at all.
+- [ ] Which face of the ground a light passes over, and why. *Raised 2026-12-24 from checking C05 M02 against a
+  recording* (the same). Known: as the lamp by the saucer pulses white (18:39 to 18:44 and 19:03.8, briefing
+  time 10 to 15.5 and 35 s), one long wedge of ground with straight edges, from the left of the picture past
+  the saucer's near leg, keeps its unlit colour with all about it white. openparkan lights the ground evenly,
+  with Part 8's light discs too. Not read: whether the wedge is one face of `Land.msh`, and what leaves it out
+  of the light's faces.
 
-Before it, nothing was open since 2026-12-23, when the explosion's red on the grass closed
+Before them, nothing was open since 2026-12-23, when the explosion's red on the grass closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)).
 
 ## Motion, ground and controls
