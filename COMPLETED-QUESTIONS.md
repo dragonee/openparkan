@@ -5574,6 +5574,19 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
   its objects (`c03_m03s_wingmen_are_listed_by_their_cell_and_a_unit_that_comes_into_one_is_its_last`,
   which fails on that) ([25-sensors](docs/25-sensors.md#the-order-a-scan-finds-things-in--read-measured-and-seen)).
 
+- [x] ~~What folds the Transformer's turret~~ (raised 2026-12-23 from checking C04 M02 against a
+  recording) — closed 2026-12-23: **its chassis's own frames**. The attach merges a part's mesh into the
+  unit's but for node 0 (`AniMesh.dll:0x1000a719`, `0x1000a7dd`), and the pose walk gives every node
+  without a segment of its own, `+0x112`, the frames and the weight of the body's state
+  (`0x10008cdd`–`0x10008d1d`). The turret's arms are on none of its four channels, its mesh
+  `o_tur_ba_09` is the one turret of 102 frames and the chassis `r_b_05` the one of 102, and standing
+  holds frame 2, the arms straight up. *Seen* in "Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"" (jCwaTHDE8RM,
+  1:09 to 1:12.5) and Part 8 (Q5lESz4E-dw, 6:49 to 6:53). Nothing drives them as it wakes. **A premise
+  falls with it**: [30-turrets](docs/30-turrets.md#aiming-and-the-camera--read-and-measured) had the
+  hero's view swing 10° each way with his stride, and openparkan held it still by hand. The same rule
+  turns his torso as far against his body, so it holds of itself, and the switch `--sway` is gone
+  ([07-objects](docs/07-objects.md#how-the-engine-plays-it--read)).
+
 ## Damage, sensors and ownership
 
 [26-damage](docs/26-damage.md#not-established), [25-sensors](docs/25-sensors.md#not-established),
@@ -6278,6 +6291,18 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
   landings of 25.9, 27.9, 49.5, 8.6 and 18.3 s, none open at the win; the stall was seen once, on
   2026-12-13, on an engine since changed in the base's radius, the sub-areals and the walk
   ([31-packages](docs/31-packages.md#each-tick-slot-7-0x10030300--read)).
+
+- [x] ~~What function 3, a clan's spare power, answers at the clan's first takt~~ (raised 2026-12-23
+  from checking C04 M02 against a recording) — closed 2026-12-23: **the power of the whole briefing,
+  against one step's needs**. A clan's `Init` starts its distributor's clock inside the mission's load
+  (`ai.dll:0x10001af9`, `Behavior.dll:0x1001add4`–`0x1001ade8`), nothing steps it while the briefing
+  plays (`iron3d.dll:0x1005ed78`), and the first step after, at the head of the first takt, is over all
+  the time since, held to nothing (`Behavior.dll:0x1001adfd`–`0x1001ae24`). The control is the
+  recording: *The Dead City*'s `Enm2` has ground units alone, where openparkan, whose first step was over
+  no time, had it build seven small flyers by 64 s ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead
+  City"", jCwaTHDE8RM). It corrects the seven SFW-X Warriors of
+  [16-research](docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured), which were
+  openparkan's ([23-economy](docs/23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)).
 
 ## Mission progression
 

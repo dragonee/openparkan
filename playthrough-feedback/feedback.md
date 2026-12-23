@@ -396,23 +396,27 @@ bunker's explosion close to, and the ride through the Teleport.
 ## Mission 02 - The Dead City
 
 - Mechanics
-  - [ ] The enemy builds seven small flyers in the first minute instead of its real army
+  - [x] The enemy builds seven small flyers in the first minute instead of its real army
     - The recording's map shows only ground units at the enemy's base: two new ones by 3:14 (about 120 s on the clans' clock), three by 3:35, all seven by 6:27. The names read at full size are *LWW-7* (12:13, 16:55, 18:01) and *LWW-5* (19:55-20:25)
     - The engine builds SFW-2 to SFW-8, on every level: at 20.1, 28.7, 34.1, 42.7, 51.3, 57.3 and 64.1 s on easy. They fill the clan's limit, so nothing better follows
     - Cause, confirmed: at the clan's first takt function 3, its spare power, answers 0. `c4m2e2`'s `Problems0` takes 0.2 or less for a shortage, wants the player's generator, has nobody to capture it, and asks for the fastest robot it can make at 0.55001, over the best fighter it would ask for otherwise
     - In a throwaway build that answers 1.0 there, the engine builds LWW-2 at 60.1 s, LWW-3 at 102.0, MTW-4, LSW-5, MWW-6, LWW-7 at 229.4 and MTW-8 at 256.5: ground units alone, at about the recording's pace
     - What the game's function 3 answers on that first takt is not read (queued)
+    - Fixed 2026-12-23: read, the clan's first distribution step is over the whole briefing, so it opens with power to spare (docs/23, "How often, and where it settles"). On easy the engine now builds LWW-2 at 60.1 s, LWW-3 at 101.9, MTW-4, LSW-5, MWW-6, LWW-7 at 237.3 and MTW-8 at 263.8
   - [ ] The monster's first raid comes about 15 s early
     - Its order comes at the same moment in both, with the first warning. In the recording it is at (1431, 807) at 3:44, 149.5 s on the clans' clock, and the Small Bunker falls at 3:50, about 156 s. In the engine the bunker falls between 138.6 and 142.5 s
-    - Both walk the last stretch at about 23 m/s, so the time is lost earlier: in waking from its shutdown or on the first leg, which the recording does not show. The second raid does not seem to lag, though that rests on an estimate of its first leg (queued)
+    - It is not in its waking, nor its speed at the end of either raid. On the second raid the first leg agrees within about 2 s and the next three take 62 s in the recording against 51.5, where its map does not show the monster. Still open (queued)
 - Visuals
-  - [ ] A shut door turns into a black opening from afar
+  - [x] A shut door turns into a black opening from afar
     - In the recording the hatch shows shut on the Research Center from about 220 m (0:54; briefing time 26.5-30 s), on the Large Factory (0:59-1:01; briefing time 33.5-35 s) and in play at 28:38. The engine draws a black hole there, and past 95 m in play; near by it draws the hatch
     - Cause, confirmed: the engine always draws the black quad that stands in a doorway from afar. The game skips the quad whole while the door tied to it is shut (docs/24, "A doorway is tied to the door in it, and passed over while the door is shut"), so this is read and only the engine lags. In a throwaway build without the quads the hatch shows as recorded
     - Only the quads tied to a shut door go: the Research Center's window is black in the recording too
-  - [ ] The Transformer by the enemy's Large Factory is folded the wrong way (briefing time 43.5-47 s, 1:09-1:12.5)
+    - Fixed 2026-12-23
+  - [x] The Transformer by the enemy's Large Factory is folded the wrong way (briefing time 43.5-47 s, 1:09-1:12.5)
     - In the recording its two launcher boxes stand on top of the hull with the radar low between them. In the engine they hang at the hull's sides, and the radar stands above them on its own
     - The sleeping one of Mission 01 shows the same against Part 8 (6:49-6:53). What folds it is not read (queued)
-  - [ ] Yellow smoke rises from the bottom edge of the picture (briefing time 16-20 s, 0:41.5-0:45.5)
+    - Fixed 2026-12-23: read, a turret's nodes play the body's frames (docs/07, "How the engine plays it"). The hero's torso does too, which holds his view still against his stride as the recordings have it, so `--sway` is gone
+  - [x] Yellow smoke rises from the bottom edge of the picture (briefing time 16-20 s, 0:41.5-0:45.5)
     - The recording has none. It is the plume, `tree_smoke_43`, of the tree `s_tree_43` at (1021, 320), which stands just under the frame
-    - An object is drawn, with its effects, only from a cell the landscape's draw walks (docs/11), so the engine probably counts that cell as walked where the game does not. Not confirmed
+    - An object is drawn, with its effects, only from a cell the landscape's draw walks (docs/11), so the engine probably counts that cell as walked where the game does not. Not so, see below
+    - Fixed 2026-12-23. The cause was another: the plume draws only while its tree is in the camera's view, and a briefing's view is the strip between 75 pixels from the top and 75 from the bottom (docs/21, "The screen"), which the tree stands under
