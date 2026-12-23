@@ -420,3 +420,65 @@ bunker's explosion close to, and the ride through the Teleport.
     - The recording has none. It is the plume, `tree_smoke_43`, of the tree `s_tree_43` at (1021, 320), which stands just under the frame
     - An object is drawn, with its effects, only from a cell the landscape's draw walks (docs/11), so the engine probably counts that cell as walked where the game does not. Not so, see below
     - Fixed 2026-12-23. The cause was another: the plume draws only while its tree is in the camera's view, and a briefing's view is the strip between 75 pixels from the top and 75 from the bottom (docs/21, "The screen"), which the tree stands under
+
+# Campaign 05
+
+Missions 01 and 02 checked on 2026-12-24 against "Let's Play - Parkan: Iron Strategy, Part 10 "The Last
+Gate" (Final)" (hR6FlNr1H38), which plays both to their ends and then wins Mission 01 a second time. The
+recording's machine has *EMBM* off, and the engine was run the same way. The level is easy: the second
+message comes 120.4 s after the first (10:31.5 and 12:31.9, one unbroken clock), 120.1 in the engine on
+easy, 134.6 on medium and 142.6 on hard.
+
+Mission 01, what already matches:
+
+- the briefing's lead-in, camera, cuts, fades, subtitles, sky, ruins and sparks at 24 moments; the
+  objectives screen; the first cockpit's weapons, counters and radar; the names LSW-2 to LSW-4 of the
+  wingmen, LSW-5, LSW-8 and LFW-7 of the enemy; the wingman menu with its greyed rows
+- the ruin's ramps, dock and field; the dock's service, 50 rounds a second for the autocannon; the red it
+  casts on the cockpit, once the hero stands where the recording's does
+- the generator's inside, its pod and *"Building is captured"*, with *"Objective is completed"* about a
+  second later; the capturers sent one after another; each message's 20 s
+- the monster: 45.5 s after the first message it stands left of the ruin's torches, at the same bearing
+  and size; one hit takes the hero from full life to none, as it seems to at 13:08.6 and 20:24.1; ordered
+  onto the generator with its body down to about a third it crawls at 1 to 1.5 m/s, as over 15:41-17:32,
+  where a whole one is there in 20 s
+- *MISSION FAILED* with the view from over the fallen hero, and *MISSION COMPLETE* at the field
+
+Mission 02 is its briefing alone: the camera, the fades, the buildings, the wreck, the beams and the lava
+match at 30 moments.
+
+The hero is missing or cut open in Mission 01's briefing from 0:30 to about 0:38 in the engine. That is the
+camera's near plane at 3, found on Campaign 04's Mission 01 against Part 8 and fixed there, not yet in the
+engine checked here. The hero's chest also leaned back from the recording's until the turret's own frames
+were played (fixed 2026-12-23 with the Transformer's fold); it stands as recorded now.
+
+Not a difference to mend: after a quick load the second message comes 5 s early or more in the recording
+(13:25.6, 14:09.3, 14:40.2). The engine's own saves carry every clock on, which is a departure kept on
+purpose.
+
+Not compared: the walkers' fight from 4:20 to 6:30, the big flyers, the sounds, the campaign menu after the
+win, and the clouds' drift in Mission 02.
+
+## Mission 01 - The Last Gate
+
+- Visuals
+  - [ ] A puff of white smoke comes and goes before the hero's chest in the briefing (briefing time 14-19 s, 0:40-0:45)
+    - The recording has none in 36 frames from 0:29.6 to 0:47.6, nor has Part 8 in Mission 01 of Campaign 04
+    - It is the smoke of the hero's own breath, `hero_breath`. Its header says to draw it only while its owner is seen, and the engine takes the hero for seen as soon as any of him is in the picture. What keeps it back in the game is not read (queued)
+
+## Mission 02 - The Epilogue
+
+- Visuals
+  - [ ] The last subtitle goes 8.8 s early
+    - In the recording *"Our forces have landed on Laks..."* comes up at 19:29.7 and stays to 19:46.4 (briefing time 60.9 to 77.6 s). The engine takes it down at 68.8 s
+    - Cause, seen: the two stops after it name `ISFINAL_04` and `ISFINAL_05`, for which the game ships no string. The recording leaves the old line up through both and clears it at the next stop, whose id is empty. The engine shows nothing for an id it cannot find
+  - [ ] A long thin wedge of ground stays dark while the lamp lights the rest (briefing time 10-15.5 s and 35 s, 18:39-18:44 and 19:03.8)
+    - In the recording it runs from the left edge of the picture past the saucer's near leg, with straight edges, and keeps the ground's unlit colour while everything around it turns white. In the engine the ground is lit evenly
+    - It looks like one face of the landscape that the light passes over. Which, and why, is not read (queued)
+
+## The menus
+
+- Mechanics
+  - [ ] *Credits* cannot be opened
+    - In the recording it opens from the main menu at 21:28.2: the names climb the middle of the screen over a backdrop of their own, under a yellow title, headings in white and names in green
+    - The engine has the row greyed out. The text ships in the install, `DATA/credits.txt`, and what the recording shows of the page is in docs/43. The player leaves after 2 s, so the end is not seen
