@@ -13,13 +13,14 @@ tested. **[Watch a mission being played](https://www.youtube.com/watch?v=bGwK2Fs
 
 ## Download
 
-This is the first alpha, **0.1.0-alpha.1**.
+This is the second alpha, **0.1.0-alpha.2**. Saved games from the first one do not load in it; the
+missions you have won, your settings and your designs are kept.
 
 | | Download | The first time you open it |
 |---|---|---|
-| **Windows** 10 or later | **[openparkan for Windows](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.1/openparkan-0.1.0-alpha.1-windows-x86_64.zip)** | Unpack it and open `openparkan.exe`. If Windows says it protected your PC: *More info*, *Run anyway*. |
-| **macOS** 11 or later | **[openparkan for macOS](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.1/openparkan-0.1.0-alpha.1-macos.zip)** | Unpack it and open `openparkan`. macOS refuses once: go to *System Settings → Privacy & Security* and press *Open Anyway*. |
-| **Linux** x86-64, Ubuntu 22.04 or as new | **[openparkan for Linux](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.1/openparkan-0.1.0-alpha.1-linux-x86_64.AppImage)** | Allow it to run (*Properties → Permissions*, or `chmod +x`) and open it. |
+| **Windows** 10 or later | **[openparkan for Windows](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.2/openparkan-0.1.0-alpha.2-windows-x86_64.zip)** | Unpack it and open `openparkan.exe`. If Windows says it protected your PC: *More info*, *Run anyway*. |
+| **macOS** 11 or later | **[openparkan for macOS](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.2/openparkan-0.1.0-alpha.2-macos.zip)** | Unpack it and open `openparkan`. macOS refuses once: go to *System Settings → Privacy & Security* and press *Open Anyway*. |
+| **Linux** x86-64, Ubuntu 22.04 or as new | **[openparkan for Linux](https://github.com/dragonee/openparkan/releases/download/v0.1.0-alpha.2/openparkan-0.1.0-alpha.2-linux-x86_64.AppImage)** | Allow it to run (*Properties → Permissions*, or `chmod +x`) and open it. |
 
 What has changed, and other versions, are on the
 [releases page](https://github.com/dragonee/openparkan/releases).

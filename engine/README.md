@@ -10,7 +10,7 @@ commander's map.
 
 The game ships twenty campaign missions over six campaigns. The first two, the
 training campaign and *Tricky Tellus*, are *Playable*, and they are what the
-first alpha is for. A mission *In testing* loads, briefs and runs in the engine
+alphas are for. A mission *In testing* loads, briefs and runs in the engine
 as those do, but is not promised: it may not be possible to win. The figure
 beside both is how much of what that mission asks for is in. *Untested by a
 person* means nobody has played it through here. A test brings each of those six
@@ -1775,7 +1775,7 @@ buffer to copy from and frees it. One write for all of them would be the first t
 A release is made by a tag and by nothing else; a push is only tested.
 
 ```
-git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1
+git tag v0.1.0-alpha.2 && git push origin v0.1.0-alpha.2
 ```
 
 `.github/workflows/release.yml` then runs the same checks as a push does ([Checks](#checks)) and

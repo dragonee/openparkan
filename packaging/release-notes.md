@@ -11,6 +11,20 @@ openparkan plays **Parkan: Iron Strategy** from your own copy of the game. It ha
 
 On a Mac or Linux, where the stores do not install it as it is for Windows: copy the folder over from a Windows computer, or in Steam on Linux turn on Proton for the game and install it.
 
+## What is new since alpha.1
+
+**Your saved games from alpha.1 do not load in this version.** The missions you have won, your settings, your keys and your warbot designs are kept.
+
+- **Robots cast shadows.**
+- **In the two single missions** the enemies now build towers and gather to defend their base.
+- **A game saved while you are in a warbot** loads with you in it.
+- **Light and effects are closer to the original:** the glow of an explosion on the ground, the flash of a shield that is hit, reflections in the water, the sky, and the light inside buildings. Parts shot off a robot fly away from the hit and fall to the ground.
+- **Warbots find their way better** around buildings, through doors and onto docks, and the animals walk and fly more as they do in the original.
+- **The practice targets in the first mission** stand on the ground. They hung in the air or were sunk into it.
+- **You hear your hero breathe** on foot, quietly, as in the original. It is not a fault.
+
+There are also many smaller corrections to weapons, menus and panels.
+
 ## What you can play
 
 This is an early version. The first two campaigns, *Tara. The Home Base* (the training) and *Tricky Tellus*, are playable. Everything else is still in testing: it starts, but you may not be able to win it.
@@ -21,8 +35,7 @@ This is an early version. The first two campaigns, *Tara. The Home Base* (the tr
 
 - **A saved game is for the version that saved it.** A later openparkan may not load it, and none loads the original game's. The training campaign has no saves, as in the original game. The missions you have won are remembered.
 - **There is no multiplayer.**
-- **In the two single missions** the enemies do not build towers or gather to defend their base, as they do in the original.
-- **Units have no shadows**, and some things do not look as they do in the original: the light and the colour of some buildings, plants, birds and lava, the size of some flames, and the jagged edge of the ground around buildings.
+- **Some things do not look as they do in the original:** the light and the colour of some buildings, plants, birds and lava, and the jagged edge of the ground around buildings.
 - **Only the English Steam version of the game has been tested.** The GOG version has not been tried.
 
 ## If you cannot win a mission

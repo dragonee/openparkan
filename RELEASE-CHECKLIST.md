@@ -1,4 +1,4 @@
-# Release checklist: the first alpha
+# Release checklist: the alphas
 
 **Published on 2026-12-13 as
 [v0.1.0-alpha.1](https://github.com/dragonee/openparkan/releases/tag/v0.1.0-alpha.1).** Compiled and
@@ -66,7 +66,8 @@ None of this is known to have been done by a person yet. From `engine/`, `cargo 
    and minimise the window for 15: all goes on from where it was, and the click that comes back is no
    shot and no order.
 6. **The sound that repeats.** Stand still on Mission 01 for a minute. There should be the radar's
-   ping, the music and an ambient sound now and then. A slow breath would be the old fault.
+   ping, the music, an ambient sound now and then and, since 2026-12-18, the hero's breath, quiet and
+   slow, as the game plays it. A loud breath would be the old fault.
 7. **The crash dialog.** `target/release/parkan --panic frame > out.txt 2>&1`: the window goes and a
    dialog names the log. On Windows the same from the package, whose log should name functions such
    as `parkan::main`.
@@ -77,6 +78,6 @@ None of this is known to have been done by a person yet. From `engine/`, `cargo 
 
 - [ ] Mouse and controller settings, the game's *Tune up controls*.
 - [ ] Signed builds for Windows and macOS.
-- [ ] Shadows under units, and the visual differences open in
-  [feedback.md](playthrough-feedback/feedback.md).
-- [ ] The single missions' enemies building towers and defending their base.
+- [ ] The visual differences open in [feedback.md](playthrough-feedback/feedback.md).
+- [x] Shadows under units. In since 2026-12-18.
+- [x] The single missions' enemies building towers and defending their base. In since 2026-12-18.

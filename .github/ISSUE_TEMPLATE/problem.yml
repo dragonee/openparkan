@@ -14,7 +14,7 @@ body:
     attributes:
       label: Which version of openparkan?
       description: It is in the top right corner of the main menu, and at the top of the log.
-      placeholder: 0.1.0-alpha.1
+      placeholder: 0.1.0-alpha.2
     validations:
       required: true
 
