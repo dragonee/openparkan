@@ -576,6 +576,17 @@ is *derived* from the update. A phase ends on the first frame past its time,
 and the next phase counts from that frame, so each change loses part of a
 frame; 14 ms is half a frame at about 35 frames a second.
 
+**The game's own clock can be read off a 60 fps recording** (*measured* 2026-12-24). While the eye
+stands still and only the look-at turns, the picture's shift from one frame to the next is the rate of the
+turn times the time the game took to be between them. Over stop 8 of C03 M03, whose eye rests for the
+5 s of its `linear` edge, the shift of a 600-pixel strip of the ground ("Let's Play - Parkan: Iron Strategy,
+Part 7", SClHxo5ydjQ, 191 frames of 0:33.7–0:36.8) comes to **16, 17 or 18 whole milliseconds** a frame,
+with 0.12 ms left over: the timer's milliseconds, one new game frame in each of the recording's, 3186 ms over
+191. It does not say how many more the game drew between two of them. One flame in that shot does
+([11-effects](11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)): a pass every few
+milliseconds (*inferred*). A clock fixed so to the millisecond is what can tell one update's rounding from
+another's, where a mean over the frames could not.
+
 **Mission 04 needs nothing the first two did not** (*measured*).
 
 - **The path.** Its 22 waypoints use `spline`, `linear` and `jump` edges, and

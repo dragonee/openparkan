@@ -146,9 +146,10 @@ impl Frame {
     /// through in place of the instance's (`Effect.dll:0x10011b83`–`0x10011e81`, kept in the
     /// ring's 64-byte slot and copied out at `0x10012279`). **Every axis of it is a unit long**:
     ///
-    /// - the first is the way the effect `moved` since the last emission, or, where it has not
-    ///   moved at all, the frame's own first axis, made unit (`g_FastProc`'s `+0x34`,
-    ///   `0x10011bd6`);
+    /// - the first is the way the effect `moved` from its stamped place, or, where that way is
+    ///   exactly nothing, the frame's own first axis, made unit (`g_FastProc`'s `+0x34`,
+    ///   `0x10011bd6`). A still effect gets both by turns, and now and then an upright one
+    ///   ([`Stream`]);
     /// - the second is the frame's **third** axis crossed with the first and made unit by
     ///   `g_FastProc`'s `+0x98` (`0x10011de4`), which normalises a vector in place and answers
     ///   the length it had (`Ngi32.dll:0x10024a50`, its SSE builds `0x1001dfa0` and `0x1001df50`);
@@ -759,7 +760,20 @@ struct Particle {
     size_high: [f32; 3],
 }
 
-/// A type-8 emitter's ring of particles, and when it last emitted one.
+/// A type-8 emitter's ring of particles, and when and where it last emitted one.
+///
+/// **A still effect's stamped place does not stay on it** (docs/11, "A still effect's particles
+/// turn about").
+/// An emission takes its way as the effect's place less the stamped one over the time since, and
+/// then steps the stamped place along that way by one interval. Where the way is exactly nothing
+/// the frame's first axis is written **over** it (`Effect.dll:0x10011ba9`–`0x10011bb1`), and the
+/// step goes by the same three words (`0x10011c14`–`0x10011c2c`): the stamped place is pushed an
+/// interval of that axis off the effect, 0.24 m on `s_tree_34`'s 3-long one. The next emissions
+/// bring it back, each by the share of the time since the last that an interval is, so a particle
+/// lies along the axis, the next against it, and what is left shrinks to the last bits of the three
+/// coordinates. Those are not one size: a float near 1240 or 1870 steps by 0.00012 and one near 99
+/// by 0.0000076, so on a leaning axis the height is the last to come home, and **a particle that
+/// leaves on it alone stands straight up**. Then the way is nothing again, and it starts over.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 struct Stream {
     emitter: usize,
@@ -767,6 +781,10 @@ struct Stream {
     /// unset**, as the game keeps it: the load writes 0 (`0x10011257`), and so does every
     /// update that finds *t* outside the window and no particle live (`0x10011655`).
     last: f32,
+    /// The stamped place (`+0x4c`), which an emission's way is measured from and stepped along.
+    /// `None` until the stamp is first set, and in a save from before it was kept.
+    #[serde(default)]
+    at: Option<Vec3>,
     /// The interval the last update worked out (`+0x48`), which the draw ages by.
     interval: f32,
     /// The ring, the newest slot last. A slot the ring stepped to while *t* was outside the
@@ -1413,6 +1431,24 @@ pub const BURST_CAP: u32 = 1024;
 /// A stream's shortest interval, so an interval of 0 cannot emit without end.
 const SHORTEST_INTERVAL: f32 = 1e-4;
 
+/// The emitters' clock on the pass at `ms` whole milliseconds since the instance started: the two
+/// times' difference as a single, times 0.001 as one (`Effect.dll:0x1000846c`–`0x10008491`).
+fn pass_clock(ms: f64) -> f32 {
+    ms as f32 * 0.001
+}
+
+/// The clock on the first pass past `due`, the passes one a whole millisecond, or `None` where
+/// that one comes after `until` ms. The game's clock is `timeGetTime`'s, in whole milliseconds, and
+/// the test for an emission is strict (`Effect.dll:0x10011a78`), so a particle due on the
+/// millisecond leaves on it only by what rounding has taken off its stamp.
+fn pass_after(due: f32, until: f64) -> Option<f32> {
+    let mut ms = (f64::from(due) * 1000.0 - 1.0).floor().max(0.0);
+    while pass_clock(ms) <= due {
+        ms += 1.0;
+    }
+    (ms <= until).then(|| pass_clock(ms))
+}
+
 impl Instance {
     /// Start `effect` on `frame` (action 10): start now, end after its duration, in
     /// `mode` or its header's own.
@@ -1430,7 +1466,7 @@ impl Instance {
         let mode = mode.unwrap_or(effect.header.mode);
         let streams = (effect.emitters.iter().enumerate())
             .filter(|(_, e)| e.kind == 8)
-            .map(|(emitter, _)| Stream { emitter, last: 0.0, interval: 0.0, ring: VecDeque::new() })
+            .map(|(emitter, _)| Stream { emitter, last: 0.0, at: None, interval: 0.0, ring: VecDeque::new() })
             .collect();
         let bursts = (effect.emitters.iter().enumerate())
             // A type-7 burst keeps clocks to fall by and where it stood to lie along its travel,
@@ -1580,7 +1616,17 @@ impl Instance {
     ///   while *t* is inside the window and is left empty outside it (`0x10011cde`), which is
     ///   how the particles already out live their turn of the ring after the window shuts.
     ///
-    /// A particle is spaced along the path the effect moved since the last update.
+    /// A particle's way is taken from the stamped place, which then steps an interval along it
+    /// ([`Stream`]), and it leaves from where that puts it.
+    ///
+    /// STAND-IN: docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen --
+    /// the game's update is a pass, a drawn frame, which nothing caps, on a clock of whole
+    /// milliseconds; a stream here is updated on every whole millisecond a tick spans
+    /// ([`pass_after`]), so what it does does not hang on the tick. How long after its interval a
+    /// particle leaves decides how often a still effect's stands up: on `s_tree_34`, 20 to 28 s
+    /// after it began, three in ten here, one in four to ten on uneven passes 1 to 4 ms apart, and
+    /// one in a hundred at 60 a second. The recording has 10 of 48, and 2 of 81 in play, where
+    /// even passes give one in hundreds.
     ///
     /// **A burst's** groups count the seconds they have been out, for their fall
     /// ([`BURST_FALL_AT`]), but the update does not step them: it keeps its step for the draw,
@@ -1617,6 +1663,7 @@ impl Instance {
         let seconds = self.seconds(now_ms);
         let origin = self.frame.origin;
         let (then, from) = self.updated.unwrap_or((seconds, origin));
+        let passed = pass_clock((now_ms - self.start_ms).floor().max(0.0));
         for stream in &mut self.streams {
             // The streams and bursts are made with the instance from its effect's list; an
             // effect swapped for one with fewer emitters leaves what it does not hold alone.
@@ -1625,13 +1672,16 @@ impl Instance {
             if !inside && stream.ring.iter().all(Option::is_none) {
                 stream.ring.clear();
                 stream.last = 0.0;
+                stream.at = None;
                 continue;
             }
             if stream.last == 0.0 {
-                stream.last = seconds;
+                stream.last = passed;
+                stream.at = Some(origin);
                 continue;
             }
-            stream.last = stream.last.min(seconds);
+            let mut at = stream.at.unwrap_or(from);
+            stream.last = stream.last.min(passed);
             let ring = word(e, 36).max(1);
             let (low, high) = e.window().unwrap_or((0.0, 1.0));
             let through = if high > low { ((t - low) / (high - low)).clamp(0.0, 1.0) } else { 1.0 };
@@ -1640,14 +1690,20 @@ impl Instance {
             let step = (base + change * t).max(SHORTEST_INTERVAL);
             stream.interval = interval;
             let mut emitted = 0;
-            while stream.last + interval < seconds && emitted < ring {
+            while emitted < ring {
+                let Some(now) = pass_after(stream.last + interval, now_ms - self.start_ms) else { break };
+                let place = if from == origin || seconds <= then {
+                    origin
+                } else {
+                    from.lerp(origin, ((now - then) / (seconds - then)).clamp(0.0, 1.0))
+                };
+                let way = (place - at) / (now - stream.last);
+                let moved = if way.length_squared() != 0.0 { way } else { self.frame.axes[0] * self.scale };
+                at += moved * interval;
                 stream.last += step;
                 let born = stream.last;
                 let particle = inside.then(|| {
-                    let share =
-                        if seconds > then { ((born - then) / (seconds - then)).clamp(0.0, 1.0) } else { 1.0 };
-                    let frame =
-                        Frame::stream_particle(from.lerp(origin, share), origin - from, self.frame.axes);
+                    let frame = Frame::stream_particle(at, moved, self.frame.axes);
                     let detail = detail_number(&mut self.detail_rng, self.effect.header.gate);
                     let drawn = self.rng.unit();
                     let jittered = |rng: &mut Rng, high: usize| {
@@ -1667,10 +1723,12 @@ impl Instance {
                 }
                 emitted += 1;
             }
-            if stream.last + interval < seconds {
+            if pass_after(stream.last + interval, now_ms - self.start_ms).is_some() {
                 // A whole ring behind: the rest would be overwritten before they showed.
-                stream.last = seconds;
+                stream.last = passed;
+                at = origin;
             }
+            stream.at = Some(at);
         }
         self.step += (seconds - then).max(0.0);
         self.updated = Some((seconds, origin));
@@ -4333,13 +4391,75 @@ mod tests {
         fx.sprites(1000.0, false, &mut out);
         assert!(!out.is_empty());
         // The block's size is 1 across from first to last, and its place runs 1 to 3 along the
-        // first axis, the frame's x made unit: at the scale and the frame's lengths it had been
-        // 3 × 2.6 across and 3 × 3.73 × 3 along.
+        // first axis, the frame's x made unit, or against it ([`Stream`]): at the scale and the
+        // frame's lengths it had been 3 × 2.6 across and 3 × 3.73 × 3 along. It leaves up to the
+        // stamped place's step off the effect, 0.1 s of that 11.19-long axis.
         for s in &out {
             assert!((s.width - 1.0).abs() < 1e-4, "{}", s.width);
-            assert!((1.0 - 1e-4..=3.0 + 1e-4).contains(&s.centre.x), "{}", s.centre.x);
+            assert!((1.0 - 1.12..=3.0 + 1.12).contains(&s.centre.x.abs()), "{}", s.centre.x);
             assert!(s.centre.y.abs() < 1e-4 && s.centre.z.abs() < 1e-4, "{:?}", s.centre);
         }
+    }
+
+    /// A still effect's particles lie along the frame's first axis and against it by turns, for
+    /// the step that moves the stamped place goes by the axis that stood in for the way
+    /// (`Effect.dll:0x10011ba9`–`0x10011bb1`, `0x10011c14`–`0x10011c2c`), and on a leaning axis,
+    /// where the height is the last of the three coordinates to come home, one stands straight up
+    /// now and then ([`Stream`]). The plant of C03 M03's briefing, `s_tree_34` placed at a scale of 3 at
+    /// (1241.7, 1870.3, 98.7): "Let's Play - Parkan: Iron Strategy, Part 7" shows 10 upright of 48
+    /// particles 21.4 to 25.2 s in, never two nearer than three emissions, and 2 of 81 in play.
+    #[test]
+    fn a_still_streams_first_axis_turns_about_and_stands_up_where_only_the_height_is_left() {
+        let place = Vec3::new(1241.736, 1870.2758, 98.65157);
+        let first = Vec3::new(0.8624913, 0.5000755, 0.07767369);
+        let third = Vec3::new(-0.1678518, 0.13788262, 0.976122);
+        let ups = |place: Vec3, scale: f32, from: f64, to: f64| -> Vec<bool> {
+            let axes = [first * scale, third.cross(first) * scale, third * scale];
+            let flame = with_word(
+                block(8, 248, &[(16, 0.0), (20, 1.0), (24, 0.08), (28, 0.08), (4, 1.0), (32, 1.0)], "f"),
+                36,
+                12,
+            );
+            // The helper's header scale is 0.1, so a size of 10 is an instance scale of 1.
+            let frame = Frame { origin: place, axes, points: true };
+            let mut fx = Instance::new(effect(TIME_MANUAL, 0.0, 0, vec![flame]), frame, 10.0, 0.0, None, 1);
+            let (mut out, mut seen) = (Vec::new(), 0.0);
+            let mut tick = 0.0;
+            while tick * 1000.0 / 60.0 < to {
+                let now = tick * 1000.0 / 60.0;
+                fx.update(now);
+                if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
+                    seen = q.born;
+                    // Flat on the slope whichever way it lies, but for the upright ones.
+                    let flat = q.frame.axes[2].dot(third) > 0.95;
+                    assert!(flat || q.frame.axes[0].z.abs() > 0.6, "{:?}", q.frame.axes);
+                    assert!(
+                        (q.frame.origin - place).length() < 0.25 * scale.max(1.0),
+                        "{:?}",
+                        q.frame.origin
+                    );
+                    if now >= from {
+                        out.push(!flat);
+                    }
+                }
+                tick += 1.0;
+            }
+            out
+        };
+        // The shot: up to a third of them, no two nearer than three emissions.
+        let shot = ups(place, 3.0, 21_400.0, 25_200.0);
+        let upright = shot.iter().filter(|u| **u).count();
+        assert!((10..=16).contains(&upright), "{upright} of {}", shot.len());
+        let at: Vec<usize> = (0..shot.len()).filter(|&i| shot[i]).collect();
+        assert!(at.windows(2).all(|w| w[1] - w[0] >= 3), "{at:?}");
+        // From 29 s the stamp has fallen too far behind the millisecond, and in play one in
+        // hundreds is all there is.
+        assert_eq!(ups(place, 3.0, 29_000.0, 32_000.0).iter().filter(|u| **u).count(), 0);
+        let play = ups(place, 3.0, 128_000.0, 200_000.0);
+        let share = play.iter().filter(|u| **u).count() as f32 / play.len() as f32;
+        assert!(share < 0.05, "{share}");
+        // At a scale of 1 none in the shot: the first step off is a third as long.
+        assert_eq!(ups(place, 1.0, 21_400.0, 25_200.0).iter().filter(|u| **u).count(), 0);
     }
 
     fn stream() -> Emitter {
@@ -4478,7 +4598,8 @@ mod tests {
         // 6 s: the first update inside. The stamp is set and nothing leaves, though the
         // window has been open a second.
         fx.update(6000.0);
-        assert_eq!((fx.streams[0].last, particles(&fx)), (6.0, 0));
+        // The clock is 6000 times a single's 0.001, a last bit over 6.
+        assert_eq!((fx.streams[0].last, particles(&fx)), (pass_clock(6000.0), 0));
         // An interval on, to the millisecond: the test is strict, so not yet.
         fx.update(6100.0);
         assert_eq!(particles(&fx), 0);

@@ -9263,6 +9263,29 @@ def check_effect_timing(check, game: Path) -> None:
           f"{sum(places.values())} of {len(streams)} (Effect.dll:0x10011330, 0x10011a8b); the "
           f"control is the particles' own channel, whose high end +100 is not zero on {spread}")
 
+    # A still effect's first axis turns about, so what hangs on scenery and buildings drifts along
+    # the third, which does not.
+    fixed = {r.resource.member.lower()
+             for name in ("static.rlb", "fortif.rlb")
+             for archive in (NResArchive.open(game / name),)
+             for e in archive if e.tag == control.CTL_TAG
+             for r in control.parse(archive.read(e)).references
+             if r.resource.member and r.action in (control.ACT_EFFECT_POINT,
+                                                   control.ACT_EFFECT_POINTS, 5)}
+    standing = [(fx.name, e) for fx in library if fx.name.lower() in fixed
+                for e in fx.emitters if e.kind == 8]
+    aside = Counter(name for name, e in standing
+                    if any(abs(v) > 1e-6 for at in effects.CHANNEL_POSITION[8][:2]
+                           for v in struct.unpack_from("<2f", e.body, at)))
+    check("FXID: a stream on scenery or a building drifts along its third axis, which never turns",
+          len(standing) == 81
+          and aside == {"tree_smoke_64": 2, "B_Sphere_Start": 1, "B_Sphere_Start_BT": 1},
+          f"{len(standing) - sum(aside.values())} of the {len(standing)} streams that "
+          f"static.rlb's and fortif.rlb's controllers name have no x or y at either end of their "
+          f"particles' way, and {dict(aside)} have: the step that moves a still effect's stamped "
+          f"place goes by the axis that stands in for its way (Effect.dll:0x10011ba9, 0x10011c14), "
+          f"so its particles lie along the first axis and against it by turns")
+
     # The test point and bit 8.
     points = Counter(fx.test_point for fx in library)
     flagged_kinds: Counter[int] = Counter()

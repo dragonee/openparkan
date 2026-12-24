@@ -29941,6 +29941,22 @@ read = true
 doc = "docs/24-motion.md"
 
 [[entry]]
+module = "Effect.dll"
+at = "0x10011ba9"
+kind = "site"
+name = "type-8 update: where the way is exactly nothing the frame's first axis, its own length and all, is written over it, so the step after it goes by that"
+read = true
+doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10011c14"
+kind = "site"
+name = "type-8 update: the stamped place +0x4c steps along the way (or the axis that stood in for it) by one interval"
+read = true
+doc = "docs/11-effects.md"
+
+[[entry]]
 module = "Control.dll"
 at = "0x1001b52b"
 kind = "site"

@@ -979,11 +979,11 @@ the point's routine multiplies all six by the control system's copy, `+0x53c` to
 (`Control.dll:0x1001b4fa`–`0x1001b555`), so the frame of a plant placed at 3 has axes three times
 its points' (*read* 2026-12-24; this page had the scale on the positions alone). *Measured*: of the
 missions' placed objects only plants, stones and two `tushka.dat` carry one, 134 of 303, 82 of 98 and 2
-of the 296 units, and it shows on three things: the sphere the level is asked with, which
+of the 296 units, and it shows on four things: the sphere the level is asked with, which
 is that many times as wide ([An instance's level](#an-instances-level--read-and-measured)); the light 8 m
 over a cup plant or a burning one, which stands that times the scale off, on the 28 scaled plants that carry
-one; and
-the nine sprites of one `s_tree_43`, as many times the size. A stream's particle is
+one; the nine sprites of one `s_tree_43`, as many times the size; and how often a still stream's particle
+stands up ([below](#a-still-effects-particles-turn-about--read-measured-and-seen)). A stream's particle is
 otherwise in metres, its matrix being unit. An axis *n* is floats *n*, *n* + 4 and *n* + 8 of the sixteen
 (`0x10003787`), so the translation sits at 3, 7 and 11 and a point goes through the
 matrix as each row's first three floats times it, plus the fourth
@@ -3059,13 +3059,16 @@ of the instance's (`0x10012279`–`0x10012298`; the eye is put into it by `g_Fas
 - **third**, the first crossed with the second (`0x10011e07`), a unit since they are;
 - and the place the particle left, with (0, 0, 0, 1) under them.
 
-**The test for "exactly nothing" is exact, and a still effect passes it** (*read* 2026-12-24).
-The first emission copies the effect's place, column 3 of the matrix the manager hands it, bit for
-bit into the emitter's `+0x4c` (`0x10011668`–`0x100116bf`). Each later one takes the way as the place
-less that over the time since the stamp, compares its squared length with 0 (`0x10011b83`), and steps
-`+0x4c` along the way by one interval (`0x10011c0f`–`0x10011c63`). So a place that never changes gives
-0 every time and the frame's first axis, and one that changed once is caught up within a few emissions.
-There is no tolerance: a change in the last bit of one coordinate would be a whole way, and turn the
+**The test for "exactly nothing" is exact, ~~and a still effect passes it~~** (*read* 2026-12-24)
+**— a still effect passes it once in a while**. The first emission copies the effect's place, column 3
+of the matrix the manager hands it, bit for bit into the emitter's `+0x4c` (`0x10011668`–`0x100116bf`).
+Each later one takes the way as the place less that over the time since the stamp, compares its squared
+length with 0 (`0x10011b83`), and steps `+0x4c` along the way by one interval (`0x10011c0f`–
+`0x10011c63`). ~~So a place that never changes gives 0 every time and the frame's first axis.~~ The axis
+that stands in for a way of nothing is what the step then goes by, so the stamped place leaves an effect
+that never moves, and comes back to it over the next few emissions
+([A still effect's particles turn about](#a-still-effects-particles-turn-about--read-measured-and-seen)).
+There is no tolerance: a difference in the last bit of one coordinate is a whole way, and turns the
 particle onto it.
 
 **A stream has a third channel, for the place its particles leave from** (*read*, and *measured*
@@ -3141,6 +3144,93 @@ hold.
 - *Seen*, not explained: near the camera the recording's beam looks broader than a
   0.4 m strip whose alpha peaks in the middle quarter. The width is not the answer —
   `hero_laser_bullet`'s +24 and +28 are 0.4 and 0.4 (*measured*, above).
+
+### A still effect's particles turn about — *read*, *measured* and *seen*
+
+A stream's particle lies along the way its effect went, and one whose effect stands still along the
+frame's first axis ([above](#bolts-streams-and-fades--read-and-measured)). It does so only by turns, and
+on a few plants a particle now and then **stands straight up**. That is the flame of `s_tree_34` in C03
+M03's briefing, which leaps over its ridge for four seconds and burns flat before and after.
+
+**The step goes by the axis that stood in** (*read* 2026-12-24). The update works its way out into three
+words on its stack. Where that is exactly nothing it writes the frame's first axis **over** them, with
+the length the axis has (`Effect.dll:0x10011b90`–`0x10011bb1`); it normalises a copy for the particle
+(`0x10011bb5`–`0x10011bd6`); and the step of the stamped place multiplies the three words themselves by
+the interval (`0x10011c14`–`0x10011c2c`). So an emission that finds no way pushes the stamped place an
+interval of the axis off the effect, 0.08 m on a unit axis at 0.08 s. The next finds that much of a way
+back, against the axis, and brings the stamp home by the share of the time since the last emission that
+an interval is; what is left is that much less, and less again, until the last bits round away and the way
+is nothing once more. The way is worked out once an update, before the loop, and the particle leaves from
+the stamped place after the step.
+
+- **A particle's first axis is by turns the frame's and its opposite.** Its second turns with it and its
+  third does not, so a sprite sized alike both ways looks the same, and a particle that drifts along its x
+  goes to one side and the other. The library is made for it (*measured*): of the 81 streams that scenery's
+  and buildings' controllers name, **77** drift along the third axis alone. The other four are
+  `tree_smoke_64`'s two, 0.4 m aside, and one each in the construction ray's `B_Sphere_Start` and
+  `B_Sphere_Start_BT`, whose clouds go 100 m along the first. By the read those rise and sink by turns, and
+  openparkan's do now; no recording was set against them.
+- **The last way home is along one coordinate.** The stamped place is three singles, and they do not step
+  alike: 0.00012 m between neighbours at 1241.7 and 1870.3, 0.0000076 at 98.7. The remainder shrinks by the
+  same share on each, so the coordinate that began with the most steps is the last to come home, and the
+  particle that leaves then lies along it. On a level first axis that is x or y. On a leaning one it can be
+  the height: where the axis's z over the step of singles at the plant's height is more than its x and its
+  y over theirs. *Measured* over the campaign's plants and stones, that is so of **5** of 349 streams, and
+  all five are `tree_light_34`, three in C03 M04 and two in C03 M03.
+- **How often it happens hangs on the clock.** The clock is whole milliseconds, and the stamp a single to
+  which 0.08 is added each time. Between 2 and 32 s each addition loses 0.076 µs, so by 20 s the stamp
+  stands 17 µs behind the millisecond and by 28 s 25. A particle due on a millisecond that has a pass in it
+  leaves that much late, and the remainder shrinks in one step to 0.0002 of itself. On this plant, whose
+  first axis is 3 long and starts it off with 1695, 984 and 2442 steps of its three singles, that is 0.4,
+  0.2 and 0.6 of a step: nothing, nothing and one. **So for some eight seconds, and only then, every third
+  particle can be an upright one.** Before, the remainder is gone at once; after 32 s the stamp gains 1.8 µs
+  an addition and sweeps the whole millisecond, and one comes now and then.
+
+The share of upright particles, over the effect's age, from the recurrence run in singles on whole
+milliseconds (*measured*, on the read, not the game). The passes of the game are not known to be even, so
+the first seven rows put each off its time by 0.3 ms (one standard deviation, a figure chosen and not
+measured), with an update in 100 ms until 19 s, while the plant is out of the shot; means of twelve runs:
+
+| a pass every | 8–16 s | 20–24 s | 24–28 s | 28–32 s | 128–200 s |
+|---|---:|---:|---:|---:|---:|
+| 1 ms | 0.03 | **0.28** | **0.21** | 0 | 0.02 |
+| 2 ms | 0.01 | **0.25** | **0.17** | 0 | 0.04 |
+| 3 ms | 0.00 | **0.12** | **0.09** | 0 | 0.03 |
+| 4 ms | 0.03 | **0.25** | **0.19** | 0 | 0.04 |
+| 8.3 ms | 0.03 | 0.06 | 0.05 | 0.03 | 0.03 |
+| 16.7 ms | 0.02 | 0.01 | 0.00 | 0.00 | 0.00 |
+| 1 ms, the axis 1 long, not 3 | 0.04 | 0 | 0 | 0 | 0.00 |
+| 1 ms and even, which is openparkan's | 0 | **0.32** | **0.28** | 0 | 0.00 |
+
+`tree_light_45b` on C04 M01's `s_tree_48`, whose z is not the last home, has up to 0.03 before 20 s and
+**none after it** at 1, 4, 8.3 and 16.7 ms.
+
+**The recording shows them leave one by one** (*seen*, and *measured* 2026-12-24, "Let's Play - Parkan:
+Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ, every frame of 0:35.4 to 0:39.4, each
+laid on the one before by the camera's own turn). A flat particle leaves unseen behind the crest. An
+upright one is a patch of new flame over it, whole on its first frame, and there are ten: 0:35.62,
+0:35.85, 0:36.42, 0:36.65, 0:37.53, 0:37.77, 0:38.33, 0:38.57, 0:39.13 and 0:39.37. In emissions of 0.08 s
+they are **3, 7, 3, 11, 3, 7, 3, 7 and 3 apart**: 10 of 48, and never nearer than three, which is as near as
+the read lets two be, one to push off, one to come back and one on what is left. That is a share of 0.21,
+so the game drew far more often than the recording's 60 a second (*inferred*): a pass every 16.7 ms would
+give one or none, one every 8.3 ms three, and one every 1 to 4 ms five to twelve. How often it did draw is
+**not established**: the recording's frames neither show it nor speak against it
+([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock").
+
+**Both controls hold**, and each was worked out first:
+
+- *The plant in play.* The recurrence says one in 25 to 100, on the uneven passes at 1 to 4 ms. In 5:30.5
+  to 5:37.0 of the same recording, 81 emissions of the same flame, **two** throw such a patch over it, at
+  5:33.08 and 5:33.57, six emissions apart: one in 40.
+- *The same kind of flame, on `s_tree_48`.* None at the shot's age, 28.8 to 31.2 s. The shape of its glow is
+  the read's ([Not resolved](#not-resolved), the entry on `tree_light_34`). Frame by frame it says little:
+  over the 155 of 1:03.1–1:05.7 of Part 8, four change by more than 2.2 times the median, each a lobe at
+  the glow's edge and none a column, and the glow is bright enough to hide one.
+
+**openparkan** keeps a stamped place in each stream and steps it as read, on the singles the game has, and
+updates a stream on every whole millisecond a tick spans, a stand-in for a frame rate nothing caps: at its
+own 60 ticks a second it would draw the shot flat. Its passes are even, so it has a few more upright in the
+shot than the recording's 10 of 48, and in play about one in 400 where the recording has 2 of 81.
 
 ### How an effect sprite is coloured — *read*, and *measured*
 
@@ -4383,16 +4473,24 @@ Read one slot either way, none of the seven name witnesses agrees.
   object is made with and every collision pass puts back (`0x1001f3ae`, `0x1001c0bb`), so it plays
   **slot 11**, the stars, on the 50 rounds of 66 that name one, standing on end
   ([What an explosion plays](#what-an-explosion-plays--read-and-measured)). openparkan does now.
-- **Why the flame of `tree_light_34` stands so high in one briefing** (raised 2026-12-23 from checking
+- ~~**Why the flame of `tree_light_34` stands so high in one briefing** (raised 2026-12-23 from checking
   C03 M03 against "Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"",
-  SClHxo5ydjQ; *narrowed* 2026-12-24). The plant is the `s_tree_34` at (1239.8, 1870.8), behind the
+  SClHxo5ydjQ; *narrowed* 2026-12-24).~~ — **answered** 2026-12-24: from 20 to 28 s after the effect was
+  made a fifth to a third of its particles stand straight up, hardly any do before or after, and the shot
+  falls in those seconds. The step that brings a still effect's stamped place home goes by the axis that
+  stood in for its way, and on this plant the height is the last of the three coordinates to arrive; its
+  placed scale of 3 and the stamp's drift off the millisecond make that common just then
+  ([A still effect's particles turn about](#a-still-effects-particles-turn-about--read-measured-and-seen)).
+  openparkan does it now.
+
+  The plant is the `s_tree_34` at (1239.8, 1870.8), behind the
   ridge of the briefing's shot from 21.4 s. Its type-8 stream lays particles 10 to 12 m long and wide
   and 3.5 to 6 m tall within 6 m to each side and 3.5 up. ~~Over twelve frames the recording's flame is
   10 px tall over the crest and openparkan's 4.5, and a particle whose first axis stands straight up is
   the nearest in kind.~~ Over the whole shot it is neither flat nor upright: it leaps and sinks, low at
   one moment and round puffs 7.5 m over the crest at the next.
 
-  **In play the same plant burns flat**, as the read has it (*seen*, and *measured*). In the same
+  **In play the same plant burns flat** (*seen*, and *measured*), but for one particle in forty. In the same
   recording at 5:31–5:37, from about (995, 1830), it is a steady tilted ellipse 60 to 108 px across and
   22 to 38 tall at 2855 px, and openparkan's from there is 58 to 68 by 23 to 30 with the same tilt; at
   2:20.5, before the game was loaded again, it is as flat, 45 to 47 by 18 to 19. So the plant's lean,
@@ -4404,14 +4502,23 @@ Read one slot either way, none of the seven name witnesses agrees.
   | | yellow pixels | yellow tall | orange tall |
   |---|---:|---:|---:|
   | the recording | 75, 215 | 4.9, 8.1 | 13.7, 14.5 |
-  | openparkan, the axis as read | 24, 73 | 2.0, 4.3 | 5.4, 6.8 |
+  | openparkan before, every particle flat | 24, 73 | 2.0, 4.3 | 5.4, 6.8 |
   | the same from eight other seeds | 10–45, 37–97 | 1.1–3.3, 2.6–5.3 | 3.2–7.2, 5.3–8.4 |
   | every first axis straight up | 202, 590 | 10.4, 16.6 | 16.5, 22.8 |
   | each particle's first axis ±x, ±y or ±z at random | 84, 232 | 5.6, 8.9 | 11.6, 13.6 |
 
-  About one particle in three with an upright first axis would draw it, which is what a place that
+  | **openparkan now**, its own seed | 74, 120 | 5.3, 5.9 | 10.0, 10.2 |
+  | the same from eight other seeds, 9 and 10 to 12 frames each | 65–112, 180–324 | 5.7–7.6, 8.4–11.5 | 10.9–14.7, 12.9–17.6 |
+
+  The recording is inside what openparkan's nine runs span on five of the six, and on the sixth, the yellow
+  while the eye is still, a little under all nine: its even passes stand up a few more particles than the
+  game's did.
+
+  ~~About one particle in three with an upright first axis would draw it, which is what a place that
   flickered in its last bit would give. That is a fit to one shot and **not a mechanism**: no source of
-  such a flicker was found, and **two controls are against a general one**. openparkan keeps the read.
+  such a flicker was found, and **two controls are against a general one**. openparkan keeps the read.~~
+  The fit was near, and the place does not flicker: it is the stamped one that differs from it in the last
+  bits.
 
   - **Another flame that stands along the ground burns as read in a briefing** (*measured* 2026-12-24).
     `tree_light_45b` is the same kind of effect, a slab of particles 24 to 30 m across and 15 to 21 tall
@@ -4425,7 +4532,8 @@ Read one slot either way, none of the seven name witnesses agrees.
     | | pixels | across | tall ÷ across | the same, its highest frame |
     |---|---:|---:|---:|---:|
     | the recording | 6657 | 163 | 0.35 | 0.42 |
-    | openparkan, the axis as read | 6645, 6353–7006 | 168, 156–176 | 0.33, 0.30–0.39 | 0.40, 0.36–0.45 |
+    | openparkan before, every particle flat | 6645, 6353–7006 | 168, 156–176 | 0.33, 0.30–0.39 | 0.40, 0.36–0.45 |
+    | openparkan now, six seeds | 6731, 6378–7053 | 170, 164–177 | 0.33, 0.31–0.34 | 0.43, 0.41–0.46 |
     | the axis at random | 6119, 5541–6530 | 153, 145–166 | 0.39, 0.34–0.43 | 0.58, 0.49–0.71 |
     | one in three along ±z | 6184, 5966–6619 | 153, 147–159 | 0.40, 0.38–0.45 | 0.63, 0.46–0.82 |
 
@@ -4478,7 +4586,6 @@ Read one slot either way, none of the seven name witnesses agrees.
   not ([24-motion.md](24-motion.md#collision-between-objects--read)). And the mesh keeps the world matrix
   it was last handed: the byte that would have `GetMatrix` work it out afresh from the parent's
   (`AniMesh.dll:0x1000249e`) is set as the mesh is made (`0x1000113e`) and written at no other fixed
-  offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). A
-  flicker would need a caller that hands the plant a different matrix, and none was found. **Not
-  established**: what stands this one flame up in this one shot, when the same plant in play and the
-  same kind of flame in another briefing are as read.
+  offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). So the
+  effect's place is the same sixteen words on every pass, which is what the answer needs. **Not
+  established**: how often the game drew in that recording, which sets how many of the particles stand.
