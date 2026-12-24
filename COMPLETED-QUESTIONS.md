@@ -2258,6 +2258,64 @@ was. The target dummies had no body. Mission 03's transport was closed unanswere
 engine's saves take version 2, since a play now holds the dummies' bodies, and refuse those made before.
 *Read since the stand-in was written* goes to 62 with the push a dummy does not take.
 
+The thirty-second round was worked on **2026-12-24** on all three lines but the network protocol, which the
+player left out, by three agents with a line each.
+
+**One closed, one is half answered and one narrowed.** Closed: what keeps TSW-6 by the bunker of C01 M03, its
+clan's own guard. Half answered: C04 M02's monster, held at 4 and 5 m/s as it sets off on a leg. Narrowed: the
+flame of `tree_light_34`, down to one shot of one briefing. Three new lines came out of it: a flyer that
+heads into a pod room's wall for good, the side of a roof's seam Mission 04's helicopter is on, and how far a gun tower
+fires. The queue goes from 4 lines to 6.
+
+**The engine changed in three places**, each in how the AI's units behave everywhere:
+- a place is held by the units about it and by no building, in every script figure of a place's strength;
+- a unit that is hit calls its clan's warriors within 400, which had been read and not modelled;
+- the Wizard's takt runs before each step of a machine's states, and the planner tests what it asks for
+  before the step holds that to the live top speed.
+
+It was right on the flame as far as anything read goes. The saves take version 6 and refuse those made before.
+
+**Two negatives carry controls.** Nothing sets a plant down a second time under a briefing, since it hangs on
+the landscape from before the first: all 37 trees and stones of the six installed saves do, where 4 units
+hang on a building's node. And no general flicker stands flames up: `tree_light_45b` in C04 M01's briefing is
+within a standard deviation of the read on four measures and outside all twelve seeds of one particle in three
+upright.
+
+**Six premises were corrected**, each where it stands:
+- [15-behaviour](docs/15-behaviour.md)'s strength of *every object standing within f*: its units;
+- the queue's *own strength 19* of C01 M03's generator, which was the building itself;
+- [24-motion](docs/24-motion.md) of 2026-12-15, *the step holds the velocity the planner tests to the live top
+  speed*: the planner tests it first, and [34-progression](docs/34-progression.md)'s medusas with it;
+- the queue's first leg of the monster's second raid that *agrees within about 2 s*: it was 5 to 7 s slow;
+- the flame's *nearest in kind*, a first axis straight up: over the whole shot it draws 202 yellow pixels for 75;
+- and *a difference that belongs to the briefing*, the flame's agent's own first answer: to one shot, once
+  another briefing's flame was seen to burn as read.
+
+The coordinator was wrong twice besides: in a brief that had a patrol not answer a call for help, which
+[31-packages](docs/31-packages.md) had right, and in taking the plant to be set down on every tick of a briefing.
+
+*Read since the stand-in was written* goes from 59 rows to 60: the call for help leaves its row, a driven machine's spin
+leaves another, and a tower that takes up fights the game refuses it joins. *Settled* stays at 20.
+
+The coordinator re-read the strength's sum and function 35's walk beside it, the call for help, the factory of
+interrupts, the machine's tick, its planner and its clamp, `SetTangSpeed`, a stream's test and its third channel
+and the calls that hang a plant and set it down; counted the 237 streams apart; and put the buildings back into the
+sum, which fails TSW-6's test.
+
+**The merged tree failed three tests at first**, which no branch had reported, all three on units that move otherwise since the
+planner's change, and none on a fault of it:
+- C04 M01 on hard, on the play's own seed. Over the seven walk seeds and three levels its plan won 19 plays of
+  21 before the round and 20 with it. The one lost put 195 rounds into a stone between the warbot and the
+  monster. The plan drives round now what it does no harm through, and wins 21;
+- C03 M02's lightning, which hurts nobody, had the hero stand a minute among two spiders. They hit him in 5 plays of
+  10 on either engine, and killed him in 1 against 0. The test plays without them, and holds the hero to his whole life;
+- C02 M03's factory counted a mind twice where a unit was lost in the last build's time. It counts the
+  reservation now.
+
+**Then the tree passed every check at once.** `winnable::` played its 13 missions to their ends in 125 s; the
+engine's 62 other slow tests passed, and its 1418 in `quick`; 417 tests and 1192 of 1192 checks passed,
+`rustfmt` and `ruff` were clean, and clippy 1.98 with `-D warnings`.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -6331,6 +6389,27 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
   City"", jCwaTHDE8RM). It corrects the seven SFW-X Warriors of
   [16-research](docs/16-research.md#what-function-41-does-for-a-clan--read-and-measured), which were
   openparkan's ([23-economy](docs/23-economy.md#how-often-and-where-it-settles--read-with-a-derived-settle-point)).
+
+- [x] ~~What keeps TSW-6 by the bunker at the start of C01 M03~~ (raised 2026-12-24 from checking C01 M03
+  against a recording) — closed the same day, read, measured and seen, **the engine wrong in two places: it
+  is the bunker's own guard**. The sum behind every script figure of a place's strength
+  (`ai.dll:0x10006130`) walks the areal record's units, at `+0xc` and `+0x10` (`0x100061ab`, `0x100061ca`),
+  and never its buildings, at `+4` and `+8`. The control is function 35, which goes through the same slot
+  (`ArealMap.dll:0x100012c0`), reads the other list (`0x1000c96d`) and ranks what it finds by the buildings'
+  types. So `c1m3e` finds its Generator held by 0 at the first takt and sends it the four free warbots
+  nearest, ids 10, 11, 12 and 17, and once they are there the bunker is the least guarded: it is asked for at
+  74 to 112 s and its two spiders patrol 150 about it. openparkan counted the buildings, so the bunker held
+  itself with 7,213 and was never asked for. *Measured* at 1:52 over 30 walk seeds, medium, the hero on the
+  recording's way: TSW-6 within 250 m of the bunker in 27, and in none before; standing still, 28 and none.
+  The recording has it 90 m off. **The line's two unknowns**: the hero's early kills do count, one of the
+  bunker's pair taking TSW-4's or TSW-5's place in the 8 runs where both die; and the call for help has no
+  part in it, the nearest hit being 497 m from TSW-6's post, and none of 30 with the call alone. The call is
+  modelled now all the same, which ends that half of its stand-in: a unit that is hit, the hero too, calls
+  its clan's warriors within 400, and each goes for the hostile warrior, builder or transport nearest it,
+  never for a hero (`Behavior.dll:0x1000c260`, `0x10001120`). *Not established*: which side of the bunker
+  its patrol has it on at 1:52, west in the recording and in 1 run of 30
+  ([15-behaviour](docs/15-behaviour.md#what-a-place-is-held-by--read-measured-and-seen),
+  [31-packages](docs/31-packages.md#the-call-for-help--read-measured-and-seen)).
 
 ## Mission progression
 

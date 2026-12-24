@@ -123,6 +123,7 @@ Teleport's field, the sky at dusk, and the time from the last objective to *MISS
     - In the recording TSW-6 is still about 100 m from the bunker 1:57 into play (13:07). In the engine all six free warbots leave their posts in the first seconds to guard the factory, TSW-6 and TSW-7 among them
     - Cause: a gun's damage is read as its round's hit points plus its explosion's damage (docs/14, "Ids 5 and 6 are damage a second"; docs/15, "What a strength is"). The engine takes the explosion alone, which is 1 for every bullet (`Robot::fit`, `round_damage`). A 37 mm shell counts 1 in place of 100, and a spider is worth 0.12 in place of 8.3. The hits themselves are right
     - The factory's guard asks for a strength of 25, so it takes every warbot there is. In a trial with the read figure it takes four, in two steps, and TSW-6 and TSW-7 stay until about 0:45, when the generator's guard calls them. What keeps TSW-6 there longer in the recording is queued in OPEN-QUESTIONS
+    - Closed 2026-12-24: it is the bunker's own guard. The game counts only units as holding a place and the engine counted buildings too, so its bunker never asked for one (docs/15, "What a place is held by"). TSW-6 is by the bunker at 1:52 in 27 of 30 runs now, and was in none
     - It weighs on every mission whose AI sizes a group or picks a target by strength. Fixed 2026-12-24
 - Visuals
   - [x] The factory's screen lies under a white veil, which the recording does not have (17:20-17:23, 18:09)
@@ -458,6 +459,7 @@ repair in the hangar, and the wins played from start to end.
     - In the recording it leaps and sinks over the crest from one half-second to the next, yellow at its foot and orange above. In the engine it lies low along the crest, and close to, it leans over the ground instead of rising
     - Probably the plant `s_tree_34` at (1239.8, 1870.8) and its `tree_light_34`, a type-8 stream. Neither the plant nor the cause is confirmed; keeping 256 lights does not change it
     - Half fixed 2026-12-23: it is that plant, and the game stands it along its hillside, 12.5 degrees over, where the engine had it upright. Its flame is now as wide as the recording's (29.5 px against 28) but still lower, 4.5 px over the crest against 10. What stands it higher is not known (queued)
+    - Narrowed 2026-12-24: in play the same plant burns flat in the recording, as in the engine (5:31-5:37), and so does a flame of its kind in Campaign 04's Mission 01 briefing. Only this one shot differs (still queued)
   - [x] Trees and stones on a slope stand upright, found while looking for the flame's cause
     - The game sets every tree and stone down as it joins the mission, 151 of the 401 along the ground's slope (docs/24, "A tree or a stone is set down once"). 123 lean past half a degree and 19 past 10. Part 3 shows it plainly on C02 M02: the great stone at the left of the briefing's first shot leans to the right (9:58.5-10:01.5), and the engine had it upright
     - Fixed 2026-12-23
@@ -542,6 +544,7 @@ bunker's explosion close to, and the ride through the Teleport.
   - [ ] The monster's first raid comes about 15 s early
     - Its order comes at the same moment in both, with the first warning. In the recording it is at (1431, 807) at 3:44, 149.5 s on the clans' clock, and the Small Bunker falls at 3:50, about 156 s. In the engine the bunker falls between 138.6 and 142.5 s
     - It is not in its waking, nor its speed at the end of either raid. On the second raid the first leg agrees within about 2 s and the next three take 62 s in the recording against 51.5, where its map does not show the monster. Still open (queued)
+    - Half fixed 2026-12-24: a big flyer may creep at 4 to 5 m/s as it sets off on a leg, which the recording shows twice (4.0 s over the first 20 m) and the engine never did (docs/24, "A driven machine's step"). The bunker falls at 143 to 153 s now, by the frame rate, against about 156. The rest is still open (queued)
 - Visuals
   - [x] A shut door turns into a black opening from afar
     - In the recording the hatch shows shut on the Research Center from about 220 m (0:54; briefing time 26.5-30 s), on the Large Factory (0:59-1:01; briefing time 33.5-35 s) and in play at 28:38. The engine draws a black hole there, and past 95 m in play; near by it draws the hatch
