@@ -123,11 +123,14 @@ pub fn windows_1251(bytes: &[u8]) -> String {
 /// Nothing is ever replaced by `?`: every byte indexes one of the 256 records, and a
 /// byte the font has no glyph for lands on a placeholder that draws nothing and steps
 /// the pen half a line. A character the code page has no byte for takes index 0, whose
-/// record is a placeholder in all eleven shipped fonts.
+/// record is a placeholder in all eleven shipped fonts -- but one up to `U+00FF`, which is a
+/// byte of the text left undecoded: *"Àskold"*, whose `U+00C0` is 0xC0, the font's А (docs/12).
 pub fn glyph_index(encoding: Encoding, c: char) -> u8 {
     if c.is_ascii() {
         return c as u8;
     }
+    let undecoded = u8::try_from(u32::from(c)).ok().filter(|_| !WINDOWS_1251_HIGH.contains(&c));
+    let c = undecoded.map_or(c, |byte| WINDOWS_1251_HIGH[usize::from(byte) - 0x80]);
     match encoding {
         Encoding::Windows1251 => {
             WINDOWS_1251_HIGH.iter().position(|&h| h == c).map_or(0, |i| (0x80 + i) as u8)
@@ -360,6 +363,8 @@ mod tests {
         assert_eq!((glyph_index(Windows1251, 'ё'), glyph_index(Cp866, 'ё')), (0xB8, 0xF1));
         assert_eq!(glyph_index(Windows1251, '€'), 0x88, "Windows-1251 has it");
         assert_eq!(windows_1251(b"F1 \xC0\xFF"), "F1 Ая");
+        // *"Àskold"*, `U+00C0`: the text's own byte, which the fonts draw as a Cyrillic А.
+        assert_eq!((glyph_index(Windows1251, '\u{c0}'), glyph_index(Cp866, '\u{c0}')), (0xC0, 0x80));
         // Nothing draws a `?` for a character the page has no byte for: index 0 is a placeholder.
         assert_eq!((glyph_index(Windows1251, '漢'), glyph_index(Cp866, '€')), (0, 0));
     }

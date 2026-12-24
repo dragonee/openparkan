@@ -354,7 +354,9 @@ this is the English release and its text is ASCII. The displayed prose lives in
 (imported by `iron3d.dll` and `services.dll`), so the byte the font sees is the
 system code page's. Of those **173** strings **3** hold a character above
 U+007F, and one of them is `U+00C0` in `"Àskold"` — a Cyrillic **А** left
-behind by the translation, and 0xC0 is А in Windows-1251, not in CP866.
+behind by the translation, and 0xC0 is А in Windows-1251, not in CP866. *Seen* as an A in
+"Let's Play - Parkan: Iron Strategy, Part 1" (9_rcJkRzgZQ, 5:33 to 5:44), the first subtitle of
+C01 M02.
 
 ## How the text is coloured — *read*
 

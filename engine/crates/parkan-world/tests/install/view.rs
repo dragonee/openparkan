@@ -159,6 +159,35 @@ fn the_outcome_panels_fonts_are_the_640_by_480_menu_and_game_fonts_of_font_lib()
     assert!(game_font.glyphs[0x80].drawn() && !game_font.glyphs[0xC0].drawn());
 }
 
+/// The Arrival's first subtitle names the *Askold* twice, with `U+00C0` for its first letter, the
+/// one such character in the install's text. The recording shows an A there ("Let's Play - Parkan:
+/// Iron Strategy, Part 1", 9_rcJkRzgZQ, 5:33 to 5:44) where the engine left a blank.
+#[test]
+#[ignore = "needs the game install"]
+fn every_letter_of_the_arrivals_first_subtitle_is_drawn() {
+    use parkan_world::text::{GameFont, glyph_index};
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let font = GameFont::ui(&game, "GAME_FONT").unwrap();
+    let mut briefing = parkan_world::briefing::Briefing::open(
+        &game,
+        &gamedir::resolve(&game, gamedir::C01_MISSION_02).unwrap(),
+    )
+    .unwrap()
+    .expect("a briefing");
+    let mut read = Vec::new();
+    for tenth in 0..300 {
+        briefing.frame(f64::from(tenth) / 10.0);
+        if read.last().is_none_or(|last| last != briefing.subtitle()) {
+            read.push(briefing.subtitle().to_owned());
+        }
+    }
+    let named = read.iter().find(|s| s.contains("skold")).expect("the Askold's line");
+    for c in named.chars().filter(|c| !c.is_whitespace()) {
+        let glyph = &font.glyphs[usize::from(glyph_index(font.encoding, c))];
+        assert!(glyph.drawn(), "{c:?} of {named:?} is blank");
+    }
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn mission_01s_cockpit_names_its_units_lists_its_guns_and_frames_its_target_as_read() {
