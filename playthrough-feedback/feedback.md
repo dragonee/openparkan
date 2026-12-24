@@ -57,6 +57,57 @@
     - The engine drew every additive effect sprite first and every see-through one after, whatever their distance, and effect sprites write no depth
     - Fixed 2026-09-30: every effect sprite is drawn far to near, as the game's type-3 layer 6 files them (docs/11, "Effect sprites are drawn far to near"), so the nearer plume lies over the smoke
 
+# Campaign 01
+
+Missions 01 to 03 checked on 2026-12-24 against "Let's Play - Parkan: Iron Strategy, Part 1 "The Arrival,
+Outflanking Maneuver"" (9_rcJkRzgZQ), which plays all three to their ends, with no quick load. The
+recording is on medium and its machine has *EMBM* off; the engine was run the same way.
+
+What already matches:
+
+- Mission 01's briefing at 47 moments: the camera, the cuts, the fades, the subtitles, the farm, the lamps,
+  the geysers, the fires, the ship, the hospital room and the armoured men; the portal's light and field,
+  which pulse once a second and drop out for a frame each time; the red flash every 10 s
+- Mission 02's briefing at 18 moments, with the wreck's blinking windows and the spark on the pipe, and
+  Mission 03's at 21, with the bunker, the factory and the generator. The fades and phases are within 0.5 s
+- both objectives screens; the view under them, 24.4° up; the first cockpits' weapons, counters, radar and
+  wingman; the names of all the units the recording targets
+- Mission 02: the two patrols met along the recording's way at its times (TSW-2 at 230 m, 12 s in; SWW-3 at
+  1:56), *"Vacant vehicle detected..."* inside 250 m, the first objective when the last enemy dies, and the
+  win a second or two after the vacant SWW-1 is taken
+- Mission 03: the bunker's capture opening command mode with *"Excellent, captain..."* after it, the
+  factory's opening its screen on the *TFW-X Warrior*, and each capture's objective within 2 s
+
+Not compared: the sounds, the fights blow by blow, the dock's service (14:20), the orders given to the two
+bots taken at 15:25, the enemy taking the factory back (17:54) and the animals' objective, which the
+recording leaves undone.
+
+## Mission 01 - The Prologue
+
+- Visuals
+  - [ ] Hills stand behind the portal in the briefing where the recording has open sky (briefing time 28-44 s, 2:33-2:49)
+    - The game draws nothing of the world past 700 m; the engine draws all of it, the far part in the fog's colour. It is so in every mission, wherever the ground is seen from further off
+    - Read already (docs/10, "Nothing of the world past 700 is drawn") and marked `STAND-IN` in `engine/crates/parkan/src/camera.rs`. An older recording of the same briefing, GOg6Dy_K-F8, shows the same sky
+
+## Mission 02 - The Arrival
+
+- Visuals
+  - [ ] The first subtitle has a hole for the first letter of *"Askold"*, twice (5:33-5:44)
+    - The shipped line has `À` there (`U+00C0`), left over from the translation. Its byte is the Cyrillic А of the game's font, so the game shows an A. The engine finds no such letter and leaves a blank (docs/12 has the byte; the lookup is `glyph_index` in `engine/crates/parkan-world/src/text.rs`)
+
+## Mission 03 - Outflanking Maneuver
+
+- Mechanics
+  - [ ] The AI counts cannons and lasers as almost nothing when it weighs a unit
+    - In the recording TSW-6 is still about 100 m from the bunker 1:57 into play (13:07). In the engine all six free warbots leave their posts in the first seconds to guard the factory, TSW-6 and TSW-7 among them
+    - Cause: a gun's damage is read as its round's hit points plus its explosion's damage (docs/14, "Ids 5 and 6 are damage a second"; docs/15, "What a strength is"). The engine takes the explosion alone, which is 1 for every bullet (`Robot::fit`, `round_damage`). A 37 mm shell counts 1 in place of 100, and a spider is worth 0.12 in place of 8.3. The hits themselves are right
+    - The factory's guard asks for a strength of 25, so it takes every warbot there is. In a trial with the read figure it takes four, in two steps, and TSW-6 and TSW-7 stay until about 0:45, when the generator's guard calls them. What keeps TSW-6 there longer in the recording is queued in OPEN-QUESTIONS
+    - It weighs on every mission whose AI sizes a group or picks a target by strength, so the winnable plans need a run after the fix
+- Visuals
+  - [ ] The factory's screen lies under a white veil, which the recording does not have (17:20-17:23, 18:09)
+    - It is the glass of the hero's own visor. The screen draws the hero whole, seen from their own eye, and the engine cuts what is nearer than 0.1 m, the eye's own figure, where the game's passes cut at 0.5 m (docs/10, the table of passes). In a trial with 0.5 the veil is gone and the picture is the recording's
+    - All four factories tried have it: this one, Campaign 00's Mission 02, Mission 04 here and Campaign 02's Mission 01. The briefing, command mode and the fallen hero's view were given the 0.5 on 2026-12-23; this screen uses the hero's eye and was missed. The cockpit has a pass of its own, from 0.05
+
 # Campaign 02
 
 Checked against "Let's Play - Parkan: Iron Strategy, Part 3" (UfyUzq8k2kY). Both briefings,
