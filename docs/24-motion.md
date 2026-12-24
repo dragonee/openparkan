@@ -386,16 +386,25 @@ falls at 143.3 to 153.1 s, 147.0 at the median of the same 16, where it fell at 
 median, and the recording's at about 156. The rest is not found ([Not established](#not-established)).
 
 **Mission 04's opening is on an edge the change crosses** (*measured* on openparkan's engine). The
-helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run out
-([31-packages.md](31-packages.md)), 12 cm from the seam of the roof's nodes 17 and 20. Node 20 has a
-hall-way vertex and it is put there; 17 has none and it is left in the air. The engine of before had it
-on 20 in 150 draws of 150, and since it is on 17 in 150 of 150: one place, not 150. Moved 12 cm over
-the seam as the time runs out, each engine does as the other did, the escape over at 43 and 52 s on
-20 and at 113 to 124 on 17. So it takes the two buildings 261 s after its order at the median,
-where it took 211. Which side the game's is on is not known. From the recording's own start, one run
-each, the factory is taken in 85.8 s, where it was 85.4, against 89.5, and the Research Center 63.4 s
-after it, where it was 78.1, against 80.5: farther off than before, and inside the 63.8 to 91.1
-of the search's own draws to within half a second ([31-packages.md](31-packages.md#against-the-recording--seen)).
+helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run
+out ([31-packages.md](31-packages.md)), 12 cm from the seam of the roof's nodes 17 and 20. Node 20
+has a hall-way vertex and it is put there; 17 has none and it is left in the air. The engine of
+before had it on 20 in 150 draws of 150, and since it is on 17 in 150 of 150: one place, not 150.
+~~Moved 12 cm over the seam as the time runs out, each engine does as the other did, the escape over
+at 43 and 52 s on 20 and at 113 to 124 on 17. So it takes the two buildings 261 s after its order at
+the median, where it took 211. Which side the game's is on is not known.~~ **The seam is the game's
+too, and on the wrong side of it a flyer goes on to a new point, and does not lose 70 s** (*read*
+and *corrected* later the same day): the 70 were the engine's, which left the walk empty for a frame
+as the time ran out and so walked the helicopter out of the generator's hole at 7 m/s
+([31-packages.md](31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured)). As
+read, the escape is over at 38.7 to 56.4 s over 150 draws of the takts, 44.8 at the median, and the
+two buildings are taken 166 to 230 s after the order over 150, 198.9 at the median where it was
+263.0, the second 78.4 s after the first at the median against the recording's 80.5. The recording's
+helicopter never met the seam: its first point lay in the open. From the recording's own start, one
+run each, the factory is taken in 85.8 s, where it was 85.4, against 89.5, and the Research Center
+63.4 s after it, where it was 78.1, against 80.5: farther off than before, and inside the 63.8 to
+91.1 of the search's own draws to within half a second
+([31-packages.md](31-packages.md#against-the-recording--seen)).
 
 **The engine** (2026-12-24) runs the Wizard's takt before each state step, with the hull last
 posed, plans on what it writes, velocity and spin, drops the queue where none applies, takes a step's

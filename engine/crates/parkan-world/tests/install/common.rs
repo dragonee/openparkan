@@ -188,17 +188,16 @@ pub(crate) fn play_out_escape(play: &mut parkan_world::play::Play, t: usize) {
         matches!(play.machine(t).unwrap().behaviour.task(), parkan_sim::behaviour::Task::Leave { .. })
     };
     play_for(play, 0.1, |_| {});
-    // Mission 04's helicopter is over the Small Generator's roof as its escape's 20 s run out, within
-    // 12 cm of the seam of two of its nodes: on the one it is put on the hall way and is done in
-    // about 45 s, on the other it is left in the air and takes 55 to 235 (docs/24, "A driven
-    // machine's step").
-    for _ in 0..240 {
+    // Mission 04's helicopter is over the Small Generator's roof as its escape's 20 s run out, by the
+    // seam of two of its nodes: put on the hall way or left to fly on, it is done 38.7 to 56.4 s in
+    // (docs/31, "The teleport").
+    for _ in 0..90 {
         if !escaping(play) {
             return;
         }
         play_for(play, 1.0, |_| {});
     }
-    panic!("still escaping after 240 s");
+    panic!("still escaping after 90 s");
 }
 
 /// Enter, `CMD_ENTER_STATE`, from the view the player has.

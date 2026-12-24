@@ -389,8 +389,12 @@ impl Play {
 
     /// The takt of an escape with no target (`Behavior.dll:0x1002c216`-`0x1002c5df`): one that has
     /// walked for more than 20 s and still stands on a building is put on the building's hall
-    /// way where it can be ("LEAVE IS TOO !!!"), and starts over from where it then is.
-    pub(crate) fn escape_too_long(&mut self, r: usize) {
+    /// way where it can be ("LEAVE IS TOO !!!"), and starts over from where it then is. Asked only
+    /// as the unit's own takt runs, `ticks` (`0x10005228`), and after its walk-out check: the start is
+    /// called in the same breath (`0x1002c5df`), so a unit left in the air is not idle at the check
+    /// beside it and flies on to its new point, where one found idle over a building's hole of the
+    /// areals would walk out of it.
+    pub(crate) fn escape_too_long(&mut self, r: usize, ticks: bool) {
         let t = self.robots[r].0;
         let robot = &self.robots[r].1;
         if !matches!(robot.behaviour.task(), Task::Leave { .. }) {
@@ -400,7 +404,7 @@ impl Play {
         let now = robot.time_ms;
         let idle = robot.trail.idle();
         let since = *self.construction.ways.leaving.entry(t).or_insert(Some(now));
-        if idle || since.is_none_or(|s| now - s <= LEAVE_TOO_LONG_MS) {
+        if !ticks || idle || since.is_none_or(|s| now - s <= LEAVE_TOO_LONG_MS) {
             return;
         }
         let Some((b, part, node)) = self.standing_on(r) else { return };

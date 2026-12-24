@@ -29963,3 +29963,27 @@ kind = "site"
 name = "control point: the direction is scaled by the object's placed scale +0x53c as the position is"
 read = true
 doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10005228"
+kind = "site"
+name = "unit takt: the task stack's tick, run only as the unit's timer +0x938 fires, between two walk-out checks (0x1000520e, 0x1000523a)"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002c5df"
+kind = "site"
+name = "escape takt, 20 s up: the task's start called again in the same tick, whether or not a hall-way vertex was found"
+read = true
+doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b4a8"
+kind = "site"
+name = "ground contact: the unit hung on the face under its node sphere's centre whatever its height, unless state bit 0x8000000"
+read = true
+doc = "docs/31-packages.md"

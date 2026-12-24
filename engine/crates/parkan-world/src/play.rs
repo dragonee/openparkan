@@ -4631,8 +4631,8 @@ impl Play {
     fn behave(&mut self, r: usize, seen: &[Sighting], world: &[Contact], fights: bool) {
         let t = self.robots[r].0;
         self.escape_off_building(r);
-        self.escape_too_long(r);
         let due = self.walk_due(r);
+        self.escape_too_long(r, due == Some(parkan_sim::walker::Takt::Full));
         let sensed = self.radar_ids(r, false, world);
         let others = self.seen_by(t, seen, &sensed);
         let type_word = self.units[t].type_word;

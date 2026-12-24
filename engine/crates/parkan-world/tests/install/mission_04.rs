@@ -397,10 +397,10 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     // The hall-way vertices of the factory it counts itself at, in turn, until the factory is
     // taken.
     let mut way: Vec<usize> = Vec::new();
-    // Its opening escape comes first, 40 to 235 s by which side of a roof's seam it is on as the
-    // escape's 20 s run out (`play_out_escape`), and the two captures about 165 after it. The
-    // recording's own times for them are pinned from its own start in `squad`.
-    for _ in 0..(420 * 60) {
+    // Its opening escape comes first, over within a minute (`play_out_escape`), and the two captures
+    // about 165 s after it. The recording's own times for them are pinned from its own start in
+    // `squad`.
+    for _ in 0..(240 * 60) {
         command_frames(&mut play, 1, |_| {});
         if play.units[plant].clan != Some(player) {
             let on = play.robots.iter().find(|(t, _)| *t == heli).unwrap().1.trail.on;
@@ -604,6 +604,48 @@ fn mission_04s_helicopter_ordered_as_it_escapes_goes_for_the_factory_once_it_is_
     assert!(nearest < 20.0, "it comes no nearer the factory's corner than {nearest}");
 }
 
+/// The helicopter's opening escape has it over the Small Generator's roof as its 20 s run out, on a
+/// node with no hall-way vertex to put it on. The game's asks this in the unit's own takt and starts the
+/// escape over in the same breath, so its walker is not idle at the walk-out check beside it
+/// (`Behavior.dll:0x10005228`, `0x1002c5df`, `0x1000523a`; docs/31, "The teleport"): it flies on to a
+/// new point. Asked every frame, with the walk emptied first, it was taken for idle in the
+/// generator's hole and walked out of it at 7 m/s for half a minute, and was 114 to 126 s about it.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_04s_helicopter_left_over_a_roof_flies_on_and_does_not_walk_out_of_the_hole() {
+    use parkan_sim::behaviour::Task;
+    let mut left_in_the_air = 0;
+    // The first is put on the hall way, as 142 of 150 are at their first asking; the rest are left.
+    for seed in [7919, 31676, 150461, 205894] {
+        let (mut play, m) = mission_04_play();
+        let heli = object_target(&play, &m, "tut4_f1.dat");
+        play.walk_seed = seed;
+        let (mut began, mut over, mut goal, mut at) = (false, None, None, glam::Vec3::ZERO);
+        for i in 0..120 * 60 {
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+            let robot = play.machine(heli).unwrap();
+            let now = robot.walker.body.position;
+            if let Task::Leave { goal: Some(g), .. } = robot.behaviour.task() {
+                began = true;
+                // Started over from where it was, not put on a vertex.
+                if goal.replace(g).is_some_and(|old| old != g) && now.distance(at) < 5.0 {
+                    left_in_the_air += 1;
+                }
+            } else if began {
+                over = Some(i as f32 / 60.0);
+                break;
+            }
+            assert!(!robot.walking_out, "seed {seed}: walking out {:.1} s in", i as f32 / 60.0);
+            at = now;
+        }
+        let over = over.expect("its escape ends");
+        eprintln!("seed {seed}: the escape is over at {over:.1} s");
+        // 38.7 to 56.4 s over 150 seeds.
+        assert!((35.0..60.0).contains(&over), "seed {seed}: over at {over:.1} s");
+    }
+    assert!(left_in_the_air > 0, "and no seed had it over a node with no vertex");
+}
+
 /// The Teleport is the player's to take: no order sends a unit for it (reported from play,
 /// 2026-12-13, as a small warbot on Search and capture going back and forth on the middle plateau).
 /// Two reads, each enough alone. Search and capture skips a main teleport (`Behavior.dll:0x10030859`,
@@ -640,7 +682,7 @@ fn mission_04s_teleport_is_never_search_and_captures_and_no_way_on_the_ground_cl
     play.select_unit_alone(heli);
     play.hq_command(2).expect("Search and capture");
     // As long as its opening escape may keep it, and the two captures (`play_out_escape`).
-    let taken = (0..420).any(|_| {
+    let taken = (0..240).any(|_| {
         command_frames(&mut play, 60, |_| {});
         play.units[centre].clan == Some(player)
     });

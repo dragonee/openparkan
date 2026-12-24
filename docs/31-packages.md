@@ -806,6 +806,34 @@ tries again in 20 s; the mode setter gives no order at all. And only an escape w
 target has the check, walking, on an object of class 3 (`0x1002c216`–`0x1002c24f`), and
 so on a bridge too.
 
+**Which node a flyer is on is the one under its middle, however high it flies** (*read*
+2026-12-24). The ground contact (`Control.dll:0x1001a450`) drops a line from the centre of the unit's
+node sphere, with no limit to its length, and hangs the unit on the face it meets
+(`0x1001b4a8`–`0x1001b4c3`; the state bit `0x8000000` alone stops it). The joint is that face's
+node, and no reach, no sphere and no neighbour node comes into it. So a flyer over a roof is on
+that roof's node, and whether the takt has a vertex to give it turns on which side of a seam between
+two nodes its centre is, in the game as in the engine.
+
+**When it is asked, and what is left in the air** (*read* 2026-12-24). The check is in the escape's
+takt, which runs only as the unit's own timer fires (`0x10005148` → `0x10005228`), 448 to 896 ms
+apart, so 20.0 to 20.9 s into the walk. With −1 the takt empties the walker's queues, zeroes its clock
+and calls the task's start in the same breath (`0x1002c5df`), so a new point is drawn and walked to
+from where the unit is. The two walk-out checks of that takt stand either side of the task's
+(`0x1000520e`, `0x1000523a`) and neither finds the queues empty: **a unit left in the air flies on to
+another point, and does not walk out of the building's hole.** While it is still over a building
+it is asked again every 20 s.
+
+**The engine had both of these wrong, and Mission 04's helicopter paid 70 s for them** (*measured*
+2026-12-24). It asked every frame, and emptied the queues ahead of the frame's own walk-out check. So
+the helicopter, over a node with no vertex, was taken for idle in a hole of the areals, and walked out
+at 7 m/s for some 30 s with its new walk parked. Since then it asks in the unit's own takt, after the
+walk-out check:
+
+| Mission 04's opening escape, s from the start | the engine before | as read |
+|---|---|---|
+| its own first point, (488, 415), 150 draws of the takts | 113.8 to 126.4, median 116.5 | 38.7 to 56.4, median 44.8 |
+| 46 first points, 150 draws | 4.5 to 125.0, median 13.7; 13 over 60 | 4.5 to 51.4, median 13.7; none over 60 |
+
 **The walker has the same teleport of its own**, whatever the unit's task, under *"RESET
 PATH !!!"* (`0x1003ca34`–`0x1003cec3`, *read*). When a unit has stood too far across the
 ground from its walker's place on a second test running (`0x1003c8a8`–`0x1003c8c8`; the
@@ -1115,6 +1143,12 @@ to about ±13 m.
   - The HQ reads *standing* from 88.5 s and *patrolling* ~~at 96 s~~ from 92.5 s, after a
     click on the Small Generator on the map, and so until the player boards it
     ([40-command-mode.md](40-command-mode.md#a-take-empties-the-order-list--read-and-seen)).
+- **Its opening escape is short** (*seen* 2026-12-24). The target panel, on the helicopter from
+  76.4 to 78.2 s, reads *"TFW-2 Warrior [escaping]"*, and its distance climbs from 44 to 69 m. On the
+  map its mark is at rest at about (508, 492) from 81 s, and the page reads *[no order]* at about 85 s.
+  Play began at about 69.5 s. So **(508, 492) is where its escape ended**, 49 m from the mission
+  file's (477.9, 530.6): it drew a point in the open and was there in under 12 s. The engine's draws
+  (488, 415), over the Small Generator, each time: one draw of many.
 - **The flight** (the helicopter's mark on the commander's map).
   - It passes (638, 729) at 112 s, (683, 800) at 120 s and (736, 888) at 128 s.
   - At 136 s it is at (722, 888), 13 m from the factory's vertex 9 at (734, 892).
