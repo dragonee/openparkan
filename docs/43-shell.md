@@ -224,9 +224,13 @@ window when it is left.
   focus, so a second Enter starts it. Opened with the mouse it has none. What
   the game focuses there is not read.
 
-- **Greyed out**, as the engine has nothing behind them: *Autoplay*, *Credits*,
+- **Greyed out**, as the engine has nothing behind them: *Autoplay*,
   *Multiplayer*, *Tune up controls*, and five rows of the *Video options*
-  ([below](#the-video-options)).
+  ([below](#the-video-options)). *Credits* is too where the install has no
+  `DATA/credits.txt`.
+- ***Credits*** scrolls as the game's does
+  ([below](#what-credits-scrolls--read-measured-and-seen)). Enter leaves it as
+  well, since these menus have Enter and the space bar as one key.
 - ***Customize controls*** is the page above, with what the player changes kept
   in `keys.man` in their own folder
   ([14-controls.md](14-controls.md#the-keys-the-engine-has)). It is another page
@@ -320,7 +324,7 @@ openparkan's own: the game's window is what its ini says for as long as it runs
   Windows and on X11; Wayland finds the one of `openparkan.desktop` by the
   program's name, and a Mac shows its bundle's.
 
-## What *Credits* scrolls — *seen* and *measured*
+## What *Credits* scrolls — *read*, *measured* and *seen*
 
 **The text is `DATA/credits.txt`**: 253 lines of plain text with tags in it. `<<interleave=125>>` and
 `<<align=center>>` stand once, at its head. `<<color=r,g,b>>` holds until `<</color>>`. `<<br>>` ends a
@@ -333,16 +337,45 @@ line, and nothing else does. The text is green, (0, 255, 0), its title yellow an
 - The page has a backdrop of its own and none of the menu's rows.
 - The text starts at the page's top, so the empty lines put the title half way down as it opens.
 - The whole climbs from the first moment, and a line fades in at the foot of the page.
-- It climbs about 47 pixels a second on a picture 2160 high. `ui/shell_ctrls.cfg` has
-  `credits_scroll_interval = 0.02`, so that is near a pixel a step (*inferred*).
+- It climbs about 47 pixels a second on a picture 2160 high. ~~`ui/shell_ctrls.cfg` has
+  `credits_scroll_interval = 0.02`, so that is near a pixel a step (*inferred*).~~ It is a pixel in every
+  other frame, below.
 
-The player leaves after two seconds, so the end is not seen, nor whether the text comes round again.
+The player leaves after two seconds, so the end is not seen. ~~Nor is whether the text comes round again.~~
+It does not: the page closes, below.
+
+**The page** (*read* 2026-12-24, `iron3d.dll`: made at `0x10010650`, stepped at `0x10010d60`, drawn at
+`0x10010c30`). On the 640 × 480 page the text has (42, 20) to (589, 460) (`0x10010c54`–`0x10010ca2`), in
+`MENU_FONT`. Its backdrop is the four `Crdt` pages. Over the text go two strips of the same picture,
+`Crdt_uu` over the top 120 rows and `Crdt_dd` over the bottom 120, whose alpha is what fades a line in at
+the foot and out at the head. Each is a page of 256 with the left part of its strip in its upper half and
+the right in its lower. The cursor is not shown.
+
+**Cutting the text** (`0x100933c0`, its pieces cut by `0x10092af0` and its tags answered by `0x10092d50`):
+
+- the end of a line of the file counts for nothing; a row ends at `<<br>>`, or before a word that would take
+  it past 0.98 of the page's width. Spaces do not start a row;
+- a row starts with the colour, the place and the interleave in force. A tag that opens inside it changes
+  that row, and one that closes counts from the next row on;
+- with no tag a row is white, at the left, and 100;
+- a row's height is the font's times its interleave ÷ 100, cut to a whole number.
+
+**The climb** (`0x1006bc70`). The text goes up one pixel of the screen in a frame that comes more than
+`credits_scroll_interval`, 0.02 s, after the last that moved it. At 60 frames a second that is every other
+frame, so 30 pixels a second whatever the screen's height. The recording's 47 on a picture 2160 high is 31 on
+one of 1440.
+
+**How it ends** (`0x1006bd20`). The page closes by itself, back to the main menu, as soon as the first row
+shown and the count of rows shown come to the count of all, which is as the last row comes in at the foot.
+This install's text makes 243 rows, and on a screen 480 high they take
+113 s in openparkan. Esc, the space bar or a click leave at any time (`0x10010530`, `0x10010590`), and each
+opening starts at the top.
 
 ## Not established
 
 - What share of the bar each line of the loading screen stands for.
-- ~~What *Credits* scrolls~~ — *seen* and *measured*: `DATA/credits.txt`
-  ([below](#what-credits-scrolls--seen-and-measured)). Not seen: how it ends.
+- ~~What *Credits* scrolls~~ — *read*, *measured* and *seen*: `DATA/credits.txt`
+  ([above](#what-credits-scrolls--read-measured-and-seen)), and how it ends is read there.
 - The *Buy* page the demo has behind one of its strings (6236, *\* Buy \**).
 - How the *Customize controls*'s icons that are 78 wide in `ui/shell_ctrls.cfg`,
   `grbot_btn_on_active` and `othbot_btn_on_active`, are drawn; here 34 of it is,

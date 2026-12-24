@@ -1265,6 +1265,13 @@ fn menu_screenshot(game: &Path, args: &Args, out: &Path) -> Result<()> {
                 menu.key(key);
             }
         }
+        if menu.shell.screen() == parkan_world::shell::Screen::Credits {
+            // Drawn once, for its text to be cut for this screen, and then left to climb.
+            menu.draw(&mut renderer, &gpu, args.size);
+            for tick in 1..=args.ticks {
+                menu.shell.frame(long_after + f64::from(tick) * TICK_MS);
+            }
+        }
         menu.cursor = args.cursor.map(|at| menu.fit(args.size).pixel(at));
         if let Some(at) = args.cursor {
             menu.shell.cursor(at);
