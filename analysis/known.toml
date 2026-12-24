@@ -7780,10 +7780,18 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10004b25"
+kind = "site"
+name = "AddOrder: with flag 0x800 (+0xa04) clear every order is refused, 0 answered"
+doc = "docs/31-packages.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10034510"
 kind = "function"
-name = "task from a self-order reason: 0-2 M_Task_Attack by logic id, 3 M_Task_Reload, 4 none, 5 M_Task_Attack on a place"
-doc = "docs/27-ownership.md"
+name = "task from a self-order reason: 0-2 M_Task_Attack by logic id, 3 M_Task_Reload, 4 none, 5 M_Task_Attack on a place; none at all for a non-building with live top (+0x614) < 0.5 or flag 0x800 clear"
+doc = "docs/31-packages.md"
 read = true
 
 [[entry]]

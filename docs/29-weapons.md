@@ -1291,10 +1291,9 @@ that one answer.
   targets on Mission 01, which carry no gun, and 28 towers with one — `12tower` on
   C01 M03, `23tower` on C02 M02, `31towcan` and `31towm` on C03 M01, `33tower` on
   C03 M03, the seven `33tow*` on C03 M04, `42towm` on C04 M02 and `m7_tow` on
-  Multi.05 (*measured*). The bar only counts outside the go, attack and search
-  tasks, whose free fire drops it to 0, so what the low bar changes is how far a
-  tower fires while it is not attacking: the Small Tower's `bb_f_01` (*v* 200)
-  scores 0.45 out to about 266 m where 0.85 stops at 146 m (*derived*).
+  Multi.05 (*measured*). So the Small Tower's `bb_f_01` (*v* 200) fires out to
+  about 266 m where 0.85 would stop it at 146 m (*derived*, and *seen*:
+  [How far a gun tower fires](#how-far-a-gun-tower-fires--read-measured-and-seen)).
 
   **A building's guns take 0.85, and the Small Bunker's flamers fire on a
   hovering flyer** (*read*, and *derived*). A building takes no task of its own
@@ -1371,6 +1370,80 @@ target, and keep their range gate.**
 scores fully out to 5,000 m, a 350 m/s cannon to 175 m, and a 70 m/s missile
 only to 35 m and not at all beyond 142 m. `weapons.ai_distance_score` and
 `weapons.ai_fire_wait` compute them.
+
+### How far a gun tower fires — *read*, *measured* and *seen*
+
+**By its bar of 0.45, for as long as it stands** (*read*). A tower takes up no task: the
+factory every interrupt's attack goes through refuses a unit whose live top speed is under
+0.5, and so does `AddOrder`
+([31-packages.md](31-packages.md#a-hit-pulls-a-unit-in--read)). It keeps the stop it was
+built with, whose fire control points at the nearest hostile contact within 500 (mode 2,
+[25-sensors.md](25-sensors.md#what-the-ai-does-with-it--read)). So three things bound its
+fire: that 500, what its own radar finds, and what its gun's score does. *Measured* over the
+28 placed, each design's parts and gun off the install:
+
+| tower | placed, by logic id | gun, its round's *v* | radar | opens at |
+|---|---|---|---:|---|
+| `12tower` | C01 M03: 23, 24 | `e_gun_fc_01`, 200 | 500 | **266 m**, the bar |
+| `31towcan` | C03 M01: 3, 6 | the same | 500 | 266 m |
+| `33tower` | C03 M03: 17, 18, 19 | the same | 500 | 266 m |
+| `33towcan` | C03 M04: 11 | the same | 500 | 266 m |
+| `23tower` | C02 M02: 19, 20 | `e_gun_fl_09`, 75, scores 1.1 anywhere | 350 | its radar's reach |
+| `31towm` | C03 M01: 5, 7 | the same | 500 | its radar's reach |
+| `33towmis` | C03 M04: 13, 23 | the same | 500 | its radar's reach |
+| `42towm` | C04 M02: 23, 24, 25, 27 | the same | 700 | 500 m, the target picker |
+| `33towlas` | C03 M04: 7, 10, 12 | a laser, 10,000 | 700 | 500 m |
+| `m7_tow` | Multi.05: 29, 31, 32, 33, 35, 37 | a laser, 10,000 | 350 | its radar's reach |
+| `33towflm` | C03 M04: 21 | `e_gun_fc_08`, 45, scores 1 anywhere | 400 | about 202 m, as far as its round can be lobbed |
+
+- **The bar's distance is for a target level with the tower** (*derived*): the score passes
+  0.45 nearer than 402 − 135.7 ÷ (1 − *h* ÷ 200), *h* the tower's height over its target.
+  From 35 m up it is 237 m, and at a flyer 20 m over the tower 279.
+- **A radar's reach is not its range**: a hero on foot shows to 0.9685 of it
+  ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)), so 339 m of 350 and 484 of
+  500. The missile then takes its 3.5 s of lock.
+- **None of the 28 stands under an order** (*measured*). The mission files give a unit none, and
+  no clan script gives one of them one: `c1m3e` and `c3m1e` reserve theirs (function 51), and
+  the scripts of C02 M02, C03 M03, C03 M04 and Multi.05 name none. C04 M02's `c4m2e1` picks
+  battle units for its defence by class and could name its four, but the order would be refused.
+  All 28 stand on the ground, with no host.
+
+**Seen, on a tower that holds its fire** ("Let's Play - Parkan: Iron Strategy, Part 1",
+9_rcJkRzgZQ, 19:08 to 19:32; Mission 03 of Campaign 01). The satellite map is up throughout, and
+one of its units is 5.84 m there, so a place read off it is good to 3 m. The tower's round is the
+blue comet, and no other gun on that ground fires one. The second `12tower`, at (921, 268):
+
+| the nearest hostile it has | it holds its fire | its first flash |
+|---|---|---|
+| the player's flyer, over it | from 277 m at 1148.0 s to 268 m at 1149.0 | 1150.28 s, 259 m |
+| the hero, once the flyer is down at 1156.1 s | **from 318 m to 267 m, for 11 s** | 1168.22 s, **254 m** |
+
+He stands in the open over those 11 s, the tower's dish turning on him and its gun whole: it
+had fired at the flyer at 1150.3, 1152.8 and 1155.1. Firing freely it would have sent about five
+rounds before he was within 267 m; by the walker's bar it would have waited for 146. The flyer's
+row tells less, for at 15 m over the tower the bar's reach is 276 m. The first tower, at
+(906, 406), fires at the flyer 200 to 211 m off while the hero is further, and first at him at
+1159.95 s, 224 m off.
+
+**Seen again, the same gun on a tower and on a building** (Part 7, SClHxo5ydjQ, 9:14 to 9:34;
+Mission 03 of Campaign 03). The hero walks in at `mtow02`, a Light Tower, whose two cannons are
+the same `e_gun_fc_01`, with the `33tower` 19 beyond it. That one has him 394 to 282 m off for 18 s
+and fires nothing, though openparkan finds its line to him clear on the way. The Light Tower is a
+building and takes 0.85: with its range on his panel it is silent from 175 m to 123, and its first
+flash is at 567.35 s, the panel reading **121 m**.
+
+**openparkan** had its towers take up an attack on whatever they saw and fire freely, the cannons
+to 500 m. On the hero's way as the first recording has it, its second tower fired at him five
+times between 301 and 273 m. Since 2026-12-24 it holds its fire, and opens at 262 m, under a
+second before the recording's; and each kind opens where the table has it, the hero held 20 m
+over it: silent at 285 m and firing at 270 for the four cannons, and within 5 to 20 m of the
+figure for the rest
+(`c01_m03s_gun_towers_hold_their_fire_past_267_m_on_the_recordings_own_way`,
+`each_kind_of_gun_tower_opens_fire_at_its_guns_own_reach`).
+
+*Not established*: why the Light Tower waits for 121 m. The hero stands 14 to 19 m over it, which
+by the read's height term lengthens its 146 m to about 163, and openparkan's opens 161 m off,
+4.8 s before the recording's. Its waits are 2 s at most.
 
 ### The part the AI aims at — *read*, and *measured*
 

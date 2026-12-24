@@ -4029,7 +4029,7 @@ impl Play {
         robot.behaviour.ask_now(ask, &senses);
     }
 
-    /// Whether robot `t` can move as an interrupt's attack asks (`Behavior.dll:0x10034510`): its
+    /// Whether robot `t` can move as an interrupt's task asks (`Behavior.dll:0x10034510`): its
     /// live forward top speed at least [`LEAVE_SPEED`], and its leave to be ordered kept.
     fn mobile(&self, t: usize) -> bool {
         self.robots.of(t).is_some_and(|r| r.walker.limits.top_speed[1] >= LEAVE_SPEED) && !self.leave_lost(t)

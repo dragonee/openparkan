@@ -540,11 +540,9 @@ pub struct Senses<'a> {
     /// (`0x1003bfdf`).
     pub takes: Usable<'a>,
     pub has_weapon: bool,
-    /// It can move, as an attack an interrupt makes asks before it is made (`0x10034510`): its
-    /// live forward top speed is at least 0.5 and its behaviour's flag `0x800` is set.
-    ///
-    /// STAND-IN: docs/31-packages.md#a-hit-pulls-a-unit-in--read -- the game asks it of every
-    /// interrupt; here a call for help alone does, and a tower takes up engagements and hits.
+    /// It can move, as the factory that makes every interrupt's task asks (`0x10034510`): its
+    /// live forward top speed is at least 0.5 and its behaviour's flag `0x800` is set. A gun
+    /// tower has neither, so it takes up no fight, hit, call or refit and fires as it stands.
     pub mobile: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
@@ -1344,13 +1342,14 @@ impl Behaviour {
     }
 
     /// The engagement (`0x10017e70`), inserted as a reason-0 task: whether one was taken up.
-    /// An animal takes one up only while it migrates (`0x10017a1e`).
+    /// An animal takes one up only while it migrates (`0x10017a1e`), and a unit that cannot move
+    /// none.
     fn engage(&mut self, senses: &Senses) -> bool {
         let task = self.task();
         if (!senses.animal || matches!(task, Task::Migrate { .. }))
             && senses.has_weapon
             && let Some((enemy, limit)) = Self::engagement(task, senses)
-            && self.pause_passed(senses.now_ms)
+            && self.interrupt_made(senses)
         {
             let limit = Self::attack_limit(task, limit, senses.now_ms);
             self.tasks.push(Task::Attack {
@@ -1371,8 +1370,8 @@ impl Behaviour {
     /// guns mostly dry — sends itself to a dock, provided its task lets a refit through, the
     /// world lists a building whose dock it may pick (the base priority asks the pick's own list
     /// for one, `0x100018ff`, and asks no way to it), and the interrupt gate's pause has run out.
-    /// A building, an animal and a neutral clan's unit ask for none. Answers whether one was
-    /// taken up.
+    /// A building, an animal, a neutral clan's unit and a unit that cannot move ask for none.
+    /// Answers whether one was taken up.
     fn self_refit(&mut self, senses: &Senses) -> bool {
         let task = self.task();
         if senses.building
@@ -1381,7 +1380,7 @@ impl Behaviour {
             || !senses.condition.needs_service(false)
             || task.refit_priority(senses.condition) <= ENGAGE_BAR
             || senses.docks.is_empty()
-            || !self.pause_passed(senses.now_ms)
+            || !self.interrupt_made(senses)
         {
             return false;
         }
@@ -1468,6 +1467,13 @@ impl Behaviour {
         true
     }
 
+    /// The interrupt gate's last two steps, which every interrupt goes through: the pause, and
+    /// the factory that makes its task, which makes none for a unit that cannot move
+    /// (`0x10034510`). The pause restarts before the factory is asked (`0x10017aa0`).
+    fn interrupt_made(&mut self, senses: &Senses) -> bool {
+        self.pause_passed(senses.now_ms) && senses.mobile
+    }
+
     /// A limit's time counted from `now_ms`, as the attack's start stamps it (`0x100349a8`).
     fn stamped(limit: Limit, now_ms: f64) -> Limit {
         Limit { until_ms: limit.until_ms.map(|t| now_ms + t), ..limit }
@@ -1485,16 +1491,17 @@ impl Behaviour {
 
     /// The attack on the unit that hurt it (reason 1, `0x10018060` through the gate
     /// `0x100179c0`): refused by an animal that is not migrating, a building, a neutral clan's
-    /// unit, a task that answers 0.3 or less, the gate's pause, or a firer that is gone, the
-    /// unit itself or of its own clan, and by an unarmed unit. No radar, relation or distance is
-    /// asked. The attack goes on top, its limit the task's answer merged with the task's own.
+    /// unit, a task that answers 0.3 or less, the gate's pause, a unit that cannot move, or a firer
+    /// that is gone, the unit itself or of its own clan, and by an unarmed unit. No radar, relation
+    /// or distance is asked. The attack goes on top, its limit the task's answer merged with the
+    /// task's own.
     fn retaliate(&mut self, firer: i32, senses: &Senses) {
         let task = self.task();
         if senses.building || senses.neutral || (senses.animal && !matches!(task, Task::Migrate { .. })) {
             return;
         }
         let Some((priority, limit)) = self.retaliation(task, firer, senses) else { return };
-        if priority <= ENGAGE_BAR || !self.pause_passed(senses.now_ms) {
+        if priority <= ENGAGE_BAR || !self.interrupt_made(senses) {
             return;
         }
         let Some(target) = senses.find(firer).filter(|s| !s.own) else { return };
@@ -1524,7 +1531,7 @@ impl Behaviour {
             return;
         }
         let Some(limit) = self.help_limit(senses) else { return };
-        if !self.pause_passed(senses.now_ms) || !senses.mobile {
+        if !self.interrupt_made(senses) {
             return;
         }
         let target = senses.hostile_near(place).or_else(|| senses.hostile_near(senses.position));
@@ -4306,6 +4313,40 @@ mod tests {
         assert_eq!(b.tasks.len(), 2, "{:?}", b.tasks);
         assert!(matches!(b.task(), Task::Attack { target: Some(11), .. }));
         assert_eq!(b.interrupt_ms, paused_until);
+    }
+
+    /// The factory that makes every interrupt's task makes none for a unit that cannot move
+    /// (`0x10034510`), so a gun tower takes up no hostile it sees, no unit that hits it and no
+    /// refit. The gate's pause is asked and restarted before the factory (`0x10017aa0`), and the
+    /// fire control points at the nearest hostile all the same.
+    #[test]
+    fn a_unit_that_cannot_move_takes_up_nothing_and_points_its_guns_at_the_nearest_hostile() {
+        let enemy = Seen { hostile: true, ..unit(11, 200.0, 0.0) };
+        let seen = [enemy];
+        let docks = [dock(-1, 50.0, true, Some(40.0))];
+        let hurt = Condition { life: 0.4, ..Condition::default() };
+        let tower = |now: f64, hurts: bool| Senses {
+            mobile: false,
+            docks: if hurts { &docks } else { &[] },
+            condition: if hurts { hurt } else { Condition::default() },
+            ..senses(&seen, now, Vec3::ZERO, true)
+        };
+        let mut b = Behaviour::new(7);
+        let mut takt = b.takt(&tower(1000.0, false));
+        assert!(b.interrupt_ms > 1000.0, "the engagement restarts the pause: {}", b.interrupt_ms);
+        for n in 0..600 {
+            takt = b.takt(&tower(1050.0 + n as f64 * 50.0, false));
+            assert_eq!(b.task(), Task::Stop, "no engagement");
+        }
+        assert_eq!((takt.target, takt.fire_freely), (Some(11), false), "it fires by its bar");
+        let mut b = Behaviour::new(7);
+        b.ask_now(Ask::Firer(11), &tower(5000.0, false));
+        assert_eq!(b.task(), Task::Stop, "no attack on the unit that hit it");
+        assert!((7000.0..=10_000.0).contains(&b.interrupt_ms), "{}", b.interrupt_ms);
+        let mut b = Behaviour::new(7);
+        b.takt(&Senses { seen: &[], ..tower(1000.0, true) });
+        assert_eq!(b.task(), Task::Stop, "no refit");
+        assert!(b.interrupt_ms > 1000.0, "{}", b.interrupt_ms);
     }
 
     /// A unit its own blast reaches is sent message `0x19` naming itself

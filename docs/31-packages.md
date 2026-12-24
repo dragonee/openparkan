@@ -1714,10 +1714,18 @@ running task's own, the tighter of each winning, and its start stamps the limit'
 timer (`0x100349a8`). Slot 9 (`0x10001660`) ends the attack past its time or outside
 its circle, in three dimensions, and the task beneath starts again.
 
-Row 8 leaves out every unit that cannot move: the 28 placed gun towers, which are
-warriors by Type and stand at 0.2 m/s, take no attack by any interrupt. openparkan
-asks it of a call for help alone; its towers still take up an engagement and a
-retaliation, and so fire freely.
+**Row 8 leaves out every unit that cannot move**: the 28 placed gun towers, which are
+warriors by Type and stand at 0.2 m/s, take no attack by any interrupt, and no refit. Nor do they
+take an order (*read*). The flag `0x800` is set as the behaviour is built (`0x10003c95`), and the
+unit's first takt clears it, its live top being under 0.5 (`0x100051b0`–`0x100052b0`); the live
+top is never over the authored one, so it stays cleared. Two places read it: this factory, and
+`AddOrder`, which refuses every order with it clear (`0x10004b25`). The takt that finds it clear
+returns before it runs the task stack (`0x10034a30`). So **a tower stands in the stop it was built
+with for as long as it lives**, its guns on the nearest hostile contact within 500, and fires
+by its bar and never freely: 266 m for a cannon
+([29-weapons.md](29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen)), which two
+recordings show it keeping to. openparkan asked row 8 of a call for help alone until 2026-12-24,
+and now asks it of every interrupt.
 
 **What each task answers a hit** (slot 12 with reason 1, and its limit):
 

@@ -1,0 +1,216 @@
+//! The placed gun towers: how far off each kind opens fire (docs/29, "How far a gun tower
+//! fires").
+
+use super::common::*;
+use glam::Vec3;
+use parkan_formats::gamedir;
+use parkan_sim::behaviour::Task;
+use parkan_world::play::Play;
+
+/// The `Type` of a mobile HQ.
+const HQ: u32 = 0x0101_0000;
+
+/// The target of the placed unit with logic id `id`.
+fn unit(play: &Play, id: u32) -> usize {
+    play.units.iter().position(|u| u.logical_id == id as i32).unwrap_or_else(|| panic!("unit {id:#x}"))
+}
+
+/// Every robot and armed building but `keep`, and but a mobile HQ, whose loss would end the
+/// mission, left without a clan: it fights nobody, and the hero is the one hostile `keep` have
+/// in reach.
+fn hero_alone_against(play: &mut Play, keep: &[usize]) {
+    let armed: Vec<usize> = play.robots.iter().chain(&play.emplacements).map(|r| r.0).collect();
+    for t in armed {
+        if !keep.contains(&t) && play.units[t].type_word != HQ {
+            play.units[t].clan = None;
+        }
+    }
+}
+
+/// A tick at 60 Hz with the hero held at `at`, and the rounds in the air that `seen` has not:
+/// each one's owner.
+fn tick_held(play: &mut Play, at: Vec3, seen: &mut std::collections::HashSet<u64>) -> Vec<usize> {
+    let walker = &mut play.hero.walker;
+    walker.put(at);
+    walker.body.fall_speed = 0.0;
+    walker.from = (walker.body.position, walker.body.yaw);
+    play.tick(1000.0 / 60.0, [0.0; 2]);
+    let new = play.battle.combat.rounds.iter().filter(|r| seen.insert(r.id));
+    new.filter_map(|r| r.owner).collect()
+}
+
+/// Where the hero stands at `t` on a recorded way of (seconds, x, y): on the ground there.
+fn on_the_way(play: &Play, way: &[(f64, f32, f32)], t: f64) -> Vec3 {
+    let i = way.partition_point(|w| w.0 <= t).clamp(1, way.len() - 1);
+    let (a, b) = (way[i - 1], way[i]);
+    let f = ((t - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) as f32;
+    let (x, y) = (a.1 + (b.1 - a.1) * f, a.2 + (b.2 - a.2) * f);
+    Vec3::new(x, y, play.ground.below(x, y, 1.0e4).expect("ground").point.z + 1.7)
+}
+
+/// Outflanking Maneuver's two `12tower`s hold their fire on a hero in plain sight until he comes
+/// within their bar's reach, about 267 m, and open there: the hero on the way the recording has
+/// him, off its satellite map ("Let's Play - Parkan: Iron Strategy, Part 1", 19:16 to 19:30). In
+/// the recording the second tower fires nothing for the 12 s he is its nearest hostile at 318 to
+/// 267 m, and its muzzle first flashes at him at 19:28.2, about 254 m off (docs/29, "How far a
+/// gun tower fires"). A tower that took up fights fired freely, from 318 m at once.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m03s_gun_towers_hold_their_fire_past_267_m_on_the_recordings_own_way() {
+    const WAY: &[(f64, f32, f32)] = &[
+        (1149.5, 1212.0, 531.0),
+        (1151.0, 1190.0, 537.0),
+        (1153.0, 1172.0, 520.0),
+        (1155.0, 1148.0, 508.0),
+        (1157.0, 1124.0, 496.0),
+        (1158.0, 1117.0, 490.0),
+        (1161.0, 1113.0, 490.0),
+        (1162.0, 1118.0, 485.0),
+        (1163.0, 1117.0, 470.0),
+        (1165.0, 1113.0, 472.0),
+        (1166.0, 1119.0, 461.0),
+        (1167.0, 1108.0, 462.0),
+        (1168.0, 1096.0, 455.0),
+        (1170.0, 1085.0, 449.0),
+        (1172.0, 1066.0, 432.0),
+    ];
+    let mut play = campaign_play(gamedir::C01_MISSION_03);
+    play.god_mode();
+    let towers = [unit(&play, 23), unit(&play, 24)];
+    hero_alone_against(&mut play, &towers);
+    let mut seen = std::collections::HashSet::new();
+    let mut opened = [None; 2];
+    let mut held = [0; 2];
+    for n in 0..(22 * 60) {
+        let t = 1149.5 + f64::from(n) / 60.0;
+        let at = on_the_way(&play, WAY, t);
+        let fired = tick_held(&mut play, at, &mut seen);
+        for (k, &tower) in towers.iter().enumerate() {
+            let robot = &play.robots.iter().find(|r| r.0 == tower).unwrap().1;
+            assert_eq!(robot.behaviour.task(), Task::Stop);
+            let off = play.battle.combat.targets[tower].position.distance(play.hero.walker.body.position);
+            if fired.contains(&tower) {
+                opened[k].get_or_insert((t, off));
+            } else if opened[k].is_none() && robot.fire_target.is_some() {
+                held[k] += 1;
+            }
+        }
+    }
+    eprintln!("opened at {opened:?}, having held on him for {held:?} ticks");
+    for (k, opened) in opened.into_iter().enumerate() {
+        let (_, off) = opened.expect("each opens fire");
+        assert!((240.0..268.5).contains(&off), "tower {k} opens at {off:.1} m");
+    }
+    // 1156.1 to 1167.2 s in the recording.
+    assert!(held[1] > 11 * 60, "the second holds its fire on him for {} ticks", held[1]);
+    assert!(opened[1].unwrap().0 > 1167.0, "{opened:?}");
+}
+
+/// The same `e_gun_fc_01` on a building and on a tower: Interception's hero walks in at the
+/// Light Tower, a building, whose cannons wait for the high bar, with the cannon tower beyond it
+/// 394 to 282 m off in a clear line and silent throughout ("Let's Play - Parkan: Iron Strategy,
+/// Part 7", 9:16 to 9:34; its Light Tower opens at 9:27.4, the panel reading 121 m).
+#[test]
+#[ignore = "needs the game install"]
+fn c03_m03s_light_tower_waits_for_the_high_bar_and_the_gun_tower_past_its_reach_is_silent() {
+    const WAY: &[(f64, f32, f32)] = &[
+        (556.0, 1134.0, 1964.0),
+        (558.0, 1114.0, 1974.0),
+        (560.0, 1091.0, 1985.0),
+        (562.0, 1070.0, 2007.0),
+        (563.0, 1058.0, 2017.0),
+        (565.0, 1046.0, 2039.0),
+        (567.0, 1026.0, 2062.0),
+        (569.0, 1016.0, 2060.0),
+        (571.0, 1000.0, 2061.0),
+        (574.0, 978.0, 2062.0),
+    ];
+    let mut play = campaign_play(gamedir::C03_MISSION_03);
+    play.god_mode();
+    let (light, tower) = (unit(&play, 0x8000_0007), unit(&play, 19));
+    hero_alone_against(&mut play, &[light, tower]);
+    let mut seen = std::collections::HashSet::new();
+    let mut opened = None;
+    for n in 0..(18 * 60) {
+        let at = on_the_way(&play, WAY, 556.0 + f64::from(n) / 60.0);
+        let fired = tick_held(&mut play, at, &mut seen);
+        assert!(!fired.contains(&tower), "the gun tower fires {n} ticks in");
+        if fired.contains(&light) {
+            let from = play.battle.combat.targets[light].position;
+            opened.get_or_insert(from.distance(play.hero.walker.body.position));
+        }
+    }
+    let aimed = play.robots.iter().find(|r| r.0 == tower).unwrap().1.fire_target;
+    assert!(aimed.is_some(), "the gun tower has the hero as its target");
+    let off = opened.expect("the Light Tower fires");
+    eprintln!("the Light Tower opens {off:.1} m off");
+    // The hero stands up to 17 m over it, which lengthens the high bar's 145.7 m by as much.
+    assert!((115.0..165.0).contains(&off), "{off:.1} m");
+}
+
+/// How far off each kind of placed gun tower opens fire, the hero held in the air 20 m above it
+/// and in line: the cannon by the bar of 0.45, 278.7 m at that height; a missile and a laser,
+/// whose scores pass it anywhere, as soon as the tower has him as its target, within 500 m and
+/// where its own radar finds a hero on foot, 0.9685 of its range (339 m for `23tower`'s 350, 484
+/// for a 500); the flame gun once its round can be lobbed that far. None takes up a fight.
+#[test]
+#[ignore = "needs the game install"]
+fn each_kind_of_gun_tower_opens_fire_at_its_guns_own_reach() {
+    const C03_M04: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.04";
+    // The mission, the tower, and the distances it holds its fire at and opens at.
+    let kinds = [
+        ("12tower", gamedir::C01_MISSION_03, 24, 285.0, 270.0),
+        ("31towcan", gamedir::C03_MISSION_01, 3, 285.0, 270.0),
+        ("33tower", gamedir::C03_MISSION_03, 19, 285.0, 270.0),
+        ("33towcan", C03_M04, 11, 285.0, 270.0),
+        ("23tower", gamedir::C02_MISSION_02, 19, 345.0, 330.0),
+        ("31towm", gamedir::C03_MISSION_01, 7, 490.0, 478.0),
+        ("33towmis", C03_M04, 13, 490.0, 478.0),
+        ("42towm", gamedir::C04_MISSION_02, 23, 505.0, 495.0),
+        ("33towlas", C03_M04, 10, 505.0, 495.0),
+        ("m7_tow", "MISSIONS/Multi.05", 29, 345.0, 330.0),
+        ("33towflm", C03_M04, 21, 195.0, 175.0),
+    ];
+    for (name, mission, id, silent, opens) in kinds {
+        let mut play = campaign_play(mission);
+        play.god_mode();
+        let tower = unit(&play, id);
+        hero_alone_against(&mut play, &[tower]);
+        let from = play.battle.combat.targets[tower].position;
+        // The first of 32 bearings with the ground, the buildings and the scenery out of the way.
+        let at = |a: f32, d: f32| {
+            let flat = (d * d - 400.0_f32).sqrt();
+            from + Vec3::new(a.cos() * flat, a.sin() * flat, 20.0)
+        };
+        let units: Vec<usize> =
+            play.robots.iter().map(|r| r.0).chain([play.battle.combat.hero_index()]).collect();
+        let clear = |a: f32| {
+            // From anywhere up the tower's mast.
+            [2.0, 6.0, 12.0].iter().all(|&up| {
+                let start = from + (at(a, silent) - from).normalize() * 15.0 + Vec3::Z * up;
+                let solid = |id: usize| !units.contains(&id);
+                [silent, opens]
+                    .iter()
+                    .all(|&d| play.battle.combat.fire_line_clear(&play.ground, start, at(a, d), solid, []))
+            })
+        };
+        let bearing = (0..32).map(|k| k as f32 * std::f32::consts::TAU / 32.0).find(|&a| clear(a));
+        let bearing = bearing.unwrap_or_else(|| panic!("{name}: no clear bearing"));
+        let mut seen = std::collections::HashSet::new();
+        let mut opened = |play: &mut Play, d: f32, seconds: usize| {
+            (0..seconds * 60).find(|_| tick_held(play, at(bearing, d), &mut seen).contains(&tower))
+        };
+        assert_eq!(opened(&mut play, silent, 6), None, "{name} holds its fire {silent} m off");
+        let first = opened(&mut play, opens, 15);
+        let robot = &play.robots.iter().find(|r| r.0 == tower).unwrap().1;
+        let aim = (robot.fire_target, robot.rig.aim_theta(), robot.guns[0].lamp_report());
+        let first = first.unwrap_or_else(|| panic!("{name} opens fire {opens} m off: {aim:?}"));
+        eprintln!(
+            "{name}: silent for 6 s at {silent} m, opens {:.1} s after at {opens} m",
+            first as f32 / 60.0
+        );
+        assert!(!play.hero_dead());
+        let robot = &play.robots.iter().find(|r| r.0 == tower).unwrap().1;
+        assert_eq!(robot.behaviour.task(), Task::Stop, "{name}");
+    }
+}
