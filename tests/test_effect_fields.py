@@ -75,6 +75,17 @@ def test_a_stream_and_a_particle_carry_their_rate_and_fade():
     assert sound.fade is None and burst.particle_lifetime is None
 
 
+def test_a_stream_alone_has_a_channel_for_the_place_its_particles_leave_from():
+    fx = effects.parse_effect(header(count=2)
+                              + block(8, o40=(1.0, 2.0, 3.0), o52=(4.0, 5.0, 6.0),
+                                      o64=(0.5, 0.25, 0.125), o76=(1.0, 1.0, 2.0))
+                              + block(7, o44=(1.0, 2.0, 3.0)))
+    stream, burst = fx.emitters
+    assert stream.stream_place == ((1.0, 2.0, 3.0), (4.0, 5.0, 6.0),
+                                   (0.5, 0.25, 0.125), (1.0, 1.0, 2.0))
+    assert burst.stream_place is None
+
+
 def test_the_header_names_a_spread_for_flag_1_and_an_amplitude_for_flag_8():
     blob = bytearray(header(flags=effects.FX_JITTER | effects.FX_RANDOM_OFFSET))
     struct.pack_into("<f", blob, effects.HEADER_JITTER_AT, 0.2)

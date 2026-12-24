@@ -13962,6 +13962,30 @@ doc = "docs/11-effects.md"
 read = true
 
 [[entry]]
+module = "AniMesh.dll"
+at = "0x10001fb0"
+kind = "function"
+name = "agent IGameObject slot 7, SetMatrix(kind, matrix): kinds 0, 1 and 2 kept at +0x738, +0x6f8 and +0x778 (world); the same sixteen words again return at once"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10002470"
+kind = "function"
+name = "agent IGameObject slot 8, GetMatrix(kind): the world matrix +0x778 as last handed, since its valid byte +0x7ba is set by the constructor and never cleared"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
+at = "0x10011a8b"
+kind = "site"
+name = "type-8 update: the emission point is the effect's place plus the block's third channel (+40, +52, +64, +76), world axes, by the window's progress"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
 module = "Effect.dll"
 at = "0x10012030"
 kind = "function"

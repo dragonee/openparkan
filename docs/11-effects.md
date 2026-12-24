@@ -159,7 +159,8 @@ One field was identified by its shape before the code named it: **types 1 and
 blocks, and exactly `(1, 0, 0)` on 542 and 517 of them. A direction with a +X
 default; on the light it is the end of the light's direction (below). The
 drawing types keep something else there: on type 8 not one block of 237 is
-unit length.
+unit length, and all 237 are zero, the high end of a channel that moves nothing
+([below](#bolts-streams-and-fades--read-and-measured), "A stream has a third channel").
 
 Type 3's `+40..+48` and `+52..+60` are a component-wise (low, high) pair of
 `float32[3]` on 1427 of 1545 blocks, which is the shape a particle spread
@@ -597,7 +598,9 @@ sprite and a bolt and the particle's age on a burst and a stream; an exponent of
 exists the spawn adds a uniform in ±half of it to the **high** end (`0x1000186a`,
 `0x1000195b`, `0x10011ee1`, `0x10011f60`; the generator at `0x10002680` returns
 `rand16 × v / 65536 − v / 2`, and `rand16` is
-[below](#the-generator--read-and-measured)). Types 3, 4 and 9 have a third channel at +76 → +88 with no
+[below](#the-generator--read-and-measured)). Type 8 has a third channel at +40, +52, +64 and +76, which
+is zero on every stream ([below](#bolts-streams-and-fades--read-and-measured)). Types 3, 4 and 9 have
+a third channel at +76 → +88 with no
 exponent, and the run ends exactly where the block's `(archive, member)` pair begins —
 +136 for types 3, 4 and 9, +184 for type 8, which is `RESOURCE_AT` twice over.
 
@@ -3044,6 +3047,23 @@ of the instance's (`0x10012279`–`0x10012298`; the eye is put into it by `g_Fas
 - **third**, the first crossed with the second (`0x10011e07`), a unit since they are;
 - and the place the particle left, with (0, 0, 0, 1) under them.
 
+**The test for "exactly nothing" is exact, and a still effect passes it** (*read* 2026-12-24).
+The first emission copies the effect's place, column 3 of the matrix the manager hands it, bit for
+bit into the emitter's `+0x4c` (`0x10011668`–`0x100116bf`). Each later one takes the way as the place
+less that over the time since the stamp, compares its squared length with 0 (`0x10011b83`), and steps
+`+0x4c` along the way by one interval (`0x10011c0f`–`0x10011c63`). So a place that never changes gives
+0 every time and the frame's first axis, and one that changed once is caught up within a few emissions.
+There is no tolerance: a change in the last bit of one coordinate would be a whole way, and turn the
+particle onto it.
+
+**A stream has a third channel, for the place its particles leave from** (*read*, and *measured*
+2026-12-24). Low +40, high +52, jitter +64 and exponents +76 are loaded beside the other two
+(`0x10011330`–`0x10011431`), the jitter drawn once, there, into the high end. The update adds the
+channel to the effect's place by the progress through the window (`0x10011a8b`–`0x10011aff`), along
+the **world's** axes, neither turned nor scaled, before it takes the way. On **all 237** streams its
+low, high and jitter are zero and its exponents 1, so it moves nothing and openparkan leaves it out.
+The control is the particles' own channel, whose high end is not zero on 179 of the same 237.
+
 So **the matrix carries no length at all**: not the frame's third axis's, which an
 earlier reading here had on the second and third axes because it took `+0x98` for a
 length alone, and not the instance's scale either, which is in the instance's matrix
@@ -4351,25 +4371,52 @@ Read one slot either way, none of the seven name witnesses agrees.
   object is made with and every collision pass puts back (`0x1001f3ae`, `0x1001c0bb`), so it plays
   **slot 11**, the stars, on the 50 rounds of 66 that name one, standing on end
   ([What an explosion plays](#what-an-explosion-plays--read-and-measured)). openparkan does now.
-- **Why the flame of `tree_light_34` stands so high** (raised 2026-12-23 from checking C03 M03 against
-  "Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ). The plant is
-  the `s_tree_34` at (1239.8, 1870.8), behind the ridge of the briefing's shot from 21.4 to 23.2 s. Its
-  type-8 stream lays particles 10 to 12 m long and wide and 3.5 to 6 m tall within 6 m to each side and
-  3.5 up. Over twelve frames at 1428 pixels across, by the pixels between orange and yellow:
+- **Why the flame of `tree_light_34` stands so high in one briefing** (raised 2026-12-23 from checking
+  C03 M03 against "Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"",
+  SClHxo5ydjQ; *narrowed* 2026-12-24). The plant is the `s_tree_34` at (1239.8, 1870.8), behind the
+  ridge of the briefing's shot from 21.4 s. Its type-8 stream lays particles 10 to 12 m long and wide
+  and 3.5 to 6 m tall within 6 m to each side and 3.5 up. ~~Over twelve frames the recording's flame is
+  10 px tall over the crest and openparkan's 4.5, and a particle whose first axis stands straight up is
+  the nearest in kind.~~ Over the whole shot it is neither flat nor upright: it leaps and sinks, low at
+  one moment and round puffs 7.5 m over the crest at the next.
 
-  | | tall over the crest | across | pixels |
+  **In play the same plant burns flat**, as the read has it (*seen*, and *measured*). In the same
+  recording at 5:31–5:37, from about (995, 1830), it is a steady tilted ellipse 60 to 108 px across and
+  22 to 38 tall at 2855 px, and openparkan's from there is 58 to 68 by 23 to 30 with the same tilt; at
+  2:20.5, before the game was loaded again, it is as flat, 45 to 47 by 18 to 19. So the plant's lean,
+  its frame's first axis and the sprite's mode are right, and what differs belongs to the briefing.
+
+  The briefing's shot at 1440 px across, the means of 18 frames while the eye is still and of 18 to 23
+  after it sets off:
+
+  | | yellow pixels | yellow tall | orange tall |
   |---|---:|---:|---:|
-  | the recording | 10 | 28 | 146 |
-  | openparkan, the plant leaning with its hill | 4.5 | 29.5 | 83 |
-  | openparkan with it upright, before 2026-12-23 | 2 | 17 | 23 |
+  | the recording | 75, 215 | 4.9, 8.1 | 13.7, 14.5 |
+  | openparkan, the axis as read | 24, 73 | 2.0, 4.3 | 5.4, 6.8 |
+  | the same from eight other seeds | 10–45, 37–97 | 1.1–3.3, 2.6–5.3 | 3.2–7.2, 5.3–8.4 |
+  | every first axis straight up | 202, 590 | 10.4, 16.6 | 16.5, 22.8 |
+  | each particle's first axis ±x, ±y or ±z at random | 84, 232 | 5.6, 8.9 | 11.6, 13.6 |
 
-  The recording's puffs rise 7 to 8 m over the crest as they fade, in tongues that fan out. Ruled out:
-  the plant's lean, which is read and accounts for the width
-  ([24-motion.md](24-motion.md#a-tree-or-a-stone-is-set-down-once--read-measured-and-seen)); twice and
-  three times that lean, 36 and 39.5 px across; the size's z as large as its x, 11 px tall and 38
-  across; the number of lights; the level of detail; the camera and the skyline, which agree. A
-  particle whose first axis stands straight up is 12.5 px tall and 20.5 across, the nearest in kind: the
-  first axis is the way the effect moved since the last emission, which is nothing for a plant
-  ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured)). So what is not known is
-  whether that difference is really nothing in the game, where it would come from, or what else would
-  stand the particles up.
+  About one particle in three with an upright first axis would draw it, which is what a place that
+  flickered in its last bit would give. That is a fit to one shot and **not a mechanism**: no source of
+  such a flicker was found, and **the control is against a general one**. The wreck of C01 M02,
+  `s_tree_50`, is a plant set along the ground in the same state mode, `0x5003d`, and in its own
+  briefing ("Part 1", 5:34–5:51) its plumes rise whole, as openparkan draws them; with the axis at
+  random they break up to the sides. openparkan keeps the read.
+
+  Ruled out: chance, by the eight seeds; the test for a way and the stream's third channel
+  ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured)); header flag 8, whose triple
+  is 0; the plant's lean, twice it and three times it
+  ([24-motion.md](24-motion.md#a-tree-or-a-stone-is-set-down-once--read-measured-and-seen)); the size's
+  z as large as its x; the number of lights; the level of detail; the camera and the skyline; another
+  effect on the plant, which has one stream and a sound; and another burning plant on the bearing.
+
+  Nor does anything read so far move a still plant. The set-down (`Control.dll:0x10018800`) runs on
+  message 4 and, from the tick, only for an object with no parent (`0x1000c27a`), and scenery hangs on
+  the landscape; a collision's push moves only a side with a contact record of its own in the pair,
+  which a plant has not ([24-motion.md](24-motion.md#collision-between-objects--read)). The mesh keeps the world matrix it was
+  last handed: the byte that would have `GetMatrix` work it out afresh from the parent's
+  (`AniMesh.dll:0x1000249e`) is set as the mesh is made (`0x1000113e`) and written at no other fixed
+  offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). So a
+  flicker would need a caller that hands the plant a different matrix, and none was found. **Not
+  established**: what the briefing does to this plant that play does not.

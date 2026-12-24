@@ -453,6 +453,13 @@ BOLT_SEGMENT_AT = 36
 STREAM_INTERVAL_AT = (24, 28)
 STREAM_CAPACITY_AT = 36
 
+#: A type-8 block's third channel, ``(low, high, jitter, exponents)`` as the two of
+#: :data:`CHANNEL_POSITION` and :data:`CHANNEL_SIZE` are: where the particles leave
+#: from, off the effect's place along the **world's** axes, by the progress through
+#: the window (``Effect.dll:0x10011330``, ``0x10011a8b``).  Its jitter is drawn once,
+#: at the load.  Low, high and jitter are zero on all 237 streams.
+STREAM_PLACE_AT = (40, 52, 64, 76)
+
 #: A type-7 or type-10 burst is **groups of particles**: +36 groups of +40
 #: (``Effect.dll:0x10001000``).  Group *i* leaves ``(1 - life) * i / groups`` of
 #: the way through the window (``0x1000118a``) and is ``(progress - that) /
@@ -676,6 +683,13 @@ class Emitter:
         if self.kind != 8 or len(self.body) < STREAM_INTERVAL_AT[1] + 4:
             return None
         return struct.unpack_from("<2f", self.body, STREAM_INTERVAL_AT[0])
+
+    @property
+    def stream_place(self) -> tuple[tuple[float, ...], ...] | None:
+        """A type-8 stream's ``(low, high, jitter, exponents)`` off the effect's place."""
+        if self.kind != 8 or len(self.body) < STREAM_PLACE_AT[-1] + 12:
+            return None
+        return tuple(struct.unpack_from("<3f", self.body, at) for at in STREAM_PLACE_AT)
 
     @property
     def particle_lifetime(self) -> tuple[float, float] | None:

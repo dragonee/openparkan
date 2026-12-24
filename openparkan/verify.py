@@ -9253,6 +9253,16 @@ def check_effect_timing(check, game: Path) -> None:
           f"adds lerp(+24, +28) by the window's progress (Effect.dll:0x10011a30) and the "
           f"stamp moves on by lerp(+24, +28) by t itself (0x10011c66)")
 
+    # Where a stream's particles leave from, off the effect's own place.
+    places = Counter(e.stream_place for e in streams)
+    spread = sum(1 for e in streams if any(struct.unpack_from("<3f", e.body,
+                                                              effects.CHANNEL_POSITION[8][1])))
+    check("FXID: a stream's third channel puts nothing on the place its particles leave from",
+          places == {((0.0,) * 3, (0.0,) * 3, (0.0,) * 3, (1.0,) * 3): 237} and spread == 179,
+          f"low +40, high +52 and jitter +64 are zero and the exponents +76 are 1 on "
+          f"{sum(places.values())} of {len(streams)} (Effect.dll:0x10011330, 0x10011a8b); the "
+          f"control is the particles' own channel, whose high end +100 is not zero on {spread}")
+
     # The test point and bit 8.
     points = Counter(fx.test_point for fx in library)
     flagged_kinds: Counter[int] = Counter()
