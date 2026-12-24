@@ -926,9 +926,12 @@ impl Fx {
     /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- an effect
     /// that is not being drawn updates once 100 ms have passed since its last update
     /// (`Effect.dll:0x10003e5a`, `0x100081a7`); here the rest of it updates on every tick.
-    pub fn tick(&mut self, now_ms: f64) {
+    ///
+    /// In a `briefing` the streams go by the finer pace its burning crater needs
+    /// ([`Instance::update_finely`]).
+    pub fn tick(&mut self, now_ms: f64, briefing: bool) {
         for (_, instance) in &mut self.instances {
-            instance.update(now_ms);
+            if briefing { instance.update_finely(now_ms) } else { instance.update(now_ms) }
         }
         self.retain(|_, i| !i.finished(now_ms));
     }

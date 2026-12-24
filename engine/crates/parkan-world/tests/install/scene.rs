@@ -2573,7 +2573,7 @@ fn the_crater_on_interceptions_ridge_stands_part_of_its_flame_up_in_the_briefing
         let (mut up, mut all) = (0, 0);
         for tick in 0..span.1 * 60 / 1000 {
             let now = f64::from(tick) * 1000.0 / 60.0;
-            flame.update(now);
+            flame.update_finely(now);
             if tick >= span.0 * 60 / 1000 {
                 let mut sprites = Vec::new();
                 flame.sprites_from(now, Some(eye), true, &mut sprites);
@@ -2597,4 +2597,77 @@ fn the_crater_on_interceptions_ridge_stands_part_of_its_flame_up_in_the_briefing
     let (control, axis) = upright(brute_force, "s_tree_48", 616.6, "tree_light_45b", 25.5, shot);
     assert!((axis - 1.0).abs() < 1e-3, "{axis}");
     assert_eq!(control, 0.0);
+}
+
+/// The construction ray's clouds go up one at a time with clear sky between, and most of them down
+/// into the ground: its frame is still, so they turn about (docs/11, "A still effect's particles
+/// turn about"). "training mission 3 The field base" (DW8XuX10y0U, 3:51.5 to 3:54.7) has five over
+/// this same mine, where the engine once sent all 34 up in a sheet, seven at a time.
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_mine_sends_five_or_six_of_its_rays_clouds_up_and_never_more_than_two_at_once() {
+    use parkan_world::construction::{BUILDING_MINE, RAY};
+    use parkan_world::fx::Owner;
+
+    let (mut play, _) = mission_03_play();
+    let at = glam::Vec3::new(1026.1, 942.7, 0.0);
+    let at = at.with_z(play.ground.below(at.x, at.y, 1.0e5).unwrap().point.z);
+    let now = play.hero.time_ms;
+    let mine = play.create_building(play.player_clan, BUILDING_MINE, at, 0.0, now).expect("the mine");
+    let centre = play.construction.spheres.iter().find(|s| s.target == mine).unwrap().centre;
+    play_for(&mut play, 34.5, |_| {});
+    let (mut most, mut seen) = (0, 0);
+    play_for(&mut play, 5.4, |play| {
+        let now = play.hero.time_ms;
+        let ray = play.fx.owned(Owner::Building(mine, RAY)).next().unwrap();
+        let mut sprites = Vec::new();
+        ray.sprites(now, true, &mut sprites);
+        let up = sprites
+            .iter()
+            .filter(|s| s.material.to_ascii_lowercase().contains("cloud_b2") && s.centre.z > centre.z + 15.0)
+            .count();
+        most = most.max(up);
+        seen += up;
+    });
+    assert!((1..=2).contains(&most), "{most} at once");
+    // One is over 15 m for 33 ticks of its 38.
+    assert!((4..=6).contains(&(seen / 33)), "{seen} cloud-ticks");
+}
+
+/// The two paces of a stream's updates, through the play: the crater of *Interception* stands its
+/// flame up in the briefing's shot and hardly at all where the same seconds are played.
+#[test]
+#[ignore = "needs the game install"]
+fn interceptions_crater_stands_up_in_the_briefing_and_burns_flat_in_the_same_seconds_played() {
+    let share = |briefing: bool| -> f32 {
+        let mut play = campaign_play(gamedir::C03_MISSION_03);
+        play.paused = briefing;
+        let t = (0..play.units.len())
+            .find(|&t| {
+                play.units[t].path.to_ascii_lowercase().ends_with("s_tree_34")
+                    && (play.battle.combat.targets[t].position.x - 1239.8).abs() < 3.0
+            })
+            .expect("the crater");
+        play_for(&mut play, 21.4, |_| {});
+        let (mut up, mut all) = (0, 0);
+        play_for(&mut play, 3.8, |play| {
+            let now = play.hero.time_ms;
+            let flame = (play.fx.instances.iter())
+                .find(|(o, i)| o.target() == Some(t) && i.effect.name == "tree_light_34")
+                .map(|(_, i)| i)
+                .expect("its flame");
+            let mut sprites = Vec::new();
+            let eye = flame.frame.origin + glam::Vec3::new(270.0, -205.0, 17.0);
+            flame.sprites_from(now, Some(eye), true, &mut sprites);
+            for s in &sprites {
+                let [across, tall, _] = s.matrix.expect("turned through its own matrix");
+                all += 1;
+                up += usize::from(across.z.abs() + tall.z.abs() > 10.0);
+            }
+        });
+        up as f32 / all as f32
+    };
+    let (shown, played) = (share(true), share(false));
+    assert!((0.2..0.45).contains(&shown), "{shown}");
+    assert!(played < 0.1, "{played}");
 }

@@ -3168,8 +3168,8 @@ the stamped place after the step.
   goes to one side and the other. The library is made for it (*measured*): of the 81 streams that scenery's
   and buildings' controllers name, **77** drift along the third axis alone. The other four are
   `tree_smoke_64`'s two, 0.4 m aside, and one each in the construction ray's `B_Sphere_Start` and
-  `B_Sphere_Start_BT`, whose clouds go 100 m along the first. By the read those rise and sink by turns, and
-  openparkan's do now; no recording was set against them.
+  `B_Sphere_Start_BT`, whose clouds go 100 m along the first: up into the sky and down into the ground,
+  and [two recordings show it](#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).
 - **The last way home is along one coordinate.** The stamped place is three singles, and they do not step
   alike: 0.00012 m between neighbours at 1241.7 and 1870.3, 0.0000076 at 98.7. The remainder shrinks by the
   same share on each, so the coordinate that began with the most steps is the last to come home, and the
@@ -3200,7 +3200,7 @@ measured), with an update in 100 ms until 19 s, while the plant is out of the sh
 | 8.3 ms | 0.03 | 0.06 | 0.05 | 0.03 | 0.03 |
 | 16.7 ms | 0.02 | 0.01 | 0.00 | 0.00 | 0.00 |
 | 1 ms, the axis 1 long, not 3 | 0.04 | 0 | 0 | 0 | 0.00 |
-| 1 ms and even, which is openparkan's | 0 | **0.32** | **0.28** | 0 | 0.00 |
+| 1 ms and even, which is openparkan's in a briefing | 0 | **0.32** | **0.28** | 0 | 0.00 |
 
 `tree_light_45b` on C04 M01's `s_tree_48`, whose z is not the last home, has up to 0.03 before 20 s and
 **none after it** at 1, 4, 8.3 and 16.7 ms.
@@ -3214,23 +3214,78 @@ they are **3, 7, 3, 11, 3, 7, 3, 7 and 3 apart**: 10 of 48, and never nearer tha
 the read lets two be, one to push off, one to come back and one on what is left. That is a share of 0.21,
 so the game drew far more often than the recording's 60 a second (*inferred*): a pass every 16.7 ms would
 give one or none, one every 8.3 ms three, and one every 1 to 4 ms five to twelve. How often it did draw is
-**not established**: the recording's frames neither show it nor speak against it
-([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock").
+**not established**, and it does not sit well with the rest. The clock's own steps in this shot, 16, 17 and
+18 ms, are those of a pass a refresh of the display or of passes a millisecond apart, and not of any pace
+between ([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock"). Over a
+construction ray the same player's game ran at the first (below). Nothing read paces a briefing otherwise:
+the mission loop runs one takt a pass in both (`iron3d.dll:0x1005ea69`). A second update inside each frame, 1
+to 15 ms after the first, does not give the ten either: run on the measured clock it stands up one of the 17
+emissions of 0:35.4 to 0:36.8 where the recording has four.
 
 **Both controls hold**, and each was worked out first:
 
 - *The plant in play.* The recurrence says one in 25 to 100, on the uneven passes at 1 to 4 ms. In 5:30.5
   to 5:37.0 of the same recording, 81 emissions of the same flame, **two** throw such a patch over it, at
-  5:33.08 and 5:33.57, six emissions apart: one in 40.
+  5:33.08 and 5:33.57, six emissions apart: one in 40. At 60 a second it would be one in 125 to 250, or one
+  in 950 if they came evenly, and two in 81 a matter of luck.
 - *The same kind of flame, on `s_tree_48`.* None at the shot's age, 28.8 to 31.2 s. The shape of its glow is
   the read's ([Not resolved](#not-resolved), the entry on `tree_light_34`). Frame by frame it says little:
   over the 155 of 1:03.1–1:05.7 of Part 8, four change by more than 2.2 times the median, each a lobe at
   the glow's edge and none a column, and the glow is bright enough to hide one.
 
 **openparkan** keeps a stamped place in each stream and steps it as read, on the singles the game has, and
-updates a stream on every whole millisecond a tick spans, a stand-in for a frame rate nothing caps: at its
-own 60 ticks a second it would draw the shot flat. Its passes are even, so it has a few more upright in the
-shot than the recording's 10 of 48, and in play about one in 400 where the recording has 2 of 81.
+updates a stream once a tick in play, as a pass does, and in a briefing on every whole millisecond a tick
+spans, a stand-in: at 60 a second it would draw the shot flat. It has a few more upright in the shot than the
+recording's 10 of 48, and in play about one in 950 where the recording has 2 of 81.
+
+### The construction ray's clouds go up one at a time — *read*, *measured* and *seen*
+
+`B_Sphere_Start` and `B_Sphere_Start_BT` hold the same ninth block: from 1.2 to 4.0 s of the ray a cloud 30
+to 50 m across every 0.08 s, 34 in all, each going 100 m along its first axis in 0.64 s and fading as it goes.
+The frame's first axis is the world's height, as long as the construction sphere's radius
+(`Control.dll:0x10002e72`–`0x10002f8a`, [32-builder.md](32-builder.md#the-construction-sphere--read-and-measured)).
+It is handed over once, at the load, no builder's beam has a part in it, and the building is neither shown nor
+placed until the ray is off, so **the effect is still**. The stamped place is pushed up, 7.5 m over the Small
+Mine's site, and comes home from above over the next emissions, and every cloud that leaves on the way home
+goes **down**. The first of the 34 goes up, then one each time the stamp is home, and never two running. The
+clouds that go down are in the ground and are not seen.
+
+How many go up is the pace of the passes, for the later a cloud leaves on its interval the more of the way is
+left. For the Small Mine of Mission 03, 93.5 m in radius at a height of 84.3, with the passes 0.3 ms uneven:
+
+| a pass every | clouds up, of 34 | apart, on average |
+|---|---:|---:|
+| 1 ms | 9.8 | 3.7 |
+| 4 ms | 8.6 | 4.1 |
+| 8.3 ms | 6.7 | 5.3 |
+| 16.7 ms | 5.7 | 6.4 |
+| 33.3 ms | 5.0 | 7.4 |
+
+**Two recordings show it** (*seen*, and *measured* 2026-12-24). What the read makes of them, and the 34 in an
+unbroken column that openparkan drew before, were written down before a frame was looked at. `build_ray.wav`
+found the rays: of nineteen soundtracks three hold it, at 0.19, 0.53 and 0.80 against a noise of 0.05.
+
+- "training mission 3 The field base" (DW8XuX10y0U), the mine above, from an eye 266 m off fitted to six of
+  its features within 3.5 px. In the strip of open sky beside the column, 7 to 23 m left of it, **five**
+  clouds climb, at 3:52.07, 52.64, 53.35, 53.91 and 54.41, with sky as it was between them: about 7, 9, 7 and
+  6 emissions apart.
+- "Let's Play - Parkan: Iron Strategy, Part 6" (-yNnsqudMzw), another building, through the factory page's
+  glass: **five**, at 15:28.53, 29.17, 29.81, 30.46 and 31.09, each 8 emissions after the last.
+- "Part 6.5" (9SBZOCWv_vE), 9:00.4, looks down on the site, and the clouds leave by the top of the frame. It
+  does not tell.
+
+Drawn from the same eye, openparkan's clouds climb at the recording's slope, so the streaks are these and no
+other block's. All 34 sent up fill the strip from 1.6 s to the dome. **So most go down, as read.**
+
+**Over these rays the game drew about 60 times a second, not hundreds.** The five of Mission 03 come out, each
+within one emission, in 14 plays of a hundred at 16.7 ms, in three or four at 25 and 33, and in none at 8.3 ms
+or less. In Part 6 none of 220 frames is a
+repeat and the unit turning on the page turns alike in each, to a twentieth. Its even eights are a poor fit all
+the same: one play in sixteen at the best, and only for a site near 20 m high; that building's sphere was not
+worked out. That the ring holds eight too is chance: Mission 03's five span 29 emissions, not 32.
+
+**openparkan**, as first mended, updated a stream on every whole millisecond everywhere, and sent up ten. On
+its tick it sends five or six, the first three on Mission 03 where the recording has them.
 
 ### How an effect sprite is coloured — *read*, and *measured*
 
@@ -4588,4 +4643,6 @@ Read one slot either way, none of the seven name witnesses agrees.
   (`AniMesh.dll:0x1000249e`) is set as the mesh is made (`0x1000113e`) and written at no other fixed
   offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). So the
   effect's place is the same sixteen words on every pass, which is what the answer needs. **Not
-  established**: how often the game drew in that recording, which sets how many of the particles stand.
+  established**: how often the game drew in that shot, which sets how many of the particles stand. Ten of 48
+  needs a pass every 4 ms or less, and over a construction ray the same player's game drew
+  [about 60 a second](#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).

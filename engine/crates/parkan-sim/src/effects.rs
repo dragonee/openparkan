@@ -1619,20 +1619,34 @@ impl Instance {
     /// A particle's way is taken from the stamped place, which then steps an interval along it
     /// ([`Stream`]), and it leaves from where that puts it.
     ///
-    /// STAND-IN: docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen --
-    /// the game's update is a pass, a drawn frame, which nothing caps, on a clock of whole
-    /// milliseconds; a stream here is updated on every whole millisecond a tick spans
-    /// ([`pass_after`]), so what it does does not hang on the tick. How long after its interval a
-    /// particle leaves decides how often a still effect's stands up: on `s_tree_34`, 20 to 28 s
-    /// after it began, three in ten here, one in four to ten on uneven passes 1 to 4 ms apart, and
-    /// one in a hundred at 60 a second. The recording has 10 of 48, and 2 of 81 in play, where
-    /// even passes give one in hundreds.
+    /// **One pass is one way.** The way is worked out before the loop, on the pass's own clock of
+    /// whole milliseconds, and every particle due by then leaves along it (`0x10011a88`–
+    /// `0x10011b62`, the loop's head `0x10011bf5`). So how late on its interval a particle leaves,
+    /// and with it what a still effect's do, hangs on how often the game draws: a pass is a drawn
+    /// frame. [`Self::update_finely`] is the other pace.
     ///
     /// **A burst's** groups count the seconds they have been out, for their fall
     /// ([`BURST_FALL_AT`]), but the update does not step them: it keeps its step for the draw,
     /// which adds it to each group's clock as it draws the group (`0x10001525`,
     /// [`Self::drawn_at`]).
     pub fn update(&mut self, now_ms: f64) {
+        self.update_at(now_ms, false);
+    }
+
+    /// [`Self::update`] with the streams updated on every whole millisecond since the last one,
+    /// as if the game had drawn on each.
+    ///
+    /// STAND-IN: docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen --
+    /// the game updates once a pass wherever it is, and nothing read paces a briefing otherwise.
+    /// Two recordings' construction rays send up five clouds each in play, which takes a pass every
+    /// 10 ms or longer, and [`Self::update`] on a 60 Hz tick sends five or six. The burning crater
+    /// of C03 M03's briefing stands up 10 particles of 48, which needs one every 4 ms or less and is
+    /// one in a hundred at 60 a second: three in ten here.
+    pub fn update_finely(&mut self, now_ms: f64) {
+        self.update_at(now_ms, true);
+    }
+
+    fn update_at(&mut self, now_ms: f64, finely: bool) {
         if !self.on || self.hidden {
             return;
         }
@@ -1690,15 +1704,26 @@ impl Instance {
             let step = (base + change * t).max(SHORTEST_INTERVAL);
             stream.interval = interval;
             let mut emitted = 0;
-            while emitted < ring {
-                let Some(now) = pass_after(stream.last + interval, now_ms - self.start_ms) else { break };
-                let place = if from == origin || seconds <= then {
-                    origin
+            // The pass a particle due at `due` leaves on.
+            let pass = |due: f32| {
+                if finely {
+                    pass_after(due, now_ms - self.start_ms)
                 } else {
-                    from.lerp(origin, ((now - then) / (seconds - then)).clamp(0.0, 1.0))
-                };
-                let way = (place - at) / (now - stream.last);
-                let moved = if way.length_squared() != 0.0 { way } else { self.frame.axes[0] * self.scale };
+                    (due < passed).then_some(passed)
+                }
+            };
+            let mut moved = Vec3::ZERO;
+            while emitted < ring {
+                let Some(now) = pass(stream.last + interval) else { break };
+                if finely || emitted == 0 {
+                    let place = if !finely || from == origin || seconds <= then {
+                        origin
+                    } else {
+                        from.lerp(origin, ((now - then) / (seconds - then)).clamp(0.0, 1.0))
+                    };
+                    let way = (place - at) / (now - stream.last);
+                    moved = if way.length_squared() != 0.0 { way } else { self.frame.axes[0] * self.scale };
+                }
                 at += moved * interval;
                 stream.last += step;
                 let born = stream.last;
@@ -1723,7 +1748,7 @@ impl Instance {
                 }
                 emitted += 1;
             }
-            if pass_after(stream.last + interval, now_ms - self.start_ms).is_some() {
+            if pass(stream.last + interval).is_some() {
                 // A whole ring behind: the rest would be overwritten before they showed.
                 stream.last = passed;
                 at = origin;
@@ -4427,7 +4452,7 @@ mod tests {
             let mut tick = 0.0;
             while tick * 1000.0 / 60.0 < to {
                 let now = tick * 1000.0 / 60.0;
-                fx.update(now);
+                fx.update_finely(now);
                 if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
                     seen = q.born;
                     // Flat on the slope whichever way it lies, but for the upright ones.
@@ -4452,7 +4477,7 @@ mod tests {
         assert!((10..=16).contains(&upright), "{upright} of {}", shot.len());
         let at: Vec<usize> = (0..shot.len()).filter(|&i| shot[i]).collect();
         assert!(at.windows(2).all(|w| w[1] - w[0] >= 3), "{at:?}");
-        // From 29 s the stamp has fallen too far behind the millisecond, and in play one in
+        // From 29 s the stamp has fallen too far behind the millisecond, and minutes on one in
         // hundreds is all there is.
         assert_eq!(ups(place, 3.0, 29_000.0, 32_000.0).iter().filter(|u| **u).count(), 0);
         let play = ups(place, 3.0, 128_000.0, 200_000.0);
@@ -4460,6 +4485,50 @@ mod tests {
         assert!(share < 0.05, "{share}");
         // At a scale of 1 none in the shot: the first step off is a third as long.
         assert_eq!(ups(place, 1.0, 21_400.0, 25_200.0).iter().filter(|u| **u).count(), 0);
+    }
+
+    /// The clouds of the construction ray (`B_Sphere_Start`'s ninth block) go 100 m along their
+    /// first axis, which is the world's height, the sphere's radius long, so by turns up into the
+    /// sky and down into the ground. "training mission 3 The field base" (DW8XuX10y0U, 3:51.5 to
+    /// 3:54.7) sends five up, about 7, 9, 7 and 6 emissions apart, and "Let's Play - Parkan: Iron
+    /// Strategy, Part 6" (15:28.2 to 15:31.2) five, each 8 after the last; never two running.
+    #[test]
+    fn a_construction_ray_sends_five_or_six_of_its_34_clouds_up_at_sixty_passes_a_second_and_the_rest_down() {
+        let cloud = with_word(
+            block(8, 248, &[(16, 0.231), (20, 0.769), (24, 0.08), (28, 0.08), (4, 1.0), (32, 1.0)], "c"),
+            36,
+            8,
+        );
+        let run = |finely: bool| -> Vec<bool> {
+            // Mission 03's Small Mine: its construction sphere, 93.5 m in radius about (1020.8, 943, 84.3).
+            let axes = [Vec3::Z * 93.4568, Vec3::X * 93.4568, Vec3::Y * 93.4568];
+            let frame = Frame { origin: Vec3::new(1020.8114, 942.9998, 84.27604), axes, points: true };
+            let mut fx =
+                Instance::new(effect(TIME_ONCE, 5.2, 0, vec![cloud.clone()]), frame, 10.0, 0.0, None, 1);
+            let (mut out, mut seen) = (Vec::new(), 0.0);
+            for tick in 0..312 {
+                let now = f64::from(tick) * 1000.0 / 60.0;
+                if finely {
+                    fx.update_finely(now)
+                } else {
+                    fx.update(now)
+                }
+                if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
+                    seen = q.born;
+                    assert!(q.frame.axes[0].z.abs() > 0.999, "{:?}", q.frame.axes);
+                    out.push(q.frame.axes[0].z > 0.0);
+                }
+            }
+            out
+        };
+        let up = |ray: &[bool]| -> Vec<usize> { (0..ray.len()).filter(|&i| ray[i]).collect() };
+        let ray = run(false);
+        let rising = up(&ray);
+        assert!((33..=35).contains(&ray.len()), "{}", ray.len());
+        assert!(rising[0] == 0 && (5..=6).contains(&rising.len()), "{rising:?}");
+        assert!(rising.windows(2).all(|w| (4..=9).contains(&(w[1] - w[0]))), "{rising:?}");
+        // A pass on every millisecond would send twice as many up.
+        assert!(up(&run(true)).len() >= 9);
     }
 
     fn stream() -> Emitter {

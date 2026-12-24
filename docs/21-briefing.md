@@ -582,10 +582,12 @@ turn times the time the game took to be between them. Over stop 8 of C03 M03, wh
 5 s of its `linear` edge, the shift of a 600-pixel strip of the ground ("Let's Play - Parkan: Iron Strategy,
 Part 7", SClHxo5ydjQ, 191 frames of 0:33.7–0:36.8) comes to **16, 17 or 18 whole milliseconds** a frame,
 with 0.12 ms left over: the timer's milliseconds, one new game frame in each of the recording's, 3186 ms over
-191. It does not say how many more the game drew between two of them. One flame in that shot does
-([11-effects](11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)): a pass every few
-milliseconds (*inferred*). A clock fixed so to the millisecond is what can tell one update's rounding from
-another's, where a mean over the frames could not.
+191. Such steps leave two paces (*derived*): one pass a refresh of the display, or passes about a
+millisecond apart. Passes 3 ms apart would step by 15 and 18. One flame in that shot needs passes of 4 ms or
+less ([11-effects](11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)), and over
+a construction ray the same player's game drew
+[about 60 a second](11-effects.md#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).
+Which of the two this briefing ran at is **not established**.
 
 **Mission 04 needs nothing the first two did not** (*measured*).
 

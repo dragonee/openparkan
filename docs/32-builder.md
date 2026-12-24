@@ -1236,7 +1236,8 @@ seconds named:
   and 226 s, 8 to 31 s after the mine appeared. It flickers between frames (none
   at 224 or 228 s), as a 1.5 s loop of sprites whose windows open and close would.
 - **The ray stands up**: at 232 s a column of lightning rises straight from the
-  site.
+  site. Its clouds go up one at a time, five of 34, and the rest down into the ground
+  ([11-effects.md](11-effects.md#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen)).
 - **The dome's pole is up**: at 236 s an upright blue dome covers the site, and at
   237.0 s a translucent one over the finished mine; by 237.5 s it is gone. That is
   the read's backward dome: its last pair of shells draws at full strength, and the
