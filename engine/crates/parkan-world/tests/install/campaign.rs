@@ -622,10 +622,10 @@ fn c03_m02s_first_raid_warns_for_a_lost_raider_and_the_second_stays_silent() {
 }
 
 /// C03 Mission 02 played whole to its second timer on the easy level, which Part 6.5 plays, the
-/// hero standing at his start and kept whole and the player's Small Bunker standing, as it stands
-/// in the recording (docs/34, "The Convoy's two raids"). Nothing comes near unit 14 at its post,
-/// 320 m from Enemy 2's factory: it lives, its live top speed never comes near the 0.5 m/s below
-/// which its unit takt takes its leave to be ordered (`Behavior.dll:0x10004b25`), and at the takt
+/// hero standing at his start and kept whole and the player's Small Bunker standing and his, as it
+/// stands in the recording (docs/34, "The Convoy's two raids"). Nothing comes near unit 14 at its
+/// post, 320 m from Enemy 2's factory: it lives, its live top speed never comes near the 0.5 m/s
+/// below which its unit takt takes its leave to be ordered (`Behavior.dll:0x10004b25`), and at the takt
 /// whose clock passes 1120 it is sent at the bunker, function 15 answering 1, so I02 is said.
 /// Part 6.5's silence at 22:08–22:33 then asks for something done to unit 14 by then: lost, where
 /// function 15 answers 5, or its drive brought under 0.5 m/s, where it answers 0.
@@ -656,10 +656,28 @@ fn c03_m02s_second_raider_left_alone_takes_its_order_on_the_standing_bunker_and_
             }
         }
     };
+    // And his: Enemy 2 sends two capturers at it in the last minute, whom its guns stop on 7
+    // draws of 8 of the robots' streams. Where one gets to its pod the raid has nothing left
+    // there to attack, so here neither gets within 60 m.
+    let stop_capturers = |play: &mut parkan_world::play::Play| {
+        let at = play.battle.combat.targets[bunker].position;
+        let near = |&t: &usize| {
+            t != raider
+                && play.units[t].clan == Some(2)
+                && play.battle.combat.targets[t].position.distance(at) < 60.0
+        };
+        let robots: Vec<usize> = play.robots.iter().map(|r| r.0).filter(near).collect();
+        for t in robots {
+            if let Some(life) = play.battle.combat.targets[t].parts[0].life.as_mut() {
+                life.lose(0, 1.0e9);
+            }
+        }
+    };
     let mut slowest = f32::MAX;
     let mut seconds = 0.0;
     while state(&play).1 != Some(1) {
         whole(&mut play);
+        stop_capturers(&mut play);
         play.update_input();
         play.tick(1000.0 / 60.0, [0.0; 2]);
         seconds += 1.0 / 60.0;

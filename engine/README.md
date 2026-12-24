@@ -255,8 +255,9 @@ Not yet: boarding a captured bot, and the ambient variations.
 - A wingman's fire control points its turret at the nearest hostile within 500,
   or at what its attack is on. Guns fitted as parts of their own are armed, and
   each fires one shot when its AI timer runs out and its score clears the bar,
-  or freely while the unit searches or attacks. On Mission 01 both wingmen,
-  sent to seek and destroy, fly to `tut1_e1` and destroy it.
+  or freely while the unit goes, searches or attacks on a building it stands
+  on. On Mission 01 both wingmen, sent to seek and destroy, fly to `tut1_e1`
+  and destroy it.
 - A unit or building takes damage node by node, as read. A node at or below
   half its life (on a part with a damaged model) draws that damaged block, with
   its explosion; at nothing a part is knocked off and falls, drawn, until it

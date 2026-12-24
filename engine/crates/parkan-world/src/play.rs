@@ -685,10 +685,10 @@ pub fn pass_nudge(eye: Vec3, corner: Vec3, w: f32, steps: f32) -> Vec3 {
 /// The fire control's target, which is target `t`'s `robot`'s takt handed, reaches every gun:
 /// an AI turret traces a point, so its unguided guns take it too (docs/29). Each gun fires
 /// once its AI timer runs out and its score passes the bar its unit's Type `type_word` and
-/// live speed set, or freely during a search or an attack (docs/29, "How the AI fires"). With
-/// `floor`, a building's guns hold their fire on a target below the lowest its turret's sight
-/// can look. `hero_lives` are the hero's nodes' lives, which its target does not hold between
-/// the battle's frames.
+/// live speed set, or freely on a building in a go, an attack or a search (docs/29, "How the AI
+/// fires"). With `floor`, a building's guns hold their fire on a target below the lowest its
+/// turret's sight can look. `hero_lives` are the hero's nodes' lives, which its target does not
+/// hold between the battle's frames.
 #[allow(clippy::too_many_arguments)]
 fn aim_and_fire(
     robot: &mut Robot,
@@ -4630,8 +4630,8 @@ impl Play {
     /// One robot's behaviour takt (docs/31): its task's walk handed to the walker, which
     /// cuts it into points the Wizard follows; the fire control's target handed to its
     /// guns and traced by its turret; and each gun let fire once its AI timer runs out and
-    /// its score clears the bar, or freely during a search or an attack (docs/29, "How the
-    /// AI fires"). Without `fights` -- behaviour flags `0x20` and `0x40` off, a unit the player
+    /// its score clears the bar, or freely where the takt says so (docs/29, "How the AI
+    /// fires"). Without `fights` -- behaviour flags `0x20` and `0x40` off, a unit the player
     /// drives at auto-driver level 1 -- the fight module does not run and only the walk does.
     fn behave(&mut self, r: usize, seen: &[Sighting], world: &[Contact], fights: bool) {
         let t = self.robots[r].0;

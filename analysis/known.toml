@@ -17513,9 +17513,25 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10024de5"
+kind = "site"
+name = "fight module: free fire asks that the unit's record names a building it stands on (+0x30 not -1), then a clear line, then the task"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014d03"
+kind = "site"
+name = "record +0x30: the parent's logic id, kept only with bit 31 set, a building's; -1 otherwise"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10024e58"
 kind = "site"
-name = "fight module: go, attack and search tasks (slot 0 = 2, 3, 5) with an order id: factors 0.5, bar 0, fire on the timer whatever the aim"
+name = "fight module: go, attack and search tasks (slot 0 = 2, 3, 5) of a unit standing on a building: factors 0.5, bar 0, fire on the timer whatever the aim"
 doc = "docs/29-weapons.md"
 read = true
 
@@ -29920,7 +29936,7 @@ doc = "docs/24-motion.md"
 module = "Behavior.dll"
 at = "0x10014bd0"
 kind = "function"
-name = "the machine as the AI has it: position and forward axis from the object's kind-2 matrix, velocity from property 0x27, the time"
+name = "the machine as the AI has it: position and forward axis from the object's kind-2 matrix, velocity from property 0x27, the time; +0x30 the logic id of its parent if a building, else -1, +0x34 what that building's hall way (0x303 slot 27) answers for the unit's joint"
 read = true
 doc = "docs/24-motion.md"
 

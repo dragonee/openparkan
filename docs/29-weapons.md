@@ -1297,7 +1297,7 @@ that one answer.
 
   **A building's guns take 0.85, and the Small Bunker's flamers fire on a
   hovering flyer** (*read*, and *derived*). A building takes no task of its own
-  (`0x100179c0` refuses one), so unless a script orders it to attack it is not
+  (`0x100179c0` refuses one) and stands on no other building, so it is never
   in free fire, and the bar is what it fires by. Its Type gives it 0.85. The
   flame, `bf_f_01`, carries frame flags 12, and bit 8 returns a distance score of
   1 before the height term is reached (`0x1001ba00`–`0x1001ba0a`): its score does
@@ -1345,21 +1345,36 @@ that one answer.
     whose score does not pass leaves its timer alone, so one that has waited out
     a turn of its turret fires at once. openparkan set the timer only when the
     gun fired, and now sets it where it is asked.
-- **During the go, attack and search tasks** every gun fires on its timer,
+- **On a building, a go, an attack and a search fire freely**: every gun on its timer,
   whatever its aim (`0x10024e58`). All three factors are
   forced to 0.5 and the bar to 0. The task numbers 2, 3 and 5 are what these
   tasks' slot 0 returns: go `0x10035710`, attack `0x10035950`, search
-  `0x100359e0`. This holds only while the record `0x10014bd0` fills has an id
-  at `+0x30`, which was not traced, **and only while the unit's line is clear**
-  (`0x10024de5`–`0x10024df9`): with the line blocked the factors and the bar are
-  worked out as outside the task, so nothing fires either way and the only
-  difference is whether the timer is asked.
+  `0x100359e0`. Two things are asked before the task (`0x10024de5`–`0x10024df9`):
+  - **that the unit stands on a building** (*read*): the record `0x10014bd0` fills must have an
+    id at `+0x30`, and what it puts there is the unit's parent's. It asks the unit's object for
+    its parent (`IGameObject` slot 3, `0x10014cdc`), the parent for a behaviour (interface `0x10`,
+    `0x10014cf3`) and that for its logic id (slot 12, `0x10008720`), and keeps the id only when it
+    carries bit 31, a building's (`0x10014d07`–`0x10014d11`); anything else leaves −1
+    (`0x10014d4a`). A `CBuilding` hands the request on to its agent (`Terrain.dll:0x10057c20`), and
+    the landscape, which every unit in the open hangs on, answers it nothing
+    (`Terrain.dll:0x1001a120`);
+  - **that the unit's line is clear**: with it blocked the factors and the bar are
+    worked out as outside the task, so nothing fires either way and the only
+    difference is whether the timer is asked.
+
+  So **in the open no task fires freely**: a warbot sent to attack goes by its score and its 0.85
+  as one standing by does, and only on a bridge, a pad or a building's floor does it fire without
+  aim. This page had every go, attack and search free, and openparkan played it so until
+  2026-12-24. No recording has been set against it: the C03 M02 raid cannot tell the two apart
+  ([The line every gun waits on](#the-line-every-gun-waits-on--read-and-measured)), and a
+  `12wel2`'s way in on C01 M03 (Part 1, 12:01 to 12:14) agrees, its two launchers of 100 m/s, whose
+  bar is 73 m off, silent from 201 m in to 27 m, but their waits of 3.3 to 6.7 s leave room.
 
 So a unit fires every gun whose score clears the bar, each on its own timer.
 
 *Derived* from the aim factors: once *d* is more than *R* ÷ π, *θ* = π
 drives a factor below 0. For a hero-sized target (*R* about 2) that is 0.7 m.
-So **outside the go, attack and search tasks, an AI gun fires only when
+So **but for free fire, on a building, an AI gun fires only when
 both of these hold**:
 
 - its turret has its share of the aim, or nearly;
@@ -1732,9 +1747,9 @@ one, but it is a weak search: of this raid's 14 s it catches none (its one hit n
 before the panel holds the raider), and every other hit is a command screen or a red sky. So a
 first pair lost to the rise is not *seen*, and not excluded in a game's other draws.
 
-**What sets the launch** (*measured*; the free fire is *read*). Not the aiming score and not
-the round's range. The raider is in an attack, so its factors are free once its line is clear,
-and the launcher's gate has opened long before, at its value 8 of 500 m. What holds it is:
+**What sets the launch** (*measured*). Not the round's range: the launcher's gate has opened long
+before, at its value 8 of 500 m, and its score is 1.1 anywhere, over the 0.85 once its lock is done
+and its turret has its aim. What holds it is:
 
 1. the **7 s lock**, from 498 m to about 437 m in openparkan's run, the moment the score first
    passes, which asks each launcher's timer: each sets a wait of 0.5 to 2 s;
@@ -1751,6 +1766,18 @@ goes is another matter:
 |---:|---|---|---|
 | 8 | 410 to 432 m | lands | 10.1 to 10.9 s after it leaves, the raider 270 to 289 m off on 7, and 391 m off on one |
 | 16 | 415 to 423 m | one of it meets the rise | off the second pair, 19.8 to 20.8 s after the first leaves, the raider 160 to 293 m off |
+
+**It is not in free fire** ([How the AI fires](#how-the-ai-fires--read)): it stands on the ground.
+*Measured* 2026-12-24 over the same 24 draws, with its attack fired freely as this page had it, and by
+its score as read:
+
+| | first leaves | the first pair lands | the hull over 20° off as it leaves |
+|---|---|---|---:|
+| freely | 414 to 437 m off | on 12, the raider 271 to 310 m off | 19 of 24 |
+| by its score | 412 to 434 m off | on 13, the raider 276 to 303 m off | 14 of 24 |
+
+One draw of each lands nothing in 90 s. Both have the recording's 290 m inside and its 405 m
+outside, so the raid tells them apart in neither way.
 
 *Measured again* 2026-12-18, on the tree with the missions' and the weapons' rounds of that day
 landed (the damage round's changes moving none of it: the same draw with its four engine commits
@@ -2026,11 +2053,13 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
   passes 0.85 on a flyer 15 m up as on a walker, and the engine's bunker fires 6
   flames in 6 s on a flyer hovering 80 m out
   ([How the AI fires](#how-the-ai-fires--read)).
-- The order record whose `+0x30` id lets the go, attack and search tasks fire
-  without aim (`0x10014bd0`); whether a self-given attack carries one; ~~and
-  the height term in the distance score~~ — **read**: the firing unit's origin's
-  height above its target's, so firing down loses score
-  ([How the AI fires](#how-the-ai-fires--read)).
+- ~~The order record whose `+0x30` id lets the go, attack and search tasks fire
+  without aim (`0x10014bd0`); whether a self-given attack carries one; and
+  the height term in the distance score.~~ **Read**. The record is no order's but the
+  unit's own state, and the id is the building it stands on, so an order's attack
+  and a self-given one are alike: free on a building, by the score in the open.
+  The height is the firing unit's origin's above its target's, so firing down
+  loses score ([How the AI fires](#how-the-ai-fires--read)).
 - ~~What the AI's clear line is (`0x10025c60`, `0x10024981`): its two ends, the
   query, whether striking the target counts as clear, and whether a guided or a
   lobbed round asks it at all.~~ **Read**, and **measured** on C03 M02. One line

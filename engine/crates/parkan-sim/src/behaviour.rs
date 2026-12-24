@@ -528,7 +528,8 @@ pub struct Senses<'a> {
     /// picks"), each weighed by its reach where the takt may pick one.
     pub docks: &'a [Dock],
     /// The building the unit stands on, by logic id: the object its placement hangs on, as the
-    /// takt's record carries it at `+0x30` (`Behavior.dll:0x10014d00`).
+    /// takt's record carries it at `+0x30` (`Behavior.dll:0x10014d00`). Only there does a task let
+    /// its guns fire freely ([`Takt::fire_freely`]).
     pub on_building: Option<i32>,
     /// What its own systems report: what a refit waits for, and what sends it to a dock.
     pub condition: Condition,
@@ -1026,8 +1027,9 @@ pub struct Takt {
     pub walk: Walk,
     /// The fire control's target, by logic id.
     pub target: Option<i32>,
-    /// A go, attack or search task: every gun fires on its timer whatever its aim
-    /// (`0x10024e58`).
+    /// A go, attack or search task of a unit that stands on a building: every gun fires on its
+    /// timer whatever its aim (`0x10024e58`). In the open the same task's guns wait for their
+    /// score as any other's do (`0x10024de5`).
     pub fire_freely: bool,
 }
 
@@ -1333,7 +1335,9 @@ impl Behaviour {
                     // The fire control does nothing for an animal whose walker is idle
                     // (`0x10024069`).
                     let target = if senses.animal && senses.walker_idle { None } else { takt.target };
-                    return Takt { target, ..takt };
+                    // The task fires freely only on or in a building (`0x10024de5`).
+                    let fire_freely = takt.fire_freely && senses.on_building.is_some();
+                    return Takt { target, fire_freely, ..takt };
                 }
                 None => {
                     self.tasks.pop();
@@ -3307,10 +3311,30 @@ mod tests {
             (200.0..=250.0).contains(&point.x) && point.y.abs() <= 80.0,
             "50–100 short, up to 80 aside: {point}"
         );
-        assert!(t.fire_freely);
+        assert!(!t.fire_freely, "in the open its guns wait for their score");
         // The target dies: the attack ends and the unit stops again.
         idle.takt(&senses(&[], 1000.0, Vec3::ZERO, true));
         assert_eq!(idle.task(), Task::Stop);
+    }
+
+    /// The fight module drops its bar for a go, an attack and a search (`0x10024dfb`-`0x10024e58`)
+    /// only where the unit's record names the building it hangs on (`0x10024de5`): the logic id of
+    /// its parent, kept if it is a building's (`0x10014d03`-`0x10014d11`).
+    #[test]
+    fn a_go_an_attack_and_a_search_fire_freely_on_a_building_alone_and_a_stop_nowhere() {
+        let enemy = Seen { hostile: true, ..unit(9, 150.0, 0.0) };
+        let go = Order { code: orders::GO, parameter: 0, target: Target::Place([500.0, 0.0, 0.0]) };
+        let search = Order { code: orders::SEARCH, parameter: 2, target: Target::NotDefined };
+        let attack = Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(9) };
+        let hold = Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined };
+        for (order, frees) in [(go, true), (search, true), (attack, true), (hold, false)] {
+            for on_building in [None, Some(-2)] {
+                let mut b = Behaviour::new(3);
+                assert!(b.order(&order), "{order:?}");
+                let t = b.takt(&Senses { on_building, ..senses(&[enemy], 0.0, Vec3::ZERO, true) });
+                assert_eq!(t.fire_freely, frees && on_building.is_some(), "{order:?} on {on_building:?}");
+            }
+        }
     }
 
     #[test]
@@ -3897,7 +3921,7 @@ mod tests {
         let mut b = Behaviour::new(2);
         assert!(b.insert_order(&order, orders::INSERT_REPLACE));
         let t = b.takt(&senses(&[], 0.0, Vec3::ZERO, true));
-        assert_eq!((t.walk, t.fire_freely), (Walk::To(Vec3::new(500.0, 0.0, 0.0), 1.0), true));
+        assert_eq!((t.walk, t.fire_freely), (Walk::To(Vec3::new(500.0, 0.0, 0.0), 1.0), false));
         assert_eq!(b.takt(&senses(&[], 100.0, Vec3::new(100.0, 0.0, 0.0), false)).walk, Walk::Keep);
         // Stopped short, it sets off again; stopped within 30, it is over, and being the only
         // order it leaves a patrol of radius 150 about its place.
