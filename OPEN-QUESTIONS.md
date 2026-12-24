@@ -79,7 +79,22 @@ Nothing open since 2026-12-23, when what folds the Transformer's turret closed
   what a flyer does between one order to go and the next, and how it takes a slope it climbs at its top
   15 m/s.
 
-Before it, nothing was open since 2026-12-23, when what function 3 answers a clan at its first takt closed
+- [ ] What keeps TSW-6 by the bunker at the start of C01 M03. *Raised 2026-12-24 from checking C01 M03
+  against a recording* ("Let's Play - Parkan: Iron Strategy, Part 1 "The Arrival, Outflanking Maneuver"",
+  9_rcJkRzgZQ, on medium). Known: `12spd1.dat`, id 13, stands at (596, 1144) with id 14 beside it. At 13:07,
+  1:57 into play, the recording has it 211 m from the hero and about 100 m from the bunker; an older one
+  (1X-DyyPw0_w) has it near the bunker at about 2:53. openparkan sends both off within seconds, because it
+  prices their guns at 1 a round (`playthrough-feedback/feedback.md`, Campaign 01). With the read price,
+  tried and not kept, `PBM_BUILDING_PROTECT` for the factory (id 2, wants 25) leaves them, and the same
+  problem raised for the generator (id 1, its own strength 19) takes both at about 45 s: they were within
+  250 m of the bunker at 117 s in 1 run of 30 with the hero standing still. Ruled out: the walk's random,
+  over those 30 seeds. Not a difference by itself: TSW-4 and TSW-5 come within 250 m of the hero by 17 s in
+  the recording and at 22 to 38 s in about half of openparkan's runs along a rough copy of the hero's way.
+  Not known: whether the hero's early kills change what the generator's guard asks for and gets, and whether
+  the 400 m call for help ([15-behaviour](docs/15-behaviour.md#a-hit-pulls-a-unit-in--read)) turned TSW-6
+  towards the hero: by the radar's bearings it is off its post there as well.
+
+Before them, nothing was open since 2026-12-23, when what function 3 answers a clan at its first takt closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)).
 
 ## Mission progression
