@@ -66,7 +66,11 @@ impl Menu {
         GameFont::ui_at(game, "MENU_FONT", FONT_SCREENS[0])?;
         let strings = parkan_world::resources::game_strings(game)?;
         let missions = Missions::open(game, wins);
-        let shell = Shell::new(strings, missions, settings, video, played, pick, 0.0);
+        let mut shell = Shell::new(strings, missions, settings, video, played, pick, 0.0);
+        let credits = parkan_formats::gamedir::resolve(game, parkan_world::shell::credits::TEXT);
+        if let Some(bytes) = credits.and_then(|p| std::fs::read(p).ok()) {
+            shell.set_credits(parkan_world::text::windows_1251(&bytes));
+        }
         let mut menu = Menu {
             shell,
             game: game.to_path_buf(),
@@ -248,6 +252,7 @@ impl Menu {
         self.fit_fonts(renderer, gpu, fit);
         let cursor = self.cursor.map(|at| fit.layout(at));
         let Some(font) = renderer.font_slot(MENU) else { return };
+        self.shell.lay_credits(font, fit);
         let mut drawn = shell(&self.shell, &self.art, font, fit, cursor);
         if self.shell.screen() == Screen::Main {
             drawn.game.push(corner(&format!("openparkan {}", crate::VERSION), fit));
@@ -311,6 +316,7 @@ pub fn screen(name: &str) -> Option<(Screen, bool)> {
         "video" => Screen::Video,
         "audio" => Screen::Audio,
         "controls" => Screen::Controls,
+        "credits" => Screen::Credits,
         "quit" => Screen::Quit,
         other => Screen::Missions(number(other.strip_prefix("missions=")?)?),
     };

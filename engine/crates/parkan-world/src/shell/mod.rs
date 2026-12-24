@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 pub mod controls;
+pub mod credits;
 pub mod draw;
 pub mod loading;
 pub mod missions;
@@ -63,6 +64,7 @@ pub enum Screen {
     Audio,
     /// *Customize controls*.
     Controls,
+    Credits,
     Quit,
 }
 
@@ -338,6 +340,7 @@ pub struct Shell {
     settings: Settings,
     heard: Settings,
     controls: controls::Controls,
+    credits: credits::Credits,
     /// What the *Video options* have [`Video::picture`] at while they are open.
     seen: Picture,
     screen: Screen,
@@ -400,6 +403,7 @@ impl Shell {
             settings,
             heard: settings,
             controls: controls::Controls::default(),
+            credits: credits::Credits::default(),
             screen,
             first,
             focus: row.map(|r| Focus::Row(r - first, Part::Middle)),
@@ -426,6 +430,19 @@ impl Shell {
         self.pressed = None;
         self.heard = self.settings;
         self.seen = self.video.picture;
+        if screen == Screen::Credits {
+            self.credits.open();
+        }
+    }
+
+    /// The text *Credits* scrolls ([`credits::TEXT`]); without it the row is greyed out.
+    pub fn set_credits(&mut self, text: String) {
+        self.credits = credits::Credits::new(text);
+    }
+
+    /// The text cut for a screen, as [`credits::Credits::lay`] does.
+    pub fn lay_credits(&mut self, font: &crate::text::GameFont, fit: draw::Fit) {
+        self.credits.lay(font, fit);
     }
 
     /// The saved games, for *Load game* to list.
@@ -483,7 +500,10 @@ impl Shell {
                         button(self.word(6115, "Start"), go(Screen::Start)),
                         button(self.word(6116, "Load game"), go(Screen::Load)),
                         button(self.word(6118, "Options"), go(Screen::Options)),
-                        button(self.word(6138, "Credits"), None),
+                        button(
+                            self.word(6138, "Credits"),
+                            go(Screen::Credits).filter(|_| self.credits.any()),
+                        ),
                     ],
                 );
                 rows.push(Row {
@@ -604,6 +624,15 @@ impl Shell {
                 let title = self.word(6140, "Audio options");
                 Page { background: "Opts", x: [42.0, 590.0], title, title_y: 42.0, rows, bar: Some(bar) }
             }
+            // Nothing but its background and the text (`0x10010c30`).
+            Screen::Credits => Page {
+                background: "Crdt",
+                x: credits::SIDES,
+                title: String::new(),
+                title_y: 0.0,
+                rows: Vec::new(),
+                bar: None,
+            },
             Screen::Quit => {
                 let (rows, _) = self.rows(
                     163.0,
@@ -683,6 +712,9 @@ impl Shell {
         if self.leaving() || !down {
             return;
         }
+        if self.screen == Screen::Credits {
+            return self.go(Screen::Main);
+        }
         let hit = self.page().hit(at);
         self.set_focus(hit);
         if let Some(focus) = hit {
@@ -710,6 +742,13 @@ impl Shell {
 
     pub fn key(&mut self, key: Key) {
         if self.leaving() || self.controls_key(key) {
+            return;
+        }
+        // Esc and the space bar leave the credits, without a click (`0x10010538`).
+        if self.screen == Screen::Credits {
+            if matches!(key, Key::Escape | Key::Enter) {
+                self.go(Screen::Main);
+            }
             return;
         }
         let page = self.page();
@@ -761,7 +800,7 @@ impl Shell {
                     Screen::Audio => Act::DropAudio,
                     Screen::Controls => Act::Keys(controls::Do::Drop),
                     Screen::Video => Act::Video(video::Set::Drop),
-                    Screen::Start | Screen::Options | Screen::Load => Act::Go(Screen::Main),
+                    Screen::Start | Screen::Options | Screen::Load | Screen::Credits => Act::Go(Screen::Main),
                     Screen::Campaigns | Screen::Singles => Act::Go(Screen::Start),
                     Screen::Missions(_) => Act::Go(Screen::Campaigns),
                 };
@@ -829,6 +868,9 @@ impl Shell {
     /// A frame at `now`: what has been asked for since the last.
     pub fn frame(&mut self, now: f64) -> Vec<Event> {
         self.now = now;
+        if self.screen == Screen::Credits && !self.credits.frame(now) {
+            self.go(Screen::Main);
+        }
         // An arrow held down goes on moving its volume or its list.
         if let Some(focus) = self.pressed
             && now >= self.next

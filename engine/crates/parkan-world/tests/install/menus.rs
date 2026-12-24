@@ -285,3 +285,40 @@ fn a_rows_words_stand_down_half_its_height_less_the_fonts() {
         }
     }
 }
+
+/// *Credits* scrolls the install's own `DATA/credits.txt` between two strips of its background, at
+/// the recording's pace, and goes back by itself (docs/43, "What *Credits* scrolls").
+#[test]
+#[ignore = "needs the game install"]
+fn credits_scrolls_the_installs_text_and_goes_back_by_itself() {
+    use parkan_world::shell::credits;
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let text = std::fs::read(gamedir::resolve(&game, credits::TEXT).expect("the text")).unwrap();
+    let text = parkan_world::text::windows_1251(&text);
+    let (art, _) = Art::open(&game).unwrap();
+    let font = GameFont::ui(&game, "MENU_FONT").unwrap();
+    let fit = Fit::new(640.0, 480.0, false);
+
+    let rows = credits::rows(&text, 0.98 * 640.0, |t| font.advance(t));
+    let first = rows.iter().position(|r| !r.text.trim().is_empty()).unwrap();
+    assert_eq!(first, 28, "a page of empty rows comes before the title: {:?}", rows[first]);
+
+    let mut menus = opened(game_strings(&game).unwrap(), Missions::open(&game, Wins::default()));
+    menus.set_credits(text);
+    menus.go(Screen::Credits);
+    menus.lay_credits(&font, fit);
+    let drawn = shell(&menus, &art, &font, fit, None);
+    let quads: usize =
+        drawn.batches.iter().map(|b| b.vertices.iter().filter(|v| v.page.is_some()).count() / 6).sum();
+    assert_eq!(quads, 6 + 4, "the background, and the two strips' halves over the text");
+
+    let mut seconds = 0.0;
+    while menus.screen() == Screen::Credits {
+        seconds += 1.0 / 60.0;
+        assert!(seconds < 600.0, "it never goes back");
+        menus.frame(60_000.0 + seconds * 1000.0);
+    }
+    assert_eq!(menus.screen(), Screen::Main);
+    assert!(seconds > 60.0, "{seconds}");
+    println!("the credits run {seconds:.1} s over {} rows", rows.len());
+}

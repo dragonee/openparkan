@@ -5,8 +5,9 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
+use super::credits;
 use super::loading::Loading;
-use super::{Bar, ENDING, Focus, ICON, Kind, PARTS, Part, RESOURCES, ROW_HEIGHT, Row, STUB, Shell};
+use super::{Bar, ENDING, Focus, ICON, Kind, PARTS, Part, RESOURCES, ROW_HEIGHT, Row, STUB, Screen, Shell};
 use crate::cockpit::argb;
 use crate::hud::{self, Batch, Blend, LAYOUT, Layer, Painter, Piece, Pin, Skin, Space};
 use crate::text::{Align, GameFont, TextRun};
@@ -253,6 +254,40 @@ impl Pen<'_> {
         }
     }
 
+    /// The credits' rows from the page's top (`0x10021f80`).
+    fn credits(&mut self, shell: &Shell) {
+        let [x0, x1] = credits::SIDES.map(|x| self.fit.pixel([x, 0.0])[0].round());
+        let top = self.fit.pixel([0.0, credits::TOP])[1].round();
+        for (row, y) in shell.credits.shown() {
+            let x = match row.align {
+                Align::Left => x0,
+                Align::Centre => ((x0 + x1) / 2.0).floor(),
+                Align::Right => x1,
+            };
+            self.words.push(TextRun {
+                colour: argb(row.colour),
+                scale: self.scale,
+                align: row.align,
+                ..TextRun::new(&row.text, self.fit.ndc([x, (top + y as f32 * self.scale).round()]))
+            });
+        }
+    }
+
+    /// The two strips the credits' rows come out from under and go under, over them: each a page
+    /// with its left half above its right one (`0x10010cc2`–`0x10010d53`).
+    fn strips(&mut self) {
+        for (part, y) in [("uu", 0.0), ("dd", 360.0)] {
+            let Some(&page) = self.art.pages.get(&format!("Crdt_{part}")) else { continue };
+            for n in [0.0, 1.0] {
+                let rect = [0.0, 128.0 * n, 256.0, 128.0];
+                self.piece(
+                    Piece { page: page as u16, rect, turns: 0 },
+                    [256.0 * n, y, 256.0 * (n + 1.0), y + 120.0],
+                );
+            }
+        }
+    }
+
     fn row(&mut self, row: &Row, x: [f32; 2], focus: Option<Part>, shell: &Shell) {
         let [x0, x1] = x;
         let y = row.y;
@@ -418,7 +453,12 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
     let scale = fit.font().1;
     let mut pen = Pen { art, fit, painter: painter(&fit), words: Vec::new(), font, scale };
     pen.background(page.background);
-    pen.title(&page, shell.focus(), shell);
+    let credits = shell.screen() == Screen::Credits;
+    if credits {
+        pen.credits(shell);
+    } else {
+        pen.title(&page, shell.focus(), shell);
+    }
     for (n, row) in page.rows.iter().enumerate() {
         let focus = match shell.focus() {
             Some(Focus::Row(at, part)) if at == n => Some(part),
@@ -433,8 +473,11 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
         }
     }
     // The wipe is over the words, and the cursor over the wipe.
+    pen.painter.layer = Layer::OverText;
+    if credits {
+        pen.strips();
+    }
     let mut painter = pen.painter;
-    painter.layer = Layer::OverText;
     let ([x0, y0], [x1, y1]) = (fit.layout([0.0; 2]), fit.layout(fit.screen));
     for ([left, top, right, bottom], alphas) in shell.patches() {
         let (x, y) = (|t: f32| x0 + t * (x1 - x0), |t: f32| y0 + t * (y1 - y0));
@@ -444,9 +487,11 @@ pub fn shell(shell: &Shell, art: &Art, font: &GameFont, fit: Fit, cursor: Option
             alphas.map(|a| [0.0, 0.0, 0.0, a]),
         );
     }
-    if let (Some(at), Some((offset, hot)), Some(&new_ui)) =
-        (cursor, crate::pick::cursor_object(crate::pick::ARROW), art.pages.get("new_ui1"))
-    {
+    if let (Some(at), Some((offset, hot)), Some(&new_ui)) = (
+        cursor.filter(|_| !credits),
+        crate::pick::cursor_object(crate::pick::ARROW),
+        art.pages.get("new_ui1"),
+    ) {
         let side = crate::pick::CURSOR_SIDE;
         let phase = ((shell.now / crate::pick::CURSOR_PHASE_MS).floor() as i64).rem_euclid(4) as f32;
         let rect = [offset[0] + side * phase, offset[1], side, side];

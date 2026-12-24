@@ -120,6 +120,34 @@ fn every_screen_goes_back_the_way_it_was_come_to() {
     }
 }
 
+/// *Credits* opens where there is a text to scroll, and Esc, the space bar and a click anywhere
+/// leave it, with no sound of their own.
+#[test]
+fn credits_opens_with_its_text_and_any_way_out_goes_to_the_main_menu() {
+    let come = || {
+        let mut shell = opened(None);
+        shell.set_credits("Parkan<<br>>".into());
+        click(&mut shell, "Credits");
+        assert_eq!(shell.screen(), Screen::Credits);
+        shell.frame(10.0);
+        assert_eq!(shell.screen(), Screen::Credits, "and stays");
+        shell
+    };
+    let page = come().page();
+    assert_eq!((page.background, page.rows.len(), page.bar.is_none()), ("Crdt", 0, true));
+    let outs: [fn(&mut Shell); 3] =
+        [|s| s.key(Key::Escape), |s| s.key(Key::Enter), |s| s.button([320.0, 240.0], true)];
+    for out in outs {
+        let mut shell = come();
+        out(&mut shell);
+        assert_eq!(shell.screen(), Screen::Main);
+        assert_eq!(shell.frame(20.0), []);
+    }
+    let mut shell = come();
+    shell.key(Key::Down);
+    assert_eq!(shell.screen(), Screen::Credits, "an arrow does nothing");
+}
+
 #[test]
 fn what_the_engine_has_not_got_is_greyed_out_and_takes_nothing() {
     let mut shell = opened(None);
