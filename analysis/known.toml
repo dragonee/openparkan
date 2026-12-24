@@ -13978,6 +13978,22 @@ doc = "docs/11-effects.md"
 read = true
 
 [[entry]]
+module = "Control.dll"
+at = "0x1000c280"
+kind = "site"
+name = "machine tick: an object whose agent slot 3 answers no parent is set down (0x10018800) on every tick; agent kind 3 is passed over"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1005ea53"
+kind = "site"
+name = "game loop: stdCalculateGame while the game's state word +8 is 4, or, in a network game (+0xe4), anything but 2; the level's briefing state +0x710 = 5 does not stop it"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
 module = "Effect.dll"
 at = "0x10011a8b"
 kind = "site"

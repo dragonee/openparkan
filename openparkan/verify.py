@@ -21698,6 +21698,20 @@ def check_saves(check, game: Path) -> None:
           + ", ".join(f"{n} x {k}" for k, n in sorted(roots.items()))
           + f", the landscape of each, and all {len(units)} units hang in the tree")
 
+    # A tree or a stone is set down again on every tick while it has no parent
+    # (Control.dll:0x1000c280-0x1000c28f), so what it hangs on says whether it ever is.
+    hangs: Counter[tuple[int, int, int]] = Counter()
+    for s in parsed:
+        kinds = {o.id: o.kind for o in s.objects}
+        hangs.update((o.kind, kinds.get(o.parent, 0), o.parent_slot) for o in s.objects)
+    scenery = {k[1:]: n for k, n in hangs.items() if k[0] == save.KIND_SCENERY}
+    indoors = sum(n for (kind, on, _), n in hangs.items() if kind == 0x14 and on == 0x13)
+    check("saves: every tree and stone hangs on the landscape",
+          scenery == {(0x11, -1): 37} and indoors == 4,
+          f"{sum(scenery.values())} scenery records, on (kind, joint) "
+          + ", ".join(f"({k:#x}, {j}) {n}" for (k, j), n in sorted(scenery.items()))
+          + f"; the control is the units, of which {indoors} hang on a building's node")
+
     if (game / "objects.rlb").exists():
         library_rlb = objects.ObjectLibrary(game / "objects.rlb")
         models = [o for s in parsed for o in s.objects if o.archive]

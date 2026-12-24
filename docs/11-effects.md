@@ -4384,7 +4384,7 @@ Read one slot either way, none of the seven name witnesses agrees.
   recording at 5:31–5:37, from about (995, 1830), it is a steady tilted ellipse 60 to 108 px across and
   22 to 38 tall at 2855 px, and openparkan's from there is 58 to 68 by 23 to 30 with the same tilt; at
   2:20.5, before the game was loaded again, it is as flat, 45 to 47 by 18 to 19. So the plant's lean,
-  its frame's first axis and the sprite's mode are right, and what differs belongs to the briefing.
+  its frame's first axis and the sprite's mode are right, and what differs belongs to that one shot.
 
   The briefing's shot at 1440 px across, the means of 18 frames while the eye is still and of 18 to 23
   after it sets off:
@@ -4399,24 +4399,74 @@ Read one slot either way, none of the seven name witnesses agrees.
 
   About one particle in three with an upright first axis would draw it, which is what a place that
   flickered in its last bit would give. That is a fit to one shot and **not a mechanism**: no source of
-  such a flicker was found, and **the control is against a general one**. The wreck of C01 M02,
-  `s_tree_50`, is a plant set along the ground in the same state mode, `0x5003d`, and in its own
-  briefing ("Part 1", 5:34–5:51) its plumes rise whole, as openparkan draws them; with the axis at
-  random they break up to the sides. openparkan keeps the read.
+  such a flicker was found, and **two controls are against a general one**. openparkan keeps the read.
+
+  - **Another flame that stands along the ground burns as read in a briefing** (*measured* 2026-12-24).
+    `tree_light_45b` is the same kind of effect, a slab of particles 24 to 30 m across and 15 to 21 tall
+    within 18 m to each side, on `s_tree_48` and `s_tree_46` of C04 M01, state mode `0x5003d` like
+    `s_tree_34`. "Let's Play - Parkan: Iron Strategy, Part 8 "Brute Force"" (Q5lESz4E-dw) has both in the
+    briefing, and what the read makes of them was worked out before the frames were looked at. In the
+    closing shot, 1:03.2–1:05.6 (28.8–31.2 s of the briefing), `s_tree_48` is 176 m off. Its glow, by the
+    pixels whose green and blue are both over 100 at 1440 across, the recording's 25 frames against
+    twelve seeds of 17 frames each, the mean of the seeds and their range:
+
+    | | pixels | across | tall ÷ across | the same, its highest frame |
+    |---|---:|---:|---:|---:|
+    | the recording | 6657 | 163 | 0.35 | 0.42 |
+    | openparkan, the axis as read | 6645, 6353–7006 | 168, 156–176 | 0.33, 0.30–0.39 | 0.40, 0.36–0.45 |
+    | the axis at random | 6119, 5541–6530 | 153, 145–166 | 0.39, 0.34–0.43 | 0.58, 0.49–0.71 |
+    | one in three along ±z | 6184, 5966–6619 | 153, 147–159 | 0.40, 0.38–0.45 | 0.63, 0.46–0.82 |
+
+    The recording is within one standard deviation of the read on every one, and outside all twelve
+    seeds of one in three along ±z. The opening shot, 0:43.4–0:46.1, says the same less sharply: 0.44 as
+    tall as wide against 0.41–0.44 as read over four seeds, 0.47–0.53 at random and 0.76 upright.
+    `s_tree_46` is too small in either to tell them apart.
+  - **The wreck of C01 M02**, `s_tree_50`, in the same state mode, sends its plumes up whole in its own
+    briefing ("Part 1", 5:34–5:51), as openparkan draws them (*seen*); with the axis at random they break
+    up to the sides.
 
   Ruled out: chance, by the eight seeds; the test for a way and the stream's third channel
   ([Bolts, streams and fades](#bolts-streams-and-fades--read-and-measured)); header flag 8, whose triple
-  is 0; the plant's lean, twice it and three times it
+  is 0; the depth test, which the stream takes, its word `0x8` being its type alone, with bit 8
+  (`0x100`) clear ([Bit 8 and the tested point](#bit-8-and-the-tested-point--read-and-measured)); the
+  plant's lean, twice it and three times it
   ([24-motion.md](24-motion.md#a-tree-or-a-stone-is-set-down-once--read-measured-and-seen)); the size's
   z as large as its x; the number of lights; the level of detail; the camera and the skyline; another
   effect on the plant, which has one stream and a sound; and another burning plant on the bearing.
 
-  Nor does anything read so far move a still plant. The set-down (`Control.dll:0x10018800`) runs on
-  message 4 and, from the tick, only for an object with no parent (`0x1000c27a`), and scenery hangs on
-  the landscape; a collision's push moves only a side with a contact record of its own in the pair,
-  which a plant has not ([24-motion.md](24-motion.md#collision-between-objects--read)). The mesh keeps the world matrix it was
-  last handed: the byte that would have `GetMatrix` work it out afresh from the parent's
+  **Nor is the plant set down again under the briefing** (*read*, and *measured* 2026-12-24). A tree or a
+  stone with no parent would be, on every tick (`Control.dll:0x1000c280`–`0x1000c28f`, into
+  `0x10018800`), and the tick does run there: the takt goes by the **game's** state word, `+8`, which is
+  4 from the loop's start (`iron3d.dll:0x1005e6a1`, `0x1005ea53`–`0x1005ea69`), and not by the level's
+  `+0x710`, which is what the briefing sets to 5. But a plant has a parent from before it is first set
+  down until it goes:
+
+  - The mission's load names the landscape for it (`iron3d.dll:0x100a431b`, made and kept at `+0xae0` by
+    `0x100a2327`), and `AddNewObjectToGame` hands the plant its matrix (`World3D.dll:0x1000844b`), then
+    hangs it on that parent (`0x10008473`), and only then sends the message with the clock that sets it
+    down (`0x10008580`).
+  - The set-down ends by handing the plant to `PlaceObjectOnWorldFace` where it has a parent
+    (`Control.dll:0x100194f0`–`0x1001958d`), which returns where the face is the same parent's at the
+    same joint (`Terrain.dll:0x10026121`–`0x1002613d`), and otherwise takes it off one and hangs it on
+    the other in one go (`0x100262ee`, `0x10026314`).
+  - Only the three copies of `AttachChild` and `DetachChild` call `SetParent` (`AniMesh.dll:0x10017635`,
+    `0x100176cc`; `Terrain.dll:0x1008a855`, `0x1008a8ec`; `MisLoad.dll:0x10004e25`, `0x10004ebc`). No call
+    that takes a plant off the landscape for good was found but its deletion; the install's 658 calls at
+    `DetachChild`'s slot were sorted by what they push, and only those near the takt, the mission's load
+    and the cameras read one by one. The next two do not lean on that.
+  - One that had been taken off would not be drawn at all: the landscape files what hangs on it in the
+    cells of its grid and drops it from them as it goes (`Terrain.dll:0x1001f150`), and its draw gathers
+    the scenery out of the same cells (`0x1001c550`). The flame is on the screen.
+  - *Measured*: in the six installed saves **all 37** trees and stones hang on the landscape at joint −1,
+    `s_tree_45`, `_46` and `_48` among them. The control is the units, 4 of which hang on a building's
+    node.
+
+  So whether a second set-down would give the same sixteen words is not worked out here: there is none.
+  A collision's push moves only a side with a contact record of its own in the pair, which a plant has
+  not ([24-motion.md](24-motion.md#collision-between-objects--read)). And the mesh keeps the world matrix
+  it was last handed: the byte that would have `GetMatrix` work it out afresh from the parent's
   (`AniMesh.dll:0x1000249e`) is set as the mesh is made (`0x1000113e`) and written at no other fixed
-  offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). So a
+  offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). A
   flicker would need a caller that hands the plant a different matrix, and none was found. **Not
-  established**: what the briefing does to this plant that play does not.
+  established**: what stands this one flame up in this one shot, when the same plant in play and the
+  same kind of flame in another briefing are as read.
