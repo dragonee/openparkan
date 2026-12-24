@@ -628,7 +628,9 @@ at `0x1009a1fc`) towards a point along the body's way (`0x1007dd5c`–`0x1007dd8
 (`0x1007c8d7`–`0x1007c913`) and translated into the query's filter (`0x1007e377`–`0x1007e3a1`).
 Any face takes the flare away and the lift with it: the answer's 0 goes to the same plain
 colour the infrared takes (`0x1007e4ca`, `0x1007e7d4`, `0x1007eba3`). So a sun behind a hill,
-a building or a tree throws no flare and lights the scene at its own colour.
+a building or a tree throws no flare and lights the scene at its own colour. The record leaves out no object,
+so neither does a sun behind the frame of the machine the player sits in
+([11-effects.md](11-effects.md#how-often-the-point-is-tested-and-what-the-ray-meets--read)).
 
 **The point stands half the camera's far plane off the eye** — *read*. The draw is handed the
 camera it draws for and asks its slot 7 for the camera's parameter block (`0x1007d9a1`;

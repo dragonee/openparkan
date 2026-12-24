@@ -4020,6 +4020,24 @@ engine's saves take version 2, since a play now holds the dummies' bodies, and r
   0.98 of the red and 1.00 to 1.03 of the green; *the control*, the blue, which the fix leaves alone, moves
   by 0.01 at most (`a_lights_disc_has_the_scene_colour_under_it_and_not_in_it`)
   ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~What keeps the smoke of `hero_breath` off the picture.~~ — closed 2026-12-24, raised the same day from
+  checking C05 M01 against a recording ("Let's Play - Parkan: Iron Strategy, Part 10 "The Last Gate" (Final)",
+  hR6FlNr1H38). **The hero's own body.** It was neither the pass nor the six planes the line asked about: the
+  smoke's bit 8 takes its depth test off only while the effect's point is in view, the query that asks leaves
+  out no object (`Effect.dll:0x10007eb5`–`0x10007f7f`, class mask `0x41a`), and the point is inside the hero.
+  openparkan passed the hero over there, as a round of the hero's own does. Now met, the body hides the smoke at 14,
+  16 and 19 s, and the hero's gun flashes from the cockpit are the same to the pixel, which is the control
+  ([11-effects](docs/11-effects.md#how-often-the-point-is-tested-and-what-the-ray-meets--read)).
+- [x] ~~Which face of the ground a light passes over, and why.~~ — closed 2026-12-24, raised the same day from
+  checking C05 M02 against the same recording. **Face 1699 of `FINAL`'s landscape, and no light passes it over**:
+  its disc is drawn 7 mm under the ground. The face's normal is made unit by `rsqrtss` with no Newton step
+  (`Ngi32.dll:0x1001d7b0`), so it is 1 + ε long, and the disc's plane is 2 d ε off the face's, d = 45 m there. The
+  vertex nudge lifts it by less than that nearer than 16 m to the eye. *Measured* over 12 moments: no disc on that
+  face to 15 m and all of it from 18 on. The control is the eight other faces with light enough to score, which the
+  same arithmetic leaves lit. It does so with AMD's `rsqrtss` and not with Intel's, whose estimate would darken two
+  others out to 34 and 46 m, so the recording was made on an AMD machine (*inferred*). openparkan takes AMD's
+  whatever it runs on
+  ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
 
 ## Motion, ground and controls
 

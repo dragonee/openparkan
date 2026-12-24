@@ -504,23 +504,23 @@ win, and the clouds' drift in Mission 02.
 ## Mission 01 - The Last Gate
 
 - Visuals
-  - [ ] A puff of white smoke comes and goes before the hero's chest in the briefing (briefing time 14-19 s, 0:40-0:45)
+  - [x] A puff of white smoke comes and goes before the hero's chest in the briefing (briefing time 14-19 s, 0:40-0:45)
     - The recording has none in 36 frames from 0:29.6 to 0:47.6, nor has Part 8 in Mission 01 of Campaign 04
-    - It is the smoke of the hero's own breath, `hero_breath`. Its header says to draw it only while its owner is seen, and the engine takes the hero for seen as soon as any of him is in the picture. What keeps it back in the game is not read (queued)
+    - It is the smoke of the hero's own breath, `hero_breath`. It is drawn over everything only while its point, at the mouth, is in view, and in the game the hero's own body hides that point. The engine's test looked through the hero. Fixed 2026-12-24
 
 ## Mission 02 - The Epilogue
 
 - Visuals
-  - [ ] The last subtitle goes 8.8 s early
+  - [x] The last subtitle goes 8.8 s early
     - In the recording *"Our forces have landed on Laks..."* comes up at 19:29.7 and stays to 19:46.4 (briefing time 60.9 to 77.6 s). The engine takes it down at 68.8 s
-    - Cause, seen: the two stops after it name `ISFINAL_04` and `ISFINAL_05`, for which the game ships no string. The recording leaves the old line up through both and clears it at the next stop, whose id is empty. The engine shows nothing for an id it cannot find
-  - [ ] A long thin wedge of ground stays dark while the lamp lights the rest (briefing time 10-15.5 s and 35 s, 18:39-18:44 and 19:03.8)
-    - In the recording it runs from the left edge of the picture past the saucer's near leg, with straight edges, and keeps the ground's unlit colour while everything around it turns white. In the engine the ground is lit evenly
-    - It looks like one face of the landscape that the light passes over. Which, and why, is not read (queued)
+    - Cause, seen: the two stops after it name `ISFINAL_04` and `ISFINAL_05`, for which the game ships no string. The recording leaves the old line up through both and clears it at the next stop, whose id is empty. The engine showed nothing for an id it cannot find. Now read in the game's code, and fixed 2026-12-24
+  - [x] A long thin wedge of ground stays dark while the lamp lights the rest (briefing time 10-15.5 s and 35 s, 18:39-18:44 and 19:03.8)
+    - In the recording it runs from the left edge of the picture past the saucer's near leg, with straight edges, and keeps the ground's unlit colour while everything around it turns white. In the engine the ground was lit evenly
+    - It is one face of the landscape, and the game draws the light on it 7 mm under the ground, which hides it nearer than 16 m to the camera. The game's arithmetic is a little off by design of the processor, and differs between AMD's and Intel's: this is what an AMD machine draws. Fixed 2026-12-24
 
 ## The menus
 
 - Mechanics
-  - [ ] *Credits* cannot be opened
+  - [x] *Credits* cannot be opened
     - In the recording it opens from the main menu at 21:28.2: the names climb the middle of the screen over a backdrop of their own, under a yellow title, headings in white and names in green
-    - The engine has the row greyed out. The text ships in the install, `DATA/credits.txt`, and what the recording shows of the page is in docs/43. The player leaves after 2 s, so the end is not seen
+    - The engine had the row greyed out. The text ships in the install, `DATA/credits.txt`. It scrolls now, and goes back to the menu by itself after its last line, as the game's code does; the player leaves after 2 s, so the recording does not show that. Fixed 2026-12-24

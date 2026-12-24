@@ -2167,7 +2167,7 @@ doc = "docs/21-briefing.md"
 module = "iron3d.dll"
 at = "0x10031840"
 kind = "function"
-name = "subtitle: re-wrap the current TextResID's text in GAME_FONT to 640 when the id changes"
+name = "subtitle: re-wrap the current TextResID's text in GAME_FONT to 640 when the id changes; an empty id clears it (0x10031909), one with no string leaves the last"
 read = true
 doc = "docs/21-briefing.md"
 
@@ -29707,3 +29707,83 @@ kind = "site"
 name = "the mode setter with flag 0x10 turned over: the order list at +0xa10 and the task stack emptied"
 read = true
 doc = "docs/40-command-mode.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10010650"
+kind = "function"
+name = "CCredits::CCredits: DATA/credits.txt into a text control at (42, 20)-(589, 460), backdrop Crdt and its strips _uu and _dd"
+read = true
+doc = "docs/43-shell.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10010d60"
+kind = "function"
+name = "CCredits step: a pixel up once past credits_scroll_interval; back to the menu when the text control has no rows below"
+read = true
+doc = "docs/43-shell.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10010c30"
+kind = "function"
+name = "CCredits draw: the backdrop, the rows, then the two strips over them"
+read = true
+doc = "docs/43-shell.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x100933c0"
+kind = "function"
+name = "tagged text cut into rows: at <<br>> and before a word past 0.98 of the width; colour, align and interleave stacks"
+read = true
+doc = "docs/43-shell.md"
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x1006bd20"
+kind = "function"
+name = "the credits' text control: whether rows are still below the last one shown"
+read = true
+doc = "docs/43-shell.md"
+
+[[entry]]
+module = "services.dll"
+at = "0x1000a730"
+kind = "function"
+name = "the resource manager's string of an id: the empty string at 0x100462f4 for one it does not know"
+read = true
+doc = "docs/21-briefing.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002a130"
+kind = "function"
+name = "CShade::EmulatePointLights: the light template's square over each lit triangle of the batch, clipped, one item a light"
+read = true
+doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1002ec90"
+kind = "function"
+name = "an item's vertices moved along the eye ray by s = K1 / (K1 + K2 z), z below 0 behind the eye; answers the first one's shift in depth"
+read = true
+doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d7b0"
+kind = "function"
+name = "g_FastProc +0x34 with SSE: normalise in place by rsqrtss alone, no Newton step"
+read = true
+doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Ngi32.dll"
+at = "0x1001d6f0"
+kind = "function"
+name = "g_FastProc +0x30 with SSE: normalise in place by rsqrtss and one Newton step"
+read = true
+doc = "docs/11-effects.md"

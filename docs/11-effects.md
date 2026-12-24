@@ -2109,6 +2109,43 @@ scene colour**: ~~the scene colour plus that ambient~~, as this page had it unti
 the sum the lighter does not make (below, "What took the last tenth"). So on the disc the shape of the falloff is a texture across the square, and the
 overbright is the colour's length rather than its components.
 
+**The disc's plane is off by the normalise's error** — *read*, *measured* and *seen* (2026-12-24). The n above
+is made unit by `g_FastProc`'s `+0x34` (`0x1002a3df`), and with SSE that slot is `Ngi32.dll:0x1001d7b0` or
+`0x1001d7f0`. Both sum the squares, hold them to `0x02200000` from below, take `rsqrtss` and multiply, **with
+no Newton step**; the slot before it, `+0x30`, has one. So n is 1 + ε long, |ε| up to 1.5 ÷ 4096, by the
+square of the face's cross product alone. C = P − d n with d = n · (P − v₀) then lies 2 d ε past the
+face's plane, and the whole square with it: under the ground where ε is above 0, over it where it is below.
+
+The nudge lifts the item by a share k z of the way to the eye, k = K₂ ÷ K₁ = 2.74 × 10⁻⁴ a unit of depth. A
+point of the ground at depth z, the eye h over the face's plane, so shows the disc only where 2 d ε ÷ h < k z.
+**A light high over the ground leaves a face dark near the eye**, out to z = 2 d ε ÷ (h k), and lights it
+beyond. Low over the ground d is small and nothing shows, which is every explosion. A corner behind the eye is
+nudged the other way, z being below 0 for it (`0x1002ef2b`–`0x1002ef50`), so k z holds at every point in view
+however the face's corners lie.
+
+*Seen* in *The Epilogue*'s briefing (C05 M02, "Part 10", hR6FlNr1H38, 18:39–18:44 and 19:03.8): the lamp by
+the saucer stands 45 m over flat ground, the eye 1.64 m, and as it pulses white one long wedge with straight
+edges stays dark. It is `FINAL`'s landscape face 1699. Its neighbours 1698 and 1700 have the same flags, surface
+and texture, and are lit. Over 12 moments, the share of the disc's light the recording has on each face, by
+depth from the eye:
+
+| face | ε, AMD | dark to | ε, Intel | dark to | 3–6 m | 6–9 | 9–12 | 12–15 | 15–18 | 18–22 | 22–27 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1699 | +8.1 × 10⁻⁵ | 16 m | −6.9 × 10⁻⁵ | — | −0.66 | −0.11 | 0.02 | −0.03 | 0.81 | 1.49 | |
+| 1698 | −7.5 × 10⁻⁷ | — | −1.5 × 10⁻⁴ | — | 0.88 | 1.07 | 1.04 | 1.15 | 1.11 | 1.29 | 1.28 |
+| 4890 | −6.1 × 10⁻⁵ | — | +1.9 × 10⁻⁴ | 46 m | | | 0.96 | 0.87 | 0.90 | 0.87 | 0.83 |
+| 2126 | +2.7 × 10⁻⁵ | 5 m | +1.7 × 10⁻⁴ | 34 m | | | 1.39 | 1.14 | 1.22 | 0.47 | |
+
+**ε is the processor's**: `rsqrtss` promises its error and no more, and Intel's and AMD's answers differ. Intel's,
+by the table the Bochs emulator carries, sinks the wrong faces. AMD's puts 1699's edge at 16 m and leaves the
+others lit, as the recording has them, so **the recording was made on an AMD machine** (*inferred*), and on an
+Intel one the wedge is other faces. AMD's takes the exponent's parity and the mantissa's top 12 bits, and
+answers 12. The values are from two published dumps, of a Zen 2 (AnyPS5's pull request 23747) and of a Zen 4
+(skia-rust's 27), which agree on all 8192. *Measured* on them: each octave is exactly a coarse table of 256, by
+the top 8 of the 12 bits, less a fine one of 16 × 16, by the top 4 and the last 4. openparkan has them so
+(`parkan_sim::estimate`), whatever it runs on, and draws the wedge where the recording has it at 11, 13.4, 15
+and 35 s. Other users of the slot are not gone through for what the error does there.
+
 **Which lights draw a disc.** Of the cell's list, the point lights without `0x20000000`:
 kinds 2 and 5, **417** of the 618 blocks — the explosions, the guns' flashes, the burning
 trees and the construction sphere. Kind 7's 14 light the landscape's vertices and draw no
@@ -3681,6 +3718,19 @@ Two differences carry the answer.
   stand behind is tested. Class 2 is an agent loaded from a `WPNS` record, and no
   object of the shipped game is one, so dropping it changes nothing
   ([32-builder.md](32-builder.md#what-the-buildings-controller-does-with-the-codes--read-and-measured)).
+
+**It leaves out no object, the hero's among them** (*read*, and *seen* 2026-12-24). The record names
+none, and the hero is a unit, class 4, so a point inside the hero's own body is hidden by it.
+`hero_breath` is the case that shows: its type-7 smoke has bit 8 and its point is its own origin, at the
+hero's mouth. In "Let's Play - Parkan: Iron Strategy, Part 10 "The Last Gate" (Final)" (hR6FlNr1H38) the hero
+faces the briefing's camera from 0:29.6 to 0:47.6 with no smoke in 36 frames. openparkan had passed the hero
+over in this query, as a round of the hero's own does. The point was then in view, the smoke went without its
+depth test, and a puff stood before the hero's chest at briefing time 14, 16 and 19 s. With the hero met it
+is depth-tested, and the body hides it. The hero's gun flashes from the cockpit do not change by a pixel, on
+foot in C01 M03 and C02 M04. The sun's ray has the same record
+([10-sky.md](10-sky.md#the-lens-flare)), so the machine the player sits in can take the flare away too: its
+own frame stands in 4 to 7 in a hundred of the rays from the hero's eye into the sky, over six missions
+(*measured* on openparkan).
 
 ### A beacon light's glow — *read*, and *measured*
 
