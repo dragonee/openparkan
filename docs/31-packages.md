@@ -1657,7 +1657,8 @@ network game~~ in the editor (`+0xa04 & 4`, from the game mode's bit 2, `bEditor
    three dimensions. Each asks for a reason-5 attack (`0x10018030`) on the nearest
    hostile warrior, builder or transport (mask `0x100e000`) its clan knows within
    **3,000** of the victim, across the ground (`0x10001120`). **A hero is never
-   picked**, so a call against a lone hero finds nothing.
+   picked**, so a call against a lone hero finds nothing
+   ([The call for help](#the-call-for-help--read-measured-and-seen)).
 
 **The gate** (`0x100179c0`) every interrupt passes, in order:
 
@@ -1678,6 +1679,11 @@ The new task goes on top. Its limit is the running task's answer merged with the
 running task's own, the tighter of each winning, and its start stamps the limit's
 timer (`0x100349a8`). Slot 9 (`0x10001660`) ends the attack past its time or outside
 its circle, in three dimensions, and the task beneath starts again.
+
+Row 8 leaves out every unit that cannot move: the 28 placed gun towers, which are
+warriors by Type and stand at 0.2 m/s, take no attack by any interrupt. openparkan
+asks it of a call for help alone; its towers still take up an engagement and a
+retaliation, and so fire freely.
 
 **What each task answers a hit** (slot 12 with reason 1, and its limit):
 
@@ -1713,6 +1719,68 @@ nothing for an animal whose walker is idle (`0x10024069`).
 *Measured*, Mission 02's pastures: the western's outer radius 50, the eastern's 40,
 both inner 20. A hero firing from off a pasture draws a 20 s attack held within 70 m
 (west) or 60 m (east) of its centre.
+
+#### The call for help — *read*, *measured* and *seen*
+
+**Who calls.** Every victim but a building, a mirror and, in the editor, anyone: the
+call is the handler's last step (`0x10006592`), after the victim's own ask
+(`0x10006560`) and the attitude (`0x1000658c`). The three ways out of those steps, a
+message that names nobody (`0x10006523`), a firer that is gone (`0x10006539`,
+`0x1000654d`) and a victim with no SuperAI (`0x1000656a`), jump to it and not past
+it. The hero's test (`0x1000656c`) skips the attitude alone, so **a hero who is hit
+calls his own warriors**.
+
+**Who hears it.** The clan's areal map (`MBehaviour+0x54`) lists the clan's warriors
+(`0x10015310`), at most 5.9 s old ([Where a search
+looks](#where-a-search-looks--read-and-measured)); each id is then looked up, and the
+400 is measured between the two as they stand (`0x10014ac0`, `0x10014f90`), strictly
+under it (`0x1000c2fc`). A dead unit's record holds −1 for its Type and is passed over
+(`0x10006ff8`). *Measured:* **191** of the 296 placed units have the Type, 28 of them
+towers that cannot answer. The victim is on its own clan's list and hears itself, and
+its gate refuses it, the pause just restarted by its own ask; only where nothing is
+known to have fired does it answer its own call.
+
+**What each goes for.** `SetTarget` is given the victim's place (`0x202`, `0x100149b0`)
+and takes the record nearest it: of a hostile clan by the behaviour's own test (slot 52,
+`0x1000d460`), of a Type with no bit outside `0x100e000`, strictly within 3,000 across
+the ground (`0x100011e8`). No radar is asked, nor how far off the unit called is.
+*Measured:* 219 of the 296 placed units may be picked; the 37 heroes, the 11 HQs and the
+29 animals may not.
+
+**With nothing to go for the call still costs.** `SetTarget` answers 1 with a target of
+−1 (`0x10026fa6`), and the attack's start then looks again about the unit's own place
+(`0x10027112`–`0x10027123`). With none there either it fails (`0x10027183`), and the
+stack takes it off (`0x100349bc`–`0x10034a1c`): the task beneath runs on and is not
+started again. But the gate's pause has restarted, so **the unit takes no interrupt for
+2 to 5 s**, not even a hit of its own, and the start has switched its camouflage and its
+repair system off (`0x1003494f`–`0x10034976`).
+
+**What each task answers it** (slot 12 with reason 5):
+
+| task | answer | the attack's limit |
+|---|---|---|
+| stop, seek and destroy | 1 | **none**: the base priority writes its 1,000 for reasons 0 to 2 alone (`0x100018b5`, `0x10001948`) |
+| patrol (`0x1002d2d5`) | 1 | a place: radius + 60 about it; a building: radius + 80; a unit guarded: radius × 1.3 + 78; inside a building, none |
+| follow (`0x1002ace7`) | 1 if armed | 2 × radius + 20 about the leader |
+| **every attack**, an interrupt's too (`0x10026be0`) | 0 | |
+| go, transport, build, capture and capture building, search minerals, random go, refit, upgrade, standby, shutdown, the escape, boarding, research, the construction sphere | 0 | |
+
+So a unit already fighting never turns to a call, a patrol or a follower is held to its
+own ground, and a unit with no orders crosses the map to the fight. The attack ends as
+any interrupt's does.
+
+**Seen** on *Outflanking Maneuver* ("Let's Play - Parkan: Iron Strategy, Part 1",
+9_rcJkRzgZQ; places off the radar, the compass and the satellite map). No script
+orders the wheeled `12wel2` and the flyer `12fly1`, ids 8 and 7: `c1m3e` reserves both
+(function 51), and they stand by the towers' gate at (904, 368) and (918, 318). The
+hero's laser first hits TSW-4 at 11:36, near (600, 531), 345 and 383 m from them, and he
+is 460 m and more from both. At 11:56.5 the map has them at (638, 441) and (694, 466),
+277 and 268 m on their way, 16 s at their top speeds of 17.2 and 17.9 m/s; and 150 m from
+the player's SWW-2, the one hostile warrior there is, whose shield is red two seconds
+later. The hero was never what they came for.
+
+openparkan modelled none of it until 2026-12-24. On the hero's way as the recording has
+it, over 30 walk seeds, the two never came.
 
 ## The fire control — *read*
 

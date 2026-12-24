@@ -10121,7 +10121,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1000c260"
 kind = "function"
-name = "call for help: message 0x12d to every clan warrior (0x1008000) within 400"
+name = "call for help: message 0x12d to every clan warrior (0x1008000) within 400, the victim itself included"
 doc = "docs/31-packages.md"
 read = true
 
@@ -10132,6 +10132,14 @@ kind = "function"
 name = "MBehaviour slot 68: message 0x12d -> reason 5"
 doc = "docs/31-packages.md"
 read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10001120"
+kind = "function"
+name = "the unit nearest a place across the ground, off the clan's areal map: of a hostile clan, of a Type inside a mask, strictly within a range; -1 for none -- SetTarget by place's pick for a call for help"
+read = true
+doc = "docs/31-packages.md"
 
 [[entry]]
 module = "Behavior.dll"

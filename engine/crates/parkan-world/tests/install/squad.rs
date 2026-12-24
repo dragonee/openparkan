@@ -1819,7 +1819,7 @@ fn a_warbot_taken_at_level_1_turns_on_its_firer_and_its_ai_switches_its_repair_o
         let id = play.units[firer].logical_id;
         // At once, before any takt: the gate has run, whatever the level.
         let robot = &play.robots.iter().find(|(t, _)| *t == bot).unwrap().1;
-        let at_once = robot.behaviour.hurt_by.is_none()
+        let at_once = robot.behaviour.asked.is_empty()
             && robot
                 .behaviour
                 .tasks

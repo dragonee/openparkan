@@ -290,7 +290,8 @@ pub(crate) fn campaign_play_at(path: &str, level: Option<usize>) -> parkan_world
 /// window began. A unit at speed 0 is arriving; one with speed and no travel is held. A walker's
 /// speed is taken across the ground, which is all of it its machine is asked for (`0x3030`,
 /// docs/24, "A walking animal's points"): a guard sent to a point under a tree stands while its
-/// leg climbs the 100 m the behaviour puts over the tree's top. Each one once: its target, where
+/// leg climbs the 100 m the behaviour puts over the tree's top. An animal held in its stand anchor
+/// for the whole window is no such unit ([`stands_in_its_stand`]). Each one once: its target, where
 /// it was held, for how long at most in seconds, its task.
 pub(crate) fn standing_units(
     play: &mut parkan_world::play::Play,
@@ -298,7 +299,9 @@ pub(crate) fn standing_units(
 ) -> Vec<(usize, glam::Vec3, usize, String)> {
     use std::collections::{BTreeMap, VecDeque};
     const WINDOW: usize = 20;
-    let mut track: BTreeMap<usize, VecDeque<(glam::Vec3, bool)>> = BTreeMap::new();
+    /// Where it stood, whether it was told to move, and in its stand anchor at what speed.
+    type Sample = (glam::Vec3, bool, Option<f32>);
+    let mut track: BTreeMap<usize, VecDeque<Sample>> = BTreeMap::new();
     let mut found: BTreeMap<usize, (glam::Vec3, usize, String)> = BTreeMap::new();
     for step in 0..(seconds * 30.0) as usize {
         play.tick(1000.0 / 30.0, [0.0; 2]);
@@ -314,13 +317,15 @@ pub(crate) fn standing_units(
             let asked = |v: glam::Vec3| if r.flyer { v.length() } else { v.truncate().length() };
             let commanded = r.walker.drive.is_some_and(|d| asked(d.velocity) > 5.0);
             let window = track.entry(*t).or_default();
-            window.push_back((r.walker.body.position, commanded));
+            window.push_back((r.walker.body.position, commanded, stands_in_its_stand(play, *t, r)));
             if window.len() > WINDOW + 1 {
                 window.pop_front();
             }
             if window.len() == WINDOW + 1 {
                 let start = window[0].0;
-                if window.iter().all(|(p, c)| *c && p.distance(start) < 1.0) {
+                let in_its_stand = window.iter().all(|(_, _, s)| s.is_some())
+                    && window.iter().any(|(_, _, s)| s.is_some_and(|v| v >= 6.0));
+                if !in_its_stand && window.iter().all(|(p, c, _)| *c && p.distance(start) < 1.0) {
                     let e = found.entry(*t).or_insert((start, 0, String::new()));
                     e.1 += 1;
                     e.2 = format!("{:?}", r.behaviour.task());
@@ -329,6 +334,25 @@ pub(crate) fn standing_units(
         }
     }
     found.into_iter().map(|(t, (p, n, task))| (t, p, n + WINDOW, task)).collect()
+}
+
+/// The speed a walking animal in its stand anchor, state 0, or in one of its two turns on the spot,
+/// 45 and 46, whose boxes hold no more, is told to go; `None` for any other unit or state. Told at
+/// least the 6 m/s its walk anchors top out at written, as read no state takes it out: the planner
+/// tries only the anchors whose boxes hold the velocity (`Control.dll:0x100051c0`), and of
+/// `a_a_l1.ctl`'s only the run anchor 107 does, which no edge of the cost table reaches or leaves.
+/// With the Wizard's samples a step ahead, a walk out of a stop passes 6 m/s before the stand's
+/// 250 ms step comes round, and C02 M02's and C02 M03's tushkans stand so from their first walk
+/// (docs/24, "A walking animal's points"), until a slower sample lets them go: so it is asked
+/// second by second while the unit stands, not where the play has ended.
+fn stands_in_its_stand(
+    play: &parkan_world::play::Play,
+    t: usize,
+    r: &parkan_world::robot::Robot,
+) -> Option<f32> {
+    let animal = play.units[t].type_word & parkan_world::play::CLASS_ANIMAL != 0;
+    let stand = animal && !r.flyer && matches!(r.walker.machine.current, 0 | 45 | 46);
+    stand.then(|| r.walker.drive.map_or(0.0, |d| d.velocity.truncate().length()))
 }
 
 /// The places the walker's search gives robot target `t` from `from` to `goal` on the ground, none

@@ -2327,8 +2327,8 @@ shield, battery and ammunition (`Behavior.dll:0x10018100`, `0x10019372`,
   on the nearest hostile their clan knows within 3,000. So a unit its own blast
   reaches turns on nothing, takes no interrupt for the next 2 to 5 s, and pulls
   its neighbours into a fight. The engine had the first two (a unit test pins
-  them); the call for help stays the stand-in it was
-  ([31-packages.md](31-packages.md#a-hit-pulls-a-unit-in--read)). ~~And whether a
+  them), and since 2026-12-24 it has the call for help
+  ([31-packages.md](31-packages.md#the-call-for-help--read-measured-and-seen)). ~~And whether a
   round in the air hangs in the landscape's object grid, so that a blast's walk
   comes to it: the mask has its class.~~ — **read** 2026-11-10: it does. The gun
   makes it the landscape's child (`Control.dll:0x1002a37f`,

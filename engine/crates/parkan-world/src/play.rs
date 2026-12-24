@@ -25,8 +25,8 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
-    BuildOre, Condition, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task,
-    Usable, Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
+    Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE,
+    Search, Seen, Senses, Takt, Task, Usable, Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, Target};
 use parkan_sim::damage::{
@@ -3926,72 +3926,113 @@ impl Play {
             .or_else(|| self.economy.site(t).map(|site| site.battery.charge))
     }
 
-    /// A hit on target `t` from the round's `owner` (message `0x19`): a robot's behaviour asks
-    /// for an attack on the unit that fired, and, unless the victim is a hero, its clan's
+    /// A hit on target `t` from the round's `owner` (message `0x19`, `0x100064b0`): a unit's
+    /// behaviour asks for an attack on the unit that fired; unless the victim is a hero, its clan's
     /// SuperAI takes 0.004 off its attitude toward the firer's clan (`0x1000658c`, docs/25,
-    /// "Clan relations"). A building does nothing (`0x100064b0`). A unit the player drives is
-    /// hurt as any other: the handler asks nothing of the Wizard's words or of the flags a take
-    /// sets, only the editor's bit, the mirror's property `0x208` and the building bit
-    /// (`0x100064f2`-`0x1000651f`), so at levels 1 and 2, where its takt runs, it turns on the
-    /// firer (docs/40, "Telepresence").
-    ///
-    /// The hit is gated as it arrives (`0x100179c0`). A unit whose takt runs asks at its next
-    /// one, a frame on; the unit the player drives at level 0, whose takt does not run, is
-    /// gated here and now, and the attack the gate lets through waits on its stack for the
-    /// letting-go (docs/40, "What the AI does at levels 1 and 2").
-    ///
-    /// STAND-IN: docs/31-packages.md#a-hit-pulls-a-unit-in--read -- the call for help to the
-    /// clan's warriors within 400 is not modelled.
+    /// "Clan relations"); and it calls for help ([`Self::call_for_help`]). A building does nothing.
+    /// A unit the player drives is hurt as any other: the handler asks nothing of the Wizard's
+    /// words or of the flags a take sets, only the editor's bit, the mirror's property `0x208` and
+    /// the building bit (`0x100064f2`-`0x1000651f`), so at levels 1 and 2, where its takt runs, it
+    /// turns on the firer (docs/40, "Telepresence"). The hero's own takt never runs, so what its
+    /// behaviour asks for itself is left out, but it calls as any unit does.
     pub fn hurt(&mut self, t: usize, owner: Option<usize>) {
-        let firer = match owner {
-            None => self.hero_id,
-            Some(o) => match self.units.get(o) {
-                Some(u) => u.logical_id,
-                None => return,
-            },
-        };
-        let Some(r) = self.robots.at(t) else { return };
-        let driven = self.driving.as_ref().is_some_and(|d| d.target == t);
-        if driven && !self.reach().ai_moves() {
-            let others = self.seen_by(t, &self.seen(), &[]);
-            let condition = self.condition(t);
-            let bounds = self.ground.bounds();
-            let graph = &self.graph;
-            let usable = |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y));
-            let animal = self.units[t].type_word & CLASS_ANIMAL != 0;
-            let robot = &mut self.robots[r].1;
-            let now = robot.time_ms;
-            let senses = Senses {
-                now_ms: now,
-                position: robot.walker.body.position,
-                seen: &others,
-                places: &[],
-                lodes: &[],
-                ore: BuildOre::default(),
-                docks: &[],
-                on_building: None,
-                condition,
-                size_class: robot.size_class,
-                flyer: robot.flyer,
-                bounds,
-                usable: Usable(&usable),
-                takes: Usable(&usable),
-                has_weapon: !robot.guns.is_empty(),
-                walker_idle: robot.walk_done,
-                walk_refused: robot.walk_refused,
-                on_way: robot.trail.on.is_some(),
-                neutral: false,
-                building: false,
-                animal,
-                pastures: parkan_sim::behaviour::Pastures::NONE,
-                spheres: parkan_sim::behaviour::Spheres::NONE,
-                clearing: parkan_sim::behaviour::Clearing::NONE,
-            };
-            robot.behaviour.hurt_now(firer, &senses);
-        } else {
-            self.robots[r].1.behaviour.hurt(firer);
+        if let Some(r) = self.robots.at(t) {
+            let firer = owner.map_or(Some(self.hero_id), |o| self.units.get(o).map(|u| u.logical_id));
+            if let Some(firer) = firer {
+                self.ask(r, Ask::Firer(firer));
+                self.resent(t, owner);
+            }
+        } else if t != self.battle.combat.hero_index() {
+            return;
         }
-        self.resent(t, owner);
+        self.call_for_help(t);
+    }
+
+    /// A unit that is hit calls its clan's warriors in reach (`Behavior.dll:0x1000c260`), at every
+    /// hit and after its own ask: each asks for an attack on the hostile nearest the place where it
+    /// was hit. The caller hears its own call too (its clan's areal map lists it), and its gate
+    /// refuses it, the pause just restarted; only where nothing is known to have fired does it
+    /// answer itself.
+    fn call_for_help(&mut self, t: usize) {
+        let (clan, place) = match self.units.get(t) {
+            Some(u) => (u.clan, self.battle.combat.targets[t].position),
+            None => (Some(self.player_clan), self.hero.walker.body.position),
+        };
+        // A neutral clan's gate lets nothing through (`0x10017a58`).
+        if !self.thinks(clan) {
+            return;
+        }
+        for r in 0..self.robots.len() {
+            let (c, robot) = &self.robots[r];
+            let unit = &self.units[*c];
+            if unit.clan == clan
+                && unit.type_word & !HELP_TYPES == 0
+                && self.battle.combat.targets.get(*c).is_some_and(|x| x.alive)
+                && robot.walker.body.position.distance(place) < HELP_RANGE
+            {
+                self.ask(r, Ask::Help(place));
+            }
+        }
+    }
+
+    /// What a message has robot `r`'s behaviour ask its gate for, which gates it as it arrives
+    /// (`0x100179c0`). A unit whose takt runs asks at its next one, a frame on; the unit the
+    /// player drives at level 0, whose takt does not run, is gated here and now, and the attack
+    /// the gate lets through waits on its stack for the letting-go (docs/40, "What the AI does at
+    /// levels 1 and 2"). A neutral clan's unit runs no takt and its gate refuses every ask.
+    fn ask(&mut self, r: usize, ask: Ask) {
+        let t = self.robots[r].0;
+        if !self.thinks(self.units[t].clan) {
+            return;
+        }
+        let driven = self.driving.as_ref().is_some_and(|d| d.target == t);
+        if !driven || self.reach().ai_moves() {
+            self.robots[r].1.behaviour.ask(ask);
+            return;
+        }
+        let others = self.seen_by(t, &self.seen(), &[]);
+        let condition = self.condition(t);
+        let bounds = self.ground.bounds();
+        let mobile = self.mobile(t);
+        let graph = &self.graph;
+        let usable = |x: f32, y: f32| graph.as_ref().is_none_or(|g| g.usable(x, y));
+        let animal = self.units[t].type_word & CLASS_ANIMAL != 0;
+        let robot = &mut self.robots[r].1;
+        let now = robot.time_ms;
+        let senses = Senses {
+            now_ms: now,
+            position: robot.walker.body.position,
+            seen: &others,
+            places: &[],
+            lodes: &[],
+            ore: BuildOre::default(),
+            docks: &[],
+            on_building: None,
+            condition,
+            size_class: robot.size_class,
+            flyer: robot.flyer,
+            bounds,
+            usable: Usable(&usable),
+            takes: Usable(&usable),
+            has_weapon: !robot.guns.is_empty(),
+            mobile,
+            walker_idle: robot.walk_done,
+            walk_refused: robot.walk_refused,
+            on_way: robot.trail.on.is_some(),
+            neutral: false,
+            building: false,
+            animal,
+            pastures: parkan_sim::behaviour::Pastures::NONE,
+            spheres: parkan_sim::behaviour::Spheres::NONE,
+            clearing: parkan_sim::behaviour::Clearing::NONE,
+        };
+        robot.behaviour.ask_now(ask, &senses);
+    }
+
+    /// Whether robot `t` can move as an interrupt's attack asks (`Behavior.dll:0x10034510`): its
+    /// live forward top speed at least [`LEAVE_SPEED`], and its leave to be ordered kept.
+    fn mobile(&self, t: usize) -> bool {
+        self.robots.of(t).is_some_and(|r| r.walker.limits.top_speed[1] >= LEAVE_SPEED) && !self.leave_lost(t)
     }
 
     /// The attitude a hit costs: the victim's clan toward the firer's. The slot 67 handler
@@ -4413,6 +4454,7 @@ impl Play {
                     usable: Usable(&usable),
                     takes: Usable(&usable),
                     has_weapon: !robot.guns.is_empty(),
+                    mobile: false,
                     walker_idle: true,
                     walk_refused: false,
                     on_way: false,
@@ -4618,6 +4660,7 @@ impl Play {
             self.dock_reach(t, &mut docks);
         }
         let on_building = self.standing_on(r).map(|(b, _, _)| self.units[b].logical_id);
+        let mobile = self.mobile(t);
         let ore = self.build_ore(t);
         // A refit at its dock or walking off asks `SetTarget` of the points it draws: the search's
         // ground, laid out only then (docs/27, "Which dock a refit picks").
@@ -4684,6 +4727,7 @@ impl Play {
             usable: Usable(&usable),
             takes: Usable(&takes),
             has_weapon: !robot.guns.is_empty(),
+            mobile,
             walker_idle: robot.walk_done,
             walk_refused: robot.walk_refused,
             on_way: robot.trail.on.is_some(),

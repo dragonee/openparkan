@@ -147,6 +147,11 @@ pub const ATTACK_SWITCH_BAR: f32 = 1.2;
 /// A follower answers an engagement and a retaliation with a limit of `2 × radius + 20` about
 /// its leader (`0x1002acd0`).
 pub const FOLLOW_LIMIT_SLACK: f32 = 20.0;
+/// Who a call for help goes out to (`Behavior.dll:0x1000c260`): each unit of the victim's clan
+/// whose Type has no bit but these (`0x1000c27d`), strictly within this of it in three dimensions
+/// (`0x10059630`).
+pub const HELP_TYPES: u32 = 0x0100_8000;
+pub const HELP_RANGE: f32 = 400.0;
 /// A migrating animal's answer to a hit (`0x1002c640`), by where it and the firer stand
 /// against its pasture, across the ground: the attack's time, s, and its circle past the outer
 /// radius about the pasture's centre, `None` for no circle.
@@ -280,6 +285,16 @@ pub enum BuildState {
     Going,
     /// 4, Wait: at the site; the building is made on the takt after.
     Arrived,
+}
+
+/// What a hit has a unit ask its interrupt gate for (`0x100179c0`), by reason.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Ask {
+    /// Reason 1, message `0x19` (`0x10018060`): an attack on the unit that fired, by logic id.
+    Firer(i32),
+    /// Reason 5, message `0x12d` (`0x10018030`): an attack on the hostile nearest the place where
+    /// a unit of its clan was hit.
+    Help(Vec3),
 }
 
 /// What the behaviour sees of another object.
@@ -525,6 +540,9 @@ pub struct Senses<'a> {
     /// (`0x1003bfdf`).
     pub takes: Usable<'a>,
     pub has_weapon: bool,
+    /// It can move, as an attack an interrupt makes asks before it is made (`0x10034510`): its
+    /// live forward top speed is at least 0.5 and its behaviour's flag `0x800` is set.
+    pub mobile: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
     /// The last walk asked for was one its walker takes nowhere (`MWalker::SetTarget` answering
@@ -678,6 +696,18 @@ impl Senses<'_> {
     pub fn dock_near(&self) -> Option<&Dock> {
         let across = |d: &Dock| d.at.truncate().distance(self.position.truncate());
         self.docks.iter().filter(|d| !d.damaged).min_by(|a, b| across(a).total_cmp(&across(b)))
+    }
+
+    /// The hostile warrior, builder or transport nearest `place` across the ground, strictly
+    /// within [`SEEK_RANGE`] of it (`0x10001120`): what the clan's areal map holds, whatever the
+    /// unit's own radar does. A hero, an HQ, an animal and a building are never it.
+    fn hostile_near(&self, place: Vec3) -> Option<&Seen> {
+        let off = |s: &Seen| s.position.truncate().distance(place.truncate());
+        self.seen
+            .iter()
+            .filter(|s| s.hostile && !s.building && s.type_word & !HUNTED_TYPES == 0)
+            .filter(|s| off(s) < SEEK_RANGE)
+            .min_by(|a, b| off(a).total_cmp(&off(b)))
     }
 
     /// How far off `s` is across the ground, as every score measures it (`0x10020f70`).
@@ -1001,9 +1031,9 @@ pub struct Behaviour {
     pub fire: FireMode,
     /// The running patrol's loop of points (`+0xa4`).
     pub patrol_loop: Vec<Vec3>,
-    /// The unit that last hurt it, by logic id, whose retaliation the next takt asks for
-    /// (message `0x19`, slot 67, `0x100064b0`).
-    pub hurt_by: Option<i32>,
+    /// What the hits since its last takt have it ask for at the next, in the order they came:
+    /// the first the gate lets through restarts its pause, which refuses the rest.
+    pub asked: Vec<Ask>,
     /// When the interrupt gate next lets one through (`+0x5e0`).
     pub interrupt_ms: f64,
     /// What the AI's device manager last sent the unit's repair systems (`+0xaf`, `0x10019a80`):
@@ -1046,7 +1076,7 @@ impl Behaviour {
             tasks: vec![Task::Stop],
             fire: FireMode::Nearest,
             patrol_loop: Vec::new(),
-            hurt_by: None,
+            asked: Vec::new(),
             interrupt_ms: 0.0,
             repair: false,
             repair_sent: None,
@@ -1063,20 +1093,22 @@ impl Behaviour {
         }
     }
 
-    /// A hit on the unit, fired by the unit of logic id `firer` (message `0x19`): it asks for
-    /// an attack on it at its next takt. Delivered even when the hit does no damage.
-    pub fn hurt(&mut self, firer: i32) {
-        self.hurt_by = Some(firer);
+    /// A hit on the unit, or on one of its clan that calls it: it asks for the attack at its next
+    /// takt. Delivered even when the hit does no damage.
+    pub fn ask(&mut self, ask: Ask) {
+        self.asked.push(ask);
     }
 
-    /// A hit on the unit gated as it arrives, whether or not the unit's takt runs: the hit
-    /// handler (slot 67, `0x100064b0`) asks for its reason-1 attack at once
-    /// (`0x10018060` → `0x100179c0`), so on a unit its takt does not run -- one the player
-    /// drives at auto-driver level 0 -- the gate's pause restarts now and the attack it lets
-    /// through waits on the stack until the takt runs again (docs/40, "What the AI does at
-    /// levels 1 and 2").
-    pub fn hurt_now(&mut self, firer: i32, senses: &Senses) {
-        self.retaliate(firer, senses);
+    /// An ask gated as it arrives, whether or not the unit's takt runs: the two messages' handlers
+    /// (slots 67 and 68, `0x100064b0` and `0x100065a0`) go to the gate at once, so on a unit its
+    /// takt does not run -- one the player drives at auto-driver level 0 -- the gate's pause
+    /// restarts now and the attack it lets through waits on the stack until the takt runs again
+    /// (docs/40, "What the AI does at levels 1 and 2").
+    pub fn ask_now(&mut self, ask: Ask, senses: &Senses) {
+        match ask {
+            Ask::Firer(firer) => self.retaliate(firer, senses),
+            Ask::Help(place) => self.help(place, senses),
+        }
     }
 
     /// STAND-IN: docs/31-packages.md#what-each-package-does--read -- the behaviour draws on
@@ -1272,8 +1304,8 @@ impl Behaviour {
         if senses.animal && self.tasks.first() == Some(&Task::Stop) {
             self.tasks[0] = Task::migrate();
         }
-        if let Some(firer) = self.hurt_by.take() {
-            self.retaliate(firer, senses);
+        for ask in std::mem::take(&mut self.asked) {
+            self.ask_now(ask, senses);
         }
         let refitting = self.self_refit(senses);
         let engaging = !refitting && self.check(senses);
@@ -1477,6 +1509,72 @@ impl Behaviour {
         self.task_started();
     }
 
+    /// The attack a call for help asks for (reason 5, `0x10018030` through the gate
+    /// `0x100179c0`), a unit of its clan hit at `place`: refused as a hit's own is, by a task that
+    /// answers 0, by the gate's pause, and by a unit that cannot move. What it goes for is the
+    /// hostile warrior, builder or transport nearest `place`, or with none in reach of that the
+    /// one nearest itself (`0x10027112`). A start with none to go for, or no weapon, fails: the
+    /// task beneath runs on as it was, but the pause has restarted, and the camouflage and the
+    /// repair system have been switched off as by any start (`0x1003494f`-`0x10034976`).
+    fn help(&mut self, place: Vec3, senses: &Senses) {
+        if senses.building || senses.neutral || senses.animal {
+            return;
+        }
+        let Some(limit) = self.help_limit(senses) else { return };
+        if !self.pause_passed(senses.now_ms) || !senses.mobile {
+            return;
+        }
+        let target = senses.hostile_near(place).or_else(|| senses.hostile_near(senses.position));
+        if let Some(target) = target.filter(|_| senses.has_weapon) {
+            self.tasks.push(Task::Attack {
+                target: Some(target.id),
+                fighting: false,
+                next_ms: 0.0,
+                limit,
+                ordered: false,
+            });
+        }
+        self.task_started();
+    }
+
+    /// The limit the running task hands a call for help's attack (its slot 12 for reason 5),
+    /// `None` where it answers the call 0. A stop and a seek and destroy answer 1 and set none, as
+    /// the base priority does for any reason past 2 (`0x100018a0`); a patrol keeps it about what it
+    /// guards, about a unit further than for a hit (`0x1002d2d5`); an armed follower as for a hit
+    /// (`0x1002ace7`). Every attack answers 0 (`0x10026be0`), and so do all the rest.
+    fn help_limit(&self, senses: &Senses) -> Option<Option<Limit>> {
+        match self.task() {
+            Task::Stop | Task::Search { search: Search::Enemies, .. } => Some(None),
+            Task::Patrol { guarded, radius, .. } => {
+                let about_unit = radius * PATROL_HELP_SCALE + PATROL_HELP_LIMIT;
+                Self::patrol_limit(guarded, radius, about_unit, senses).map(Some)
+            }
+            Task::Follow { leader, radius, .. } if senses.has_weapon => {
+                Some(Some(Self::follow_limit(leader, radius)))
+            }
+            _ => None,
+        }
+    }
+
+    /// The limit a patrol of `guarded` within `radius` hands an attack: a place's or a building's
+    /// radius and a slack about it, and about a unit `about_unit`. `None` with the building gone.
+    fn patrol_limit(guarded: Guarded, radius: f32, about_unit: f32, senses: &Senses) -> Option<Limit> {
+        let (centre, radius) = match guarded {
+            Guarded::Place(p) => (Limited::Place(p), radius + PATROL_PLACE_LIMIT),
+            Guarded::Building(id) => {
+                (Limited::Place(senses.find(id)?.position), radius + PATROL_BUILDING_LIMIT)
+            }
+            Guarded::Unit(id) => (Limited::Unit(id), about_unit),
+        };
+        Some(Limit { centre, radius, until_ms: None })
+    }
+
+    /// The limit a follower hands an attack (`0x1002ad48`).
+    fn follow_limit(leader: i32, radius: f32) -> Limit {
+        let radius = 2.0 * radius + FOLLOW_LIMIT_SLACK;
+        Limit { centre: Limited::Unit(leader), radius, until_ms: None }
+    }
+
     /// What `task` answers a hit from `firer` with (its slot 12 for reason 1, and slot 13's
     /// limit), `None` for 0.
     fn retaliation(&self, task: Task, firer: i32, senses: &Senses) -> Option<(f32, Option<Limit>)> {
@@ -1517,33 +1615,12 @@ impl Behaviour {
             | Task::Search { search: Search::Enemies, .. } => base,
             // A patrol answers 1 wherever the firer is, limited about what it guards.
             Task::Patrol { guarded, radius, .. } => {
-                let limit = match guarded {
-                    Guarded::Place(p) => Limit {
-                        centre: Limited::Place(p),
-                        radius: radius + PATROL_PLACE_LIMIT,
-                        until_ms: None,
-                    },
-                    Guarded::Building(id) => Limit {
-                        centre: Limited::Place(senses.find(id)?.position),
-                        radius: radius + PATROL_BUILDING_LIMIT,
-                        until_ms: None,
-                    },
-                    Guarded::Unit(id) => Limit {
-                        centre: Limited::Unit(id),
-                        radius: radius + PATROL_UNIT_LIMIT,
-                        until_ms: None,
-                    },
-                };
+                let limit = Self::patrol_limit(guarded, radius, radius + PATROL_UNIT_LIMIT, senses)?;
                 Some((1.0, Some(limit)))
             }
-            Task::Follow { leader, radius, .. } if senses.has_weapon => Some((
-                1.0,
-                Some(Limit {
-                    centre: Limited::Unit(leader),
-                    radius: 2.0 * radius + FOLLOW_LIMIT_SLACK,
-                    until_ms: None,
-                }),
-            )),
+            Task::Follow { leader, radius, .. } if senses.has_weapon => {
+                Some((1.0, Some(Self::follow_limit(leader, radius))))
+            }
             // An attack an interrupt made takes a firer that scores above its own target.
             Task::Attack { target, ordered: false, .. } => {
                 let score = |id: i32| senses.find(id).map_or(0.0, |s| attack_score(senses.across(s)));
@@ -1617,9 +1694,7 @@ impl Behaviour {
             // A follower fights about its leader (`0x1002acd0`); an unarmed one does not, which
             // the attack's own start asks of every unit.
             Task::Follow { leader, radius, .. } => {
-                let radius = 2.0 * radius + FOLLOW_LIMIT_SLACK;
-                let limit = Limit { centre: Limited::Unit(leader), radius, until_ms: None };
-                Some((best(&default)?.id, Some(limit)))
+                Some((best(&default)?.id, Some(Self::follow_limit(leader, radius))))
             }
             // The base priority's limit: 1000 about where the unit stands (`0x100018a0`).
             Task::Stop | Task::Search { search: Search::Enemies, .. } => {
@@ -2603,6 +2678,7 @@ mod tests {
             usable: Usable::ANYWHERE,
             takes: Usable::ANYWHERE,
             has_weapon: true,
+            mobile: true,
             walker_idle: idle,
             walk_refused: false,
             on_way: false,
@@ -2614,6 +2690,8 @@ mod tests {
             clearing: Clearing::NONE,
         }
     }
+
+    const WARRIOR: u32 = 0x0100_8000;
 
     fn place_patrol(x: f32, y: f32) -> Order {
         Order { code: orders::PATROL, parameter: 0, target: Target::Place([x, y, 0.0]) }
@@ -2845,7 +2923,7 @@ mod tests {
         let mut b = Behaviour::new(5);
         b.takt(&medusa(Vec3::new(8.0, 0.0, 11.0), true));
         assert!(matches!(b.task(), Task::Migrate { started: true, .. }), "grazing, it takes up nothing");
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         let t = b.takt(&medusa(Vec3::new(8.0, 0.0, 11.0), false));
         let Task::Attack { target: Some(11), limit: Some(limit), ordered: false, .. } = b.task() else {
             panic!("{:?}", b.task())
@@ -2855,7 +2933,7 @@ mod tests {
         assert!(matches!(t.walk, Walk::To(..)), "it goes for the firer");
         // An attacking animal takes no other interrupt.
         let other = Seen { sensed: false, ..unit(12, 30.0, 0.0) };
-        b.hurt(12);
+        b.ask(Ask::Firer(12));
         b.takt(&Senses { seen: &[hero, other], now_ms: 9000.0, ..medusa(Vec3::new(20.0, 0.0, 11.0), false) });
         assert!(matches!(b.task(), Task::Attack { target: Some(11), .. }), "{:?}", b.task());
         // Past 70 m of the pasture's centre the attack is dropped, and migrate starts again: it
@@ -2873,7 +2951,7 @@ mod tests {
             b
         };
         let mut b = grazing();
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&Senses { seen: std::slice::from_ref(&near), ..medusa(Vec3::new(8.0, 0.0, 11.0), false) });
         assert!(matches!(
             b.task(),
@@ -2882,7 +2960,7 @@ mod tests {
 
         // Standing off its pasture, it goes for the firer for 10 s, held by no circle.
         let mut b = grazing();
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&Senses { seen: std::slice::from_ref(&near), ..medusa(Vec3::new(60.0, 0.0, 11.0), false) });
         assert!(matches!(
             b.task(),
@@ -2891,7 +2969,7 @@ mod tests {
 
         // With no pasture it answers a hit as a stopped unit does: 1000 about where it stands.
         let mut b = Behaviour::new(5);
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&Senses {
             pastures: Pastures::NONE,
             seen: std::slice::from_ref(&near),
@@ -3009,7 +3087,7 @@ mod tests {
         b.order(&place_patrol(0.0, 0.0));
         b.takt(&senses(std::slice::from_ref(&firer), 0.0, Vec3::ZERO, true));
         assert!(matches!(b.task(), Task::Patrol { .. }), "not hostile and not on its radar: no engagement");
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&senses(std::slice::from_ref(&firer), 100.0, Vec3::ZERO, true));
         assert!(
             matches!(
@@ -3022,19 +3100,19 @@ mod tests {
         // A friend's round is not answered, and nor is anything while the gate pauses.
         let mut b = Behaviour::new(2);
         let own = Seen { own: true, ..firer };
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&senses(std::slice::from_ref(&own), 0.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop);
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&senses(std::slice::from_ref(&firer), 1000.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop, "the gate paused at the first hit");
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&senses(std::slice::from_ref(&firer), 5000.0, Vec3::ZERO, true));
         assert!(matches!(b.task(), Task::Attack { target: Some(11), .. }));
         // A standing-by or shut-down unit answers nothing.
         let mut b = Behaviour::new(2);
         b.order(&Order { code: orders::STAYGROUND, parameter: 0, target: Target::NotDefined });
-        b.hurt(11);
+        b.ask(Ask::Firer(11));
         b.takt(&senses(std::slice::from_ref(&firer), 0.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::StayGround);
     }
@@ -4212,8 +4290,8 @@ mod tests {
         let seen = [firer, other];
         let mut b = Behaviour::new(7);
         // A stopped unit, its takt not running: the gate lets the first hit through at once.
-        b.hurt_now(11, &senses(&seen, 5000.0, Vec3::ZERO, true));
-        assert!(b.hurt_by.is_none(), "nothing is left for a takt to answer");
+        b.ask_now(Ask::Firer(11), &senses(&seen, 5000.0, Vec3::ZERO, true));
+        assert!(b.asked.is_empty(), "nothing is left for a takt to answer");
         assert!(matches!(b.task(), Task::Attack { target: Some(11), ordered: false, .. }), "{:?}", b.task());
         let paused_until = b.interrupt_ms;
         assert!(
@@ -4221,7 +4299,7 @@ mod tests {
             "2 s plus up to 3 s from the hit: {paused_until}"
         );
         // A second firer's hit inside the pause is refused, and the pause is not restarted.
-        b.hurt_now(12, &senses(&seen, 5500.0, Vec3::ZERO, true));
+        b.ask_now(Ask::Firer(12), &senses(&seen, 5500.0, Vec3::ZERO, true));
         assert_eq!(b.tasks.len(), 2, "{:?}", b.tasks);
         assert!(matches!(b.task(), Task::Attack { target: Some(11), .. }));
         assert_eq!(b.interrupt_ms, paused_until);
@@ -4237,10 +4315,132 @@ mod tests {
         let firer = unit(11, 300.0, 0.0);
         let seen = [firer];
         let mut b = Behaviour::new(7);
-        b.hurt_now(5, &senses(&seen, 5000.0, Vec3::ZERO, true));
+        b.ask_now(Ask::Firer(5), &senses(&seen, 5000.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop, "it turns on nothing");
         assert!((7000.0..=10_000.0).contains(&b.interrupt_ms), "{}", b.interrupt_ms);
-        b.hurt_now(11, &senses(&seen, 6000.0, Vec3::ZERO, true));
+        b.ask_now(Ask::Firer(11), &senses(&seen, 6000.0, Vec3::ZERO, true));
         assert_eq!(b.task(), Task::Stop, "the real firer's hit falls inside the pause");
+    }
+
+    /// A call for help (message `0x12d`, reason 5, `0x10018030`) sends each warrior that takes it
+    /// at the hostile warrior, builder or transport nearest the place where the caller was hit
+    /// (`0x10001120`), never at a hero, an HQ or a building, however near; and each task answers it
+    /// its own way (slot 12), the attack held to the limit that task gives.
+    #[test]
+    fn a_call_for_help_goes_for_the_hostile_nearest_the_unit_hit_and_never_for_a_hero() {
+        const HERO: u32 = 0x0102_0000;
+        const HQ: u32 = 0x0101_0000;
+        const TRANSPORT: u32 = 0x0100_2000;
+        let place = Vec3::new(300.0, 0.0, 0.0);
+        let hostile = |id, x, type_word| Seen { hostile: true, sensed: false, type_word, ..unit(id, x, 0.0) };
+        let hero = hostile(1, 310.0, HERO);
+        let hq = hostile(2, 290.0, HQ);
+        let bunker = Seen { building: true, ..hostile(3, 300.0, 0x8001_0000) };
+        let friend = Seen { hostile: false, own: true, ..hostile(4, 305.0, WARRIOR) };
+        let near = hostile(5, 380.0, TRANSPORT);
+        let nearer_the_called = hostile(6, 60.0, WARRIOR);
+        let seen = [hero, hq, bunker, friend, near, nearer_the_called];
+        let called = |b: &mut Behaviour, seen: &[Seen]| {
+            b.ask(Ask::Help(place));
+            b.takt(&senses(seen, 1000.0, Vec3::ZERO, true));
+            b.task()
+        };
+        // A stopped unit: 80 off the place against 240, though 380 from itself, and no limit.
+        let mut b = Behaviour::new(3);
+        assert!(
+            matches!(
+                called(&mut b, &seen),
+                Task::Attack { target: Some(5), limit: None, ordered: false, .. }
+            ),
+            "{:?}",
+            b.task()
+        );
+        // Its attack answers the next call 0, whatever stands by it.
+        let pause = b.interrupt_ms;
+        b.ask(Ask::Help(Vec3::ZERO));
+        b.takt(&senses(&seen, 20_000.0, Vec3::ZERO, false));
+        assert!(matches!(b.task(), Task::Attack { target: Some(5), .. }), "{:?}", b.task());
+        assert_eq!(b.interrupt_ms, pause, "refused before the pause is asked");
+
+        // Against a lone hero it finds nothing: the task goes on, but the gate has paused and the
+        // failed start has switched its repair system off.
+        let mut b = Behaviour::new(3);
+        b.repair = true;
+        assert_eq!(called(&mut b, &[hero, hq, bunker, friend]), Task::Stop);
+        assert!((3000.0..=6000.0).contains(&b.interrupt_ms), "{}", b.interrupt_ms);
+        assert_eq!(b.take_repair(), Some(false));
+        b.ask(Ask::Help(place));
+        b.takt(&senses(&seen, 2500.0, Vec3::ZERO, true));
+        assert_eq!(b.task(), Task::Stop, "nothing is taken while the gate pauses");
+
+        // Nothing within 3,000 of the place, but one within 3,000 of the unit called: that one.
+        let mut b = Behaviour::new(3);
+        b.ask(Ask::Help(Vec3::new(3500.0, 0.0, 0.0)));
+        b.takt(&senses(&[hostile(7, 400.0, WARRIOR)], 1000.0, Vec3::ZERO, true));
+        assert!(matches!(b.task(), Task::Attack { target: Some(7), .. }), "{:?}", b.task());
+
+        // A unit that cannot move pauses its gate and takes nothing.
+        let mut b = Behaviour::new(3);
+        b.ask(Ask::Help(place));
+        b.takt(&Senses { mobile: false, ..senses(&seen, 1000.0, Vec3::ZERO, true) });
+        assert_eq!(b.task(), Task::Stop);
+        assert!(b.interrupt_ms >= 3000.0, "{}", b.interrupt_ms);
+    }
+
+    /// What each task answers a call for help (slot 12, reason 5): a patrol 1, about what it guards
+    /// (`0x1002d2d5`), past a hit's own circle where it guards a unit; an armed follower 1 about its
+    /// leader; a go and a standby 0 (`0x1002b39f`, `0x10031c80`).
+    #[test]
+    fn a_patrol_and_a_follower_answer_a_call_for_help_within_their_own_circles() {
+        let guarded = Seen { own: true, ..unit(9, 10.0, 0.0) };
+        let home = Seen { building: true, own: true, ..unit(-9, 0.0, 10.0) };
+        let enemy = Seen { hostile: true, sensed: false, ..unit(5, 380.0, 0.0) };
+        let seen = [guarded, home, enemy];
+        let limit = |order: Order| {
+            let mut b = Behaviour::new(3);
+            assert!(b.order(&order));
+            b.ask(Ask::Help(Vec3::new(300.0, 0.0, 0.0)));
+            b.takt(&senses(&seen, 1000.0, Vec3::ZERO, true));
+            match b.task() {
+                Task::Attack { target: Some(5), limit: Some(l), .. } => Some((l.centre, l.radius)),
+                Task::Attack { .. } => panic!("{:?}", b.task()),
+                _ => None,
+            }
+        };
+        let order = |code, parameter, target| Order { code, parameter, target };
+        assert_eq!(limit(place_patrol(20.0, 0.0)), Some((Limited::Place(Vec3::new(20.0, 0.0, 0.0)), 120.0)));
+        assert_eq!(
+            limit(order(orders::PATROL, 150, Target::LogicId(-9))),
+            Some((Limited::Place(home.position), 230.0))
+        );
+        assert_eq!(
+            limit(order(orders::PATROL, 100, Target::LogicId(9))),
+            Some((Limited::Unit(9), 208.0)),
+            "100 x 1.3 + 78, where a hit's is 160"
+        );
+        let Some((Limited::Unit(9), radius)) = limit(order(orders::FOLLOW, 60, Target::LogicId(9))) else {
+            panic!("a follower answers about its leader")
+        };
+        assert_eq!(radius, 60.0, "2 x 20 + 20");
+        assert_eq!(limit(order(orders::GO, 0, Target::Place([900.0, 0.0, 0.0]))), None);
+        assert_eq!(limit(order(orders::STAYGROUND, 0, Target::NotDefined)), None);
+    }
+
+    /// The asks of one takt are gated in the order they came: the first let through restarts the
+    /// pause, which refuses the rest.
+    #[test]
+    fn of_a_hit_and_a_call_in_one_takt_the_first_is_answered() {
+        let firer = unit(11, 300.0, 0.0);
+        let enemy = Seen { hostile: true, sensed: false, ..unit(5, 380.0, 0.0) };
+        let first = |asks: [Ask; 2]| {
+            let mut b = Behaviour::new(3);
+            asks.into_iter().for_each(|a| b.ask(a));
+            b.takt(&senses(&[firer, enemy], 1000.0, Vec3::ZERO, true));
+            let Task::Attack { target, .. } = b.task() else { panic!("{:?}", b.task()) };
+            target
+        };
+        let (hit, call) = (Ask::Firer(11), Ask::Help(Vec3::new(300.0, 0.0, 0.0)));
+        assert_eq!(first([hit, call]), Some(11));
+        assert_eq!(first([call, hit]), Some(5));
     }
 }

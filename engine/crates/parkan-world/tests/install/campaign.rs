@@ -3569,30 +3569,9 @@ fn c04_m02s_enemy_defends_its_base_against_the_hero_on_the_generators_pod_and_se
 /// 80 s on, and a unit each on C01 M03 and C01 M04 against a wall of theirs.
 fn assert_no_walker_stands(mut play: parkan_world::play::Play) {
     let found = standing_units(&mut play, 150.0);
-    let walkers: Vec<_> = found
-        .into_iter()
-        .filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer))
-        .filter(|(t, ..)| !held_in_its_stand(&play, *t))
-        .collect();
+    let walkers: Vec<_> =
+        found.into_iter().filter(|(t, ..)| play.robots.iter().any(|(rt, r)| rt == t && !r.flyer)).collect();
     assert!(walkers.is_empty(), "walkers at speed going nowhere: {walkers:?}");
-}
-
-/// Whether robot target `t` is a walking animal held in its stand anchor, state 0, or in one of its
-/// two turns on the spot, 45 and 46, whose boxes hold no more, with at least the 6 m/s its walk
-/// anchors top out at written. As read no state takes it out: the planner tries only the anchors
-/// whose boxes hold the velocity (`Control.dll:0x100051c0`), and of `a_a_l1.ctl`'s only the run
-/// anchor 107 does, which no edge of the cost table reaches or leaves.
-/// With the Wizard's samples a step ahead, a walk out of a stop passes 6 m/s before the stand's
-/// 250 ms step comes round, and C02 M02's and C02 M03's tushkans stand so from their first walk
-/// (docs/24, "A walking animal's points").
-fn held_in_its_stand(play: &parkan_world::play::Play, t: usize) -> bool {
-    let animal = play.units[t].type_word & parkan_world::play::CLASS_ANIMAL != 0;
-    play.robots.iter().find(|(rt, _)| *rt == t).is_some_and(|(_, r)| {
-        animal
-            && !r.flyer
-            && matches!(r.walker.machine.current, 0 | 45 | 46)
-            && r.walker.drive.is_some_and(|d| d.velocity.truncate().length() >= 6.0)
-    })
 }
 
 #[test]
@@ -3631,15 +3610,16 @@ fn c02_m04s_walkers_go_round_their_buildings_and_none_stands_at_speed() {
 /// bird flies on (docs/24, "What a wall does to a walk"). The tushkans walked on too while the
 /// engine's Wizard sampled a frame ahead; sampling a state step ahead, as read, they stand in their
 /// stand anchor with more than the 6 m/s their walk anchors top out at written, which no state of
-/// theirs takes as read, and nothing else stands.
+/// theirs takes as read, and nothing else stands. That was asked where the play had ended until
+/// 2026-12-24, when the call for help moved this walk to one whose target 20 stands from 20 to 56 s,
+/// at (769, 1638), and is let go; it is asked while the unit stands now.
 #[test]
 #[ignore = "needs the game install"]
 fn c02_m01s_bird_walks_on_and_c02_m02s_tushkans_stand_only_in_their_stand_anchor() {
     for mission in [gamedir::C02_MISSION_01, gamedir::C02_MISSION_02] {
         let mut play = campaign_play(mission);
         let found = standing_units(&mut play, 150.0);
-        let others: Vec<_> = found.iter().filter(|(t, ..)| !held_in_its_stand(&play, *t)).collect();
-        assert!(others.is_empty(), "{mission}: units at speed going nowhere: {others:?}");
+        assert!(found.is_empty(), "{mission}: units at speed going nowhere: {found:?}");
     }
 }
 
@@ -4763,4 +4743,57 @@ fn c01_m03s_factory_guard_is_sized_by_what_the_guns_do_and_leaves_the_bunkers_tw
     }
     let factory = stands(&play, unit(&play, 17)).distance(posts[0]);
     assert!(factory > 100.0, "and the factory has a guard of its own");
+}
+
+/// A unit that is hit calls every warrior of its clan within 400 of it (`Behavior.dll:
+/// 0x1000c260`), and each goes for the hostile warrior, builder or transport nearest the unit that
+/// was hit (`0x10001120`): never for the hero who fired, but for the wingman beside him. The let's
+/// play's Part 1 shows it on *Outflanking Maneuver* (9_rcJkRzgZQ): the hero's first laser hits
+/// TSW-4 at 11:37, near (600, 531), and by 11:56 the wheeled SWW-2 and the flyer SFW-1, which no
+/// script orders, have left the towers' gate, 345 and 383 m from there, and are 270 m on their way,
+/// 150 m from the player's own SWW-2.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m03s_units_at_the_gate_answer_a_hit_400_m_off_and_go_for_the_wingman_and_not_the_hero() {
+    use parkan_sim::behaviour::Task;
+    use parkan_world::play::Play;
+
+    let mut play = campaign_play_at(gamedir::C01_MISSION_03, Some(1));
+    play.god_mode();
+    let clans = play.clans.len();
+    assert!(clans == 5 && play.player_clan == 0, "the player's clan is the first of five");
+    let by_id = |play: &Play, id: i32| play.units.iter().position(|u| u.logical_id == id).unwrap();
+    let [wingman, flyer, wheeled, spider, bunkers, tower] = [3, 7, 8, 11, 13, 23].map(|id| by_id(&play, id));
+    let tick = |play: &mut Play, n: usize| {
+        for _ in 0..n {
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+        }
+    };
+    let target = |play: &Play, t: usize| {
+        play.machine(t).unwrap().behaviour.tasks.iter().find_map(|x| match x {
+            Task::Attack { target, limit, .. } => Some((*target, limit.is_some())),
+            _ => None,
+        })
+    };
+    tick(&mut play, 60);
+    for t in [wingman, flyer, wheeled, bunkers, tower] {
+        assert_eq!(target(&play, t), None, "{} has no fight of its own yet", play.units[t].name);
+    }
+    // The hero hit calls his own: the wingman goes for the hostile nearest him, 369 m off.
+    let hero = play.battle.combat.hero_index();
+    play.hurt(hero, Some(wheeled));
+    tick(&mut play, 1);
+    assert_eq!(target(&play, wingman), Some((Some(10), false)), "not the one that fired");
+    // TSW-4 on its way to the factory, where the recording has it when it is first hit.
+    let ground = play.ground.below(600.0, 531.0, 10_000.0).unwrap().point;
+    let i = play.robots.iter().position(|(t, _)| *t == spider).unwrap();
+    put(&mut play.robots[i].1.walker, &play.ground, ground + glam::Vec3::Z);
+    tick(&mut play, 1);
+    play.hurt(spider, None);
+    tick(&mut play, 1);
+    let nearest = Some((Some(play.units[wingman].logical_id), false));
+    assert_eq!(target(&play, wheeled), nearest, "the wheeled one, 345 m off, with no limit");
+    assert_eq!(target(&play, flyer), nearest, "and the flyer, 383 m off");
+    assert_eq!(target(&play, tower), None, "the tower, 331 m off, cannot move and takes no attack");
+    assert_eq!(target(&play, bunkers), None, "the bunker's spider, 613 m off, hears nothing");
 }
