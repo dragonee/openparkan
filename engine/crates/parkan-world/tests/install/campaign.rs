@@ -4628,4 +4628,43 @@ fn the_epilogues_last_subtitle_stays_through_a_stop_whose_id_has_no_string() {
     assert!(next.is_empty() && (down - 77.6).abs() < 0.3, "{down} {next:?}");
 }
 
+/// The hero stands in *The Last Gate*'s briefing with their breath running at their mouth. Its
+/// tested point is inside their own body, which hides it from the camera, so the puff keeps the
+/// depth test and stays in the body (docs/11, "Bit 8 and the tested point").
+#[test]
+#[ignore = "needs the game install"]
+fn the_heros_breath_is_not_drawn_through_them_in_the_last_gates_briefing() {
+    use parkan_world::briefing::Briefing;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mission = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01";
+    let mut play = campaign_play(mission);
+    let mut b = Briefing::open(&game, &gamedir::resolve(&game, mission).unwrap()).unwrap().unwrap();
+    play.paused = true;
+    play.lens = parkan_sim::effects::Lens::new(1024.0, 1.04);
+    let mut store = parkan_world::textures::TextureStore::open(&game).unwrap();
+    let mut puffs = 0;
+    for frame in 0..=(15 * 60) {
+        b.frame(f64::from(frame) / 60.0);
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        // An effect gives off nothing while nobody draws it, so every frame is.
+        if frame < 12 * 60 {
+            continue;
+        }
+        play.fx.resolve_looks(&mut store).unwrap();
+        let breath =
+            play.fx.instances.iter().find(|(_, i)| i.effect.name.eq_ignore_ascii_case("hero_breath"));
+        let mouth = breath.expect("the breath runs").1.frame.origin;
+        let near: Vec<_> = play
+            .sprites(b.eye().position)
+            .into_iter()
+            .map(|(_, s)| s)
+            .filter(|s| s.centre.distance(mouth) < 3.0)
+            .collect();
+        puffs += near.len();
+        assert!(near.iter().all(|s| !s.overlay), "{frame}: {near:?}");
+    }
+    assert!(puffs > 0, "it breathes out");
+}
+
 const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";

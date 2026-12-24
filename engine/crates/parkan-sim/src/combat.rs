@@ -863,9 +863,10 @@ impl Combat {
     /// (`Effect.dll:0x10007f7f`), with a record that excludes no face class at all, so
     /// unlike a round's ground query it stops on a lake's surface; its one excluded world
     /// flag is on 0 of the 275882 shipped faces (docs/11, "How often the point is tested,
-    /// and what the ray meets").
+    /// and what the ray meets"). Nor does it leave out any object: units are in its class mask
+    /// `0x41a`, and the hero is one, so a point inside the hero's own body is out of view.
     pub fn clear_line(&self, ground: &Ground, p0: Vec3, p1: Vec3) -> bool {
-        self.nearest_over(ground, None, p0, p1, 0.0, SIGHT_SKIPS_FACE, true).is_none()
+        self.nearest_among(ground, p0, p1, 0.0, SIGHT_SKIPS_FACE, true, |_| true).is_none()
     }
 
     /// [`Combat::first_hit`], passing the triangles whose flags meet `passes`.
@@ -2690,6 +2691,19 @@ mod tests {
         let over = Vec3::new(10.0, 10.0, 8.0);
         assert!(c.clear_line(&g, eye, over));
         assert!(c.first_hit(&g, None, eye, over, 0.0).is_none());
+    }
+
+    /// The view test names no object to leave out, so the hero is met by it as any unit is, where a
+    /// round of the hero's own goes through.
+    #[test]
+    fn an_effects_view_test_is_stopped_by_the_hero() {
+        let g = floor();
+        let mut c = Combat { hero: Some(post(Vec3::new(30.0, 10.0, 6.0), 100.0)), ..Default::default() };
+        let (eye, behind) = (Vec3::new(30.0, 4.0, 7.0), Vec3::new(30.0, 11.0, 7.0));
+        assert!(!c.clear_line(&g, eye, behind), "the hero stands in it");
+        assert!(c.first_hit(&g, None, eye, behind, 0.0).is_none(), "the hero's own round goes on");
+        c.hero = None;
+        assert!(c.clear_line(&g, eye, behind));
     }
 
     /// The fight module's line is the world's query over the landscape, buildings and scenery,
