@@ -31,18 +31,16 @@ Nothing open since 2026-12-23, when the thirty-first round closed the last line
 
 [11-effects](docs/11-effects.md#not-resolved)
 
-- [ ] What stands the flame of `tree_light_34` up in one shot of C03 M03's briefing. *Raised 2026-12-23 from
-  checking C03 M03 against a recording* ("Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy
-  Island"", SClHxo5ydjQ), *narrowed 2026-12-24*. From 21.4 s the burning crater `s_tree_34` at (1239.8,
-  1870.8) leaps and sinks behind the ridge, 13.7 px of orange over the crest at 1440 px across where
-  openparkan has 5.4, and 3.2 to 7.2 over eight other seeds. **In play the same plant in the same recording
-  burns flat, as the read has it**, and so does the same kind of flame in another briefing, `tree_light_45b`
-  in C04 M01. About one particle in three with an upright first axis would draw the shot, which is what a
-  place flickering in its last bit would give; that is a fit and no mechanism. Ruled out: chance, the depth
-  test, the plant's lean, a second set-down (it hangs on the landscape from before the first), a collision's
-  push, a rebuild of its matrix, the stream's third channel, another effect or plant, the lights, the level
-  of detail and the camera. Not known: what hands this plant a different matrix there, if anything does
-  ([11-effects](docs/11-effects.md#not-resolved)).
+- [ ] What has C03 M03's briefing move its burning crater's flame on every 4 ms or less. *Raised 2026-12-24 from
+  the flame's own line*, which closed
+  ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)). A still effect's particle stands up by
+  how late on its interval it leaves, so by how often the game updates it, once a drawn frame as read. The shot has
+  10 upright of 48 ("Part 7", SClHxo5ydjQ, 0:35.4 to 0:39.4), which takes a pass every 4 ms or less, and the
+  same player's game drew about 60 a second over a construction site (Part 6, 15:28). The clock's steps in the
+  shot, 16 to 18 ms, fit either pace and none between. openparkan updates a stream on every millisecond in a
+  briefing and once a tick in play, a stand-in. Ruled out: a second update inside each frame, 1 to 15 ms after the
+  first, and a takt of the briefing's own, the loop running one a pass in both (`iron3d.dll:0x1005ea69`)
+  ([11-effects](docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)).
 
 The two Part 10 raised on 2026-12-24, the hero's breath and the ground a lamp leaves dark, closed the same day
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#effects-and-sound)).
@@ -52,23 +50,8 @@ The two Part 10 raised on 2026-12-24, the hero's breath and the ground a lamp le
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] What frees a flyer beside a pod room's wall. *Raised 2026-12-24 from the monster's line.* Mission 04's
-  helicopter in the Research Center at (938.0, 873.2) or (945.5, 857.2), its walk to the pod planned afresh,
-  heads into the wall between and is there 120 s on, in the engine of before as since; from (946.7, 867.1) it
-  gets in. Each plan ends at one point passed too far off, and a new plan clears the count that wants two for
-  *"RESET PATH !!!"*, in the game too (`Behavior.dll:0x1003bc29`). Sent on Search and capture it came to stand
-  there in 2 runs of 150 and in 0 of 150 before, which establishes no difference. Not known: whether the
-  game's can ([24-motion](docs/24-motion.md#not-established)).
-
-- [ ] Which side of a seam Mission 04's helicopter is on as its first escape runs out. *Raised 2026-12-24 from
-  the monster's line.* It is over the Small Generator's roof 12 cm from where nodes 17 and 20 meet. On 20 it
-  is put on the hall way and its escape is over at 43 to 52 s; on 17, where openparkan has had it since that
-  day, it is left in the air until 113 to 124, and the two captures come 50 s later, at 261 s for 211 at the
-  median. A recording from a start of its own does not tell the two apart
-  ([24-motion](docs/24-motion.md#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
-
-Before them, nothing was open since 2026-12-23, when the target dummies' ground closed and the player closed the
-transport's second hold unanswered
+Nothing open since 2026-12-24, when the flyer beside the pod room's wall and the seam under Mission 04's
+helicopter closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)).
 
 ## Turrets, weapons and camera
@@ -85,25 +68,33 @@ Nothing open since 2026-12-23, when what folds the Transformer's turret closed
 [23-economy](docs/23-economy.md#not-established), [32-builder](docs/32-builder.md#not-established)
 
 - [ ] What else holds the monster of C04 M02 back on its raids. *Raised 2026-12-23 from checking C04 M02
-  against a recording* ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"", jCwaTHDE8RM), *half answered
-  2026-12-24*: its machine's planner tests the velocity its Wizard asks for, before the step holds that to the
-  live top speed, so a big flyer asked for more than its fast state's box stays in its 4 and 5 m/s ones at the
-  start of a leg ([24-motion](docs/24-motion.md#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
-  Left, over 16 frame rates: **the first raid's other 3 to 12 s**, its bunker down at 143.3 to 153.1 s against
-  about 156, on a way the recording's map does not show before (1434, 805); and **the second raid's first
-  leg**, 34.0 to 37.8 s against 31 to 33, where openparkan climbs over `s_stone_11` and again over
-  `s_stone_12` and the recording crosses the second, (446, 1295) to (381, 1240), in 4.3 s against 7 to 11.
-  Ruled out for both: the speed in the open, how a leg is cut and timed, the clamp on each axis, a face of
-  the stones' missed for its winding, a late order and a delay in leaving the shutdown.
+  against a recording* ("Let's Play - Parkan: Iron Strategy, Part 9 "Dead City"", jCwaTHDE8RM), *half answered*
+  and then *narrowed 2026-12-24*
+  ([24-motion](docs/24-motion.md#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
+  Left: **the first raid's other 3 to 12 s**, its bunker down at 143.3 to 153.1 s against about 156, which are not
+  in its set-offs (each held to 4 s at the least, the mean goes from 81.4 to 83.4 s of the recording's 89.4); and
+  **the second raid's first leg**, 29.8 s at the median of 200 draws from 60 to 440 m along, against 24.0. That
+  loss is placed: past the far edge of `s_stone_12` the engine's flyer dives between two points 20 m apart and
+  125 m apart in height, 4.9 s at the median and never under 3.6, where the recording's goes over in 1.8; and
+  about 2 s over `s_stone_11`. On the flat before the stones and the hillside after them the two agree. Ruled
+  out: the speed in the open, how a leg is cut and timed, the clamp on each axis, a face missed for its winding,
+  a late order, a delay in leaving the shutdown, the stones not struck, the push left out, how often the walk is
+  planned again, and any one other height over a stone. Not tried: the first raid's soundtrack.
 
-- [ ] How far a gun tower fires. *Raised 2026-12-24 from reading the call for help.* As read, no interrupt gives
-  an attack to a unit that cannot move (`Behavior.dll:0x10034510`: a live forward top under 0.5 m/s, or bit
-  `0x800` clear), so none of the 28 placed gun towers is ever in an attack's free fire, and each fires by the
-  bar of 0.45: a Small Tower's `bb_f_01` out to about 266 m (*derived*,
-  [29-weapons](docs/29-weapons.md#not-established)). openparkan asks the test of a call for help alone. Its
-  towers take up engagements and retaliations, and the cannon ones fire to their round's 500 m. Not looked at:
-  how far off a recording's tower opens fire (`12tower` on C01 M03, `31towcan` and `31towm` on C03 M01). If it
-  is near 266, the gate goes in as read; if it is past that, something not read gives a tower its attack.
+- [ ] Why C03 M03's Light Tower waits for 121 m. *Raised 2026-12-24 from how far a gun tower fires.* The
+  building `mtow02` has two `e_gun_fc_01` and the bar of 0.85, which with the hero 14 to 19 m over it is
+  passed from about 163 m in. "Part 7" (SClHxo5ydjQ, 9:14 to 9:34) has him walk in with its range on his
+  panel: silent from 175 m to 123, first flash at 121. openparkan's opens at 161, 4.8 s before, and its waits
+  are 2 s at the most ([29-weapons](docs/29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen)).
+
+- [ ] Whether a recording shows the AI's two aims as read. *Raised 2026-12-24.* Both came out of re-reading
+  the fire control for the towers, both are in the engine, and they move every mission with a warbot or an
+  animal in it: **a go, an attack and a search fire freely only on a building** (`Behavior.dll:0x10024de5`,
+  `0x10014d07`), so a warbot in the open waits for its 0.85; and **an animal fires only with its body within 31.8°
+  of its target** (`0x10024edf`, `0x10024f3f`). C03 M02's raid cannot tell the first apart over 24 draws, and
+  nothing has been set against the second. A warbot of slow shells sent at a target across open ground would
+  tell, silent past its bar's distance; so would a medusa or a bird that spits, or does not, with its side to the hero
+  ([29-weapons](docs/29-weapons.md#how-the-ai-fires--read)).
 
 Before them, nothing was open since 2026-12-23, when what function 3 answers a clan at its first takt closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)).

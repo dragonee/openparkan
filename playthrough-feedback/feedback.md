@@ -455,11 +455,12 @@ repair in the hangar, and the wins played from start to end.
     - The recording's figure is flat underneath (9:25, 10:38.5, 10:45). The engine's shows the tower's entrance and shaft, which are under the ground
     - Cause: the panel draws each node's level-0 shape where the game draws its level-1 shape (docs/35, "The unit in the middle"; a marked stand-in). The tower's body `o01` reaches down to -9.4 at level 0 and stops at 2.7 at level 1
     - Fixed 2026-12-23: the panels draw level 1
-  - [ ] The flame behind the ridge stays a thin line (briefing time 21.5-25.3 s, 0:35.5-0:39.3)
+  - [x] The flame behind the ridge stays a thin line (briefing time 21.5-25.3 s, 0:35.5-0:39.3)
     - In the recording it leaps and sinks over the crest from one half-second to the next, yellow at its foot and orange above. In the engine it lies low along the crest, and close to, it leans over the ground instead of rising
     - Probably the plant `s_tree_34` at (1239.8, 1870.8) and its `tree_light_34`, a type-8 stream. Neither the plant nor the cause is confirmed; keeping 256 lights does not change it
     - Half fixed 2026-12-23: it is that plant, and the game stands it along its hillside, 12.5 degrees over, where the engine had it upright. Its flame is now as wide as the recording's (29.5 px against 28) but still lower, 4.5 px over the crest against 10. What stands it higher is not known (queued)
     - Narrowed 2026-12-24: in play the same plant burns flat in the recording, as in the engine (5:31-5:37), and so does a flame of its kind in Campaign 04's Mission 01 briefing. Only this one shot differs (still queued)
+    - Fixed 2026-12-24: a flame that never moves throws a particle straight up now and then, and on this plant a fifth to a third of them do from 20 to 28 s after it is made, which is this shot (docs/11, "A still effect's particles turn about"). It leaps in the engine now
   - [x] Trees and stones on a slope stand upright, found while looking for the flame's cause
     - The game sets every tree and stone down as it joins the mission, 151 of the 401 along the ground's slope (docs/24, "A tree or a stone is set down once"). 123 lean past half a degree and 19 past 10. Part 3 shows it plainly on C02 M02: the great stone at the left of the briefing's first shot leans to the right (9:58.5-10:01.5), and the engine had it upright
     - Fixed 2026-12-23

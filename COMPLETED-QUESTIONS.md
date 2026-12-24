@@ -2316,6 +2316,60 @@ planner's change, and none on a fault of it:
 engine's 62 other slow tests passed, and its 1418 in `quick`; 417 tests and 1192 of 1192 checks passed,
 `rustfmt` and `ruff` were clean, and clippy 1.98 with `-D warnings`.
 
+The thirty-third round was worked on **2026-12-24**, the same day as the one before it, on all five lines but the
+network protocol, which the player left out, by three agents: the flame, the gun towers, and the three
+flyers' lines together, since the last round's mending of one of them had moved another.
+
+**Four closed and one narrowed.** Closed: what stands the flame of `tree_light_34` up, in its third round; the
+seam under Mission 04's helicopter; the flyer beside the pod room's wall; and how far a gun tower fires, for the
+cannon ones. Narrowed: C04 M02's monster, the loss on its second raid now placed to the metre and its first raid's
+not in its set-offs. Three new lines came out of it: what paces that flame in the briefing, why a Light Tower
+waits for 121 m, and whether a recording shows the AI's two aims as read. The queue goes from 6 lines to 5.
+
+**The engine changed in six places**, and the last two reach every mission with a warbot or an animal in it:
+- a stream's stamped place steps as read, so a still effect's particles turn about and now and then stand up;
+- a control point's direction carries the placed scale, as its position did;
+- an escape's 20 s are asked in the unit's own takt, and start over in the same tick;
+- a gun tower takes up no fight, and fires by its bar;
+- a go, an attack and a search fire freely only on a building;
+- an animal fires only at what it faces, within 31.8°.
+
+**One negative carries its control**: nothing frees a flyer shut out of the pod room, and the reset that would puts
+the same flyer at the same place on vertex 8 in 0.6 s once the last walk's points are left in its hands.
+
+**Six premises were corrected**, each where it stands:
+- [11-effects](docs/11-effects.md)' of this same day, *a still effect passes the test for nothing*: once in a while;
+- the flame's *in play the same plant burns flat*: but for one particle in forty;
+- [24-motion](docs/24-motion.md)'s, that the seam cost Mission 04's helicopter 70 s: the engine's walk out did;
+- [31-packages](docs/31-packages.md)'s, that the recording's helicopter starts from a place of its own: its
+  escape ended there;
+- [29-weapons](docs/29-weapons.md)'s *order record*, whose id is the building a unit stands on, and its animal's
+  test, which is the only one an animal is asked and no second chance;
+- and [35-hud](docs/35-hud.md)'s, that no recording names a *Tiny Tower*: Part 1 does.
+
+**One mending of the round's own was wrong and was caught before it closed.** The flame's first pace, an update on
+every whole millisecond, went in everywhere. The coordinator had the agent set the construction ray's
+clouds, which the same rule turns, against a recording, and the engine sent up ten where two recordings show
+five. It holds in a briefing alone now, a stand-in.
+
+*Read since the stand-in was written* stays at 60 rows: the gun towers' leaves and a stream's pace joins. *Settled*
+stays at 20.
+
+The coordinator re-read the stream's test, its write and its step, and the scaling of a control point's six
+numbers; ran the recurrence apart from the engine; read the unit's takt with its two walk-out checks and the
+escape's start, the reset's write-back, the fire control from its scores to its bar, the record's `+0x30` and the
+landscape's refusal; looked at the ray's strips, the escape's panel and the second tower's 1155 to 1159.6 s; and
+drew four scaled plants on both engines, which look alike.
+
+**The merged tree failed two missions at first**, both on plans of the harness's and both since the free fire
+went:
+- C03 M03 by the tank's fire, on 2 walk seeds of 7 where it had won all 7. The plan drove to where a transport had
+  been and passed it on the road, and fired from 60 m, where most rounds miss its hull. It follows the
+  transport now and closes to 25 m, and wins 7 of 7. (With other distances tried on the way one play of 28
+  lost its hero on a hill on his walk to the third transport, a weakness of the harness's walk that is left);
+- C01 M04, on 1 seed of 7 as before the change, though another. An enemy takes a generator back while the hero is at
+  the Teleport, and the arc holds him up, as it should. He takes it again, and wins 7 of 7.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -4096,6 +4150,24 @@ engine's 62 other slow tests passed, and its 1418 in `quick`; 417 tests and 1192
   others out to 34 and 46 m, so the recording was made on an AMD machine (*inferred*). openparkan takes AMD's
   whatever it runs on
   ([11-effects](docs/11-effects.md#what-a-light-does-to-a-surface--read-and-measured)).
+- [x] ~~What stands the flame of `tree_light_34` up in one shot of C03 M03's briefing.~~ — closed 2026-12-24,
+  raised 2026-12-23 from checking C03 M03 against a recording, and **the engine was wrong**. An effect that
+  stands still does not lay its particles one way. Where a stream's way is exactly nothing the update writes the
+  frame's first axis over it (`Effect.dll:0x10011ba9`–`0x10011bb1`), and the stamped place then steps by those
+  same words (`0x10011c14`–`0x10011c2c`): it is pushed off the effect and comes home over the next emissions, a
+  coordinate at a time, and a particle that leaves on the height alone stands straight up. On this plant, placed at a scale
+  of 3 which its control points' directions carry (`Control.dll:0x1001b52b`), the height is the last home, and the stamp's
+  drift off the millisecond makes that common from 20 to 28 s of the effect's age, where the shot falls. *Seen*:
+  ten upright of 48 in the shot, 3, 7, 3, 11, 3, 7, 3, 7 and 3 emissions apart, never nearer than the three the read
+  allows. **The controls** were worked out before the frames were looked at: one in 25 to 100 in play, where the
+  recording has 2 of 81; none for `s_tree_48` in C04 M01's briefing, whose glow keeps the flat shape. The
+  shot over nine runs now spans the recording on five of its six figures. **The same rule turned up in a second
+  place, which nobody had asked about**: a construction ray's 34 clouds go up one at a time and the rest into the
+  ground, five in "training mission 3 The field base" (3:52 to 3:54.4) and five in "Part 6" (15:28.5 to 15:31),
+  where openparkan sent up all 34 in a sheet. How often the briefing's flame is updated is queued.
+  *Coordinator re-read*: the test, the write and the step, the scaling of all six numbers, and the recurrence
+  itself, run apart from the listing: with passes 1 to 4 ms apart 2 to 16 upright of 47 at a scale of 3, none at 60 a second, and none at a scale of 1
+  ([11-effects](docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)).
 
 ## Motion, ground and controls
 
@@ -4898,6 +4970,32 @@ engine's 62 other slow tests passed, and its 1418 in `quick`; 417 tests and 1192
   it, so a change would be a guess in what moves every walker. That the stand is two holds stays *inferred*,
   and their cause *not established*
   ([23-economy](docs/23-economy.md#a-transports-round--read-and-seen)).
+- [x] ~~Which side of a seam Mission 04's helicopter is on as its first escape runs out.~~ — closed 2026-12-24,
+  raised the same day from the monster's line, and **the engine was wrong, though not about the seam**. The
+  seam is the game's: the ground contact drops a line from the node sphere's centre, however high the unit flies,
+  and hangs it on the face it meets (`Control.dll:0x1001a450`, `0x1001b4a8`), and a hall way answers only a
+  vertex on that face's node (`ArealMap.dll:0x1000be50`). On the wrong side of it a flyer loses nothing: the
+  escape's 20 s are asked in the unit's own takt (`Behavior.dll:0x10005148`, `0x10005228`), and with no vertex
+  the task is started again in the same tick (`0x1002c5df`), so neither walk-out check beside it finds the unit
+  idle, and it flies on to a new point. openparkan asked every frame and emptied the walk first, and so walked
+  the helicopter out of the generator's hole at 7 m/s for half a minute. *Measured* over 150 draws each: the
+  escape is over at 38.7 to 56.4 s, 44.8 at the median, where it was 116.5; the two captures come 198.9 s after the
+  order, where they came 263.0, the second 78.4 s after the first against the recording's 80.5. *Seen*
+  ("training mission 4 teleport", xoPlGMdKVSY): *[escaping]* at 76.4 to 78.2 s, *[no order]* by 85, so the place
+  taken for its start is where its escape ended. *Coordinator re-read*: the takt with its two checks, the
+  start's call, and both panels
+  ([31-packages](docs/31-packages.md#which-paths-a-unit-leaves-a-building-by--read-and-measured)).
+- [x] ~~What frees a flyer beside a pod room's wall.~~ — closed 2026-12-24, raised the same day from the
+  monster's line: **nothing of its own does, and the game's can stand there too** (*read*). A place is
+  taken from a point whose time is up, reached or not; a search from a vertex to itself answers that vertex
+  (`Behavior.dll:0x10020934`), and its leg tests neither link nor door (`0x1003fedc`), so the way is one
+  straight line into the wall. *"RESET PATH !!!"* wants two points off with no plan between, and each plan
+  clears the count and yields one. The walk out wants a place on no building (`0x1003de51`), and a capture has no
+  limit of time (`0x1003036b`). The control is the reset where it is reached: with the last walk's points left in
+  its hands the helicopter at the same place is put on vertex 8 in 0.6 s. No recording has been seen to show
+  one. The engine keeps it there, as read. One step of the reset it had wrong: with no vertex to go to, the unit
+  takes back the place it held before the points it dropped (`0x1003c9a3`–`0x1003c9ec`)
+  ([24-motion](docs/24-motion.md#a-flyer-shut-out-of-a-pod-room--read-and-measured)).
 
 ## Turrets, weapons and camera
 
@@ -6410,6 +6508,23 @@ engine's 62 other slow tests passed, and its 1418 in `quick`; 417 tests and 1192
   its patrol has it on at 1:52, west in the recording and in 1 run of 30
   ([15-behaviour](docs/15-behaviour.md#what-a-place-is-held-by--read-measured-and-seen),
   [31-packages](docs/31-packages.md#the-call-for-help--read-measured-and-seen)).
+- [x] ~~How far a gun tower fires.~~ — closed 2026-12-24 for the cannon towers, raised the same day from reading
+  the call for help, and **the engine was wrong**. As read, a tower never holds a task: the factory of every
+  interrupt refuses a unit whose live top is under 0.5 or whose flag `0x800` is clear (`Behavior.dll:0x10034510`),
+  its first takt clears the flag (`0x100051b0`), and `AddOrder` refuses it by its battery. So it fires by its bar
+  of 0.45, and the eight with `e_gun_fc_01` open at 266 m. *Seen* twice, on towers that **hold** their fire: on
+  C01 M03 ("Part 1", 9_rcJkRzgZQ, 19:16 to 19:28) the second `12tower` has the hero in the open from 318 m to 267 for
+  11 s and fires nothing, its first flash 254 m off; on C03 M03 ("Part 7", 9:14 to 9:34) a `33tower` has him 394 to
+  282 m off for 18 s and is silent. Firing freely the first would have sent about five rounds by then, and by a
+  warbot's 0.85 it would have waited for 146 m. The control is the same tower at the flyer, seconds before: a
+  flash and a comet at 1150.3, 1152.8 and 1155.1. openparkan's took up fights and fired to 500 m. The missile and laser towers
+  reach as far as their radar or the target picker lets them, 339 to 500 m, and the flame tower about 202; no
+  recording tests those. **Two more things fell out of the same function**, both in the engine now and both queued
+  to be seen: a go, an attack and a search fire freely only on a building, and an animal fires only at what it
+  faces. *Coordinator re-read*: the fire control from its scores to its bar, the record's `+0x30`, the landscape's
+  refusal of interface `0x10`, and the tower's 1155 to 1159.6 s frame by frame
+  ([29-weapons](docs/29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen),
+  [31-packages](docs/31-packages.md#a-hit-pulls-a-unit-in--read)).
 
 ## Mission progression
 
