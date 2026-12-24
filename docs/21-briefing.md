@@ -694,7 +694,15 @@ waypoint has `WaitForText = false` and no sound, so it is a placeholder for
 Strategy, Part 10 "The Last Gate" (Final)", hR6FlNr1H38). `ISFINAL_02`'s line comes up at 19:29.7 and
 goes at 19:46.4, briefing time 60.9 to 77.6 s. That is through the stops of `ISFINAL_04` and `ISFINAL_05`,
 from 68.8 s, and up to the one after them, whose id is empty. So an empty id clears the line and one that
-is not found does not. The code that does it is not read, and openparkan shows nothing for both.
+is not found does not.
+
+**Why** (*read* 2026-12-24). The briefing's frame compares the stop's id with the last one it looked up, and
+does nothing while they are the same (`iron3d.dll:0x10031840`). For an empty id it clears the lines
+(`0x10031909`). For any other it asks the resource manager for the string (`services.dll`, slot 7,
+`0x1000a730`), which answers the empty string for an id it does not know (`0x1000a7aa`, the string at
+`0x100462f4`), and hands that to the wrap. The wrap returns −1 on an empty text **before** it clears the
+lines it was given (`0x10093140`, the test at `0x1009317d`–`0x10093194`), so the old ones stay up. openparkan
+does the same: *The Epilogue*'s last line is up from 60.7 to 77.6 s.
 
 ## `messages.cfg` — the in-mission dialogue
 
