@@ -824,7 +824,10 @@ fn mission_02s_hero_boards_its_warbot_flies_it_and_gets_out_where_it_may_land() 
     }
     play.key("SCAN_R", false);
     let z1 = play.driven().walker.body.position.z;
-    assert!(z1 - z0 > 15.0, "climbed from {z0} to {z1}");
+    // 6.08 m/s from the third 250 ms step on: the first moves by the velocity it finds, none, and
+    // turns the command into one (docs/24, "Playing a state"), so 14.9 m, a step's 1.5 short of
+    // what it was with each step moving by the velocity it leaves.
+    assert!(z1 - z0 > 14.0, "climbed from {z0} to {z1}");
     assert_eq!(play.hero.walker.body.position, frozen, "the hero is out of the world");
     // W flies forward.
     let a = play.driven().walker.body.position;

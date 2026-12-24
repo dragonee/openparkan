@@ -438,6 +438,9 @@ pub struct Robot {
     pub flyer: bool,
     /// The points it follows, and what it does with its orders, when the AI drives it.
     pub wizard: Wizard,
+    /// Whether the Wizard drives its machine: its takt runs before each state step's plan
+    /// ([`Robot::walk`]).
+    pub driven: bool,
     /// Its walker's queues, and the hall-way vertex it counts itself at.
     pub trail: Trail,
     /// Whether its walker had nothing left to do at its last full takt, which is when its tasks
@@ -506,7 +509,7 @@ pub struct Robot {
     /// Where the guns' target stands, for their gates; the caller sets it each tick.
     pub target_point: Option<Vec3>,
     /// The machine's velocity over its last step, from the two poses either side.
-    velocity: Vec3,
+    pub(crate) velocity: Vec3,
     /// Game time, ms.
     pub time_ms: f64,
     /// What the ground under it deals it, and when its life next updates.
@@ -980,6 +983,7 @@ impl Robot {
             object,
             flyer,
             wizard: Wizard::default(),
+            driven: false,
             trail: Trail::default(),
             walk_done: true,
             task_takt_ms: None,
@@ -1185,8 +1189,9 @@ impl Robot {
     /// The first half of a tick: game time moves on, the machine's steps due by then run,
     /// and the turret takes the step's strafe offset.
     pub fn advance(&mut self, dt_ms: f64, ground: &Ground) {
+        let seen = self.time_ms;
         self.time_ms += dt_ms;
-        self.walk(ground);
+        self.walk(seen, ground);
         self.rig.strafe = self.walker.strafe_offset(self.time_ms);
         // `Control.dll:0x10005b13`: while the turret lock holds, the control takt aims the
         // turret from the lead, so it keeps its heading as the hull comes round under it.
@@ -1372,13 +1377,24 @@ impl Robot {
     /// Run the machine's steps due by now one at a time, handing the camera each step's
     /// jolt: (previous − current velocity) ÷ the step in seconds, the velocity from the
     /// poses either side of the step (`Control.dll:0x1000c6e7`, docs/30, "The camera shake").
-    fn walk(&mut self, ground: &Ground) {
+    fn walk(&mut self, mut seen: f64, ground: &Ground) {
         let w = &mut self.walker;
         for _ in 0..MAX_STEPS {
             if w.controller.states.is_empty() || self.time_ms < w.machine.clock_ms {
                 break;
             }
             let due = w.machine.clock_ms;
+            if self.driven {
+                // The machine's tick runs the Wizard's takt before every plan, at the step's own
+                // time (`Control.dll:0x1000c2d5`), with the hull as it was last posed, at the last
+                // frame's end or the last step's start (`0x10005a85`). Its dt is the length of the
+                // step last begun, property 101 (`0x1000e1d4`), not the frame's (docs/24, "A driven
+                // machine's step").
+                let forward = glam::Quat::from_rotation_z(w.drawn(seen).1) * Vec3::Y;
+                let (step_ms, rate) = (w.machine.step_ms, w.limits.turn[2].abs());
+                w.drive = Some(self.wizard.takt(due, w.body.position, forward, step_ms, rate));
+                seen = due;
+            }
             w.run(due, ground);
             let step = (w.machine.step_ms / 1000.0) as f32;
             if step > 0.0 {

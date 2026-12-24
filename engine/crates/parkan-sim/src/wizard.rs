@@ -61,16 +61,19 @@ pub struct Drive {
     /// it × the live rate × that step's own length (`Control.dll:0x10014b56`).
     pub spin: f32,
     pub flags: u32,
+    /// The yaw of the hull the takt saw, whose frame the velocity is written in.
+    pub yaw: f32,
 }
 
 impl Drive {
-    pub const HOLD: Drive = Drive { velocity: Vec3::ZERO, heading: None, spin: 0.0, flags: HOLD_POINT };
+    pub const HOLD: Drive =
+        Drive { velocity: Vec3::ZERO, heading: None, spin: 0.0, flags: HOLD_POINT, yaw: 0.0 };
 
-    /// The velocity in a machine's frame at `yaw`, through the flags
+    /// The velocity in the machine's frame as the takt saw it, through the flags
     /// (`Wizard.dll:0x10003750`): a nibble of 1 keeps the axis from going negative, 2
     /// from going positive, 3 zeroes it, and 5 or 6 set it to ± `top` on that axis.
-    pub fn in_frame(&self, yaw: f32, top: [f32; 3]) -> [f32; 3] {
-        let (s, c) = yaw.sin_cos();
+    pub fn in_frame(&self, top: [f32; 3]) -> [f32; 3] {
+        let (s, c) = self.yaw.sin_cos();
         let v = self.velocity;
         let mut local = [v.x * c + v.y * s, -v.x * s + v.y * c, v.z];
         for (axis, value) in local.iter_mut().enumerate() {
@@ -267,11 +270,12 @@ impl Wizard {
         }
         let (_, velocity) = segment.at(now_ms + dt_ms / 2.0);
         let heading = yaw_along(segment.facing_at(now_ms + dt_ms));
-        let spin = match (heading, yaw_along(forward)) {
+        let faced = yaw_along(forward);
+        let spin = match (heading, faced) {
             (Some(heading), Some(yaw)) => spin_toward(yaw, heading, (dt_ms / 1000.0) as f32, rate),
             _ => 0.0,
         };
-        Drive { velocity, heading, spin, flags: segment.to.flags }
+        Drive { velocity, heading, spin, flags: segment.to.flags, yaw: faced.unwrap_or(0.0) }
     }
 
     /// The next segment (`0x10002c80`): to the first point whose time has not passed, the ones
@@ -316,13 +320,19 @@ mod tests {
 
     #[test]
     fn a_walker_neither_side_slips_nor_climbs_and_a_hold_stops_every_axis() {
-        let d = Drive { velocity: Vec3::new(3.0, 4.0, 5.0), heading: None, spin: 0.0, flags: GROUND_POINT };
-        let v = d.in_frame(0.0, [1.0; 3]);
+        let d = Drive {
+            velocity: Vec3::new(3.0, 4.0, 5.0),
+            heading: None,
+            spin: 0.0,
+            flags: GROUND_POINT,
+            yaw: 0.0,
+        };
+        let v = d.in_frame([1.0; 3]);
         assert_eq!(v, [0.0, 4.0, 0.0]);
         // Turned a quarter left, world +y is the machine's +x and world +x its −y.
-        let v = Drive { flags: 0, ..d }.in_frame(std::f32::consts::FRAC_PI_2, [1.0; 3]);
+        let v = Drive { flags: 0, yaw: std::f32::consts::FRAC_PI_2, ..d }.in_frame([1.0; 3]);
         assert!((v[0] - 4.0).abs() < 1e-5 && (v[1] + 3.0).abs() < 1e-5 && v[2] == 5.0, "{v:?}");
-        assert_eq!(Drive { flags: HOLD_POINT, ..d }.in_frame(0.3, [1.0; 3]), [0.0; 3]);
+        assert_eq!(Drive { flags: HOLD_POINT, yaw: 0.3, ..d }.in_frame([1.0; 3]), [0.0; 3]);
     }
 
     #[test]

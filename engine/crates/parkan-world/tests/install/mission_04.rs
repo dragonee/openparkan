@@ -397,7 +397,10 @@ fn mission_04_is_won_by_the_hq_the_helicopters_captures_research_a_large_flyer_a
     // The hall-way vertices of the factory it counts itself at, in turn, until the factory is
     // taken.
     let mut way: Vec<usize> = Vec::new();
-    for _ in 0..(240 * 60) {
+    // Its opening escape comes first, 40 to 235 s by which side of a roof's seam it is on as the
+    // escape's 20 s run out (`play_out_escape`), and the two captures about 165 after it. The
+    // recording's own times for them are pinned from its own start in `squad`.
+    for _ in 0..(420 * 60) {
         command_frames(&mut play, 1, |_| {});
         if play.units[plant].clan != Some(player) {
             let on = play.robots.iter().find(|(t, _)| *t == heli).unwrap().1.trail.on;
@@ -636,7 +639,8 @@ fn mission_04s_teleport_is_never_search_and_captures_and_no_way_on_the_ground_cl
     play.commander.units = vec![heli];
     play.select_unit_alone(heli);
     play.hq_command(2).expect("Search and capture");
-    let taken = (0..240).any(|_| {
+    // As long as its opening escape may keep it, and the two captures (`play_out_escape`).
+    let taken = (0..420).any(|_| {
         command_frames(&mut play, 60, |_| {});
         play.units[centre].clan == Some(player)
     });

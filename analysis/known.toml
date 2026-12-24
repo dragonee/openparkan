@@ -29843,3 +29843,99 @@ kind = "function"
 name = "g_FastProc +0x30 with SSE: normalise in place by rsqrtss and one Newton step"
 read = true
 doc = "docs/11-effects.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c2d5"
+kind = "site"
+name = "machine tick: the Wizard's takt (interface 0x201 at +0x2c, slot 3) at the step's clock, before every plan and step"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c2f1"
+kind = "site"
+name = "machine tick: the behaviour's slot 7 (interface 0x10 at +0x30) at the step's clock"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000c303"
+kind = "site"
+name = "machine tick: an empty queue after the plan ends the state loop with no step"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000531a"
+kind = "site"
+name = "state planner: an anchor that applies, and one with no other to go to, clears the queue and queues its own cycle, spending a use of its own"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005406"
+kind = "site"
+name = "state step: the velocity moved by is taken first, held to the live top speed and the state's box and turned into the world by the hull as found"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005914"
+kind = "site"
+name = "state step: the body moves by the velocity taken at the step's start, after the hull has turned"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x100145b0"
+kind = "function"
+name = "body: the step's end matrix +0xb0 copied to its start matrix +0xf0 as a step begins"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10005a85"
+kind = "site"
+name = "control takt: the drawn matrix +0x2e4 handed to the game object as its kind-2 matrix, which the Wizard reads"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10014bd0"
+kind = "function"
+name = "the machine as the AI has it: position and forward axis from the object's kind-2 matrix, velocity from property 0x27, the time"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1000cad0"
+kind = "function"
+name = "MBehaviour slot 7: nothing with UseWizard on"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015d77"
+kind = "site"
+name = "walk-face visitor triangle: only a normal with no component along the query axis is passed over, so either winding is met"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001cba0"
+kind = "function"
+name = "landscape children for a point: the point against each child's sphere across the ground"
+read = true
+doc = "docs/24-motion.md"

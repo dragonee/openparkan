@@ -514,7 +514,7 @@ impl Play {
         let reach = Reach::of(level, robot.sensors_taken);
         // Flag `0x10` off: its walker's place is where it stands, at no vertex (`0x10006860`).
         if !reach.ai_moves() {
-            robot.walker.drive = None;
+            (robot.driven, robot.walker.drive) = (false, None);
             clear_orders(robot);
             robot.trail.put(None);
         }

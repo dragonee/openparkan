@@ -186,9 +186,9 @@ impl Play {
 
     /// Robot `r`'s walker after its task's tick: the walk the task asks for planned, or with none
     /// the one it holds planned again where a point was passed too far off (`0x1003f3a0`); its
-    /// trajectory grown and handed to its Wizard; and the Wizard's takt, which writes the
-    /// machine's drive. What is asked of a unit walking out of a hole or off a non-walkable areal
-    /// (walker `+0x164`) waits until it is out.
+    /// trajectory grown and handed to its Wizard, which writes the machine's drive before each of
+    /// its state steps ([`crate::robot::Robot::advance`]). What is asked of a unit walking out of a
+    /// hole or off a non-walkable areal (walker `+0x164`) waits until it is out.
     pub(crate) fn walk(&mut self, r: usize, walk: Walk, due: Option<Takt>) {
         let robot = &mut self.robots[r].1;
         let mut set = false;
@@ -231,7 +231,9 @@ impl Play {
         if set || due.is_some() {
             let machine = Machine {
                 position: at,
-                velocity: robot.walker.body.to_world(Vec3::from_array(robot.walker.body.velocity)),
+                // Property `0x27` (`Behavior.dll:0x10014ca9`): the speed the last step moved at, in
+                // its state's box, not the one asked for.
+                velocity: robot.velocity,
                 forward,
                 turn_rate: robot.walker.limits.turn[2].abs(),
                 now_ms: now,
@@ -244,12 +246,7 @@ impl Play {
             let robot = &mut self.robots[r].1;
             (robot.trail, robot.wizard) = (trail, wizard);
         }
-        // The Wizard's dt is the length of the state step its machine last began, property 101
-        // (`Control.dll:0x1000e1d4`), not the frame's: its samples look a step ahead and its spin
-        // turns the hull by the angle in a step as long (docs/24, "How the AI drives a machine").
-        let robot = &mut self.robots[r].1;
-        let (step_ms, rate) = (robot.walker.machine.step_ms, robot.walker.limits.turn[2].abs());
-        robot.walker.drive = Some(robot.wizard.takt(now, at, forward, step_ms, rate));
+        self.robots[r].1.driven = true;
     }
 
     /// `MWalker::SetTarget` (`0x1003bad0`) for robot `r`'s `walk`: its queues emptied, the speed

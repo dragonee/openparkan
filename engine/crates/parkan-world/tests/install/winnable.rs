@@ -1012,9 +1012,11 @@ fn c04_m02s_raised_arc_puts_the_hero_down_once_every_generator_is_his() {
 /// building is destroyed (`iron3d.dll:0x1005ece0`-`0x1005ed37`, docs/39, "What the frame rolls
 /// back"). The hero on the pod goes with it, made whole or not: the pod stands on the pod room's
 /// interior, which copies the hull's stage, and a node whose stage changes kills every unit hung at
-/// it (docs/26, "What hangs on a node"), so the mission fails. It falls 138.3 s in with the
-/// flyers keeping a building's floors as read, and 141.2 s in with them let by, the monster's flight
-/// over the buildings on its way differing a little (docs/24, "The ground inside a building").
+/// it (docs/26, "What hangs on a node"), so the mission fails. The recording's (Part 9 of the let's
+/// play) falls about 156 s in. It fell at 137 to 143 until the planner tested the velocity the
+/// Wizard asks for, which holds the monster to 4 and 5 m/s for some seconds at a leg's start; its
+/// flight takes longer since, and the bunker falls at 143 to 153 over 16 frame rates (docs/24, "A driven
+/// machine's step").
 #[test]
 #[ignore = "needs the game install"]
 fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
@@ -1040,7 +1042,7 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
     assert_eq!(p.play.mode(), Mode::OnFoot);
     assert!(p.play.hero_dead() && p.outcome() == Some(false), "the hero on its pod lost with it");
     let seconds = p.play.hero.time_ms / 1000.0;
-    assert!((130.0..150.0).contains(&seconds), "{seconds} s");
+    assert!((130.0..165.0).contains(&seconds), "{seconds} s against the recording's 156");
 }
 
 /// *The Last Gate*, up to the generator's last capturer: the hero comes down from its hill, takes

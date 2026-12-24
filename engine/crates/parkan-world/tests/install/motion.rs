@@ -346,6 +346,7 @@ fn a_slope_past_the_cone_holds_the_player_and_passes_a_written_velocity_over() {
             heading: Some(yaw),
             spin: 0.0,
             flags: parkan_sim::wizard::GROUND_POINT,
+            yaw,
         });
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }
@@ -1538,4 +1539,64 @@ fn every_tiny_and_small_robot_on_the_ground_passes_under_a_waiting_canopy() {
     assert_eq!(tops.len(), 27);
     assert!(highest < 4.2 && lowest > 2.5, "{tops:?}");
     assert!(highest < 5.48, "under every waiting canopy");
+}
+
+/// A big flyer may set off at a creep. The slow anchors of `42_mons`'s chassis hold it to 4 and
+/// 5 m/s forward, and it leaves them only at a step whose written velocity is inside the fast one's
+/// box, 5 to 30 forward and 15 either way up, as the Wizard writes it and before the live top speed
+/// holds it (`Control.dll:0x1000c2d5`, `0x1000c2f6`). Riding 30 m over the ground its points stand
+/// 15 over, it is soon asked for more than either, and it is a matter of where the steps fall
+/// whether it is let go first (docs/24, "A driven machine's step").
+///
+/// The Dead City's monster (Part 9 of the let's play, jCwaTHDE8RM, its red cross on the satellite
+/// map, a pixel of which is 6.6 m) takes 4.0 s over the first 20 m of its leg from (248, 1120)
+/// toward (300, 325), and as long over those of the leg before it, from (599, 1449): 5 m/s, and
+/// then 28.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_monster_may_creep_over_the_first_twenty_metres_of_a_leg_as_the_recordings_does() {
+    use glam::{Vec2, Vec3};
+    use parkan_sim::orders::{self, Order, Target};
+
+    // The leg, and the yaw the last one leaves the hull at.
+    let legs = [([248.0, 1120.0], [300.0, 325.0], 2.32), ([599.0, 1449.0], [250.0, 1119.0], 1.43)];
+    for (from, to, yaw) in legs {
+        let (from, to) = (Vec2::from_array(from), Vec2::from_array(to));
+        let mut creeps = Vec::new();
+        // Ten instants to be given the order at, a tenth of a second apart, against its 250 ms step.
+        for k in 0..10 {
+            let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(0));
+            play.progression = None;
+            let t = play.units.iter().position(|u| u.logical_id == 15).expect("42_mons");
+            play.robots.retain(|(r, _)| *r == t);
+            play.emplacements.clear();
+            // It is placed 29.7 m over its ground, as its body sphere rests.
+            let ground = play.ground.below(from.x, from.y, 1.0e4).expect("ground").point.z;
+            let walker = &mut play.robots[0].1.walker;
+            walker.put(from.extend(ground + 29.7));
+            walker.body.yaw = yaw;
+            walker.from = (walker.body.position, yaw);
+            play_for(&mut play, 0.5 + 0.1 * k as f32, |_| {});
+            let place = Target::Place(Vec3::new(to.x, to.y, 0.0).to_array());
+            let order = Order { code: orders::GO, parameter: 0, target: place };
+            let robot = &mut play.robots[0].1;
+            assert!(robot.behaviour.insert_order(&order, orders::INSERT_REPLACE));
+            robot.order = Some(order);
+            let start = robot.walker.body.position.truncate();
+            let way = (to - start).normalize();
+            let (mut two, mut twenty_two, mut now) = (None, None, 0.0);
+            while twenty_two.is_none() && now < 30.0 {
+                play.tick(1000.0 / 60.0, [0.0; 2]);
+                now += 1.0 / 60.0;
+                let along = (play.robots[0].1.walker.body.position.truncate() - start).dot(way);
+                two = two.or((along >= 2.0).then_some(now));
+                twenty_two = twenty_two.or((along >= 22.0).then_some(now));
+            }
+            creeps.push(twenty_two.expect("20 m along") - two.unwrap());
+        }
+        eprintln!("from {from}: the first 20 m in {creeps:.2?} s");
+        let held = creeps.iter().filter(|s| (3.7..4.3).contains(*s)).count();
+        assert!(held >= 1, "none holds at 5 m/s all the way, 4.0 s: {creeps:.2?}");
+        assert!(creeps.iter().any(|&s| s < 2.0), "and some are let go at once: {creeps:.2?}");
+    }
 }

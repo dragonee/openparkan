@@ -72,10 +72,14 @@ A controller runs its states one at a time on a clock of its own (`+0xdc`, in
 ms). Each tick, while that clock is not ahead of the game's time, the machine
 tick (`0x1000bcf0`, loop at `0x1000c2a5`):
 
-1. plans, if the current state is an anchor (below);
-2. takes the next state off its queue, copies it to `+0x100` and runs its
+1. has the Wizard run its takt, at the clock's time and not the frame's
+   (`0x1000c2d5`: interface `0x201` at `+0x2c`, slot 3), which writes the
+   velocity and spin of a machine the AI drives
+   ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen));
+2. plans, if the current state is an anchor (below);
+3. takes the next state off its queue, copies it to `+0x100` and runs its
    action group (`+0x90`);
-3. runs one **state step** (`0x10005370`, at `0x1000c38c`), which moves the
+4. runs one **state step** (`0x10005370`, at `0x1000c38c`), which moves the
    clock on by the step's length.
 
 **How long a step lasts** (`0x10005370`):
@@ -83,14 +87,16 @@ tick (`0x1000bcf0`, loop at `0x1000c2a5`):
 | State | Step |
 |---|---|
 | `+0x04` bit `0x100000` | `+0x20` ms, and nothing is integrated: 420 building states in `fortif.rlb` and one in `system.rlb` (*measured*) |
-| `+0x20` set | `+0x20` ms; a velocity-driven state is cut so that speed × step ≤ 5 (`0x1000550e`) |
+| `+0x20` set | `+0x20` ms; a velocity-driven state is cut so that speed × step ≤ 5 (`0x1000550e`), the speed the one it moves at, held to its own box |
 | `+0x20` = 0 | ((1 − q) × stride A + q × stride B) ÷ speed (`0x100057c1`) |
 
 - **Then** bit `0x1000000` jitters it by up to ±12.5% (30 states), and it is
   held to 0.01–5 s (`0x100057d6`). The step gains
   *step × 0.25 × (r ÷ 65536 − 0.5)*, with r the draw
   ([below](#the-jitter-draws-from-a-pair-of-16-bit-words--read)).
-- **Speed** is the largest component of the velocity in the machine's frame.
+- **Speed** is the largest component of the velocity in the machine's frame, as the
+  step finds it, before the integrator, and held to the live top speed and the
+  state's box (`0x10005406`–`0x100054ce`).
 - **A stride** is how far node 0, the body, moves from a pair's first frame to
   its last. It is measured once per state through the mesh
   (`0x10019df0`), into `+0x58`–`+0x8c`; those bytes are zero in all 1,690
@@ -99,7 +105,9 @@ tick (`0x1000bcf0`, loop at `0x1000c2a5`):
 **What moves the body.**
 
 - A velocity-driven state (`0x10000`) moves it by velocity × step
-  (`0x10015920`).
+  (`0x10015920`): the velocity the step finds, turned into the world by the hull the
+  step finds, its matrix copied at the step's start (`0x100145b0`), before the
+  integrators touch either (`0x10005406`, `0x100058c0`, `0x100058ce`, `0x10005914`).
 - Any other state moves it by its blended root stride, (1 − q) A + q B, turned
   into the world (`0x10015990`).
 - The attitude and velocity integrators run once a step, with dt the step.
@@ -116,10 +124,14 @@ step (`0x10015990`). Nothing copies it back:
 
 - the planner tests the boxes against the integrated velocity `+0x1c8` and
   spin `+0x1d4` (`0x100051ef`);
-- only the integrator and `SetTangSpeed` (`0x100044a0`) write `+0x1c8`;
-- `+0x200` is read by the property getter alone — 0x28 and 0x67 its length,
-  0x66 mass × it (`0x1000df1a`, `0x1000e145`, `0x1000e0e1`) — where property
-  0x23 is the length of `+0x1c8` (`0x1000de5d`).
+- only the integrator, `SetTangSpeed` (`0x100044a0`) and the step's own clamp to
+  the live top speed (`0x10014624`–`0x100146e8`) write `+0x1c8`;
+- `+0x200` is read by the property getter alone — 0x27 the vector, 0x28 and 0x67
+  its length, 0x66 mass × it (`0x1000deee`, `0x1000df1a`, `0x1000e145`,
+  `0x1000e0e1`) — where property 0x23 is the length of `+0x1c8` (`0x1000de5d`).
+  Property 0x27 is the velocity the AI's walker has of its own machine
+  (`Behavior.dll:0x10014ca9`), so what it times a leg's first point from is the
+  speed the machine moves at, not the one it was asked for.
 
 **State bit `0x40000` lifts the limits** (`0x100053f4`, passed to all three
 body routines):
@@ -168,6 +180,13 @@ feet do not slide.
 - **Otherwise** it queues the path to the cheapest other anchor that applies,
   and that anchor's use count `+0x94` goes down by one unless it is −1 or
   already 0 ([below](#a-states-use-count-and-its-request-code--read-and-measured)).
+- **With none that applies** it is its own destination as if it did
+  (`0x1000531a`): a whole cycle back to itself, and a use of its own count. Either
+  way whatever was still queued is dropped first (`0x10004f77`). Every anchor of the
+  24 `bases.rlb` chassis has a way back to itself (*measured*, 176 of 176). Where there is
+  none the queue stays empty and the tick's loop ends without a step (`0x1000c303`);
+  of the 592 anchors of the libraries that hold machines only 31 are so, the run anchor of
+  `a_a_l1.ctl` and one state of each `fortif.rlb` building's.
 - **The path** is the cheapest by Dijkstra (`0x100019d0`).
   - The row is the destination: `table[to][from]` (*measured*: all 826
     zero-cost edges join a state whose B ends where the next one's starts; read
@@ -294,6 +313,99 @@ The same generator is inlined a second time, with its own words at
 `0x10043228` and its own seeder at `0x1000dc20`, in the machine tick
 (`0x1000c74a`) — there it jitters the interval between life updates, not a
 step.
+
+## A driven machine's step, and what holds a big flyer at a creep — *read*, *measured*, and *seen*
+
+**The Wizard writes, the planner tests, and only then the step holds** (*read* 2026-12-24).
+For every state step the machine's tick calls the Wizard's takt with the step's own time
+(`Control.dll:0x1000c2d5`), then the planner (`0x1000c2f6`), then the step (`0x1000c38c`).
+`SetTangSpeed` stores what it is handed as it stands (`0x100044d7`–`0x100044e8`), and what holds
+it to the live top speed is in the step (`0x10005406` → `0x10014624`–`0x100146e8`, and again at
+`0x100158f2`). So **the planner tests the velocity the Wizard asks for, not the one the
+machine can do.** This page had the reverse, that the step holds the tested velocity in place
+(2026-12-15), which is so of the word and not of the order.
+
+- **The step's velocity is the one it finds**: held to the live top speed, then to the state's
+  box, and turned into the world by the hull as it stood before the step turned it
+  ([Playing a state](#playing-a-state--read-and-measured)). The step is cut by that
+  velocity too, so a slow anchor's is as long as the file has it.
+- **The hull the Wizard sees is the one last posed**, at the end of the last frame or the start of
+  the last step (`0x100059a0`, handed on at `0x10005a85`). So at the first takt after a long
+  step a hull still has the last frame's share of its turn to go, turns by it again, and
+  comes back: a step or two of 250 ms before its velocity lies along it to a degree.
+- **The walker has its machine's velocity from property `0x27`**, the step's own
+  (`Behavior.dll:0x10014ca9`), so a unit held slow and planned again has its first point
+  timed from the slow speed.
+
+**A slow anchor lets go only of a velocity inside the fast one's box.** `r_b_07.ctl`, the L-7f's
+chassis, has four states, all anchors moved by velocity (*measured*):
+
+| state | forward, m/s | across | up | step |
+|---:|---|---|---|---|
+| 0 | −4 to 4 | ±0.5 | ±15 | 250 ms |
+| 1, 2 | 4 to 5 | ±0.5 | ±15 | 750 ms |
+| 3 | 5 to 30 | ±0.5 | ±15 | 10 ms |
+
+The way up is 0, 1, 3 and the way down 3, 2, 0, and 1 and 2 lead to each other. Asked for more than
+30 forward, 15 up or down, or half a metre a second across, none applies, and the machine keeps to
+the cycle it is in: from 3 it goes on at its live top speed, 28.65 on *The Dead City*, and from the
+others at 4 or 5 m/s. A flyer in the open is often asked for more. The monster, `42_mons`, rides on
+its body sphere 29.7 m over the ground, where its points stand 15 over it, so each point asks it down
+by 15 m in the 0.7 s it is timed at, and 20 to 30 m/s on the curve; behind its points, it is asked for
+30 to 60 forward. It is held from the start of a leg until a step falls where both are inside, most
+often after its walk is planned again from where it stands.
+
+**Against the recording** (*seen*: Part 9 of the let's play, jCwaTHDE8RM; the monster's red cross on
+the satellite map, four frames a second, a pixel 6.6 m, the clans' clock the video's − 74.5 s). The
+second raid sets off from (599, 1449) at 5 m/s, two pixels in 3.8 s, and only then goes to 28; it
+is at (248, 1120) at 936.75, creeps the first 20 m of the next leg in 4.0 s, and goes on at 28. So
+**the time is lost at the ends of the legs**, in the slow anchors, and not on the way: over the
+454 m between the two the recording and the engine of before agree within 0.3 s.
+
+| the second raid, s | recording | engine before | engine since, six frame rates |
+|---|---:|---:|---|
+| the order to (248, 1120) | 31 to 33 | 38.0 | 34.0 to 37.8 |
+| there to (249, 1079), the end of a leg and the start of the next | 6.3 | 4.2 | 4.6 to 9.3 |
+| on to (291, 520) (the control) | 20.5 | 20.2 | 20.0 to 20.8, and 24.5 |
+| on to (641, 247), the ends of two legs | 31.3 | 24.4 | 29.6 to 38.4, and 43.8 |
+| on to (880, 184) (the control) | 8.8 | 8.8 | 9.0 to 9.2 |
+
+The engine's second raid is played with the bunker the player's and brought down by hand at 142 s, and the
+monster kept whole, so that it lives to be sent again; both engines alike.
+
+*Measured on openparkan's engine*, over ten instants of the order: the first 20 m of the leg from
+(248, 1120) take 1.5 to 2.0 s with the planner of before, and 1.6 to 4.0 since, two of the ten held at
+5 m/s all the way as the recording's is
+(`c04_m02s_monster_may_creep_over_the_first_twenty_metres_of_a_leg_as_the_recordings_does`).
+Which draw a leg gets turns on where the steps fall against the order, so on the frame rate and the
+instant, and no two raids take the same time.
+
+**The first raid is nearer, and not there.** From its order to (1434, 805) the recording takes
+89.4 s, and the engine took 73.6; it takes 77.0 to 86.6 since, 81.4 on average over 16 frame rates. The bunker, handed to the player,
+falls at 143.3 to 153.1 s, 147.0 at the median of the same 16, where it fell at 137.0 to 143.1, 139.3 at the
+median, and the recording's at about 156. The rest is not found ([Not established](#not-established)).
+
+**Mission 04's opening is on an edge the change crosses** (*measured* on openparkan's engine). The
+helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run out
+([31-packages.md](31-packages.md)), 12 cm from the seam of the roof's nodes 17 and 20. Node 20 has a
+hall-way vertex and it is put there; 17 has none and it is left in the air. The engine of before had it
+on 20 in 150 draws of 150, and since it is on 17 in 150 of 150: one place, not 150. Moved 12 cm over
+the seam as the time runs out, each engine does as the other did, the escape over at 43 and 52 s on
+20 and at 113 to 124 on 17. So it takes the two buildings 261 s after its order at the median,
+where it took 211. Which side the game's is on is not known. From the recording's own start, one run
+each, the factory is taken in 85.8 s, where it was 85.4, against 89.5, and the Research Center 63.4 s
+after it, where it was 78.1, against 80.5: farther off than before, and inside the 63.8 to 91.1
+of the search's own draws to within half a second ([31-packages.md](31-packages.md#against-the-recording--seen)).
+
+**The engine** (2026-12-24) runs the Wizard's takt before each state step, with the hull last
+posed, plans on what it writes, velocity and spin, drops the queue where none applies, takes a step's
+velocity and length as read, for a commanded machine too, and hands the walker the step's
+velocity. **A machine with no box to be held in is the control**: Mission 03's transport, one
+state of 250 ms, takes, in the test's one run, 90.7 s from one unloading's start to the next, where it took 88.4, and
+70.7 from the end of one to the next's start, where it took 68.4, against the recording's 90.7 and 70.6
+(`mission_03s_transport_round_takes_the_recordings_time`). It crosses the land between its two exits
+in 12.8 to 14.5 s on 17 walks of 20 and in 15.8 to 17.6 on three, against 13.5 to 14.6
+([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
 
 ## The engine factor is the state's — *read*, and *measured*
 
@@ -3648,7 +3760,9 @@ flyer takes the research centre at 131.8 s against 131.2. The install test that 
 5 s and left the view 3 s after it saw the centre taken, at 138.9 s: after the bombs with the floors,
 before them without. It now leaves the view as soon as the centre is taken, and the raid has a test
 of its own (`c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it`: the view lost
-at 139.4 s with the hero idle on the pod).
+at 139.4 s with the hero idle on the pod; the recording's bunker falls at about 156, and since
+2026-12-24 the engine's monster is held on its way as the game's is
+([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen))).
 
 **So the engine keeps the floors as read** (2026-12-15). A flyer's push-out takes them, its flags
 carrying 8; a walker's does not. Every mover's segment, the push's first step, keeps them
@@ -4652,11 +4766,13 @@ per axis: x at bit 4, y at bit 8, z at bit 12 (`Wizard.dll:0x10003750`).
 So `0x3030` leaves only forward and back: a walker, wheel or track neither
 side-slips nor climbs by its points. `0x3331` zeroes all three axes.
 
-**The Wizard's takt** (`Wizard.dll:0x10001d50`):
+**The Wizard's takt** (`Wizard.dll:0x10001d50`), which the machine's own tick runs
+once before every state step, at the step's time ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)):
 
 1. **Inputs.** dt is IControl property 101 (ms) × 0.001 (`0x10001d8c`–`0x10001da0`).
    The live parameter block comes from property `0x12`, and the matrix from
-   `IGameObject` slot 8. **Property 101 is not the frame** (*read* 2026-12-18): the
+   `IGameObject` slot 8: the hull as it was last posed, at the end of the last frame or
+   the start of the last step (`Control.dll:0x10005a85`). **Property 101 is not the frame** (*read* 2026-12-18): the
    control's getter answers it with a pointer to its own `+0xf0` (`Control.dll:0x1000e1d4`,
    the jump table's entry `0x13` at `0x1000e5a0`, reached through the machine's getter,
    whose own table sends `0x65` on to it), and `+0xf0` is **the length of the state step
@@ -4720,20 +4836,25 @@ side-slips nor climbs by its points. `0x3331` zeroes all three axes.
    **The engine** (2026-12-18) hands its Wizard the length of the step its machine last
    began for dt, writes the spin as read and turns the hull by it × the live rate × each
    step. It had turned the hull by the angle, held to the rate × the step, with the
-   frame for dt. **Its planner departs from the read** (a stand-in): it, a device's
+   frame for dt. ~~**Its planner departs from the read** (a stand-in): it, a device's
    selector and an effect's time read the step's turn ÷ its length, a rate, which a unit
    turning at a live rate over 2.28 takes past every box. Put in, the fraction strands
    C02 M03's capturer for good in the neutral mine's hall way, 55 m short of its pod, its
    body against something at (275.7, 288.4) with 8 to 12 m/s written, where with the rate
    it takes the pod 71 s in (`a_capture_walks_round_c02_m03s_mine_to_the_door_it_can_reach_rather_than_at_its_wall`);
-   why is not followed. *Measured*: 338 of the 1,689 states that parse switch a spin box
+   why is not followed.~~ — **closed** 2026-12-24 for a machine the Wizard drives: with
+   its takt run before each step and the planner reading what it writes
+   ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen))
+   the capturer takes its pod with the fraction, and all three read it. A commanded
+   machine's still read the rate. *Measured*: 338 of the 1,689 states that parse switch a spin box
    on, in 10 controllers, and none of the hero's 105 does.
-6. **What the machine does with it** (*read* 2026-12-13). While a written velocity
+6. **What the machine does with it** (*read* 2026-12-13). The planner tests it as it is
+   written, before anything holds it. While a written velocity
    stands, body `+0x1a8`, the state step **skips the velocity integrator whole**
    (`Control.dll:0x100153ec`–`0x100153f4`, on to `0x1001566b`): there is no pull
    toward the command and no acceleration limit. The clamp to the live top speed,
-   each axis by itself, still applies (`0x100158d0`–`0x100158f2`, and where the
-   velocity is turned into the world, `0x10014624`–`0x100146e8`). It is passed over
+   each axis by itself, still applies (where the velocity is turned into the world,
+   `0x10014624`–`0x100146e8`, and `0x100158d0`–`0x100158f2`). It is passed over
    only with the machine's `+0x618` set as well, an object simulated elsewhere
    ([13-control.md](13-control.md#not-established)). So a point handed over too late
    to be reached makes the machine go flat out and fall short, and cannot throw it.
@@ -5065,7 +5186,10 @@ object at the behaviour's `+0x3c`, with query records of the round's form
 
 1. **Buildings, trees and stones first**: classes 3 and 10 (query word
    `0x408`), excluding batches flagged `0x400` (`0x10014703`–`0x1001476b`). A face
-   struck there answers **its height plus 100** (`0x100148a5`).
+   struck there answers **its height plus 100** (`0x100148a5`). The mesh's own visit takes a
+   face **whichever way it is wound**, the nearest to where the query starts winning
+   (*read* 2026-12-24: `AniMesh.dll:0x10015ca0` passes only a triangle whose normal lies
+   level, `0x10015d77`); the engine asked for one facing up until then.
 2. **Then the landscape**, class 1 (`0x10014779`), at the point, 0.1 off in x,
    and 0.1 off in x and y (`0x10014788`–`0x100147f6`). Its answer is the face's
    height as it stands; the query excludes the liquid bed's world flag `0x400`
@@ -5094,9 +5218,9 @@ it, spread across the 50.
   ([39-boarding.md](39-boarding.md#against-the-recording--seen)).
 - **Mission 02's medusas** climb to them
   ([34-progression.md](34-progression.md#the-medusas--read-and-measured)). Placed
-  10 m over the ground, unprovoked, they stand 25 and 40 m over it after 60 s,
-  31 and 48 after 120 s, and 44 and 85 after 200 s, the second by then flown on
-  to the clan's other pasture.
+  10 m over the ground, unprovoked, they stand 16 and 15 m over it after 60 s,
+  21 and 23 after 120 s, and 35 and 69 after 200 s (2026-12-24, one draw; 25 and
+  40, 31 and 48, and 44 and 85 with the planner of before).
 
 **What lets a medusa climb** (*read* 2026-12-15). A hovering medusa plans only
 at an anchor (`Control.dll:0x100051c8` tests the current state's anchor bit),
@@ -5105,14 +5229,16 @@ so one comes round 3.83 s after the last. It leaves the hover only if that
 instant finds the velocity the Wizard wrote inside a moving state's box: forward
 0.1 to 10, across and up −0.1 to 5.5. The planner tests the control's `+0x1c8`
 (`0x100051ef`), which is the body's own velocity, `+0x14` of the body at
-`+0x1b4`; the body's step holds it to the live top speed in place, each axis by
+`+0x1b4`. ~~The body's step holds it to the live top speed in place, each axis by
 itself (`0x100153cb`, `0x100158e7`–`0x100158f2`), 2 across, 13 forward and 2 up
-on `a_a_l3.ctl`. So no climb is out of the box, and the forward speed is in it
+on `a_a_l3.ctl`. So no climb is out of the box, and~~ — *corrected* 2026-12-24: the step
+does, after the planner has tested, and the Wizard writes afresh before every test
+([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)), so a climb asked at over 5.5 is out of the box. The climb and the forward speed are both in it
 while the first segment from rest ramps through 0.1 to 10 m/s. A point 45 to 95 m
 up, cut 20 m off across the ground, makes that leg steep and its forward ramp
-slow: on C01 M02 the first anchor, 3.83 s into the first walk, finds 1.57 m/s
-forward and the climb held to 2, and the medusa leaves its hover (*measured* on
-openparkan's engine). On a level leg the ramp passes 10 m/s about 2.4 s in, and
+slow: on C01 M02 the first anchor, 3.83 s into the first walk, finds 1.70 m/s
+forward and 4.16 up asked of one medusa and 0.62 and 2.15 of the other, and both leave
+their hover (*measured* on openparkan's engine). On a level leg the ramp passes 10 m/s about 2.4 s in, and
 a hover whose anchor comes later holds the whole walk, the segments after it
 starting from the walk's 13 m/s
 ([34-progression.md](34-progression.md#the-medusas--read-and-measured)). Once in
@@ -5182,7 +5308,7 @@ more being no edge. `a_a_l1.ctl` has 8 anchors of its 109 states: the stand 0, t
 anchors 41 to 44, whose boxes hold forward 0.6 to 6 or −6 to −0.6, the two turns on the spot
 45 and 46, which hold it to ±0.6, and the run 107, forward 6 to 19 (*measured*). At 6 to 18 m/s
 only 107's box applies, and 107 has no edge in or out: every cost from or to it of the other
-108 is 1,000,000 or more. So nothing is queued, and state 0 plays again; its stride is nothing,
+108 is 1,000,000 or more. So state 0 queues its own cycle (`0x1000531a`) and plays again; its stride is nothing,
 so the tushkan stands, until what is written falls under 6. A walk out of a stop has to be caught
 between 0.6 and 6 m/s by a stand step that comes round every 250 ms, sampled half a step ahead
 ([How the AI drives a machine](#how-the-ai-drives-a-machine--read-and-measured)); and a walk
@@ -6351,6 +6477,24 @@ patrol runs past it.
 
 ## Not established
 
+- **What frees a flyer beside a pod room's wall.** Mission 04's helicopter at (938.0, 873.2) or
+  (945.5, 857.2) in the Research Center, its place the pod's vertex 0 and its walk planned afresh,
+  goes straight for the pod into the wall between and is there 120 s on, in the engine of before
+  2026-12-24 as since; from (946.7, 867.1) and from vertex 12 it gets in (*measured*). Each
+  plan ends in one point passed too far off, and a new plan clears the count that wants two for
+  *"RESET PATH !!!"*, in the game too (`Behavior.dll:0x1003bc29`). Sent on Search and capture it
+  came to stand there in 2 runs of 150, and in none of 150 with the engine of before, which does not
+  establish a difference (Fisher's exact test, p 0.50). Whether the game's can is not known.
+- ~~What holds the monster of C04 Mission 02 back on its raids.~~ — **read** 2026-12-24, for the
+  second: the planner tests the velocity the Wizard asks for before the step holds it to what the
+  machine can do, and a big flyer asked down or on at more than its fast anchor's box stays in its
+  slow ones, at 4 and 5 m/s, at the start of a leg
+  ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
+  **Left**: the other 3 to 12 s of the first raid, whose way the recording's map does not show
+  before (1434, 805); and the second's first leg, where the engine climbs over `s_stone_11`, down between
+  the two and over `s_stone_12`, and the recording's crosses the second, from (446, 1295) to
+  (381, 1240), in 4.3 s against 7 to 11. Ruled out for both: the leg's cutting and times, the clamp
+  (each axis by itself), the speed in the open, and a face of the stones' missed for its winding.
 - ~~What keeps a walker standing on a building's floor upright under a low
   ceiling ([above](#collision-between-objects--read), "A low ceiling and a
   walker on the floor under it"): where the frame is drawn among the move, the
@@ -6577,10 +6721,11 @@ patrol runs past it.
 - ~~**What brings a medusa's written velocity inside its moving states' boxes.**
   As read, a grazing medusa is asked for 13 m/s and a climb of tens of metres,
   and holds its hover; the recording's medusas fly in their fight.~~ — **read**
-  2026-12-15: the body's step holds the velocity the planner tests to the live
+  2026-12-15: ~~the body's step holds the velocity the planner tests to the live
   top speed in place, 2 across, 13 forward and 2 up (`Control.dll:0x100158e7`,
   on the control's `+0x1c8` that `0x100051ef` tests), so the climb is always in
-  the box; the forward speed is in it while the first segment from rest ramps
+  the box~~ (*corrected* 2026-12-24: the planner tests what is asked, before the step
+  holds it); the climb and the forward speed are in it while the first segment from rest ramps
   through 0.1 to 10 m/s, and the hover plans only at its anchors, 3.83 s apart
   (`0x100051c8`). A walk to a point 45 to 95 m up has a steep first leg whose
   forward ramp the anchor catches; a level leg's often passes 10 m/s first

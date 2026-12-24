@@ -1024,9 +1024,12 @@ the place's work switches.
   that sweep out, and after them it stops at the next update, mid-sweep. A start does
   not clear the flag (`0x10007b00`): started again within those 3 s, it still falls
   back when the end comes, and stays down until the place stops and starts once more.
-  **No round of a transport's does that** (*measured* on openparkan, 2026-12-13): over a
+  **A round of a transport's hardly does that** (*measured* on openparkan, 2026-12-13): over a
   whole round of Mission 03's, each ore place's word goes on once and off once a visit,
-  and the two stand 20 s apart, the load. A queue line had a parked transport's speed
+  and the two stand 20 s apart, the load. Since 2026-12-24, when a step moves a unit along
+  the hull it finds ([24-motion.md](24-motion.md#playing-a-state--read-and-measured)), a
+  transport turning away may take one step at under the bound while still in the place, and
+  the word goes on again for 0.1 s, 0.3 s after it went off. A queue line had a parked transport's speed
   flicker about the place's bound of 2; that was a test that set the machine down again on
   every tick. A visit of under 3 s would do it, a unit that comes to rest in a dock and
   leaves at once. No local recording has an ore place in shot while a transport is at it

@@ -742,10 +742,10 @@ impl Ground {
         best
     }
 
-    /// The top face at `(x, y)` of the solids `keep` names, as a ray from above the world meets
-    /// it: a face the ray reaches from its front, its normal up, or any face of a batch flagged
-    /// 2, which is struck from either side ([`crate::hit`]); a batch flagged `0x400` is passed,
-    /// as the ground routine's first query excludes it (`Behavior.dll:0x10014723`).
+    /// The top face at `(x, y)` of the solids `keep` names, as the ground routine's query down from
+    /// over the map meets it: the nearest, whichever way it faces, the mesh's own visit passing
+    /// only a face whose normal lies level (`AniMesh.dll:0x10015d77`); a batch flagged `0x400` is
+    /// passed, as the routine's first query excludes it (`Behavior.dll:0x10014723`).
     pub fn solid_top(&self, x: f32, y: f32, keep: impl Fn(usize) -> bool) -> Option<f32> {
         let p = glam::Vec2::new(x, y);
         self.solids
@@ -753,7 +753,7 @@ impl Ground {
             .enumerate()
             .filter(|&(i, s)| s.present && keep(i) && s.centre.truncate().distance(p) <= s.radius)
             .flat_map(|(_, s)| s.faces.iter())
-            .filter(|f| (f.normal.z > 0.0 || f.batch_flags & 2 != 0) && f.batch_flags & 0x400 == 0)
+            .filter(|f| f.normal.z != 0.0 && f.batch_flags & 0x400 == 0)
             .filter_map(|f| {
                 let (a, b, c) = (f.a, f.b, f.c);
                 let den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
@@ -1019,6 +1019,21 @@ pub(crate) mod tests {
                 pose: None,
             }],
         }
+    }
+
+    /// A flyer's walk point stands over the top of a building whichever way that face is wound
+    /// (`AniMesh.dll:0x10015d77`), and over nothing of a batch flagged `0x400`.
+    #[test]
+    fn the_top_of_a_solid_is_its_highest_face_whichever_way_that_faces() {
+        let mut g = quads(&[[[0.0, 0.0, 0.0], [20.0, 0.0, 0.0], [20.0, 20.0, 0.0], [0.0, 20.0, 0.0]]]);
+        let mut roof = deck(0, 0);
+        for f in &mut roof.faces {
+            (f.a.z, f.b.z, f.c.z, f.normal) = (8.0, 8.0, 8.0, -Vec3::Z);
+        }
+        g.solids = vec![deck(0, 0), roof];
+        assert_eq!(g.solid_top(4.0, 5.0, |_| true), Some(8.0));
+        g.solids[1].faces.iter_mut().for_each(|f| f.batch_flags = 0x400);
+        assert_eq!(g.solid_top(4.0, 5.0, |_| true), Some(3.0));
     }
 
     /// The ground contact's query shuts out batches flagged 8 or `0x200` and triangles flagged 8

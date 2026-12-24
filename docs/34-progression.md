@@ -784,17 +784,19 @@ animal's each 45 to 95 m over the ground, drawn afresh
 **Whether a walk leaves the hover** (*read*, and *measured* on openparkan's
 engine). A hovering medusa plans only at an anchor, and its hover's anchors are
 states 0 and 23 of a cycle of 24 states of 166.7 ms, so one comes round 3.83 s
-after the last (`Control.dll:0x100051c8`). The velocity the planner tests is held
+after the last (`Control.dll:0x100051c8`). ~~The velocity the planner tests is held
 to the live top speed, 2 across, 13 forward and 2 up, so the climb is always
-inside a moving box; the forward speed is inside one while the walk's first
-segment from rest ramps through 0.1 to 10 m/s
+inside a moving box;~~ — *corrected* 2026-12-24: it tests the velocity as the Wizard asks
+it, and the step holds it after. The climb, to 5.5 m/s, and the forward speed are inside one
+while the walk's first segment from rest ramps through 0.1 to 10 m/s
 ([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)). Past
 10 the segments after it start from the walk's 13 m/s, and the hover holds the
 whole walk, drifting at 0.1 m/s; caught inside, the medusa flies on in its moving
 anchor, which the planner keeps while none applies (`0x1000531a`), until the
 walk's stop. A first leg to a point 45 to 95 m up is steep, its forward ramp slow,
 and the anchor catches it: placed 10 m over the ground, unprovoked, Mission 02's
-medusas stand 25 and 40 m over it after 60 s and 31 and 48 after 120 s. A level
+medusas stand 16 and 15 m over it after 60 s, 21 and 23 after 120 s and 35 and 69 after
+200 s (2026-12-24, one draw; 25 and 40, 31 and 48 before that day's planner). A level
 leg ramps past 10 m/s about 2.4 s in, and its walk leaves the hover only if it
 began within that much of the next anchor.
 

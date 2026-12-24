@@ -461,33 +461,47 @@ impl Walker {
     }
 
     /// `0x100051c0`: an anchor that still applies queues the cheapest cycle back to
-    /// itself; otherwise the path to the cheapest other anchor that applies.
+    /// itself; otherwise the path to the cheapest other anchor that applies, and with none
+    /// applying the cycle back to itself again.
     fn plan(&mut self) {
-        let (v, s, code) = (self.body.velocity, self.body.spin, self.machine.request);
+        // A driven machine's velocity is tested as the Wizard has just written it, not held to the
+        // live top speed: the tick has the Wizard write (`0x1000c2d5`) before every plan
+        // (`0x1000c2f6`), and the step that holds it (`0x10014624`, `0x100158f2`) comes after both
+        // (docs/24, "A driven machine's step").
+        let (v, s) = match self.drive {
+            Some(d) => (d.in_frame(self.limits.top_speed), [0.0, 0.0, d.spin]),
+            None => (self.body.velocity, self.body.spin),
+        };
+        let code = self.machine.request;
         let c = &self.controller;
         let current = self.machine.current;
         // STAND-IN: docs/24-motion.md#section-1-is-the-animation-state-graph--read-and-measured
         // -- a state's contacts are read to need their nodes intact (0x100) or destroyed
         // (0x200), but node life is not modelled here: those conditions are taken as met.
-        if c.states[current].applies(v, s, code)
-            && let Some((path, _)) = c.path_by(&self.costs, current, current)
-        {
-            self.machine.queue = path.into();
-            return;
-        }
-        let best = (0..c.states.len())
-            .filter(|&j| j != current && c.states[j].anchor() && c.states[j].applies(v, s, code))
-            .filter_map(|j| c.path_by(&self.costs, current, j).map(|(path, cost)| (j, path, cost)))
-            .min_by(|a, b| a.2.total_cmp(&b.2));
-        if let Some((to, path, _)) = best {
-            // `0x100052fd`-`0x1000530f`: the destination anchor spends one use, unless its
-            // count is unlimited or already 0.
-            let uses = &mut self.controller.states[to].uses;
-            if *uses != UNLIMITED_USES && *uses != 0 {
-                *uses -= 1;
+        // `0x10005203`: an anchor that applies looks at no other.
+        let best = if c.states[current].applies(v, s, code) {
+            None
+        } else {
+            (0..c.states.len())
+                .filter(|&j| j != current && c.states[j].anchor() && c.states[j].applies(v, s, code))
+                .filter_map(|j| c.path_by(&self.costs, current, j).map(|(path, cost)| (j, path, cost)))
+                .min_by(|a, b| a.2.total_cmp(&b.2))
+        };
+        // `0x1000531a`: with none to go to it is its own destination, the cycle back to itself
+        // taking the place of whatever was queued (`0x10004f67`-`0x10004f77`).
+        let (to, path) = match best {
+            Some((to, path, _)) => (to, path),
+            None => {
+                (current, c.path_by(&self.costs, current, current).map_or_else(Vec::new, |(path, _)| path))
             }
-            self.machine.queue = path.into();
+        };
+        // `0x100052fd`-`0x1000530f`, `0x10005350`-`0x10005360`: the destination anchor spends one
+        // use, unless its count is unlimited or already 0.
+        let uses = &mut self.controller.states[to].uses;
+        if *uses != UNLIMITED_USES && *uses != 0 {
+            *uses -= 1;
         }
+        self.machine.queue = path.into();
     }
 
     /// The generator the jitter draws from (`Control.dll:0x100057de`-`0x1000582f`), a pair
@@ -516,8 +530,22 @@ impl Walker {
         self.from_heading = self.body.heading();
         self.machine.step_start_ms = self.machine.clock_ms;
 
+        // The velocity the Wizard has written is taken up as the step begins, held to the live top
+        // speed on each axis, which only an object simulated elsewhere is spared
+        // (`0x10014624`-`0x100146e8`); it stands as it is, with no pull toward the command
+        // (`0x100153ec`-`0x100153f4`, body `+0x1a8`). What the step moves the body by is that
+        // velocity in the state's own box, turned into the world by the hull as the step finds it,
+        // before it turns (`0x10005406`, `0x10014726`, `0x10005914`).
+        if let Some(d) = self.drive {
+            self.body.velocity = d.in_frame(self.limits.top_speed);
+        }
+        let top = self.limits.top_speed;
+        self.body.velocity =
+            std::array::from_fn(|k| self.body.velocity[k].clamp(-top[k].abs(), top[k].abs()));
+        let boxed = state.clamp_velocity(self.body.velocity);
+        let world = self.body.to_world(Vec3::from_array(boxed));
         // In ms and f64, so a 50 ms step is 50 ms on the clock.
-        let speed = f64::from(self.body.speed());
+        let speed = f64::from(boxed.iter().fold(0.0_f32, |m, v| m.max(v.abs())));
         let mut step_ms = f64::from(state.length);
         if state.mode & STATE_FIXED == 0 {
             let reach = f64::from(VELOCITY_STEP_REACH) * 1000.0;
@@ -567,24 +595,12 @@ impl Walker {
         // STAND-IN: docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured -- `+0x1d4`
         // is the spin written, a fraction of the live rate and never a rate: `IControl` slot 4 is
         // its one writer but for the turret-led spin (`0x10004479`, `0x10014aef`), and the planner
-        // (`0x100051e9`), a device's selector and an effect's time read it as it stands. Here they
-        // read the step's turn over its length; read so, C02 M03's capturer stands for good in the
-        // neutral mine's hall way, 55 m short of its pod, which is not followed.
-        self.body.spin = turned.map(|t| t / step);
+        // (`0x100051e9`), a device's selector and an effect's time read it as it stands. A driven
+        // machine's do; a commanded one's read the step's turn over its length, a rate.
+        self.body.spin = self.drive.map_or(turned.map(|t| t / step), |d| [0.0, 0.0, d.spin]);
         self.body.right(state.mode, self.controller.triples[TRIPLE_SETTLE]);
-        match self.drive {
-            // A velocity written stands as it is, with no pull toward the command
-            // (`0x100153ec`-`0x100153f4`, body `+0x1a8`), but for the clamp to the live top speed
-            // on each axis, which only an object simulated elsewhere is spared
-            // (`0x100158d0`-`0x100158f2`).
-            Some(d) => {
-                let (written, top) =
-                    (d.in_frame(self.body.yaw, self.limits.top_speed), self.limits.top_speed);
-                self.body.velocity = std::array::from_fn(|k| written[k].clamp(-top[k].abs(), top[k].abs()));
-            }
-            None => {
-                motion::integrate_velocity(&mut self.body.velocity, self.body.command, &self.limits, step)
-            }
+        if self.drive.is_none() {
+            motion::integrate_velocity(&mut self.body.velocity, self.body.command, &self.limits, step);
         }
         // The brake reads the ground normal the lift last averaged, whoever's faces the contacts
         // stood on (`0x100156c6`, body `+0x194`), and acts only while the body's gate is set
@@ -610,7 +626,7 @@ impl Walker {
         // A velocity-driven state moves by the velocity clamped into its own box
         // (`0x10001160`, `0x1001592b`); the integrated velocity itself is kept.
         let moved = if state.by_velocity() {
-            self.body.to_world(Vec3::from_array(state.clamp_velocity(self.body.velocity))) * step
+            world * step
         } else {
             let q = self.machine.q;
             self.body.to_world(stride.a * (1.0 - q) + stride.b * q)
@@ -1204,7 +1220,7 @@ mod tests {
         let written = |velocity: Vec3| {
             let mut w = walker(Vec3::new(500.0, 500.0, 2.0), 0.0);
             w.machine.current = 1;
-            w.drive = Some(crate::wizard::Drive { velocity, heading: None, spin: 0.0, flags: 0 });
+            w.drive = Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, yaw: w.body.yaw });
             w.advance(0.0, &g);
             (w.body.velocity, w.limits.top_speed)
         };
@@ -1213,6 +1229,97 @@ mod tests {
         assert_eq!(written(slow).0, slow.to_array(), "reached within the one step");
         let (v, _) = written(Vec3::new(-80.0, 80.0, -36.0));
         assert_eq!(v, [-top[0].abs(), top[1].abs(), -top[2].abs()]);
+    }
+
+    /// A machine at `yaw` in state 0 of the first `n` of three anchors: a slow one, |vy| ≤ 4 for
+    /// 250 ms, a between one, vy 4 to 5 for 750 ms, and a fast one, vy 5 to 30, reached through the
+    /// second, every box 15 high either way and 0.5 across, as `r_b_07.ctl`'s; the live top speed
+    /// is 4, 28 and 14, and the live turn rate 2 rad/s.
+    fn big_flyer(n: usize, yaw: f32) -> Walker {
+        let anchor = |low: f32, high: f32, length: f32| State {
+            flags: ALL_AXES,
+            mode: STATE_ANCHOR | STATE_BY_VELOCITY,
+            velocity: ([-0.5, low, -15.0], [0.5, high, 15.0]),
+            blend: 1.0,
+            length,
+            ..Default::default()
+        };
+        let mut c = crate::motion::tests::hero();
+        c.states = vec![anchor(-4.0, 4.0, 250.0), anchor(4.0, 5.0, 750.0), anchor(5.0, 30.0, 0.0)];
+        c.states.truncate(n);
+        // `table[to][from]`: 0 from itself and 1, 1 from 0 and 2, 2 from itself and 1.
+        let none = NO_EDGE;
+        let table = [[1.0, 1.0, none], [1.0, none, 1.0], [none, 1.0, 1.0]];
+        c.costs = table[..n].iter().flat_map(|row| row[..n].to_vec()).collect();
+        let mut w =
+            Walker::with_strides(c, vec![Stride::default(); n], 2.0, 0.0, Vec3::new(500.0, 500.0, 60.0), yaw);
+        w.limits.top_speed = [4.0, 28.0, 14.0];
+        w.limits.turn = [2.0; 3];
+        w
+    }
+
+    fn written(velocity: Vec3, yaw: f32) -> Option<Drive> {
+        Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, yaw })
+    }
+
+    #[test]
+    fn a_driven_machine_plans_on_the_velocity_as_written_not_as_the_live_top_speed_holds_it() {
+        // `Control.dll:0x1000c2d5`, `0x1000c2f6`, `0x1000c38c`: the Wizard writes, the planner
+        // tests the boxes, and only then the step holds what was written to the live top speed.
+        let g = field();
+        let mut w = big_flyer(3, 0.0);
+        w.drive = written(Vec3::new(0.0, 26.0, -20.0), 0.0);
+        for i in 0..4 {
+            w.run(250.0 * f64::from(i), &g);
+            assert_eq!(w.machine.current, 0, "asked down at 20 it stays in its slow anchor");
+            assert_eq!(w.machine.step_ms, 250.0, "a step cut for the 14 it moves at, not the 26 asked");
+            assert_eq!(w.body.velocity, [0.0, 26.0, -14.0], "held to the live top speed");
+            assert!((w.travel - Vec3::new(0.0, 1.0, -3.5)).length() < 1e-5, "4 forward and 14 down");
+        }
+        w.drive = written(Vec3::new(0.0, 26.0, -14.9), 0.0);
+        w.run(1000.0, &g);
+        assert_eq!(w.machine.current, 1, "inside the fast anchor's box, on the way to it");
+        w.drive = written(Vec3::new(0.0, 31.0, 0.0), 0.0);
+        w.run(w.machine.clock_ms, &g);
+        assert_ne!(w.machine.current, 2, "past 30 forward it fits none, whatever was queued");
+        w.drive = written(Vec3::new(0.0, 29.0, 0.0), 0.0);
+        for _ in 0..2 {
+            w.run(w.machine.clock_ms, &g);
+        }
+        assert_eq!(w.machine.current, 2);
+    }
+
+    #[test]
+    fn an_anchor_with_none_to_go_to_plays_its_own_cycle_in_place_of_what_was_queued() {
+        // `0x1000531a`, and the queue cleared first at `0x10004f77`.
+        let g = field();
+        let mut w = big_flyer(3, 0.0);
+        w.machine.current = 1;
+        w.machine.queue = vec![2].into();
+        w.drive = written(Vec3::new(0.0, 40.0, 0.0), 0.0);
+        w.run(0.0, &g);
+        assert_eq!((w.machine.current, w.machine.queue.as_slices().0), (0, &[1][..]), "1's way back to 1");
+    }
+
+    #[test]
+    fn a_step_moves_along_the_hull_as_it_finds_it_and_turns_it_after() {
+        // `0x100145b0`, `0x10014726` and `0x100058c0`: the hull's matrix is copied as the step
+        // begins, the velocity goes into the world by the copy, and then the hull turns.
+        let g = field();
+        let mut w = big_flyer(1, 0.0);
+        w.controller.states[0].velocity = ([-30.0; 3], [30.0; 3]);
+        let spin = 0.5;
+        w.drive = written(Vec3::new(0.0, 10.0, 0.0), 0.0).map(|d| Drive { spin, ..d });
+        w.run(0.0, &g);
+        assert!((w.travel - Vec3::new(0.0, 2.5, 0.0)).length() < 1e-5, "{}", w.travel);
+        assert!((w.body.yaw - 0.5 * w.limits.turn[2] * 0.25).abs() < 1e-6, "{}", w.body.yaw);
+        assert_eq!(w.body.spin, [0.0, 0.0, 0.5], "a fraction of the live rate, as written");
+        // What the Wizard writes is in the frame of the hull it saw, and goes on along the hull as
+        // it now stands.
+        let yaw = w.body.yaw;
+        w.drive = written(Vec3::new(0.0, 10.0, 0.0), 0.0);
+        w.run(w.machine.clock_ms, &g);
+        assert!((w.travel - Vec3::new(-yaw.sin(), yaw.cos(), 0.0) * 2.5).length() < 1e-5, "{}", w.travel);
     }
 
     #[test]
