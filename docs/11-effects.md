@@ -974,7 +974,17 @@ quad is a camera-facing unit square in its space rather than on the screen.
 **Action 4 builds it as a matrix.** The handler (`Control.dll:0x10002d8d`) copies the
 identity out of `0x10041cd0` and writes each of the three points' directions into an
 axis of it, `0x10003780` taking the axis in `edx` — 0, 1, 2 — and then the centroid
-into the fourth, 3. An axis *n* is floats *n*, *n* + 4 and *n* + 8 of the sixteen
+into the fourth, 3. **Each direction comes times the object's placed scale**, as its position does:
+the point's routine multiplies all six by the control system's copy, `+0x53c` to `+0x544`
+(`Control.dll:0x1001b4fa`–`0x1001b555`), so the frame of a plant placed at 3 has axes three times
+its points' (*read* 2026-12-24; this page had the scale on the positions alone). *Measured*: of the
+missions' placed objects only plants, stones and two `tushka.dat` carry one, 134 of 303, 82 of 98 and 2
+of the 296 units, and it shows on three things: the sphere the level is asked with, which
+is that many times as wide ([An instance's level](#an-instances-level--read-and-measured)); the light 8 m
+over a cup plant or a burning one, which stands that times the scale off, on the 28 scaled plants that carry
+one; and
+the nine sprites of one `s_tree_43`, as many times the size. A stream's particle is
+otherwise in metres, its matrix being unit. An axis *n* is floats *n*, *n* + 4 and *n* + 8 of the sixteen
 (`0x10003787`), so the translation sits at 3, 7 and 11 and a point goes through the
 matrix as each row's first three floats times it, plus the fourth
 (`Ngi32.dll:0x1001f6b0`). That matrix goes to the effect (slot 0xa, `0x10002e06`); the
@@ -1263,7 +1273,9 @@ longest of the instance's matrix's three axes** (`0x100087d8`–`0x100088a5`) �
 the frame's axis times the size asked for and the header's scale — so a sphere
 is in the world's metres whatever frame the effect hangs in. The jitters go in
 whole, so it is generous: `tree_light_33a`'s smoke answers 100 + 80 + 4 + 66.3 =
-250.3 m on its unit frame. An instance whose sphere has no radius is not drawn
+250.3 m on a unit frame, and 751 on the C03 M01 volcano that is placed at 3 (corrected
+2026-12-24: a frame of control points [carries the placed scale](#a-sprite-is-drawn-through-its-frame--read)),
+so it keeps every puff to 6475 m and not to 2157. An instance whose sphere has no radius is not drawn
 at all (`0x10007df3`), and one outside any of the shade's six planes is not
 either (`0x10007e2f`). That costs an effect of lights alone nothing: its emitters are
 updated by the manager's tick, not by the draw

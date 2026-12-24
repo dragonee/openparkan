@@ -29939,3 +29939,11 @@ kind = "function"
 name = "landscape children for a point: the point against each child's sphere across the ground"
 read = true
 doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x1001b52b"
+kind = "site"
+name = "control point: the direction is scaled by the object's placed scale +0x53c as the position is"
+read = true
+doc = "docs/11-effects.md"

@@ -2765,7 +2765,9 @@ fn c03_m01s_volcano_smoke_lives_the_1_6_seconds_its_ring_gives() {
 /// arm its owner's world class picks (docs/11, "An instance's level"): a building's effects
 /// on the building's, and a tree's, which runs its load group as a building does, on the
 /// robot's with everything else. `tree_light_33a`'s smoke answers a sphere of 100 + 80 + 4 +
-/// 66.3 = 250.3 m, which stands 70 pixels at 602 to the radian from 2157 m.
+/// 66.3 = 250.3 m times the longest axis of its frame, 3 on this volcano, which is placed at 3
+/// (`Effect.dll:0x100087d8`–`0x100088a5`, `Control.dll:0x1001b52b`): 751 m, which stands 70 pixels
+/// at 602 to the radian from 6475 m and 30 from 15,080.
 #[test]
 #[ignore = "needs the game install"]
 fn c03_m01s_effects_take_their_level_from_their_owners_class_and_their_size_in_pixels() {
@@ -2791,10 +2793,11 @@ fn c03_m01s_effects_take_their_level_from_their_owners_class_and_their_size_in_p
     let i = play.fx.owned(Owner::Building(volcano, 1)).next().unwrap();
     assert_eq!(i.arm, Arm::Robot);
     let (centre, radius) = i.sphere(now).expect("its two streams' spheres");
-    assert!((radius - 250.332).abs() < 0.05, "{radius}");
+    // A quarter of the way from the oldest particle's place, up to 0.24 m off, is in it too.
+    assert!((0.0..0.2).contains(&(radius - 3.0 * 250.332)), "{radius}");
     let lens = Lens::default();
     let from = |metres: f32| i.level(now, centre + glam::Vec3::X * metres, lens);
-    assert_eq!([from(300.0), from(2100.0), from(2200.0), from(5200.0)], [0, 0, 1, 2]);
+    assert_eq!([from(300.0), from(6400.0), from(6550.0), from(15_300.0)], [0, 0, 1, 2]);
     // At level 1 a third of its puffs are passed over, give or take: it is in settings
     // group 0, whose detail numbers run 0 to 3.
     let drawn = |level: u32| {

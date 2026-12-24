@@ -199,13 +199,15 @@ impl BuildingEffects {
     }
 
     /// Control point `i` in the world: where it is on its node, as the node is posed now, and
-    /// its direction.
+    /// its direction. **The object's placed scale multiplies both** (`Control.dll:0x1001b4fa`–
+    /// `0x1001b555`), so a frame made of a scaled plant's points has axes as long as its scale:
+    /// 3 on C03 M03's `s_tree_34`.
     pub fn point(&self, part: &Part, i: usize) -> Option<(Vec3, Vec3)> {
         let p = self.points.get(i)?;
         let node = usize::try_from(p.nodes().0).ok()?;
         let pose = part.nodes.get(node)?;
         let at = pose.apply(p.position.map(|v| f64::from(v * part.scale)));
-        let dir = rotate(pose.rotation, p.direction.map(f64::from));
+        let dir = rotate(pose.rotation, p.direction.map(|v| f64::from(v * part.scale)));
         let f = |v: [f64; 3]| Vec3::new(v[0] as f32, v[1] as f32, v[2] as f32);
         Some((f(at), f(dir)))
     }
