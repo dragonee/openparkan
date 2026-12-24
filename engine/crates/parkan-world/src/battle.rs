@@ -706,6 +706,7 @@ fn hidden_round(objects: &mut Objects, model: usize) -> usize {
         hidden: true,
         // A round is class 9, which the mirror's mask leaves out.
         in_mirror: false,
+        own_view: false,
     });
     objects.placed.push(usize::MAX);
     objects.instances.len() - 1

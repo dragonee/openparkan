@@ -6,6 +6,7 @@
 
 use anyhow::{Context, Result, anyhow};
 use bytemuck::{Pod, Zeroable};
+use frame::PassPlanes;
 use glam::{Mat4, Vec2, Vec3};
 use parkan_world::hud::Layer;
 use wgpu::util::DeviceExt;
@@ -148,6 +149,8 @@ pub struct Renderer {
     views: Vec<(ModelView, models::ViewFrame)>,
     /// The objects' uniforms through the water's reflection camera.
     reflection_frame: Option<models::ViewFrame>,
+    /// The uniforms of the pass a unit's own view is drawn in.
+    own_view_frame: Option<models::ViewFrame>,
     /// The interface's fonts are smoothed as they are stretched.
     smooth: bool,
     /// `UseReflections` and `UseEMBMReflections` (docs/03, "The settings").
@@ -255,6 +258,7 @@ impl Renderer {
             ui: None,
             views: Vec::new(),
             reflection_frame: None,
+            own_view_frame: None,
             smooth: false,
             reflections: terrain::Reflections::default(),
             mirror_due: true,
@@ -342,6 +346,7 @@ impl Renderer {
             terrain.map(|t| TerrainRenderer::new(device, queue, self.display, t, &bank, &self.points));
         self.objects = objects.map(|o| ModelRenderer::new(device, self.display, o, &bank, &self.points));
         self.reflection_frame = self.objects.as_ref().map(|o| o.view_frame(device));
+        self.own_view_frame = self.objects.as_ref().map(|o| o.view_frame(device));
         self.bank = Some(bank);
     }
 
@@ -545,7 +550,8 @@ impl Renderer {
         quads: &[sprites::Quad],
     ) {
         if let Some(s) = self.sprites.as_mut() {
-            s.prepare(device, queue, sprites::Through::Scene, view_proj, &self.lighting, None, quads);
+            let world = PassPlanes::WORLD.over(view_proj);
+            s.prepare(device, queue, sprites::Through::Scene, world, &self.lighting, None, quads);
         }
     }
 
@@ -560,7 +566,8 @@ impl Renderer {
     ) {
         if let Some(s) = self.sprites.as_mut() {
             let lighting = frame::Lighting { eye, ..self.lighting.clone() };
-            s.prepare(device, queue, sprites::Through::Mirror, view_proj, &lighting, Some(floor), quads);
+            let world = PassPlanes::WORLD.over(view_proj);
+            s.prepare(device, queue, sprites::Through::Mirror, world, &lighting, Some(floor), quads);
         }
     }
 
@@ -665,6 +672,10 @@ impl Renderer {
 
     /// Draw the scene and the HUD into `display`, a view of a `width` × `height` texture in
     /// [`Renderer::display_format`].
+    ///
+    /// The sky and the flare are drawn through the camera `view_proj` as it is, and all of the world
+    /// through the planes its passes put over the camera's ([`PassPlanes`]): the sky's own pass
+    /// begins where theirs end, and shows past them.
     pub fn draw(
         &mut self,
         device: &wgpu::Device,
@@ -686,7 +697,8 @@ impl Renderer {
             });
             self.depth = Some((texture.create_view(&Default::default()), width, height));
         }
-        queue.write_buffer(&self.camera, 0, bytemuck::bytes_of(&view_proj.to_cols_array()));
+        let world = PassPlanes::WORLD.over(view_proj);
+        queue.write_buffer(&self.camera, 0, bytemuck::bytes_of(&world.to_cols_array()));
         self.points.write(queue, &self.lighting.points);
         if let Some((dome, colours)) = &self.dome {
             dome.prepare(queue, view_proj, &self.lighting, colours);
@@ -707,7 +719,7 @@ impl Renderer {
         }
         if let Some(terrain) = self.terrain.as_mut() {
             terrain.choose_levels(queue, self.lighting.eye, self.field);
-            terrain.prepare(queue, view_proj, &self.lighting);
+            terrain.prepare(queue, world, &self.lighting);
         }
         let (reflections, due) = (self.reflections, self.mirror_due);
         let reflection = self.terrain.as_mut().and_then(|t| {
@@ -729,7 +741,11 @@ impl Renderer {
             }
         }
         if let Some(objects) = &self.objects {
-            objects.prepare(queue, view_proj, &self.lighting);
+            objects.prepare(queue, world, &self.lighting);
+            if let Some(frame) = &self.own_view_frame {
+                let own = PassPlanes::OWN_VIEW.over(view_proj);
+                objects.prepare_view(queue, frame, &frame::FrameUniform::new(own, &self.lighting));
+            }
         }
         if let Some(previews) = &self.previews {
             previews.prepare(queue, view_proj, &self.lighting);
@@ -889,6 +905,13 @@ impl Renderer {
         if let Some(sprites) = &self.sprites {
             let mut pass = pass_over(&mut encoder, display, depth, "effects", wgpu::LoadOp::Load);
             sprites.draw(&mut pass, sprites::Through::Scene);
+        }
+        // The fifth slots of the unit the camera rides over all of that, their depth their own.
+        if let (Some(objects), Some(frame)) = (&self.objects, &self.own_view_frame)
+            && objects.shows_own_view()
+        {
+            let mut pass = pass_over(&mut encoder, display, depth, "own view", wgpu::LoadOp::Clear(0.0));
+            objects.draw_own_view(&mut pass, frame);
         }
         // The flare over the whole scene, in the lens rather than the world.
         if let Some(f) = &self.flare {

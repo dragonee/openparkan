@@ -148,6 +148,12 @@ order:
 
 **No cockpit HUD is drawn** (`0x10043b20` is not called on this path).
 
+**The hero is drawn whole**, not as their own view draws them — *seen* in "Let's Play - Parkan: Iron
+Strategy, Part 1" (9_rcJkRzgZQ, 17:20 to 17:23): no cockpit rim stands across the bottom, which the
+frame before the capture has, and the end of the right gun shows in the lower right corner. The visor's
+glass is nearer than the world's near plane and does not show
+([10-sky.md](10-sky.md), "The near plane shows on the factory's screen").
+
 **The commander panel's draw** (`0x100836f0`) with the column left out draws three
 things:
 1. its resource rows (`+0x7c0`, `0x1006d510`), always, first;

@@ -614,6 +614,7 @@ fn previews(
                 scale: 1.0,
                 hidden: false,
                 in_mirror: false,
+                own_view: false,
             });
             objects.placed.push(usize::MAX);
         }
@@ -1474,6 +1475,7 @@ fn add_node(
             scale: 1.0,
             hidden: true,
             in_mirror,
+            own_view: false,
         });
         objects.placed.push(usize::MAX);
         Ok(Some(objects.instances.len() - 1))
@@ -1497,16 +1499,16 @@ fn add_node(
 /// placement, its level 0, leaves `objects`. The chassis and the turret are the meshes
 /// the hero poses; Mission 01's hero has no other part.
 ///
+/// They go in a pass of their own after the scene and its effects, near 0.05 and far 10
+/// ([`parkan_render::frame::PassPlanes::OWN_VIEW`]), so a cockpit is neither cut by the world's
+/// near plane nor hidden by anything in the world.
+///
 /// STAND-IN: docs/07-objects.md#a-layer-is-a-pass-and-the-cockpits-two-are-a-frustum-of-their-own--read
-/// -- the fifth slots draw here with the scene, depth-tested, lit and fogged like any
-/// model. The game gives layers 9 and 10 a frustum of their own -- near 0.05, far 10,
-/// viewport z 0.0 to 0.1, against the world's 0.5, 700 and 0.1 to 0.99 -- and draws them
-/// after the scene, so a cockpit close to the eye is never clipped by the world's near
-/// plane and never occluded by anything in the world. And the effects of the unit the camera
-/// rides go between the two: its mesh's draw files its own manager's sprites in layer 7, with
-/// a near plane of 0.2 and the depth test off, after every sprite of the world and before the
-/// cockpit (`AniMesh.dll:0x100151ac`, `Terrain.dll:0x10042930`; docs/11, "Which draw reaches
-/// a unit's own manager"); here they are filed with the world's, depth-tested.
+/// -- the effects of the unit the camera rides go between the two in the game: its mesh's draw
+/// files its own manager's sprites in layer 7, with a near plane of 0.2 and the depth test off,
+/// after every sprite of the world and before the cockpit (`AniMesh.dll:0x100151ac`,
+/// `Terrain.dll:0x10042930`; docs/11, "Which draw reaches a unit's own manager"). Here they are
+/// filed with the world's, depth-tested and cut at 0.5.
 pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) -> Result<OwnView> {
     // Every whole model drawn node by node leaves first: removing one shifts the instances
     // after it, so no node's instance may be counted before the last removal.
@@ -1539,6 +1541,7 @@ pub fn own_view(objects: &mut Objects, store: &mut TextureStore, play: &Play) ->
                 scale: 1.0,
                 hidden: true,
                 in_mirror: false,
+                own_view: true,
             });
             objects.placed.push(usize::MAX);
             nodes.push((objects.instances.len() - 1, mount, node));
@@ -1666,6 +1669,7 @@ pub fn add_targets(
                     scale: 1.0,
                     hidden: true,
                     in_mirror: false,
+                    own_view: true,
                 });
                 objects.placed.push(usize::MAX);
                 view.placed.push(usize::MAX);
@@ -2159,6 +2163,55 @@ mod tests {
         assert_eq!(lump_colours(&lump, Some(&look), &night, &[], &mut kept), first, "kept");
         let other = Sprite { lump: Some((5, 2)), ..lump };
         assert_eq!(lump_colours(&other, Some(&look), &night, &[], &mut kept)[0][0].diffuse, [byte(0.5); 3]);
+    }
+
+    /// The factory's screen draws the hero whole, seen from their own eye, and each pass of the world
+    /// cuts what is nearer than 0.5 m (docs/10, "A pass carries its own near plane, far plane and
+    /// depth range"): the glass of their visor is nearer, and is not there. With the camera's own 0.1
+    /// it lay over all of the picture, half of it pale, where the recording has the room's dark walls
+    /// ("Let's Play - Parkan: Iron Strategy, Part 1", 9_rcJkRzgZQ, 17:20 to 17:23).
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_factorys_screen_does_not_look_through_the_heros_visor() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.03 --skip-briefing --god-mode --pod wor_l_n1.dat --ticks 400";
+        let picture = crate::offscreen::screenshot("visor", flags);
+        // The left wall, under the panel and clear of it.
+        let wall = (200..300).flat_map(|y| (15..90).map(move |x| (y * 640 + x) * 4));
+        let darkest = wall.map(|at| picture[at..at + 3].iter().copied().max().unwrap()).min().unwrap();
+        assert!(darkest < 60, "the wall's darkest pixel is {darkest}, and was 114 under the visor");
+    }
+
+    /// The cockpit is drawn over the scene through a pass of its own, from 0.05 (docs/07, "A layer is
+    /// a pass, and the cockpit's two are a frustum of their own"): looking down, the hero sees their
+    /// cockpit's rim from side to side, and its two ends stand nearer than the 0.5 the world is drawn
+    /// from. Drawn as the world is, it let the dark ground through there.
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_cockpits_rim_is_whole_though_nearer_than_the_world_is_drawn_from() {
+        let flags =
+            "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.03 --skip-briefing --ticks 100 --mouse 0,3";
+        let picture = crate::offscreen::screenshot("rim", flags);
+        for end in [0..24, 616..640] {
+            let rim = (248..262).flat_map(|y| end.clone().map(move |x| (y * 640 + x) * 4));
+            // The rim's own colour is red and violet, some 85 to 105 of red, the ground's 35 to 45.
+            let red = rim.clone().map(|at| u32::from(picture[at])).sum::<u32>() / rim.count() as u32;
+            assert!(red > 65, "the rim over {end:?} has {red} of red");
+        }
+    }
+
+    /// Nothing of the world past 700 along the view is drawn, and the sky shows there (docs/10,
+    /// "Nothing of the world past 700 is drawn"). In The Prologue's briefing a hill stood over the
+    /// portal's right, all of the fog's one colour, where the recording has the violet nebula ("Let's
+    /// Play - Parkan: Iron Strategy, Part 1", 9_rcJkRzgZQ, 2:35).
+    #[test]
+    #[ignore = "needs the game install"]
+    fn the_prologues_briefing_shows_the_sky_past_700_metres() {
+        let flags = "--mission MISSIONS/CAMPAIGN/CAMPAIGN.01/Mission.01 --briefing-at 30";
+        let picture = crate::offscreen::screenshot("far", flags);
+        let hill = (128..150).flat_map(|y| (400..440).map(move |x| (y * 640 + x) * 4));
+        let bluest = |least: u8, at: usize| least.min(picture[at + 2]);
+        let least = hill.fold(u8::MAX, bluest);
+        assert!(least > 60, "the nebula is violet, the hill was orange: blue is down to {least}");
     }
 
     /// How many pixels of the own panel's view its figure covers, and where their middle is from

@@ -441,6 +441,9 @@ pub struct Instance {
     pub hidden: bool,
     /// Drawn by the water's mirror too ([`in_mirror`]).
     pub in_mirror: bool,
+    /// A fifth slot, which a unit's own view alone draws, over the scene and through a pass of its
+    /// own (docs/07, "A layer is a pass, and the cockpit's two are a frustum of their own").
+    pub own_view: bool,
 }
 
 /// The world classes the water's mirror draws: the landscape (1), a building (3), the sky (7)
@@ -619,6 +622,7 @@ pub fn build(assembly: &mut Assembly, store: &mut TextureStore, mission: &Missio
                 scale: object.placed_scale(),
                 hidden: false,
                 in_mirror: in_mirror(object.kind),
+                own_view: false,
             });
             placed.push(i);
         }

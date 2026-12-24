@@ -254,6 +254,8 @@ struct GpuInstance {
     /// The mirror drawn into the frame draws it: as the scene does, unless
     /// [`ModelRenderer::set_mirrored`] says otherwise.
     mirrored: bool,
+    /// A fifth slot, drawn by [`ModelRenderer::draw_own_view`] and not with the scene.
+    own_view: bool,
 }
 
 /// The frame uniforms of a second look at some instances, as [`ModelRenderer::view_frame`]
@@ -494,6 +496,7 @@ impl ModelRenderer {
                     passed_over: RefCell::default(),
                     in_mirror: i.in_mirror,
                     mirrored: !i.hidden,
+                    own_view: i.own_view,
                 }
             })
             .collect();
@@ -671,7 +674,22 @@ impl ModelRenderer {
     /// Every group of the first list, mode by mode, then the translucent groups far to near.
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {
         pass.set_bind_group(0, &self.frame_bind_group, &[]);
-        self.draw_instances(pass, self.instances.iter().filter(|i| i.visible), self.eye.get());
+        let scene = self.instances.iter().filter(|i| i.visible && !i.own_view);
+        self.draw_instances(pass, scene, self.eye.get());
+    }
+
+    /// Whether a unit's own view shows anything of it this frame.
+    pub fn shows_own_view(&self) -> bool {
+        self.instances.iter().any(|i| i.visible && i.own_view)
+    }
+
+    /// The shown fifth slots, group 1's layers 9 and 10, through the uniforms of their own pass
+    /// ([`crate::frame::PassPlanes::OWN_VIEW`]): over the finished scene, tested against each other
+    /// alone.
+    pub fn draw_own_view(&self, pass: &mut wgpu::RenderPass<'_>, frame: &ViewFrame) {
+        pass.set_bind_group(0, &frame.bind_group, &[]);
+        let own = self.instances.iter().filter(|i| i.visible && i.own_view);
+        self.draw_instances(pass, own, frame.eye.get());
     }
 
     /// Every shown instance the water's mirror draws, through its uniforms: under
