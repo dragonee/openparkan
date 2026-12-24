@@ -4652,7 +4652,7 @@ fn the_epilogues_lamp_leaves_one_face_of_the_ground_dark_near_the_eye() {
     let eye = b.eye();
     let view = Mat4::perspective_rh(0.8, 4.0 / 3.0, 0.5, 700.0)
         * Mat4::look_to_rh(eye.position, eye.forward, eye.up);
-    let discs = play.light_discs(eye.position, view);
+    let discs = play.light_discs(eye.position, view, &Default::default(), eye.fov_x);
     // How much nearer than the ground, or further, the disc of `face` is on the ray to `at`.
     let nearer = |face: usize, at: Vec3| -> f32 {
         let tri = play.ground.land.faces[face]
