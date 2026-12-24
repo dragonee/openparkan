@@ -4628,6 +4628,64 @@ fn the_epilogues_last_subtitle_stays_through_a_stop_whose_id_has_no_string() {
     assert!(next.is_empty() && (down - 77.6).abs() < 0.3, "{down} {next:?}");
 }
 
+/// The lamp 45 m over *The Epilogue*'s ground lays its disc under the landscape's face 1699 by 7 mm
+/// and level with 1698's: with the vertex nudge the ground hides it on 1699 to some 16 m from the
+/// eye, where the recording has a dark wedge, and nowhere on 1698 (docs/11, "The disc's plane is
+/// off by the normalise's error").
+#[test]
+#[ignore = "needs the game install"]
+fn the_epilogues_lamp_leaves_one_face_of_the_ground_dark_near_the_eye() {
+    use glam::{Mat4, Vec3};
+    use parkan_world::briefing::Briefing;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut play = campaign_play(C05_MISSION_02);
+    let dir = gamedir::resolve(&game, C05_MISSION_02).unwrap();
+    let mut b = Briefing::open(&game, &dir).unwrap().unwrap();
+    let mut store = parkan_world::textures::TextureStore::open(&game).unwrap();
+    play.paused = true;
+    for frame in 0..=(13 * 60) {
+        b.frame(f64::from(frame) / 60.0);
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    play.fx.resolve_looks(&mut store).unwrap();
+    let eye = b.eye();
+    let view = Mat4::perspective_rh(0.8, 4.0 / 3.0, 0.5, 700.0)
+        * Mat4::look_to_rh(eye.position, eye.forward, eye.up);
+    let discs = play.light_discs(eye.position, view);
+    // How much nearer than the ground, or further, the disc of `face` is on the ray to `at`.
+    let nearer = |face: usize, at: Vec3| -> f32 {
+        let tri = play.ground.land.faces[face]
+            .vertices
+            .map(|v| Vec3::from(play.ground.land.positions[usize::from(v)]));
+        let disc = discs
+            .iter()
+            .find(|d| {
+                d.polygon.len() == 3
+                    && d.polygon.iter().all(|(p, _)| tri.iter().any(|c| c.distance(*p) < 0.5))
+            })
+            .unwrap_or_else(|| panic!("face {face} has a disc"));
+        let [p, q, r] = [0, 1, 2].map(|k| disc.polygon[k].0);
+        let (n, ray) = ((q - p).cross(r - p), at - eye.position);
+        1.0 - n.dot(p - eye.position) / n.dot(ray)
+    };
+    // From the corner the two faces share, before the eye, back toward it: on either side of
+    // their edge.
+    let tip = Vec3::new(499.025, 249.513, 102.1177);
+    let (dark, lit) = (Vec3::new(-0.75, -0.66, 0.0), Vec3::new(-0.31, -0.95, 0.0));
+    for back in [12.0, 14.0, 16.0, 18.0] {
+        let at = tip + dark * back;
+        assert!(nearer(1699, at) < 0.0, "hidden {back} m back, {} m off", at.distance(eye.position));
+    }
+    for back in [1.0, 3.0, 5.0] {
+        let at = tip + dark * back;
+        assert!(nearer(1699, at) > 0.0, "shown {back} m back, {} m off", at.distance(eye.position));
+    }
+    for back in [1.0, 5.0, 10.0, 15.0, 20.0] {
+        assert!(nearer(1698, tip + lit * back) > 0.0, "the next face shows all of its own, {back} m back");
+    }
+}
+
 /// The hero stands in *The Last Gate*'s briefing with their breath running at their mouth. Its
 /// tested point is inside their own body, which hides it from the camera, so the puff keeps the
 /// depth test and stays in the body (docs/11, "Bit 8 and the tested point").
