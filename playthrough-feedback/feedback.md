@@ -134,15 +134,20 @@ Teleport's field, the sky at dusk, and the time from the last objective to *MISS
 - Mechanics
   - Nothing found that differs
 - Visuals
-  - [ ] The target panel shows no shield sectors for a building. In the recording the Small Bunker has all six, green, from the first cockpit on (1:22), and so have the Medium Factory and the Small Outpost, turning red where they are shot down (the factory's top and right at 5:21, its top at 19:20); the Small Generator (2:20, 10:16) and the Teleport (21:09) have none
+  - [x] The target panel shows no shield sectors for a building. In the recording the Small Bunker has all six, green, from the first cockpit on (1:22), and so have the Medium Factory and the Small Outpost, turning red where they are shot down (the factory's top and right at 5:21, its top at 19:20); the Small Generator (2:20, 10:16) and the Teleport (21:09) have none
     - Read already: a target with a fight shield and a deflector shows them (docs/35, "Shields: six sectors"), which 61 of the 76 building assemblies have, and no generator or teleport (docs/26). The game's test has nothing about buildings in it
-    - The engine asks only units what they carry (`play.rs`, where a building's `designation` is left at its default). With buildings asked too, in a build made to try it, the Small Bunker and the Small Factory show their six and the Small Generator and the Teleport none
-  - [ ] The Energy row's figure is white, should be the label's green (1:27, 1:40, 2:06, 5:06, 5:46, 24:05)
-    - Read already: `#80ff80`, and `#ff3232` at 0 (docs/36, "The resource rows"). The engine's comment has white as *seen*; at this recording's 4K the figure is green every time
+    - The engine asked only units what they carry (`play.rs`, where a building's `designation` is left at its default)
+    - Fixed 2026-12-24: the panel draws the sectors of the target's own shield, which is there exactly when it has both devices, so a building raised in play shows them too
+  - [x] The Energy row's figure is white, should be the label's green (1:27, 1:40, 2:06, 5:06, 5:46, 24:05)
+    - Read already: `#80ff80`, and `#ff3232` at 0 (docs/36, "The resource rows"). The engine's comment had white as *seen*; at this recording's 4K the figure is green every time
+    - Fixed 2026-12-24
   - [ ] The words of the Ore and Energy rows, and of the wingman menu, lie over the satellite map. In the recording the map covers them: on a captured factory's screen the two rows show dimmed through its green (3:15, 7:45), and so do the ends of the wingman menu's rows in a cockpit (4:00, 19:11, 19:41)
     - Read already: the map is drawn after the panel (docs/36, "What is drawn"). The engine puts the rows' pieces under the map but draws all of the HUD's words after all of its pieces
-  - [ ] The two arrows beside *Orders* on the Battle units page are white with their lamps lit. In the recording they are grey and unlit every time the page is up (1:40, 1:50, 2:06, 4:55, 12:20, 16:10, 17:15)
-    - Read: both are drawn with variant 0, off and `#808080` (`iron3d.dll:0x1007b1e0`, the calls at `0x1007b2dd` and `0x1007b317`), and they do nothing when clicked (docs/41). The engine draws variant 1 (`commander.rs`)
+  - [x] The two arrows beside *Orders* on the Battle units page are white with their lamps lit. In the recording they are grey and unlit every time the page is up (1:40, 1:50, 2:06, 4:55, 12:20, 16:10, 17:15)
+    - Read: both are drawn with variant 0, off and `#808080` (`iron3d.dll:0x1007b1e0`, the calls at `0x1007b2dd` and `0x1007b317`), and they do nothing when clicked (docs/41). The engine drew variant 1 (`commander.rs`)
+    - Fixed 2026-12-24
+  - [ ] The *Orders* strip's two ends, and the left end of each order row under it, are the bright rimmed `ending_text`. In the recording they are the plain dark `ending_stub` (1:50; found while fixing the arrows)
+    - Read already: `0x1007b276`, `0x1007b32d` and `0x1009c8b2` (docs/41)
 
 # Campaign 02
 

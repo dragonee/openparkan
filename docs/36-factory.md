@@ -201,7 +201,9 @@ y 0 and **Energy** (5093) at y 21 (`0x1006d7b0`). Each row, right to left:
 | `0x10099e70` | `ray_ending` | 373–380 | |
 
 - **Colour.** The value is `#80ff80`, and `#ff3232` when it is 0
-  (`0x1006d59c`: `0xff80ff80 + 0x7e32b2`).
+  (`0x1006d59c`: `0xff80ff80 + 0x7e32b2`), as its label is. *Seen* at 4K in
+  "Let's Play - Parkan: Iron Strategy, Part 2": Energy's figure
+  is green from 1:27 to 24:05.
 - **A zero blinks.** The text is shown or hidden alternately every 0.5 s
   (`+0x4c`, `+0x48`).
 - **The fill is the bar's own** (*read*). Each row hands the bar primitive its

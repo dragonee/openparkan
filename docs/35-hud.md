@@ -1074,6 +1074,13 @@ colour is `0xff000000 | (255 − v) << 16 | v << 8`: red at 0, green when full.
 *Seen*: full sectors are bright green rings on both panels. At about 250 s the
 enemy's top and bottom rings turn red while the four others stay green.
 
+**A building shows them too**: the property asks for the two devices and nothing of
+what carries them, and 61 of the 76 building assemblies have both
+([26-damage.md](26-damage.md#shields-a-generator-a-deflector-six-sectors--read-and-measured)).
+*Seen* in "Let's Play - Parkan: Iron Strategy, Part 2" (C01 Mission 04): six on the
+Small Bunker (1:22), the Medium Factory (its top and right red at 5:21) and the
+Small Outpost (10:05), none on the Small Generator (2:20) or the Teleport (21:09).
+
 ### The unit in the middle — *read*, and *seen*
 
 **Where it is drawn.** The view is (9, 315)–(137, 443) on the target panel and

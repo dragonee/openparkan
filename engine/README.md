@@ -296,7 +296,7 @@ the interface's pages and `ui/compaund.cfg` and `ui/hq.cfg`'s pieces.
   unit seen through its panel's camera, each node green whole and red
   destroyed, lit by the unit's own view lights -- two pairs of them, one for each
   time the game attached it -- and held up to the scene colour of the hour; six
-  shield sectors for a unit with a fight shield and a deflector;
+  shield sectors for a unit or a building with a fight shield and a deflector;
   its life arc and its battery arc; its name ("TFW-2 Warrior", "Human") and,
   for a wingman, its order; the target's distance, and a square about it in
   the world, easing in from the screen's middle.

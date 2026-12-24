@@ -1121,3 +1121,137 @@ fn a_camouflaged_hero_wears_the_grounds_first_material_and_a_bridges_deck_on_it(
     play.hero.pilot.switches.camouflage = false;
     assert_eq!(play.camouflage(), None);
 }
+
+/// C01 Mission 04 with its hero, and its cockpit with the two fonts it is laid out in.
+fn unstable_equilibrium() -> (
+    parkan_world::play::Play,
+    parkan_formats::mission::Mission,
+    parkan_world::cockpit::Cockpit,
+    [parkan_world::text::GameFont; 2],
+) {
+    use parkan_world::text::GameFont;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, gamedir::C01_MISSION_04).unwrap();
+    let m = parkan_formats::mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04");
+    let m = m.unwrap();
+    let play = parkan_world::play::Play::load(&game, &m).unwrap().expect("C01 Mission 04 has a hero");
+    let pages = parkan_world::hud::Pages::open(&game).unwrap();
+    let cockpit = parkan_world::cockpit::Cockpit::open(&game, &pages, &play).unwrap();
+    let fonts = ["GAME_FONT", "MENU_FONT"].map(|name| GameFont::ui(&game, name).unwrap());
+    (play, m, cockpit, fonts)
+}
+
+/// Where a frame drew the skin's piece `name`, and in what colour: each quad's first corner on
+/// the layout's 640 × 480, and its tint.
+fn drawn_as(
+    cockpit: &parkan_world::cockpit::Cockpit,
+    drawn: &parkan_world::cockpit::Drawn,
+    name: &str,
+) -> Vec<([f32; 2], [f32; 4])> {
+    let piece = cockpit.skin.get(name).unwrap_or_else(|| panic!("no piece {name}"));
+    let [x, y, w, h] = piece.rect;
+    let corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    // A quad is two triangles, corners 0 1 2 and 0 2 3, among fans that are not in sixes.
+    let quads = drawn.batches.iter().flat_map(|b| b.vertices.windows(6));
+    quads
+        .filter(|q| q[0].page == Some(piece.page) && q.iter().all(|v| corners.contains(&v.uv)))
+        .filter(|q| q[0].position == q[3].position && q[2].position == q[4].position)
+        .map(|q| (q[0].position, q[0].colour))
+        .collect()
+}
+
+/// The target panel shows a building's six shield sectors as it does a unit's (docs/35,
+/// "Shields: six sectors": the draw asks for a fight shield and a deflector, and nothing of what
+/// carries them). *Seen* over the own Small Bunker from the first cockpit of C01 Mission 04 on,
+/// and the enemy's Medium Factory and Small Outpost, red where they are shot down, but not over
+/// the Small Generator or the Teleport ("Let's Play - Parkan: Iron Strategy, Part 2", 1:22, 5:21,
+/// 10:05, 2:20 and 21:09).
+#[test]
+#[ignore = "needs the game install"]
+fn a_building_with_a_shield_and_a_deflector_shows_its_sectors_and_a_generator_none() {
+    use glam::Mat4;
+    use parkan_world::hud::Space;
+
+    let (mut play, m, mut cockpit, [font, menu]) = unstable_equilibrium();
+    const SECTORS: [&str; 5] = ["frwd_shld", "back_shld", "left_shld", "top_shld", "bott_shld"];
+    // The target panel's, on the screen's left: the hero's own panel has the same on the right.
+    let mut sectors = |play: &parkan_world::play::Play| -> Vec<[f32; 4]> {
+        let drawn = cockpit.draw(play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+        let all = SECTORS.iter().flat_map(|name| drawn_as(&cockpit, &drawn, name));
+        all.filter(|(at, _)| at[0] < 320.0).map(|(_, colour)| colour).collect()
+    };
+    const GREEN: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
+    for name in ["sbunk02.dat", "splant01.dat", "mplant01.dat", "shang03.dat"] {
+        play.targets.set(Some(object_target(&play, &m, name)));
+        assert_eq!(sectors(&play), vec![GREEN; 6], "{name}'s six sectors, whole");
+    }
+    for name in ["gener01.dat", "mtp_m_n1.dat"] {
+        play.targets.set(Some(object_target(&play, &m, name)));
+        assert!(sectors(&play).is_empty(), "{name} has no fight shield");
+    }
+
+    // A sector shot down is red, the rest green.
+    let plant = object_target(&play, &m, "mplant01.dat");
+    play.targets.set(Some(plant));
+    play.battle.combat.targets[plant].shield.as_mut().expect("a factory's shield").fills[0] = 0.0;
+    let shot = sectors(&play);
+    assert_eq!((shot[0], &shot[1..]), ([1.0, 0.0, 0.0, 1.0], &[GREEN; 5][..]), "the front sector");
+}
+
+/// The resource rows' figures are the labels' green, `#80ff80`, and red only at 0 (docs/36, "The
+/// resource rows", `iron3d.dll:0x1006d59c`). *Seen* at 4K on C01 Mission 04, Energy at 2 to 53%
+/// ("Let's Play - Parkan: Iron Strategy, Part 2", 1:27, 1:40, 2:06, 5:06, 5:46 and 24:05).
+#[test]
+#[ignore = "needs the game install"]
+fn a_resource_rows_figure_is_its_labels_green_and_red_at_nothing() {
+    use glam::Mat4;
+    use parkan_world::hud::Space;
+
+    let (mut play, m, mut cockpit, [font, menu]) = unstable_equilibrium();
+    play.enter_command(object_target(&play, &m, "sbunk02.dat"));
+    play.command_frame(0.0, parkan_world::command::Edges::default());
+    cockpit.update(&mut play, 0.0);
+    cockpit.factory.shown = [0, 49];
+    let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+    let colour = |text: &str| {
+        let run = drawn.text.iter().find(|r| r.text == text);
+        run.unwrap_or_else(|| panic!("no {text:?} in {:?}", drawn.text)).colour
+    };
+    let of = |[r, g, b]: [u8; 3]| [r, g, b, 0xff].map(|v| f32::from(v) / 255.0);
+    assert_eq!((colour("Energy"), colour("49%")), (of([0x80, 0xff, 0x80]), of([0x80, 0xff, 0x80])));
+    assert_eq!((colour("Ore"), colour("0%")), (of([0xff, 0x32, 0x32]), of([0xff, 0x32, 0x32])));
+}
+
+/// The two arrows beside *Orders* are drawn off, grey in an unlit button: the order menu's draw
+/// hands both the variant 0 (`iron3d.dll:0x1007b2ce` and `0x1007b302`), and they do nothing
+/// (docs/41, "The two arrows do nothing"). *Seen* whenever the page is up on C01 Mission 04
+/// ("Let's Play - Parkan: Iron Strategy, Part 2", 1:40 to 17:15).
+#[test]
+#[ignore = "needs the game install"]
+fn the_order_menus_two_arrows_are_drawn_off() {
+    use glam::Mat4;
+    use parkan_world::hud::Space;
+
+    let (mut play, m, mut cockpit, [font, menu]) = unstable_equilibrium();
+    play.enter_command(object_target(&play, &m, "sbunk02.dat"));
+    play.command_frame(0.0, parkan_world::command::Edges::default());
+    cockpit.update(&mut play, 0.0);
+    cockpit.commander.turn(&mut play, 1, 0.0);
+    let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+    assert!(drawn.text.iter().any(|r| r.text == "Orders"), "the Battle units page is up");
+    let grey = [0x80, 0x80, 0x80, 0xff].map(|v: u8| f32::from(v) / 255.0);
+    let mut buttons = Vec::new();
+    for arrow in ["scroll_up_icon", "scroll_down_icon"] {
+        let icons = drawn_as(&cockpit, &drawn, arrow);
+        assert_eq!(icons.iter().map(|i| i.1).collect::<Vec<_>>(), [grey], "{arrow}");
+        // The icon stands 10 in and 2 down in its button.
+        buttons.push([icons[0].0[0] - 10.0, icons[0].0[1] - 2.0]);
+    }
+    let at = |name: &str| drawn_as(&cockpit, &drawn, name).iter().map(|b| b.0).collect::<Vec<_>>();
+    let (off, normal) = (at("ccres_long_button_off"), at("ccres_long_button_normal"));
+    assert!(
+        buttons.iter().all(|b| off.contains(b) && !normal.contains(b)),
+        "{buttons:?}: {off:?}, {normal:?}"
+    );
+}
