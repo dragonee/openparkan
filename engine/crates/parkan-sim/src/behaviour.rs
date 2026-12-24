@@ -542,6 +542,9 @@ pub struct Senses<'a> {
     pub has_weapon: bool,
     /// It can move, as an attack an interrupt makes asks before it is made (`0x10034510`): its
     /// live forward top speed is at least 0.5 and its behaviour's flag `0x800` is set.
+    ///
+    /// STAND-IN: docs/31-packages.md#a-hit-pulls-a-unit-in--read -- the game asks it of every
+    /// interrupt; here a call for help alone does, and a tower takes up engagements and hits.
     pub mobile: bool,
     /// Whether the walker has nothing left to follow.
     pub walker_idle: bool,
