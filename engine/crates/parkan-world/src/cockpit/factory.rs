@@ -186,11 +186,10 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
         piece(ink, &mut pen, "ccres_ending_text", 5.0);
         let value_right = pen;
         let value_left = piece(ink, &mut pen, "ccres_body_text", 35.0);
-        // *Seen*: the label is `#80ff80`, and both the label and the value `#ff3232` at 0; a
-        // value above 0 is white.
+        // The value and the label are both `#80ff80`, and `#ff3232` at 0 (`0x1006d59c`).
         let zero = value == 0;
+        let colour = if zero { ZERO_RED } else { ICON_GREEN };
         if !zero || blink_on {
-            let colour = if zero { ZERO_RED } else { WHITE };
             ink.boxed(&format!("{value}%"), value_left, value_right - value_left, y + text_down, colour);
         }
         piece(ink, &mut pen, "ccres_separator_left_text", 5.0);
@@ -208,7 +207,6 @@ pub fn resource_rows(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, now_ms: 
             );
         }
         let label = cockpit.string(label).to_owned();
-        let colour = if zero { ZERO_RED } else { ICON_GREEN };
         ink.barred(&label, bar_left, bar_right - bar_left, y + text_down, colour);
         piece(ink, &mut pen, "ccres_ray_ending", 6.0);
     }

@@ -743,7 +743,7 @@ pub struct Designation {
     /// unit it answers the sum of its capacities when that is above 0, or not at all. A robot
     /// that answers 0 or less is a *Tiny Tower* ([`Designation::tiny_tower`]).
     pub negative_battery: bool,
-    /// Both a fight shield and a deflector, without which no sector is drawn.
+    /// Both a fight shield and a deflector, as its target's shield asks.
     pub shielded: bool,
     pub repair: bool,
     pub detection_shield: bool,

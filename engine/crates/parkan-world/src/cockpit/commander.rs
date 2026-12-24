@@ -899,9 +899,10 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
     let orders = cockpit.string(STRING_ORDERS).to_owned();
     ink.boxed(&orders, pen, MENU_TEXT, top + text_down, WHITE);
     pen += MENU_TEXT;
+    // Both arrows off, variant 0 (`0x1007b2ce`, `0x1007b302`): they do nothing (docs/41).
     for arrow in ["scroll_up_icon", "scroll_down_icon"] {
-        put(cockpit, ink, "ccres_long_button_normal", [pen, top, pen + 50.0, top + ROW_HEIGHT], WHITE);
-        put(cockpit, ink, arrow, [pen + 10.0, top + 2.0, pen + 40.0, top + 17.0], factory::ICON_VARIANTS[1]);
+        put(cockpit, ink, "ccres_long_button_off", [pen, top, pen + 50.0, top + ROW_HEIGHT], WHITE);
+        put(cockpit, ink, arrow, [pen + 10.0, top + 2.0, pen + 40.0, top + 17.0], factory::ICON_VARIANTS[0]);
         pen += 50.0;
     }
     put(cockpit, ink, "ccres_ending_text", [pen + 5.0, top, pen, top + ROW_HEIGHT], WHITE);
