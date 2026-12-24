@@ -380,10 +380,43 @@ monster kept whole, so that it lives to be sent again; both engines alike.
 Which draw a leg gets turns on where the steps fall against the order, so on the frame rate and the
 instant, and no two raids take the same time.
 
+**The second raid's first leg loses its time over the stones, most of it past the second** (*measured*
+2026-12-24, on openparkan's engine over 200 draws of the takts, the start within 3.3 m and the instant
+of the order, against the recording's mark, four frames a second and good to a pixel of some 7 m):
+
+| metres along, from (599, 1449) | under it | recording, s | engine: least, median, most |
+|---|---|---:|---|
+| 60 to 128 | flat ground | 3.2 | 2.4, 3.4, 5.5 |
+| 128 to 173 | `s_stone_11`, a flyer's points at z 179 to 188 | 4.0 | 2.7, 5.9, 9.2 |
+| 173 to 217 | ground, and up to `s_stone_12` | 6.0 | 2.8, 6.7, 9.8 |
+| 217 to 262 | `s_stone_12`, points at 201 to 218 | 2.5 | 1.6, 2.1, 6.9 |
+| 262 to 302 | past its far edge, points at 74 to 89 | **1.8** | **3.6, 4.9, 6.8** |
+| 302 to 440 (the control) | a hillside | 6.5 | 5.7, 6.5, 8.0 |
+
+No draw of the 200 passes the far edge as the recording does. The engine's flyer dives there: two
+points 20 m apart stand some 125 m apart in height, are timed 4.4 s apart, and its chassis comes down at 14.3
+m/s at the most. The recording's goes over at 22 m/s across the ground, and has no time to have
+come down more than 61 m between 217 and 302.
+
+- **The game strikes the stones, and pushes the flyer off them** (*seen*, against a control). The
+  recording's mark leaves the line by about 10 m at 193 to 203 along, and the engine's by 8.6 at 203, at
+  the median. With the stones left out of the height query the engine's is shoved 22 m aside there, and
+  38 by 217.
+- **It is not how often the walk is planned again.** With the 10 m bar raised to 20, to the sphere's
+  29.7, and out of reach, the far edge takes 5.0, 5.1 and 5.0 s at the median of 40 draws each, and 2.7
+  at the least of the 120.
+- **It is not a sphere that passes a point over.** Every point over either stone is within 0.40 of the
+  radius the landscape's children are tried by.
+- **No one height over a stone will do.** At 40 over its top in place of 100 the 60 to 440 m take 21.9 s
+  and at none 17.4, against the recording's 24.0 and the engine's 29.8; the far edge asks for none, and the
+  first stone for more than 40.
+
 **The first raid is nearer, and not there.** From its order to (1434, 805) the recording takes
 89.4 s, and the engine took 73.6; it takes 77.0 to 86.6 since, 81.4 on average over 16 frame rates. The bunker, handed to the player,
 falls at 143.3 to 153.1 s, 147.0 at the median of the same 16, where it fell at 137.0 to 143.1, 139.3 at the
 median, and the recording's at about 156. The rest is not found ([Not established](#not-established)).
+**It is not in the set-offs**: over the same 16 the first 20 m of its three legs take 2.3, 4.5 and 5.2 s
+on average, and with each held to 4.0 at the least the 81.4 would be 83.4.
 
 **Mission 04's opening is on an edge the change crosses** (*measured* on openparkan's engine). The
 helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run
@@ -6534,10 +6567,13 @@ patrol runs past it.
   slow ones, at 4 and 5 m/s, at the start of a leg
   ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
   **Left**: the other 3 to 12 s of the first raid, whose way the recording's map does not show
-  before (1434, 805); and the second's first leg, where the engine climbs over `s_stone_11`, down between
-  the two and over `s_stone_12`, and the recording's crosses the second, from (446, 1295) to
-  (381, 1240), in 4.3 s against 7 to 11. Ruled out for both: the leg's cutting and times, the clamp
-  (each axis by itself), the speed in the open, and a face of the stones' missed for its winding.
+  before (1434, 805), and which its set-offs do not hold; and the second's first leg, whose loss is now
+  placed. The engine's flyer dives past `s_stone_12`'s far edge and takes 3.6 to 6.8 s from 262 to 302 m
+  along, where the recording's takes 1.8, and is about 2 s longer over `s_stone_11`; on the ground
+  before them and the hillside after they agree. Ruled out: the leg's cutting and times, the clamp
+  (each axis by itself), the speed in the open, a face of the stones' missed for its winding, a stone passed
+  over by its sphere or not struck, the push left out, how often the walk is planned again, and any one
+  other height over a stone. Not tried: the first raid's soundtrack.
 - ~~What keeps a walker standing on a building's floor upright under a low
   ceiling ([above](#collision-between-objects--read), "A low ceiling and a
   walker on the floor under it"): where the frame is drawn among the move, the
