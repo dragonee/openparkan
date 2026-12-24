@@ -2929,6 +2929,46 @@ fn a_unit_two_points_off_its_walk_inside_a_building_is_put_back_on_the_nearest_v
     assert!(there.truncate().distance(point.truncate()) < 0.5, "at {there}, the vertex at {point}");
 }
 
+/// The same reset where there is no vertex to put the unit on: it counts itself where it did before
+/// the points it has just passed (`Behavior.dll:0x1003c65c`, `0x1003c9a3`-`0x1003c9ec`), not at the
+/// last of them, which it never reached.
+#[test]
+#[ignore = "needs the game install"]
+fn a_unit_two_points_off_its_walk_on_open_ground_counts_itself_where_it_did_before_them() {
+    use parkan_sim::behaviour::Task;
+    use parkan_sim::walker::Place;
+
+    let (mut play, _) = mission_03_play();
+    let task = Task::Leave { from: None, goal: Some(glam::Vec3::ZERO) };
+    let (r, b, _, _) = stood_in_a_building(&mut play, task);
+    let pod = play.battle.combat.targets[b].position;
+    let out = [150.0f32, -150.0].map(|d| (pod.x + d, pod.y));
+    let at = out
+        .into_iter()
+        .find_map(|(x, y)| play.ground.below(x, y, 1.0e4).filter(|h| h.solid.is_none()))
+        .expect("open ground")
+        .point
+        + glam::Vec3::Z * 5.0;
+    // It holds a place on the building, and the point it is sent to is 40 m off on the open ground:
+    // held where it is with one point off already counted, it has a reset as each walk runs out.
+    let held = Some((b, 0));
+    let mut walks = 0;
+    for _ in 0..(20 * 60) {
+        let robot = &mut play.robots[r].1;
+        if robot.trail.idle() {
+            robot.trail.set([Place::at(at + glam::Vec3::X * 40.0)], 10.0);
+            walks += 1;
+        }
+        (robot.trail.on, robot.trail.off) = (held, 1);
+        robot.walker.put(at);
+        robot.walker.from = (at, robot.walker.body.yaw);
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let on = play.robots[r].1.trail.on;
+        assert_eq!(on, held, "walk {walks}: it counts itself at a point it never came to");
+    }
+    assert!(walks > 1, "no walk ran out");
+}
+
 #[test]
 #[ignore = "needs the game install"]
 fn a_unit_with_no_order_is_left_be_on_a_node_that_shows_its_damage_and_escapes_a_whole_one() {

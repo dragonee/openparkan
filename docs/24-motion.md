@@ -5738,10 +5738,48 @@ answers at slot 12 is the game queue's root object (`GetQueue`, `0x10005d77`–`
 *"No Root object"*, and asked for `IMesh2`, `ISystemArealMap` and `ITerrain` at
 `0x10005ddc`–`0x10005e46`).
 
+**With no vertex to go to it takes back the place it had** (*read* 2026-12-24). Before it asks for a
+vertex the reset writes the place held before the points just dropped over the last of them
+(kept at `0x1003c65c`, written back at `0x1003c9a3`–`0x1003c9ec`), so a unit on the ground, on a bridge
+or on a node with no vertex plans again from where it last was, not from a point it never came to.
+
 **The engine** does both as read, with the bar of a unit on a building its node sphere's
-radius. ~~An animal does not plan again, under the stand-in that holds its height~~ — an
+radius, and the place taken back since 2026-12-24; it kept the last dropped point's until then. ~~An animal does not plan again, under the stand-in that holds its height~~ — an
 animal plans again too, since 2026-12-15, the stand-in dropped
 ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)).
+
+### A flyer shut out of a pod room — *read*, and *measured*
+
+Mission 04's helicopter may come to stand in the Research Center's corridor at (938.0, 873.2) or
+(945.5, 857.2), against the outside of the pod room's wall, counted at the pod's vertex 0 with a capture
+in hand. *Measured* on openparkan's engine, it is still there 120 s on, within a few centimetres;
+from (946.7, 867.1), inside, it has the building in 3.8 s, and from vertex 12, by the door, in 6.2.
+**Every step that keeps it there is the game's** (*read* 2026-12-24):
+
+1. **It counts itself inside by the clock.** A place is taken from the last point whose time is up,
+   whether or not the unit got there
+   ([Dropping the points](#dropping-the-points-a-unit-has-passed--read)), so one held up in the corridor
+   is counted at vertex 0.
+2. **From there the way to the pod is one straight line.** A search whose start is its goal answers that
+   one node (`Behavior.dll:0x10020934`–`0x10020956`), the walk from index 1 finds none after it
+   (`0x100369b3`), and the goal alone is queued. A leg from a vertex to itself passes over the tests
+   of the link and of the door (`0x1003fedc` → `0x100403eb`). The corridor's vertices 2 to 12 ring the
+   pod about 19 m out, so the line meets the wall square, and the push that keeps the flyer out
+   leaves it nothing to slide along.
+3. **The reset wants two points off with no plan between, and gets one.** Each `SetTarget` zeroes the
+   count (`0x1003bc29`, `0x1003f435`), and both of the takts end in one: the capture's own, as it finds its
+   walker idle, or the walker's, on a count above 0 (`0x1003f3a0`). The leg's other point is the turn
+   on the spot, which stands where the flyer does and is never off.
+4. **Nothing else looks.** The walk out of a hole wants a place on no building (`0x1003de51`). A capture
+   has no limit of time (`0x1003036b`), and asks nothing of where its unit stands. The unit's
+   takt gives the escape only to one with no order.
+
+What would free it comes from outside: another order, a hit it answers, a building that turns.
+**The reset does work where it is reached**, the control: with the points of the walk before left in its
+hands, the helicopter at the same place is put on vertex 8 after 0.6 s. It is rare: sent
+on Search and capture it came to stand there in 2 runs of 150, and in none of 150 with its opening
+escape as read, which does not establish a difference (Fisher's exact test, p 0.50). No recording has
+been seen to show one.
 
 ### How a unit's place comes onto a building — *read*
 
@@ -6486,14 +6524,10 @@ patrol runs past it.
 
 ## Not established
 
-- **What frees a flyer beside a pod room's wall.** Mission 04's helicopter at (938.0, 873.2) or
-  (945.5, 857.2) in the Research Center, its place the pod's vertex 0 and its walk planned afresh,
-  goes straight for the pod into the wall between and is there 120 s on, in the engine of before
-  2026-12-24 as since; from (946.7, 867.1) and from vertex 12 it gets in (*measured*). Each
-  plan ends in one point passed too far off, and a new plan clears the count that wants two for
-  *"RESET PATH !!!"*, in the game too (`Behavior.dll:0x1003bc29`). Sent on Search and capture it
-  came to stand there in 2 runs of 150, and in none of 150 with the engine of before, which does not
-  establish a difference (Fisher's exact test, p 0.50). Whether the game's can is not known.
+- ~~What frees a flyer beside a pod room's wall.~~ — **read** 2026-12-24: nothing of its own does, and
+  the game's can stand there as the engine's does
+  ([A flyer shut out of a pod room](#a-flyer-shut-out-of-a-pod-room--read-and-measured)). Not seen in
+  a recording.
 - ~~What holds the monster of C04 Mission 02 back on its raids.~~ — **read** 2026-12-24, for the
   second: the planner tests the velocity the Wizard asks for before the step holds it to what the
   machine can do, and a big flyer asked down or on at more than its fast anchor's box stays in its

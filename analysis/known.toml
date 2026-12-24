@@ -29987,3 +29987,27 @@ kind = "site"
 name = "ground contact: the unit hung on the face under its node sphere's centre whatever its height, unless state bit 0x8000000"
 read = true
 doc = "docs/31-packages.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003c9a3"
+kind = "site"
+name = "RESET PATH: the place held before the dropped points written back over the last of them, before a hall-way vertex is asked for"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10020934"
+kind = "site"
+name = "path search: start and goal the same node answers that node alone"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1003fedc"
+kind = "site"
+name = "leg inside a building: from a vertex to itself, more than 1 m off, neither the link nor its door is tested"
+read = true
+doc = "docs/24-motion.md"

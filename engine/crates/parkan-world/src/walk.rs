@@ -174,6 +174,9 @@ impl Play {
         if robot.trail.off < 2 || robot.walking_out {
             return;
         }
+        // It counts itself where it did before the points just passed (`0x1003c9a3`-`0x1003c9ec`),
+        // unless a vertex takes it.
+        robot.trail.on = passed.before;
         if let Some((b, part, node)) = self.standing_on(r)
             && self.units[b].type_word != BUILDING_BRIDGE
         {

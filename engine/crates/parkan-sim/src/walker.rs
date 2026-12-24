@@ -187,11 +187,13 @@ pub struct Trail {
 }
 
 /// The points the Wizard has passed since the walker last looked: where the last of them stood,
-/// and whether it or the one held before it is on a building.
+/// whether it or the one held before it is on a building, and that one, which a reset counts the
+/// unit at again (`Behavior.dll:0x1003c65c`, `0x1003c9a3`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Passed {
     pub position: Vec3,
     pub on_way: bool,
+    pub before: Option<OnWay>,
 }
 
 /// Which takt a frame runs.
@@ -276,11 +278,12 @@ impl Trail {
         }
         let n = self.records.len().checked_sub(wizard.held()).filter(|&n| n > 0)?;
         let last = self.records[n - 1];
-        let on_way = last.on.is_some() || self.on.is_some();
+        let before = self.on;
+        let on_way = last.on.is_some() || before.is_some();
         self.on = last.on;
         let dropped: Vec<OnWay> = self.records.drain(..n).filter_map(|r| r.on).collect();
         self.holds.retain(|h| !dropped.contains(h));
-        Some(Passed { position: last.point.position, on_way })
+        Some(Passed { position: last.point.position, on_way, before })
     }
 
     /// The walker's takt (`0x1003d280`) after [`Trail::pass`]: a walk just set stops the
@@ -836,8 +839,10 @@ mod tests {
         let first = w.records.iter().position(|r| r.on == Some((7, 1))).expect("cut");
         let mut ahead = Wizard::default();
         ahead.give(w.records.iter().skip(first + 1).map(|r| r.point));
-        w.pass(&ahead);
+        let passed = w.pass(&ahead).expect("points passed");
         assert_eq!(w.holds, [(7, 2)]);
+        // It counts itself there, and a reset would have it where it was (`0x1003c9a3`): the ground.
+        assert_eq!((w.on, passed.before), (Some((7, 1)), None));
         // A walk set afresh gives everything back (`0x100411e0`, from `SetTarget` at `0x1003bc5d`).
         w.set([ground(0.0)], 10.0);
         assert!(w.holds.is_empty());
