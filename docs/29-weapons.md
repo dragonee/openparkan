@@ -1441,8 +1441,9 @@ blue comet, and no other gun on that ground fires one. The second `12tower`, at 
 | the player's flyer, over it | from 277 m at 1148.0 s to 268 m at 1149.0 | 1150.28 s, 259 m |
 | the hero, once the flyer is down at 1156.1 s | **from 318 m to 267 m, for 11 s** | 1168.22 s, **254 m** |
 
-He stands in the open over those 11 s, the tower's dish turning on him and its gun whole: it
-had fired at the flyer at 1150.3, 1152.8 and 1155.1. Firing freely it would have sent about five
+He stands in the open over those 11 s, the tower's gun whole: it
+had fired at the flyer at 1150.3, 1152.8 and 1155.1, each an orange flash and a blue comet leaving it. What
+gleams blue on it in between, at 1158 for one, is its own dish going round. Firing freely it would have sent about five
 rounds before he was within 267 m; by the walker's bar it would have waited for 146. The flyer's
 row tells less, for at 15 m over the tower the bar's reach is 276 m. The first tower, at
 (906, 406), fires at the flyer 200 to 211 m off while the hero is further, and first at him at

@@ -1524,8 +1524,10 @@ capacity**, which the economy reads as unlimited
   (2), `CAMPAIGN.03`'s missions 1, 3 and 4 (4, 3 and 7), `CAMPAIGN.04/Mission.02`
   (4) and `Multi.05` (6).
 
-No recording shows one named: *Outflanking Maneuver*'s player never targets its
-two towers (every second of its 462 s sampled). What that recording does show
+~~No recording shows one named~~: one does. "Let's Play - Parkan: Iron Strategy, Part 1"
+(9_rcJkRzgZQ) has a `12tower` on the target panel at 19:27.5, and it reads *"Tiny Tower"*
+(*seen* 2026-12-24). The recording this page had looked at does not: *Outflanking
+Maneuver*'s player never targets its two towers there (every second of its 462 s sampled). What it does show
 is the count. Its player clan holds the hero and `12wel1`, and the wingman reads
 **SWW-2** *"[following]"*: the hero was the clan's first. Its enemy's `12spd1`s
 read **TSW-4** to **TSW-6** and its `12wlk1` **SSW-8**, the file's order. The
