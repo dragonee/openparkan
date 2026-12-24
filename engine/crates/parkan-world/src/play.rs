@@ -663,7 +663,9 @@ pub const LIGHT_PASS: (f32, f32, f32, f32) = (0.5, 700.0, 0.1, 0.99);
 
 /// A light item's corner moved along the eye ray so its depth in the item's pass falls by
 /// 8/65535 of the buffer (`Terrain.dll:0x1002ec90`): toward `eye` by s = K₁ ÷ (K₁ + K₂ z), where
-/// K₁ = 65535 n f (z₁ − z₀), K₂ = 8 (f − n) and z is the corner's depth from the eye, `w`.
+/// K₁ = 65535 n f (z₁ − z₀), K₂ = 8 (f − n) and z is the corner's depth from the eye, `w`, below
+/// 0 for one behind it, which is moved away (`0x1002ef2b`–`0x1002ef50`): so every point of the item
+/// before the eye is nearer by the same share of the buffer, however its corners lie.
 pub fn light_nudge(eye: Vec3, corner: Vec3, w: f32) -> Vec3 {
     pass_nudge(eye, corner, w, 8.0)
 }
@@ -675,7 +677,7 @@ pub fn pass_nudge(eye: Vec3, corner: Vec3, w: f32, steps: f32) -> Vec3 {
     let (n, f, z0, z1) = LIGHT_PASS;
     let k1 = 65535.0 * n * f * (z1 - z0);
     let k2 = steps * (f - n);
-    let s = k1 / (k1 + k2 * w.max(0.0));
+    let s = k1 / (k1 + k2 * w);
     eye + (corner - eye) * s
 }
 

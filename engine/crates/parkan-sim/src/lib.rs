@@ -16,6 +16,7 @@ pub mod damage;
 pub mod device;
 pub mod economy;
 pub mod effects;
+pub mod estimate;
 pub mod ground;
 pub mod guns;
 pub mod hit;

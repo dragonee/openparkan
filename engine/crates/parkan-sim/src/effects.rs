@@ -273,8 +273,15 @@ struct LightJitter {
 /// the first vertex to the second, clipped to the triangle by its three edge planes, each
 /// corner with its (u, v) on the template's texture. Empty when the light is past the range
 /// from the plane or from any edge's side plane; a light behind the face counts.
+///
+/// The triangle's normal is its cross made unit by [`crate::estimate::normalize`], so it is
+/// 1 + ε long, and the foot, the light less the normal times d, is 2 d ε past the triangle's
+/// plane: the whole square lies that far under the triangle, or over it. What the vertex nudge
+/// lifts it by is less than that near the eye where the light is high, and there the ground hides
+/// it (docs/11, "The disc's plane is off by the normalise's error").
 pub fn light_disc(tri: [Vec3; 3], light: Vec3, range: f32) -> Vec<(Vec3, [f32; 2])> {
-    let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+    use crate::estimate::normalize;
+    let n = normalize((tri[1] - tri[0]).cross(tri[2] - tri[0]));
     if n == Vec3::ZERO {
         return Vec::new();
     }
@@ -283,7 +290,7 @@ pub fn light_disc(tri: [Vec3; 3], light: Vec3, range: f32) -> Vec<(Vec3, [f32; 2
         return Vec::new();
     }
     let edges: [(Vec3, f32); 3] = std::array::from_fn(|k| {
-        let m = (tri[(k + 1) % 3] - tri[k]).cross(n).normalize_or_zero();
+        let m = normalize((tri[(k + 1) % 3] - tri[k]).cross(n));
         (m, -m.dot(tri[k]))
     });
     if edges.iter().any(|&(m, w)| m.dot(light) + w > range) {
@@ -3158,9 +3165,10 @@ mod tests {
             [Vec3::new(-100.0, -100.0, 0.0), Vec3::new(100.0, -100.0, 0.0), Vec3::new(0.0, 100.0, 0.0)];
         let disc = light_disc(floor, Vec3::new(0.0, 0.0, 3.0), 5.0);
         assert_eq!(disc.len(), 4, "{disc:?}");
+        // Each within what the normalise is off by, 1.5 / 4096 of a unit.
         for (p, _) in &disc {
             assert!(
-                (p.z).abs() < 1e-5 && (p.x.abs() - 4.0).abs() < 1e-4 && (p.y.abs() - 4.0).abs() < 1e-4,
+                (p.z).abs() < 3e-3 && (p.x.abs() - 4.0).abs() < 3e-3 && (p.y.abs() - 4.0).abs() < 3e-3,
                 "{p:?}"
             );
         }
@@ -3179,6 +3187,33 @@ mod tests {
         let cut = light_disc(floor, Vec3::new(0.0, -101.0, 3.0), 5.0);
         assert!(!cut.is_empty() && cut.iter().all(|(p, _)| p.y >= -100.0 - 1e-4), "{cut:?}");
         assert!(cut.iter().any(|(_, uv)| uv[0] > 0.0 && uv[0] < 0.99));
+    }
+
+    /// The square lies as far off the triangle's plane as the normalise is off unit: under two of
+    /// FINAL's flat faces about *The Epilogue*'s lamp, 45 m over them, it is 7 mm down on face
+    /// 1699 and level to a tenth of that on 1698 (docs/11, "The disc's plane is off by the
+    /// normalise's error").
+    #[test]
+    fn a_disc_lies_under_its_triangle_by_the_normalises_error() {
+        let z = 102.117_65;
+        let [a, b, c, d] = [
+            [465.886_93, 206.627_67],
+            [499.025_33, 249.512_66],
+            [442.495_12, 214.424_94],
+            [499.025_33, 210.526_3],
+        ]
+        .map(|[x, y]| Vec3::new(x, y, z));
+        let lamp = Vec3::new(494.98, 262.06, 147.21);
+        let down = |tri: [Vec3; 3]| {
+            let disc = light_disc(tri, lamp, 95.0);
+            assert_eq!(disc.len(), 3, "each is inside the square: {disc:?}");
+            let level: Vec<f32> = disc.iter().map(|(p, _)| z - p.z).collect();
+            assert!(level.iter().all(|h| (h - level[0]).abs() < 1e-4), "{level:?}");
+            level[0]
+        };
+        let (dark, lit) = (down([a, b, c]), down([a, d, b]));
+        assert!((dark - 0.0073).abs() < 5e-4, "{dark}");
+        assert!(lit.abs() < 7e-4, "{lit}");
     }
 
     /// `hero_cannon`'s light: kind 5, a point light the shade emulates, its range lerped 30 → 3
