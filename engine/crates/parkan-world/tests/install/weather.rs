@@ -81,6 +81,15 @@ fn c03_m02s_lightning_strikes_the_map_every_six_to_nine_seconds() {
     let mut store = parkan_world::textures::TextureStore::open(&game).unwrap();
     play.fx.resolve_looks(&mut store).unwrap();
     let (lo, hi) = play.ground.bounds();
+    // Nobody else about: the map's two small spiders come for a hero who stands, and hit him inside
+    // a minute in half of the plays.
+    play.progression = None;
+    play.robots.clear();
+    play.emplacements.clear();
+    let life = |play: &Play| -> f32 {
+        play.battle.combat.hero.as_ref().unwrap().lives().flat_map(|l| &l.nodes).map(|n| n.life).sum()
+    };
+    let whole = life(&play);
     let mut strikes: Vec<(f64, Vec3)> = Vec::new();
     for _ in 0..(60 * 60) {
         play.tick(TICK, [0.0; 2]);
@@ -138,7 +147,7 @@ fn c03_m02s_lightning_strikes_the_map_every_six_to_nine_seconds() {
         assert!((6000.0..9100.0).contains(&gap), "{gap}");
     }
     // A bolt hurts nothing: the hero stands as it stood.
-    assert!(!play.hero_dead());
+    assert!(!play.hero_dead() && life(&play) >= whole, "{} of {whole}", life(&play));
 }
 
 /// N sends `CIS_INFRARED_INV` to the unit's camera (`hero.tbl`, `Control.dll:0x10023a00`), which

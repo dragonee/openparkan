@@ -2444,9 +2444,12 @@ fn c02_m03s_enemy_factory_turns_out_the_designs_its_tree_has_researched_until_it
             "warbot {k} on a mind a loss freed: {made:?}, lost {lost:?}"
         );
     }
-    let building = play.factories.iter().find(|f| f.target == plant).is_some_and(|f| !f.idle());
+    // A build holds its reservation only until its clan's next takt, and the mind reads free again
+    // while the factory works on (docs/23, "The bot limit is the clan's mind count"): so what is on
+    // the slip is counted by the reservation and not by the factory being busy.
+    let reserved = play.reserved.get(&enemy).copied().unwrap_or(0);
     assert_eq!(
-        made.len() + usize::from(building) + play.free_minds(enemy),
+        made.len() + reserved + play.free_minds(enemy),
         spare + lost.len(),
         "every mind freed is in a warbot, on the slip or still to come: {made:?}, lost {lost:?}"
     );

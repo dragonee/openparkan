@@ -385,18 +385,26 @@ impl Player {
     /// still has: a rocket's 80 m/s is over a second to 85 m, where a flyer at 8 to 15 m/s is by
     /// then as many metres on. With its clips empty only its lasers are left, which land at once
     /// and carry 1000 m, so nothing is spared by coming nearer and it fires from where it stands.
+    ///
+    /// Eight seconds that did the target's body no harm with the button held for two of them were
+    /// spent on what stands between, so it drives round for the next.
     fn spare(&mut self, t: usize, reach: f32, seconds: f64) -> bool {
         let end = self.play.hero.time_ms + seconds * 1000.0;
         let centre = |p: &Player| p.play.battle.combat.targets[t].centre;
+        let body = |p: &Player| -> f32 {
+            p.play.battle.combat.targets[t].lives().filter_map(|l| l.nodes.first()).map(|n| n.life).sum()
+        };
+        let mut vain = false;
         while self.alive(t) && self.play.hero.time_ms < end {
             let clips = self.play.driven().guns.iter().any(|g| g.magazine > 0 && g.rounds > 0);
             let reach = if clips { reach } else { 1000.0 };
-            if centre(self).distance(self.play.eye().position) > reach {
+            if vain || centre(self).distance(self.play.eye().position) > reach {
                 let at = self.at(t);
-                self.go(at, reach * 0.6, 20);
+                self.go(at, reach.min(100.0) * 0.6, 20);
             }
             self.pick(t);
-            let mut held = false;
+            let life = body(self);
+            let (mut held, mut fired) = (false, 0);
             let (mut was, mut drift) = (centre(self), Vec3::ZERO);
             for _ in 0..8 * 60 {
                 if !self.alive(t) {
@@ -415,10 +423,12 @@ impl Player {
                     self.play.key("SCAN_LMOUSE", on);
                     held = on;
                 }
+                fired += usize::from(held);
                 let mouse = self.aim(way);
                 self.tick(mouse);
             }
             self.play.key("SCAN_LMOUSE", false);
+            vain = fired >= 2 * 60 && body(self) >= life;
         }
         !self.alive(t)
     }
@@ -829,7 +839,11 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// With the sight led and the lasers let go it won 20. The one it lost was hard on seed 3, the
 /// battery flat with 6,929 of the body's 83,000 left; a player would get out and end it on foot.
 /// Since a turret's nodes play the body's frames and a clan's first power is its whole briefing's,
-/// it wins 19: hard on seed 3 with them, and not on 1 or 12345.
+/// it won 19: hard on seed 3 with them, and not on 1 or 12345; and 20 once a driven machine's planner
+/// tested what its Wizard asks for, the play's own seed lost on hard. That one put 195
+/// of the 719 rounds that struck anything into `s_stone_11`, between the two of them, until its
+/// battery no longer filled a laser. It drives round what it does no harm through, as a player would,
+/// and wins all 21 (2026-12-24).
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
