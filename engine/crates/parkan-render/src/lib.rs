@@ -33,9 +33,12 @@ pub const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// The colour format of an offscreen capture.
 pub const CAPTURE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
 const CLEAR: wgpu::Color = wgpu::Color { r: 0.05, g: 0.06, b: 0.08, a: 1.0 };
+/// The first text slot whose words draw over [`Layer::OverWords`], which goes between the slots
+/// below it and this one.
+pub const OVER_WORDS_SLOT: usize = 4;
 /// The text slot the tooltip's text draws in: its box, [`Layer::Tip`], goes between the slots
 /// below it and this one.
-pub const TIP_TEXT_SLOT: usize = 4;
+pub const TIP_TEXT_SLOT: usize = 6;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -935,22 +938,21 @@ impl Renderer {
             if let Some(text) = &self.text {
                 text.draw(&mut pass);
             }
-            // The tooltip's box goes over every slot's text below the tooltip's own slot, and
-            // its text over the box (docs/37, "A tooltip").
-            for (slot, text) in self.more_text.iter().enumerate() {
-                if slot == TIP_TEXT_SLOT
-                    && let Some(ui) = &self.ui
-                {
-                    ui.draw(&mut pass, Layer::Tip);
+            // The satellite map, and what is drawn after it, goes over the words of the slots
+            // below its own (docs/36, "What is drawn"); the tooltip's box over every slot's
+            // below the tooltip's, and its text over the box (docs/37, "A tooltip").
+            for slot in 0..self.more_text.len().max(TIP_TEXT_SLOT + 1) {
+                let before = match slot {
+                    OVER_WORDS_SLOT => Some(Layer::OverWords),
+                    TIP_TEXT_SLOT => Some(Layer::Tip),
+                    _ => None,
+                };
+                if let (Some(layer), Some(ui)) = (before, &self.ui) {
+                    ui.draw(&mut pass, layer);
                 }
-                if let Some(text) = text {
+                if let Some(Some(text)) = self.more_text.get(slot) {
                     text.draw(&mut pass);
                 }
-            }
-            if self.more_text.len() <= TIP_TEXT_SLOT
-                && let Some(ui) = &self.ui
-            {
-                ui.draw(&mut pass, Layer::Tip);
             }
             // The mouse cursor last of all, over the text as well (docs/42, "The cursor
             // shows a state").

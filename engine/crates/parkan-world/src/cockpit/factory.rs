@@ -248,6 +248,8 @@ pub fn draw(
     resource_rows(cockpit, ink, play, now_ms);
     header(cockpit, ink, STRING_FACTORY);
     let previews = panel(cockpit, ink, play, target, now_ms);
+    ink.over_words();
+    super::map::draw(cockpit, ink, play, now_ms);
     // The message box moves to (374, 352), 266 wide.
     ink.painter.pin = Pin::BOTTOM_RIGHT;
     let [left, top, width] = MESSAGES_AT;

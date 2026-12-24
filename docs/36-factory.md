@@ -146,6 +146,11 @@ order:
    - the game's `+0x30` overlay;
    - the objectives screen.
 
+   *Seen* in "Let's Play - Parkan: Iron Strategy, Part 2" (C01 Mission 04), on the
+   captured Medium Factory's screen: the map lies over the words of the resource rows
+   as over their pieces, both dimmed through its green (3:15, 7:45). In the cockpit it
+   lies over the ends of the wingman menu's rows the same way (4:00, 19:11).
+
 **No cockpit HUD is drawn** (`0x10043b20` is not called on this path).
 
 **The hero is drawn whole**, not as their own view draws them — *seen* in "Let's Play - Parkan: Iron

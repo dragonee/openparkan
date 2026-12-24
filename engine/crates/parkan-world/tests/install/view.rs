@@ -614,6 +614,7 @@ fn the_interfaces_line_steps_are_the_fonts_height_and_a_constant_of_their_own() 
         font: &font,
         menu_runs: Vec::new(),
         menu: &font,
+        under: [0; 2],
     };
     assert_eq!(ink.line_step(), 9.0, "the message box: the height and 2");
     let (first, step) = ((font.height() + 3.0).round(), (font.height() + 2.0).round());
@@ -667,6 +668,7 @@ fn a_pieces_words_stand_down_half_its_height_less_the_fonts() {
         font: &font,
         menu_runs: Vec::new(),
         menu: &font,
+        under: [0; 2],
     };
     assert_eq!(ink.piece_down(19.0), 6.0, "(19 - 7) / 2 on gf_640");
     assert_eq!(((19.0 - font.line_height) / 2.0).floor(), 5.0, "the cell would set them 5 down");
@@ -1136,7 +1138,8 @@ fn unstable_equilibrium() -> (
     let m = parkan_formats::mission::parse(&std::fs::read(dir.join("data.tma")).unwrap(), "Mission.04");
     let m = m.unwrap();
     let play = parkan_world::play::Play::load(&game, &m).unwrap().expect("C01 Mission 04 has a hero");
-    let pages = parkan_world::hud::Pages::open(&game).unwrap();
+    let mut pages = parkan_world::hud::Pages::open(&game).unwrap();
+    assert!(pages.add_minimap(&game, &dir).unwrap(), "the mission's minimap");
     let cockpit = parkan_world::cockpit::Cockpit::open(&game, &pages, &play).unwrap();
     let fonts = ["GAME_FONT", "MENU_FONT"].map(|name| GameFont::ui(&game, name).unwrap());
     (play, m, cockpit, fonts)
@@ -1254,4 +1257,75 @@ fn the_order_menus_two_arrows_are_drawn_off() {
         buttons.iter().all(|b| off.contains(b) && !normal.contains(b)),
         "{buttons:?}: {off:?}, {normal:?}"
     );
+}
+
+/// The satellite map covers the words under it as well as the pieces: the game draws it after the
+/// panel, and the message box after the map (docs/36, "What is drawn"). *Seen* on C01 Mission 04
+/// over the resource rows of a captured factory's screen and over the wingman menu ("Let's Play -
+/// Parkan: Iron Strategy, Part 2", 3:15, 7:45, 4:00 and 19:11).
+#[test]
+#[ignore = "needs the game install"]
+fn the_satellite_map_covers_the_words_under_it_and_the_message_box_covers_both() {
+    use glam::Mat4;
+    use parkan_world::cockpit::Drawn;
+    use parkan_world::hud::{Layer, MINIMAP, Space};
+    use parkan_world::play::Mode;
+    use parkan_world::progress::Sender;
+
+    let (mut play, m, mut cockpit, [font, menu]) = unstable_equilibrium();
+    let frame = |cockpit: &mut parkan_world::cockpit::Cockpit, play: &mut parkan_world::play::Play| {
+        cockpit.update(play, play.hero.time_ms);
+        cockpit.draw(play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY)
+    };
+    // Whether the frame lays `text` before the map, so that the map goes over it.
+    let covered = |drawn: &Drawn, text: &str| {
+        let at = drawn.text.iter().position(|r| r.text == text);
+        at.unwrap_or_else(|| panic!("no {text:?} in {:?}", drawn.text)) < drawn.under[0]
+    };
+    // The layers `piece` is drawn in.
+    let layers = |cockpit: &parkan_world::cockpit::Cockpit, drawn: &Drawn, name: &str| {
+        let of = |layer: Layer| {
+            let batches = drawn.batches.iter().filter(|b| b.layer == layer).cloned().collect();
+            drawn_as(cockpit, &Drawn { batches, ..Drawn::default() }, name).len()
+        };
+        [of(Layer::UnderViews) + of(Layer::OverViews), of(Layer::OverWords)]
+    };
+
+    // In the cockpit: the wingman menu's rows under the map, a message over both.
+    // The wingmen are the radar's, which a moment of play fills.
+    for _ in 0..60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    cockpit.map.open = true;
+    play.wingman_menu(false);
+    cockpit.messages.show(Sender::Information, "Over the rows".into(), play.hero.time_ms);
+    let drawn = frame(&mut cockpit, &mut play);
+    assert!(covered(&drawn, "Search and capture") && covered(&drawn, "Human"));
+    assert!(!covered(&drawn, "Over the rows"), "the message box comes after the map");
+    let minimap = |drawn: &Drawn, layer: Layer| {
+        let page = cockpit.pages.get(MINIMAP);
+        page.is_some_and(|&p| {
+            drawn.batches.iter().any(|b| b.layer == layer && b.vertices.iter().any(|v| v.page == Some(p)))
+        })
+    };
+    assert!(minimap(&drawn, Layer::OverWords), "the map goes over the words before it");
+    assert!(!minimap(&drawn, Layer::UnderViews) && !minimap(&drawn, Layer::OverViews));
+
+    // On a factory's screen: the resource rows under it.
+    let plant = object_target(&play, &m, "splant01.dat");
+    play.wingman_menu(false);
+    play.modes.push(Mode::Factory(plant));
+    let drawn = frame(&mut cockpit, &mut play);
+    assert!(covered(&drawn, "Energy") && covered(&drawn, "Factory"));
+    assert_eq!(layers(&cockpit, &drawn, "ccres_ray_emitter_off")[1], 0, "the rows' pieces are under it");
+
+    // In command mode the map's own title goes over it, and the page's words under.
+    play.modes.pop();
+    play.enter_command(object_target(&play, &m, "sbunk02.dat"));
+    play.command_frame(0.0, parkan_world::command::Edges::default());
+    let now = play.hero.time_ms;
+    cockpit.update(&mut play, now);
+    cockpit.commander.turn(&mut play, 1, now);
+    let drawn = frame(&mut cockpit, &mut play);
+    assert!(covered(&drawn, "Orders") && !covered(&drawn, "Satellite map"));
 }

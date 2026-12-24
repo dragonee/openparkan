@@ -381,10 +381,10 @@ pub fn screen(
     factory::resource_rows(cockpit, ink, play, now_ms);
     factory::header(cockpit, ink, STRING_RESEARCH_CENTER);
     let previews = panel(cockpit, ink, play, now_ms);
+    ink.over_words();
+    map::draw(cockpit, ink, play, now_ms);
     ink.painter.pin = Pin::BOTTOM_RIGHT;
     let [left, top, width] = factory::MESSAGES_AT;
     messages::draw_at(cockpit, ink, now_ms, left, top, width);
-    ink.painter.pin = Pin::TOP_RIGHT;
-    map::draw(cockpit, ink, play, now_ms);
     previews
 }
