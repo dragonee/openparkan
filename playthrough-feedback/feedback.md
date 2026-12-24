@@ -141,8 +141,9 @@ Teleport's field, the sky at dusk, and the time from the last objective to *MISS
   - [x] The Energy row's figure is white, should be the label's green (1:27, 1:40, 2:06, 5:06, 5:46, 24:05)
     - Read already: `#80ff80`, and `#ff3232` at 0 (docs/36, "The resource rows"). The engine's comment had white as *seen*; at this recording's 4K the figure is green every time
     - Fixed 2026-12-24
-  - [ ] The words of the Ore and Energy rows, and of the wingman menu, lie over the satellite map. In the recording the map covers them: on a captured factory's screen the two rows show dimmed through its green (3:15, 7:45), and so do the ends of the wingman menu's rows in a cockpit (4:00, 19:11, 19:41)
-    - Read already: the map is drawn after the panel (docs/36, "What is drawn"). The engine puts the rows' pieces under the map but draws all of the HUD's words after all of its pieces
+  - [x] The words of the Ore and Energy rows, and of the wingman menu, lie over the satellite map. In the recording the map covers them: on a captured factory's screen the two rows show dimmed through its green (3:15, 7:45), and so do the ends of the wingman menu's rows in a cockpit (4:00, 19:11, 19:41)
+    - Read already: the map is drawn after the panel (docs/36, "What is drawn"). The engine put the rows' pieces under the map but drew all of the HUD's words after all of its pieces
+    - Fixed 2026-12-24: the map, and what the game draws after it, goes over the words laid before it. So does the message box over the wingman menu's
   - [x] The two arrows beside *Orders* on the Battle units page are white with their lamps lit. In the recording they are grey and unlit every time the page is up (1:40, 1:50, 2:06, 4:55, 12:20, 16:10, 17:15)
     - Read: both are drawn with variant 0, off and `#808080` (`iron3d.dll:0x1007b1e0`, the calls at `0x1007b2dd` and `0x1007b317`), and they do nothing when clicked (docs/41). The engine drew variant 1 (`commander.rs`)
     - Fixed 2026-12-24

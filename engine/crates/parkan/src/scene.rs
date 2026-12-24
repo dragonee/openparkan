@@ -435,9 +435,10 @@ pub fn clear_briefing(renderer: &mut parkan_render::Renderer, device: &wgpu::Dev
     renderer.set_text_slot(device, queue, PANEL_LINES_SLOT, &[]);
 }
 
-/// The font slots the cockpit's text is drawn in: `GAME_FONT`'s, and `MENU_FONT`'s over it.
-pub const HUD_TEXT_SLOT: usize = 2;
-pub const HUD_MENU_SLOT: usize = 3;
+/// The font slots the cockpit's text is drawn in: `GAME_FONT`'s, and `MENU_FONT`'s over it,
+/// each under the satellite map and over it ([`parkan_world::cockpit::Drawn::under`]).
+pub const HUD_TEXT_SLOTS: [usize; 2] = [2, parkan_render::OVER_WORDS_SLOT];
+pub const HUD_MENU_SLOTS: [usize; 2] = [3, parkan_render::OVER_WORDS_SLOT + 1];
 /// The slot the tooltip's text draws in, `TOOL_FONT`, over its box (docs/37, "A tooltip").
 pub const HUD_TIP_SLOT: usize = parkan_render::TIP_TEXT_SLOT;
 
@@ -475,8 +476,11 @@ pub fn hud(
         fault!("no minimap: {e:#}");
     }
     renderer.set_ui_pages(device, queue, &pages.pages);
-    renderer.set_font_slot(device, queue, HUD_TEXT_SLOT, GameFont::ui(game, "GAME_FONT")?);
-    renderer.set_font_slot(device, queue, HUD_MENU_SLOT, GameFont::ui(game, "MENU_FONT")?);
+    for (slots, name) in [(HUD_TEXT_SLOTS, "GAME_FONT"), (HUD_MENU_SLOTS, "MENU_FONT")] {
+        for slot in slots {
+            renderer.set_font_slot(device, queue, slot, GameFont::ui(game, name)?);
+        }
+    }
     renderer.set_font_slot(device, queue, HUD_TIP_SLOT, GameFont::ui(game, "TOOL_FONT")?);
     let mut cockpit = parkan_world::cockpit::Cockpit::open(game, &pages, play)?;
     cockpit.help.set_mission(mission_dir);
@@ -517,9 +521,9 @@ pub fn draw_hud(
 ) -> (Vec<&'static str>, Vec<&'static str>) {
     if !shown {
         renderer.set_ui(device, queue, (width, height), &[]);
-        renderer.set_text_slot(device, queue, HUD_TEXT_SLOT, &[]);
-        renderer.set_text_slot(device, queue, HUD_MENU_SLOT, &[]);
-        renderer.set_text_slot(device, queue, HUD_TIP_SLOT, &[]);
+        for slot in HUD_TEXT_SLOTS.into_iter().chain(HUD_MENU_SLOTS).chain([HUD_TIP_SLOT]) {
+            renderer.set_text_slot(device, queue, slot, &[]);
+        }
         renderer.set_views(device, Vec::new());
         return (Vec::new(), Vec::new());
     }
@@ -532,8 +536,13 @@ pub fn draw_hud(
     let (tip, tip_text) = hud.cockpit.tooltip(space, &hud.tool, hud.clock_ms);
     drawn.batches.extend(tip);
     renderer.set_ui(device, queue, (width, height), &drawn.batches);
-    renderer.set_text_slot(device, queue, HUD_TEXT_SLOT, &drawn.text);
-    renderer.set_text_slot(device, queue, HUD_MENU_SLOT, &drawn.menu_text);
+    for (slots, runs, under) in
+        [(HUD_TEXT_SLOTS, &drawn.text, drawn.under[0]), (HUD_MENU_SLOTS, &drawn.menu_text, drawn.under[1])]
+    {
+        let (below, above) = runs.split_at(under);
+        renderer.set_text_slot(device, queue, slots[0], below);
+        renderer.set_text_slot(device, queue, slots[1], above);
+    }
     renderer.set_text_slot(device, queue, HUD_TIP_SLOT, &tip_text);
     let views = drawn
         .views

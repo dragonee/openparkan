@@ -271,6 +271,9 @@ pub enum Layer {
     UnderViews,
     /// Over the views, under the text.
     OverViews,
+    /// Over the words laid so far, under those laid after: the satellite map and what the
+    /// interface draws after it (docs/36, "What is drawn"; [`crate::cockpit::Ink::over_words`]).
+    OverWords,
     /// Over the HUD's text, under the tooltip's own text and the cursor: the tooltip's box,
     /// which the game frame draws after the interface pass (docs/37, "A tooltip").
     Tip,

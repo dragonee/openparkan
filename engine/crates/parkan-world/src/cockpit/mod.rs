@@ -26,7 +26,7 @@ use std::path::Path;
 use anyhow::Result;
 use glam::Mat4;
 
-use crate::hud::{Batch, Pages, Painter, Pin, Skin, Space};
+use crate::hud::{Batch, Layer, Pages, Painter, Pin, Skin, Space};
 use crate::play::Play;
 use crate::text::{GameFont, TextRun};
 
@@ -46,9 +46,20 @@ pub struct Ink<'a> {
     pub font: &'a GameFont,
     pub menu_runs: Vec<TextRun>,
     pub menu: &'a GameFont,
+    /// How many runs of `text` and of `menu_runs` lie under [`Layer::OverWords`].
+    pub under: [usize; 2],
 }
 
 impl Ink<'_> {
+    /// From here on what is drawn goes over every word laid so far, and its own words over it.
+    /// The game draws the interface in one order, words and pieces alike; the renderer lays the
+    /// words after the pieces, but for this one step, which the satellite map and all that comes
+    /// after it take over the panels.
+    pub fn over_words(&mut self) {
+        self.painter.layer = Layer::OverWords;
+        self.under = [self.text.len(), self.menu_runs.len()];
+    }
+
     /// `text` with its top left at the layout's `at`, under the painter's pin.
     pub fn text(&mut self, text: &str, at: [f32; 2], colour: u32) {
         let space = self.painter.space;
@@ -149,6 +160,8 @@ pub struct Drawn {
     /// In `GAME_FONT`, and in `MENU_FONT`.
     pub text: Vec<TextRun>,
     pub menu_text: Vec<TextRun>,
+    /// How many of `text` and of `menu_text`, from their starts, [`Layer::OverWords`] covers.
+    pub under: [usize; 2],
     pub views: Vec<panels::UnitView>,
     /// The designer's and the factory screen's model views.
     pub previews: Vec<designer::Preview>,
@@ -361,8 +374,14 @@ impl Cockpit {
     ) -> Drawn {
         let now_ms = play.hero.time_ms;
         self.tip.clear();
-        let mut ink =
-            Ink { painter: Painter::new(space), text: Vec::new(), font, menu_runs: Vec::new(), menu };
+        let mut ink = Ink {
+            painter: Painter::new(space),
+            text: Vec::new(),
+            font,
+            menu_runs: Vec::new(),
+            menu,
+            under: [0; 2],
+        };
         // The game menu, while it is up, is drawn and nothing else (`0x1008d211`), with the
         // cursor shown: `ARROW`, the pick answering nothing while the menu is up (`0x1008dafb`).
         if play.mode() != crate::play::Mode::GameMenu {
@@ -378,6 +397,7 @@ impl Cockpit {
                 batches: ink.painter.batches,
                 text: ink.text,
                 menu_text: ink.menu_runs,
+                under: ink.under,
                 ..Drawn::default()
             };
         }
@@ -394,10 +414,7 @@ impl Cockpit {
             } else if play.units.get(t).is_some_and(|u| u.type_word == crate::selection::RESEARCH_CENTRE) {
                 research::screen(self, &mut ink, play, now_ms)
             } else {
-                let previews = factory::draw(self, &mut ink, play, t, now_ms);
-                ink.painter.pin = Pin::TOP_RIGHT;
-                map::draw(self, &mut ink, play, now_ms);
-                previews
+                factory::draw(self, &mut ink, play, t, now_ms)
             };
             // Mode 5 shows the cursor (`0x1008d4f1`, over the designer `0x1008d457`), and in
             // view state 1 it is always `ARROW` (docs/36, "The cursor in mode 5").
@@ -406,6 +423,7 @@ impl Cockpit {
                 batches: ink.painter.batches,
                 text: ink.text,
                 menu_text: ink.menu_runs,
+                under: ink.under,
                 previews,
                 ..Drawn::default()
             };
@@ -419,6 +437,7 @@ impl Cockpit {
                     batches: ink.painter.batches,
                     text: ink.text,
                     menu_text: ink.menu_runs,
+                    under: ink.under,
                     previews,
                     ..Drawn::default()
                 };
@@ -428,6 +447,7 @@ impl Cockpit {
                 batches: ink.painter.batches,
                 text: ink.text,
                 menu_text: ink.menu_runs,
+                under: ink.under,
                 previews,
                 ..Drawn::default()
             };
@@ -443,6 +463,7 @@ impl Cockpit {
         }
         radar::reticle(self, &mut ink, play);
         wingmen::draw(self, &mut ink, play);
+        ink.over_words();
         map::draw(self, &mut ink, play, now_ms);
         ink.painter.pin = Pin::TOP;
         messages::draw(self, &mut ink, now_ms);
@@ -451,6 +472,7 @@ impl Cockpit {
             batches: ink.painter.batches,
             text: ink.text,
             menu_text: ink.menu_runs,
+            under: ink.under,
             views,
             previews: Vec::new(),
             voices,

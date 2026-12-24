@@ -623,6 +623,7 @@ pub fn draw(
             building_rows(cockpit, ink, play, mask, top);
         }
     }
+    ink.over_words();
     map::draw_in(cockpit, ink, play, now_ms, MAP_PANEL, true);
     ink.painter.pin = Pin::BOTTOM_RIGHT;
     let [left, top, width] = factory::MESSAGES_AT;
@@ -634,9 +635,9 @@ pub fn draw(
 
 /// The band in state 7, and the software cursor of the state (`0x100585b0`, `0x10057060`):
 /// four 16 × 16 phases of `new_ui1` stepping every 150 ms, its extent the hot spot. The
-/// cursor draws in the top layer: the HUD's text is laid out into its own pass, drawn after
-/// all of the art, so the rows and the order menu under the pointer painted over it, where
-/// the interface drawing the cursor last leaves nothing on top of it.
+/// cursor draws in the top layer: the HUD's text is laid out into passes of its own, drawn
+/// after the art they belong to ([`Ink::over_words`]), so words under the pointer painted over
+/// it, where the interface drawing the cursor last leaves nothing on top of it.
 fn band_and_cursor(cockpit: &Cockpit, ink: &mut Ink, now_ms: f64) {
     let panel = &cockpit.commander;
     if let Some([[x0, y0], [x1, y1]]) = panel.band {
