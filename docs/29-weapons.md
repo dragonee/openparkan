@@ -1425,9 +1425,10 @@ fire: that 500, what its own radar finds, and what its gun's score does. *Measur
   ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)), so 339 m of 350 and 484 of
   500. The missile then takes its 3.5 s of lock.
 - **None of the 28 stands under an order** (*measured*). The mission files give a unit none, and
-  no clan script gives one of them one: `c1m3e` and `c3m1e` reserve theirs (function 51), and
-  the scripts of C02 M02, C03 M03, C03 M04 and Multi.05 name none. C04 M02's `c4m2e1` picks
-  battle units for its defence by class and could name its four, but the order would be refused.
+  no clan script orders one of them by its id. A group's order (function 28) could take one in
+  as a battle unit in four scripts, `c1m3e`, `c3m1e`, `c3m4e` and `c4m2e1`, of which the first two
+  reserve theirs (function 51); and `AddOrder` refuses a tower every order, first by its battery
+  ([34-progression.md](34-progression.md#addorders-float-test-refuses-a-tiny-tower--read-and-measured)).
   All 28 stand on the ground, with no host.
 
 **Seen, on a tower that holds its fire** ("Let's Play - Parkan: Iron Strategy, Part 1",
