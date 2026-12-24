@@ -4726,3 +4726,41 @@ fn the_heros_breath_is_not_drawn_through_them_in_the_last_gates_briefing() {
 }
 
 const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";
+
+/// A unit's guns count by property 6, each its round's own hit points and its explosion's damage
+/// (docs/14, "Ids 5 and 6 are damage a second"; docs/15, "What a strength is"): a 37 mm shell is
+/// 100, 99 of them its hit points, so a tiny spider with two such guns is worth 8.3, among the 7.6 to
+/// 11.3 of the store's tiny designs. Priced by the explosion alone it was worth 0.12, and Outflanking
+/// Maneuver's guard for the factory, which asks for 25, took every free warbot there was: the two at
+/// the bunker left it at once, where the recording has one still there 1:57 into play ("Let's Play -
+/// Parkan: Iron Strategy, Part 1", 9_rcJkRzgZQ, 13:07).
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m03s_factory_guard_is_sized_by_what_the_guns_do_and_leaves_the_bunkers_two() {
+    let mut play = campaign_play_at(gamedir::C01_MISSION_03, Some(1));
+    play.god_mode();
+    let unit = |play: &parkan_world::play::Play, id: i32| {
+        play.units.iter().position(|u| u.logical_id == id && u.clan == Some(1)).expect("an enemy warbot")
+    };
+    let guards = [13, 14].map(|id| unit(&play, id));
+    for &t in &guards {
+        let guns: Vec<f32> = play.machine(t).unwrap().guns.iter().map(|g| g.round_damage).collect();
+        assert_eq!(guns, [100.0, 100.0], "two 37 mm guns");
+    }
+    let stands = |play: &parkan_world::play::Play, t: usize| play.machine(t).unwrap().walker.body.position;
+    let posts = guards.map(|t| stands(&play, t));
+    for _ in 0..20 * 60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+    }
+    let own = play.progression.as_ref().unwrap().progress.own(1);
+    for id in [11, 12, 13, 14, 17] {
+        let worth = own.iter().find(|c| c.id == id).expect("on the clan's map").full;
+        assert!((7.6..11.3).contains(&worth), "spider {id} is worth {worth}");
+    }
+    for (t, post) in guards.into_iter().zip(posts) {
+        let gone = stands(&play, t).distance(post);
+        assert!(gone < 5.0, "{} is {gone:.0} m off its post by the bunker at 20 s", play.units[t].name);
+    }
+    let factory = stands(&play, unit(&play, 17)).distance(posts[0]);
+    assert!(factory > 100.0, "and the factory has a guard of its own");
+}

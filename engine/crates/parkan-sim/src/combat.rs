@@ -106,6 +106,16 @@ pub struct RoundNode {
 pub const ROUND_OTHER_NODES: usize = 7;
 
 impl RoundKind {
+    /// What a gun answers for the round it links (property `0x35`, kept at the gun's `+0x174`,
+    /// `Control.dll:0x10029816`, `0x10013620` at a level ratio of 1): its nodes' hit points plus
+    /// their explosions' damage (docs/14, "Ids 5 and 6 are damage a second"). A bullet's or a
+    /// bolt's explosion does 1, and all the rest is its hit points.
+    pub fn damage(&self) -> f32 {
+        let blast = |e: &Option<Explosion>| e.as_ref().map_or(0.0, |e| e.damage);
+        let others: f32 = self.nodes.iter().map(|n| n.hit_points + blast(&n.blast)).sum();
+        self.hit_points + blast(&self.hit) + others
+    }
+
     /// Whether it thrusts: a command set at load, which the gun finds non-zero as the round
     /// leaves (`Control.dll:0x1002a44f`) and hands back through `SetTangAccel` after the
     /// velocity, so the round is no longer in free flight (`0x100043d0`).

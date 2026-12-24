@@ -170,9 +170,9 @@ pub struct Gun {
     /// The word its round's frame keeps at `+116`, which the gun copies with the rest of
     /// the frame's block at link (`0x100297a4`); the HUD draws a lock for [`LOCK_DRAWN`].
     pub round_flags: i32,
-    /// The damage its round does, the hit explosion's (property 6, `+0x174`): the AI holds a
-    /// round of more than [`HEAVY_ROUND`] for a building, and the target panel calls a unit
-    /// carrying one dangerous.
+    /// The damage its round does ([`crate::combat::RoundKind::damage`]; property 6, `+0x174`):
+    /// the AI holds a round of more than [`HEAVY_ROUND`] for a building, and the target panel
+    /// calls a unit carrying one dangerous.
     pub round_damage: f32,
     /// The lock's share (`+0x17c`, property `0xf00`), which slot 10 keeps every frame.
     pub lock_share: f32,

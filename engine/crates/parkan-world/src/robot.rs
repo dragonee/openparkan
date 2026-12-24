@@ -1165,8 +1165,7 @@ impl Robot {
         let frame = controller(assembly, &c.resource.member).ok().flatten();
         gun.falls = frame.as_ref().is_some_and(|r| r.mode != 0);
         gun.round_flags = frame.as_ref().map_or(0, |r| r.flags);
-        gun.round_damage =
-            kind.and_then(|k| battle.combat.kinds[k].hit.as_ref()).map_or(0.0, |hit| hit.damage);
+        gun.round_damage = kind.map_or(0.0, |k| battle.combat.kinds[k].damage());
         if let Some(k) = kind.map(|k| &battle.combat.kinds[k]) {
             gun.link(TargetGate::new(k.range, k.seeker.map(|s| (s.cone, s.reach, s.lock_ms))));
         }
