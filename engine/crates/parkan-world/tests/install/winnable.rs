@@ -365,6 +365,28 @@ impl Player {
         !self.alive(t)
     }
 
+    /// After `t`, which drives on, and `seconds` of fire at it from within `near`: whether it is dead.
+    /// The way to it is looked for again every 4 s, and he stops within `near` of where it is by then, where
+    /// [`Self::hunt`] goes to where it was as he set out and may pass it on the road.
+    fn chase(&mut self, t: usize, near: f32, seconds: usize) -> bool {
+        for _ in 0..8 {
+            let at = self.at(t);
+            if !self.alive(t) || self.off(at) <= near {
+                break;
+            }
+            match self.way(at) {
+                Some(way) => {
+                    self.follow(&way, 4, |p| p.off(p.at(t)) <= near);
+                }
+                None => {
+                    self.go(at, near, 20);
+                }
+            }
+        }
+        self.step_off();
+        self.fire(t, seconds)
+    }
+
     /// After `t`, and fire at it from within `near`, until it is dead.
     fn hunt(&mut self, t: usize, near: f32, rounds: usize) -> bool {
         (0..rounds).any(|_| {
@@ -689,8 +711,8 @@ fn c03_m03_is_won_by_the_tanks_fire_on_two_transports_and_the_heros_hand_on_the_
     // A place of the caravan's road, of the five `c3m3e` sends it to, where it comes nearest.
     let road = Vec3::new(1780.0, 1020.0, 0.0);
     p.go(road, 30.0, 200);
-    // The tank waits on that place for a transport to come within 300 m of it or of the tank, and
-    // goes after the nearer such to within 60 m, then after the other wherever it is; rather than
+    // The tank waits on that place for a transport to come within 300 m of it or of the tank, goes
+    // after the nearer such until it is destroyed, and then after the other wherever it is; rather than
     // driving out over the hills to meet the caravan, or taking the two in a fixed order. Sent
     // out at once, from 1,200 m off up the road, which way the tank was given and how far the
     // caravan had come turned on the walker's random draws, the harness's own searches among them
@@ -700,12 +722,14 @@ fn c03_m03_is_won_by_the_tanks_fire_on_two_transports_and_the_heros_hand_on_the_
     // Taken 6 first, transport 7 was already past the place on two streams in five and was
     // caught inside the route that counts it through.
     //
-    // From 60 m, as the caravan comes to the tank. A transport the tank's hits have crippled, its
-    // live top speed cut from 10.5 to 5.3 m/s, may come to rest short of a place on its road; its
-    // walk from rest is one leg timed 2d ÷ (0 + v) (docs/24, "A leg's points and their times"),
-    // whose written speed never reaches its moving states, and it creeps on at 0.25 m/s.
-    // Transport 6 does so at (1777, 1015), and a tank standing 119 m off, inside a reach of 120,
-    // never closes on it and does it no harm in 26 rounds.
+    // It follows the transport and closes to 25 m of it ([`Player::chase`]). Its hull takes six rounds: from
+    // 16 m they were put into it in under 4 s, from 53 m, where most go by or into its other parts, in
+    // 60. Sent to within 60 m of where the transport had been as it set out, the tank passed transport 7
+    // at 24 m, was 90 s behind it, and lost 2 of 7 walk seeds with the second in route 0; so played it
+    // wins all 7, the second destroyed by 298 s. A transport its hits
+    // have crippled, its live top speed cut from 10.5 to 5.3 m/s, may come to rest short of a place on
+    // its road; its walk from rest is one leg timed 2d ÷ (0 + v) (docs/24, "A leg's points and their
+    // times"), whose written speed never reaches its moving states, and it creeps on at 0.25 m/s.
     let transports = [6, 7].map(|id| p.by_id(id));
     let near = |p: &Player, t: usize| {
         p.alive(t) && (p.at(t).truncate().distance(road.truncate()) < 300.0 || p.off(p.at(t)) < 300.0)
@@ -729,7 +753,7 @@ fn c03_m03_is_won_by_the_tanks_fire_on_two_transports_and_the_heros_hand_on_the_
     let then = transports.into_iter().find(|&t| t != first).unwrap();
     for transport in [first, then] {
         assert!(
-            p.hunt(transport, 60.0, 30),
+            (0..60).any(|_| p.chase(transport, 25.0, 4)),
             "transport {}, at {}",
             p.play.units[transport].logical_id,
             p.at(transport)
@@ -1179,12 +1203,24 @@ fn the_control_c01_m04_is_won_by_the_same_hand() {
     let mut p = Player::new(gamedir::C01_MISSION_04);
     let teleport = p.play.units.iter().position(|u| u.name == "mtp_m_n1").expect("its Teleport");
     let generators: Vec<usize> =
-        (0..p.play.units.len()).filter(|&t| p.play.units[t].type_word == 0x8000_0002 && !p.mine(t)).collect();
-    for t in generators {
-        assert!(p.take(t), "the generator at {}", p.at(t));
-        p.say("a generator");
+        (0..p.play.units.len()).filter(|&t| p.play.units[t].type_word == 0x8000_0002).collect();
+    for &t in &generators {
+        if !p.mine(t) {
+            assert!(p.take(t), "the generator at {}", p.at(t));
+            p.say("a generator");
+        }
     }
     assert!(p.take_teleport(teleport), "the Teleport, the hero at {}", p.here());
-    assert!(p.go_through(teleport), "at its field, at {}", p.here());
+    // While he is at the Teleport an enemy may take a generator back, as on the play's own seed, and with
+    // one gone the arc holds him up. He takes it again, and goes back under the arc: 7 walk seeds of 7.
+    let through = (0..4).any(|_| {
+        for &t in &generators {
+            if !p.mine(t) && p.take(t) {
+                p.say("a generator taken again");
+            }
+        }
+        p.go_through(teleport)
+    });
+    assert!(through, "at its field, at {}", p.here());
     assert_eq!(p.outcome(), Some(true));
 }
