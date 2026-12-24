@@ -56,6 +56,8 @@ pub struct Briefing {
     pub subtitles: bool,
     texts: Option<TextResources>,
     sounds: Option<Sounds>,
+    /// The subtitle on the screen, and the `TextResID` it was last looked up for.
+    shown: (String, String),
 }
 
 /// The first line of a mission's `descr`, as `fgets` reads it into 128 bytes.
@@ -102,6 +104,7 @@ impl Briefing {
             subtitles,
             texts: crate::resources::text_resources(game).ok(),
             sounds: Sounds::open(game, mission_dir).ok(),
+            shown: Default::default(),
         }))
     }
 
@@ -110,6 +113,7 @@ impl Briefing {
     pub fn frame(&mut self, seconds: f64) -> Vec<Sound> {
         self.flythrough.start(seconds);
         self.flythrough.update(seconds);
+        self.show_text();
         let voices = std::mem::take(&mut self.flythrough.voices);
         voices.iter().filter_map(|v| self.sounds.as_ref()?.get(v)).collect()
     }
@@ -135,13 +139,27 @@ impl Briefing {
         }
     }
 
-    /// The subtitle's text now: the current stop's `TextResID` through `TextRes`.
-    pub fn subtitle(&self) -> &str {
+    /// The current stop's `TextResID` through `TextRes`, where it is not the last one's
+    /// (`0x10031840`). An empty id takes the text down (`0x10031909`). One `TextRes` has no
+    /// string for leaves it up: it is looked up as an empty string (`services.dll:0x1000a7aa`),
+    /// which the wrap answers without touching the lines it was given (`0x1009317d`).
+    fn show_text(&mut self) {
+        let (text, last) = &mut self.shown;
         let id = self.flythrough.text_id();
-        if id.is_empty() {
-            return "";
+        if id == last {
+            return;
         }
-        self.texts.as_ref().and_then(|t| t.get(id)).unwrap_or("")
+        if id.is_empty() {
+            text.clear();
+        } else if let Some(found) = self.texts.as_ref().and_then(|t| t.get(id)).filter(|t| !t.is_empty()) {
+            *text = found.to_owned();
+        }
+        *last = id.to_owned();
+    }
+
+    /// The subtitle's text now.
+    pub fn subtitle(&self) -> &str {
+        &self.shown.0
     }
 
     /// The screen on `space` (`0x100315b0`). The bars run across the whole screen, the title

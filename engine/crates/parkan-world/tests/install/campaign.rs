@@ -4600,3 +4600,32 @@ fn c04_m01s_briefing_closes_on_the_hero_without_cutting_it_open() {
     }
     assert!(nearest < 4.0, "the camera comes within the view's own 3 of it: {nearest}");
 }
+
+/// *The Epilogue*'s last subtitle has an id `TextRes` holds no string for after it, which leaves it
+/// on the screen, and then an empty one, which takes it down: "Let's Play - Parkan: Iron Strategy,
+/// Part 10" has it from 60.9 to 77.6 s of the briefing (docs/21, "What it says, and in
+/// whose voice").
+#[test]
+#[ignore = "needs the game install"]
+fn the_epilogues_last_subtitle_stays_through_a_stop_whose_id_has_no_string() {
+    use parkan_world::briefing::Briefing;
+
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let dir = gamedir::resolve(&game, C05_MISSION_02).unwrap();
+    let mut b = Briefing::open(&game, &dir).unwrap().expect("The Epilogue has a briefing");
+    let (mut t, mut changes, mut last) = (0.0, Vec::new(), String::new());
+    while !b.finished() && t < 200.0 {
+        b.frame(t);
+        if b.subtitle() != last {
+            last = b.subtitle().to_owned();
+            changes.push((t, last.clone()));
+        }
+        t += 1.0 / 60.0;
+    }
+    let up = changes.iter().position(|(_, s)| s.contains("we've lost your signal")).expect("its last words");
+    assert!((changes[up].0 - 60.9).abs() < 0.3, "{:?}", changes[up]);
+    let (down, next) = &changes[up + 1];
+    assert!(next.is_empty() && (down - 77.6).abs() < 0.3, "{down} {next:?}");
+}
+
+const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";
