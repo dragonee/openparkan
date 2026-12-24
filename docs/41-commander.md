@@ -391,20 +391,21 @@ first, since nothing moves its offset `+0x10` from the 0 its constructor
 
 **The strip** (`0x1007b1e0`, only for the commander's menu, not the wingman's):
 from the pen at (100, *y*):
-- `ending_text`;
+- `ending_stub` (variant 0, `0x1007b276`);
 - a text box 158 wide with 5084 *Orders*;
 - two long buttons, `scroll_up_icon` then `scroll_down_icon` (30 × 15 each), both
   variant 0, off and `#808080` (`0x1007b2ce`, `0x1007b302`);
-- a mirrored ending.
+- `ending_stub` again, mirrored (`0x1007b32d`).
 
 **The two arrows do nothing** (*read*, as a search): their rectangles are stored
 (`+0x160`–`+0x18c`) and no code reads them, and the offset is never written again.
 *Seen*: the menu never scrolls in the recording, and in
 "Let's Play - Parkan: Iron Strategy, Part 2" the arrows are grey in unlit
-buttons each time the page is up (1:40 to 17:15).
+buttons each time the page is up (1:40 to 17:15), and the strip's ends and the
+rows' starts plain and dark (1:50).
 
 **The rows** stand 20 apart from *y* + 20, each 269 wide (`0x1007b0bf`), drawn by
-`0x1009c830`: `ending_text`, a lit `ray_emitter`, a bar 247 wide with the row's
+`0x1009c830`: `ending_stub`, a lit `ray_emitter`, a bar 247 wide with the row's
 string centred in white, and `ray_ending`. **A pressed row fills its bar** for
 1 s (`0x1009c89a`).
 
