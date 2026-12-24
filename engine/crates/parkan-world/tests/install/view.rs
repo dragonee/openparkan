@@ -1259,6 +1259,37 @@ fn the_order_menus_two_arrows_are_drawn_off() {
     );
 }
 
+/// The *Orders* strip's two ends and the start of each order row are the plain `ending_stub`,
+/// variant 0 (`iron3d.dll:0x1007b276`, `0x1007b32d`, `0x1009c8b2`), not the rimmed `ending_text`
+/// a numbered row starts with (docs/41). *Seen* on C01 Mission 04 ("Let's Play - Parkan: Iron
+/// Strategy, Part 2", 1:50).
+#[test]
+#[ignore = "needs the game install"]
+fn the_order_menus_ends_are_the_plain_stub() {
+    use glam::Mat4;
+    use parkan_world::hud::Space;
+
+    let (mut play, m, mut cockpit, [font, menu]) = unstable_equilibrium();
+    play.enter_command(object_target(&play, &m, "sbunk02.dat"));
+    play.command_frame(0.0, parkan_world::command::Edges::default());
+    cockpit.update(&mut play, 0.0);
+    cockpit.commander.turn(&mut play, 1, 0.0);
+    let drawn = cockpit.draw(&play, Space::new(640.0, 480.0), &font, &menu, Mat4::IDENTITY);
+    let at = |name: &str| drawn_as(&cockpit, &drawn, name).iter().map(|b| b.0).collect::<Vec<_>>();
+    let (stubs, rimmed) = (at("ccres_ending_stub"), at("ccres_ending_text"));
+    // The strip starts at x 100, its arrows' buttons 50 wide each, and its mirrored end, whose
+    // first corner is its right one, 5 past the second.
+    let icon = |name: &str| drawn_as(&cockpit, &drawn, name)[0].0;
+    let (top, right) = (icon("scroll_up_icon")[1] - 2.0, icon("scroll_down_icon")[0] - 10.0 + 55.0);
+    let rows = ["Standby", "Route", "Search and capture", "Seek and destroy", "Guard", "Refit"];
+    assert!(rows.iter().all(|&row| drawn.text.iter().any(|r| r.text == row)), "the menu's six rows");
+    let mut ends = vec![[100.0, top], [right, top]];
+    ends.extend((1..=rows.len()).map(|n| [100.0, top + 20.0 * n as f32]));
+    for end in ends {
+        assert!(stubs.contains(&end) && !rimmed.contains(&end), "{end:?}: {stubs:?}, not {rimmed:?}");
+    }
+}
+
 /// The satellite map covers the words under it as well as the pieces: the game draws it after the
 /// panel, and the message box after the map (docs/36, "What is drawn"). *Seen* on C01 Mission 04
 /// over the resource rows of a captured factory's screen and over the wingman menu ("Let's Play -

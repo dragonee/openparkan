@@ -147,8 +147,9 @@ Teleport's field, the sky at dusk, and the time from the last objective to *MISS
   - [x] The two arrows beside *Orders* on the Battle units page are white with their lamps lit. In the recording they are grey and unlit every time the page is up (1:40, 1:50, 2:06, 4:55, 12:20, 16:10, 17:15)
     - Read: both are drawn with variant 0, off and `#808080` (`iron3d.dll:0x1007b1e0`, the calls at `0x1007b2dd` and `0x1007b317`), and they do nothing when clicked (docs/41). The engine drew variant 1 (`commander.rs`)
     - Fixed 2026-12-24
-  - [ ] The *Orders* strip's two ends, and the left end of each order row under it, are the bright rimmed `ending_text`. In the recording they are the plain dark `ending_stub` (1:50; found while fixing the arrows)
+  - [x] The *Orders* strip's two ends, and the left end of each order row under it, are the bright rimmed `ending_text`. In the recording they are the plain dark `ending_stub` (1:50; found while fixing the arrows)
     - Read already: `0x1007b276`, `0x1007b32d` and `0x1009c8b2` (docs/41)
+    - Fixed 2026-12-24
 
 # Campaign 02
 

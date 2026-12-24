@@ -891,10 +891,11 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
         pen += UNIT_BAR;
         put(cockpit, ink, "ccres_ray_ending", [pen, y, pen + 6.0, y + ROW_HEIGHT], WHITE);
     }
-    // The order menu under the list.
+    // The order menu under the list. Its strip's two ends and its rows' starts are the plain stub,
+    // variant 0 (`0x1007b276`, `0x1007b32d`, `0x1009c8b2`).
     let top = UNIT_ROWS_TOP + ROW_STEP * list.len() as f32;
     let mut pen = MENU_X;
-    put(cockpit, ink, "ccres_ending_text", [pen, top, pen + 5.0, top + ROW_HEIGHT], WHITE);
+    put(cockpit, ink, "ccres_ending_stub", [pen, top, pen + 5.0, top + ROW_HEIGHT], WHITE);
     pen += 5.0;
     put(cockpit, ink, "ccres_body_text", [pen, top, pen + MENU_TEXT, top + ROW_HEIGHT], WHITE);
     let orders = cockpit.string(STRING_ORDERS).to_owned();
@@ -906,14 +907,14 @@ fn unit_page(cockpit: &mut Cockpit, ink: &mut Ink, play: &Play, mask: u32, now_m
         put(cockpit, ink, arrow, [pen + 10.0, top + 2.0, pen + 40.0, top + 17.0], factory::ICON_VARIANTS[0]);
         pen += 50.0;
     }
-    put(cockpit, ink, "ccres_ending_text", [pen + 5.0, top, pen, top + ROW_HEIGHT], WHITE);
+    put(cockpit, ink, "ccres_ending_stub", [pen + 5.0, top, pen, top + ROW_HEIGHT], WHITE);
     let panel = &cockpit.commander;
     let rows: Vec<u8> = panel.visible_rows(top).to_vec();
     let pressed = panel.pressed.filter(|(_, at)| now_ms - at < PRESSED_MS).map(|(c, _)| c);
     for (j, command) in rows.into_iter().enumerate() {
         let y = top + ROW_STEP * (j + 1) as f32;
         let mut pen = MENU_X;
-        put(cockpit, ink, "ccres_ending_text", [pen, y, pen + 5.0, y + ROW_HEIGHT], WHITE);
+        put(cockpit, ink, "ccres_ending_stub", [pen, y, pen + 5.0, y + ROW_HEIGHT], WHITE);
         pen += 5.0;
         put(cockpit, ink, "ccres_ray_emitter_normal", [pen, y, pen + 10.0, y + ROW_HEIGHT], WHITE);
         pen += 10.0;
