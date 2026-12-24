@@ -91,6 +91,12 @@ pub const FIRE_BAR_LOW: f32 = 0.45;
 pub const FIRE_BAR_HIGH: f32 = 0.85;
 pub const FIRE_BAR_SPEED: f32 = 0.5;
 
+/// How squarely an animal's body must face its target for its gun to fire: the cosine of the
+/// angle across the ground between its forward axis and the line to the target's origin, over
+/// this (`0x10024f3f`), so within 31.8°. It is all an animal is asked: no score, no bar and no
+/// free fire (`0x10024edf`).
+pub const ANIMAL_AIM: f32 = 0.85;
+
 /// The bar a gun's score must pass outside free fire (`0x10024e7a`–`0x10024ec5`): the low one
 /// for a unit whose chassis can fly; otherwise the high one while its live forward top speed
 /// (`MBehaviour+0x614`) is not below [`FIRE_BAR_SPEED`] or its Type carries the building bit,

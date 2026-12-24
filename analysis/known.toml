@@ -17771,7 +17771,7 @@ read = true
 module = "Behavior.dll"
 at = "0x10024f3f"
 kind = "site"
-name = "fight module: an animal fires when the aim dot is above 0.85"
+name = "fight module: an animal fires when the dot of its body's forward axis and the line to its target, across the ground, is above 0.85, in place of the factors and the bar (0x10024edf)"
 doc = "docs/29-weapons.md"
 read = true
 

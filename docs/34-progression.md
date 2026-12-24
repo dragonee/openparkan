@@ -980,20 +980,23 @@ the recording below shows it happen.
   and every 4 to 8 s while it nears (`0x10027091`–`0x100270c0`, `Attack_Nearing_ChangeTrajectory`
   not doubled), where any other unit's two are 8 to 16
   ([31-packages.md](31-packages.md#the-attack-tick-by-tick--read)).
-- **It shoots only while it walks.** The fire control does nothing for an animal whose walker is
-  idle (`0x10024069`).
+- **It shoots only while it walks, and only at what it faces.** The fire control does nothing for
+  an animal whose walker is idle (`0x10024069`), and lets its gun fire only with its body within
+  31.8° of its target across the ground (`0x10024f3f`,
+  [29-weapons.md](29-weapons.md#how-the-ai-fires--read)).
 
 So an animal that fights from afar flies toward its target, its body within the angle that its
 point's 80 m aside makes, and its round, leaving along the barrel, goes that way at the target's
 height. Within about 100 m its points fall beside it or behind it, three picks in ten excepted,
-and it spits where its body faces. The tushkan, the bird and the medusa aim nothing across the
+and it holds its spit while it faces away. The tushkan, the bird and the medusa aim nothing across the
 ground but by walking.
 
-*Measured on openparkan's engine* since 2026-12-18: C01 M02's medusa, shot from 60 m and
-attacking the hero for 30 s, spits eight times, every round within 0.01° of its barrel, across the
-ground a median 97° off the hero, 1° to 130° (nine times, a median 76°, before the goal's areal
-was put in, [24-motion.md](24-motion.md#the-local-path--read))
-(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`).
+*Measured on openparkan's engine* since 2026-12-24: C01 M02's medusa, shot from 154 m and
+attacking the hero for the 10 s its attack lasts, spits eight times, every round along its barrel
+and across the ground a median 12° off the hero, 1° to 21°
+(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`). Over six draws of its
+stream it spits 3 to 9 times from there and 0 to 7 from 60 m, never more than 37° off him. Before,
+it was not asked to face him: 9 or 10 on every draw, from 60 m as much as 178° off.
 
 ### Seen in a recording
 

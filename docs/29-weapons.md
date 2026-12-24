@@ -1320,8 +1320,15 @@ that one answer.
   Past the bar, the gun fires **one shot** (`CIS_SINGLEFIGHT`, `0x200`,
   `0x10024fa2`). Before that it must have both factors above 0, its timer run
   out (`0x10024f52`) and the unit's line clear (`0x10024f69`), in that order.
-  An animal that fails the factors or the bar instead needs the dot product at
-  `0x10024330` above 0.85 (`0x10024f3f`), and then the same timer and line.
+  **An animal is asked none of it, only that it faces its target** (*read*, corrected
+  2026-12-24). Its Type, `0x20000000`, jumps the factors and the bar in either case, in a task
+  and out of one (`0x10024eda`–`0x10024edf`), to one test (`0x10024f38`–`0x10024f4c`): the dot of
+  its body's forward axis and the line to its target's origin, both normalised across the ground
+  with their heights dropped (`0x100242e6`–`0x10024330`, `0x100210e0`), must be over 0.85. So it
+  shoots only with its nose **within 31.8°** of its target, and then on the same timer and line.
+  This page had the test as a second chance for an animal that failed its score, and
+  openparkan's animals fired whichever way they faced while they attacked
+  ([34-progression.md](34-progression.md#what-turns-an-animals-body--read-and-measured)).
 - **Its own timer.** The shot also waits for the gun's randomised timer: 30 ÷
   magazine s plus up to as much again when the magazine holds more than 2,
   otherwise 0.5 s plus up to 1.5. Both are divided by the difficulty profile's

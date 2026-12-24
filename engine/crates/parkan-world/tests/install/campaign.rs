@@ -193,35 +193,6 @@ fn c01_m02s_medusa_shot_by_the_hero_turns_on_it() {
         off[off.len() - 1]
     );
     assert!(median.abs() < 3.0, "the barrel looks at the hero's height: {median:.1}° off");
-
-    // Its own gun's shot group runs on the effect its load group made (docs/13, "Who runs an
-    // action 11"): action 10 plays `sht_anl_*` once through, and the action 11 beside it lets it
-    // fall back into its own mode as that end passes.
-    let own = |play: &mut parkan_world::play::Play| {
-        let (_, i) = play
-            .fx
-            .instances
-            .iter()
-            .find(|(o, i)| o.target() == Some(medusa) && i.effect.name.starts_with("sht_anl"))
-            .expect("made as it was placed");
-        (i.mode, i.effect.header.mode, i.back_to_own)
-    };
-    let (rest, header, _) = own(&mut play);
-    assert_eq!(rest, header, "at rest in its own mode");
-    let mut spat = None;
-    for tick in 0..(20 * 60) {
-        play.tick(1000.0 / 60.0, [0.0; 2]);
-        let (mode, _, asked) = own(&mut play);
-        if mode == parkan_formats::fxid::TIME_ONCE {
-            assert!(asked, "asked back as it is started");
-            spat = Some(tick);
-        } else if spat.is_some() {
-            assert_eq!(mode, header, "and back in its own");
-            break;
-        }
-    }
-    assert!(spat.is_some(), "it spits at the hero");
-    assert_eq!(own(&mut play).0, header);
 }
 
 /// A medusa's gun has no sight: its pitch channel names no point, so its shot does not converge
@@ -229,7 +200,9 @@ fn c01_m02s_medusa_shot_by_the_hero_turns_on_it() {
 /// (`Control.dll:0x1002a302`-`0x1002a32b`), the way its body faces across the ground with `GP`
 /// tilted to the hero's rise. Nothing but its walk turns that body (docs/34, "What turns an
 /// animal's body"): the attack's points lie short of the hero along the line to it, up to 80 m
-/// aside, or on the hero itself on 30% of an animal's picks.
+/// aside, or on the hero itself on 30% of an animal's picks. And it fires only while that has it
+/// facing him within 31.8° across the ground (`Behavior.dll:0x10024f3f`), whatever its task: from
+/// 60 m, where its walk soon has it facing past him, it may spit at nothing.
 #[test]
 #[ignore = "needs the game install"]
 fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
@@ -240,7 +213,7 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
     let medusa = play.units.iter().position(|u| u.type_word & CLASS_ANIMAL != 0).expect("a medusa");
     let r = play.robots.iter().position(|(t, _)| *t == medusa).expect("the medusa is a robot");
     let at = play.battle.combat.targets[medusa].position;
-    assert!(play.stand_at(at.x + 60.0, at.y, 0.0));
+    assert!(play.stand_at(at.x + 120.0, at.y, 0.0));
     for _ in 0..60 {
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }
@@ -256,10 +229,35 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
     let from = play.hero.collision_centre() + glam::Vec3::Z * 2.0;
     let at = play.battle.combat.targets[medusa].centre;
     play.battle.combat.fire(kind, None, from, at - from, glam::Vec3::ZERO, 1.0, None);
+
+    // Its own gun's shot group runs on the effect its load group made (docs/13, "Who runs an
+    // action 11"): action 10 plays `sht_anl_*` once through, and the action 11 beside it lets it
+    // fall back into its own mode as that end passes.
+    let own = |play: &mut parkan_world::play::Play| {
+        let (_, i) = play
+            .fx
+            .instances
+            .iter()
+            .find(|(o, i)| o.target() == Some(medusa) && i.effect.name.starts_with("sht_anl"))
+            .expect("made as it was placed");
+        (i.mode, i.effect.header.mode, i.back_to_own)
+    };
+    let (rest, header, _) = own(&mut play);
+    assert_eq!(rest, header, "at rest in its own mode");
+    let (mut played, mut back) = (false, false);
+
     let mut seen = std::collections::HashSet::new();
     let (mut off_barrel, mut off_hero) = (Vec::new(), Vec::new());
     for _ in 0..(30 * 60) {
         play.tick(1000.0 / 60.0, [0.0; 2]);
+        let (mode, _, asked) = own(&mut play);
+        if mode == parkan_formats::fxid::TIME_ONCE {
+            assert!(asked, "asked back as it is started");
+            played = true;
+        } else if played {
+            assert_eq!(mode, header, "and back in its own");
+            back = true;
+        }
         if !matches!(play.robots[r].1.behaviour.task(), Task::Attack { .. }) {
             continue;
         }
@@ -275,6 +273,7 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
         }
     }
     assert!(off_barrel.len() >= 5, "it spits: {off_barrel:?}");
+    assert!(played && back, "its shot group plays through and falls back");
     off_hero.sort_by(f32::total_cmp);
     eprintln!(
         "{} spits, the most off its barrel {:.2}°; across the ground off the hero a median {:.0}°, {:.0}° to {:.0}°",
@@ -285,6 +284,8 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
         off_hero[off_hero.len() - 1]
     );
     assert!(off_barrel.iter().all(|&a| a < 2.0), "along its barrel: {off_barrel:?}");
+    // 31.8° as the shot is asked, and what it turns in the stroke before the round leaves.
+    assert!(off_hero.iter().all(|&a| a < 40.0), "and at the hero: {off_hero:?}");
 }
 
 /// The Iron Monster's third objective, the enemy's heavy warbot destroyed: the player's script

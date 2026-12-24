@@ -25,8 +25,9 @@ use parkan_formats::mission::{
 use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
-    Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS, SERVICE_MAGAZINE,
-    Search, Seen, Senses, Takt, Task, Usable, Worth, distance_score, fire_bar, fire_line, fire_wait_ms,
+    ANIMAL_AIM, Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS,
+    SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth, distance_score, fire_bar, fire_line,
+    fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, Target};
 use parkan_sim::damage::{
@@ -760,6 +761,9 @@ fn aim_and_fire(
     // `0x10024381`): how far the unit stands from its target, and how far above it.
     let distance = at.distance(victim.position);
     let above = at.z - victim.position.z;
+    // How squarely its body faces the target, across the ground (`0x100242e6`–`0x10024330`).
+    let across = |v: Vec3| v.truncate().normalize_or_zero();
+    let facing = across(robot.walker.body.forward()).dot(across(victim.position - at));
     // The line every gun waits on, worked out once a pass for the whole unit (`0x10024464`–
     // `0x10024989`), from the node its first turret sits on to the part it aims at. No round's
     // flags are asked: a guided or a lobbed round waits on it as any other does. Free fire
@@ -794,8 +798,8 @@ fn aim_and_fire(
     // factors and the bar are worked out as outside the task.
     let free = takt.fire_freely && line_clear();
     // The bar by what the unit is and how fast it may go now (`0x10024e7a`–`0x10024ec5`): the
-    // live forward top speed is the limited one, which damage lowers.
-    let bar = if free { 0.0 } else { fire_bar(robot.flyer, robot.walker.limits.top_speed[1], type_word) };
+    // live forward top speed is the limited one, which damage lowers. Free fire has none.
+    let bar = fire_bar(robot.flyer, robot.walker.limits.top_speed[1], type_word);
     for g in 0..robot.guns.len() {
         let gun = &robot.guns[g];
         // Heavy rounds are held back: a gun whose round does more than 10,000 fires only at a
@@ -803,15 +807,18 @@ fn aim_and_fire(
         if gun.round_damage > parkan_sim::guns::HEAVY_ROUND && !building {
             continue;
         }
-        let score = if free {
-            0.5
+        let passes = if animal {
+            // An animal is asked no score, only how squarely its body faces the target
+            // (`0x10024edf`, `0x10024f3f`), on a building or off it.
+            facing > ANIMAL_AIM
+        } else if free {
+            true
         } else {
             // The two factors, each 1 − θ × d ÷ R (`0x10024cea`, `0x10024db4`). The turret's θ
             // is its share of the aim's ([`Rig::aim_theta`]). The gun's comes of its report
             // (`0x10024d54`): 0 gives 0, 1 gives what is left of its lock × π, and anything else
             // π, so a gun in its stroke, waiting out its interval, short of charge, not ready,
-            // past its range or off its barrel has no score to pass (docs/29). An animal's gun
-            // takes no factor of its own (`0x10024d9e`).
+            // past its range or off its barrel has no score to pass (docs/29).
             let turret = 1.0 - turret_theta * distance / reach.max(1.0);
             let theta = match gun.lamp_report() {
                 0 => 0.0,
@@ -821,15 +828,13 @@ fn aim_and_fire(
                 1 => 0.0,
                 _ => std::f32::consts::PI,
             };
-            let own = if animal { 1.0 } else { 1.0 - theta * distance / reach.max(1.0) };
-            if turret <= 0.0 || own <= 0.0 {
-                continue;
-            }
-            let ramp = if animal { 0.0 } else { SCORE_RAMP };
-            distance_score(distance, above, gun.round_speed, gun.round_flags, ramp) * turret * own
+            let own = 1.0 - theta * distance / reach.max(1.0);
+            // A score must pass the bar, not reach it (`0x10024f13`–`0x10024f1e`), and neither
+            // factor may be 0 or under (`0x10024ee1`).
+            let score = distance_score(distance, above, gun.round_speed, gun.round_flags, SCORE_RAMP);
+            turret > 0.0 && own > 0.0 && score * turret * own > bar
         };
-        // A score must pass the bar, not reach it (`0x10024f13`–`0x10024f1e`).
-        if score <= bar {
+        if !passes {
             continue;
         }
         // The gun's timer is asked only now, and asking it once it has run out sets it again
