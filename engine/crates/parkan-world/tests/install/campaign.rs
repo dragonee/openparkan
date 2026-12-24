@@ -2984,18 +2984,35 @@ fn a_clan_that_once_held_a_mine_never_asks_for_another() {
 /// 0x1000cf9d`, the clan's own number handed to `0x10006130`), which is what `Problems0` sets
 /// against `dBuildingProtectHits`, and `PBM_BUILDING_PROTECT_Start` then gathers only the
 /// difference. So a guard keeps the want down, and an enemy about the building does nothing to
-/// it, in either direction (docs/15, "What these functions measure").
+/// it, in either direction (docs/15, "What these functions measure"). A guard is units: the sum
+/// walks the areal records' units and none of their buildings (`0x100061ab`), so a building's own
+/// walls and guns keep no want down, and one that nobody stands by is held by 0.
 #[test]
 #[ignore = "needs the game install"]
 fn c01_m03s_enemy_asks_to_protect_a_building_by_the_guard_it_has_and_not_by_who_is_against_it() {
     const PBM_BUILDING_PROTECT: &str = "PBM_BUILDING_PROTECT";
-    let raised = |own: f32, others: f32| {
+    let raised = |guard: f32, walls: f32, others: f32| {
         let (mut p, _) = campaign_progression_at(gamedir::C01_MISSION_03, 0);
         let clan = p.others.iter().find(|o| o.handlers.iter().any(|h| h == "PBM_BUILDING_PROTECT_Start"));
         let clan = clan.expect("c1m3e defines it").clan;
-        let priced: Vec<(i32, i64)> = p.progress.objects().map(|(id, c, _, _)| (id, c)).collect();
-        for (id, c) in priced {
-            p.progress.set_strength(id, if c == clan { own } else { others });
+        let placed: Vec<(i32, i64, u32, [f32; 2])> = p.progress.objects().collect();
+        for (n, (id, c, word, at)) in placed.into_iter().enumerate() {
+            let building = word & 0x8000_0000 != 0;
+            p.progress.set_strength(
+                id,
+                if c != clan {
+                    others
+                } else if building {
+                    walls
+                } else {
+                    0.0
+                },
+            );
+            if c == clan && building {
+                let by_it = 900 + n as i32;
+                p.progress.join(by_it, clan, 0x0100_8000, glam::Vec3::new(at[0] + 20.0, at[1], 0.0), 0.0);
+                p.progress.set_strength(by_it, guard);
+            }
         }
         let mut now = 0.0;
         p.swept.clear();
@@ -3006,10 +3023,11 @@ fn c01_m03s_enemy_asks_to_protect_a_building_by_the_guard_it_has_and_not_by_who_
         let planner = p.planner_of(clan).unwrap();
         planner.standing().find(|(_, q)| q.name == PBM_BUILDING_PROTECT).map(|(_, q)| q.p[2])
     };
-    assert_eq!(raised(0.0, 0.0), Some(0), "no guard: it asks, and says it has none");
-    assert_eq!(raised(0.0, 1e6), Some(0), "an enemy about adds nothing to the guard");
-    assert_eq!(raised(1e6, 0.0), None, "a guard past the 25 it wants: it does not ask");
-    assert_eq!(raised(1e6, 1e6), None, "and an enemy about does not make it");
+    assert_eq!(raised(0.0, 0.0, 0.0), Some(0), "no guard: it asks, and says it has none");
+    assert_eq!(raised(0.0, 0.0, 1e6), Some(0), "an enemy about adds nothing to the guard");
+    assert_eq!(raised(0.0, 1e6, 0.0), Some(0), "nor does the building itself, whatever it is worth");
+    assert_eq!(raised(1e6, 0.0, 0.0), None, "a guard past the 25 it wants: it does not ask");
+    assert_eq!(raised(1e6, 0.0, 1e6), None, "and an enemy about does not make it");
 }
 
 /// And the capture: the player takes the enemy's Generator, the enemy's SuperAI runs
@@ -4711,12 +4729,12 @@ const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";
 /// (docs/14, "Ids 5 and 6 are damage a second"; docs/15, "What a strength is"): a 37 mm shell is
 /// 100, 99 of them its hit points, so a tiny spider with two such guns is worth 8.3, among the 7.6 to
 /// 11.3 of the store's tiny designs. Priced by the explosion alone it was worth 0.12, and Outflanking
-/// Maneuver's guard for the factory, which asks for 25, took every free warbot there was: the two at
+/// Maneuver's first guard, which asks for 25, took every free warbot there was: the two at
 /// the bunker left it at once, where the recording has one still there 1:57 into play ("Let's Play -
 /// Parkan: Iron Strategy, Part 1", 9_rcJkRzgZQ, 13:07).
 #[test]
 #[ignore = "needs the game install"]
-fn c01_m03s_factory_guard_is_sized_by_what_the_guns_do_and_leaves_the_bunkers_two() {
+fn c01_m03s_first_guard_is_sized_by_what_the_guns_do_and_leaves_the_bunkers_two() {
     let mut play = campaign_play_at(gamedir::C01_MISSION_03, Some(1));
     play.god_mode();
     let unit = |play: &parkan_world::play::Play, id: i32| {
@@ -4741,8 +4759,55 @@ fn c01_m03s_factory_guard_is_sized_by_what_the_guns_do_and_leaves_the_bunkers_tw
         let gone = stands(&play, t).distance(post);
         assert!(gone < 5.0, "{} is {gone:.0} m off its post by the bunker at 20 s", play.units[t].name);
     }
-    let factory = stands(&play, unit(&play, 17)).distance(posts[0]);
-    assert!(factory > 100.0, "and the factory has a guard of its own");
+    let planner = play.progression.as_ref().unwrap().planner_of(1).unwrap();
+    let (_, guard) = planner.standing().find(|(_, q)| q.name == "PBM_BUILDING_PROTECT").expect("a guard");
+    let mut sent: Vec<i32> = guard.units.iter().flatten().copied().collect();
+    sent.sort();
+    assert_eq!(sent, [10, 11, 12, 17], "the four others are the guard");
+}
+
+/// A place is held by the units about it and by no building (`ai.dll:0x100061ab`), so *Outflanking
+/// Maneuver*'s enemy, `c1m3e`, sees its Generator held by nobody, asks for the whole 25 for it and
+/// sends the four free warbots nearest; and once they are there the least guarded is the bunker,
+/// which is asked for too, and its two spiders are its guard. Counting the buildings, the Generator
+/// held itself with 19 and the bunker itself with thousands: the bunker was never asked for, and
+/// TSW-6 and TSW-7 went off to the Generator, a kilometre away. Over 30 walk seeds TSW-6 is within
+/// 250 m of the bunker at 1:52 in 28, and was in none. The let's play's Part 1 has TSW-6
+/// about 90 m from the bunker at 1:52 into play ("Let's Play - Parkan: Iron Strategy, Part 1",
+/// 9_rcJkRzgZQ, 13:06 to 13:11), 164 m from where it was placed.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m03s_generator_is_held_by_nobody_and_tsw_6_is_the_bunkers_own_guard() {
+    use parkan_sim::behaviour::{Guarded, Task};
+    const GENERATOR: i32 = 0x8000_0001_u32 as i32;
+    const BUNKER: i32 = 0x8000_0003_u32 as i32;
+
+    let mut play = campaign_play_at(gamedir::C01_MISSION_03, Some(1));
+    play.god_mode();
+    let by_id = |play: &parkan_world::play::Play, id: i32| {
+        play.units.iter().position(|u| u.logical_id == id && u.clan == Some(1)).expect("the enemy's")
+    };
+    let (bunker, tsw_6) = (by_id(&play, BUNKER), by_id(&play, 13));
+    // What each building the enemy asks to protect was held by as it asked, the first time.
+    let mut asked: Vec<(i32, u32)> = Vec::new();
+    for _ in 0..112 * 60 {
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        let planner = play.progression.as_ref().unwrap().planner_of(1).unwrap();
+        for (_, q) in planner.standing().filter(|(_, q)| q.name == "PBM_BUILDING_PROTECT") {
+            if !asked.iter().any(|a| a.0 == q.p[0] as i32) {
+                asked.push((q.p[0] as i32, q.p[2]));
+            }
+        }
+    }
+    assert_eq!(asked[0], (GENERATOR, 0), "the Generator first, held by nobody");
+    assert!(asked.iter().any(|a| a.0 == BUNKER && a.1 < 25), "and the bunker, held by its two: {asked:x?}");
+    let Task::Patrol { guarded, radius, .. } = play.machine(tsw_6).unwrap().behaviour.task() else {
+        panic!("TSW-6 patrols");
+    };
+    assert_eq!((guarded, radius), (Guarded::Building(BUNKER), 150.0), "TSW-6 patrols about the bunker");
+    let at = |t: usize| play.battle.combat.targets[t].position.truncate();
+    let off = at(tsw_6).distance(at(bunker));
+    assert!(off < 250.0, "and is by it at 1:52: {off:.0} m");
 }
 
 /// A unit that is hit calls every warrior of its clan within 400 of it (`Behavior.dll:

@@ -347,6 +347,14 @@ doc = "docs/15-behaviour.md"
 
 [[entry]]
 module = "ArealMap.dll"
+at = "0x100012c0"
+kind = "function"
+name = "areal map slot 6: an areal's record of what stands in it, its buildings at +4 (count) and +8, its units at +0xc and +0x10, 0x28 bytes each"
+read = true
+doc = "docs/15-behaviour.md"
+
+[[entry]]
+module = "ArealMap.dll"
 at = "0x10001a57"
 kind = "site"
 name = "areal map slot 8 answers only a logical id with the top bit set"
@@ -648,7 +656,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000c847"
 kind = "function"
-name = "script function 35: an enemy object with no PBM_BUILDING_CAPTURE raised, generators first, the least held against it of its rank; that strength out"
+name = "script function 35: an enemy building with no PBM_BUILDING_CAPTURE raised, generators first, the least held against it of its rank; that strength out"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -656,7 +664,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000db98"
 kind = "function"
-name = "script function 36: the enemy object with the least strength held against it; that strength out"
+name = "script function 36: the enemy unit with the least strength held against it; that strength out"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -664,7 +672,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000cedf"
 kind = "function"
-name = "script function 37: the clan's building with the least strength held against it; that strength out"
+name = "script function 37: the clan's building with the least of the clan's own units' strength within 250 of it; that strength out"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -880,7 +888,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000e8e7"
 kind = "function"
-name = "script function 64: the enemy inside the base radius with the least strength about it; that strength out"
+name = "script function 64: the enemy building inside the base radius with the least strength about it; that strength out"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -904,7 +912,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000eec7"
 kind = "function"
-name = "script function 67: the clan's factory and the strength standing within f of it"
+name = "script function 67: the clan's first factory and the clan's own units' strength within 250 of it"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -936,7 +944,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x1000f12e"
 kind = "function"
-name = "script function 71: the enemy object of exactly a type with the least strength held against it; that strength out"
+name = "script function 71: the enemy building of exactly a type with the least strength held against it; that strength out"
 read = true
 doc = "docs/15-behaviour.md"
 
@@ -944,7 +952,7 @@ doc = "docs/15-behaviour.md"
 module = "ai.dll"
 at = "0x10006130"
 kind = "function"
-name = "the strength standing within f of a point: every areal-map object inside that circle, and with no clan named (-1) the enemy's alone, summed through 0x1000fc70 -- what functions 35, 36, 37, 40, 44, 64, 67 and 71 score a candidate by"
+name = "the strength standing within f of a point: every unit the areal map lists inside that circle and no building (the record's +0xc and +0x10, never +4 and +8), and with no clan named (-1) the enemy's alone, summed through 0x1000fc70 -- what functions 35, 36, 37, 40, 44, 64, 67 and 71 score a candidate by"
 read = true
 doc = "docs/15-behaviour.md"
 

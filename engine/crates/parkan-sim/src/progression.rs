@@ -643,29 +643,27 @@ impl Progress {
     }
 
     /// The strength standing within `radius` of (x, y): `ai.dll:0x10006130` sums it over the
-    /// objects the areal map holds inside that circle, and asked for no clan in particular it
-    /// counts the enemy's alone — how strongly a place is held against the clan asking.
+    /// **units** the areal map holds inside that circle, and asked for no clan in particular it
+    /// counts the enemy's alone — how strongly a place is held against the clan asking. A building
+    /// counts for nothing, its guns, its shield and its life alike: of the two lists each areal's
+    /// record hands out, the sum walks the one at `+0xc` and `+0x10`, the units'
+    /// (`0x100061ab`, `0x100061ca`), and never the buildings' at `+4` and `+8` (docs/15, "What a
+    /// place is held by").
     ///
-    /// The formula is [`strength`], over the life each object has left and its guns as the
-    /// play last refreshed them ([`Progress::refresh`]); an object no caller has priced counts
+    /// The formula is [`strength`], over the life each unit has left and its guns as the
+    /// play last refreshed them ([`Progress::refresh`]); a unit no caller has priced counts
     /// [`UNPRICED`].
     pub fn strength_near(&self, hostile: impl Fn(i64) -> bool, x: f32, y: f32, radius: f32) -> f32 {
         let near = |at: [f32; 2]| (at[0] - x).hypot(at[1] - y) < radius;
-        let units = self
-            .units
+        self.units
             .iter()
             .filter(|u| u.alive && hostile(u.clan) && near(u.reported))
-            .map(|u| u.contact.strength);
-        let buildings = self
-            .buildings
-            .iter()
-            .filter(|b| b.alive && hostile(b.clan) && near(b.at))
-            .map(|b| b.contact.strength);
-        units.chain(buildings).sum()
+            .map(|u| u.contact.strength)
+            .sum()
     }
 
-    /// Function 71 (`ai.dll:0x1000f12e`): of the enemy objects whose type word is exactly
-    /// `type_word`, the one the least enemy strength stands within `radius` of — the least
+    /// Function 71 (`ai.dll:0x1000f12e`): of the enemy buildings (`0x1000f28d`) whose type word is
+    /// exactly `type_word`, the one the least enemy strength stands within `radius` of — the least
     /// defended — and that strength. `hostile` is the clan table's own test: another clan the
     /// running clan's relation word gives 0. `None` where no object answers, which the caller
     /// reads as `ERROR`. Functions 35, 36, 37, 40 and 64 pick by the same score.
@@ -675,9 +673,10 @@ impl Progress {
         type_word: u32,
         radius: f32,
     ) -> Option<(i32, f32)> {
-        self.objects()
-            .filter(|&(_, clan, word, _)| word == type_word && hostile(clan))
-            .map(|(id, _, _, at)| (id, self.strength_near(&hostile, at[0], at[1], radius)))
+        self.buildings
+            .iter()
+            .filter(|b| b.alive && b.type_word == type_word && hostile(b.clan))
+            .map(|b| (b.id, self.strength_near(&hostile, b.at[0], b.at[1], radius)))
             // The first of an equal pair is kept: the game's own loop takes a candidate only
             // when it is strictly below the best so far.
             .reduce(|best, one| if one.1 < best.1 { one } else { best })
@@ -1243,12 +1242,12 @@ mod tests {
         let hostile = |clan: i64| clan == 0;
         assert_eq!(
             p.enemy_of_type(hostile, bunker, 100.0),
-            Some((0x8000_0001_u32 as i32, 1.0)),
+            Some((0x8000_0001_u32 as i32, 0.0)),
             "the bunker is the only one of its type an enemy holds, and stands alone"
         );
         assert_eq!(
             p.enemy_of_type(hostile, plant, 100.0),
-            Some((0x8000_0005_u32 as i32, 1.0)),
+            Some((0x8000_0005_u32 as i32, 0.0)),
             "of the two factories the player holds, the one nothing guards"
         );
         assert_eq!(p.enemy_of_type(hostile, 0x8000_0002, 100.0), None, "no enemy generator");
@@ -1293,22 +1292,27 @@ mod tests {
         assert_eq!(hit_points(1314.0, Some(0.0), 6300.0), f32::MAX, "an armour that keeps nothing");
     }
 
+    /// A place is held by the units about it and by no building (`ai.dll:0x100061ab`).
     #[test]
-    fn a_priced_object_holds_its_strength_and_an_unpriced_one_holds_itself() {
+    fn a_priced_unit_holds_its_strength_an_unpriced_one_holds_itself_and_a_building_holds_nothing() {
+        let bunker = 0x8000_0001_u32 as i32;
         let mut p = Progress::new(&[], &[], []);
-        p.place_building(0x8000_0001_u32 as i32, 0, 0x8001_0000, Vec3::ZERO);
-        p.join(6, 0, 0x0100_8000, Vec3::new(10.0, 0.0, 0.0), 0.0);
+        p.place_building(bunker, 0, 0x8001_0000, Vec3::ZERO);
         let hostile = |clan: i64| clan == 0;
-        assert_eq!(p.strength_near(hostile, 0.0, 0.0, 100.0), 2.0, "two objects, neither priced");
+        assert_eq!(p.strength_near(hostile, 0.0, 0.0, 100.0), 0.0, "a bunker nobody stands by");
+        p.join(6, 0, 0x0100_8000, Vec3::new(10.0, 0.0, 0.0), 0.0);
+        p.join(7, 0, 0x0100_8000, Vec3::new(20.0, 0.0, 0.0), 0.0);
+        assert_eq!(p.strength_near(hostile, 0.0, 0.0, 100.0), 2.0, "two units, neither priced");
         // A large bunker sums 66010 hit points and the hero 7362; unarmed, that is 0.528 and
         // 0.0589 ([23-economy.md] has neither, these are the `.ndp` sums docs/15 measures).
-        p.set_strength(0x8000_0001_u32 as i32, strength(0.0, 66010.0));
+        p.set_strength(bunker, strength(0.0, 66010.0));
         p.set_strength(6, strength(0.0, 7362.0));
+        p.set_strength(7, strength(0.0, 7362.0));
         let held = p.strength_near(hostile, 0.0, 0.0, 100.0);
-        assert!((held - 0.586_976).abs() < 1e-5, "{held}");
+        assert!((held - 2.0 * strength(0.0, 7362.0)).abs() < 1e-6, "{held}");
         // Out of the circle it holds nothing, and a destroyed object holds nothing either.
         assert_eq!(p.strength_near(hostile, 400.0, 0.0, 100.0), 0.0);
-        p.destroyed(0x8000_0001_u32 as i32);
+        p.destroyed(6);
         let left = p.strength_near(hostile, 0.0, 0.0, 100.0);
         assert!((left - strength(0.0, 7362.0)).abs() < 1e-6, "{left}");
     }

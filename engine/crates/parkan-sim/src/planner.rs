@@ -270,6 +270,12 @@ impl Candidate {
         self.type_word == ROBOT_BATTLEUNIT && CAPTURER_SIZES.contains(&self.size_class)
     }
 
+    /// Whether the clan areal map lists it among an areal's buildings, by the bit its Type
+    /// carries, and not among its units (`ArealMap.dll:0x10006e40`).
+    pub fn building(&self) -> bool {
+        self.type_word & crate::behaviour::BUILDING_BIT != 0
+    }
+
     /// Whether it is a battle unit, the class `TAKE_ALL_BATTLE_UNITS` and function 38 count.
     pub fn battle(&self) -> bool {
         self.type_word & ROBOT_BATTLEUNIT == ROBOT_BATTLEUNIT

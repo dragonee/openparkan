@@ -1780,7 +1780,11 @@ the player's SWW-2, the one hostile warrior there is, whose shield is red two se
 later. The hero was never what they came for.
 
 openparkan modelled none of it until 2026-12-24. On the hero's way as the recording has
-it, over 30 walk seeds, the two never came.
+it, over 30 walk seeds, the two never came. With the call, and with the spiders guarding
+the Generator ([15-behaviour.md](15-behaviour.md#what-a-place-is-held-by--read-measured-and-seen)),
+they come in 1 run of 30, the one in which a spider is hit within 400 of them (197 m; 403
+to 719 in the others), and are at the hero's by 52 s. *Not established* is why the
+recording's TSW-4 walks east to where they hear it.
 
 ## The fire control — *read*
 

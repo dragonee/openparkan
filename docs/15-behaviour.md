@@ -493,9 +493,9 @@ a *guess*.
 
 **What these functions measure is a strength, not a distance** (*read*), and the
 float *f* is the radius it is measured over. `0x10006130` walks the areal map,
-keeps every object standing within *f* of a point — the enemy's alone unless a
-clan is named, in which case that clan's — and sums `(q + 0.8) × p × 1e-5` over
-each (`0x1000fc70`, over the two floats an areal-map entry caches at `+0x20` and
+keeps every **unit** standing within *f* of a point — the enemy's alone unless a
+clan is named, in which case that clan's, and [no building](#what-a-place-is-held-by--read-measured-and-seen) —
+and sums `(q + 0.8) × p × 1e-5` over each (`0x1000fc70`, over the two floats an areal-map entry caches at `+0x20` and
 `+0x24`; the same formula gives one unit's strength at `0x100065e0`, over
 `IControl` property `0x36` and interface `0x204`'s `+4`). What those floats are
 is read [below](#what-a-strength-is--read-and-measured): **guns over hit
@@ -545,6 +545,64 @@ so far — the least defended, not the nearest. 44 and 67 score without picking.
 An earlier reading of this page called the score a distance and these functions
 "the nearest"; it was wrong.
 
+#### What a place is held by — *read*, *measured* and *seen*
+
+**Units, and no building.** This page said *every object* until 2026-12-24. The
+clan's areal map files what stands in an areal in two lists, by the top bit of the
+Type (`ArealMap.dll:0x10006e40`), and slot 6 hands both out in one record
+(`0x100012c0`): the buildings at `+4` (count) and `+8`, the units at `+0xc` and
+`+0x10` (`0x10007226`–`0x1000724a`). `0x10006130` reads `+0xc` and `+0x10`
+(`0x100061ab`, `0x100061ca`) and never the other pair. The control is the walks that
+gather candidates, which go through the same slot: 35, 64, 71 and 18 read `+4` and
+`+8` (`0x1000c96d`, `0x1000ea1c`, `0x1000f28d`, `0x1000a273`), 36, 47 and 10 `+0xc`
+and `+0x10` (`0x1000dcea`, `0x1000d891`, `0x1000a9ef`). So what 35, 64 and 71 pick is
+a **building**, what 36 and 47 pick a **unit**, and what any of them is scored by, the
+units about it. A bunker's guns, its shield and its walls keep nobody off by a
+script's figures, and a building with no unit within *f* is held by 0.
+
+*Measured*, over the 103 buildings placed in 18 of the campaign's missions: by the
+formula a bunker would count 5,820 or 7,213, a tower building 4,473 or
+5,550 and a generator 19.7, against 7.6 to 11.3 for a tiny warbot. So counting them
+hid every building with a bunker or a tower building within *f* from a script that asks
+who is weakly held; and the bars `c1m3e` sets, 16 and 25, are two and three tiny
+warbots.
+
+**What it decides on *Outflanking Maneuver*.** `c1m3e`'s `Problems0` asks function 37
+for the clan's least guarded building each clan takt and raises
+`PBM_BUILDING_PROTECT` for it under 25. At the first takt that is the Generator
+(1194, 197), which no unit stands within 250 of: 0, so the `_Start` gathers for the
+whole 25 and sends the four free warbots nearest, ids 10, 11, 12 and 17. It raises
+`PBM_PLACE_PROTECT` too, for (1125, 1165), where under 16 stands within 500; id 16
+does until its own order has taken it off to the factory. That want takes the two
+free warbots left, TSW-6 and TSW-7. And once the Generator's guard is there, the least
+guarded building is the **bunker** (570, 1237), whose one to three spiders are 8 to 24:
+it is raised for, at the greater weight, and the two are called back to it, on a patrol
+of radius 150.
+
+**Seen**, "Let's Play - Parkan: Iron Strategy, Part 1", 9_rcJkRzgZQ. At 13:06 to
+13:11, 1:52 into play, TSW-6 is at about (482, 1260) by the radar: 90 m from the
+bunker and 164 m from where the mission places it, so neither standing at its post nor
+gone to the Generator, 1,280 m off.
+
+openparkan counted the buildings, so the Generator held itself with 19 and the bunker
+itself with 7,213, the bunker was never asked for, and both its spiders went to the
+Generator at 44 s. *Measured* at 1:52 over 30 walk seeds, medium, the hero on the
+recording's way and shooting at what he shot at there: TSW-6 within 250 m of the bunker
+in **0 of 30** before and **27 of 30** since, 115 m off in the middle run; with the hero
+standing still, 0 and 28; and 30 of 30 at 2:53, where an older recording
+(1X-DyyPw0_w) has it by the bunker still. The Generator is asked for at the first takt and held by 0 in
+all 30, the southern place at 44 to 74 s and the bunker at 74 to 112 s. Which of the two
+spiders stays turns on the hero: in the 8 runs where TSW-4 and TSW-5 both die, as they
+do in the recording, one of the two takes their place at the Generator, TSW-7 in 6 and
+TSW-6 in 2, and in the other 22 neither does. [The call for
+help](31-packages.md#the-call-for-help--read-measured-and-seen) has no part in it: the
+nearest unit hit in the recording by then, TSW-5 near (545, 650), is 497 m from
+TSW-6's post, and with the call alone the count is still 0 of 30.
+
+*Not established*: where on its patrol the recording has it. It is west of the bunker
+there, and openparkan's in 1 run of 30, coming back from the southern place on the
+other side.
+
 **Functions 37 and 67 pass no radius, because they carry their own** (*read*): each
 hands `0x10006130` the float 250 and the clan's own number (`0x1000cf9d`–`0x1000cfb3`,
 `0x1000ef7a`–`0x1000ef90`). That routine's clan word is a filter: at −1 it takes
@@ -563,10 +621,10 @@ falls under `dBuildingProtectHits`, and that `_Start` gathers only
 | 44 | 21 | *f*, *clan*, target kind, target… | the strength standing within *f* of a place or an object, of that clan or the enemy's for `ERROR` |
 | 18 | 2 | x out, y out | the first point of a spiral about the base whose ground holds and which stands 250 from every building, every lode no mine claims and every site given in the last minute; (0, 0) for none, and the result 1 ([below](#function-18-puts-a-building-site-on-a-spiral-about-the-base--read)) |
 | 40 | 1 | x out, y out, strength out | the lode no mine claims that lies nearest the base, its x and y and the enemy's strength within 350 of it, answering `ERROR`; with none unclaimed, the mine of a hostile clan with the least held about it, answering **its id** and its strength; with none of those, `ERROR` and (0, 0) ([The place list](#the-place-list--read)) |
-| 35 | 5 | *f*, strength out | an enemy object no `PBM_BUILDING_CAPTURE` is raised for, the least defended of its rank: a generator first, then a factory, a mine, a research centre, a storage, anything else last |
-| 36 | 2 | *f*, strength out | the enemy object with the least held against it |
-| 71 | 9 | *f*, type, strength out | the enemy object whose type word is **exactly** that type with the least held against it; `ERROR` when the enemy holds none |
-| 64 | 3 | *f*, strength out | the enemy inside the base radius with the least about it |
+| 35 | 5 | *f*, strength out | an enemy building no `PBM_BUILDING_CAPTURE` is raised for, the least defended of its rank: a generator first, then a factory, a mine, a research centre, a storage, anything else last |
+| 36 | 2 | *f*, strength out | the enemy **unit** with the least held against it |
+| 71 | 9 | *f*, type, strength out | the enemy building whose type word is **exactly** that type with the least held against it; `ERROR` when the enemy holds none |
+| 64 | 3 | *f*, strength out | the enemy building inside the base radius with the least about it |
 | 47 | 8 | range, strength out | an enemy unit within the base radius and the range past it that no `PBM_BASE_DEFENCE` is raised for: the first hero, else the strongest, which must beat 0 ([The base radius](#the-base-radius--read)) |
 | 37 | 3 | strength out | the clan's own building with the least **of the clan's own strength** within 250 of it (`0x1000cedf`) |
 | 67 | 2 | strength out | the first factory on the clan's list, and the clan's own strength within 250 of it (`0x1000eec7`) |
@@ -2736,7 +2794,8 @@ capturer — which is why the table stops one call deep.
   reads and the constructor's zeros are all that address them. They count what was
   ever filed ([Function 11's two bars](#function-11s-two-bars--read-and-measured)).
 - ~~**What functions 37 and 67 measure over**, neither taking a radius.~~ The clan's
-  **own** strength within 250 ([Places and targets](#what-the-functions-do)).
+  **own** strength within 250 ([Places and targets](#what-the-functions-do)), its
+  units' alone ([What a place is held by](#what-a-place-is-held-by--read-measured-and-seen)).
 - ~~**Channel 2 of the message callback** (function 57), and the `+0x41c` count
   function 69 stores.~~ Both are now read. Channel 2 runs `mission.cfg`'s
   `script`*a* as a debug-console command, and the 14 calls name only lines

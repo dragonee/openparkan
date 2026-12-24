@@ -1036,13 +1036,16 @@ impl Host for Answers<'_> {
                 0
             }
             34 => self.progress.count_type(self.clan, args.dword(0)) as u32,
-            // The enemy object no `PBM_BUILDING_CAPTURE` is raised for, the least defended of
-            // its rank, and that strength.
+            // The enemy building no `PBM_BUILDING_CAPTURE` is raised for, the least defended of
+            // its rank, and that strength: off the areal record's buildings (`0x1000c96d`).
             35 => {
                 let radius = args.float(0);
                 let raised = |id: i32| self.planner.raised_for(planner::PBM_BUILDING_CAPTURE, id as u32);
-                let open: Vec<Candidate> =
-                    self.progress.contacts().filter(|c| self.hostile(c.clan) && !raised(c.id)).collect();
+                let open: Vec<Candidate> = self
+                    .progress
+                    .contacts()
+                    .filter(|c| c.building() && self.hostile(c.clan) && !raised(c.id))
+                    .collect();
                 let rank = |c: &Candidate| {
                     CAPTURE_RANK.iter().position(|&t| t == c.type_word).unwrap_or(CAPTURE_RANK.len())
                 };
@@ -1054,13 +1057,17 @@ impl Host for Answers<'_> {
                 self.write_strength(args, 1, strength);
                 id as u32
             }
-            // The enemy object with the least held against it, and the one inside the base
-            // radius with the least about it.
+            // The enemy unit with the least held against it, off the areal record's units
+            // (`0x1000dcea`), and the enemy building inside the base radius with the least about
+            // it, off its buildings (`0x1000ea1c`).
             36 | 64 => {
                 let radius = args.float(0);
                 let inside = |c: &Candidate| {
-                    function == 36
-                        || (c.at[0] - self.planner.base[0]).hypot(c.at[1] - self.planner.base[1])
+                    if function == 36 {
+                        return !c.building();
+                    }
+                    c.building()
+                        && (c.at[0] - self.planner.base[0]).hypot(c.at[1] - self.planner.base[1])
                             <= self.planner.radius
                 };
                 let open: Vec<Candidate> =
@@ -1080,8 +1087,7 @@ impl Host for Answers<'_> {
                     self.progress.strength_near(|o| o == clan, c.at[0], c.at[1], OWN_STRENGTH_RADIUS)
                 };
                 let mine = self.own().into_iter().filter(|c| {
-                    let building = c.type_word & parkan_sim::behaviour::BUILDING_BIT != 0;
-                    building && (function == 37 || c.type_word == crate::play::BUILDING_PLANT)
+                    c.building() && (function == 37 || c.type_word == crate::play::BUILDING_PLANT)
                 });
                 let found = if function == 37 {
                     mine.map(|c| (c.id, own_about(&c)))
@@ -2087,14 +2093,16 @@ mod tests {
 
     #[test]
     fn a_strength_reaches_the_script_as_ftol_leaves_it() {
-        // The player's generator and a warbot beside it, priced 2.75 and 3.5, held against
-        // clan 1 within 100 of (100, 100).
+        // The player's generator and two warbots beside it, priced 2.75 and 3.5, held against
+        // clan 1 within 100 of (100, 100). The generator's own 40 is no part of it.
         let mut p = Progress::new(&[], &[], []);
         let generator = 0x8000_0003_u32 as i32;
         p.place_building(generator, 0, GENERATOR, Vec3::new(100.0, 100.0, 0.0));
         p.join(6, 0, WARBOT, Vec3::new(110.0, 100.0, 0.0), 0.0);
-        p.set_strength(generator, 2.75);
+        p.join(7, 0, WARBOT, Vec3::new(90.0, 100.0, 0.0), 0.0);
+        p.set_strength(generator, 40.0);
         p.set_strength(6, 3.5);
+        p.set_strength(7, 2.75);
         let (s, _, _) = run(
             &mut p,
             0,
@@ -2110,8 +2118,8 @@ mod tests {
         assert_eq!(s.float("fTemp3"), Some(6.0), "through the DWORD setter, no fraction");
 
         // Past 2^32 `_ftol`'s 64-bit store keeps the low word; it does not saturate.
-        p.set_strength(generator, 5.0e9);
-        p.set_strength(6, 0.0);
+        p.set_strength(6, 5.0e9);
+        p.set_strength(7, 0.0);
         let (s, _, _) =
             run(&mut p, 0, vec![call(44, "dTemp3", &["fT", "ERROR", "TARGET_BY_PLACE", "dX", "dY"])]);
         assert_eq!(s.dword("dTemp3"), Some((5_000_000_000_u64 & 0xffff_ffff) as u32));
