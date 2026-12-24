@@ -701,8 +701,10 @@ impl TerrainRenderer {
         let water = self.water_box?;
         let shifted = reflection_view_proj(lighting.eye, &water)?;
         let eye = Vec3::new(lighting.eye.x, lighting.eye.y, 2.0 * water.level - lighting.eye.z);
+        // What it draws of the world goes through the world's own planes, and the sky does not.
         let mirrored = |view_proj: Mat4| {
-            FrameUniform::new(view_proj, &crate::frame::Lighting { eye, ..lighting.clone() })
+            let world = crate::frame::PassPlanes::WORLD.over(view_proj);
+            FrameUniform::new(world, &crate::frame::Lighting { eye, ..lighting.clone() })
                 .clipped_below(water.level - CLIP_BELOW_WATER)
         };
         if reflections == Reflections::InFrame {

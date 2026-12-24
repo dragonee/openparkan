@@ -6,7 +6,7 @@
 //! read the same way (docs/10-sky.md, "The frame holds what the files hold").
 
 use bytemuck::{Pod, Zeroable};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Vec3, Vec4};
 
 /// The scene colour before any sky has sent one: the shader component's state block, one for
 /// the whole game (`CID_SHADER` is `terrain.dll CreateShader`, a singleton), is built with
@@ -225,6 +225,37 @@ pub struct FrameUniform {
     pub point_counts: [f32; 4],
 }
 
+/// A pass's own near and far planes, which it puts over the camera's for its length
+/// (`Terrain.dll:0x1003d760`; docs/10, "A pass carries its own near plane, far plane and depth
+/// range").
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PassPlanes {
+    pub near: f32,
+    pub far: f32,
+}
+
+impl PassPlanes {
+    /// Every pass of the world, its ground, its objects and its effects: nothing nearer than half
+    /// a metre is drawn and nothing past 700, where the sky's layers show.
+    pub const WORLD: PassPlanes = PassPlanes { near: 0.5, far: 700.0 };
+    /// Group 1's layers 9 and 10, the fifth slots a unit's own view draws, its cockpit among them
+    /// (docs/07, "A layer is a pass, and the cockpit's two are a frustum of their own").
+    pub const OWN_VIEW: PassPlanes = PassPlanes { near: 0.05, far: 10.0 };
+
+    /// The camera `view_proj` with these planes in place of its own: depth 1 at the near one to 0
+    /// at the far one, and where a point lies on the picture as it was. A camera without
+    /// perspective, the map from above, has no distance in it and is left alone.
+    pub fn over(self, view_proj: Mat4) -> Mat4 {
+        let along = view_proj.row(3);
+        if along.truncate() == Vec3::ZERO {
+            return view_proj;
+        }
+        let share = self.near / (self.far - self.near);
+        let depth = Vec4::W * (share * self.far) - along * share;
+        Mat4::from_cols(view_proj.row(0), view_proj.row(1), depth, along).transpose()
+    }
+}
+
 impl FrameUniform {
     pub fn new(view_proj: Mat4, l: &Lighting) -> Self {
         let direction = |light: &Light| {
@@ -415,6 +446,34 @@ mod tests {
         assert_eq!(u.second_direction, [0.0, 0.0, -1.0, 0.0], "normalised");
         assert_eq!(u.second_colour, [0.3, 0.3, 0.4, 1.0]);
         assert_eq!(u.light_colour, [0.85, 0.85, 0.8, 1.0], "display space, as given");
+    }
+
+    /// The world is drawn from 0.5 to 700 along the view and a cockpit from 0.05 to 10, whatever the
+    /// camera's own planes are, and each point stays where it was on the picture (docs/10, "A pass
+    /// carries its own near plane, far plane and depth range").
+    #[test]
+    fn a_pass_puts_its_planes_over_the_cameras_and_moves_nothing() {
+        let eye = Vec3::new(700.0, 200.0, 30.0);
+        let view = Mat4::look_to_rh(eye, Vec3::new(0.6, 0.8, 0.0), Vec3::Z);
+        let camera = Mat4::perspective_infinite_reverse_rh(1.0, 4.0 / 3.0, 0.1) * view;
+        let at = |m: Mat4, along: f32| {
+            let p = eye + Vec3::new(0.6, 0.8, 0.0) * along + Vec3::new(-0.8, 0.6, 0.5) * along * 0.1;
+            m.project_point3(p)
+        };
+        for (planes, drawn, cut) in [
+            (PassPlanes::WORLD, [0.51, 40.0, 699.0], [0.49, 701.0]),
+            (PassPlanes::OWN_VIEW, [0.051, 0.4, 9.9], [0.049, 10.1]),
+        ] {
+            let pass = planes.over(camera);
+            for along in drawn {
+                assert!((0.0..=1.0).contains(&at(pass, along).z), "{planes:?} draws at {along}");
+                assert!((at(pass, along) - at(camera, along)).truncate().length() < 1e-5, "{along}");
+            }
+            assert!(cut.iter().all(|&along| !(0.0..=1.0).contains(&at(pass, along).z)), "{planes:?}");
+            assert!(at(pass, drawn[0]).z > at(pass, drawn[1]).z, "the nearer is the greater");
+        }
+        let above = Mat4::orthographic_rh(-1.0, 1.0, -1.0, 1.0, 0.0, 5000.0);
+        assert_eq!(PassPlanes::WORLD.over(above), above, "the map from above has no distance in it");
     }
 
     /// Both shaders have the room the buffer has, and it is one every device binds.

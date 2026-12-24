@@ -1179,8 +1179,16 @@ standing more than 700 along the view is clipped and the sky's layers show where
 *Seen* on C01 M01's briefing at 35 s ("tricky tellus prologue and mission 1", GOg6Dy_K-F8,
 39 s): over the right of the frame the recording shows the nebula where the ground under
 (700, 190) and (800, 195) lies 794 and 822 along the view; the fog ends by 700 on every
-mission ([Fog](#fog)), so a frame that drew that ground would show the fog colour there, and
-openparkan's, whose projection has no far plane, does.
+mission ([Fog](#fog)), so a frame that drew that ground would show the fog colour there. *Seen*
+again from 28 to 44 s of the same briefing in "Let's Play - Parkan: Iron Strategy, Part 1"
+(9_rcJkRzgZQ, 2:33 to 2:49): the sky stands open behind the portal, a far dish against it, where
+a hill of the fog's colour would hide both.
+
+**The near plane shows on the factory's screen** — *seen* in the same recording, 17:20 to 17:23 and
+18:09. The screen draws the hero whole from their own eye ([36-factory.md](36-factory.md#what-is-drawn--read-and-seen)),
+whose camera's near value is 0.1, and the glass of their visor stands nearer than the pass's 0.5:
+the recording has the room's walls clear of it, and the end of the hero's right gun in the lower
+corner. openparkan drew the world from 0.1 until 2026-12-24, and the glass lay over all of the picture.
 
 **The descriptor an earlier round found unread is a duplicate.** The static
 initialiser at `0x1007c450` fills the same fourteen descriptors at

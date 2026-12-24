@@ -55,6 +55,24 @@ pub fn pictures(app: &mut App) -> [Vec<u8>; 2] {
     [through, above].map(|through| parkan_render::capture(&r.gpu, &mut r.renderer, SIZE, through).unwrap())
 }
 
+/// What `--screenshot` draws with `flags` beside it, [`SIZE`] in RGBA.
+pub fn screenshot(name: &str, flags: &str) -> Vec<u8> {
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let own = folder(name);
+    std::fs::create_dir_all(&own).unwrap();
+    let args = crate::args(format!("{flags} --size {}x{}", SIZE.0, SIZE.1).split(' ').map(str::to_owned));
+    let args = args.unwrap();
+    let loaded = crate::scene::load(&game, args.mission()).unwrap();
+    let out = own.join("picture.png");
+    crate::screenshot(&loaded, &game, &args, None, &out).unwrap();
+    let file = std::io::BufReader::new(std::fs::File::open(&out).unwrap());
+    let mut reader = png::Decoder::new(file).read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut pixels).unwrap();
+    std::fs::remove_dir_all(&own).unwrap();
+    pixels
+}
+
 /// How many of the two pictures' pixels differ.
 pub fn differing(a: &[u8], b: &[u8]) -> usize {
     assert_eq!(a.len(), b.len());
