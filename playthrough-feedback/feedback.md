@@ -82,6 +82,27 @@ Not compared: the sounds, the fights blow by blow, the dock's service (14:20), t
 bots taken at 15:25, the enemy taking the factory back (17:54) and the animals' objective, which the
 recording leaves undone.
 
+Mission 04 checked on 2026-12-24 against "Let's Play - Parkan: Iron Strategy, Part 2 "Unstable Equilibrium""
+(LjjOqRyCV7o), which plays it twice: from the campaign menu on the normal level, with three quick loads,
+given up at 16:33, and again on easy from 16:52 to its win at 25:59. The briefing's lead-in, camera, cuts,
+fades and subtitles at 29 moments; the objectives screen, the view behind it and walking while it is up;
+the first cockpit's weapons, counters, wingmen, target, radar and map; the own bunker's pod, its green mist
+and the 3 s or so it takes; the figures on the Battle units and Factory pages; the grass's colour through
+the day; *"Building is captured"*, and the assistant's words on the factory a second later and only once;
+the captured factory's screen and its inside; the enemy's names from MTW-1 to SSW-9; and the end's panel
+already match the recording. So does what the clans do. The Medium Factory makes a small unit in 35 s and the
+Small Factory in 60. On normal the enemy takes its factory back (25 to 152 s after its loss on four walks
+of the engine, 86 s in the recording); on easy it does not. The two SWW Warriors sent to the Outpost at the
+start on easy take it 45 to 54 s after the order on four walks of the engine, 68 s in the recording.
+
+Two known choices of the engine show here and are not listed below: its words grow with the window, where the
+game's stay the font's own size, and the wingman menu is centred, 9 of the layout's 640 to the right of the
+game's x 220.
+
+Not compared: the cockpits of the small warbots taken over (SFW-3, SWW-1, SFW-12), their speeds and their
+fights, the repair in the factory's red room (20:10–20:25), the captured enemy bunker's command view (24:04), the
+Teleport's field, the sky at dusk, and the time from the last objective to *MISSION COMPLETE*.
+
 ## Mission 01 - The Prologue
 
 - Visuals
@@ -107,6 +128,21 @@ recording leaves undone.
   - [x] The factory's screen lies under a white veil, which the recording does not have (17:20-17:23, 18:09)
     - It is the glass of the hero's own visor. The screen draws the hero whole, seen from their own eye, and the engine cuts what is nearer than 0.1 m, the eye's own figure, where the game's passes cut at 0.5 m (docs/10, the table of passes). In a trial with 0.5 the veil is gone and the picture is the recording's
     - All four factories tried have it: this one, Campaign 00's Mission 02, Mission 04 here and Campaign 02's Mission 01. The briefing, command mode and the fallen hero's view were given the 0.5 on 2026-12-23; this screen uses the hero's eye and was missed. Fixed 2026-12-24 for every view; the cockpit has a pass of its own now, from 0.05 to 10 m, over the scene, as the game gives it
+
+## Mission 04 - Unstable Equilibrium
+
+- Mechanics
+  - Nothing found that differs
+- Visuals
+  - [ ] The target panel shows no shield sectors for a building. In the recording the Small Bunker has all six, green, from the first cockpit on (1:22), and so have the Medium Factory and the Small Outpost, turning red where they are shot down (the factory's top and right at 5:21, its top at 19:20); the Small Generator (2:20, 10:16) and the Teleport (21:09) have none
+    - Read already: a target with a fight shield and a deflector shows them (docs/35, "Shields: six sectors"), which 61 of the 76 building assemblies have, and no generator or teleport (docs/26). The game's test has nothing about buildings in it
+    - The engine asks only units what they carry (`play.rs`, where a building's `designation` is left at its default). With buildings asked too, in a build made to try it, the Small Bunker and the Small Factory show their six and the Small Generator and the Teleport none
+  - [ ] The Energy row's figure is white, should be the label's green (1:27, 1:40, 2:06, 5:06, 5:46, 24:05)
+    - Read already: `#80ff80`, and `#ff3232` at 0 (docs/36, "The resource rows"). The engine's comment has white as *seen*; at this recording's 4K the figure is green every time
+  - [ ] The words of the Ore and Energy rows, and of the wingman menu, lie over the satellite map. In the recording the map covers them: on a captured factory's screen the two rows show dimmed through its green (3:15, 7:45), and so do the ends of the wingman menu's rows in a cockpit (4:00, 19:11, 19:41)
+    - Read already: the map is drawn after the panel (docs/36, "What is drawn"). The engine puts the rows' pieces under the map but draws all of the HUD's words after all of its pieces
+  - [ ] The two arrows beside *Orders* on the Battle units page are white with their lamps lit. In the recording they are grey and unlit every time the page is up (1:40, 1:50, 2:06, 4:55, 12:20, 16:10, 17:15)
+    - Read: both are drawn with variant 0, off and `#808080` (`iron3d.dll:0x1007b1e0`, the calls at `0x1007b2dd` and `0x1007b317`), and they do nothing when clicked (docs/41). The engine draws variant 1 (`commander.rs`)
 
 # Campaign 02
 
