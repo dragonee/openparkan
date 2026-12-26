@@ -318,9 +318,12 @@ not a yaw and a pitch but the point itself:
   comes to exactly 1 (`0x10027aee`). Every pass of the trace starts it again from 2.
 - **Property `0xf00`** (`0x10028bb0`) is that share × 1.1, held to 1 (`0x10028bd7`, the 1.1
   at `0x1003cb3c`), where an object's slot 36's slot 12 answers −1; otherwise the share
-  alone. The one other reader of that pair, `0x1000c86d`, skips its block on −1 and goes on
-  to test the byte a mirror's message 7 sets, so −1 is *inferred* to be a game with no other
-  player in it. What that does to the fight module is
+  alone. **−1 is a game with no network session** (*read* 2026-12-27, once *inferred*): the object
+  is `World3D.dll!GetQueue`'s, its slot 36 (`0x100055e0`) the `Net.dll` object it was built with
+  (`0x100052a6`–`0x100052bc`), and that one's slot 12 (`0x10004ac0`) its `+0x3858`, −1 as it is
+  built (`0x10004a57`) and as a session fails or ends (`0x10005e3b`, `0x10005f75`, `0x10005fef`),
+  1 for the player who opens one (`0x10005e5d`) and 0 for one who joins (`0x10005f91`). So **in a
+  single-player game a turret always has the 1.1**. What that does to the fight module is
   [29-weapons.md](29-weapons.md#how-the-ai-fires--read)'s.
 
 **Which way a count turns** (*read* chain, *derived* sign):
