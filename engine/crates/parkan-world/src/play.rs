@@ -2849,7 +2849,7 @@ impl Play {
         // buildings do, answer scenery's 10 with the units, the rounds and the landscape.
         let buildings: Vec<bool> = self.units.iter().map(|u| u.kind == KIND_BUILDING).collect();
         self.fx.set_arms(|owner| owner.target().is_some_and(|t| buildings.get(t).copied().unwrap_or(false)));
-        self.fx.tick(now, self.paused);
+        self.fx.tick(now);
         for e in &events {
             if let Event::Killed { target } = e
                 && let Some(unit) = self.units.get(*target)

@@ -2540,10 +2540,11 @@ fn c04_m01s_geyser_lights_the_hill_as_it_is_drawn() {
     assert!(over > 0, "none of {of} corners would hang on the full detail: the check sees nothing");
 }
 
-/// The burning crater on the ridge of *Interception*'s briefing stands a third of its flame's
-/// particles up while the shot of it lasts, 21.4 to 25.2 s in, and next to none before or after, as
-/// "Let's Play - Parkan: Iron Strategy, Part 7" (SClHxo5ydjQ, 0:35.4 to 0:39.4) shows it leap there and
-/// burn flat in play at 5:31. A still effect's stamped place steps off it along the frame's first
+/// The burning crater on the ridge of *Interception*'s briefing stands part of its flame's
+/// particles up while the shot of it lasts, 21.4 to 25.2 s in, and next to none after, on a machine
+/// that has been on for a day, as "Let's Play - Parkan: Iron Strategy, Part 7" (SClHxo5ydjQ, 0:35.4 to
+/// 0:39.4) shows it leap there and burn flat in play at 5:31; on one just switched on it burns flat
+/// throughout. A still effect's stamped place steps off it along the frame's first
 /// axis and comes home a coordinate at a time, the height last on this plant
 /// (docs/11, "A still effect's particles turn about"): it is placed at a scale of 3, which its control
 /// points' directions carry (`Control.dll:0x1001b52b`). The control is the flame of the same kind on
@@ -2554,47 +2555,57 @@ fn the_crater_on_interceptions_ridge_stands_part_of_its_flame_up_in_the_briefing
     use parkan_world::fx::Owner;
 
     // The share of the flame's sprites that stand as tall as the block's `least` length, over the
-    // frames of a span, and the length of the frame's first axis. A particle is 10 to 15 m along
+    // frames of a span and the clock's eight places on its step a day on, and the length of the
+    // frame's first axis. A particle is 10 to 15 m along
     // and across and 3.5 to 7.5 high on the crater, 24 to 37.5 and 15 to 24 on the control, and one
     // that lies on the slope stands no taller than its height and a little for the lean.
-    let upright = |mission: &str, plant: &str, x: f32, name: &str, least: f32, span: (u32, u32)| {
-        let mut play = campaign_play(mission);
-        let t = (0..play.units.len())
-            .find(|&t| {
-                play.units[t].path.to_ascii_lowercase().ends_with(plant)
-                    && (play.battle.combat.targets[t].position.x - x).abs() < 3.0
-            })
-            .expect("the plant");
-        let mut flame = [1, 2]
-            .into_iter()
-            .find_map(|id| play.fx.owned(Owner::Building(t, id)).find(|i| i.effect.name == name).cloned())
-            .expect("its flame");
-        let eye = flame.frame.origin + glam::Vec3::new(270.0, -205.0, 17.0);
-        let (mut up, mut all) = (0, 0);
-        for tick in 0..span.1 * 60 / 1000 {
-            let now = f64::from(tick) * 1000.0 / 60.0;
-            flame.update_finely(now);
-            if tick >= span.0 * 60 / 1000 {
-                let mut sprites = Vec::new();
-                flame.sprites_from(now, Some(eye), true, &mut sprites);
-                for s in &sprites {
-                    let [across, tall, _] = s.matrix.expect("turned through its own matrix");
-                    all += 1;
-                    up += usize::from(across.z.abs() + tall.z.abs() > least);
+    const DAY_MS: f64 = 86_400_000.0;
+    let upright =
+        |uptime: f64, mission: &str, plant: &str, x: f32, name: &str, least: f32, span: (u32, u32)| {
+            let mut play = campaign_play(mission);
+            let t = (0..play.units.len())
+                .find(|&t| {
+                    play.units[t].path.to_ascii_lowercase().ends_with(plant)
+                        && (play.battle.combat.targets[t].position.x - x).abs() < 3.0
+                })
+                .expect("the plant");
+            let still = [1, 2]
+                .into_iter()
+                .find_map(|id| play.fx.owned(Owner::Building(t, id)).find(|i| i.effect.name == name).cloned())
+                .expect("its flame");
+            let eye = still.frame.origin + glam::Vec3::new(270.0, -205.0, 17.0);
+            let (mut up, mut all) = (0, 0);
+            for place in 0..8 {
+                let mut flame = still.clone();
+                for tick in 0..span.1 * 60 / 1000 {
+                    let now = f64::from(tick) * 1000.0 / 60.0;
+                    flame.update_after(uptime + f64::from(place), now);
+                    if tick >= span.0 * 60 / 1000 {
+                        let mut sprites = Vec::new();
+                        flame.sprites_from(now, Some(eye), true, &mut sprites);
+                        for s in &sprites {
+                            let [across, tall, _] = s.matrix.expect("turned through its own matrix");
+                            all += 1;
+                            up += usize::from(across.z.abs() + tall.z.abs() > least);
+                        }
+                    }
                 }
             }
-        }
-        (up as f32 / all as f32, flame.frame.axes[0].length())
-    };
+            (up as f32 / all as f32, still.frame.axes[0].length())
+        };
     let shot = (21_400, 25_200);
-    let (share, axis) = upright(gamedir::C03_MISSION_03, "s_tree_34", 1239.8, "tree_light_34", 10.0, shot);
+    let crater = |uptime: f64, span: (u32, u32)| {
+        upright(uptime, gamedir::C03_MISSION_03, "s_tree_34", 1239.8, "tree_light_34", 10.0, span)
+    };
+    let (share, axis) = crater(DAY_MS, shot);
     assert!((axis - 3.0).abs() < 1e-3, "{axis}");
-    assert!((0.2..0.45).contains(&share), "{share}");
-    let (later, _) =
-        upright(gamedir::C03_MISSION_03, "s_tree_34", 1239.8, "tree_light_34", 10.0, (30_000, 40_000));
-    assert!(later < 0.1, "{later}");
+    assert!((0.05..0.2).contains(&share), "{share}");
+    let (later, _) = crater(DAY_MS, (30_000, 40_000));
+    assert!(later < 0.03, "{later}");
+    let (fresh, _) = crater(0.0, shot);
+    assert!(fresh < 0.03, "{fresh}");
     let brute_force = "MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01";
-    let (control, axis) = upright(brute_force, "s_tree_48", 616.6, "tree_light_45b", 25.5, shot);
+    let (control, axis) = upright(DAY_MS, brute_force, "s_tree_48", 616.6, "tree_light_45b", 25.5, shot);
     assert!((axis - 1.0).abs() < 1e-3, "{axis}");
     assert_eq!(control, 0.0);
 }
@@ -2634,14 +2645,19 @@ fn mission_03s_mine_sends_five_or_six_of_its_rays_clouds_up_and_never_more_than_
     assert!((4..=6).contains(&(seen / 33)), "{seen} cloud-ticks");
 }
 
-/// The two paces of a stream's updates, through the play: the crater of *Interception* stands its
-/// flame up in the briefing's shot and hardly at all where the same seconds are played.
+/// A stream goes by the machine's uptime and not by the briefing, through the play: the crater of
+/// *Interception* stands part of its flame up in the shot's seconds on a machine a day on, shown or
+/// played.
 #[test]
 #[ignore = "needs the game install"]
-fn interceptions_crater_stands_up_in_the_briefing_and_burns_flat_in_the_same_seconds_played() {
+fn interceptions_crater_stands_up_a_day_on_in_the_briefing_and_in_the_same_seconds_played() {
     let share = |briefing: bool| -> f32 {
         let mut play = campaign_play(gamedir::C03_MISSION_03);
         play.paused = briefing;
+        assert_eq!(play.fx.uptime_ms, 0.0);
+        // Three of the eight places the uptime can have on the clock's 8 ms step stand up a fifth, as
+        // the recording's 10 of 48 are; the other five a few or none, the passes here being even.
+        play.fx.uptime_ms = 86_400_003.0;
         let t = (0..play.units.len())
             .find(|&t| {
                 play.units[t].path.to_ascii_lowercase().ends_with("s_tree_34")
@@ -2667,7 +2683,8 @@ fn interceptions_crater_stands_up_in_the_briefing_and_burns_flat_in_the_same_sec
         });
         up as f32 / all as f32
     };
-    let (shown, played) = (share(true), share(false));
-    assert!((0.2..0.45).contains(&shown), "{shown}");
-    assert!(played < 0.1, "{played}");
+    for briefing in [true, false] {
+        let up = share(briefing);
+        assert!((0.15..0.25).contains(&up), "{up}, briefing {briefing}");
+    }
 }

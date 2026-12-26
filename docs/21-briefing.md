@@ -583,11 +583,13 @@ turn times the time the game took to be between them. Over stop 8 of C03 M03, wh
 Part 7", SClHxo5ydjQ, 191 frames of 0:33.7–0:36.8) comes to **16, 17 or 18 whole milliseconds** a frame,
 with 0.12 ms left over: the timer's milliseconds, one new game frame in each of the recording's, 3186 ms over
 191. Such steps leave two paces (*derived*): one pass a refresh of the display, or passes about a
-millisecond apart. Passes 3 ms apart would step by 15 and 18. One flame in that shot needs passes of 4 ms or
-less ([11-effects](11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)), and over
-a construction ray the same player's game drew
-[about 60 a second](11-effects.md#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).
-Which of the two this briefing ran at is **not established**.
+millisecond apart. Passes 3 ms apart would step by 15 and 18. **It was one pass a refresh** (*measured*
+2026-12-27). One flame in that shot, ~~which needs passes of 4 ms or less~~, stands up its ten particles where the
+recording has them with a pass a refresh and in no other way that was tried
+([11-effects](11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)). The effects go by the
+same clock kept as a single, which on this machine stepped by 8 ms, and the plume of 0:44 to 0:46 moves by 16
+ms a frame and every twelfth by 24
+([11-effects](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)).
 
 **Mission 04 needs nothing the first two did not** (*measured*).
 

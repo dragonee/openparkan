@@ -458,6 +458,55 @@ unit's it is handed the pass, and updates every pass all the same.
 over fourteen consecutive frames at 60 a second a puff of a volcano's flame
 moves on in every one, where an update every 100 ms would hold it for six.
 
+### The clock is the machine's uptime, in a single — *read*, *measured* and *seen*
+
+The number the queue sends is `timeGetTime`'s, the milliseconds since Windows started, less what was
+spent paused. A game that begins sets the paused total to 0 (`World3D.dll:0x1000525e`), only a network
+session writes the base ([10-sky](10-sky.md#not-resolved)), and a load puts the clock back to what it
+was as the game was saved (`0x10009e4e`–`0x10009e6b`). So an effect manager is handed the machine's
+**uptime**, and it keeps it as a **single**: `fild` of the whole number, `fstp` to its `+0x38`
+(`Effect.dll:0x10003d68`–`0x10003d6e`). The instance's start is a copy of that (`0x100045d1`,
+`0x10007499`), and its emitters' clock the difference of the two (`0x1000846c`).
+
+A single holds every whole number up to 2²⁴ and no further. So the clock of every effect goes by steps
+that grow with the time the machine has been on (*derived*):
+
+| on for | the clock's step |
+|---|---:|
+| under 4.66 h | 1 ms |
+| to 9.3 h | 2 ms |
+| to 18.6 h | 4 ms |
+| to 37.3 h | 8 ms |
+| to 3.1 days | 16 ms |
+| to 6.2 days | 32 ms |
+| to 12.4 days | 64 ms |
+
+The time between two frames is a whole number of steps, one number or the next: at a refresh of 16.68 ms and
+a step of 8, 16 ms on eleven frames and 24 on the twelfth. An effect that moves evenly hops. What takes
+its time as a difference of whole numbers does not: the snow (`Terrain.dll:0x100735a8`) and the timer a
+briefing's camera flies by (`services.dll:0x100058cc`), which goes by 16, 17 and 18 ms a frame
+([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock").
+
+**Two recordings show it, and not alike** (*measured* 2026-12-27), by how far a thing of the effects' moves
+from one frame to the next at 60 frames a second:
+
+- **"Let's Play - Parkan: Iron Strategy, Part 7"** (SClHxo5ydjQ), 0:44.0 to 0:46.4, the volcano's plume in C03
+  M03's briefing, its shift up the picture found by least squares in five sets of windows and taken over the
+  running median. Of 144 frames **ten go 1.28 to 1.55 times as far as the rest, 1.41 on average**, the rest
+  staying at 0.99 ± 0.08, and they come 23, 10, 14, 10, 13, 12, 13, 23 and 9 frames apart. Two more, at 1.19 and
+  1.20, stand in the two gaps of 23. A step of 8 ms wants 1.5, every 11.8 frames. **The machine had been on
+  for 18.6 to 37.3 hours.**
+- **"Part 6"** (-yNnsqudMzw), 15:29.8 to 15:31.2, the sparks that rise about a construction ray, 43 of them
+  followed in the factory page's glass, seven to a frame. Of 70 frames 45 go 0.959 ± 0.030 of the even pace and
+  25 go 1.073 ± 0.022: 16 ms and 18 of 16.68 are 0.959 and 1.079. Five are between 1.00 and 1.04, where the
+  17 of a clock of 1 ms would put two in three, and none goes by 24. **A step of 2 ms, a clock at 4.7 to 9.3
+  hours.**
+- *The control for the plume*: the same kind of plume in the same player's "Part 5" (PfAg6zSe-yM), 1:22.0 to
+  1:25.8, by the same windows. Of 229 frames one goes past 1.28, and the next stands still.
+
+**openparkan** counts the uptime from 0, a machine just switched on, or from `--uptime HOURS`, and takes a
+stream's stamps off that clock as a single. What an effect *draws* goes on the play's own clock, so nothing hops.
+
 ### Time mode 0 waits for a start — *read*, and *measured*
 
 A header's time mode is only the mode an instance **starts life in**. Action 10
@@ -3177,66 +3226,75 @@ the stamped place after the step.
   the height: where the axis's z over the step of singles at the plant's height is more than its x and its
   y over theirs. *Measured* over the campaign's plants and stones, that is so of **5** of 349 streams, and
   all five are `tree_light_34`, three in C03 M04 and two in C03 M03.
-- **How often it happens hangs on the clock.** The clock is whole milliseconds, and the stamp a single to
+- **How often it happens hangs on the clock.** The clock is whole milliseconds, by steps of 1, 2, 4, 8 or
+  more as the machine has been on
+  ([above](#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)), and the stamp a single to
   which 0.08 is added each time. Between 2 and 32 s each addition loses 0.076 µs, so by 20 s the stamp
   stands 17 µs behind the millisecond and by 28 s 25. A particle due on a millisecond that has a pass in it
   leaves that much late, and the remainder shrinks in one step to 0.0002 of itself. On this plant, whose
   first axis is 3 long and starts it off with 1695, 984 and 2442 steps of its three singles, that is 0.4,
   0.2 and 0.6 of a step: nothing, nothing and one. **So for some eight seconds, and only then, every third
-  particle can be an upright one.** Before, the remainder is gone at once; after 32 s the stamp gains 1.8 µs
+  particle can be an upright one**, if a pass falls on each one's own step of the clock. Before, the remainder is gone at once; after 32 s the stamp gains 1.8 µs
   an addition and sweeps the whole millisecond, and one comes now and then.
 
-The share of upright particles, over the effect's age, from the recurrence run in singles on whole
-milliseconds (*measured*, on the read, not the game). The passes of the game are not known to be even, so
-the first seven rows put each off its time by 0.3 ms (one standard deviation, a figure chosen and not
-measured), with an update in 100 ms until 19 s, while the plant is out of the shot; means of twelve runs:
+So it is the clock's step that decides it, and not only the pace of the passes. 80 ms is a whole number of
+steps of 1, 2, 4, 8 or 16 ms, so every particle is due on a step, and the coarser the steps are the more of
+them a pass at 60 a second lands on. The share of upright ones over the effect's age, from the recurrence run
+in singles with a pass every 16.68 ms, each off its time by 0.3 ms (one standard deviation, chosen and not
+measured), means of sixty starts (*measured*, on the read, not the game):
 
-| a pass every | 8–16 s | 20–24 s | 24–28 s | 28–32 s | 128–200 s |
+| the clock's step | 8–16 s | 20–24 s | 24–28 s | 28–32 s | 128–200 s |
 |---|---:|---:|---:|---:|---:|
-| 1 ms | 0.03 | **0.28** | **0.21** | 0 | 0.02 |
-| 2 ms | 0.01 | **0.25** | **0.17** | 0 | 0.04 |
-| 3 ms | 0.00 | **0.12** | **0.09** | 0 | 0.03 |
-| 4 ms | 0.03 | **0.25** | **0.19** | 0 | 0.04 |
-| 8.3 ms | 0.03 | 0.06 | 0.05 | 0.03 | 0.03 |
-| 16.7 ms | 0.02 | 0.01 | 0.00 | 0.00 | 0.00 |
-| 1 ms, the axis 1 long, not 3 | 0.04 | 0 | 0 | 0 | 0.00 |
-| 1 ms and even, which is openparkan's in a briefing | 0 | **0.32** | **0.28** | 0 | 0.00 |
+| 1 ms | 0.00 | 0.00 | 0.00 | 0.00 | 0.01 |
+| 2 ms | 0.00 | 0.00 | 0.00 | 0.00 | 0.02 |
+| 4 ms | 0 | 0 | 0 | 0 | 0.03 |
+| **8 ms** | 0 | **0.09** | **0.07** | 0 | 0.02 |
+| 16 ms | 0 | **0.31** | **0.21** | 0 | 0 |
+| 32 ms | 0 | **0.16** | **0.14** | 0 | 0.02 |
+| 64 ms | 0 | 0 | 0 | 0 | 0.10 |
 
-`tree_light_45b` on C04 M01's `s_tree_48`, whose z is not the last home, has up to 0.03 before 20 s and
-**none after it** at 1, 4, 8.3 and 16.7 ms.
+At 8 ms a start has 0 to 0.21 in the shot, by where the steps fall on the passes. `tree_light_45b` on C04 M01's
+`s_tree_48`, whose z is not the last home, has **none** at any of the seven, at any age to 200 s.
 
 **The recording shows them leave one by one** (*seen*, and *measured* 2026-12-24, "Let's Play - Parkan:
 Iron Strategy, Part 7 "Interception, Foggy Island"", SClHxo5ydjQ, every frame of 0:35.4 to 0:39.4, each
 laid on the one before by the camera's own turn). A flat particle leaves unseen behind the crest. An
 upright one is a patch of new flame over it, whole on its first frame, and there are ten: 0:35.62,
 0:35.85, 0:36.42, 0:36.65, 0:37.53, 0:37.77, 0:38.33, 0:38.57, 0:39.13 and 0:39.37. In emissions of 0.08 s
-they are **3, 7, 3, 11, 3, 7, 3, 7 and 3 apart**: 10 of 48, and never nearer than three, which is as near as
-the read lets two be, one to push off, one to come back and one on what is left. That is a share of 0.21,
-so the game drew far more often than the recording's 60 a second (*inferred*): a pass every 16.7 ms would
-give one or none, one every 8.3 ms three, and one every 1 to 4 ms five to twelve. How often it did draw is
-**not established**, and it does not sit well with the rest. The clock's own steps in this shot, 16, 17 and
-18 ms, are those of a pass a refresh of the display or of passes a millisecond apart, and not of any pace
-between ([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock"). Over a
-construction ray the same player's game ran at the first (below). Nothing read paces a briefing otherwise:
-the mission loop runs one takt a pass in both (`iron3d.dll:0x1005ea69`). A second update inside each frame, 1
-to 15 ms after the first, does not give the ten either: run on the measured clock it stands up one of the 17
-emissions of 0:35.4 to 0:36.8 where the recording has four.
+they are **3, 7, 3, 11, 3, 7, 3, 7 and 3 apart**: 10 of 48.
 
-**Both controls hold**, and each was worked out first:
+**That is a clock of 8 ms at one pass a refresh, and no other** (*measured* 2026-12-27, on the read). Five
+emissions are 24 refreshes at 60 Hz, so where the passes fall on the steps comes round every five. At 8 ms two or
+three emissions running have a pass on their own step and the rest one 8 ms later. A particle that leaves
+on its step brings the place all but home from the push before it, and the next stands up; one that leaves
+8 ms late leaves an eleventh of the way to go, and two or three more go by before it is home. From that come threes and sevens by
+turns, and one longer gap where the refresh, not quite 60 Hz, moves the steps on by an emission. Of 32,000 starts at a
+refresh of 16.662 to 16.698 ms, with the passes 0 to 1 ms uneven, **451 have the ten to the emission and no
+others among the 48, and 3804 differ from it in two places at most. Of 32,000 at each of 1, 2, 4, 16, 32 and 64 ms, none comes
+within two.** And 8 ms is what the plume moves by eight seconds later in the same briefing
+([above](#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)).
 
-- *The plant in play.* The recurrence says one in 25 to 100, on the uneven passes at 1 to 4 ms. In 5:30.5
+~~That is a share of 0.21, so the game drew far more often than the recording's 60 a second (*inferred*): a
+pass every 16.7 ms would give one or none, one every 8.3 ms three, and one every 1 to 4 ms five to twelve.~~
+That was reckoned on a clock that tells every millisecond, which a machine on for a day has not
+([21-briefing](21-briefing.md#against-the-recording--measured), "The game's own clock"). Nothing paces a
+briefing otherwise: the mission loop runs one takt a pass in both (`iron3d.dll:0x1005ea69`).
+
+**Both controls hold**:
+
+- *The plant in play.* At 8 ms the recurrence says one in 40 to 100 from half a minute on. In 5:30.5
   to 5:37.0 of the same recording, 81 emissions of the same flame, **two** throw such a patch over it, at
-  5:33.08 and 5:33.57, six emissions apart: one in 40. At 60 a second it would be one in 125 to 250, or one
-  in 950 if they came evenly, and two in 81 a matter of luck.
-- *The same kind of flame, on `s_tree_48`.* None at the shot's age, 28.8 to 31.2 s. The shape of its glow is
+  5:33.08 and 5:33.57, six emissions apart: one in 40.
+- *The same kind of flame, on `s_tree_48`.* None at the shot's age, 28.8 to 31.2 s, whatever the clock's step.
+  The shape of its glow is
   the read's ([Not resolved](#not-resolved), the entry on `tree_light_34`). Frame by frame it says little:
   over the 155 of 1:03.1–1:05.7 of Part 8, four change by more than 2.2 times the median, each a lobe at
   the glow's edge and none a column, and the glow is bright enough to hide one.
 
-**openparkan** keeps a stamped place in each stream and steps it as read, on the singles the game has, and
-updates a stream once a tick in play, as a pass does, and in a briefing on every whole millisecond a tick
-spans, a stand-in: at 60 a second it would draw the shot flat. It has a few more upright in the shot than the
-recording's 10 of 48, and in play about one in 950 where the recording has 2 of 81.
+**openparkan** keeps a stamped place in each stream and steps it as read, on the singles the game has, once a
+tick, as a pass does, in a briefing and in play alike. Its machine is one just switched on, so the shot burns
+flat; with `--uptime 24` nine of 47 stand up in it. Until 2026-12-27 it
+updated a stream on every millisecond in a briefing, a stand-in.
 
 ### The construction ray's clouds go up one at a time — *read*, *measured* and *seen*
 
@@ -3251,7 +3309,8 @@ goes **down**. The first of the 34 goes up, then one each time the stamp is home
 clouds that go down are in the ground and are not seen.
 
 How many go up is the pace of the passes, for the later a cloud leaves on its interval the more of the way is
-left. For the Small Mine of Mission 03, 93.5 m in radius at a height of 84.3, with the passes 0.3 ms uneven:
+left. For the Small Mine of Mission 03, 93.5 m in radius at a height of 84.3, with the passes 0.3 ms uneven and
+the clock's step 1 ms:
 
 | a pass every | clouds up, of 34 | apart, on average |
 |---|---:|---:|
@@ -3279,10 +3338,13 @@ other block's. All 34 sent up fill the strip from 1.6 s to the dome. **So most g
 
 **Over these rays the game drew about 60 times a second, not hundreds.** The five of Mission 03 come out, each
 within one emission, in 14 plays of a hundred at 16.7 ms, in three or four at 25 and 33, and in none at 8.3 ms
-or less. In Part 6 none of 220 frames is a
+or less, on a clock of 1 ms. In Part 6 none of 220 frames is a
 repeat and the unit turning on the page turns alike in each, to a twentieth. Its even eights are a poor fit all
 the same: one play in sixteen at the best, and only for a site near 20 m high; that building's sphere was not
-worked out. That the ring holds eight too is chance: Mission 03's five span 29 emissions, not 32.
+worked out. Nor can the machine have been on for long: at a step of 8 ms or more a ray's later clouds
+go up three to five apart, and of 2000 plays at each such step, with the passes up to 0.3 ms uneven, none has
+either recording's five (*measured* 2026-12-27, on the read). Part 6's own step is 2 ms
+([above](#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)). That the ring holds eight too is chance: Mission 03's five span 29 emissions, not 32.
 
 **openparkan**, as first mended, updated a stream on every whole millisecond everywhere, and sent up ten. On
 its tick it sends five or six, the first three on Mission 03 where the recording has them.
@@ -4531,12 +4593,14 @@ Read one slot either way, none of the seven name witnesses agrees.
 - ~~**Why the flame of `tree_light_34` stands so high in one briefing** (raised 2026-12-23 from checking
   C03 M03 against "Let's Play - Parkan: Iron Strategy, Part 7 "Interception, Foggy Island"",
   SClHxo5ydjQ; *narrowed* 2026-12-24).~~ — **answered** 2026-12-24: from 20 to 28 s after the effect was
-  made a fifth to a third of its particles stand straight up, hardly any do before or after, and the shot
+  made up to a third of its particles stand straight up, hardly any do before or after, and the shot
   falls in those seconds. The step that brings a still effect's stamped place home goes by the axis that
   stood in for its way, and on this plant the height is the last of the three coordinates to arrive; its
   placed scale of 3 and the stamp's drift off the millisecond make that common just then
   ([A still effect's particles turn about](#a-still-effects-particles-turn-about--read-measured-and-seen)).
-  openparkan does it now.
+  ~~What moves it on every 4 ms or less, as the count then asked~~ — **nothing does** (**answered** 2026-12-27):
+  the game drew once a refresh, and its clock went by 8 ms, the machine having been on for a day
+  ([The clock is the machine's uptime](#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)).
 
   The plant is the `s_tree_34` at (1239.8, 1870.8), behind the
   ridge of the briefing's shot from 21.4 s. Its type-8 stream lays particles 10 to 12 m long and wide
@@ -4562,7 +4626,7 @@ Read one slot either way, none of the seven name witnesses agrees.
   | every first axis straight up | 202, 590 | 10.4, 16.6 | 16.5, 22.8 |
   | each particle's first axis ±x, ±y or ±z at random | 84, 232 | 5.6, 8.9 | 11.6, 13.6 |
 
-  | **openparkan now**, its own seed | 74, 120 | 5.3, 5.9 | 10.0, 10.2 |
+  | openparkan updating on every millisecond, its own seed | 74, 120 | 5.3, 5.9 | 10.0, 10.2 |
   | the same from eight other seeds, 9 and 10 to 12 frames each | 65–112, 180–324 | 5.7–7.6, 8.4–11.5 | 10.9–14.7, 12.9–17.6 |
 
   The recording is inside what openparkan's nine runs span on five of the six, and on the sixth, the yellow
@@ -4642,7 +4706,13 @@ Read one slot either way, none of the seven name witnesses agrees.
   it was last handed: the byte that would have `GetMatrix` work it out afresh from the parent's
   (`AniMesh.dll:0x1000249e`) is set as the mesh is made (`0x1000113e`) and written at no other fixed
   offset, and `SetMatrix` returns at once when it is handed the same sixteen words (`0x10001fe5`). So the
-  effect's place is the same sixteen words on every pass, which is what the answer needs. **Not
+  effect's place is the same sixteen words on every pass, which is what the answer needs. ~~**Not
   established**: how often the game drew in that shot, which sets how many of the particles stand. Ten of 48
   needs a pass every 4 ms or less, and over a construction ray the same player's game drew
-  [about 60 a second](#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).
+  [about 60 a second](#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).~~ It drew
+  about 60 a second here too, on a clock that went by 8 ms
+  ([A still effect's particles turn about](#a-still-effects-particles-turn-about--read-measured-and-seen)).
+- **What else in the game goes by the uptime kept in a single** (raised 2026-12-27). The control system's
+  message 1 puts the same number in one before its takt (`Control.dll:0x1000787a`–`0x10007884`), so a unit's
+  motion may step by 8 ms after a day and by 32 after four. That takt was not read for it, nor any recording
+  measured.

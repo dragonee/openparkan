@@ -10,7 +10,7 @@
 //!        [--screenshot OUT.png] [--size WxH] [--top-down] [--look X,Y,Z,TX,TY,TZ]
 //!        [--headless] [--log] [--level easy|medium|hard] [--ticks N] [--hold SCAN_W,SCAN_A] [--press N] [--release N] [--tap TICK:SCAN,…] [--mouse DX,DY] [--trace] [--silent]
 //!        [--capture-idle] [--god-mode] [--stretch-hud] [--save-to-game] [--outcome won|lost] [--text "…"] [--face NAME,DISTANCE] [--at X,Y,YAW[,Z]] [--pod NAME] [--drive PATH] [--upgrade NAME] [--sight-level] [--hq] [--take NAME] [--designer] [--design PART,…]
-//!        [--skip-briefing] [--briefing-at SECONDS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
+//!        [--skip-briefing] [--briefing-at SECONDS] [--uptime HOURS] [--objectives] [--map] [--game-menu] [--help-screen PAGE]
 //!        [--load SLOT] [--menu SCREEN] [--cursor X,Y] [--wipe MS] [--keys MS:KEY,…]
 //!        [--all-missions] [--same-row] [--play-on] [--run-on] [--game-keys] [--fullscreen | --windowed] [--frames SECONDS]
 //! parkan --version
@@ -64,7 +64,8 @@
 //! A campaign mission opens on its briefing: the camera flies its waypoints over the paused
 //! world while its voices speak and its subtitles run, until the path ends or Esc skips it.
 //! `--skip-briefing` starts in the cockpit at once, and `--briefing-at SECONDS` draws a
-//! `--screenshot` of the briefing that far in.
+//! `--screenshot` of the briefing that far in. `--uptime HOURS` has the machine on for that long as the
+//! mission starts: the game's effects go by a clock that grows coarser with it (docs/11).
 //!
 //! The objectives screen opens as the cockpit first shows and closes 7 s later; F12 opens and
 //! closes it, and Esc closes it. M opens the satellite map, and ] and [ make it more or less
@@ -250,6 +251,9 @@ struct Args {
     skip_briefing: bool,
     /// `--briefing-at SECONDS`: a screenshot of the briefing that far in.
     briefing_at: Option<f64>,
+    /// `--uptime HOURS`: how long the machine has been on as the mission starts, which the clock of
+    /// the game's effects counts from (docs/11): 0 when not given, and a save keeps its own.
+    uptime: Option<f64>,
     /// `--objectives`, `--map`: a screenshot with the objectives screen up, or the map open.
     objectives: bool,
     map: bool,
@@ -345,6 +349,7 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
         design: Vec::new(),
         skip_briefing: false,
         briefing_at: None,
+        uptime: None,
         objectives: false,
         map: false,
         game_menu: false,
@@ -456,6 +461,7 @@ fn args(mut it: impl Iterator<Item = String>) -> Result<Args> {
                 out.ghost = v.get(..2).map(|v| ([v[0], v[1]], row));
             }
             "--briefing-at" => out.briefing_at = Some(value()?.parse()?),
+            "--uptime" => out.uptime = Some(value()?.parse().context("--uptime is a number of hours")?),
             "--face" => {
                 let v = value()?;
                 let (name, distance) = v.split_once(',').context("--face is NAME,DISTANCE")?;

@@ -409,6 +409,14 @@ pub struct Fx {
     /// Each explosion's object, by its instance's number ([`Fx::explode`]).
     #[serde(default)]
     pub exploded: HashMap<u64, Exploded>,
+    /// How long the machine had been on as the play began, in whole milliseconds: the game's clock
+    /// counts from its start, and how coarse a single keeps it goes by that
+    /// ([`Instance::update_after`]).
+    ///
+    /// STAND-IN: docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen
+    /// -- 0, a machine just switched on, whose clock steps by 1 ms; `--uptime` asks for another's.
+    #[serde(default)]
+    pub uptime_ms: f64,
 }
 
 /// The wear the shade's light template is material 0 of (`Terrain.dll:0x100420c9`).
@@ -486,6 +494,7 @@ impl Fx {
             owner_materials: Vec::new(),
             lumps: HashMap::new(),
             exploded: HashMap::new(),
+            uptime_ms: 0.0,
         })
     }
 
@@ -926,12 +935,9 @@ impl Fx {
     /// STAND-IN: docs/11-effects.md#who-hands-a-manager-its-time--read-and-seen -- an effect
     /// that is not being drawn updates once 100 ms have passed since its last update
     /// (`Effect.dll:0x10003e5a`, `0x100081a7`); here the rest of it updates on every tick.
-    ///
-    /// In a `briefing` the streams go by the finer pace its burning crater needs
-    /// ([`Instance::update_finely`]).
-    pub fn tick(&mut self, now_ms: f64, briefing: bool) {
+    pub fn tick(&mut self, now_ms: f64) {
         for (_, instance) in &mut self.instances {
-            if briefing { instance.update_finely(now_ms) } else { instance.update(now_ms) }
+            instance.update_after(self.uptime_ms, now_ms);
         }
         self.retain(|_, i| !i.finished(now_ms));
     }

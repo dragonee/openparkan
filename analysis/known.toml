@@ -13475,6 +13475,14 @@ read = true
 
 [[entry]]
 module = "Effect.dll"
+at = "0x10003d68"
+kind = "site"
+name = "manager tick: the clock, whole ms of uptime, put into a single at +0x38: steps of 8 ms after 18.6 h"
+doc = "docs/11-effects.md"
+read = true
+
+[[entry]]
+module = "Effect.dll"
 at = "0x10004320"
 kind = "function"
 name = "manager slot 0x10: an FXID by (archive, member) to a template handle, loaded once and counted"

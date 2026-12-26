@@ -1431,22 +1431,12 @@ pub const BURST_CAP: u32 = 1024;
 /// A stream's shortest interval, so an interval of 0 cannot emit without end.
 const SHORTEST_INTERVAL: f32 = 1e-4;
 
-/// The emitters' clock on the pass at `ms` whole milliseconds since the instance started: the two
-/// times' difference as a single, times 0.001 as one (`Effect.dll:0x1000846c`–`0x10008491`).
-fn pass_clock(ms: f64) -> f32 {
-    ms as f32 * 0.001
-}
-
-/// The clock on the first pass past `due`, the passes one a whole millisecond, or `None` where
-/// that one comes after `until` ms. The game's clock is `timeGetTime`'s, in whole milliseconds, and
-/// the test for an emission is strict (`Effect.dll:0x10011a78`), so a particle due on the
-/// millisecond leaves on it only by what rounding has taken off its stamp.
-fn pass_after(due: f32, until: f64) -> Option<f32> {
-    let mut ms = (f64::from(due) * 1000.0 - 1.0).floor().max(0.0);
-    while pass_clock(ms) <= due {
-        ms += 1.0;
-    }
-    (ms <= until).then(|| pass_clock(ms))
+/// The game's clock as an effect manager keeps it, `ms` into the play on a machine that had been on
+/// for `uptime_ms`: `timeGetTime`'s whole milliseconds, which count from the machine's start, put into
+/// a **single** (`Effect.dll:0x10003d68`–`0x10003d6e`). A single holds every whole number to 2^24, 4.66
+/// hours of them, and from there on steps by 2 ms, from 9.3 h by 4, from 18.6 h by 8, from 37.3 h by 16.
+fn manager_clock(uptime_ms: f64, ms: f64) -> f32 {
+    (uptime_ms + ms.floor()) as f32
 }
 
 impl Instance {
@@ -1619,34 +1609,30 @@ impl Instance {
     /// A particle's way is taken from the stamped place, which then steps an interval along it
     /// ([`Stream`]), and it leaves from where that puts it.
     ///
-    /// **One pass is one way.** The way is worked out before the loop, on the pass's own clock of
-    /// whole milliseconds, and every particle due by then leaves along it (`0x10011a88`–
-    /// `0x10011b62`, the loop's head `0x10011bf5`). So how late on its interval a particle leaves,
-    /// and with it what a still effect's do, hangs on how often the game draws: a pass is a drawn
-    /// frame. [`Self::update_finely`] is the other pace.
+    /// **One pass is one way.** The way is worked out before the loop, on the pass's own clock, and
+    /// every particle due by then leaves along it (`0x10011a88`–`0x10011b62`, the loop's head
+    /// `0x10011bf5`). So how late on its interval a particle leaves, and with it what a still
+    /// effect's do, hangs on how often the game draws, a pass being a drawn frame, and on how
+    /// long the machine has been on, which sets the clock's step ([`Self::update_after`]).
     ///
     /// **A burst's** groups count the seconds they have been out, for their fall
     /// ([`BURST_FALL_AT`]), but the update does not step them: it keeps its step for the draw,
     /// which adds it to each group's clock as it draws the group (`0x10001525`,
     /// [`Self::drawn_at`]).
     pub fn update(&mut self, now_ms: f64) {
-        self.update_at(now_ms, false);
+        self.update_after(0.0, now_ms);
     }
 
-    /// [`Self::update`] with the streams updated on every whole millisecond since the last one,
-    /// as if the game had drawn on each.
+    /// [`Self::update`] on a machine that had been on for `uptime_ms`, whole milliseconds, as the play
+    /// began. The game clock counts from there and its manager keeps it as a single
+    /// ([`manager_clock`]), and the streams' stamps are taken off it (docs/11, "The clock is the
+    /// machine's uptime, in a single"): after a day it goes by 16 ms and now and then 24 at sixty
+    /// passes a second, so a pass falls on the very step a particle is due on far oftener.
     ///
-    /// STAND-IN: docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen --
-    /// the game updates once a pass wherever it is, and nothing read paces a briefing otherwise.
-    /// Two recordings' construction rays send up five clouds each in play, which takes a pass every
-    /// 10 ms or longer, and [`Self::update`] on a 60 Hz tick sends five or six. The burning crater
-    /// of C03 M03's briefing stands up 10 particles of 48, which needs one every 4 ms or less and is
-    /// one in a hundred at 60 a second: three in ten here.
-    pub fn update_finely(&mut self, now_ms: f64) {
-        self.update_at(now_ms, true);
-    }
-
-    fn update_at(&mut self, now_ms: f64, finely: bool) {
+    /// STAND-IN: docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen
+    /// -- the game reads *t*, the ages and the draw off the same single, so everything an effect moves
+    /// hops with it; here those go on the play's own clock, and only a stream's stamps are on this one.
+    pub fn update_after(&mut self, uptime_ms: f64, now_ms: f64) {
         if !self.on || self.hidden {
             return;
         }
@@ -1677,7 +1663,9 @@ impl Instance {
         let seconds = self.seconds(now_ms);
         let origin = self.frame.origin;
         let (then, from) = self.updated.unwrap_or((seconds, origin));
-        let passed = pass_clock((now_ms - self.start_ms).floor().max(0.0));
+        // The two clocks' difference as a single, times 0.001 as one (`0x1000846c`–`0x10008491`).
+        let clock = |ms: f64| manager_clock(uptime_ms, ms);
+        let passed = (clock(now_ms) - clock(self.start_ms)).max(0.0) * 0.001;
         for stream in &mut self.streams {
             // The streams and bursts are made with the instance from its effect's list; an
             // effect swapped for one with fewer emitters leaves what it does not hold alone.
@@ -1704,26 +1692,11 @@ impl Instance {
             let step = (base + change * t).max(SHORTEST_INTERVAL);
             stream.interval = interval;
             let mut emitted = 0;
-            // The pass a particle due at `due` leaves on.
-            let pass = |due: f32| {
-                if finely {
-                    pass_after(due, now_ms - self.start_ms)
-                } else {
-                    (due < passed).then_some(passed)
-                }
-            };
-            let mut moved = Vec3::ZERO;
-            while emitted < ring {
-                let Some(now) = pass(stream.last + interval) else { break };
-                if finely || emitted == 0 {
-                    let place = if !finely || from == origin || seconds <= then {
-                        origin
-                    } else {
-                        from.lerp(origin, ((now - then) / (seconds - then)).clamp(0.0, 1.0))
-                    };
-                    let way = (place - at) / (now - stream.last);
-                    moved = if way.length_squared() != 0.0 { way } else { self.frame.axes[0] * self.scale };
-                }
+            let due = |last: f32| last + interval < passed;
+            // One way for every particle the pass sends off.
+            let way = (origin - at) / (passed - stream.last);
+            let moved = if way.length_squared() != 0.0 { way } else { self.frame.axes[0] * self.scale };
+            while emitted < ring && due(stream.last) {
                 at += moved * interval;
                 stream.last += step;
                 let born = stream.last;
@@ -1748,7 +1721,7 @@ impl Instance {
                 }
                 emitted += 1;
             }
-            if pass(stream.last + interval).is_some() {
+            if due(stream.last) {
                 // A whole ring behind: the rest would be overwritten before they showed.
                 stream.last = passed;
                 at = origin;
@@ -4426,72 +4399,112 @@ mod tests {
         }
     }
 
+    /// `s_tree_34`'s flame on the ridge of C03 M03's briefing, placed at a scale of 3, on a machine that
+    /// had been on for `uptime_ms`: which of the particles that leave from `from` to `to` ms stand up. A
+    /// pass comes every `pass` ms.
+    fn uprights(uptime_ms: f64, pass: f64, from: f64, to: f64) -> Vec<bool> {
+        let place = Vec3::new(1241.736, 1870.2758, 98.65157);
+        let first = Vec3::new(0.8624913, 0.5000755, 0.07767369);
+        let third = Vec3::new(-0.1678518, 0.13788262, 0.976122);
+        let axes = [first * 3.0, third.cross(first) * 3.0, third * 3.0];
+        let flame = with_word(
+            block(8, 248, &[(16, 0.0), (20, 1.0), (24, 0.08), (28, 0.08), (4, 1.0), (32, 1.0)], "f"),
+            36,
+            12,
+        );
+        // The helper's header scale is 0.1, so a size of 10 is an instance scale of 1.
+        let frame = Frame { origin: place, axes, points: true };
+        let mut fx = Instance::new(effect(TIME_MANUAL, 0.0, 0, vec![flame]), frame, 10.0, 0.0, None, 1);
+        let (mut out, mut seen) = (Vec::new(), 0.0);
+        for tick in 0..(to / pass).ceil() as u32 {
+            let now = f64::from(tick) * pass;
+            fx.update_after(uptime_ms, now);
+            if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
+                seen = q.born;
+                // Flat on the slope whichever way it lies, but for the upright ones.
+                let flat = q.frame.axes[2].dot(third) > 0.95;
+                assert!(flat || q.frame.axes[0].z.abs() > 0.6, "{:?}", q.frame.axes);
+                assert!((q.frame.origin - place).length() < 0.75, "{:?}", q.frame.origin);
+                if now >= from {
+                    out.push(!flat);
+                }
+            }
+        }
+        out
+    }
+
     /// A still effect's particles lie along the frame's first axis and against it by turns, for
     /// the step that moves the stamped place goes by the axis that stood in for the way
     /// (`Effect.dll:0x10011ba9`–`0x10011bb1`, `0x10011c14`–`0x10011c2c`), and on a leaning axis,
     /// where the height is the last of the three coordinates to come home, one stands straight up
-    /// now and then ([`Stream`]). The plant of C03 M03's briefing, `s_tree_34` placed at a scale of 3 at
-    /// (1241.7, 1870.3, 98.7): "Let's Play - Parkan: Iron Strategy, Part 7" shows 10 upright of 48
-    /// particles 21.4 to 25.2 s in, never two nearer than three emissions, and 2 of 81 in play.
+    /// now and then ([`Stream`]). How often is the clock's step, which is how long the machine has
+    /// been on ([`manager_clock`]).
+    ///
+    /// "Let's Play - Parkan: Iron Strategy, Part 7" (SClHxo5ydjQ, 0:35.4 to 0:39.4) shows ten
+    /// upright of 48, the first and then 3, 7, 3, 11, 3, 7, 3, 7 and 3 emissions on, and a plume in the same
+    /// briefing goes by 16 ms a frame and every twelfth by 24: a clock of 8 ms, a machine on for 18.6
+    /// to 37.3 hours. Its refresh was 16.68 ms, and starts at that pace give the ten to the emission.
     #[test]
-    fn a_still_streams_first_axis_turns_about_and_stands_up_where_only_the_height_is_left() {
-        let place = Vec3::new(1241.736, 1870.2758, 98.65157);
-        let first = Vec3::new(0.8624913, 0.5000755, 0.07767369);
-        let third = Vec3::new(-0.1678518, 0.13788262, 0.976122);
-        let ups = |place: Vec3, scale: f32, from: f64, to: f64| -> Vec<bool> {
-            let axes = [first * scale, third.cross(first) * scale, third * scale];
-            let flame = with_word(
-                block(8, 248, &[(16, 0.0), (20, 1.0), (24, 0.08), (28, 0.08), (4, 1.0), (32, 1.0)], "f"),
-                36,
-                12,
-            );
-            // The helper's header scale is 0.1, so a size of 10 is an instance scale of 1.
-            let frame = Frame { origin: place, axes, points: true };
-            let mut fx = Instance::new(effect(TIME_MANUAL, 0.0, 0, vec![flame]), frame, 10.0, 0.0, None, 1);
-            let (mut out, mut seen) = (Vec::new(), 0.0);
-            let mut tick = 0.0;
-            while tick * 1000.0 / 60.0 < to {
-                let now = tick * 1000.0 / 60.0;
-                fx.update_finely(now);
-                if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
-                    seen = q.born;
-                    // Flat on the slope whichever way it lies, but for the upright ones.
-                    let flat = q.frame.axes[2].dot(third) > 0.95;
-                    assert!(flat || q.frame.axes[0].z.abs() > 0.6, "{:?}", q.frame.axes);
-                    assert!(
-                        (q.frame.origin - place).length() < 0.25 * scale.max(1.0),
-                        "{:?}",
-                        q.frame.origin
-                    );
-                    if now >= from {
-                        out.push(!flat);
-                    }
-                }
-                tick += 1.0;
-            }
-            out
+    fn a_still_flame_stands_up_the_recordings_ten_of_48_on_a_clock_of_eight_milliseconds_and_no_other() {
+        const SHOWN: [usize; 10] = [0, 3, 10, 13, 24, 27, 34, 37, 44, 47];
+        // How many of 168 starts have the ten: the display's refresh from 16.676 to 16.696 ms, and the
+        // uptime at each of the clock's eight places on its step.
+        let starts = |hours: f64| -> usize {
+            (0..168)
+                .filter(|k| {
+                    let uptime = hours * 3_600_000.0 + f64::from(k % 8);
+                    let up = uprights(uptime, 16.676 + f64::from(k / 8) * 0.001, 19_500.0, 30_000.0);
+                    (0..up.len().saturating_sub(48)).any(|i| (0..48).all(|j| up[i + j] == SHOWN.contains(&j)))
+                })
+                .count()
         };
-        // The shot: up to a third of them, no two nearer than three emissions.
-        let shot = ups(place, 3.0, 21_400.0, 25_200.0);
-        let upright = shot.iter().filter(|u| **u).count();
-        assert!((10..=16).contains(&upright), "{upright} of {}", shot.len());
-        let at: Vec<usize> = (0..shot.len()).filter(|&i| shot[i]).collect();
-        assert!(at.windows(2).all(|w| w[1] - w[0] >= 3), "{at:?}");
-        // From 29 s the stamp has fallen too far behind the millisecond, and minutes on one in
-        // hundreds is all there is.
-        assert_eq!(ups(place, 3.0, 29_000.0, 32_000.0).iter().filter(|u| **u).count(), 0);
-        let play = ups(place, 3.0, 128_000.0, 200_000.0);
-        let share = play.iter().filter(|u| **u).count() as f32 / play.len() as f32;
-        assert!(share < 0.05, "{share}");
-        // At a scale of 1 none in the shot: the first step off is a third as long.
-        assert_eq!(ups(place, 1.0, 21_400.0, 25_200.0).iter().filter(|u| **u).count(), 0);
+        let day = starts(24.0);
+        assert!(day > 0);
+        for hours in [0.0, 6.0, 12.0, 48.0, 100.0] {
+            assert_eq!(starts(hours), 0, "{hours} h");
+        }
+    }
+
+    /// Just switched on, the clock steps by 1 ms, and the same flame stands up one particle in a
+    /// hundred, in the shot as in play; a day on, one in eleven in the shot's seconds (over the starts
+    /// of a whole step) and, minutes into the mission, one in fifty, where the recording has 2 of 81
+    /// ("Part 7", 5:30.5 to 5:37.0).
+    #[test]
+    fn the_flame_burns_flat_on_a_machine_just_switched_on() {
+        let share = |uptime: f64, from: f64, to: f64| -> f32 {
+            let runs: Vec<bool> =
+                (0..16).flat_map(|k| uprights(uptime + f64::from(k), 16.68, from, to)).collect();
+            runs.iter().filter(|u| **u).count() as f32 / runs.len() as f32
+        };
+        let day = 86_400_000.0;
+        let fresh = share(0.0, 21_400.0, 25_200.0);
+        assert!(fresh < 0.03, "{fresh}");
+        let shot = share(day, 21_400.0, 25_200.0);
+        assert!((0.04..0.16).contains(&shot), "{shot}");
+        let played = share(day, 80_000.0, 200_000.0);
+        assert!((0.005..0.04).contains(&played), "{played}");
+    }
+
+    /// The game's clock is whole milliseconds of the machine's uptime, and an effect manager keeps
+    /// it as a single (`Effect.dll:0x10003d68`–`0x10003d6e`): a step a millisecond to 4.66 hours, two
+    /// to 9.3, four to 18.6 and eight to 37.3.
+    #[test]
+    fn a_managers_clock_coarsens_as_the_machine_stays_on() {
+        for (hours, step) in [(0.0, 1.0), (4.0, 1.0), (6.0, 2.0), (12.0, 4.0), (24.0, 8.0), (48.0, 16.0)] {
+            let uptime = hours * 3_600_000.0;
+            let at: Vec<f32> = (0..200).map(|ms| manager_clock(uptime, f64::from(ms) + 0.7)).collect();
+            let steps: Vec<f32> = at.windows(2).map(|w| w[1] - w[0]).filter(|&d| d != 0.0).collect();
+            assert!(steps.iter().all(|&d| d == step), "{hours} h: {steps:?}");
+        }
     }
 
     /// The clouds of the construction ray (`B_Sphere_Start`'s ninth block) go 100 m along their
     /// first axis, which is the world's height, the sphere's radius long, so by turns up into the
     /// sky and down into the ground. "training mission 3 The field base" (DW8XuX10y0U, 3:51.5 to
     /// 3:54.7) sends five up, about 7, 9, 7 and 6 emissions apart, and "Let's Play - Parkan: Iron
-    /// Strategy, Part 6" (15:28.2 to 15:31.2) five, each 8 after the last; never two running.
+    /// Strategy, Part 6" (15:28.2 to 15:31.2) five, each 8 after the last; never two running. Both
+    /// machines had been on for less than 9.3 hours, Part 6's by the step of its sparks, 16 or 18 ms a
+    /// frame: a day on, a ray sends seven or more.
     #[test]
     fn a_construction_ray_sends_five_or_six_of_its_34_clouds_up_at_sixty_passes_a_second_and_the_rest_down() {
         let cloud = with_word(
@@ -4499,7 +4512,7 @@ mod tests {
             36,
             8,
         );
-        let run = |finely: bool| -> Vec<bool> {
+        let run = |uptime_ms: f64| -> Vec<bool> {
             // Mission 03's Small Mine: its construction sphere, 93.5 m in radius about (1020.8, 943, 84.3).
             let axes = [Vec3::Z * 93.4568, Vec3::X * 93.4568, Vec3::Y * 93.4568];
             let frame = Frame { origin: Vec3::new(1020.8114, 942.9998, 84.27604), axes, points: true };
@@ -4507,12 +4520,7 @@ mod tests {
                 Instance::new(effect(TIME_ONCE, 5.2, 0, vec![cloud.clone()]), frame, 10.0, 0.0, None, 1);
             let (mut out, mut seen) = (Vec::new(), 0.0);
             for tick in 0..312 {
-                let now = f64::from(tick) * 1000.0 / 60.0;
-                if finely {
-                    fx.update_finely(now)
-                } else {
-                    fx.update(now)
-                }
+                fx.update_after(uptime_ms, f64::from(tick) * 1000.0 / 60.0);
                 if let Some(q) = fx.streams[0].ring.back().copied().flatten().filter(|q| q.born != seen) {
                     seen = q.born;
                     assert!(q.frame.axes[0].z.abs() > 0.999, "{:?}", q.frame.axes);
@@ -4522,13 +4530,13 @@ mod tests {
             out
         };
         let up = |ray: &[bool]| -> Vec<usize> { (0..ray.len()).filter(|&i| ray[i]).collect() };
-        let ray = run(false);
+        let ray = run(0.0);
         let rising = up(&ray);
         assert!((33..=35).contains(&ray.len()), "{}", ray.len());
         assert!(rising[0] == 0 && (5..=6).contains(&rising.len()), "{rising:?}");
         assert!(rising.windows(2).all(|w| (4..=9).contains(&(w[1] - w[0]))), "{rising:?}");
-        // A pass on every millisecond would send twice as many up.
-        assert!(up(&run(true)).len() >= 9);
+        let day = up(&run(86_400_000.0));
+        assert!(day.len() >= 7, "{day:?}");
     }
 
     fn stream() -> Emitter {
@@ -4668,7 +4676,7 @@ mod tests {
         // window has been open a second.
         fx.update(6000.0);
         // The clock is 6000 times a single's 0.001, a last bit over 6.
-        assert_eq!((fx.streams[0].last, particles(&fx)), (pass_clock(6000.0), 0));
+        assert_eq!((fx.streams[0].last, particles(&fx)), (6000.0_f32 * 0.001, 0));
         // An interval on, to the millisecond: the test is strict, so not yet.
         fx.update(6100.0);
         assert_eq!(particles(&fx), 0);

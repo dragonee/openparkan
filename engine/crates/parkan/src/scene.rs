@@ -282,8 +282,11 @@ pub fn flare(
 }
 
 /// A captured bot standing by unless `--capture-idle`, a building holding its fire below its turret's reach unless `--fire-below`, a
-/// win final unless `--play-on`, and `--god-mode`.
+/// win final unless `--play-on`, the machine on for `--uptime`, and `--god-mode`.
 pub fn set_up(play: &mut Play, args: &crate::Args) {
+    if let Some(hours) = args.uptime {
+        play.fx.uptime_ms = (hours * 3_600_000.0).round();
+    }
     play.capture_standby = !args.capture_idle;
     play.building_fire_floor = !args.fire_below;
     if let Some(p) = play.progression.as_mut() {
