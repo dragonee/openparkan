@@ -2624,12 +2624,22 @@ pub fn fire_line(from: (Vec3, f32), to: (Vec3, f32)) -> (Vec3, Vec3) {
     (a, b)
 }
 
+/// What a target's motion takes off an unguided round's score, in m/s: √3 times its speed across
+/// the line from the unit, the part of its `velocity` (property `0x27`, its last step's) along
+/// the horizontal square to the line between the two origins (`Behavior.dll:0x10024385`–
+/// `0x10024422`). One that stands, or comes straight on, takes nothing off. It is written over
+/// the unit's height above its target, which the module works out first (`0x10024381`) and uses
+/// for the line's direction alone.
+pub fn crossing(unit: Vec3, target: Vec3, velocity: Vec3) -> f32 {
+    let line = (unit - target).normalize_or_zero();
+    3.0_f32.sqrt() * line.cross(Vec3::Z).dot(velocity).abs()
+}
+
 /// The fight module's distance score (`0x1001b9f0`): for a round whose frame flags carry bit
 /// `0x10`, 1.1, and bit 8, 1.0, wherever the target stands; otherwise 0 to 1 over the first
-/// `ramp` m, 1 out to (v + 1) ÷ 2, 0 at 2 (v + 1), times 1 − height ÷ v. `height` is how far
-/// the firing unit's origin stands **above** its target's (`0x10024337`, `0x10024381`): a
-/// unit firing down loses score and one firing up gains it.
-pub fn distance_score(distance: f32, height: f32, round_speed: f32, flags: i32, ramp: f32) -> f32 {
+/// `ramp` m, 1 out to (v + 1) ÷ 2, 0 at 2 (v + 1), times 1 − `crossing` ÷ v, what the target's
+/// motion takes off ([`crossing`]).
+pub fn distance_score(distance: f32, crossing: f32, round_speed: f32, flags: i32, ramp: f32) -> f32 {
     if flags & SCORE_FLAG_ANYWHERE_HIGH != 0 {
         return SCORE_ANYWHERE_HIGH;
     }
@@ -2647,7 +2657,7 @@ pub fn distance_score(distance: f32, height: f32, round_speed: f32, flags: i32, 
     } else {
         0.0
     };
-    score * (1.0 - height / v)
+    score * (1.0 - crossing / v)
 }
 
 /// An AI gun's wait before its next shot (`0x1001b5ec`): 30 ÷ the magazine s plus up to
@@ -4276,10 +4286,28 @@ mod tests {
         assert_eq!(distance_score(900.0, 0.0, 80.0, 16, SCORE_RAMP), 1.1);
         assert_eq!(fire_wait_ms(-1, 0.0), 500.0);
         assert_eq!(fire_wait_ms(10, 1.0), 6000.0);
-        // The height is the firing unit's above its target (`0x10024337`): a unit 35 m over
-        // its target loses a tenth of a 350 m/s round's score, and one 35 m under gains it.
+        // What the target's motion takes off is over the round's speed: 35 of a 350 m/s round's is
+        // a tenth.
         assert!((distance_score(100.0, 35.0, 350.0, 4, SCORE_RAMP) - 0.9).abs() < 1e-6);
-        assert!((distance_score(100.0, -35.0, 350.0, 4, SCORE_RAMP) - 1.1).abs() < 1e-6);
+    }
+
+    /// Only a target's motion across the line comes off a gun's score, √3 times it, whichever way
+    /// it goes (`Behavior.dll:0x10024385`–`0x10024422`): a hero running round a 200 m/s cannon at
+    /// 14 m/s keeps 0.879 of it, one who stands, comes straight on or falls keeps it all, and
+    /// neither the unit's height over him nor his over it counts.
+    #[test]
+    fn a_target_that_crosses_the_line_scores_less_and_one_over_or_under_the_gun_as_much() {
+        let (gun, at) = (Vec3::ZERO, Vec3::new(100.0, 0.0, 0.0));
+        for run in [Vec3::Y * 14.0, Vec3::NEG_Y * 14.0, Vec3::new(9.0, 14.0, -3.0)] {
+            assert!((crossing(gun, at, run) - 24.249).abs() < 1e-3, "{run}");
+        }
+        let across = crossing(gun, at, Vec3::Y * 14.0);
+        assert!((distance_score(100.0, across, 200.0, 4, SCORE_RAMP) - 0.8788).abs() < 1e-3);
+        for still in [Vec3::ZERO, Vec3::NEG_X * 14.0, Vec3::X * 14.0, Vec3::NEG_Z * 14.0] {
+            for up in [-40.0, 0.0, 40.0] {
+                assert!(crossing(gun, at + Vec3::Z * up, still) < 1e-3, "{still} {up}");
+            }
+        }
     }
 
     /// The line an AI unit asks for runs from 0.7 of its turret's sphere's radius out of the

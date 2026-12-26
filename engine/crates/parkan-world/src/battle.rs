@@ -444,6 +444,7 @@ impl Battle {
             radius: (hi - lo).length() / 2.0,
             alive: true,
             position: Vec3::from_array(object.position),
+            velocity: Vec3::ZERO,
             aim,
             aim_radius: aim_radius * scale,
             shield,

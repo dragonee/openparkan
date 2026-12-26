@@ -56,7 +56,8 @@ def test_the_ai_scores_a_distance_by_its_rounds_speed():
     assert weapons.ai_distance_score(35.0, 0.0, 70.0) == 1.0
     assert weapons.ai_distance_score(142.0, 0.0, 70.0) == 0.0
     assert weapons.ai_distance_score(88.75, 0.0, 70.0) == pytest.approx(0.5)
-    assert weapons.ai_distance_score(20.0, 35.0, 70.0) == pytest.approx(0.5)
+    # a hero running round a 200 m/s cannon at 14 m/s
+    assert weapons.ai_distance_score(20.0, 14.0, 200.0) == pytest.approx(0.8788, abs=1e-4)
     assert weapons.ai_fire_wait(300) == (0.1, 0.1)
     assert weapons.ai_fire_wait(-1) == (0.5, 1.5)
 

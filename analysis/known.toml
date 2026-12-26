@@ -9591,7 +9591,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1001ba00"
 kind = "site"
-name = "distance score: round frame bit 8 returns 1.0 before the height term"
+name = "distance score: round frame bit 8 returns 1.0 before the target's motion is looked at"
 doc = "docs/29-weapons.md"
 read = true
 
@@ -15056,7 +15056,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1001b9f0"
 kind = "function"
-name = "fight distance score: d/5 near, 1 to (v+1)/2, falling to 0 at 2(v+1); x (1 - rise / v)"
+name = "fight distance score: d/5 near, 1 to (v+1)/2, falling to 0 at 2(v+1); x (1 - sqrt 3 x the target's speed across the line / v)"
 doc = "docs/29-weapons.md"
 read = true
 
@@ -30035,3 +30035,27 @@ kind = "site"
 name = "leg inside a building: from a vertex to itself, more than 1 m off, neither the link nor its door is tested"
 read = true
 doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024422"
+kind = "site"
+name = "fight module: sqrt 3 x the target's speed across the line stored over the height of 0x10024381 (two arguments pushed), the distance score's second argument"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x100055e0"
+kind = "function"
+name = "queue slot 36: the Net.dll object the queue was built with"
+doc = "docs/30-turrets.md"
+read = true
+
+[[entry]]
+module = "Net.dll"
+at = "0x10004ac0"
+kind = "function"
+name = "network slot 12: +0x3858, -1 with no session, 1 the one who opened it, 0 one who joined"
+doc = "docs/30-turrets.md"
+read = true

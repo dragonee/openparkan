@@ -106,50 +106,120 @@ fn c01_m03s_gun_towers_hold_their_fire_past_267_m_on_the_recordings_own_way() {
     assert!(opened[1].unwrap().0 > 1167.0, "{opened:?}");
 }
 
-/// The same `e_gun_fc_01` on a building and on a tower: Interception's hero walks in at the
-/// Light Tower, a building, whose cannons wait for the high bar, with the cannon tower beyond it
-/// 394 to 282 m off in a clear line and silent throughout ("Let's Play - Parkan: Iron Strategy,
-/// Part 7", 9:16 to 9:34; its Light Tower opens at 9:27.4, the panel reading 121 m).
+/// The hero's way in at Interception's Light Tower as the recording has him ("Let's Play - Parkan:
+/// Iron Strategy, Part 7", 9:16 to 9:27): off its satellite map to 9:20, and from 9:20.6 his place
+/// solved at 60 frames a second from where the tower's stem and the generator's lamp stand in the
+/// picture and the range on his panel. He runs at 11 to 16 m/s, now at the tower and now round
+/// it, and straight on from 9:26.9.
+const IN_AT_THE_LIGHT_TOWER: &[[f32; 2]] = &[
+    [1134.0, 1964.0],
+    [1114.0, 1977.0],
+    [1085.6, 1993.7],
+    [1077.3, 1998.2],
+    [1073.9, 2004.3],
+    [1069.6, 2006.6],
+    [1066.3, 2014.6],
+    [1062.3, 2022.0],
+    [1059.9, 2030.5],
+    [1055.0, 2036.6],
+    [1050.7, 2042.7],
+    [1047.6, 2049.6],
+    [1039.8, 2053.1],
+    [1038.1, 2057.2],
+    [1035.1, 2060.2],
+    [1030.7, 2060.8],
+    [1016.0, 2060.0],
+    [1000.0, 2061.0],
+];
+
+/// Interception's Light Tower, a building, holds its two `e_gun_fc_01` on a hero who runs across
+/// it, and opens with both at once when he turns in: the recording's hero (above) has it silent
+/// from 175 m to 121 on his panel, though at 146 m he is near enough for its bar of 0.85, and its
+/// muzzles flash together at 9:27.33. A target's speed across the line takes √3 times itself over
+/// the round's off the score (`Behavior.dll:0x10024422`, docs/29, "How the AI fires"). The cannon
+/// tower beyond it, 394 to 282 m off, is silent throughout.
 #[test]
 #[ignore = "needs the game install"]
-fn c03_m03s_light_tower_waits_for_the_high_bar_and_the_gun_tower_past_its_reach_is_silent() {
-    const WAY: &[(f64, f32, f32)] = &[
-        (556.0, 1134.0, 1964.0),
-        (558.0, 1114.0, 1974.0),
-        (560.0, 1091.0, 1985.0),
-        (562.0, 1070.0, 2007.0),
-        (563.0, 1058.0, 2017.0),
-        (565.0, 1046.0, 2039.0),
-        (567.0, 1026.0, 2062.0),
-        (569.0, 1016.0, 2060.0),
-        (571.0, 1000.0, 2061.0),
-        (574.0, 978.0, 2062.0),
-    ];
+fn c03_m03s_light_tower_holds_its_fire_on_a_hero_who_runs_across_it() {
     let mut play = campaign_play(gamedir::C03_MISSION_03);
+    // The cheat for his life alone: he runs at his own speed.
     play.god_mode();
+    play.hero.walker.stride_scale = 1.0;
     let (light, tower) = (unit(&play, 0x8000_0007), unit(&play, 19));
     hero_alone_against(&mut play, &[light, tower]);
-    let mut seen = std::collections::HashSet::new();
-    let mut opened = None;
-    for n in 0..(18 * 60) {
-        let at = on_the_way(&play, WAY, 556.0 + f64::from(n) / 60.0);
-        let fired = tick_held(&mut play, at, &mut seen);
-        assert!(!fired.contains(&tower), "the gun tower fires {n} ticks in");
-        if fired.contains(&light) {
-            let from = play.battle.combat.targets[light].position;
-            opened.get_or_insert(from.distance(play.hero.walker.body.position));
+    let [x, y] = IN_AT_THE_LIGHT_TOWER[0];
+    let start = Vec3::new(x, y, play.ground.below(x, y, 1.0e4).expect("ground").point.z);
+    put(&mut play.hero.walker, &play.ground, start);
+    let mut seen: std::collections::HashSet<u64> = play.battle.combat.rounds.iter().map(|r| r.id).collect();
+    let aimed = std::cell::Cell::new(0);
+    // The panel's own range, to the middle of the tower's node sphere (docs/35, "Distance").
+    let opened = std::cell::Cell::new(None);
+    let seen = std::cell::RefCell::new(&mut seen);
+    walk_route(&mut play, &IN_AT_THE_LIGHT_TOWER[1..], 20, |play| {
+        let new: Vec<_> =
+            play.battle.combat.rounds.iter().filter(|r| seen.borrow_mut().insert(r.id)).collect();
+        assert!(new.iter().all(|r| r.owner != Some(tower)), "the gun tower past its reach is silent");
+        let at = play.hero.walker.body.position;
+        let off = play.battle.combat.targets[light].aim.distance(at);
+        let robot = &play.emplacements.iter().find(|r| r.0 == light).unwrap().1;
+        aimed.set(aimed.get() + usize::from(robot.fire_target.is_some() && off < 175.0));
+        let rounds = new.iter().filter(|r| r.owner == Some(light)).count();
+        if rounds > 0 {
+            opened.set(Some((off, rounds, at)));
         }
-    }
-    let aimed = play.robots.iter().find(|r| r.0 == tower).unwrap().1.fire_target;
-    assert!(aimed.is_some(), "the gun tower has the hero as its target");
-    let off = opened.expect("the Light Tower fires");
-    eprintln!("the Light Tower opens {off:.1} m off");
-    // The hero stands up to 17 m over it, which lengthens the high bar's 145.7 m by as much.
-    assert!((115.0..165.0).contains(&off), "{off:.1} m");
+        rounds > 0
+    });
+    let (off, rounds, at) = opened.get().expect("the Light Tower fires");
+    eprintln!("opens {off:.1} m off with {rounds} at {at}, {} ticks after 175 m", aimed.get());
+    assert_eq!(rounds, 2, "both guns at once");
+    assert!((110.0..130.0).contains(&off), "opens {off:.1} m off");
 }
 
-/// How far off each kind of placed gun tower opens fire, the hero held in the air 20 m above it
-/// and in line: the cannon by the bar of 0.45, 278.7 m at that height; a missile and a laser,
+/// What holds that fire is his running and not where he is: 135 m from the Light Tower, inside
+/// the 145.7 m its bar of 0.85 is passed at, a hero who stands is fired on, and one who runs
+/// round it at 14 m/s is not.
+#[test]
+#[ignore = "needs the game install"]
+fn a_light_tower_fires_on_a_hero_who_stands_and_not_on_one_who_runs_round_it() {
+    const RING: f32 = 135.0;
+    let fired = |runs: bool| {
+        let mut play = campaign_play(gamedir::C03_MISSION_03);
+        play.god_mode();
+        play.hero.walker.stride_scale = 1.0;
+        let light = unit(&play, 0x8000_0007);
+        hero_alone_against(&mut play, &[light]);
+        let from = play.battle.combat.targets[light].position;
+        let on = from + Vec3::X * RING;
+        let start = on.with_z(play.ground.below(on.x, on.y, 1.0e4).expect("ground").point.z);
+        put(&mut play.hero.walker, &play.ground, start);
+        play.hero.key("SCAN_W", runs);
+        // The tower takes no notice of him for the second he takes to get going.
+        let clan = play.units[light].clan.take();
+        for n in 0..(60 * 5) {
+            if n == 60 {
+                play.units[light].clan = clan;
+            }
+            let here = (play.hero.walker.body.position - from).with_z(0.0);
+            // Along the ring to the south, over even ground, and back on to it.
+            let way = here.cross(Vec3::Z).normalize() - here.normalize() * (here.length() - RING) * 0.1;
+            play.hero.walker.body.yaw = (-way.x).atan2(way.y);
+            play.update_input();
+            play.tick(1000.0 / 60.0, [0.0; 2]);
+            assert!((here.length() - RING).abs() < 5.0, "he is {:.1} m off", here.length());
+            if play.battle.combat.rounds.iter().any(|r| r.owner == Some(light)) {
+                return Some(n);
+            }
+        }
+        let robot = &play.emplacements.iter().find(|r| r.0 == light).unwrap().1;
+        assert!(robot.fire_target.is_some(), "the tower has him as its target");
+        None
+    };
+    assert!(fired(false).is_some(), "it fires on a hero who stands {RING} m off");
+    assert_eq!(fired(true), None, "and holds its fire on one who runs round it");
+}
+
+/// How far off each kind of placed gun tower opens fire, the hero held still in the air 20 m above
+/// it and in line: the cannon by the bar of 0.45, 266.3 m at any height; a missile and a laser,
 /// whose scores pass it anywhere, as soon as the tower has him as its target, within 500 m and
 /// where its own radar finds a hero on foot, 0.9685 of its range (339 m for `23tower`'s 350, 484
 /// for a 500); the flame gun once its round can be lobbed that far. None takes up a fight.
@@ -159,10 +229,10 @@ fn each_kind_of_gun_tower_opens_fire_at_its_guns_own_reach() {
     const C03_M04: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.03/Mission.04";
     // The mission, the tower, and the distances it holds its fire at and opens at.
     let kinds = [
-        ("12tower", gamedir::C01_MISSION_03, 24, 285.0, 270.0),
-        ("31towcan", gamedir::C03_MISSION_01, 3, 285.0, 270.0),
-        ("33tower", gamedir::C03_MISSION_03, 19, 285.0, 270.0),
-        ("33towcan", C03_M04, 11, 285.0, 270.0),
+        ("12tower", gamedir::C01_MISSION_03, 24, 270.0, 262.0),
+        ("31towcan", gamedir::C03_MISSION_01, 3, 270.0, 262.0),
+        ("33tower", gamedir::C03_MISSION_03, 19, 270.0, 262.0),
+        ("33towcan", C03_M04, 11, 270.0, 262.0),
         ("23tower", gamedir::C02_MISSION_02, 19, 345.0, 330.0),
         ("31towm", gamedir::C03_MISSION_01, 7, 490.0, 478.0),
         ("33towmis", C03_M04, 13, 490.0, 478.0),

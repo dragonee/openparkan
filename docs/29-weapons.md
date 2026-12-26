@@ -1183,16 +1183,29 @@ that one answer.
   record's `+0x34`) carry bit `0x10` scores 1.1, and bit 8 scores 1.0, wherever the
   target stands.** Any other rises from 0 to 1 over the first 5 m (0 m for an
   animal, `+0x44`), holds 1 out to (*v* + 1) ÷ 2, and falls to 0 at 2 (*v* + 1),
-  then is multiplied by 1 − height ÷ *v*.
-  - **The height is the firing unit's above its target** (*read*). The module
-    takes the two origins — the matrix translations the records `0x10014bd0` and
-    `0x10014ee0` fill — and keeps their distance and **the unit's z less the
-    target's** (`0x10024337`–`0x10024381`), and hands the score both
-    (`0x10024dbe`–`0x10024dca`). So a unit firing **down** loses score and one
-    firing up gains it: a tower 35 m over its target keeps 0.9 of a 350 m/s
-    round's score, and a unit 35 m under one takes 1.1. openparkan had the sign
-    the other way and measured both from the target's box, and now takes them as
-    read.
+  then is multiplied by 1 − √3 *s* ÷ *v*, *s* the target's **speed across the line**.
+  - **A target that crosses scores less** (*read*, corrected 2026-12-27). *s* is the part of the
+    target's velocity (its record's `+0xc`, property `0x27`, the velocity its last step moved it
+    at, [24-motion.md](24-motion.md)) along the horizontal square to the line between the two
+    origins: |*u*y *V*x − *u*x *V*y|, *u* the unit vector from the target to the unit
+    (`0x10024385`–`0x100243c0`). The module squares it, takes 3 times that and the root
+    (`0x10024418`–`0x10024422`, the 3 at `0x10059600`), and hands the score that and the distance
+    (`0x10024dbe`–`0x10024dca`). So a hero who runs round a 200 m/s cannon at 14 m/s keeps 0.879
+    of its score, and one who stands, or comes straight on, keeps it all.
+  - **What it takes off** (*measured* over the 62 `e_gun_*` records with a round): 40 fire one that
+    is scored by its distance. On 21 of them, the beams at 10,000 m/s, it is nothing. On the other
+    19, whose rounds go at 75 to 500 m/s, a target at 14 m/s across the line brings the 0.85 bar in
+    from 363 m to 331 at 500 m/s, from 146 to 110 at 200, and from 55 to 9 at 75. 118 of the units
+    and buildings the missions place carry one of the 19, in 19 missions.
+  - **Height does not enter it.** ~~The height is the firing unit's above its target.~~ The module
+    works out the unit's z less the target's and stores it in the very slot the score is handed
+    (`0x10024381`), takes it from there once, for the direction of the line (`0x10024385`), and
+    43 instructions on from the store writes the crossing speed over it: `0x10024422` stores to
+    `[esp + 0x80]` with two arguments pushed, which is the `[esp + 0x78]` of before them. This page took the two for two locals, and had
+    a unit firing down lose score and one firing up gain it. *Checked* by running the module's own
+    `0x10024263`–`0x10024422` in an emulator on 200 made-up pairs of places and a velocity: what
+    the slot holds is √3 *s* to 6 × 10⁻⁵ on all 200, and on none the height. openparkan had it as
+    this page did, and now takes the target's speed across the line.
   - ***v* is the round's top speed**, `.ctl` `+48`: property `0x54` is interface
     `0x202` slot 3 (`Control.dll:0x1002e580`, case at `0x1002e5c6`), which answers
     a class-2 or class-30 gun's `+0x94`, set to `+0xb8` by the gun's link
@@ -1205,7 +1218,7 @@ that one answer.
     band). So the Small Bunker's `bf_f_01` (*v* 45) scores 1 at any range, while
     the Small Tower's `bb_f_01` — its controller is `bb_f_02.ctl`, *v* 200 — holds 1
     to 100.5 m and scores nothing past 402 (*derived*: it clears a building's 0.85
-    within about 146 m).
+    within about 146 m, on a target that does not cross).
 - **Aim.** It is multiplied by two more factors, one for the turret and one for
   the gun, each `1 − θ × d ÷ R` (`0x10024cea`, `0x10024db4`):
   - *d* is the distance from the unit to the target (`0x10024377`), origin to
@@ -1300,8 +1313,8 @@ that one answer.
   (`0x100179c0` refuses one) and stands on no other building, so it is never
   in free fire, and the bar is what it fires by. Its Type gives it 0.85. The
   flame, `bf_f_01`, carries frame flags 12, and bit 8 returns a distance score of
-  1 before the height term is reached (`0x1001ba00`–`0x1001ba0a`): its score does
-  not fall with the target's height at all. So once the bunker's turret has settled on a target and its gun
+  1 before the target's motion is looked at (`0x1001ba00`–`0x1001ba0a`): its score
+  falls with neither the target's distance nor its speed. So once the bunker's turret has settled on a target and its gun
   reports 0, the score is 1 × 1 × 1, which passes 0.85 at any range and any
   height the turret can look at. The Small Bunker's sight looks from −15° to 75°
   (*measured*, its pitch channel's two ends); a flyer's walk points are 15 m over
@@ -1313,9 +1326,7 @@ that one answer.
   guns waited on the one line). **So the bunker fights flyers as well as walkers**; what keeps its
   fire off a target is its turret not having settled, not the target's height.
   An earlier line in the queue had the walker's 0.85 limit the bunker to targets
-  near its own ground level. That holds only for a round without bit 8 or
-  `0x10`, which loses 1 − height ÷ *v* of its score, and neither of the bunker's
-  guns fires one.
+  near its own ground level. That holds for no round: the score has no height in it.
 
   Past the bar, the gun fires **one shot** (`CIS_SINGLEFIGHT`, `0x200`,
   `0x10024fa2`). Before that it must have both factors above 0, its timer run
@@ -1418,9 +1429,10 @@ fire: that 500, what its own radar finds, and what its gun's score does. *Measur
 | `m7_tow` | Multi.05: 29, 31, 32, 33, 35, 37 | a laser, 10,000 | 350 | its radar's reach |
 | `33towflm` | C03 M04: 21 | `e_gun_fc_08`, 45, scores 1 anywhere | 400 | about 202 m, as far as its round can be lobbed |
 
-- **The bar's distance is for a target level with the tower** (*derived*): the score passes
-  0.45 nearer than 402 − 135.7 ÷ (1 − *h* ÷ 200), *h* the tower's height over its target.
-  From 35 m up it is 237 m, and at a flyer 20 m over the tower 279.
+- **The bar's distance is for a target that does not cross** (*derived*): the score passes
+  0.45 nearer than 402 − 135.7 ÷ (1 − √3 *s* ÷ 200), *s* the target's speed across the line. On a
+  hero who runs round the tower at 14 m/s that is 248 m. The target's height over the tower or
+  under it makes no difference.
 - **A radar's reach is not its range**: a hero on foot shows to 0.9685 of it
   ([25-sensors.md](25-sensors.md#who-the-rule-hides--measured)), so 339 m of 350 and 484 of
   500. The missile then takes its 3.5 s of lock.
@@ -1445,7 +1457,8 @@ He stands in the open over those 11 s, the tower's gun whole: it
 had fired at the flyer at 1150.3, 1152.8 and 1155.1, each an orange flash and a blue comet leaving it. What
 gleams blue on it in between, at 1158 for one, is its own dish going round. Firing freely it would have sent about five
 rounds before he was within 267 m; by the walker's bar it would have waited for 146. The flyer's
-row tells less, for at 15 m over the tower the bar's reach is 276 m. The first tower, at
+row says the same: 15 m over the tower and silent at 268 m, which the height this page once had in
+the score would have opened on at 276. The first tower, at
 (906, 406), fires at the flyer 200 to 211 m off while the hero is further, and first at him at
 1159.95 s, 224 m off.
 
@@ -1454,20 +1467,52 @@ Mission 03 of Campaign 03). The hero walks in at `mtow02`, a Light Tower, whose 
 the same `e_gun_fc_01`, with the `33tower` 19 beyond it. That one has him 394 to 282 m off for 18 s
 and fires nothing, though openparkan finds its line to him clear on the way. The Light Tower is a
 building and takes 0.85: with its range on his panel it is silent from 175 m to 123, and its first
-flash is at 567.35 s, the panel reading **121 m**.
+flash is at 567.33 s, the panel reading **121 m**.
+
+**It waits for him to stop crossing** (*read*, *measured* and *seen*, 2026-12-27). Its turret is on
+him all along: from 552 s on, both its barrels point at the view, in every half second that shows it.
+And the two guns flash **on the same frame**. Each has a timer of its own, set at random whenever it is
+asked and asked only once the score has passed the bar
+([above](#how-the-ai-fires--read)), so two that go off together were asked for the first time
+together: it was the score that held them, not the line. *Measured*, the hero's place every 0.05 s
+from 560.6 s on, solved from where the tower's stem and the lamp of the generator behind it
+(`gener01`) stand in the picture and from the range on the panel, and the score worked out from it
+three ways:
+
+| time, s | from the tower's origin, m | across the line, m/s | 1 − √3 *s* ÷ *v*, the read | no such term | 1 − height ÷ *v*, once here |
+|---:|---:|---:|---:|---:|---:|
+| 562.7 | 163.4 | 10.9 | 0.717 | 0.792 | **0.854** |
+| 563.6 | 157.5 | 13.7 | 0.715 | 0.811 | 0.885 |
+| 564.8 | 148.7 | 10.5 | 0.764 | 0.840 | 0.924 |
+| 565.4 | 145.5 | 11.7 | 0.765 | **0.851** | 0.940 |
+| 566.0 | 140.7 | 6.4 | 0.819 | 0.867 | 0.959 |
+| 566.6 | 135.8 | 14.8 | 0.770 | 0.883 | 0.978 |
+| 566.9 | 133.3 | 7.0 | 0.837 | 0.891 | 0.988 |
+| **567.07** | **131.1** | **4.6** | **0.863** | 0.899 | 0.994 |
+
+He runs at 11 to 16 m/s, now at the tower and now round it, and the score as read passes 0.85 for
+the first time at **567.02 s**, 0.3 s before the flash, having come to 0.827 at the most by 566.87.
+With no such term it would have passed at 565.4, and with the height at 562.6, 4.7 s before it. The
+speeds are good to about 1 m/s, which is 0.008 of the score. The panel reads less than the
+module's distance because it goes to the tower's node sphere, whose centre is 12 m from its
+origin, on his side ([35-hud.md](35-hud.md#distance--read)).
 
 **openparkan** had its towers take up an attack on whatever they saw and fire freely, the cannons
 to 500 m. On the hero's way as the first recording has it, its second tower fired at him five
-times between 301 and 273 m. Since 2026-12-24 it holds its fire, and opens at 262 m, under a
-second before the recording's; and each kind opens where the table has it, the hero held 20 m
-over it: silent at 285 m and firing at 270 for the four cannons, and within 5 to 20 m of the
+times between 301 and 273 m. Since 2026-12-24 it holds its fire, and opens at 264 m, under a
+second before the recording's; and each kind opens where the table has it, the hero held still 20 m
+over it: silent at 270 m and firing at 262 for the four cannons, and within 5 to 20 m of the
 figure for the rest
 (`c01_m03s_gun_towers_hold_their_fire_past_267_m_on_the_recordings_own_way`,
-`each_kind_of_gun_tower_opens_fire_at_its_guns_own_reach`).
+`each_kind_of_gun_tower_opens_fire_at_its_guns_own_reach`). Its Light Tower, with the height in the
+score, opened on the second recording's way with the panel at 153 m. Since 2026-12-27 it opens at
+**124 m**, with both guns at once
+(`c03_m03s_light_tower_holds_its_fire_on_a_hero_who_runs_across_it`), and 135 m off it fires on a
+hero who stands and not on one who runs round it at 14 m/s
+(`a_light_tower_fires_on_a_hero_who_stands_and_not_on_one_who_runs_round_it`).
 
-*Not established*: why the Light Tower waits for 121 m. The hero stands 14 to 19 m over it, which
-by the read's height term lengthens its 146 m to about 163, and openparkan's opens 161 m off,
-4.8 s before the recording's. Its waits are 2 s at most.
+~~*Not established*: why the Light Tower waits for 121 m.~~ **Answered** above: the hero crosses its
+line until he turns in at 566.9 s.
 
 ### The part the AI aims at — *read*, and *measured*
 
@@ -2051,7 +2096,7 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
   building takes 0.85 by its Type, as a machine at 0.5 m/s or more does, while a
   flyer and anything slower, the fixed towers among them, take 0.45. The premise
   was wrong: the bunker's flame scores 1 at any height, its round's bit 8
-  returning before the height term (`0x1001ba00`), so with its turret settled it
+  returning before the target's motion is looked at (`0x1001ba00`), so with its turret settled it
   passes 0.85 on a flyer 15 m up as on a walker, and the engine's bunker fires 6
   flames in 6 s on a flyer hovering 80 m out
   ([How the AI fires](#how-the-ai-fires--read)).
@@ -2060,8 +2105,13 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
   the height term in the distance score.~~ **Read**. The record is no order's but the
   unit's own state, and the id is the building it stands on, so an order's attack
   and a self-given one are alike: free on a building, by the score in the open.
-  The height is the firing unit's origin's above its target's, so firing down
-  loses score ([How the AI fires](#how-the-ai-fires--read)).
+  ~~The height is the firing unit's origin's above its target's, so firing down
+  loses score.~~ There is no height term: the slot is written over with √3 times the target's
+  speed across the line (`0x10024422`), so a target that crosses scores less
+  ([How the AI fires](#how-the-ai-fires--read)).
+- ~~Why C03 M03's Light Tower waits for 121 m.~~ **Read** and **measured**: the hero runs across its
+  line at 5 to 14 m/s until 566.9 s, and its score, which that lowers, first passes 0.85 as he
+  turns in ([How far a gun tower fires](#how-far-a-gun-tower-fires--read-measured-and-seen)).
 - ~~What the AI's clear line is (`0x10025c60`, `0x10024981`): its two ends, the
   query, whether striking the target counts as clear, and whether a guided or a
   lobbed round asks it at all.~~ **Read**, and **measured** on C03 M02. One line

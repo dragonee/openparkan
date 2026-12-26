@@ -998,7 +998,7 @@ fn a_small_bunker_fires_on_its_own_while_it_is_the_command_views_building_and_af
 /// hovering where a flyer's walk points are, 15 m over the ground (docs/29, "How the AI fires").
 /// A building takes 0.85, its Type carrying the building bit; it takes no self-task, so it is
 /// never in free fire and the bar is what it fires by. Its flame (`bf_f_01`, frame flags 12)
-/// scores 1 at any distance and any height, the height term being only for a round without bit
+/// scores 1 at any distance and however the flyer moves, both being only for a round without bit
 /// 8 or `0x10`. So once its turret has settled on the flyer both aim factors are 1, the score
 /// passes the bar, and it fires on a hovering flyer as on one near its own ground level.
 #[test]
@@ -1027,7 +1027,7 @@ fn a_small_bunkers_flamers_pass_a_buildings_bar_on_a_flyer_hovering_15_m_up() {
     let robot = &play.emplacements[0].1;
     let bar = fire_bar(robot.flyer, robot.walker.limits.top_speed[1], type_word);
     assert_eq!(bar, FIRE_BAR_HIGH, "a building's bar is 0.85");
-    // Its flamers' round carries bit 8, and scores 1 whatever the height and distance.
+    // Its flamers' round carries bit 8, and scores 1 whatever the distance and the crossing.
     assert_eq!(robot.guns.len(), 2);
     for g in &robot.guns {
         assert_eq!(g.round_flags & 8, 8, "the flame's frame flags: {}", g.round_flags);

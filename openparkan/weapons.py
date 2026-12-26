@@ -353,15 +353,15 @@ AI_HEAVY_DAMAGE = 10000.0
 AI_TOO_CLOSE = 5.0
 
 
-def ai_distance_score(distance: float, rise: float, speed: float) -> float:
+def ai_distance_score(distance: float, across: float, speed: float) -> float:
     """How good ``distance`` is for a gun whose round flies at ``speed``, to the AI.
 
     Behavior.dll's gun record keeps three distances from the round's speed:
     none nearer than 5 m, full out to ``(speed + 1) / 2``, none past
     ``2 (speed + 1)`` (``0x1001b4b0``); the score is then scaled by
-    ``1 - rise / speed`` (``0x1001b9f0``).  ``rise`` is how far the firing
-    unit's origin stands above its target's (``0x10024337``): a unit firing
-    down loses score.
+    ``1 - sqrt(3) * across / speed`` (``0x1001b9f0``).  ``across`` is the
+    target's speed across the line from the unit (``0x10024422``): one that
+    stands or comes straight on keeps the whole score.
     """
     full = (speed + 1.0) * 0.5
     none = 2.0 * (speed + 1.0)
@@ -373,7 +373,7 @@ def ai_distance_score(distance: float, rise: float, speed: float) -> float:
         band = (distance - none) / (full - none)
     else:
         band = 0.0
-    return band * (1.0 - rise / speed) if speed else 0.0
+    return band * (1.0 - math.sqrt(3.0) * across / speed) if speed else 0.0
 
 
 def ai_fire_wait(magazine: float, difficulty: float = 1.0) -> tuple[float, float]:

@@ -214,6 +214,14 @@ find.
   interface whose id is of the same size
   ([10-sky.md](10-sky.md#the-skys-first-draw-is-a-screen-wide-quad--read)).
 
+- **Reading a stack slot by its printed offset with arguments already pushed.** `[esp + N]` names
+  another slot after every push. The AI's distance score was read as falling with the
+  height between a gun and its target: the module stores that height at `[esp + 0x78]`, and 43
+  instructions on writes something else to `[esp + 0x80]` with two arguments pushed, which is the same
+  slot (`Behavior.dll:0x10024381`, `0x10024422`). A recording 4.7 s off the read showed it. Running the
+  few instructions in an emulator on made-up inputs settles such a reading in a minute
+  ([29-weapons.md](29-weapons.md#how-the-ai-fires--read)).
+
 ## Reading other people's work
 
 Disassembly is not the only source of facts. `Land.map`'s cell array and the

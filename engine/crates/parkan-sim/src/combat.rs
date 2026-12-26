@@ -279,6 +279,10 @@ pub struct Target {
     pub alive: bool,
     /// The object's placement.
     pub position: Vec3,
+    /// The velocity its last step moved it at, property `0x27` (`Control.dll:0x1000deee`,
+    /// docs/24, "What moves the body"): nothing for a building, a tree or a stone.
+    #[serde(default)]
+    pub velocity: Vec3,
     /// Its node sphere's centre in the world: interface `0x20` slot 3 asked by the default
     /// request with no node (docs/24, "Finding the ground"). A gate or a seeker with a target
     /// is always handed a node and asks that node's own sphere ([`Target::slot_sphere`],
@@ -1776,6 +1780,7 @@ mod tests {
             radius: 1.5,
             alive: true,
             position: at,
+            velocity: Vec3::ZERO,
             aim: at,
             aim_radius: 1.5,
             shield: None,

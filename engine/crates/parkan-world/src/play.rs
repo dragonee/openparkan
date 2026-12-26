@@ -26,8 +26,8 @@ use parkan_formats::pose::{IDENTITY, Pose};
 use parkan_formats::{arealmap, gamedir};
 use parkan_sim::behaviour::{
     ANIMAL_AIM, Ask, BuildOre, Condition, HELP_RANGE, HELP_TYPES, Refit, SCORE_RAMP, SERVICE_GUNS,
-    SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth, distance_score, fire_bar, fire_line,
-    fire_wait_ms,
+    SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score, fire_bar,
+    fire_line, fire_wait_ms,
 };
 use parkan_sim::combat::{Event, Part, Round, Target};
 use parkan_sim::damage::{
@@ -757,10 +757,10 @@ fn aim_and_fire(
         }
     }
     let turret_theta = robot.rig.aim_theta();
-    // The distance and the height the scores take are between the two origins (`0x10024263`–
-    // `0x10024381`): how far the unit stands from its target, and how far above it.
+    // The distance the scores take is between the two origins (`0x10024263`–`0x10024377`), and
+    // the target's speed across that line comes off them (`0x10024422`).
     let distance = at.distance(victim.position);
-    let above = at.z - victim.position.z;
+    let across_line = crossing(at, victim.position, victim.velocity);
     // How squarely its body faces the target, across the ground (`0x100242e6`–`0x10024330`).
     let across = |v: Vec3| v.truncate().normalize_or_zero();
     let facing = across(robot.walker.body.forward()).dot(across(victim.position - at));
@@ -831,7 +831,7 @@ fn aim_and_fire(
             let own = 1.0 - theta * distance / reach.max(1.0);
             // A score must pass the bar, not reach it (`0x10024f13`–`0x10024f1e`), and neither
             // factor may be 0 or under (`0x10024ee1`).
-            let score = distance_score(distance, above, gun.round_speed, gun.round_flags, SCORE_RAMP);
+            let score = distance_score(distance, across_line, gun.round_speed, gun.round_flags, SCORE_RAMP);
             turret > 0.0 && own > 0.0 && score * turret * own > bar
         };
         if !passes {
@@ -877,6 +877,7 @@ fn pose_target(robot: &Robot, target: &mut Target) {
         target.centre = (lo + hi) / 2.0;
     }
     target.position = robot.walker.body.position;
+    target.velocity = robot.velocity;
     let aim = place.apply(robot.bound.0.to_array().map(f64::from));
     target.aim = Vec3::new(aim[0] as f32, aim[1] as f32, aim[2] as f32);
     target.aim_radius = robot.bound.1;
@@ -912,6 +913,7 @@ fn hero_target(
         radius: 0.0,
         alive: true,
         position: hero.walker.body.position,
+        velocity: Vec3::ZERO,
         aim: hero.walker.body.position,
         aim_radius: 0.0,
         shield,

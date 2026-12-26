@@ -948,6 +948,7 @@ mod tests {
             radius: 1.5,
             alive: true,
             position: at,
+            velocity: Vec3::ZERO,
             aim: at,
             aim_radius: 1.0,
             shield: None,
