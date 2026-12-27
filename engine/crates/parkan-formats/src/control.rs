@@ -76,6 +76,9 @@ pub const TRIPLE_TURN: usize = 3;
 /// (+80): the most it leans (docs/24, "The hull leans and rights itself").
 pub const TRIPLE_SETTLE: usize = 4;
 pub const TRIPLE_LEAN: usize = 5;
+/// A lean selector's low seven bits pick its source and this one negates it
+/// (`Control.dll:0x10014f75`).
+pub const LEAN_NEGATE: u8 = 0x80;
 pub const UNSET: u8 = 0xFF;
 /// A transition cost at or above this is no edge.
 pub const NO_EDGE: f32 = 1_000_000.0;
@@ -235,6 +238,9 @@ pub struct State {
     /// 80, 20 on 2 and 10 on 1, every finite one on an anchor.
     pub uses: i32,
     pub mode: u32,
+    /// `+0x08`..`+0x0a`: what leans the body about x, y and z ([`LEAN_NEGATE`], docs/13, "The
+    /// lean, and triple 6").
+    pub lean: [u8; 3],
     pub pair_a: [f32; 2],
     pub pair_b: [f32; 2],
     pub blend: f32,
@@ -256,6 +262,7 @@ impl Default for State {
             request: ANY_REQUEST,
             uses: UNLIMITED_USES,
             mode: 0,
+            lean: [0; 3],
             pair_a: [0.0; 2],
             pair_b: [0.0; 2],
             blend: 0.0,
@@ -601,6 +608,7 @@ pub fn parse(b: &[u8], source: &str) -> Result<Controller, FormatError> {
             State {
                 flags: u32_at(b, at).expect("inside"),
                 mode: u32_at(b, at + 0x04).expect("inside"),
+                lean: [b[at + 0x08], b[at + 0x09], b[at + 0x0A]],
                 pair_a: [f32_at(b, at + 0x0C), f32_at(b, at + 0x10)],
                 pair_b: [f32_at(b, at + 0x14), f32_at(b, at + 0x18)],
                 blend: f32_at(b, at + 0x1C),

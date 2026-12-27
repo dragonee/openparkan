@@ -346,7 +346,7 @@ fn a_slope_past_the_cone_holds_the_player_and_passes_a_written_velocity_over() {
             heading: Some(yaw),
             spin: 0.0,
             flags: parkan_sim::wizard::GROUND_POINT,
-            yaw,
+            turn: glam::Quat::from_rotation_z(yaw),
         });
         play.tick(1000.0 / 60.0, [0.0; 2]);
     }
@@ -571,7 +571,10 @@ fn a_driven_flyers_hull_comes_round_under_its_turret_while_the_lock_holds_and_it
         play.tick(TICK, [0.0; 2]);
     }
     play.key("SCAN_R", false);
-    for _ in 0..60 {
+    // It climbs with its nose up, and is level again a second after.
+    let look = play.eye().forward.z.asin().to_degrees();
+    assert!(look > -30.0, "its nose is up as it climbs: {look}");
+    for _ in 0..(2 * 60) {
         play.update_input();
         play.tick(TICK, [0.0; 2]);
     }
@@ -1599,4 +1602,114 @@ fn c04_m02s_monster_may_creep_over_the_first_twenty_metres_of_a_leg_as_the_recor
         assert!(held >= 1, "none holds at 5 m/s all the way, 4.0 s: {creeps:.2?}");
         assert!(creeps.iter().any(|&s| s < 2.0), "and some are let go at once: {creeps:.2?}");
     }
+}
+
+/// The second raid of The Dead City's monster loses no time past the stones on its first leg. A
+/// flyer's points stand over a placed stone at its model's own size, whatever it is placed at
+/// (docs/24, "Finding the ground"): `s_stone_12`, at 0.7, holds them up some 50 m past the edge one
+/// sees, and the monster is over the hillside beyond by then and dives for no hole. And its lean
+/// turns the climb asked of it into speed ahead (docs/24, "The hull leans and rights itself").
+///
+/// The recording (Part 9 of the let's play, jCwaTHDE8RM, the red cross on the satellite map, a
+/// pixel of which is 7 m) takes 1.8 s from 262 to 302 m along and 24.0 from 60 to 440. The
+/// engine took 3.6 to 6.8 and 29.8 at the median of 200 draws with neither.
+#[test]
+#[ignore = "needs the game install"]
+fn c04_m02s_monster_passes_the_second_stones_far_edge_in_the_recordings_time() {
+    use glam::{Vec2, Vec3};
+    use parkan_sim::orders::{self, Order, Target};
+
+    let (from, to) = (Vec2::new(599.0, 1449.0), Vec2::new(250.0, 1119.0));
+    let way = (to - from).normalize();
+    let (mut edge, mut leg) = (Vec::new(), Vec::new());
+    for draw in 0..15 {
+        let mut play = campaign_play_at(gamedir::C04_MISSION_02, Some(0));
+        play.progression = None;
+        let t = play.units.iter().position(|u| u.logical_id == 15).expect("42_mons");
+        play.robots.retain(|(r, _)| *r == t);
+        play.emplacements.clear();
+        play.walk_seed = (draw + 1) * 7919;
+        if draw == 0 {
+            // `s_stone_12`'s top is 100 m under a point 290 m along, where nothing of it is drawn.
+            let at = from + way * 290.0;
+            let hill = play.ground.landscape_top(at.x, at.y).expect("a hillside");
+            let over = play.flight_ground(at.x, at.y) - hill;
+            assert!((100.0..120.0).contains(&over), "{over} over the hillside");
+        }
+        let ground = play.ground.below(from.x, from.y, 1.0e4).expect("ground").point.z;
+        let walker = &mut play.robots[0].1.walker;
+        walker.put(from.extend(ground + 29.7));
+        walker.body.yaw = 1.43;
+        walker.from = (walker.body.position, 1.43);
+        play_for(&mut play, 0.5 + 0.07 * draw as f32, |_| {});
+        let place = Target::Place(Vec3::new(to.x, to.y, 0.0).to_array());
+        let order = Order { code: orders::GO, parameter: 0, target: place };
+        let robot = &mut play.robots[0].1;
+        assert!(robot.behaviour.insert_order(&order, orders::INSERT_REPLACE));
+        robot.order = Some(order);
+        let (mut marks, mut now) = (Vec::new(), 0.0);
+        for mark in [60.0, 262.0, 302.0, 440.0] {
+            while (play.robots[0].1.walker.body.position.truncate() - from).dot(way) < mark {
+                assert!(now < 70.0, "draw {draw} is not {mark} m along in 70 s");
+                play.tick(1000.0 / 60.0, [0.0; 2]);
+                now += 1.0 / 60.0;
+            }
+            marks.push(now);
+        }
+        edge.push(marks[2] - marks[1]);
+        leg.push(marks[3] - marks[0]);
+    }
+    edge.sort_by(f32::total_cmp);
+    leg.sort_by(f32::total_cmp);
+    eprintln!("262 to 302 m in {edge:.1?} s, 60 to 440 in {leg:.1?}");
+    assert!((edge[7] - 1.8).abs() < 0.5, "the recording's 1.8 s: {edge:.1?}");
+    assert!((leg[7] - 24.0).abs() < 3.0 && leg[0] < 25.0, "the recording's 24.0 s: {leg:.1?}");
+}
+
+/// *Ballen's Crossing*'s L-2f banks into a turn as the let's play's does (Part 3, `UfyUzq8k2kY`,
+/// 17:34.35 to 17:35.6). The panel's picture of the machine there rolls top to the left as the
+/// player turns it left, from level to 22 degrees in half a second and 23 at the most, and comes
+/// back at 45 a second: its chassis's share of triple 6 for the turn, taken up at the live turn rate
+/// (docs/24, "The hull leans and rights itself").
+#[test]
+#[ignore = "needs the game install"]
+fn ballens_crossings_l_2f_banks_into_a_turn_as_the_recordings_does() {
+    use glam::Vec3;
+    use parkan_formats::mission::KIND_UNIT;
+
+    let mut play = campaign_play(gamedir::C02_MISSION_02);
+    let t = play.units.iter().position(|u| u.logical_id == 2 && u.kind == KIND_UNIT).expect("the L-2f");
+    let at = play.battle.combat.targets[t].position;
+    assert!(play.stand_at(at.x + 8.0, at.y, 0.0));
+    play_for(&mut play, 0.5, |_| {});
+    assert!(play.board(t), "boarded");
+    play.key("SCAN_R", true);
+    play_for(&mut play, 3.0, |_| {});
+    play.key("SCAN_R", false);
+    play.key("SCAN_W", true);
+    play_for(&mut play, 2.0, |_| {});
+    // The roll of the machine as it is posed: its own x above the level, top to the left.
+    let roll = |play: &parkan_world::play::Play| {
+        let r = play.driven();
+        (r.walker.drawn_turn(r.time_ms) * Vec3::X).z.asin().to_degrees()
+    };
+    assert!(roll(&play).abs() < 0.1, "level as it flies straight");
+    let yaw = play.driven().walker.body.yaw;
+    let mut rolls = Vec::new();
+    for tick in 0..120 {
+        play.update_input();
+        play.tick(1000.0 / 60.0, [if tick < 9 { -34.0 } else { 0.0 }, 0.0]);
+        rolls.push(roll(&play));
+    }
+    let turned = (play.driven().walker.body.yaw - yaw).rem_euclid(std::f32::consts::TAU).to_degrees();
+    let most = rolls.iter().copied().fold(f32::MIN, f32::max);
+    let top = rolls.iter().position(|&r| r == most).unwrap();
+    // From 18 degrees back to 5.
+    let past = |r: f32| top + rolls[top..].iter().position(|&x| x < r).expect("it levels again");
+    let rate = (rolls[past(18.0)] - rolls[past(5.0)]) / ((past(5.0) - past(18.0)) as f32 / 60.0);
+    eprintln!("turned {turned:.0} left, rolled {most:.1} at {top} ticks, back at {rate:.1} a second");
+    assert!((60.0..180.0).contains(&turned), "a left turn: {turned}");
+    assert!((most - 23.0).abs() < 3.0, "the recording's 23 degrees: {most}");
+    assert!((rate - 45.0).abs() < 4.0, "the recording's 45 a second: {rate}");
+    assert!(rolls.iter().all(|&r| r > -1.0), "never out of the turn: {rolls:.0?}");
 }

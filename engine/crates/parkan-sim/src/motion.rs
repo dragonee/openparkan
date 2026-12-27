@@ -7,7 +7,9 @@
 use std::f32::consts::TAU;
 
 use glam::Vec3;
-use parkan_formats::control::{Controller, ENGINE_TYPE, TRIPLE_ACCELERATION, TRIPLE_TOP_SPEED, TRIPLE_TURN};
+use parkan_formats::control::{
+    Controller, ENGINE_TYPE, LEAN_NEGATE, TRIPLE_ACCELERATION, TRIPLE_LEAN, TRIPLE_TOP_SPEED, TRIPLE_TURN,
+};
 use serde::{Deserialize, Serialize};
 
 /// The live acceleration is twice the authored one (`Control.dll:0x1000fe26`).
@@ -212,14 +214,16 @@ pub fn tilted(tilt: [f32; 2]) -> glam::Quat {
     glam::Quat::from_rotation_x(-tilt[0]) * glam::Quat::from_rotation_y(-tilt[1])
 }
 
-/// A machine's place and motion: its yaw, and the pitch and roll its righting gives it
-/// ([`Body::right`]).
-///
-/// STAND-IN: docs/24-motion.md#the-hull-leans-and-rights-itself--read-and-measured --
-/// the lean (state `+0x08`, triple 6), a turn the drawn body takes on top of the hull's,
-/// blended between steps, is read but not modelled: a wheeled or tracked chassis does not
-/// squat as it pulls away or lean out of a turn, nor a flyer bank. Every hero state leans on
-/// no axis.
+/// A lean, `[pitch, roll, yaw]`, as a turn of the hull's frame, in [`tilted`]'s senses: the roll
+/// first, then the pitch, then the yaw (`Control.dll:0x10015251`-`0x1001537c`, the products at
+/// `0x10015351` and `0x1001535c`).
+pub fn leaned(lean: [f32; 3]) -> glam::Quat {
+    glam::Quat::from_rotation_z(lean[2]) * tilted([lean[0], lean[1]])
+}
+
+/// A machine's place and motion: its yaw, the pitch and roll its righting gives it
+/// ([`Body::right`]), and the lean its state gives the body on top of them
+/// ([`Body::lean_by`]).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Body {
     /// World position of the object's origin.
@@ -266,6 +270,12 @@ pub struct Body {
     /// The hull's pitch and roll (`+0x21c`'s share taken each step): a positive pitch tips the
     /// nose down, a positive roll the top to the left.
     pub tilt: [f32; 2],
+    /// The lean, pitch, roll and yaw (body `+0xa0`): a turn of its own that the body as it is
+    /// posed takes over the hull's, and the velocity it moves by does not.
+    pub lean: [f32; 3],
+    /// What the last step's velocity integrator changed the velocity by (body `+0x170`,
+    /// `0x10015906`): nothing where the Wizard has written it (`0x100153f4`).
+    pub gained: [f32; 3],
 }
 
 impl Body {
@@ -288,6 +298,8 @@ impl Body {
             fall_speed: 0.0,
             ground_normal: Vec3::Z,
             tilt: [0.0; 2],
+            lean: [0.0; 3],
+            gained: [0.0; 3],
         }
     }
 
@@ -325,6 +337,49 @@ impl Body {
             self.tilt[1] += share[1] * (-t.x).clamp(-1.0, 1.0).asin();
         } else {
             self.tilt[1] = 0.0;
+        }
+    }
+
+    /// The lean a state step of `dt` seconds leaves the body with (`0x10014e46`-`0x1001524e`,
+    /// docs/24, "The hull leans and rights itself"). Each axis has a selector in `by`: 1 to 3 the
+    /// turn the step made about x, y or z (`turned`) over what the authored rate would in it, 4 to
+    /// 6 the velocity along one over the authored top speed, 8 to 10 the last step's change of it
+    /// over the authored acceleration, negated by [`LEAN_NEGATE`]. The lean goes toward that
+    /// share of triple 6 by at most the live turn rate × `dt` and is held within triple 6; with no
+    /// source it is 0.
+    pub fn lean_by(
+        &mut self,
+        by: [u8; 3],
+        turned: [f32; 3],
+        controller: &Controller,
+        limits: &Limits,
+        dt: f32,
+    ) {
+        let triples = &controller.triples;
+        for (axis, selector) in by.into_iter().enumerate() {
+            let source = selector & !LEAN_NEGATE;
+            let share = match source {
+                1..=3 => {
+                    let a = usize::from(source - 1);
+                    turned[a] / (dt * triples[TRIPLE_TURN][a])
+                }
+                4..=6 => {
+                    let a = usize::from(source - 4);
+                    self.velocity[a] / triples[TRIPLE_TOP_SPEED][a]
+                }
+                8..=10 => {
+                    let a = usize::from(source - 8);
+                    self.gained[a] / triples[TRIPLE_ACCELERATION][a]
+                }
+                _ => {
+                    self.lean[axis] = 0.0;
+                    continue;
+                }
+            };
+            let most = triples[TRIPLE_LEAN][axis];
+            let target = if selector & LEAN_NEGATE != 0 { -share * most } else { share * most };
+            self.lean[axis] =
+                approach(self.lean[axis], target, limits.turn[axis] * dt).clamp(-most.abs(), most.abs());
         }
     }
 
@@ -397,6 +452,42 @@ pub(crate) mod tests {
         let loaded = Limits::live(&c, 1.0, 0.0, 1.0);
         assert_eq!(loaded.top_speed[1], 7.0);
         assert_eq!(loaded.turn[2], 25.12 * 0.5);
+    }
+
+    /// The flyers' word, `0x0386`: the pitch goes by the climb and the roll by the turn, each
+    /// toward its share of triple 6 at the live turn rate, and is held within it
+    /// (`Control.dll:0x10014e46`-`0x1001524e`).
+    #[test]
+    fn a_flyer_noses_down_as_it_dives_and_banks_into_its_turn_as_far_as_triple_6_lets_it() {
+        let mut c = hero();
+        c.triples[TRIPLE_TOP_SPEED] = [4.0, 30.0, 15.0];
+        c.triples[TRIPLE_TURN] = [0.5, 0.5, 2.0];
+        c.triples[TRIPLE_LEAN] = [0.25, 0.35, 6.28];
+        let limits = Limits { turn: [1.0, 1.0, 4.0], ..Limits::live(&c, 1.0, 1.0, 1.0) };
+        let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5);
+        let mut b = Body::new(Vec3::ZERO, 0.0);
+        // Diving at its top speed and turning left at more than its authored rate.
+        b.velocity = [0.0, 20.0, -15.0];
+        b.lean_by([0x86, 0x03, 0], [0.0, 0.0, 0.5], &c, &limits, 0.1);
+        assert!(near(b.lean, [0.1, 0.1, 0.0]), "a step's worth of the live rate: {:?}", b.lean);
+        for _ in 0..9 {
+            b.lean_by([0x86, 0x03, 0], [0.0, 0.0, 0.5], &c, &limits, 0.1);
+        }
+        assert!(near(b.lean, [0.25, 0.35, 0.0]), "and triple 6 at the most: {:?}", b.lean);
+        let (nose, top) = (leaned(b.lean) * Vec3::Y, leaned(b.lean) * Vec3::Z);
+        assert!(nose.z < -0.2 && top.x < -0.3, "nose down, top to the left: {nose} {top}");
+        // Half the speed the other way is half the lean the other way.
+        b.velocity[2] = 7.5;
+        for _ in 0..9 {
+            b.lean_by([0x86, 0x03, 0], [0.0; 3], &c, &limits, 0.1);
+        }
+        assert!(near(b.lean, [-0.125, 0.0, 0.0]), "{:?}", b.lean);
+        // A wheeled chassis's byte, 0x89: the forward speed the last step gained, negated.
+        b.gained = [0.0, c.triples[TRIPLE_ACCELERATION][1], 0.0];
+        b.lean_by([0x89, 0, 0], [0.0; 3], &c, &limits, 10.0);
+        assert!(near(b.lean, [-0.25, 0.0, 0.0]), "it squats as it pulls away: {:?}", b.lean);
+        b.lean_by([0; 3], [0.0; 3], &c, &limits, 0.01);
+        assert_eq!(b.lean, [0.0; 3], "no source, no lean, at once");
     }
 
     #[test]

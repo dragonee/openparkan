@@ -1387,8 +1387,13 @@ C02 M03 and M04.
   turn the contact points, the collision sphere, the drawn model, its turret and its camera. A
   small wheeled bot noses down a building's ramp now rather than catch its front wheels under the
   floor over it: C02 M03's Small Bunker and *The Last Bastion*'s plateau tower, which no wheeled
-  bot could take, fall to one in 17 to 41 s. The lean, which only the drawn body takes, is still
-  left out.
+  bot could take, fall to one in 17 to 41 s.
+- **A machine leans** (docs/24, "The lean steers a driven machine"). A state's three selectors take the
+  hull toward a share of triple 6 at the live turn rate: a flyer noses down as it dives and banks into its
+  turn, the T-2 as it flies ahead and slides, a wheeled or tracked chassis squats as its driver pulls away
+  and leans out of its turn. The body as it is posed takes it, and its turret, sight, muzzles and collision
+  sphere with it. The Wizard writes a velocity in that frame and the step turns it back by the hull's
+  own, so part of a flyer's climb is flown as speed ahead.
 - **A flyer's points stand over a scaled tree or stone at its model's own size** (docs/24, "Finding the
   ground"), as the game's height query has it; what is drawn, struck and pushed off is scaled.
 - **A machine is drawn where the ground contact holds it** (docs/24, "Collision between
@@ -1848,7 +1853,6 @@ engine pass replaces each with what was read and removes its row.
 | M3 | a state's contacts are parsed, but their `0x100`/`0x200` conditions are taken as met (node life is not modelled) | `0x100` makes a state need its contact point's node intact and `0x200` destroyed, a walker's limping states; and a foot lands only while its node is intact, where here every contact is | [24](../docs/24-motion.md#section-1-is-the-animation-state-graph--read-and-measured), [13](../docs/13-control.md#section-1s-conditions-are-contacts--read-and-measured) |
 | M3 | D is the largest span of the velocity box's switched-on axes | the largest difference between an axis's absolute max and absolute min, over all three velocity axes; D = 0 leaves the weight at 1 (no shipped state's weight changes) | [24](../docs/24-motion.md#playing-a-state--read-and-measured) |
 | M3 | the invert constants (−1, +1) with an integrator that does not negate, and free look's yaw negated to undo the mirrored X; a turret's X row takes +1 | the game's mouse X invert is +1 and its integrator negates; on screen the two agree: mouse right turns right, mouse down lowers the sight, and Shift free look's vertical runs opposite | [14](../docs/14-controls.md#from-a-row-to-a-command--read-and-measured) |
-| M3 | the hull does not lean: its pitch and roll are the righting's alone | triple 6 is the most the body leans on each axis, from the sources a state's `+0x08` picks, turned into a rotation the drawn body takes blended between steps; the six wheeled and tracked chassis squat as they pull away and lean out of a turn, the flyers bank into one; no hero state leans | [24](../docs/24-motion.md#the-hull-leans-and-rights-itself--read-and-measured) |
 | M3 | nothing pushes a target dummy: it rests on the ground, but the collision pass is not run for it | a unit has a contact record, and shares each push by the squares of the two masses, 8,025 kg on the small dummy and 74,538 on the big one | [24](../docs/24-motion.md#collision-between-objects--read) |
 | M3 | no mover is stopped by a small face | a face flagged 8 whose shortest edge is short enough stops a machine of size class 3 or 4 (`Control.dll:0x1001deb7`, `0x1001deea`); the hero, class 2, is never stopped so | [24](../docs/24-motion.md#collision-between-objects--read) |
 | M3 | a commanded machine's planner, a device's selector and an effect's time read the state step's turn over its length, a rate; a machine the Wizard drives has them read the spin written, as read | `+0x1d4`, which all three read, is the spin written, a fraction of the live turn rate that never passes 1, whoever drives: `IControl` slot 4 and the turret-led spin alone write it (`Control.dll:0x10004479`, `0x10014aef`, read at `0x100051e9`) | [24](../docs/24-motion.md#how-the-ai-drives-a-machine--read-and-measured) |

@@ -30091,3 +30091,19 @@ kind = "site"
 name = "segment visitor node: the segment's ends over the object's scale in the node's frame"
 doc = "docs/24-motion.md"
 read = true
+
+[[entry]]
+module = "Wizard.dll"
+at = "0x10001dc0"
+kind = "site"
+name = "wizard takt: the object's posed matrix, its lean with it, kept at +0x1b0: the machine's place, its way ahead and the frame its velocity is written in"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000541e"
+kind = "site"
+name = "state step: its speed is the largest component of the velocity in the posed body's frame, control +0x2e4, the lean with it"
+doc = "docs/24-motion.md"
+read = true

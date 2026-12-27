@@ -834,6 +834,10 @@ walk-out check:
 | its own first point, (488, 415), 150 draws of the takts | 113.8 to 126.4, median 116.5 | 38.7 to 56.4, median 44.8 |
 | 46 first points, 150 draws | 4.5 to 125.0, median 13.7; 13 over 60 | 4.5 to 51.4, median 13.7; none over 60 |
 
+Since 2026-12-27 the helicopter leans as read. The opening escape's median is where it was, and 14 draws of
+150 take over 60 s, 3 on the same draws without the lean
+([24-motion.md](24-motion.md#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
+
 **The walker has the same teleport of its own**, whatever the unit's task, under *"RESET
 PATH !!!"* (`0x1003ca34`–`0x1003cec3`, *read*). When a unit has stood too far across the
 ground from its walker's place on a second test running (`0x1003c8a8`–`0x1003c8c8`; the

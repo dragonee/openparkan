@@ -11,7 +11,8 @@ use anyhow::{Context, Result};
 use glam::Vec3;
 use parkan_formats::control::{
     self, CAMERA_TYPE, CHANNEL_UNDRIVEN, Channel, Component, Controller, EFFICIENCY_TYPE, ENGINE_TYPE,
-    GUN_TYPE, MAST_TYPE, RADAR_PERIOD, RADAR_RANGE, RADAR_TYPE, SIMPLE_TYPE, TRIPLE_TOP_SPEED, TURRET_TYPE,
+    GUN_TYPE, MAST_TYPE, RADAR_PERIOD, RADAR_RANGE, RADAR_TYPE, SIMPLE_TYPE, TRIPLE_LEAN, TRIPLE_TOP_SPEED,
+    TURRET_TYPE,
 };
 use parkan_formats::cpt::{self, ControlPoint};
 use parkan_formats::mesh::{NO_PARENT, NO_SLOT};
@@ -1275,8 +1276,6 @@ impl Robot {
     /// The parts that move by themselves, at the current game time: each item's steps due,
     /// its channels played, and the turret's written into its channel values. `alive`
     /// says whether node `node` of part `part` still has life (slot 2, `0x10021820`).
-    ///
-    /// The machine's lean is 0: the body does not lean (see [`parkan_sim::motion::Body`]).
     pub fn turn_devices(&mut self, alive: impl Fn(usize, usize) -> bool) {
         let body = &self.walker.body;
         // The contacts are the chassis's, and so are the control points their gaps are keyed
@@ -1284,7 +1283,10 @@ impl Robot {
         // suspension each (docs/28, "A wheel rides its contact's gap").
         let motion = Motion {
             spin: body.spin,
-            lean: [0.0; 3],
+            lean: std::array::from_fn(|k| match self.walker.controller.triples[TRIPLE_LEAN][k] {
+                0.0 => 0.0,
+                most => body.lean[k] / most,
+            }),
             velocity: body.velocity,
             top: self.walker.controller.triples[TRIPLE_TOP_SPEED],
             gaps: &self.walker.gaps,
@@ -1390,9 +1392,9 @@ impl Robot {
                 // frame's end or the last step's start (`0x10005a85`). Its dt is the length of the
                 // step last begun, property 101 (`0x1000e1d4`), not the frame's (docs/24, "A driven
                 // machine's step").
-                let forward = glam::Quat::from_rotation_z(w.drawn(seen).1) * Vec3::Y;
+                let turn = w.drawn_turn(seen);
                 let (step_ms, rate) = (w.machine.step_ms, w.limits.turn[2].abs());
-                w.drive = Some(self.wizard.takt(due, w.body.position, forward, step_ms, rate));
+                w.drive = Some(self.wizard.takt(due, w.body.position, turn, step_ms, rate));
                 seen = due;
             }
             w.run(due, ground);

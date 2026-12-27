@@ -362,15 +362,15 @@ is at (248, 1120) at 936.75, creeps the first 20 m of the next leg in 4.0 s, and
 **the time is lost at the ends of the legs**, in the slow anchors, and not on the way: over the
 454 m between the two the recording and the engine of before agree within 0.3 s.
 
-| the second raid, s | recording | engine before | engine since, six frame rates |
-|---|---:|---:|---|
-| the order to (248, 1120) | 31 to 33 | 38.0 | 34.0 to 37.8 |
-| there to (249, 1079), the end of a leg and the start of the next | 6.3 | 4.2 | 4.6 to 9.3 |
-| on to (291, 520) (the control) | 20.5 | 20.2 | 20.0 to 20.8, and 24.5 |
-| on to (641, 247), the ends of two legs | 31.3 | 24.4 | 29.6 to 38.4, and 43.8 |
-| on to (880, 184) (the control) | 8.8 | 8.8 | 9.0 to 9.2 |
+| the second raid, s | recording | engine before | with the planner as read, six frame rates | and since 2026-12-27, the same six |
+|---|---:|---:|---|---|
+| the order to (248, 1120) | 31 to 33 | 38.0 | 34.0 to 37.8 | 29.7 to 33.7, and 35.5 |
+| there to (249, 1079), the end of a leg and the start of the next | 6.3 | 4.2 | 4.6 to 9.3 | 6.2 to 9.0 |
+| on to (291, 520) (the control) | 20.5 | 20.2 | 20.0 to 20.8, and 24.5 | 20.0 to 21.4, and 24.0, 26.0 and 33.2 |
+| on to (641, 247), the ends of two legs | 31.3 | 24.4 | 29.6 to 38.4, and 43.8 | 30.8 to 34.8, and 45.6 |
+| on to (880, 184) (the control) | 8.8 | 8.8 | 9.0 to 9.2 | 8.8 to 9.0 |
 
-The engine's second raid is played with the bunker the player's and brought down by hand at 142 s, and the
+The last column has the lean and the stones at their model's size, below. The engine's second raid is played with the bunker the player's and brought down by hand at 142 s, and the
 monster kept whole, so that it lives to be sent again; both engines alike.
 
 *Measured on openparkan's engine*, over ten instants of the order: the first 20 m of the leg from
@@ -380,43 +380,65 @@ monster kept whole, so that it lives to be sent again; both engines alike.
 Which draw a leg gets turns on where the steps fall against the order, so on the frame rate and the
 instant, and no two raids take the same time.
 
-**The second raid's first leg loses its time over the stones, most of it past the second** (*measured*
-2026-12-24, on openparkan's engine over 200 draws of the takts, the start within 3.3 m and the instant
-of the order, against the recording's mark, four frames a second and good to a pixel of some 7 m):
+**The second raid's first leg goes as the recording's, and two things had held it** (*read* and
+*measured* 2026-12-27, on openparkan's engine over 200 draws of the takts, the start within 3.3 m and
+the instant of the order, against the recording's mark, followed at 60 frames a second and good to a
+map pixel, 7.07 m). Seconds at the median, the least and the most in brackets:
 
-| metres along, from (599, 1449) | under it | recording, s | engine: least, median, most |
-|---|---|---:|---|
-| 60 to 128 | flat ground | 3.2 | 2.4, 3.4, 5.5 |
-| 128 to 173 | `s_stone_11`, a flyer's points at z 179 to 188 | 4.0 | 2.7, 5.9, 9.2 |
-| 173 to 217 | ground, and up to `s_stone_12` | 6.0 | 2.8, 6.7, 9.8 |
-| 217 to 262 | `s_stone_12`, points at 201 to 218 | 2.5 | 1.6, 2.1, 6.9 |
-| 262 to 302 | past its far edge, points at 74 to 89 | **1.8** | **3.6, 4.9, 6.8** |
-| 302 to 440 (the control) | a hillside | 6.5 | 5.7, 6.5, 8.0 |
+| metres along, from (599, 1449) | under it | recording | the engine of before | the points alone | the lean alone | both |
+|---|---|---:|---:|---:|---:|---|
+| 60 to 128 | flat ground | 3.2 | 3.4 | 3.4 | 2.9 | 2.9 |
+| 128 to 173 | `s_stone_11`, a flyer's points at z 179 to 188 | 4.0 | 5.9 | 5.9 | 4.6 | 4.6 (3.6 to 6.0) |
+| 173 to 217 | ground, and up to `s_stone_12` | 6.0 | 6.7 | 6.3 | 6.5 | 6.5 (4.4 to 12.2) |
+| 217 to 262 | `s_stone_12`, as it is drawn | 2.5 | 2.1 | 3.1 | 3.5 | 3.6 (1.7 to 10.4) |
+| 262 to 302 | past the edge one sees | **1.8** | **4.9** | **1.5** | 4.2 | **1.6** (1.4 to 7.4) |
+| 302 to 440 (the control) | a hillside | 6.5 | 6.5 | 7.1 | 6.8 | 6.4 (5.7 to 8.0) |
+| 60 to 440 | | **24.0** | **29.8** (27.4 to 33.1) | 27.4 | 29.0 | **25.8** (21.7 to 40.2) |
 
-No draw of the 200 passes the far edge as the recording does. The engine's flyer dives there: two
-points 20 m apart stand some 125 m apart in height, are timed 4.4 s apart, and its chassis comes down at 14.3
-m/s at the most. The recording's goes over at 22 m/s across the ground, and has no time to have
-come down more than 61 m between 217 and 302.
+- **A flyer's points stand over a scaled stone at its model's own size** (*read*,
+  [Finding the ground](#finding-the-ground--read)). `s_stone_12` is placed at 0.7. The engine had the
+  points over it end where it is seen to, some 270 along, and its flyer dived there from z 198 to 75, 4.4 s
+  between two points 20 m apart. As read they stand at 222 down to 178 from 200 to 320 along, and the
+  hillside is up to 102 by then: half the drop, and in the recording's own slow stretch, 322 to 352.
+- **The lean turns part of a climb into speed ahead**
+  ([The lean steers](#the-lean-steers-a-driven-machine--read-measured-and-seen)), which is what the first stone wanted.
+- **Neither alone will do.** Taken root mean square over eight marks from 128 to 440 along, no draw of the
+  200 comes within 1 s of the recording on the engine of before, one does with the points alone, none
+  with the lean alone, and 51 with both, the nearest to 0.23 s. What is left of the median, 1.8 s, is
+  inside the draws: one in sixteen is as quick as the recording's or quicker.
+- **The game strikes the stones, and pushes the flyer off them** (*seen*). The recording's mark is 11 to
+  12 m off the line from 192 to 212 along, a pixel and a half. The engine's is 3.9 off at 203 at the median, over
+  8.2 on one draw in ten and 12.5 at the most, so most draws are struck less than the recording's was.
 
-- **The game strikes the stones, and pushes the flyer off them** (*seen*, against a control). The
-  recording's mark leaves the line by about 10 m at 193 to 203 along, and the engine's by 8.6 at 203, at
-  the median. With the stones left out of the height query the engine's is shoved 22 m aside there, and
-  38 by 217.
-- **It is not how often the walk is planned again.** With the 10 m bar raised to 20, to the sphere's
-  29.7, and out of reach, the far edge takes 5.0, 5.1 and 5.0 s at the median of 40 draws each, and 2.7
-  at the least of the 120.
-- **It is not a sphere that passes a point over.** Every point over either stone is within 0.40 of the
-  radius the landscape's children are tried by.
-- **No one height over a stone will do.** At 40 over its top in place of 100 the 60 to 440 m take 21.9 s
-  and at none 17.4, against the recording's 24.0 and the engine's 29.8; the far edge asks for none, and the
-  first stone for more than 40.
+~~No draw of the 200 passes the far edge as the recording does, and no one height over a stone will do: at
+40 over its top in place of 100 the leg takes 21.9 s and at none 17.4.~~ — *corrected* 2026-12-27: it was
+the stone's outline that was wrong, and not the height over it.
 
-**The first raid is nearer, and not there.** From its order to (1434, 805) the recording takes
-89.4 s, and the engine took 73.6; it takes 77.0 to 86.6 since, 81.4 on average over 16 frame rates. The bunker, handed to the player,
-falls at 143.3 to 153.1 s, 147.0 at the median of the same 16, where it fell at 137.0 to 143.1, 139.3 at the
-median, and the recording's at about 156. The rest is not found ([Not established](#not-established)).
-**It is not in the set-offs**: over the same 16 the first 20 m of its three legs take 2.3, 4.5 and 5.2 s
-on average, and with each held to 4.0 at the least the 81.4 would be 83.4.
+**The first raid agrees too.** From its order to (1434, 805) the recording takes 89.4 s, and the engine
+78.8 to 100.4 over 16 frame rates, 87.2 on average, where it took 81.4 with the planner as read and 73.6
+before that. The bunker, handed to the player, falls at 145.4 to 166.7 s, 154.8 at the median of the same 16,
+where it was 147.0 and 139.3. **The recording's falls at 155.8 s** (*seen*): its flag is on the satellite map in
+the frame at 230.30 s of the video and gone from the next. All of it is the lean's: the points alone leave
+it at 147.0.
+
+- **The lean makes it slower, not quicker.** The speed ahead it adds is on top of a velocity already near
+  the fast anchor's 30 m/s, and takes it over: from the order to 131 s the monster is in its slow anchors for
+  15.4 s on average over the 16, and was for 10.1.
+- **Its creeps have a longer tail** (*measured* 2026-12-27, 200 draws of the leg from (248, 1120), of which 156 start
+  short enough of it to be timed). From 146 to 600 m along, in the open, the monster takes 16.3 s at the
+  median with the lean and without, and from 41 to 600 20.2, against the recording's 20.5. But 40 of the 156
+  take over 22.5 s with it, and 8 without: it creeps on past the first 22 m. The recording's four seconds are
+  the commoner case, and one flight does not tell how common.
+- **The raid's end had nothing to find.** From 374 m off, where the engine's monster drops its first bomb,
+  the recording's bunker stands 3.6 s and the engine's 3.5 to 3.8, on either engine; the monster is
+  293 to 299 m off as it falls, and the engine's 290 to 315.
+- ~~It is not in the set-offs, for with each held to 4.0 s at the least the 81.4 would be 83.4.~~ —
+  *corrected* 2026-12-27: it is in the slow anchors, which hold a leaning flyer for longer than those 4 s.
+- **The soundtrack tells nothing.** The gun's sound, `H_fire_prifle.wav`, the bomb's, `hit_mis_metal.wav`, and
+  its engine's, `eng_mis.wav`, laid against the recording from 120 to 245 s, match no instant of the raid's
+  last 15 s better than one outside it, 0.07 to 0.17 of a perfect match; a door's, `f_door_move.wav`, is
+  found at 0.97 in the same stretch. A sound the game moves and pitches need not match its file, so this
+  does not say they are not there.
 
 **Mission 04's opening is on an edge the change crosses** (*measured* on openparkan's engine). The
 helicopter's first escape has it over the Small Generator's roof, at z 171, as the escape's 20 s run
@@ -439,13 +461,24 @@ run each, the factory is taken in 85.8 s, where it was 85.4, against 89.5, and t
 91.1 of the search's own draws to within half a second
 ([31-packages.md](31-packages.md#against-the-recording--seen)).
 
+**With the lean** (*measured* 2026-12-27, on openparkan's engine) the T-2 has its nose down as it flies ahead, so
+part of its speed comes out as climb: over 20 draws of a 242 m go it rides 4.0 m over the line of its points
+at the median, 3.0 to 4.8, where it was within half a metre of it, and takes the same 23.0 s. The two
+buildings are taken 171.9 to 299.1 s after the order over 150 draws, 211.3 at the median, where 60 draws of
+the engine without it take 173.2 to 227.2, 209.2 at the median. The opening escape is over at 39.5 s at the
+median of 150 draws and at 38.5 on the same without the lean, but takes over 60 on 14 of them, and 3
+without: the 20 s run out on it a second time, 4 to 30 m short of its point, on 25, and 11 without. The
+one escape on a recording, its first point in the open, does not tell the two apart. From the
+recording's own start, one run, the factory is taken in 85.8 s, as it was, against 89.5, and the
+Research Center in 84.0, where it was 63.4, against 80.5.
+
 **The engine** (2026-12-24) runs the Wizard's takt before each state step, with the hull last
 posed, plans on what it writes, velocity and spin, drops the queue where none applies, takes a step's
 velocity and length as read, for a commanded machine too, and hands the walker the step's
 velocity. **A machine with no box to be held in is the control**: Mission 03's transport, one
 state of 250 ms, takes, in the test's one run, 90.7 s from one unloading's start to the next, where it took 88.4, and
 70.7 from the end of one to the next's start, where it took 68.4, against the recording's 90.7 and 70.6
-(`mission_03s_transport_round_takes_the_recordings_time`). It crosses the land between its two exits
+(`mission_03s_transport_round_takes_the_recordings_time`); with the lean, 90.9 and 70.4. It crosses the land between its two exits
 in 12.8 to 14.5 s on 17 walks of 20 and in 15.8 to 17.6 on three, against 13.5 to 14.6
 ([23-economy.md](23-economy.md#a-transports-round--read-and-seen)).
 
@@ -835,9 +868,13 @@ points forward.
 - The target is that fraction × triple 6 on the axis (`0x10014f80`).
 - The lean (`+0x254`) moves toward it by at most the live turn rate × dt, and
   is held within ± triple 6 (`0x100151ae`).
-- It is turned into a rotation (body `+0x90`, the last step's kept at `+0x80`).
-  The drawn body takes it, blended between the two by the step's phase
-  (`0x10015a50`).
+- It is turned into a rotation (body `+0x90`, the last step's kept at `+0x80`): the
+  roll first, then the pitch, then the yaw (`0x10015351`, `0x1001535c`).
+- **The body as it is posed takes it**, blended between the two by the step's phase
+  (`0x10015a50`), and that is the matrix the control hands the game object
+  (`0x100059a0`, `0x10005a85`). ~~Only the drawn body takes it~~ — *corrected* 2026-12-27:
+  all that asks the object where it stands has the lean too, the Wizard among them
+  ([below](#the-lean-steers-a-driven-machine--read-measured-and-seen)).
 
 *Measured*: 28 of the 1,690 states set the word, in 16 controllers.
 
@@ -947,6 +984,43 @@ readings agree without being used to get there: a positive yaw turning left
 matches the camera's ([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)),
 and the running gear's `(right − left)` added to the yaw turns a machine toward
 its own damaged side ([below](#running-gear-legs-wheels-and-tracks-by-side--read-and-measured)).
+
+### The lean steers a driven machine — *read*, *measured*, and *seen*
+
+**The Wizard writes a machine's velocity in a frame that has the lean, and the step turns it back
+by one that has not** (*read* 2026-12-27).
+
+- **In.** The Wizard's takt takes the object's matrix, as it was last posed, into its `+0x1b0`
+  (`Wizard.dll:0x10001dc0`). It has the machine's place from it and its way ahead (`0x10002cd6`), and
+  turns the velocity it wants into that frame (`0x10003750`).
+- **Out.** The step turns the velocity it was handed into the world by body `+0xf0`, the hull's own
+  attitude (`Control.dll:0x10014726`).
+- **So a leaning machine does not go the way it is asked.** It goes that way turned back by its
+  lean. A flyer in a climb has its nose up, and some of the climb asked of it comes out as speed ahead; in
+  a dive, nose down, some of the dive does. At a pitch *p* and a climb *w* that is *w* sin *p*: 3.5
+  m/s of the 14.3 the monster of C04 M02 climbs at, at its 0.25 rad, and up to 7 of the 28 it is asked for before
+  the step holds it.
+- **The step's own speed**, which cuts its length, is taken in the leaned frame too
+  (`0x1000541e`–`0x1000545b`).
+- **A wheeled or tracked chassis the AI drives does not squat.** Its pitch goes by the velocity the
+  integrator gained, and a written velocity skips the integrator (`0x100153f4`), so that is 0. It
+  still leans out of its turns.
+- **A player's flyer is steered by none of this**: his command moves the velocity in the
+  hull's own frame ([A flyer's height](#a-flyers-height--read-and-measured)). He sees it lean.
+
+**The recording's monster has it** (*measured* on openparkan's engine, against the recording). The lean
+alone takes the monster's first raid from 81.4 s to 87.2 on average, where the recording's takes 89.4,
+and with it the bunker falls at 154.8 s at the median, and not 147.0, against 155.8
+([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
+
+**And a flyer is seen to bank** (*seen*: Part 3, UfyUzq8k2kY, 17:34.35 to 17:35.6, *Ballen's Crossing*'s
+L-2f under the player's hand). The panel's picture of the machine rolls top to the left as he turns it left,
+from level to 22° in half a second, 23° at the most, and comes back at 45° a second. The engine's, turned
+as sharply, goes to 22° and comes back at 47.5, which is its live turn rate about y, 0.83 rad/s
+(`ballens_crossings_l_2f_banks_into_a_turn_as_the_recordings_does`).
+
+**The engine** leans every machine as read since 2026-12-27, and everything that hangs on one with
+it: turret, sight, cockpit, muzzles and collision sphere.
 
 ## Running gear: legs, wheels and tracks by side — *read*, and *measured*
 
@@ -2033,8 +2107,10 @@ test and `Walker::lay_belts` the turn, the same path the belts take.
     its own channels. Of the triple, the component setter passes only the
     change in x to the body (`0x1002ec23`,
     [30-turrets.md](30-turrets.md#the-hull-follows-the-turret--read-and-measured)).
-  - *The lean.* It is a rotation of its own (`+0x90`), and only the drawn body
-    takes it ([The hull leans](#the-hull-leans-and-rights-itself--read-and-measured)).
+  - *The lean.* It is a rotation of its own (`+0x90`), which the body as it is posed takes and this
+    frame does not ([The hull leans](#the-hull-leans-and-rights-itself--read-and-measured)). It tells on a
+    flyer the AI drives, whose velocity is written in the posed frame
+    ([The lean steers](#the-lean-steers-a-driven-machine--read-measured-and-seen)).
 - **The hull stays level.** Every flyer state sets the righting bits `0xC0`
   (*measured*, above), which zero the spin about x and y (`0x10014af9`) and
   right the hull toward world up. So a flyer's velocity frame turns only about
@@ -4825,8 +4901,9 @@ once before every state step, at the step's time ([A driven machine's step](#a-d
 
 1. **Inputs.** dt is IControl property 101 (ms) × 0.001 (`0x10001d8c`–`0x10001da0`).
    The live parameter block comes from property `0x12`, and the matrix from
-   `IGameObject` slot 8: the hull as it was last posed, at the end of the last frame or
-   the start of the last step (`Control.dll:0x10005a85`). **Property 101 is not the frame** (*read* 2026-12-18): the
+   `IGameObject` slot 8: the hull as it was last posed, its lean with it
+   ([The lean steers](#the-lean-steers-a-driven-machine--read-measured-and-seen)), at the end of the
+   last frame or the start of the last step (`Control.dll:0x10005a85`). **Property 101 is not the frame** (*read* 2026-12-18): the
    control's getter answers it with a pointer to its own `+0xf0` (`Control.dll:0x1000e1d4`,
    the jump table's entry `0x13` at `0x1000e5a0`, reached through the machine's getter,
    whose own table sends `0x65` on to it), and `+0xf0` is **the length of the state step
@@ -5825,8 +5902,8 @@ What would free it comes from outside: another order, a hit it answers, a buildi
 **The reset does work where it is reached**, the control: with the points of the walk before left in its
 hands, the helicopter at the same place is put on vertex 8 after 0.6 s. It is rare: sent
 on Search and capture it came to stand there in 2 runs of 150, and in none of 150 with its opening
-escape as read, which does not establish a difference (Fisher's exact test, p 0.50). No recording has
-been seen to show one.
+escape as read, which does not establish a difference (Fisher's exact test, p 0.50); with the lean it does
+in 1 of 150. No recording has been seen to show one.
 
 ### How a unit's place comes onto a building — *read*
 
@@ -6575,19 +6652,18 @@ patrol runs past it.
   the game's can stand there as the engine's does
   ([A flyer shut out of a pod room](#a-flyer-shut-out-of-a-pod-room--read-and-measured)). Not seen in
   a recording.
-- ~~What holds the monster of C04 Mission 02 back on its raids.~~ — **read** 2026-12-24, for the
-  second: the planner tests the velocity the Wizard asks for before the step holds it to what the
+- ~~What holds the monster of C04 Mission 02 back on its raids.~~ — **read**, the last of it
+  2026-12-27. The planner tests the velocity the Wizard asks for before the step holds it to what the
   machine can do, and a big flyer asked down or on at more than its fast anchor's box stays in its
   slow ones, at 4 and 5 m/s, at the start of a leg
-  ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)).
-  **Left**: the other 3 to 12 s of the first raid, whose way the recording's map does not show
-  before (1434, 805), and which its set-offs do not hold; and the second's first leg, whose loss is now
-  placed. The engine's flyer dives past `s_stone_12`'s far edge and takes 3.6 to 6.8 s from 262 to 302 m
-  along, where the recording's takes 1.8, and is about 2 s longer over `s_stone_11`; on the ground
-  before them and the hillside after they agree. Ruled out: the leg's cutting and times, the clamp
-  (each axis by itself), the speed in the open, a face of the stones' missed for its winding, a stone passed
-  over by its sphere or not struck, the push left out, how often the walk is planned again, and any one
-  other height over a stone. Not tried: the first raid's soundtrack.
+  ([A driven machine's step](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen));
+  its lean turns part of each climb and dive into speed ahead, and holds the first raid's
+  other 3 to 12 s
+  ([The lean steers](#the-lean-steers-a-driven-machine--read-measured-and-seen)); and its points stand over a
+  scaled stone at the model's own size, so it does not dive past `s_stone_12`
+  ([Finding the ground](#finding-the-ground--read)). The bunker falls at 154.8 s at the median and the
+  recording's at 155.8, and the second raid's first leg takes 25.8 at the median of draws from 21.7 to
+  40.2, and the recording's 24.0.
 - ~~What keeps a walker standing on a building's floor upright under a low
   ceiling ([above](#collision-between-objects--read), "A low ceiling and a
   walker on the floor under it"): where the frame is drawn among the move, the

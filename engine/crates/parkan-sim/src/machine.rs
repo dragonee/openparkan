@@ -252,6 +252,9 @@ pub struct Walker {
     /// How far the current step moves the body from where it began.
     pub travel: Vec3,
     pub from_tilt: [f32; 2],
+    /// The lean when the current step began (body `+0x80`), which the posed body comes from to
+    /// [`Body::lean`].
+    pub from_lean: [f32; 3],
     /// The unit's heading when the current step began.
     pub from_heading: f32,
     /// The body sphere's centre in the model's frame, its radius as the ground contact
@@ -404,6 +407,7 @@ impl Walker {
             from: (position, yaw),
             travel: Vec3::ZERO,
             from_tilt: [0.0; 2],
+            from_lean: [0.0; 3],
             from_heading: yaw,
             centre: Vec3::ZERO,
             radius,
@@ -527,6 +531,7 @@ impl Walker {
         self.from = (self.from.0 + self.travel, self.body.yaw);
         self.travel = Vec3::ZERO;
         self.from_tilt = self.body.tilt;
+        self.from_lean = self.body.lean;
         self.from_heading = self.body.heading();
         self.machine.step_start_ms = self.machine.clock_ms;
 
@@ -544,8 +549,11 @@ impl Walker {
             std::array::from_fn(|k| self.body.velocity[k].clamp(-top[k].abs(), top[k].abs()));
         let boxed = state.clamp_velocity(self.body.velocity);
         let world = self.body.to_world(Vec3::from_array(boxed));
-        // In ms and f64, so a 50 ms step is 50 ms on the clock.
-        let speed = f64::from(boxed.iter().fold(0.0_f32, |m, v| m.max(v.abs())));
+        // The step's speed is the largest component of that velocity in the frame of the body as it
+        // stands posed, lean and all (`0x1000541e`-`0x1000545b`, control `+0x2e4`). In ms and f64,
+        // so a 50 ms step is 50 ms on the clock.
+        let posed = motion::leaned(self.body.lean).inverse() * Vec3::from_array(boxed);
+        let speed = f64::from(posed.abs().max_element());
         let mut step_ms = f64::from(state.length);
         if state.mode & STATE_FIXED == 0 {
             let reach = f64::from(VELOCITY_STEP_REACH) * 1000.0;
@@ -599,6 +607,8 @@ impl Walker {
         // machine's do; a commanded one's read the step's turn over its length, a rate.
         self.body.spin = self.drive.map_or(turned.map(|t| t / step), |d| [0.0, 0.0, d.spin]);
         self.body.right(state.mode, self.controller.triples[TRIPLE_SETTLE]);
+        self.body.lean_by(state.lean, turned, &self.controller, &self.limits, step);
+        let before = self.body.velocity;
         if self.drive.is_none() {
             motion::integrate_velocity(&mut self.body.velocity, self.body.command, &self.limits, step);
         }
@@ -622,6 +632,8 @@ impl Walker {
                 motion::brake(&mut self.body.velocity, factor, &self.limits, step);
             }
         }
+
+        self.body.gained = std::array::from_fn(|k| self.body.velocity[k] - before[k]);
 
         // A velocity-driven state moves by the velocity clamped into its own box
         // (`0x10001160`, `0x1001592b`); the integrated velocity itself is kept.
@@ -844,9 +856,10 @@ impl Walker {
         self.node_radius = node_radius;
     }
 
-    /// The body sphere's centre in the world.
+    /// The body sphere's centre in the world, through the matrix the object is posed by at the
+    /// step's end (`0x1000f5c8`), its lean with it.
     pub fn sphere_centre(&self) -> Vec3 {
-        self.body.position + self.body.to_world(self.centre)
+        self.body.position + self.body.to_world(motion::leaned(self.body.lean) * self.centre)
     }
 
     /// Put the body at `at`, its step's two ends alike, as a teleport writes its matrix. The faces
@@ -920,13 +933,16 @@ impl Walker {
         Some(at(now.a, now.b, w) - (at(a, b, 0.0) * (1.0 - w) + at(a, b, 1.0) * w))
     }
 
-    /// The hull's turn drawn at `t_ms`: its drawn yaw, and its pitch and roll blended from the
-    /// step's start as the position is (docs/24, "The hull leans and rights itself").
+    /// The hull's turn drawn at `t_ms`: its drawn yaw, its pitch and roll and its lean, blended
+    /// from the step's start as the position is (docs/24, "The hull leans and rights itself"). It
+    /// is the matrix the control hands the object (`0x10015cab`-`0x10015d42`, `0x10005a85`), so all
+    /// that hangs on the machine and all that asks where it stands has the lean with it.
     pub fn drawn_turn(&self, t_ms: f64) -> glam::Quat {
         let s = self.phase(t_ms);
         let yaw = self.from.1 + wrap_angle(self.body.yaw - self.from.1) * s;
         let tilt = [0, 1].map(|i| self.from_tilt[i] + (self.body.tilt[i] - self.from_tilt[i]) * s);
-        glam::Quat::from_rotation_z(yaw) * motion::tilted(tilt)
+        let lean = motion::leaned(self.from_lean).slerp(motion::leaned(self.body.lean), s);
+        glam::Quat::from_rotation_z(yaw) * motion::tilted(tilt) * lean
     }
 
     /// The unit's heading drawn at `t_ms`: the drawn hull's yaw plus the turret's strafe
@@ -1221,7 +1237,8 @@ mod tests {
         let written = |velocity: Vec3| {
             let mut w = walker(Vec3::new(500.0, 500.0, 2.0), 0.0);
             w.machine.current = 1;
-            w.drive = Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, yaw: w.body.yaw });
+            let turn = Quat::from_rotation_z(w.body.yaw);
+            w.drive = Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, turn });
             w.advance(0.0, &g);
             (w.body.velocity, w.limits.top_speed)
         };
@@ -1259,8 +1276,39 @@ mod tests {
         w
     }
 
+    /// The Wizard writes a velocity in the frame of the machine as it stands posed, its lean with
+    /// it (`Wizard.dll:0x10001dc0`, `0x10003750`), and the step turns it back by the hull without
+    /// the lean (`Control.dll:0x10014726`): a flyer nose up in a climb has some of the climb asked
+    /// of it as speed ahead, and climbs the slower for it.
+    #[test]
+    fn a_leaning_flyer_gets_part_of_the_climb_its_wizard_asks_for_as_speed_ahead() {
+        let g = field();
+        let went = |lean: f32| {
+            let mut w = walker(Vec3::new(500.0, 500.0, 50.0), FRAC_PI_2);
+            for s in &mut w.controller.states {
+                s.velocity = ([-100.0; 3], [100.0; 3]);
+            }
+            w.controller.triples[parkan_formats::control::TRIPLE_TOP_SPEED] = [30.0; 3];
+            w.limits.top_speed = [30.0; 3];
+            w.machine.current = 1;
+            (w.body.lean, w.from_lean) = ([lean, 0.0, 0.0], [lean, 0.0, 0.0]);
+            let asked = Vec3::new(-10.0, 0.0, 10.0);
+            w.drive =
+                Some(Drive { velocity: asked, heading: None, spin: 0.0, flags: 0, turn: w.drawn_turn(0.0) });
+            w.advance(0.0, &g);
+            w.body.to_world(Vec3::from_array(w.body.velocity))
+        };
+        let level = went(0.0);
+        assert!((level - Vec3::new(-10.0, 0.0, 10.0)).length() < 1e-4, "level, as asked: {level}");
+        let (s, c) = 0.2_f32.sin_cos();
+        let up = went(-0.2);
+        let want = Vec3::new(-10.0 * (c + s), 0.0, 10.0 * (c - s));
+        assert!((up - want).length() < 1e-4, "nose up by 0.2: {up}, not {want}");
+    }
+
     fn written(velocity: Vec3, yaw: f32) -> Option<Drive> {
-        Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, yaw })
+        let turn = Quat::from_rotation_z(yaw);
+        Some(Drive { velocity, heading: None, spin: 0.0, flags: 0, turn })
     }
 
     #[test]

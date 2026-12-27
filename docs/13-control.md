@@ -149,6 +149,13 @@ about each axis, in radians**, reached at full speed, turn or acceleration.
 A state with no selector does not lean, which is why the default whole turn
 does no harm.
 
+**The lean is in the matrix the machine is posed by, and so it steers a machine the AI drives**
+(*read* 2026-12-27): the Wizard writes the velocity in that frame, and the step turns it back by the
+hull without the lean
+([24-motion.md](24-motion.md#the-lean-steers-a-driven-machine--read-measured-and-seen)). A machine
+whose velocity is written gains none by the integrator (`0x100153f4`), so sources 8 to 10 are 0 on it and
+an AI's wheels and tracks do not squat.
+
 *Measured*: 28 states in 16 controllers select a lean, and every axis they
 lean carries an authored triple-6 limit (32 of 32); z, which none leans, keeps
 6.28 on all 16.

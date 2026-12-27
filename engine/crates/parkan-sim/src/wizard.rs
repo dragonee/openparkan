@@ -5,7 +5,7 @@
 
 use std::collections::VecDeque;
 
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
 /// A point's flags: one nibble per axis of the machine's frame, x at bit 4, y at 8, z at
@@ -61,21 +61,20 @@ pub struct Drive {
     /// it × the live rate × that step's own length (`Control.dll:0x10014b56`).
     pub spin: f32,
     pub flags: u32,
-    /// The yaw of the hull the takt saw, whose frame the velocity is written in.
-    pub yaw: f32,
+    /// How the machine stood posed as the takt saw it, its lean with it, whose frame the velocity
+    /// is written in (`+0x1b0`, `0x10001dc0`).
+    pub turn: Quat,
 }
 
 impl Drive {
     pub const HOLD: Drive =
-        Drive { velocity: Vec3::ZERO, heading: None, spin: 0.0, flags: HOLD_POINT, yaw: 0.0 };
+        Drive { velocity: Vec3::ZERO, heading: None, spin: 0.0, flags: HOLD_POINT, turn: Quat::IDENTITY };
 
     /// The velocity in the machine's frame as the takt saw it, through the flags
     /// (`Wizard.dll:0x10003750`): a nibble of 1 keeps the axis from going negative, 2
     /// from going positive, 3 zeroes it, and 5 or 6 set it to ± `top` on that axis.
     pub fn in_frame(&self, top: [f32; 3]) -> [f32; 3] {
-        let (s, c) = self.yaw.sin_cos();
-        let v = self.velocity;
-        let mut local = [v.x * c + v.y * s, -v.x * s + v.y * c, v.z];
+        let mut local = (self.turn.inverse() * self.velocity).to_array();
         for (axis, value) in local.iter_mut().enumerate() {
             match (self.flags >> (4 * (axis + 1))) & 0xF {
                 1 => *value = value.max(0.0),
@@ -240,8 +239,8 @@ impl Wizard {
         self.cut = true;
     }
 
-    /// The Wizard's takt (`Wizard.dll:0x10001d50`) for a machine at `position` whose hull faces
-    /// along `forward` at `now_ms`, turning at a live yaw `rate`: a new segment once the last is
+    /// The Wizard's takt (`Wizard.dll:0x10001d50`) for a machine posed at `position` and by `turn`
+    /// at `now_ms`, turning at a live yaw `rate`: a new segment once the last is
     /// due within dt, from where the machine is and the velocity of the point it was running to.
     /// The velocity is the curve's at t + dt/2 and the heading the heading curve's at t + dt
     /// ([`Segment::facing_at`]), and the spin turns the hull toward that heading
@@ -259,8 +258,10 @@ impl Wizard {
     /// nearest whole millisecond: a clock that sums frames of 1000/60 ms stands a hair short of a
     /// point's time, 999.9999999999991 for 1000, and a segment of 10⁻¹² s, sampled a frame on,
     /// flings the heading and the velocity anywhere.
-    pub fn takt(&mut self, now_ms: f64, position: Vec3, forward: Vec3, dt_ms: f64, rate: f32) -> Drive {
+    pub fn takt(&mut self, now_ms: f64, position: Vec3, turn: Quat, dt_ms: f64, rate: f32) -> Drive {
         let now_ms = now_ms.round();
+        // The hull's forward axis is the matrix's second column (`0x10002cd6`, `0x100034c0`).
+        let forward = turn * Vec3::Y;
         if self.cut || self.segment.is_none_or(|s| s.to.time_ms < now_ms + dt_ms.round()) {
             self.next(now_ms, position, forward);
         }
@@ -275,7 +276,7 @@ impl Wizard {
             (Some(heading), Some(yaw)) => spin_toward(yaw, heading, (dt_ms / 1000.0) as f32, rate),
             _ => 0.0,
         };
-        Drive { velocity, heading, spin, flags: segment.to.flags, yaw: faced.unwrap_or(0.0) }
+        Drive { velocity, heading, spin, flags: segment.to.flags, turn }
     }
 
     /// The next segment (`0x10002c80`): to the first point whose time has not passed, the ones
@@ -310,6 +311,11 @@ impl Wizard {
 mod tests {
     use super::*;
 
+    /// A level hull facing along `v`.
+    fn facing(v: Vec3) -> Quat {
+        Quat::from_rotation_z(yaw_along(v).unwrap())
+    }
+
     #[test]
     fn a_walk_is_held_between_two_metres_a_second_and_the_units_capped_top() {
         assert_eq!(walk_speed(80.0 * 14.0, 14.0, 0.6, 1.0), 14.0, "a figure of 80 walks at full speed");
@@ -325,14 +331,18 @@ mod tests {
             heading: None,
             spin: 0.0,
             flags: GROUND_POINT,
-            yaw: 0.0,
+            turn: Quat::IDENTITY,
         };
         let v = d.in_frame([1.0; 3]);
         assert_eq!(v, [0.0, 4.0, 0.0]);
         // Turned a quarter left, world +y is the machine's +x and world +x its −y.
-        let v = Drive { flags: 0, yaw: std::f32::consts::FRAC_PI_2, ..d }.in_frame([1.0; 3]);
+        let v = Drive { flags: 0, turn: Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), ..d }
+            .in_frame([1.0; 3]);
         assert!((v[0] - 4.0).abs() < 1e-5 && (v[1] + 3.0).abs() < 1e-5 && v[2] == 5.0, "{v:?}");
-        assert_eq!(Drive { flags: HOLD_POINT, yaw: 0.3, ..d }.in_frame([1.0; 3]), [0.0; 3]);
+        assert_eq!(
+            Drive { flags: HOLD_POINT, turn: Quat::from_rotation_z(0.3), ..d }.in_frame([1.0; 3]),
+            [0.0; 3]
+        );
     }
 
     #[test]
@@ -362,7 +372,7 @@ mod tests {
         // the chord; the heading curve does not.
         let mut w = Wizard::default();
         w.give([to]);
-        let drive = w.takt(0.0, Vec3::ZERO, Vec3::X, 1000.0 / 60.0, RATE);
+        let drive = w.takt(0.0, Vec3::ZERO, facing(Vec3::X), 1000.0 / 60.0, RATE);
         assert!(drive.heading.is_some_and(|h| h < -1.0), "the hull's way, not the chord's: {drive:?}");
     }
 
@@ -401,7 +411,7 @@ mod tests {
         // Through a Wizard: a point due 10 ms on, a frame of 33 ms.
         let mut w = Wizard::default();
         w.give([Point { time_ms: 10.0, ..to }]);
-        let drive = w.takt(0.0, Vec3::ZERO, h0, 33.0, RATE);
+        let drive = w.takt(0.0, Vec3::ZERO, facing(h0), 33.0, RATE);
         let past = Segment { start_ms: 0.0, to: Point { time_ms: 10.0, ..to }, ..seg }.facing_at(33.0);
         assert_eq!(drive.heading, yaw_along(past));
     }
@@ -427,7 +437,7 @@ mod tests {
         let (dt, yaw) = (1000.0 / 60.0, yaw_along(forward).unwrap());
         let mut now = 0.0;
         for _ in 0..120 {
-            let drive = w.takt(now, stop.position + Vec3::Z * 2e-5, forward, dt, RATE);
+            let drive = w.takt(now, stop.position + Vec3::Z * 2e-5, facing(forward), dt, RATE);
             let off = drive.heading.map_or(0.0, |h| {
                 (h - yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI
             });
@@ -455,7 +465,7 @@ mod tests {
         let held = Vec3::new(0.0, 0.0, 2.36);
         let (mut now, mut z) = (1883.0, Vec::new());
         while now < 2600.0 {
-            z.push((now, w.takt(now, held, Vec3::Y, 250.0, RATE).velocity.z));
+            z.push((now, w.takt(now, held, Quat::IDENTITY, 250.0, RATE).velocity.z));
             now += DT;
         }
         let at = |t: f64| z.iter().find(|(n, _)| *n >= t).unwrap().1;
@@ -491,7 +501,7 @@ mod tests {
         // A takt hands the spin with the heading it samples.
         let mut w = Wizard::default();
         w.give([point(20.0, 10.0, 2000.0)]);
-        let drive = w.takt(0.0, Vec3::ZERO, Vec3::X, 50.0, rate);
+        let drive = w.takt(0.0, Vec3::ZERO, facing(Vec3::X), 50.0, rate);
         let want = spin_toward(yaw_along(Vec3::X).unwrap(), drive.heading.unwrap(), 0.05, rate);
         assert_eq!(drive.spin, want);
         assert!(drive.spin > 0.0, "from facing +x toward +y is a left turn: {drive:?}");
@@ -509,7 +519,7 @@ mod tests {
         w.give((1..=4).map(|k| point(10.0 * k as f32, 10.0, 1000.0 * f64::from(k))));
         let (mut t, mut left) = (0.0, vec![4]);
         while t < 5000.0 {
-            w.takt(t, Vec3::ZERO, Vec3::Y, DT, RATE);
+            w.takt(t, Vec3::ZERO, Quat::IDENTITY, DT, RATE);
             if w.held() != left[left.len() - 1] {
                 assert!((t - 1000.0 * left.len() as f64).abs() < DT * 1.5, "{} at {t}", w.held());
                 left.push(w.held());
@@ -526,7 +536,7 @@ mod tests {
         w.stop_at(point(105.0, 0.0, 11_000.0));
         let (mut at, mut t) = (Vec3::ZERO, 0.0);
         while t < 13_000.0 {
-            let drive = w.takt(t, at, Vec3::Y, DT, RATE);
+            let drive = w.takt(t, at, Quat::IDENTITY, DT, RATE);
             if (2000.0..9000.0).contains(&t) {
                 assert!((drive.velocity.y - 10.0).abs() < 0.5, "at {t}: {}", drive.velocity);
                 assert!(drive.heading.is_some_and(|h| h.abs() < 1e-3), "heading up +y");
@@ -539,14 +549,18 @@ mod tests {
         // With neither it holds, 1000 ms at a time (`Wizard.dll:0x10002f1e`), and a point given
         // meanwhile waits for the hold to run out.
         let mut w = Wizard::default();
-        assert_eq!(w.takt(0.0, Vec3::ZERO, Vec3::Y, DT, RATE), Drive::HOLD);
+        assert_eq!(w.takt(0.0, Vec3::ZERO, Quat::IDENTITY, DT, RATE), Drive::HOLD);
         w.give([point(20.0, 10.0, 3000.0)]);
-        assert_eq!(w.takt(900.0, Vec3::ZERO, Vec3::Y, DT, RATE), Drive::HOLD, "still holding");
-        assert_ne!(w.takt(990.0, Vec3::ZERO, Vec3::Y, DT, RATE), Drive::HOLD, "off with the hold's end");
+        assert_eq!(w.takt(900.0, Vec3::ZERO, Quat::IDENTITY, DT, RATE), Drive::HOLD, "still holding");
+        assert_ne!(
+            w.takt(990.0, Vec3::ZERO, Quat::IDENTITY, DT, RATE),
+            Drive::HOLD,
+            "off with the hold's end"
+        );
         // A clear cuts the segment short, and what comes next is followed at once.
         w.clear();
         w.give([point(-20.0, 0.0, 3000.0)]);
-        assert!(w.takt(1000.0, Vec3::ZERO, Vec3::Y, DT, RATE).velocity.y < 10.0);
+        assert!(w.takt(1000.0, Vec3::ZERO, Quat::IDENTITY, DT, RATE).velocity.y < 10.0);
         assert_eq!(w.held(), 1);
     }
 }
