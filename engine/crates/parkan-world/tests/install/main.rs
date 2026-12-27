@@ -3,6 +3,7 @@
 //! Each file here checks one thing the game does; `common` holds the fixtures they share.
 //! One file's tests run on their own: `cargo test --test install weapons:: -- --ignored`.
 
+mod aims;
 mod audio;
 mod base;
 mod campaign;

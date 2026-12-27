@@ -1762,7 +1762,9 @@ within the inner radius, 10 s and outer + 20 otherwise.
 4 + 4 s), going straight at the target on 30% of its picks. It fires on the target
 (mode 1) from within 200 and on the nearest hostile contact (mode 2) beyond, the
 target's place taken from the system map, not the radar. The fire control does
-nothing for an animal whose walker is idle (`0x10024069`).
+nothing for an animal whose walker is idle (`0x10024069`): it gives no order, and takes back
+neither the target nor the order its gun has
+([29-weapons.md](29-weapons.md#an-animals-body--read-seen-and-measured)).
 
 *Measured*, Mission 02's pastures: the western's outer radius 50, the eastern's 40,
 both inner 20. A hero firing from off a pasture draws a 20 s attack held within 70 m

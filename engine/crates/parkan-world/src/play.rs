@@ -706,13 +706,24 @@ fn aim_and_fire(
     let found = takt.target.and_then(|id| seen.iter().find(|(_, s, _)| s.id == id));
     let target = found.and_then(|(i, _, _)| *i);
     let building = found.is_some_and(|(_, s, _)| s.building);
-    if target != robot.fire_target {
+    if target.is_some() && target != robot.fire_target {
         robot.fire_target = target;
+        robot.fire_part = None;
         for g in &mut robot.guns {
             g.relink(target);
         }
     }
-    let Some(victim) = target.and_then(|i| battle.combat.target(i)) else {
+    // A pass that finds no target ends before the turret and the guns are touched
+    // (`0x100249fe`), and nothing but the module's reset takes a target back (`0x10025107`). So
+    // the turret traces the target it holds for as long as that stands, by its number
+    // (`Control.dll:0x10028c5e`), and an order a gun's gate held waits on that target still.
+    let held = robot.fire_target.filter(|i| !battle.combat.gone.contains(i));
+    let Some(victim) = held.and_then(|i| battle.combat.target(i)) else {
+        if robot.fire_target.take().is_some() {
+            for g in &mut robot.guns {
+                g.relink(None);
+            }
+        }
         robot.target_point = None;
         robot.fire_part = None;
         robot.rig.traced = None;
@@ -724,7 +735,8 @@ fn aim_and_fire(
     // `0x10024b1b`), node 0 where none is picked (`Control.dll:0x100280d9`). The turret traces
     // that node's own sphere's centre (`0x10028c40`), the gun's gate measures to it
     // (`0x1002a8c0`) and the round's seeker steers at it (`0x100247c0`).
-    let part = victim.aim_part().unwrap_or((0, 0));
+    let picked = target.map(|_| victim.aim_part().unwrap_or((0, 0)));
+    let part = picked.or(robot.fire_part).unwrap_or((0, 0));
     // The turret relinks its guns when the pair it is handed is not the one it holds, a new
     // node as much as a new target (`Control.dll:0x100280e7`–`0x10028126`), and a relink
     // starts every gun's lock again (`0x1002a160`).
@@ -744,6 +756,9 @@ fn aim_and_fire(
     // place where a target moving at its velocity meets a round at the turret's lead speed, its
     // fastest gun's round speed.
     robot.aim_at(point);
+    if target.is_none() {
+        return;
+    }
     // DEPARTURE: docs/29-weapons.md#how-the-ai-fires--read -- the read's floor stands about 4°
     // under the lowest a turret's pitch channel looks, where the gap its channel cannot close
     // first costs its θ ([`parkan_sim::turret::Rig::aim_theta`]); this one stands at that lowest.

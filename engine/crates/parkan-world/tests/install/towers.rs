@@ -11,14 +11,14 @@ use parkan_world::play::Play;
 const HQ: u32 = 0x0101_0000;
 
 /// The target of the placed unit with logic id `id`.
-fn unit(play: &Play, id: u32) -> usize {
+pub fn unit(play: &Play, id: u32) -> usize {
     play.units.iter().position(|u| u.logical_id == id as i32).unwrap_or_else(|| panic!("unit {id:#x}"))
 }
 
 /// Every robot and armed building but `keep`, and but a mobile HQ, whose loss would end the
 /// mission, left without a clan: it fights nobody, and the hero is the one hostile `keep` have
 /// in reach.
-fn hero_alone_against(play: &mut Play, keep: &[usize]) {
+pub fn hero_alone_against(play: &mut Play, keep: &[usize]) {
     let armed: Vec<usize> = play.robots.iter().chain(&play.emplacements).map(|r| r.0).collect();
     for t in armed {
         if !keep.contains(&t) && play.units[t].type_word != HQ {
@@ -29,7 +29,7 @@ fn hero_alone_against(play: &mut Play, keep: &[usize]) {
 
 /// A tick at 60 Hz with the hero held at `at`, and the rounds in the air that `seen` has not:
 /// each one's owner.
-fn tick_held(play: &mut Play, at: Vec3, seen: &mut std::collections::HashSet<u64>) -> Vec<usize> {
+pub fn tick_held(play: &mut Play, at: Vec3, seen: &mut std::collections::HashSet<u64>) -> Vec<usize> {
     let walker = &mut play.hero.walker;
     walker.put(at);
     walker.body.fall_speed = 0.0;

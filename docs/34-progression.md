@@ -983,7 +983,10 @@ the recording below shows it happen.
 - **It shoots only while it walks, and only at what it faces.** The fire control does nothing for
   an animal whose walker is idle (`0x10024069`), and lets its gun fire only with its body within
   31.8° of its target across the ground (`0x10024f3f`,
-  [29-weapons.md](29-weapons.md#how-the-ai-fires--read)).
+  [29-weapons.md](29-weapons.md#how-the-ai-fires--read)). An order given while it faced its
+  target stays on its gun, whose gate a spider's guided round holds to 45.8° of the barrel, and that is what
+  a recording shows of it
+  ([29-weapons.md](29-weapons.md#an-animals-body--read-seen-and-measured)).
 
 So an animal that fights from afar flies toward its target, its body within the angle that its
 point's 80 m aside makes, and its round, leaving along the barrel, goes that way at the target's
