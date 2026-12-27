@@ -944,8 +944,9 @@ Feedback on the first chapter's *The Arrival* and *Outflanking Maneuver*.
   gun whose line is blocked spends its wait and looks again a wait later. On C03 M02 the
   raider aims at the Small Bunker's deflector on the roof, where the line clears 423 m off,
   and lands its winged SSM from there; a line to the bunker's box had kept it to 106 m. The
-  score's distance and height are between the two origins, the height the firing unit's
-  above its target's, and its radius the target's agent sphere's reach from its origin.
+  score's distance is between the two origins, and √3 times the target's speed across that line
+  comes off it over the round's own speed, so a gun of slow rounds holds off a target that runs
+  round it; its radius is the target's agent sphere's reach from its origin.
 - **A lobbed round flies as read** (docs/29, "How the AI fires"). The distance score skips the
   distance for a round whose frame flags carry bit `0x10` (1.1) or 8 (1.0), and has no ramp on
   an animal; *Outflanking Maneuver*'s Small Bunker, whose `bf_f_01` carries 8, had scored
