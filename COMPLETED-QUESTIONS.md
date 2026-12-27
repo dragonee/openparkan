@@ -443,7 +443,7 @@ model of one no two runs share — and those stand-ins became notes.
 
 **This round corrects seven premises.** The queue's own fire-bar line had the Small Bunker's
 flamers never firing at a hovering flyer; the flame's frame flag 8 scores 1 before the
-height term, and the bunker does fire at one — in the engine too since before this round, so
+height term (there is none, as the thirty-fourth round found: it is the target's speed across the line), and the bunker does fire at one — in the engine too since before this round, so
 the line described an M12 engine that had moved on. The ninth round's "65 other callers" of
 `Behavior.dll`'s `rand()` are **111 sites in 41 functions**. The ninth round's sphere entry,
 and the engine, called actions 1 and 2 properties `0x200` and `0x201`; they hide and show
@@ -2370,6 +2370,61 @@ went:
 - C01 M04, on 1 seed of 7 as before the change, though another. An enemy takes a generator back while the hero is at
   the Teleport, and the arc holds him up, as it should. He takes it again, and wins 7 of 7.
 
+The thirty-fourth round was worked on **2026-12-26 and 27** on all four lines but the network protocol, which the
+player left out, by four agents with a line each.
+
+**Three closed and one is half answered.** Closed: what moves the flame of C03 M03's briefing on every 4 ms, why its Light Tower
+waits for 121 m, and what else holds C04 M02's monster back, both halves. Half answered: the AI's two aims, the first seen in three units
+and the second hidden behind a gun's own gate. Two new lines came out of it: what else goes by the machine's uptime in a single, and
+whether any other read takes one stack slot for two. The queue goes from 5 lines to 4.
+
+**The engine changed in five places**, and all but the first reach every mission with a fight or a flyer in it:
+- a stream goes by the machine's uptime in a single, in a briefing and in play alike, and the briefing's own pace is gone;
+- an AI gun's score takes off the target's speed across its line, and no height;
+- a machine leans, and the lean steers one the AI drives;
+- a flyer's points stand over a scaled tree or stone at its model's own size;
+- a unit's turret and guns keep their target, and a held order, through a pass that finds none.
+
+It was right on the first aim. The saves take version 7 and refuse those made before.
+
+**One default is the player's word.** How long a machine had been on is in no file, so the engine counts from 0, and the
+crater of that briefing burns flat where the recording's leaps; `--uptime 24` has it leap. Put to the player on 2026-12-27, who kept 0:
+at a day a construction ray sends up seven clouds or more, where two recordings show five.
+
+**Two negatives carry controls.** No clock step but 8 ms gives the flame's ten: none of 192,000 starts at six other steps comes
+within two places, where 451 of 32,000 at 8 have all ten. And the first raid's soundtrack tells nothing of the monster, 0.07 to 0.17 of a
+match, where a door's sound in the same stretch has 0.97; a sound the game pitches need not match its file, so that is weak.
+
+**Seven premises were corrected**, each where it stands:
+- the queue's *a pass every 4 ms or less*, which was reckoned on a clock that tells every millisecond;
+- [29-weapons](docs/29-weapons.md)'s height in the score, there since 2026-09-13, with the 163 m of the Light Tower's own line and the gun
+  towers' 237 and 279 m that came of it: a store with two arguments pushed was read as another slot;
+- [24-motion](docs/24-motion.md)'s *only the drawn body takes the lean*;
+- the same doc's *it is not in the set-offs*, of the first raid: it is in the slow anchors;
+- and its *no one height over a stone will do*: the stone's outline was wrong, and not the height;
+- [29-weapons](docs/29-weapons.md)'s waits of a `12wel2`'s launchers, 1.67 to 3.33 s by their clip's 18 rounds and not 3.3 to 6.7, so that C01 M03
+  does tell the first aim;
+- and [30-turrets](docs/30-turrets.md)'s −1 behind a turret's 1.1, *inferred* and now read as no network session.
+
+The coordinator's briefs handed out the height as read, to the agent that overturned it and to the one weighing the aims, which worked
+its distances out again.
+
+*Read since the stand-in was written* goes from 60 rows to 58: a stream's pace and the lean leave it. *Settled* goes from 20 to 21 with the
+machine's uptime.
+
+The coordinator re-read the score's slot from its first store to its use, the clock's load and store, the height query's two visitors
+and the push-out's, the posed matrix and the step's, the Wizard's two sites, and the fight module's pass with no target; wrote the flame's
+recurrence again from the doc's prose, which has the recording's nine gaps in 12 of 1000 starts at 8 ms and in none of 1250 at five other steps;
+and looked at the monster's first way in on the hero.
+
+**The merged tree passed every check at the first run**: `winnable::` played its 13 missions to their ends in 149 s, on the play's own seed
+alone; the engine's 86 slow tests passed, and its 1417 in `quick`; 417 tests and 1193 of 1193 checks passed, and `rustfmt` and `ruff` were
+clean. Clippy 1.98 with `-D warnings` stopped at a 6.28 in a new unit test, which no branch had been linted for, and is clean since.
+
+**What the round leaves worse than it found**: 40 of 156 draws of the monster's open leg now creep on past its first metres, where 8 did,
+and 14 of 150 opening escapes of Mission 04's helicopter take over a minute, where 3 did. The recordings have one flight of each,
+which cannot tell how common either is.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -4164,10 +4219,27 @@ went:
   shot over nine runs now spans the recording on five of its six figures. **The same rule turned up in a second
   place, which nobody had asked about**: a construction ray's 34 clouds go up one at a time and the rest into the
   ground, five in "training mission 3 The field base" (3:52 to 3:54.4) and five in "Part 6" (15:28.5 to 15:31),
-  where openparkan sent up all 34 in a sheet. How often the briefing's flame is updated is queued.
+  where openparkan sent up all 34 in a sheet. ~~How often the briefing's flame is updated is queued.~~ Once a drawn frame, on a
+  clock that went by 8 ms: closed 2026-12-27, below.
   *Coordinator re-read*: the test, the write and the step, the scaling of all six numbers, and the recurrence
-  itself, run apart from the listing: with passes 1 to 4 ms apart 2 to 16 upright of 47 at a scale of 3, none at 60 a second, and none at a scale of 1
+  itself, run apart from the listing: with passes 1 to 4 ms apart 2 to 16 upright of 47 at a scale of 3, none at 60 a second, and none at a scale of 1,
+  all on a clock that tells every millisecond, which the recording's did not
   ([11-effects](docs/11-effects.md#a-still-effects-particles-turn-about--read-measured-and-seen)).
+- [x] ~~What has C03 M03's briefing move its burning crater's flame on every 4 ms or less.~~ — closed 2026-12-27, raised
+  2026-12-24 from the flame's own line, and **the premise was the mistake: nothing does**. The number the object queue sends
+  an effect manager is `timeGetTime` less the pauses, the machine's uptime, and the manager keeps it as a **single**
+  (`Effect.dll:0x10003d68`–`0x10003d6e`). So its clock goes by 1 ms to 4.66 hours on, 2 to 9.3, 4 to 18.6, 8 to 37.3 and so on,
+  and the count of 4 ms was reckoned on a clock that tells every millisecond. At one pass a refresh on a clock of 8 ms the
+  recurrence stands the flame up at the recording's very ten of 48 in 451 of 32,000 starts; at 1, 2, 4, 16, 32 and 64 ms none of
+  192,000 comes within two places. *Seen* apart from the flame: a volcano's plume in the same briefing ("Part 7", 0:44.0 to 0:46.4) goes
+  1.41 times its step on 10 frames of 144, 16 ms and 24, a machine on for 18.6 to 37.3 hours; and the sparks about "Part 6"'s
+  construction ray go by 16 ms and 18, a clock of 2. **The controls**: the same kind of plume in "Part 5" has 1 long step in 229; the
+  plant in play is up 2 times in 81 where the model says one in 40 to 100; `s_tree_48`'s flame never, at any of the seven
+  steps. The engine's stand-in, a briefing's streams updated on every millisecond, is gone. How long a player's machine was on is in no
+  file, so it counts from 0, on the player's word (2026-12-27), and the crater burns flat; `--uptime 24` has it leap.
+  *Coordinator re-read*: the load and the store, and the recurrence written again from the doc's prose: 12 of 1000 starts at 8 ms have the
+  recording's nine gaps, and 0 of 250 at each of 1, 2, 4, 16 and 32
+  ([11-effects](docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)).
 
 ## Motion, ground and controls
 
@@ -6525,6 +6597,49 @@ went:
   refusal of interface `0x10`, and the tower's 1155 to 1159.6 s frame by frame
   ([29-weapons](docs/29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen),
   [31-packages](docs/31-packages.md#a-hit-pulls-a-unit-in--read)).
+- [x] ~~What else holds the monster of C04 M02 back on its raids.~~ — closed 2026-12-27, both halves, raised 2026-12-23 and narrowed
+  twice, and **the engine was wrong on two counts**. *The lean steers a machine the AI drives*: the Wizard writes the velocity in the frame the
+  object is posed by, lean and all (`Wizard.dll:0x10001dc0`, `0x10003750`; the matrix `Control.dll:0x10015cab`–`0x10015d42` makes and
+  `0x10005a85` hands on), and the step turns it back by the hull without it (`0x10014726`). So part of a climb or a dive comes out as speed
+  ahead, which takes the monster over its fast anchor's 30 m/s and keeps it in the slow ones for 15.4 s of the first raid's way, not 10.1. *And a flyer's
+  points stand over a scaled stone at its model's own size*: the height query scales a node's sphere and not its triangles
+  (`AniMesh.dll:0x10015b60`, `0x10015ca0`), so `s_stone_12`, placed at 0.7, holds them up some 50 m past the edge one sees, where the engine's flyer dived.
+  The bunker falls at 154.8 s at the median of 16 frame rates, 145.4 to 166.7, and the recording's at 155.8 ("Part 9", its flag on the map at 230.30 s of the video and gone
+  in the next frame); the second raid's first leg takes 25.8 s at the median of 200 draws and the recording's 24.0. Neither will do alone: of 200 draws none
+  comes within 1 s rms of the recording's marks without them, 1 with the points, none with the lean, 51 with both. **The controls**: the push-out's and the
+  segment's visitors of the same mesh do scale (`0x1000e20b`, `0x10010e69`); Mission 03's transport keeps its round, 90.9 s against 90.7; the open 454 m keep their 16.3; and Part 3's L-2f is *seen* to
+  bank, to 23° and back at 45° a second, the engine's to 22 and 47.5. The first raid's soundtrack was tried and tells nothing: 0.07 to 0.17 of a match, where a door
+  has 0.97. *Left as it is*: 40 of 156 draws of the monster's open leg creep on past its first metres, where 8 did, and one flight does not tell how common that is; and the stone shoves the engine's
+  flyer 3.9 m aside at the median, the recording's 11 to 12.
+  *Coordinator re-read*: the two visitors and the push-out's, the posed matrix with its lean, the step's without, and the Wizard's two sites
+  ([24-motion](docs/24-motion.md#the-lean-steers-a-driven-machine--read-measured-and-seen)).
+- [x] ~~Why C03 M03's Light Tower waits for 121 m.~~ — closed 2026-12-27, raised 2026-12-24 from how far a gun tower fires, and
+  **the engine was wrong, with every read of the score since 2026-09-13**: the AI's distance score has no height in it. The fight module
+  stores the unit's height over its target at `[esp + 0x78]` (`Behavior.dll:0x10024381`) and 43 instructions on, with two arguments pushed,
+  writes √3 times the target's speed across the line to `[esp + 0x80]` (`0x10024422`), the same slot. So a gun of a banded round
+  holds off a target that crosses it, by 1 − √3 *s* ÷ *v*. *Seen* ("Part 7", SClHxo5ydjQ, 9:20.6 to 9:27.5): the hero runs at 11 to 16 m/s, now at
+  the tower and now round it; his score passes 0.85 first at 567.02 s, and both muzzles flash on one frame at 567.33. With no such term it
+  would have passed at 565.4 and with the height at 562.6. The controls: the module's own instructions run in an emulator on 200 made-up inputs
+  agree to 6e-5; and C01 M03's tower is silent at 268 m under a flyer 15 m over it, which the height would have opened on at 276.
+  openparkan's opened with the panel at 153 m and does at 124. 40 of the 62 guns with a round are scored by distance, 21 of them beams it makes
+  nothing of; the other 19 are on 118 placed units and buildings in 19 missions. *Not looked at*: a second Light Tower a player walks up to.
+  *Coordinator re-read*: the slot from its first store to the score, the velocity's own record, and what the call between them takes off the stack
+  ([29-weapons](docs/29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen)).
+- [x] ~~Whether a recording shows the AI's two aims as read~~, the first of them — closed 2026-12-27, raised 2026-12-24 from
+  re-reading the fire control for the towers. **A go, an attack and a search fire freely only on a building: seen, three times.** A silence
+  longer than the longest wait a gun can draw cannot happen under free fire, and another gun of the same unit firing meanwhile shows it has its
+  target and its line. C04 M01's monster, which `c4m1p.scr` orders to attack, comes in twice on a target that hardly moves ("Part 8",
+  Q5lESz4E-dw, 3:32.0 to 3:37.4 and 4:22.0 to 4:28.6), from 205 m to 54: it fires its plasma from 178 and 188 m and no rocket, whose bar is 54 m,
+  over 3.2 and 4 s on a wait of 2 at the most. C01 M03's SWW-2 holds its launchers from 170 m to 73 for 4 s on 3.33, its machine gun firing, and
+  C04 M01's Transformer from 156 m to 66 for 6.6 s on 2, its flames and cannon firing. **The controls**: the monster's launchers do fire, at 36 and 40 m;
+  and with free fire put back the engine's three send their first rocket from 147 to 200 m on every draw that fights. That the last two are attacking is
+  *inferred*, from the task they take up in openparkan. The engine was right. **The second aim is not told apart**: C03 M02's small spider ("Part 6",
+  2:20 to 3:16) does hold its spit while it faces away, for up to 13.4 s, but its round has a seeker of 0.8 rad, and its gun's own gate holds it past
+  45.8° with the 31.8° or without. **Looking for it found a fault beside it, and the engine was wrong there**: a pass of the fight module that finds no target ends before the turret and
+  the guns are touched (`Behavior.dll:0x100249fe`), and only its reset takes a target back (`0x10025107`). openparkan took it at every such pass, and a
+  spider's held order went off untargeted as its walk paused, up to 176° from the hero. What is left of the two is queued.
+  *Coordinator re-read*: the pass's end, the idle animal's, the reset and the one other setter, which only a playback reaches; and looked at the monster's first way in
+  ([29-weapons](docs/29-weapons.md#the-two-aims-set-against-the-recordings--seen-measured-and-read)).
 
 ## Mission progression
 
@@ -7292,7 +7407,7 @@ left the queue, and 1 remainder went to *Motion, ground and controls*.
 - [x] ~~The warbot designer's save name field and load list: not built, and how they work is not established.~~ — closed 2026-09-29, **stale**: already in the engine since 2026-09-22 and this file was never ticked. [37-designer](docs/37-designer.md#the-buttons--read-and-seen) read both — `stdGetValidRobots`'s list of the `units/*.dat` that read as designs, fit the factory and are researched whole, passing over names holding `bld_unit_`, `view_unit_` or `temp_unit`, four 242 × 21 rows from (200, 320); the 16-character field in (270, 410)–(370, 430), saved when the typing stops — and `6bed1b9` built them (`NameField`, `LoadList` in `cockpit/designer.rs`), `03e9eb3` writing a saved design to the player's own folder rather than into the install.
 - [x] ~~A Mission 03 transport walks about 33 m/s where docs/23 gives 24~~ — closed in M13: the live limits now come from the unit's engine and load, and it walks 23.98. The recording's round being 13 s longer than two full-speed walks is still open.
 - [x] ~~Why the patrol took about 85 s to reach the base in the recording, when a straight flight is 37–44 s; and how high a patrolling flyer flies, which decides whether its 3D attack limit ever holds.~~ — closed 2026-09-29. **The premise was stale**: the 37–44 s took the chassis's authored 44.4 m/s, which [31-packages](docs/31-packages.md) had already replaced with the live top speed; only docs/34 still carried it. The 85 s is **84**: the orders go out on the Mission run that completes objective 3 at 334 s (function-15 nodes 120, 124, 128) and the fight starts at 418 s. The three flyers fly at 0.8 of 17.8–20.0 m/s (14.27, 16.02, 14.90) along ways 1,407, 1,716 and 1,419 m long at 15 m over the ground, 6.2–10.8% longer than straight; off the satellite map (fitted to five building icons) the pair comes in at 12.7 m/s across the ground and the single flyer at 14.2, against 13.1–13.8 and 14.4 predicted, and at 418 s the pair is about 275 m short of its place and about 195 m from the bunker, inside the HFTB's 250. **The height is read**: of `MWalker::SetTarget`'s 15 calls, seven build their own place, and the patrol's loop (`Behavior.dll:0x1002dd74`) leaves the place word `+0x14` at 0 (`esi` cleared at `0x1002d916`, stored at `0x1002dcec`), as do attack (`0x100279c0`), go by place (`0x1002b3e8`) and transport (`0x10032fc7`), so a patrolling flyer flies 15 m over the ground (115 over a building); follow carries 1 (`0x1002affc`), at the leader's height and 5. So the 3-D limit holds near the place: 13,464 of the 14,641 1 m points of the loop's square about (1124, 783) lie inside the 120 sphere about z 0, 7,601 (51.9%) about (606, 993), and nowhere on the way in. The engine's patrol was right; a flying follower was wrong, flying the ground + 15, and now keeps its leader's height and 5, pinned on Mission 01's captured flyers ([24-motion](docs/24-motion.md#a-flyers-walk-points--read-and-measured), [34-progression](docs/34-progression.md#seen-in-a-recording-1)).
-- [x] ~~Which fight-module bar a building's guns must clear. With the walker's 0.85 the Small Bunker's flamers only fire at a unit close to its own ground level, never at hovering flyers, so the warbots do the fighting.~~ — closed 2026-09-28, **stale**: [29-weapons](docs/29-weapons.md#how-the-ai-fires--read) read the bar on 2026-09-19 (`a63320a`) and this file was never ticked — 0.85 for a building (Type `0x80000000`) or a machine whose live forward top speed is 0.5 m/s or more, 0.45 for a flyer or anything slower (`0x10024e7a`–`0x10024ec5`), the score strictly above it (`0x10024f07`). The engine's stand-in had not followed and gave every non-flyer 0.85; it now gives 0.45 to the 28 placed tower units on seven maps, authored at 0.2 m/s, and to any machine damaged to a crawl — outside free fire only, the C01 M03 tower tests still passing; Mission 03 places no such unit. **The premise had gone stale too**: the flame `bf_f_01` carries frame flag 8, which the distance score (`0x1001ba00`, in the engine since before this round) answers with 1 before the height term, so the bunker passes 0.85 at any height its sight reaches, −15° to 75°. A new install test holds Mission 03's flyer 15 m over the ground at 80 and 40 m and 40 m up at 80 m, and the player's bunker fires 4, 5 and 4 flames in 6 s.
+- [x] ~~Which fight-module bar a building's guns must clear. With the walker's 0.85 the Small Bunker's flamers only fire at a unit close to its own ground level, never at hovering flyers, so the warbots do the fighting.~~ — closed 2026-09-28, **stale**: [29-weapons](docs/29-weapons.md#how-the-ai-fires--read) read the bar on 2026-09-19 (`a63320a`) and this file was never ticked — 0.85 for a building (Type `0x80000000`) or a machine whose live forward top speed is 0.5 m/s or more, 0.45 for a flyer or anything slower (`0x10024e7a`–`0x10024ec5`), the score strictly above it (`0x10024f07`). The engine's stand-in had not followed and gave every non-flyer 0.85; it now gives 0.45 to the 28 placed tower units on seven maps, authored at 0.2 m/s, and to any machine damaged to a crawl — outside free fire only, the C01 M03 tower tests still passing; Mission 03 places no such unit. **The premise had gone stale too**: the flame `bf_f_01` carries frame flag 8, which the distance score (`0x1001ba00`, in the engine since before this round) answers with 1 before the height term (corrected 2026-12-27: no height enters the score, but the target's speed across the line does), so the bunker passes 0.85 at any height its sight reaches, −15° to 75°. A new install test holds Mission 03's flyer 15 m over the ground at 80 and 40 m and 40 m up at 80 m, and the player's bunker fires 4, 5 and 4 flames in 6 s.
 - [x] ~~Why the recording's transport round is 13 s longer than two full-speed walks~~ — narrowed
   2026-12-15 to 3 or 4 s, and **a premise of docs/23 corrected**: the 13 s was its table's own, each
   walk taken as the 429 m from the lode to the warehouse's origin at 23.98 m/s. The mine's loading place
