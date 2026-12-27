@@ -462,7 +462,7 @@ pub(crate) mod tests {
         let mut c = hero();
         c.triples[TRIPLE_TOP_SPEED] = [4.0, 30.0, 15.0];
         c.triples[TRIPLE_TURN] = [0.5, 0.5, 2.0];
-        c.triples[TRIPLE_LEAN] = [0.25, 0.35, 6.28];
+        c.triples[TRIPLE_LEAN] = [0.25, 0.35, std::f32::consts::TAU];
         let limits = Limits { turn: [1.0, 1.0, 4.0], ..Limits::live(&c, 1.0, 1.0, 1.0) };
         let near = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-5);
         let mut b = Body::new(Vec3::ZERO, 0.0);
