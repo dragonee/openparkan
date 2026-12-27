@@ -1389,6 +1389,8 @@ C02 M03 and M04.
   floor over it: C02 M03's Small Bunker and *The Last Bastion*'s plateau tower, which no wheeled
   bot could take, fall to one in 17 to 41 s. The lean, which only the drawn body takes, is still
   left out.
+- **A flyer's points stand over a scaled tree or stone at its model's own size** (docs/24, "Finding the
+  ground"), as the game's height query has it; what is drawn, struck and pushed off is scaled.
 - **A machine is drawn where the ground contact holds it** (docs/24, "Collision between
   objects"). A machine standing on a building takes a down push whole, and the game's frame
   runs the push before the ground contact and draws after both, so the push is lifted back

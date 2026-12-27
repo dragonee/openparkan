@@ -291,6 +291,10 @@ scale in a parameter block (`iron3d.dll:0x100a4334`). A scale other than
 built from their `.dat` with the matrix alone (`iron3d.dll:0x10033cdb`), so
 the two animals' scale is never applied.
 
+One reader passes the scale over: a query for the ground under a point takes a tree's or a stone's
+faces at the model's own size
+([24-motion.md](24-motion.md#finding-the-ground--read)). A flyer's walk points and a lightning strike ask it.
+
 `SetScale` scales **the object**, not only its drawing:
 
 - every node's matrices are recomposed with the scale;

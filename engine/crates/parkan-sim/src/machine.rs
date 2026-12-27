@@ -1149,6 +1149,7 @@ mod tests {
                 node: 0,
                 open: false,
                 pose: None,
+                scale: 1.0,
             }],
         });
         g

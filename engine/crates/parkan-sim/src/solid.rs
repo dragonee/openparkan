@@ -189,6 +189,9 @@ pub struct SolidNode {
     pub open: bool,
     /// The pose its faces were last put in the world by ([`Solid::follow`]).
     pub pose: Option<parkan_formats::pose::Pose>,
+    /// The scale its object is placed at, which its sphere and its faces have, but the walk-face
+    /// query's faces not ([`Solid::walked`]). Only a tree or a stone has one but 1.
+    pub scale: f32,
 }
 
 /// A placed object's faces.
@@ -290,6 +293,7 @@ impl Solid {
                     node: i,
                     open: false,
                     pose: Some(*pose),
+                    scale: part.scale,
                 });
             }
         }
@@ -337,6 +341,24 @@ impl Solid {
         }
     }
 
+    /// Face `f` of `node` where the two walk-face queries have it: **at the model's own size,
+    /// whatever scale the object is placed at**. Both visitors test a node by its sphere scaled
+    /// (`AniMesh.dll:0x10015b7b`-`0x10015bed`, `0x1000ceab`-`0x1000cf1d`) and then take each
+    /// triangle's corners through the node's matrix as the file has them (`0x10015ca0`-`0x10015d2e`,
+    /// `0x1000cfa0`-`0x1000d02b`), and that matrix carries a scaled translation and no scale. The
+    /// segment's and the push-out's do scale (`0x10010e69`-`0x10010eaa`, `0x1000e20b`-`0x1000e25e`).
+    pub fn walked(&self, node: &SolidNode, f: usize) -> SolidFace {
+        let mut face = self.faces[f];
+        if node.scale != 1.0
+            && let Some(pose) = &node.pose
+        {
+            let origin = vec(pose.translation);
+            let own = |v: Vec3| origin + (v - origin) / node.scale;
+            (face.a, face.b, face.c) = (own(face.a), own(face.b), own(face.c));
+        }
+        face
+    }
+
     /// Interface `0x25` slot 2 (`AniMesh.dll:0x1000ccb0`, `0x1000cfa0`): the walkable face
     /// under or over `p` nearest by height. A node is visited when `p` lies, in x and y,
     /// within its sphere's radius plus 0.5. A face steeper than 80° is refused. Inside
@@ -373,7 +395,7 @@ impl Solid {
                 continue;
             }
             for f in node.faces.clone() {
-                let face = &self.faces[f];
+                let face = &self.walked(node, f);
                 if face.normal.z < WALKABLE_NORMAL_Z
                     || face.batch_flags & skip_batch != 0
                     || face.triangle_flags & skip_face != 0
@@ -711,7 +733,16 @@ mod tests {
         let nodes = nodes.iter().map(|&(part, node, faces)| {
             next += faces;
             let faces = next - faces..next;
-            SolidNode { centre: Vec3::ZERO, radius: 0.0, faces, part, node, open: false, pose: None }
+            SolidNode {
+                centre: Vec3::ZERO,
+                radius: 0.0,
+                faces,
+                part,
+                node,
+                open: false,
+                pose: None,
+                scale: 1.0,
+            }
         });
         Solid {
             centre: Vec3::ZERO,
@@ -857,6 +888,7 @@ mod tests {
                 node: 0,
                 open: false,
                 pose: None,
+                scale: 1.0,
             }],
         }
     }
@@ -909,6 +941,7 @@ mod tests {
                 node: 0,
                 open: false,
                 pose: None,
+                scale: 1.0,
             }],
         };
         // Standing 1.5 in front of it with a radius of 2: pushed back by 0.5.
@@ -1034,6 +1067,7 @@ mod tests {
                 node: 0,
                 open: false,
                 pose: None,
+                scale: 1.0,
             }],
         };
         for h in [0.3f32, 0.76, 1.2] {

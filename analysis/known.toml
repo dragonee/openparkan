@@ -17050,7 +17050,7 @@ doc = "docs/24-motion.md"
 module = "AniMesh.dll"
 at = "0x1000cfa0"
 kind = "function"
-name = "walk-face visitor triangle: normal z at least 0.173648, within the margin in x and y, above or below by bits 4/8, nearest gap"
+name = "walk-face visitor triangle: normal z at least 0.173648, within the margin in x and y, above or below by bits 4/8, nearest gap; the corners go through the node's matrix and take no scale"
 read = true
 doc = "docs/24-motion.md"
 
@@ -17074,7 +17074,7 @@ doc = "docs/24-motion.md"
 module = "AniMesh.dll"
 at = "0x10015ca0"
 kind = "function"
-name = "slot-7 walk-face visitor triangle: the point inside the triangle projected along the query axis, no margin"
+name = "slot-7 walk-face visitor triangle: the point inside the triangle projected along the query axis, no margin; the corners go through the node's matrix and take no scale"
 read = true
 doc = "docs/24-motion.md"
 
@@ -30066,4 +30066,28 @@ at = "0x10004ac0"
 kind = "function"
 name = "network slot 12: +0x3858, -1 with no session, 1 the one who opened it, 0 one who joined"
 doc = "docs/30-turrets.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10015b60"
+kind = "function"
+name = "slot-7 walk-face visitor node: the point across the ground within the level-0 slot sphere, its centre and radius times the object's scale"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x1000e20b"
+kind = "site"
+name = "push-out visitor triangle: the corners times the object's scale, which the walk-face visitors do not take"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "AniMesh.dll"
+at = "0x10010e69"
+kind = "site"
+name = "segment visitor node: the segment's ends over the object's scale in the node's frame"
+doc = "docs/24-motion.md"
 read = true

@@ -745,14 +745,18 @@ impl Ground {
     /// The top face at `(x, y)` of the solids `keep` names, as the ground routine's query down from
     /// over the map meets it: the nearest, whichever way it faces, the mesh's own visit passing
     /// only a face whose normal lies level (`AniMesh.dll:0x10015d77`); a batch flagged `0x400` is
-    /// passed, as the routine's first query excludes it (`Behavior.dll:0x10014723`).
+    /// passed, as the routine's first query excludes it (`Behavior.dll:0x10014723`). A scaled tree
+    /// or stone answers with its faces at the model's own size, in the nodes whose scaled spheres lie
+    /// over the point ([`Solid::walked`](crate::solid::Solid::walked)).
     pub fn solid_top(&self, x: f32, y: f32, keep: impl Fn(usize) -> bool) -> Option<f32> {
         let p = glam::Vec2::new(x, y);
         self.solids
             .iter()
             .enumerate()
             .filter(|&(i, s)| s.present && keep(i) && s.centre.truncate().distance(p) <= s.radius)
-            .flat_map(|(_, s)| s.faces.iter())
+            .flat_map(|(_, s)| s.nodes.iter().map(move |n| (s, n)))
+            .filter(|(_, n)| n.centre.truncate().distance(p) <= n.radius)
+            .flat_map(|(s, n)| n.faces.clone().map(move |f| s.walked(n, f)))
             .filter(|f| f.normal.z != 0.0 && f.batch_flags & 0x400 == 0)
             .filter_map(|f| {
                 let (a, b, c) = (f.a, f.b, f.c);
@@ -1017,6 +1021,7 @@ pub(crate) mod tests {
                 node: 0,
                 open: false,
                 pose: None,
+                scale: 1.0,
             }],
         }
     }
@@ -1034,6 +1039,42 @@ pub(crate) mod tests {
         assert_eq!(g.solid_top(4.0, 5.0, |_| true), Some(8.0));
         g.solids[1].faces.iter_mut().for_each(|f| f.batch_flags = 0x400);
         assert_eq!(g.solid_top(4.0, 5.0, |_| true), Some(3.0));
+    }
+
+    /// A stone placed at 0.7 stands under a flyer's points at its model's own size, as far out as
+    /// its scaled sphere goes (`AniMesh.dll:0x10015b60`, `0x10015ca0`), and at 1.3 no wider than
+    /// its model. What is drawn, struck and pushed off is scaled.
+    #[test]
+    fn a_scaled_stone_stands_under_a_flyers_points_at_its_models_own_size() {
+        let mut g = quads(&[[[0.0, 0.0, 0.0], [90.0, 0.0, 0.0], [90.0, 90.0, 0.0], [0.0, 90.0, 0.0]]]);
+        // A flat top 20 m square and 10 up about an origin at (40, 40, 5), as its model has it.
+        let origin = Vec3::new(40.0, 40.0, 5.0);
+        let stone = |scale: f32| {
+            let mut s = deck(0, 0);
+            let [a, b, c, d] = [(-10.0, -10.0), (10.0, -10.0), (10.0, 10.0), (-10.0, 10.0)]
+                .map(|(x, y)| origin + Vec3::new(x, y, 10.0) * scale);
+            for (f, [a, b, c]) in s.faces.iter_mut().zip([[a, b, c], [a, c, d]]) {
+                (f.a, f.b, f.c) = (a, b, c);
+            }
+            (s.centre, s.radius) = (origin, 17.3 * scale);
+            let n = &mut s.nodes[0];
+            (n.centre, n.radius, n.scale) = (origin, 17.3 * scale, scale);
+            n.pose = Some(parkan_formats::pose::Pose {
+                translation: origin.to_array().map(f64::from),
+                ..parkan_formats::pose::IDENTITY
+            });
+            s
+        };
+        let mut top = |scale: f32, x: f32| {
+            g.solids = vec![stone(scale)];
+            g.solid_top(x, 40.5, |_| true)
+        };
+        assert_eq!([top(1.0, 49.0), top(1.0, 51.0)], [Some(15.0), None], "as placed at 1");
+        // Its top is drawn at 12, 7 m out. The sphere, 12.1, takes in all the model's 10.
+        assert_eq!([top(0.7, 41.0), top(0.7, 49.0), top(0.7, 51.0)], [Some(15.0), Some(15.0), None]);
+        assert_eq!([top(1.3, 49.0), top(1.3, 51.0)], [Some(15.0), None], "drawn 13 m out, at 18");
+        // Smaller still, the sphere, 6.9, cuts the model's top short.
+        assert_eq!([top(0.4, 46.0), top(0.4, 48.0)], [Some(15.0), None]);
     }
 
     /// The ground contact's query shuts out batches flagged 8 or `0x200` and triangles flagged 8
@@ -1118,6 +1159,7 @@ pub(crate) mod tests {
             node,
             open: false,
             pose: None,
+            scale: 1.0,
         };
         g.solids = vec![Solid {
             centre,
@@ -1415,6 +1457,7 @@ pub(crate) mod tests {
                     node: 0,
                     open: false,
                     pose: None,
+                    scale: 1.0,
                 }],
             }
         };
@@ -1489,6 +1532,7 @@ pub(crate) mod tests {
                     node: 0,
                     open: false,
                     pose: None,
+                    scale: 1.0,
                 }],
             }
         };

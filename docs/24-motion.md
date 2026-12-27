@@ -1622,6 +1622,18 @@ and that group picks the step by surface
      The point must lie inside the triangle, projected along the query's axis
      (`0x10015ca0`). It returns its last answer again when asked the same
      question twice.
+   - **Neither scales a face** (*read* 2026-12-27). Both scale a node's sphere, its centre and its
+     radius (`0x10015b7b`–`0x10015bed`, `0x1000ceab`–`0x1000cf1d`), and then put a triangle's
+     corners in the world by the node's matrix as the file has them (`0x10015ca0`–`0x10015d2e`,
+     `0x1000cfa0`–`0x1000d02b`). That matrix carries a scaled translation and no scale. The
+     control is the two visitors of the same mesh that do scale: the push-out's (`0x1000e20b`) and
+     the segment's, which divides its ends by the scale (`0x10010e69`–`0x10010eaa`). So **a scaled
+     tree or stone answers with its model's own size**, inside its scaled spheres. One placed at
+     0.7 reaches past what one sees of it; one at 20 answers with a twentieth of what one
+     sees. Only a tree or a stone is scaled, 216 of the 401 placed
+     ([04-missions.md](04-missions.md#the-scale)), and interface `0x25` is asked of neither, so it
+     shows where slot 7 is: under a flyer's walk points
+     ([A flyer's walk points](#a-flyers-walk-points--read-and-measured)) and a lightning strike.
    **A face steeper than 80° is never held for more than a tick** — 323 of the
    173827 level-0 terrain faces across the maps are so steep (*measured*): only
    fallback 3 holds one, from below, and the next tick's walk gives it up at its
@@ -5231,7 +5243,9 @@ object at the behaviour's `+0x3c`, with query records of the round's form
    struck there answers **its height plus 100** (`0x100148a5`). The mesh's own visit takes a
    face **whichever way it is wound**, the nearest to where the query starts winning
    (*read* 2026-12-24: `AniMesh.dll:0x10015ca0` passes only a triangle whose normal lies
-   level, `0x10015d77`); the engine asked for one facing up until then.
+   level, `0x10015d77`); the engine asked for one facing up until then. **A scaled tree or stone answers at
+   its model's own size** (*read* 2026-12-27, [Finding the ground](#finding-the-ground--read)): a point
+   stands high past the edge one sees of a stone placed at 0.7, and low over most of one placed at 20.
 2. **Then the landscape**, class 1 (`0x10014779`), at the point, 0.1 off in x,
    and 0.1 off in x and y (`0x10014788`–`0x100147f6`). Its answer is the face's
    height as it stands; the query excludes the liquid bed's world flag `0x400`
