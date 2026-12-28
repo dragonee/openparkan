@@ -10009,7 +10009,7 @@ read = true
 module = "Behavior.dll"
 at = "0x1000a587"
 kind = "site"
-name = "MBehaviour variable 0x202: the construction sphere's centre height while the order-18 state (+0x968) is 2, else 0"
+name = "MBehaviour variable 0x202: the construction sphere's radius while the order-18 state (+0x968) is 2, else 0"
 doc = "docs/31-packages.md"
 read = true
 
@@ -27930,7 +27930,7 @@ doc = "docs/16-research.md"
 module = "Behavior.dll"
 at = "0x1002fbdf"
 kind = "site"
-name = "research takt: the ore still missing is halved while above 5, 0 below, and requested"
+name = "research takt: the ore still missing, halved while above 5 and 0 once none is, is requested"
 read = true
 doc = "docs/16-research.md"
 

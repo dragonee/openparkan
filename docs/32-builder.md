@@ -1020,8 +1020,13 @@ What a phase does when it starts:
 - **The sphere as an obstacle.** A flag raises the sphere: the building's
   ground-plan obstacle becomes an octagon round the sphere, radius
   r / cos 22.5° + 20 (`0x1000a6f3`), re-registered on the areal map
-  (`0x10006220`), and property `0x202` reads the sphere centre's height instead
-  of 0 — which is what refuses "Go Inside Non-complete Building". When the
+  (`0x10006220`), and property `0x202` reads ~~the sphere centre's height~~ **the
+  sphere's radius** instead of 0 — which is what refuses "Go Inside Non-complete
+  Building" (*corrected* 2026-12-28: `Behavior.dll:0x1000a5ec` loads the fourth word
+  of the sphere, a slot the third had been printed under; *run* on spheres made up,
+  one with its centre 25 under 0, it answers the radius each time). Both that ask it
+  ask whether it is above 0 (`0x10001307`, `0x100152d3`), so a sphere refuses however
+  low its building stands. When the
   task ends the obstacle goes back to the building's own outline.
 - The last phase of parameters 0 and 2 carries a flag value 2 that the task's
   step does not test (it tests 1, 8 and 4); what reads it is *unknown*.
