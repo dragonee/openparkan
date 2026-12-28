@@ -253,8 +253,11 @@ a range gate and every guided gun a lock
   sleeps value 3 ms, and the next barrel is up.
 - **A stroke always finishes**, even if the button is released during it.
 
-So **one shot takes 1000 ÷ rate ms of stroke plus value 3**, give or take a
-frame at each wake, and the round leaves halfway through the stroke. On the hero
+So **one shot takes 1000 ÷ rate ms of stroke plus value 3**, ~~give or take a
+frame at each wake~~ and what its frames leave over, for the second half waits for the frame the
+round leaves on (the hero's cannon is heard every 266.9 ms, not 250, *corrected* 2026-12-28,
+[24-motion.md](24-motion.md#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)), and the
+round leaves halfway through the stroke. On the hero
 (*measured*):
 
 | gun | round | barrel point | channel rate | value 3, ms | one shot, ms | shots a second |
@@ -1482,7 +1485,9 @@ pins it.
 **What fits both ways:**
 
 - **The Transformer's cannon** (*v* 250) first flashes at 6:59.30, 155 m off. He runs about
-  10.4 m/s across its line, which puts its bar at 157 m; without the crossing it would be 182, which he
+  10.4 m/s across its line, 9.8 by the velocity the score is handed
+  ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)), which puts its bar at
+  ~~157~~ 158 m; without the crossing it would be 182, which he
   passed 2.3 s before. So it agrees with the crossing term, and as it has a cannon of each kind, one
   with no wait and one of 40 rounds with 1.5 s at most, it is against free fire as well, by a gun that
   has its flames for a control only from 156 m on.
@@ -1510,7 +1515,8 @@ on the far bank and fires nothing. The control is a wingman's own rocket and its
 **A small spider holds its spit while it faces away** (*seen*, C03 M02, Part 6, -yNnsqudMzw,
 2:20–3:16). The hero has one on his target panel, 10 to 45 m off, and the panel draws it from his
 side in the pose it stands in, so its body's turn can be read off by fitting its mesh. While it
-faces him, to 2:38, it spits every 3.1 to 3.5 s: 2:21.9, 2:25.0, 2:28.3, 2:31.7, 2:35.0 and 2:38.0. Then it turns away and
+faces him, to 2:38, it spits every ~~3.1 to 3.5 s~~ 3.34 s, its strokes beginning at 2:21.60, 2:24.95,
+2:28.28, 2:31.62, 2:34.95 and 2:38.30 (re-timed to the frame 2026-12-28). Then it turns away and
 back, and spits at 2:47.9, 2:53.2 and 3:06.6, and not again by 3:16: gaps of 9.9, 5.3, 13.4 and more
 than 9.5 s, where one firing whichever way it faced would leave 3.33: its gun's 3 s and 0.33 of
 stroke, with no wait on top, which is what it keeps to while it faces him. Each of the three late
@@ -1655,9 +1661,11 @@ building and a turret on a lost target do not.
   refuses nothing short of 171.9° off the barrel, where the small spider's stops at 45.8°.
 - **Nor can a wait** (*read*). Its gun has no magazine to count, property `0x800` is −1, and the fight
   module widens that with a zero high word (`Behavior.dll:0x1001b561`–`0x1001b571`): 30 ÷ 4,294,967,295 s.
-  What is left is its stroke and its interval, 0.33 + 2.5 = **2.83 s** a spit. The clock Part 6.5 ran on
+  What is left is its stroke and its interval, 0.33 + 2.5 = **2.83 s** a spit. ~~The clock Part 6.5 ran on
   stretches that by no more than 2%: over the same half minute the bunker's own gun, 2.25 s by its
-  figures, goes every 2.29.
+  figures, goes every 2.29.~~ That is its frames' and not its clock's (*corrected* 2026-12-28): the bunker's gun is
+  heard every 2.27 s, as a clock of 8 or 16 ms has it, on which the spider's 2.83 comes to 2.85 or 2.83
+  ([24-motion.md](24-motion.md#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)).
 - **It is on a patrol, not an attack** (*measured*). `c3m2p` shuts unit 12 down in `Init` and, once the hero
   is in route 1, orders it to attack him; on the easy level the next lines put a patrol of 20 m about
   (316, 996) in place of that. An animal under any order but migrate takes no interrupt
@@ -1807,7 +1815,11 @@ three ways:
 He runs at 11 to 16 m/s, now at the tower and now round it, and the score as read passes 0.85 for
 the first time at **567.02 s**, 0.3 s before the flash, having come to 0.827 at the most by 566.87.
 With no such term it would have passed at 565.4, and with the height at 562.6, 4.7 s before it. The
-speeds are good to about 1 m/s, which is 0.008 of the score. The panel reads less than the
+speeds are good to about 1 m/s, which is 0.008 of the score. They are what he covers, 5.6% over the step's velocity
+the score is handed, for that computer's clock went by 8 ms
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)): taken so, his 14.8 is
+the 14.0 he
+can do, each score is 0.002 to 0.007 higher, and it passes at 567.0 s as before. The panel reads less than the
 module's distance because it goes to the tower's node sphere, whose centre is 12 m from its
 origin, on his side ([35-hud.md](35-hud.md#distance--read)).
 

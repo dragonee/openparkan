@@ -20346,6 +20346,14 @@ doc = "docs/28-chassis.md"
 
 [[entry]]
 module = "Control.dll"
+at = "0x1002d2c1"
+kind = "site"
+name = "time driver: a step that ended where it began: the next begins at the tick's own time, not at the step's end"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
+module = "Control.dll"
 at = "0x1002d2f4"
 kind = "site"
 name = "time driver: plays a device again after a step while countdown +0xd4 is set, then calls its slot 10"

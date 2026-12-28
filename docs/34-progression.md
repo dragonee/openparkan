@@ -1707,7 +1707,8 @@ nowhere else, and is never flown.
   a sixth of a second. Its middle 172 m take 9.0 s, 19.1 m/s, against its 77 km/h of 21.4.
   It waits there 4.2 s and flies on to (1055.1, 1439.1), 155 m in 11 s, until the hero's
   *Follow me* brings it back. openparkan's go flies the same leg, from a hover 10 m up, in
-  **17.7 s**, the middle in **8.9 s**
+  **17.7 s**, the middle in **8.9 s**, and in 17.9 and 8.95 on a computer on for 12 hours, as this player's was
+  ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard); one run, 2026-12-28)
   (`ballens_crossings_l_2f_flies_its_routes_first_leg_in_the_recordings_time`). So a large
   flyer under its AI goes to a place at the recording's pace, and the engine's 56 s over
   690 m for Mission 04's, its design's 58 km/h, is that pace on another map.

@@ -1609,7 +1609,9 @@ and one of two crossings through 597 is a chance of about 24%.
 
 The walk with the stand in it takes no longer than the one without, so the stand is not part of the
 difference. Both fills of the Ore bar last 20.1 s, 2,000 at 100 a second, so the recording's clock
-is the engine's. The recorded pieces fall at the 91st, 91st, 93rd, 42nd, 79th and 97th
+is the engine's; its state clock too, which went by 2 ms and holds the transport's step of 250 whole
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)). The recorded pieces
+fall at the 91st, 91st, 93rd, 42nd, 79th and 97th
 percentile of the engine's, and 90% of the engine's rounds are under 91.0 s; leaving out the 24
 with a long way round, 5 of 274 reach it. So no one piece holds the 2.5 s: the recording's
 transport is a little slower than the engine's nearly everywhere. One place where it is slower than

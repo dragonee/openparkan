@@ -505,8 +505,11 @@ from one frame to the next at 60 frames a second:
   1:25.8, by the same windows. Of 229 frames one goes past 1.28, and the next stands still.
 - **The hero's feet agree with both** (*measured* 2026-12-28): his machine adds up its steps on the same clock in a
   single, and his running cycle is heard at 384.9 ms in Part 7 and at 400.1 in Part 6, where 8 ms makes it 384 and
-  2 ms 400. By them Parts 3 and 4 ran at 4 ms, a computer on for 9.3 to 18.6 hours, Part 8 at 8 or more, and Parts 9
-  and 10 at 1 or less ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
+  2 ms 400. By them, by his legs on his own panel and by his guns every recording's clock is known: 1 ms or less in
+  Parts 9 and 10, 2 in Part 5, Part 6 and five of the seven older ones, 4 in Parts 1 to 4 and 4.5, 8 in
+  Parts 7 and 8 and
+  *Outflanking Maneuver*, and 8 or more in Part 6.5 and *Unstable Equilibrium*
+  ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
 
 **openparkan** counts the uptime from 0, a machine just switched on, or from `--uptime HOURS`, and takes a
 stream's stamps off that clock as a single. What an effect *draws* goes on the play's own clock, so nothing hops.

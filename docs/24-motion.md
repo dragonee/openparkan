@@ -272,36 +272,62 @@ and nothing else ends it but an empty queue, which a round's one state, an ancho
 itself, never leaves. So a laser's first tick has no end: the game would hang at the first shot. *Not
 seen*: no recording's computer is known to have been on for so long.
 
-**Five recordings are heard to run by it** (*measured* 2026-12-28). A running hero's feet land at the
-same two states of each cycle ([13-control.md](13-control.md#a-footstep-end-to-end--read-and-measured)),
-and the cycle is twelve steps, 5.675 m, which at 14 m/s are 32.8 to 34.8 ms each and 405.4 in all.
-Rounded, they are **406 on a clock of 1 ms, 400 on one of 2, 408 on one of 4 and 384 on one of 8, 16 or
-32**, by the same run of the game's instructions. The install's own footsteps (`Step_hm`, `Step_hs`,
-`Step_hg`, `Step_ha`, `Step_hf`), laid against each recording's sound, find him running in trains of
-five steps and more, each train's period fitted alone:
+**All nineteen recordings run by it, and each one's clock is known** (*measured* 2026-12-28). A running hero's
+cycle is twelve steps, 5.675 m, which at 14 m/s are 32.8 to 34.8 ms each and 405.4 in all. Rounded, they are
+**406 on a clock of 1 ms, 400 on one of 2, 408 on one of 4 and 384 on one of 8, 16 or 32**, by the same run of
+the game's instructions. Three things in a recording tell it:
 
-| recording | trains | steps | the cycle, ms | the clock's step | on for |
-|---|---:|---:|---:|---:|---|
-| Part 3 (UfyUzq8k2kY) | 1 | 11 | 408.3 ± 1.0 | **4 ms** | 9.3 to 18.6 h |
-| Part 4 (Qqs8_i9IeUU) | 25 of 26 | 167 | **408.1 ± 0.4** | **4 ms** | 9.3 to 18.6 h |
-| Part 4.5 (C9kZR__WpIQ) | 9 | 57 | 406.8 ± 0.7 | 1 or 4 | not told apart |
-| Part 6 (-yNnsqudMzw) | 21 of 23 | 159 | **400.1 ± 0.3** | **2 ms** | 4.7 to 9.3 h |
-| Part 7 (SClHxo5ydjQ) | 9 | 55 | **384.9 ± 0.4** | **8 ms or more** | over 18.6 h |
-| Part 8 (Q5lESz4E-dw) | 8 | 51 | **383.3 ± 0.4** | **8 ms or more** | over 18.6 h |
-| Part 9 (jCwaTHDE8RM) | 2 | 10 | 404.6 ± 1.0 | 1 ms or less | under 4.7 h |
-| Part 10 (hR6FlNr1H38) | 5 | 29 | 406.3 ± 0.8 | 1 ms or less | under 4.7 h |
+- **His feet**, by ear: they land at the same two states of each cycle
+  ([13-control.md](13-control.md#a-footstep-end-to-end--read-and-measured)). The install's own footsteps
+  (`Step_hm`, `Step_hs`, `Step_hg`, `Step_ha`, `Step_hf`) are laid against the sound, and every chain of three
+  steps and more is fitted for its own period.
+- **His legs**, by eye: his own panel draws him in the pose he stands in, so the legs on it go round once a
+  cycle. The brightness of 440 cells about them, its slow drift taken off, has a line at the cycle and at half
+  of it in any four seconds he runs through; the table has the median over such stretches, one begun every
+  half second. It wants no sound, so it reads the recordings whose steps cannot be
+  heard.
+- **His guns**, by the time between the shots of one that is held, which tells 1, 2 and 4 from 8 and 8 from 16
+  ([below](#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)).
 
-- **The controls are the two whose clocks were known.** The effects had put Part 6's at 2 ms and Part
-  7's at 8
-  ([11-effects.md](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)),
-  by sparks and by a plume, and the hero's feet say the same by another road. The hero of Part 7 covers
-  14.8 m a second at a speed of 14.
-- **Part 9's L-7f is a third.** Its fast anchor is the 10 ms one, and it crosses 454 m in the time its
-  28.65 m/s takes, to 0.3 s
-  ([above](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)): on a
-  clock of 4 or 8 ms it would have come 3 s early.
-- Where a recording's trains disagree, the ones over 5 ms from the middle are left out, one of Part 4's and
-  two of Part 6's. Parts 1, 2, 5 and 6.5 hold no train long enough.
+| recording | his legs, ms (stretches) | his feet, ms | the clock's step | on for |
+|---|---:|---:|---:|---|
+| Part 1 (9_rcJkRzgZQ) | **408.0** (655) | 407.8 ± 0.9 | **4 ms** | 9.3 to 18.6 h |
+| Part 2 (LjjOqRyCV7o) | **407.5** (203) | 410.5 ± 1.2 | **4 ms** | 9.3 to 18.6 h |
+| Part 3 (UfyUzq8k2kY) | **408.0** (224) | 409.4 ± 1.3 | **4 ms** | 9.3 to 18.6 h |
+| Part 4 (Qqs8_i9IeUU) | **408.0** (380) | 408.0 ± 0.3 | **4 ms** | 9.3 to 18.6 h |
+| Part 4.5 (C9kZR__WpIQ) | **408.0** (466) | 408.2 ± 0.5 | **4 ms** | 9.3 to 18.6 h |
+| Part 5 (PfAg6zSe-yM) | **400.0** (90) | 399.4 ± 1.0 | **2 ms** | 4.7 to 9.3 h |
+| Part 6 (-yNnsqudMzw) | **400.0** (247) | 400.0 ± 0.3 | **2 ms** | 4.7 to 9.3 h |
+| Part 6.5 (9SBZOCWv_vE) | **384.0** (75) | 385.1 ± 1.0 | **8 or 16** | 18.6 h to 3.1 days |
+| Part 7 (SClHxo5ydjQ) | **384.0** (217) | 384.4 ± 0.4 | **8 ms** | 18.6 to 37.3 h |
+| Part 8 (Q5lESz4E-dw) | **384.0** (3) | 383.3 ± 0.5 | **8 ms** | 18.6 to 37.3 h |
+| Part 9 (jCwaTHDE8RM) | **405.5** (252) | 405.1 ± 0.9 | **1 ms or less** | under 4.7 h |
+| Part 10 (hR6FlNr1H38) | **406.0** (207) | 406.7 ± 0.7 | **1 ms or less** | under 4.7 h |
+| training mission 1 (9wNogdbFvec) | **399.5** (116) | none heard | **2 ms** | 4.7 to 9.3 h |
+| training mission 2 (VUOXXTEuxeQ) | **400.0** (96) | none heard | **2 ms** | 4.7 to 9.3 h |
+| training mission 3 (DW8XuX10y0U) | **400.0** (152) | none heard | **2 ms** | 4.7 to 9.3 h |
+| training mission 4 (xoPlGMdKVSY) | **400.0** (208) | 400.2 ± 0.6 | **2 ms** | 4.7 to 9.3 h |
+| *The Arrival* (GOg6Dy_K-F8) | **400.0** (168) | 399.6 ± 1.5 | **2 ms** | 4.7 to 9.3 h |
+| *Outflanking Maneuver* (1X-DyyPw0_w) | **384.0** (179) | 384.3 ± 0.9 | **8 ms** | 18.6 to 37.3 h |
+| *Unstable Equilibrium* (CxlS0fqCI5M) | **384.0** (190) | 383.0 ± 1.6 | **8 or more** | over 18.6 h |
+
+- **The controls are the two whose clocks were known.** The effects had put Part 6's at 2 ms and Part 7's at 8
+  ([11-effects.md](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)), by
+  sparks and by a plume, and the hero's feet, legs and guns say the same by three other roads. The hero of Part
+  7 covers 14.8 m a second at a speed of 14.
+- **Part 9's L-7f is a third.** Its fast anchor is the 10 ms one, and it crosses 454 m in the time its 28.65 m/s
+  takes, to 0.3 s
+  ([above](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)): on a clock
+  of 4 or 8 ms it would have come 3 s early.
+- **What 8, 16 and 32 share is the cycle**, so a gun tells those apart: the cannon of Parts 7 and 8 fires every
+  280 ms where 16 would make it 289, and *Outflanking Maneuver*'s cannon goes as fast as 278 ms and 16 has none
+  under 288. *Not told apart*: 8 from 16 in Part 6.5, whose only gun heard is the bunker's, every 2.27 s, and 8
+  from more in *Unstable Equilibrium*, which has none.
+- **A recording's clock is one from end to end**, wherever it was heard or seen in more than one place, through
+  the loads as well. A load puts back the clock of the save, so the saves were made in the same sitting
+  (*inferred*). The gun Part 2's player holds keeps to 4 ms from 3:50 to 22:19.
+- ~~Part 4.5's is 1 or 4, Parts 1, 2, 5 and 6.5 hold no train long enough, and 6.5's stretches by no more than
+  2%.~~ The last was read off the bunker's gun, whose 2% are its frames' and not its clock's.
 
 **And two are seen to hop** (*measured* 2026-12-28). What is drawn between two steps goes by the tick's
 time, so a machine in even motion moves by 16 ms and now and then by a step more. The hero flies the
@@ -313,8 +339,46 @@ next at 60 a second, over the running median, in the stretches where he holds it
 - **Part 3**, 17:35 to 17:50: of 400 frames 338 at 1.00 ± 0.02 and **62 at 1.24**, one in 6.5. 16 ms and
   20 are 1 and 1.25, one in 5.9: a clock of 4 ms, as his feet have it.
 
-So a speed or a time read off a recording is that computer's clock's as well. A 250 ms chassis is within
-1% of its own on every one of these; a round, a walker and the L-7f need not be.
+**What that does to what the docs read off a recording** (*measured* 2026-12-28, as a sweep). Of some 400
+paragraphs that name a recording and a time or a speed, most give a time of day in the video, and most of the
+rest what goes by dt or by a whole clock: a radar's scan, a power tick, ore, research, a message, the sky, a
+briefing's camera. **49 measurements go by the state clock.** The control for the sweep is the ones known
+beforehand, the hero's cycle, Part 9's 454 m and the guns' strokes of [29-weapons.md](29-weapons.md), all of
+them in it. Each was reckoned again on its own recording's clock:
+
+- **31 are within 1% of what they were**, two of them perhaps within 2.3%, and nothing is to be put right in
+  them: 19 of machines of 250 ms steps, the transport's, the helicopter's, the L-2f's and the raider's among
+  them (Part 6.5's marks at the bridge the one of the two, should its clock be 16); Part 9's five of the L-7f,
+  whose clock is the one that keeps 10 ms; two of a construction's states; the winged SSM's 9.7 s, whose step of
+  50 a clock of 2 holds; and the medusas' spits, a Transformer's walk (the other), a deflector's vanes and a
+  door.
+- **Two are 5.6% too fast, and no conclusion turns on either.** The hero's speeds across the Light Tower's line,
+  read off his places in Part 7, are what he covers and not what the tower's score is handed, the velocity of
+  his step: 10.9, 13.7 and 14.8 m/s are 10.3, 13.0 and **14.0**, the last the most he can do, and the score
+  passes its bar at 567.0 s as before
+  ([29-weapons.md](29-weapons.md#how-far-a-gun-tower-fires--read-measured-and-seen)). His 10.4 m/s across the
+  Transformer's in Part 8 is 9.8, and its bar 158 m for 157, the first flash at 155.
+- **Six are guns**, late by their frames
+  ([below](#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)). One bore a conclusion that
+  was wrong: Part 6.5's bunker, whose 2% this project took for the most its clock could stretch by, where that
+  clock has the hero cover 5.6% more.
+- **Nine are the hero on foot** where he is 1.4% fast, at 2 ms, or 0.6% slow, at 4, and none is read finely
+  enough to be moved but two: he covers 14.3 m/s past C03 M01's factory (Part 5) and 14.1 by *The Field Base*'s
+  radar, where 14.2 is wanted. The last of the 49 is his cycle itself.
+- **What was left over is not the clock's.** *The Field Base* ran at 2 ms, which keeps a step of 250 whole, so
+  its transport's round, slower than the engine's until 2026-12-24, owed it nothing
+  ([23-economy.md](23-economy.md#a-transports-round--read-and-seen)); nor does the 0.5 s by which Part 6's
+  missile is quicker than the read's.
+- **Run on their own clocks** the engine agrees with one a little better and with one a little worse: at 7 hours
+  its medusa spits every 0.841 s where a fresh clock has 0.85 and the recording 0.839; at 12 its L-2f flies Part
+  3's Route in 17.9 s, its middle in 8.95, where a fresh one has 17.7 and 8.75 and the recording 17.1 and 9.0.
+  At 24 its Light Tower opens on the hero 123.9 m off, and on a fresh one 123.7, against 121. The transport's
+  round is 87.4 s at 7 hours and 90.9 on a fresh clock, by two ways the search drew, 403 and 432 m to the mine,
+  and not by the clock.
+
+**No constant of the engine's was fitted to a skewed recording** (*measured*, a sweep of its 98 comments that
+name a recording and a time, and of every `STAND-IN`). What was fitted to one is a colour, a place or a picture;
+every speed, step and stroke is read. What the recordings bound in a test is among the 49.
 
 **What else keeps the clock, and how** (*read* 2026-12-28, as a sweep). A `DWORD` of milliseconds
 reaches the processor as eight bytes, the upper four zero, and every `fild` of the install's modules,
@@ -330,7 +394,7 @@ two known sites, the effect manager's (`Effect.dll:0x10003d68`) and the control 
 | the Wizard's takt and the behaviour's slot 7 | the state clock, made whole again (`0x1000c2cb`, `0x1000c2e7`) | its walk points come due by the clock, so a unit that goes too fast for them is slowed where it is asked to be |
 | a turret under a target (`0x1002752e`) | its step ends with the state's, and its dt is the difference | it turns at its own rate; the hull under it does not |
 | an item's step: a door, a rotor, a dish (`0x10022180`) | a sum in singles | a building's within 0.4% of its length on any of them. The wheels and rotors within 4% at 8 ms, but the M-42t's belts are 9% fast and the S-42t's, steps of 4.5 ms, turn at 0.56 of their rate; at 32 both all but stop ([28-chassis.md](28-chassis.md#what-a-devices-value-turns--read-and-measured)) |
-| a gun's stroke and its wait (`0x1002a085`) | a sum in singles | within 4.2% on all 152 guns, the 100 ms one's 96 |
+| a gun's stroke and its wait (`0x1002a085`) | a sum in singles, but for what waits for a frame ([below](#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)) | its steps within 4.2% on all 152 guns, the 100 ms one's 96; the hero's cannon at 60 frames a second 4.6% slower than on a clock of 4 |
 | a gun's lock, the capacitors, the shields, the repair, the burn of the ground | dt, a difference | nothing; the 219 to 281 ms between two power ticks are counted from the last |
 | a radar's scan, a wreck's end (`0x100243e0`, `0x100110c8`) | the time plus a wait, once each | half a step early or late, once |
 | a round's seeker (`0x1000cd83`) | 1000 over dt | **on a tick that has not moved it divides by 0** (below) |
@@ -359,12 +423,42 @@ hours. What the eye would see is *not established*.
 **openparkan** adds as the game does since 2026-12-28 where `--uptime HOURS` is given: the state clock
 of every machine, its guns' strokes and waits, and the flight of every round, so that the hero's cycle
 is 400 ms at 7 hours, 408 at 12 and 384 at 24
-(`a_running_heros_cycle_is_as_long_as_the_clocks_step_makes_it`), and he covers 5.6% more ground. Left
+(`a_running_heros_cycle_is_as_long_as_the_clocks_step_makes_it`), and he covers 5.6% more ground. Its guns
+wake by the tick's time as that clock has it
+([below](#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)). Left
 alone it is a computer just switched on, whose clock adds as it is, and nothing differs from before: the
 game's own is within a sixteenth of a millisecond a step for a computer's first 35 minutes. A step the
 clock is too coarse for takes one of the clock's, where the game's has no end. What is drawn between two
 steps goes on the play's own clock, so nothing hops; and the items and a construction's states keep
 their lengths.
+
+### A held gun loses what its frames leave over — *read*, *measured* and *heard*
+
+A component's step that has no length ends where it began, and the driver begins the next **at the tick's own
+time** (`Control.dll:0x1002d2ad`–`0x1002d2d3`); one with a length begins where the last ended. A shot has two
+such steps: the one the round leaves in, and the wait of a gun whose value 3 is 0
+([29-weapons.md](29-weapons.md#the-guns-takt-a-stroke-then-the-interval)). So each time the second half of the
+stroke waits for a frame, and the time to the next frame is lost. *Measured*, by running the same steps on a
+frame every 16.683 ms, a gun held down, the mean between one shot and the next in ms:
+
+| the gun | its figures | 1 ms | 2 ms | 4 ms | 8 ms | 16 ms | heard |
+|---|---:|---:|---:|---:|---:|---:|---|
+| the hero's cannon | 250 | 266.9 | 266.9 | 266.9 | **279** | 289 | **266.88 ± 0.03** (Part 10, 660 shots), 266.94 ± 0.06 (Part 6), 267.02 ± 0.05 (Part 4), 266.86 ± 0.08 (Part 3); **280.05 ± 0.09** (Part 7), **280.06 ± 0.15** (Part 8) |
+| his laser | 450 | 461 to 464 | 456 to 459 | 456 to 457 | **467** | 480 | 462.8 ± 0.3 (Part 10); 460.0 ± 0.5 (Part 6); 457.3 ± 0.5 (Part 4), 456.4 ± 0.7 (Part 3); **467.08 ± 0.06** (Part 7), 466.9 ± 0.2 (Part 8) |
+| `o_gun_la_01`, the one gun of `gun_can_02.wav` | 500 | 510 to 513 | 513 to 515 | **508** | 517 | 529 | **507.1 ± 0.4** (Part 2), 506.0 ± 1.2 (Part 4); 514.7 ± 0.1 (Part 5) |
+
+The two figures of a cell are for frames that keep to the refresh and ones a millisecond or two uneven. So the
+hero's cannon, four shots a second by its figures, fires 3.75 at 60 frames a second and 3.57 on a computer on
+for a day. Two animals' guns read off the picture are the same: a small spider's spits begin 3.34 s apart where
+its figures make 3.33 (Part 6, 2:21.60, 24.95, 28.28, 31.62, 34.95 and 38.30), and a medusa's 0.839 for 0.833
+(VUOXXTEuxeQ, twelve from 3:21.27 to 3:30.50); on a clock of 2 ms the first wants 3.337 and the second 0.836 to
+0.840.
+
+**openparkan**'s guns have run the driver so all along, and fired the cannon every 266.7 ms. What `--uptime`
+left out was the tick's own time: on a clock of 8 ms it is 16 or 24 on from the last and not 16.683, so the half
+stroke of 128 is not always eight frames. Since 2026-12-28 a gun reads it off that clock, whole milliseconds in
+a single, and the cannon is 279.6 at 24 hours and the laser 456 at 12, where they were 266.9 and 450
+(`a_held_guns_shots_fall_as_far_apart_as_the_recordings_have_them`).
 
 ### The state a machine starts in — *read*
 
@@ -4551,8 +4645,12 @@ mission won 6.0 s after the landing, where the recording's takes 4.6 s
 The two reads that seemed at odds — the brake on a building's normals, and the
 recordings' heroes climbing a building's stairs and ramps at a walk — are one:
 the stairs and ramps are floors. The recording's hero walks out of the Large
-Factory from 158 to 166.5 s, a second slower than in; what that second is, is
-not read.
+Factory from 158 to 166.5 s, a second slower than in. ~~What that second is, is
+not read.~~ It is the side door (*seen* 2026-12-28): he turns about on the pod to 160.3 s, runs at full
+speed from 160.5,
+and stands before the leaf from 164.8 to 167.3, his panel reading 0, while it sinks. Coming in he had shot
+it at 94.5 s and never
+broke his run. The engine's hero waits 2.3 s there.
 
 **Steps and lift** (*read*,
 [Finding the ground](#finding-the-ground--read) and
