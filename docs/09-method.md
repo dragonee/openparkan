@@ -245,15 +245,16 @@ misread.
 
 | | |
 |---|---:|
-| functions | 17,428 |
-| followed: nothing left on the stack at any `ret`, and every way into a block agreeing | 16,973 |
-| loads off `esp` in them | 137,612 |
-| made with something pushed, so printed under another slot's name | 18,982 |
-| whose two answers differ | 30,956 |
-| functions the docs, the ledger or the engine cite | 3,425 |
-| of those, not followed | 27 |
+| functions | 17,426 |
+| followed: nothing left on the stack at any `ret`, and every way into a block agreeing | 17,231 |
+| loads off `esp` in them | 142,442 |
+| made with something pushed, so printed under another slot's name | 18,984 |
+| whose two answers differ | 30,963 |
+| functions the docs, the ledger or the engine cite | 3,433 |
+| of those, not followed | 8 |
 
-30,956 is far too many to read, and says nothing about the docs. What discriminates is the
+The first sweep followed 16,973 and left 27 of the cited; what let it do better is
+[below](#what-following-esp-gets-wrong). 30,963 is far too many to read, and says nothing about the docs. What discriminates is the
 citations: a load whose value, by either answer, is stored, read or used **at an instruction
 something here cites**. Those are **1,613 loads in 357 functions**, with 330 left out where the answers
 differ only in the constant a slot was first set to, and 836 claims in the docs rest on them. The
@@ -270,21 +271,64 @@ under pushes, and whose slot is another — is 519 calls in 264 cited functions.
 more of the loads after the call are so. Those were read too: the list finds that error again, and
 no other.
 
+**The functions with no citation at such a load, read** (later the same day). 714 more cited functions
+hold loads that can be misread so with no citation at one. 52 had been read whole; the other 662 were
+read now, each against what the pages, the ledger and the engine's comments say of it: 331 in
+`iron3d.dll` and 331 in the thirteen others. 283 rest no claim on such a load, by a rule and not by
+eye: the text only names the function or what it calls, or an immediate, or a register's value; or the
+loads only restore `fs:[0]`, or free or copy a string. **375 are right, and one was wrong by the slot**:
+`Behavior.dll:0x1000a5ec`, a building's property `0x202`, is the radius of its construction sphere and not
+the height of the sphere's centre
+([32-builder.md](32-builder.md)). Three more were wrong otherwise.
+
+**The test had a hole, and the wrong one lay in it.** It asks whether a load is used *at* an
+instruction something cites, and `0x202` is cited at the head of its case (`0x1000a587`), `0x65` bytes before its
+load. So each cited address was paired with the misreadable loads after it, up to the next cited one, in
+the functions the first test had passed as well: 509 such pairs in 210 functions. None is a slot
+named by its print. Three claims are wrong all the same, a constant, an order and a direction, which
+setting a page beside its own code finds whatever one was looking for.
+
+**A listing read alone passes.** The reader who had `0x202` first wrote "a radius" from the listing,
+called it right, and never set it against the page, which said a height. Write down what the *page* says,
+then what the slot is, and only then compare them.
+
+The controls: the planted pair comes out right by the way each of the two readers read; and ten claims of each reader's,
+drawn at random from those passed as right, were gone over again by another road, seventeen of the
+twenty in an emulator on made-up inputs and three at a caller or a reader. All twenty held.
+
+#### What following `esp` gets wrong
+
+**"Followed" is no proof of the middle.** A call through a pointer pops a number the listing does not
+give. The sweep takes it from what was pushed since the last call, then moves it until every way into a
+block and every `ret` agree; with the pops of every *direct* call hidden and worked out the same way,
+1.6% of the stack operands came out on a wrong slot in functions that still ended at 0 (1,610 of
+102,884, in 289 functions). `analysis/filters.py check` tests the end alone, so it says no more than
+that. What shows the wrong ones:
+
+- **One method pops one count.** Of the 84 methods `iron3d.dll` calls more than once through an object
+  it can name, 7 came out with two counts, at 20 sites, and 19 of 805 such calls in the other modules'
+  cited functions were wrong (2.4%). In `iron3d.dll` it was mostly the display's getters, which had taken the
+  pushes of the call after them. Learned from the other sites, and read from the callee's own `ret N` where
+  its table is known, none is left with two.
+- **A `ret` that is not the function's.** A C++ catch block ends `mov eax, <where to go on>; ret`, and that
+  `ret` hands the runtime an address. 23 callees have one before a `ret` of their own that pops more, and
+  `analysis/filters.py` follows them now: it has depth zero at every `ret` on 16,064 functions of 17,079,
+  where it had 16,048.
+- **An access no compiler makes**, to the return address or to an argument past the function's own
+  `ret N`, finds the same places.
+- **A constant can hold padding.** The `CC CC CC` inside `mov eax, 0xcccccccd` cut `MBehaviour`'s state
+  setter in two at `Behavior.dll:0x10009cac`, and one function of `services.dll`.
+
 **What it does not say.**
 
-- **714 more cited functions** hold such loads with no citation at one. Of the 148 in `Behavior.dll`
-  and `Control.dll`, 51 were read whole and the rest at those loads; the other 566, 331 of them
-  `iron3d.dll`'s, were not read but for the list above.
-- **A call through a pointer** pops a number the listing does not give. The sweep takes it from what
-  was pushed since the last call, then moves it until every way into a block and every `ret`
-  agree. That is not proof of the middle: with the pops of every *direct* call hidden and worked
-  out the same way, **1.6% of the stack operands come out on a wrong slot in functions that
-  still end at 0** (1,610 of 102,884, in 289 functions). `analysis/filters.py check` tests the
-  end alone, so it says no more than that.
-- **The 27 not followed** were not checked. Those cited four times or more are
-  `iron3d.dll:0x100585b0`, `0x10034900`, `0x100233f0` and `0x10089050`, `Behavior.dll:0x10009cac` and
-  `0x100430d0`, and `Terrain.dll:0x1000df10` and `0x10077300`. The last two keep a frame in `ebp`, as
-  757 of the cited functions do, and a local off `ebp` has one name.
+- About 5,700 calls through a pointer keep the sweep's own count, no other site or table saying
+  otherwise.
+- **The 8 not followed** were gone through by hand: four are the C runtime's with no claim on them,
+  `iron3d.dll:0x100b713a` is its too, and `Behavior.dll:0x100430d0`, `Control.dll:0x100141c0` and
+  `iron3d.dll:0x100359b0` are as the pages have them. 757 of the cited functions keep a frame in `ebp`,
+  and a local off `ebp` has one name.
+- 520 loads of a string or a vector and 32 of a map's look-up in `iron3d.dll`, and 59 pairs only a test or
+  a tool cites, were left out by rule.
 - **It sees slots, not meaning.** The right slot under a wrong idea of what the call wrote there
   passes.
 
