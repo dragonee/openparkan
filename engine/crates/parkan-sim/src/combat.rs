@@ -2999,7 +2999,8 @@ mod tests {
     /// shooter's velocity alone and its 10 m/s² takes it to 45 along its axis, which it then
     /// holds; across, its acceleration is 0, and only the bleed takes the shooter's swing off.
     /// From 405 m with a raider closing at 12.7 that is about 10.2 s, where the recording has
-    /// 9.7 and a launch at 45 would take 9.0 (docs/29, "The round's start").
+    /// 9.7 and a launch at 45 would take 9.0 (docs/29, "The round's start"). That computer's clock
+    /// is not the difference: it went by 2 ms, which holds the missile's step of 50 whole (docs/24).
     #[test]
     fn a_missile_leaves_at_its_shooters_speed_and_thrusts_to_its_top_along_its_axis() {
         let g = floor();

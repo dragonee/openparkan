@@ -348,9 +348,14 @@ impl Gun {
         }
     }
 
-    /// Run every event due by `now_ms` (`Control.dll:0x1002d260`); returns the rounds
-    /// that left.
+    /// Run every event due by `now_ms` (`Control.dll:0x1002d260`), the tick's time as the clock
+    /// has it; returns the rounds that left.
+    ///
+    /// A step with no length, the one the round leaves in and a wait of 0, ends where it began and
+    /// the next begins at the tick (`0x1002d2c1`). So the second half of a stroke waits for the frame
+    /// its round left on, and a gun fires late by what its frames leave over, never early.
     pub fn tick(&mut self, now_ms: f64) -> Vec<Shot> {
+        let now_ms = self.uptime.tells(now_ms);
         let mut shots = Vec::new();
         let mut guard = 0;
         while (now_ms > self.next_ms || !self.started) && guard < 64 {
@@ -596,6 +601,38 @@ mod tests {
         let gaps: Vec<f64> = shots.windows(2).map(|w| w[1] - w[0]).collect();
         assert!(gaps.iter().all(|g| (g - 250.0).abs() < 17.0), "{gaps:?}");
         assert_eq!(cannon.rounds, 497, "the fourth stroke is still finishing");
+    }
+
+    /// The hero's cannon and laser as the recordings' sound has them, the button held and a frame
+    /// every 16.683 ms: on a clock of 1 to 4 ms the cannon's two halves of 125 are eight frames each,
+    /// 266.9 ms a shot where its stroke alone is 250, and on one of 8, whose half is 128 and whose
+    /// frame 16 or 24, 280 (docs/29, "The gun's takt"). Heard: 266.88 ± 0.03 ms (Part 10),
+    /// 266.94 ± 0.06 (Part 6), 267.02 ± 0.05 (Part 4) and 280.05 ± 0.09 (Part 7), 280.06 ± 0.15
+    /// (Part 8); the laser 457.3 ± 0.5 (Part 4) and 467.08 ± 0.06 (Part 7).
+    #[test]
+    fn a_held_guns_shots_fall_as_far_apart_as_the_recordings_have_them() {
+        let apart = |hours: f64, wait: f32| {
+            let mut g = gun([5000.0, 0.0, 0.0, wait], &[4.0]);
+            g.uptime = Uptime::new(hours * 3_600_000.0);
+            g.state = CONTINUE_FIGHT;
+            // The stroke begins, and its sound, on the frame.
+            let mut starts = Vec::new();
+            for k in 0..24_000 {
+                g.tick(f64::from(k) * 16.683);
+                starts.extend(g.stroked.drain(..).map(|_| f64::from(k) * 16.683));
+            }
+            (starts[starts.len() - 1] - starts[0]) / (starts.len() - 1) as f64
+        };
+        for (hours, cannon, laser) in
+            [(3.0, 266.9, 464.1), (7.0, 266.9, 456.1), (12.0, 266.9, 456.1), (24.0, 279.6, 467.1)]
+        {
+            assert!((apart(hours, 0.0) - cannon).abs() < 0.8, "{hours} h, the cannon: {}", apart(hours, 0.0));
+            assert!(
+                (apart(hours, 200.0) - laser).abs() < 0.8,
+                "{hours} h, the laser: {}",
+                apart(hours, 200.0)
+            );
+        }
     }
 
     /// The wait after a shot is a sum the clock rounds (`Control.dll:0x1002a085`), so a gun of

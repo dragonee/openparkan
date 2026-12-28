@@ -28,6 +28,12 @@ impl Uptime {
         self.0 == 0.0
     }
 
+    /// What the clock says at `now`, on the thing's own time: `timeGetTime`'s last whole millisecond,
+    /// put into a single. A fresh one says `now`.
+    pub fn tells(self, now: f64) -> f64 {
+        if self.is_fresh() { now } else { f64::from((self.0 + now).floor() as f32) - self.0 }
+    }
+
     /// When a step of `ms` begun at `from` is up, on the thing's own time.
     ///
     /// DEPARTURE: docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard -- where
@@ -70,6 +76,21 @@ mod tests {
                 assert_eq!((end - begun) / 400.0, held, "{step} ms after {hours} h");
             }
         }
+    }
+
+    /// A tick of 16.683 ms, a frame of the recordings' 60 a second, is 16 or 24 ms on a clock of 8
+    /// (docs/11, "The clock is the machine's uptime, in a single"), and 0 or 32 on one of 32.
+    #[test]
+    fn a_tick_is_a_whole_number_of_the_clocks_steps() {
+        for (hours, steps) in [(24.0, [16.0, 24.0]), (12.0, [16.0, 20.0]), (100.0, [0.0, 32.0])] {
+            let on = Uptime::new(hours * HOUR);
+            let ticks: Vec<f64> = (0..200)
+                .map(|k| on.tells(f64::from(k + 1) * 16.683) - on.tells(f64::from(k) * 16.683))
+                .collect();
+            assert!(steps.iter().all(|s| ticks.contains(s)), "{hours} h: {ticks:?}");
+            assert!(ticks.iter().all(|t| steps.contains(t)), "{hours} h: {ticks:?}");
+        }
+        assert_eq!(Uptime::default().tells(16.683), 16.683);
     }
 
     #[test]

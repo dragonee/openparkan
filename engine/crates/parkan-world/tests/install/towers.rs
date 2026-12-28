@@ -109,8 +109,9 @@ fn c01_m03s_gun_towers_hold_their_fire_past_267_m_on_the_recordings_own_way() {
 /// The hero's way in at Interception's Light Tower as the recording has him ("Let's Play - Parkan:
 /// Iron Strategy, Part 7", 9:16 to 9:27): off its satellite map to 9:20, and from 9:20.6 his place
 /// solved at 60 frames a second from where the tower's stem and the generator's lamp stand in the
-/// picture and the range on his panel. He runs at 11 to 16 m/s, now at the tower and now round
-/// it, and straight on from 9:26.9.
+/// picture and the range on his panel. He covers 11 to 16 m/s, on a computer whose clock of 8 ms has
+/// him cover 5.6% more than his speed (docs/24, "The state clock is a single"), now at the tower and
+/// now round it, and straight on from 9:26.9.
 const IN_AT_THE_LIGHT_TOWER: &[[f32; 2]] = &[
     [1134.0, 1964.0],
     [1114.0, 1977.0],
