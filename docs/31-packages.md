@@ -1860,7 +1860,9 @@ target the guns are pointed at (`0x100240a6`):
 | 2 | the hostile contact nearest the unit, within 500 (`0x100254b0`) |
 | 3, 4 | the two weighted pickers of [25-sensors.md](25-sensors.md) |
 
-It starts in mode 2. **A task asks for a mode when it starts**, and some again
+It picks on a timer of its own, every 1.98 to 2.94 s (`0x10024092`, *read* 2026-12-28), and goes on with the
+target it has in between, whatever mode or id is asked for meanwhile
+([29-weapons.md](29-weapons.md#when-a-turret-lets-its-target-go--read)). It starts in mode 2. **A task asks for a mode when it starts**, and some again
 in their takt, through `0x10023f30` with {mode, logic id, 0.5}. The request is
 kept unless `+0x5c` or `+0x60` is set. It also refreshes every gun's fire
 frequency with the difficulty block's `Fire_FreqFactor` (`0x1001b650`), the
