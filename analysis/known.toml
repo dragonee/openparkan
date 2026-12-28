@@ -18243,7 +18243,7 @@ doc = "docs/25-sensors.md"
 module = "iron3d.dll"
 at = "0x10034900"
 kind = "function"
-name = "building marker: the brackets and signs for a building record"
+name = "building marker: a unit marker's brackets, frame, bars and name, and its Type's map icon in place of the signs and the class icon"
 read = true
 doc = "docs/25-sensors.md"
 
@@ -25145,7 +25145,7 @@ doc = "docs/41-commander.md"
 module = "iron3d.dll"
 at = "0x1007db00"
 kind = "function"
-name = "building list walk for the command-mode markers (not followed)"
+name = "building list walk for the command-mode markers: the selected building's and the one's under the cursor"
 read = true
 doc = "docs/41-commander.md"
 

@@ -920,7 +920,12 @@ centre (`0x1007e0e2`–`0x1007e136`, `0x10077e4c`). A unit record's slot 5
 than 0.3**. So g = 44 at 60 m, and at 200 m or more it stays 13.2; nearer than
 60 m it grows past 44 with nothing to hold it. A building record's slot 5
 (`0x10033800`) is 2 ÷ d × 300, never less than 0.2, for the building marker
-`0x10034900`, which is not read further here.
+`0x10034900`, ~~which is not read further here~~ *read* 2026-12-28. It marks the building
+selected and the one under the cursor (`0x1007db00`), and none whose owner word is `0xfffe`, that
+the clan does not see (`0x1007e660`) or whose property `0x20c` is not 0. Its brackets, frame, bars
+and name stand as a unit's below. In place of the signs and the class icon it has one icon at the
+icon's place, its Type's from the map (`0x1009f4c0`, the cells at `0x1010b660`), whatever its
+clan's type.
 
 With L = cx − g − 14, the left bracket's left edge, each piece stands at:
 

@@ -2001,7 +2001,9 @@ never drawn either.** The rest of a scale's ways in:
     the placement and write a new translation into it. `iron3d.dll`'s `0x1005fa50` sets the z
     to the top surface + 12 and hands it on as kinds 1, 2 and 3 (`0x100604e6`–`0x10060508`).
   - **three, a frame made of unit axes.** Leaving a bot, `iron3d.dll:0x10063500` normalises
-    the way from the bot to the place found (`fsqrt` and a reciprocal at `0x100636d5`).
+    the way ~~from the bot to the place found~~ from the place found to the bot (*corrected*
+    2026-12-28: the bot's x and y less the place's, `0x100636ae`–`0x100636cc`; `fsqrt` and a
+    reciprocal at `0x100636d5`), as [39](39-boarding.md#leaving--read) has it.
     It writes the rows −*F* × z, −*F* and z, with *F* level. It hands them on as kinds
     1, 2 and 3 (`0x10063961`–`0x10063981`).
   - **one in a routine nothing reaches.** `Behavior.dll:0x10014530` hands on the matrix in

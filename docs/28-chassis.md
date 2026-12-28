@@ -466,8 +466,11 @@ read~~ — the other 204 are read below, and none reaches it either.
 So a countdown is set only through slot 8. **Of the calls to it that could set one** (*read*,
 as a narrowing): of the 746 calls through `+0x20`, 86 push two words, and the slot takes its
 mode second (`0x10004710` reads it at `[esp + 8]`, `ret 8`). 12 of the 86 push 0 or 1 as the
-mode: the building's two; two whose receiver is the constant `0x99000000` (`iron3d.dll:0x100658e7`,
-`0x1008d8a7`), no object; and eight in places a control system is not looked for — the
+mode: the building's two; two ~~whose receiver is the constant `0x99000000`~~ on the display
+(`iron3d.dll:0x100658e7`, `0x1008d8a7`), whose `+0x20` is its height's getter
+(`services.dll:0x10004ac0`, a plain `ret`), the 1 and the `0x99000000` pushed before it being the
+GUI server's fill's, called next (`0x100658fd`, `0x1008d8b9`; *corrected* 2026-12-28), so no
+control system; and eight in places a control system is not looked for — the
 landscape's constructor on its `+0x7c28`, its answer tested against −1 before *Unable to open
 file* (`Terrain.dll:0x1001788d`), a part's mesh as a model merges it, its answer an index × 64
 (`AniMesh.dll:0x1000a6f9`), the flat-colour draw of an object (`iron3d.dll:0x1003606d`), the

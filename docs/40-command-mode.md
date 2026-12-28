@@ -137,8 +137,9 @@ Every rate below is per real second.
 The level's set-up makes both cameras (`0x10036d60`, from `0x100a29c8` and
 `0x100a29da`):
 - the view: **field of view 1.04 rad, near 3, far 700**
-  (`0x100364a0`; the parameter block's `+0xc`, `+0x10`, `+0x14`), so `+0x0c`
-  and `+0x10` are 1.04. The world is drawn with a near of 0.5 all the same, its passes'
+  (`0x100364a0`; the parameter block's ~~`+0xc`, `+0x10`, `+0x14`~~ `+0x14`, `+0xc` and `+0x10` in
+  that order, *corrected* 2026-12-28: `0x10036746`, `0x1003674d`, `0x1003675b`), so the camera's
+  `+0x0c` and `+0x10` are 1.04. The world is drawn with a near of 0.5 all the same, its passes'
   own ([10-sky.md](10-sky.md#the-dome));
 - **the tilt `+0x4c` = 1.0**, or 1.25 while the game's byte `+0xe5` is set.
   That byte also makes Esc quit the game (`0x10070e03`), so it is clear in
