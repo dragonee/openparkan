@@ -15070,9 +15070,17 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x1001b561"
+kind = "site"
+name = "fight gun record: the magazine loaded unsigned, a zero high dword under fild qword, so -1 is 4294967295 and the wait 30 / magazine is nothing"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x1001b650"
 kind = "function"
-name = "fight gun timer: 30 / magazine s plus as much at random when the magazine is over 2, else 0.5 + 1.5; over the difficulty"
+name = "fight gun timer: 30 / magazine s plus as much at random when the magazine, read unsigned, is over 2, else 0.5 + 1.5; over the difficulty"
 doc = "docs/29-weapons.md"
 read = true
 
@@ -17876,6 +17884,14 @@ module = "Control.dll"
 at = "0x10028730"
 kind = "site"
 name = "turret aim stage +0xec = 1"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100287fe"
+kind = "site"
+name = "turret point trace: the unit's own velocity (+0x200 of the control) taken off the target's before the lead is solved"
 doc = "docs/29-weapons.md"
 read = true
 

@@ -263,7 +263,9 @@ not a yaw and a pitch but the point itself:
 - **The trace stores it past the setter.** The routine `0x10028640`, which the turret's
   takt calls first in that state (`0x10027625`), writes the traced point into `+0x9c`
   with its own three moves: the point at `0x1002874d`, or at `0x10028933` the place where
-  a target moving at its velocity meets a round at the lead speed. Neither comes near
+  a target moving at its velocity, less the unit's own (`0x100287fe`–`0x10028830`), meets a round at
+  the lead speed; a recording bears it out,
+  [29-weapons.md](29-weapons.md#a-turret-stays-on-a-target-its-unit-has-lost--seen). Neither comes near
   interface `0x202` slot 14. Failing, the takt writes the channels' first values there
   instead (`0x1002763b`–`0x10027683`, 1 − each on an upright turret), and steps toward
   them at the rate for the one tick, as if in `0x100`.

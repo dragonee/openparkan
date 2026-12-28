@@ -744,8 +744,11 @@ with the flyer profile `chas_fly.var`, Type `CLASS_ANIMAL`.
 - **Its controller**, `a_a_l3.ctl`: a battery, an engine, a turret, a radar
   of range 500, and one gun. Top speed 13 m/s forward and 2 across and up
   ([24-motion.md](24-motion.md)).
-- **The gun** never runs dry and fires every 500 ms. Its round, `ba_a_03`,
-  flies at 90 m/s for 200 m and does 400 in a blast of radius 5.
+- **The gun** never runs dry and fires every 0.83 s, 0.333 of stroke and 500 ms of interval, with no
+  wait of the AI's on top ([29-weapons.md](29-weapons.md#how-the-ai-fires--read)): *seen* here, 12
+  spits in 9.1 s (VUOXXTEuxeQ, 3:21.45–3:30.6). Its round, `ba_a_03`, flies at 90 m/s for 200 m and
+  does 400 in a blast of radius 5; the gun itself has no range on the first target the medusa takes, and it is seen to
+  spit from about 285 m, short.
 - **Its nodes**: 13; node 0 has 2,500 hit points, eleven have 500, one has 1,
   and node 0 blows up with `selfexp_anl_03a.exp`.
 
@@ -994,12 +997,12 @@ height. Within about 100 m its points fall beside it or behind it, three picks i
 and it holds its spit while it faces away. The tushkan, the bird and the medusa aim nothing across the
 ground but by walking.
 
-*Measured on openparkan's engine* since 2026-12-24: C01 M02's medusa, shot from 154 m and
-attacking the hero for the 10 s its attack lasts, spits eight times, every round along its barrel
-and across the ground a median 12° off the hero, 1° to 21°
-(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`). Over six draws of its
-stream it spits 3 to 9 times from there and 0 to 7 from 60 m, never more than 37° off him. Before,
-it was not asked to face him: 9 or 10 on every draw, from 60 m as much as 178° off.
+*Measured on openparkan's engine* since 2026-12-28, when its gun lost a wait it never had: C01 M02's
+medusa, shot from 154 m and attacking the hero for the 10 s its attack lasts, spits ten times, every
+round along its barrel and across the ground a median 2° off the hero, 0° to 21°
+(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`). With the wait, over six draws
+of its stream, it spat 3 to 9 times from there and 0 to 7 from 60 m, never more than 37° off him. Before
+2026-12-24 it was not asked to face him: 9 or 10 on every draw, from 60 m as much as 178° off.
 
 ### Seen in a recording
 

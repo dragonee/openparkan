@@ -597,8 +597,10 @@ Whenever the player's target list sets a target (`iron3d.dll:0x10090b6a`,
 **Lead is the AI's too** (*read*). Property `0x54` on a turret is its lead speed
 `+0xa8` (`Control.dll:0x1002ea10`). The fight module copies a gun's round speed
 into it (`Behavior.dll:0x10024ba2`), and a turret in `CIS_POINTTRACE` aims at
-the point where a target moving at its velocity (property `0x27`) meets a round
-at that speed (`Control.dll:0x10028640`). Nothing sets it for the player.
+the point where a target moving at its velocity (property `0x27`) **less the shooter's own**
+(`Control.dll:0x100287fe`–`0x10028830`) meets a round at that speed (`Control.dll:0x10028640`), and
+[a recording bears it out](#a-turret-stays-on-a-target-its-unit-has-lost--seen). Nothing sets it for the
+player.
 
 ### A guided gun waits for a lock — *read*, and *measured*
 
@@ -1341,13 +1343,24 @@ that one answer.
   shoots only with its nose **within 31.8°** of its target, and then on the same timer and line.
   This page had the test as a second chance for an animal that failed its score, and
   openparkan's animals fired whichever way they faced while they attacked
-  ([34-progression.md](34-progression.md#what-turns-an-animals-body--read-and-measured)). No recording shows this
-  test by itself: a small spider is seen to hold its spit while it faces away, but its gun's own
-  gate does as much ([below](#an-animals-body--read-seen-and-measured)).
+  ([34-progression.md](34-progression.md#what-turns-an-animals-body--read-and-measured)). Medusas under fire are
+  seen to hold their spit until they have come round
+  ([below](#a-medusa-holds-its-spit-until-it-has-come-round--seen-and-measured)); a small spider does
+  too, but its gun's own gate does as much ([below](#an-animals-body--read-seen-and-measured)).
 - **Its own timer.** The shot also waits for the gun's randomised timer: 30 ÷
   magazine s plus up to as much again when the magazine holds more than 2,
   otherwise 0.5 s plus up to 1.5. Both are divided by the difficulty profile's
   value (`0x1001b5ec`, `0x1001b650`).
+  - **An unlimited magazine has no wait** (*read*, and *seen*, corrected 2026-12-28). The module
+    takes property `0x800` as an **unsigned** number: it puts a 0 above it and loads the two words
+    as one (`0x1001b561`–`0x1001b571`). So −1 is 4,294,967,295, which is more than 2, and 30 ÷ that is
+    nothing. A gun with no magazine fires as fast as its stroke and its interval let it, and the 0.5
+    to 2 s is for a magazine of 1 or 2 alone. *Seen* in Training Mission 2 (VUOXXTEuxeQ,
+    3:21.45–3:30.6): a medusa spits **12 times 0.83 s apart**, its gun's 0.333 s of stroke and 0.5 of
+    interval, where a wait of 0.5 to 2 s on top would put 1.33 to 2.83 s between them. This page and
+    openparkan had it wait 0.5 to 2 s. *Measured* over the 29 missions, the heroes left out: 258 of the
+    551 guns on the armed units and buildings they place are unlimited, on 162 of the 268 and in 27
+    missions, and 6 have a magazine of 1 or 2.
   - **Asking the timer sets it again** (*read*). The timer is the behaviour's
     common one (`0x1004c550`): it answers no while its deadline is ahead, and
     once the deadline is passed, or is still 0 as it is built, it writes the next
@@ -1356,7 +1369,7 @@ that one answer.
     looks at the line **after** the answer. So a gun whose line is blocked spends
     its wait all the same and asks again a wait later: **it does not fire the
     moment the line clears, but when its next wait runs out**, up to 2 s on for
-    a magazine of 2 or less and up to 60 ÷ magazine s for a larger one. A gun
+    a magazine of 1 or 2 and up to 60 ÷ magazine s for a larger one. A gun
     whose score does not pass leaves its timer alone, so one that has waited out
     a turn of its turret fires at once. openparkan set the timer only when the
     gun fired, and now sets it where it is asked.
@@ -1400,10 +1413,19 @@ both of these hold**:
   ready or past its range it has no score to pass, and so leaves its timer alone.
 
 A turret at 100 m from a hero needs a share of 0.903, within 0.048 of a value of
-what it is asked. Every aiming pass sets the turret to `0x400` (`0x10024c51`), so an
-AI turret is out of the `0x200` in which its relink withholds a target
-(`Control.dll:0x10028164`). **An AI unit's unguided guns therefore get the
-target, and keep their range gate.**
+what it is asked.
+
+**A unit's unguided guns have no range gate on its first target** (*read*, and *seen*, 2026-12-28).
+Every aiming pass hands the turret its target first (`0x10024b1b`) and puts it in `0x400` after
+(`0x10024c51`). The relink runs inside the first of the two, and on a turret still in the `0x200` it was
+built in it gives an unguided gun no target (`Control.dll:0x10028164`), so nothing measures its range.
+Neither the state's setter (`0x10028c10`) nor a pass on the same target relinks it; a pass that names
+**another target, or another part of the same one**, does, in `0x400` now, and from then on the gun
+has its target and its gate. ~~Every aiming pass sets the turret to `0x400`, so an AI unit's unguided
+guns get the target, and keep their range gate.~~ *Seen*: Training Mission 2's medusa spits from about
+285 m to 200, and one each of Outflanking Maneuver's and The Arrival's from 215 and from 219 to 221 on
+the target panel, with a gun whose round, and so whose gate, reaches 200; the rounds burst short of the
+hero. openparkan gave the gate from the start and now follows the read.
 
 *Derived*, from the distance score alone: a laser or taser (10,000 m/s)
 scores fully out to 5,000 m, a 350 m/s cannon to 175 m, and a 70 m/s missile
@@ -1413,8 +1435,9 @@ only to 35 m and not at all beyond 142 m. `weapons.ai_distance_score` and
 ### The two aims, set against the recordings — *seen*, *measured* and *read*
 
 Two rules the engine took from the binary on 2026-12-24 are weighed here against "Let's Play -
-Parkan: Iron Strategy" (2026-12-27): that a go, an attack and a search fire freely only on a
-building, and that an animal fires only with its body within 31.8° of its target. Ranges are the
+Parkan: Iron Strategy" (2026-12-27) and seven older recordings (2026-12-28): that a go, an attack and a
+search fire freely only on a building, and that an animal fires only with its body within 31.8° of its
+target. With them goes a third, that a turret stays on a target its unit has lost. Ranges are the
 target panel's, and a bar's distance is worked out with the target's speed across the line where
 he crosses.
 
@@ -1428,9 +1451,9 @@ out**, since the target and the line are the unit's and not the gun's.
 
 | unit | what it holds | its bar | seen |
 |---|---|---:|---|
-| **C04 M01's monster**, `41_mons`, a flyer its script orders to attack the hero (Part 8, Q5lESz4E-dw) | two launchers of `br_b_02`, *v* 40, range 450, wait 0.5–2 s | 54 m | twice it comes in on a target that hardly moves, from 205 m to 54, in 5.4 s (3:32.0–3:37.4) and 6.6 s (4:22.0–4:28.6). Its plasma rifles, which score 1 anywhere, fire at 3:34.1, from 178 m, and 3:35.7, and at 4:24.5, from 188 m, 4:26.1 and 4:27.5: 3.2 and 4 s before it is at 54. **No rocket.** |
+| **C04 M01's monster**, `41_mons`, a flyer its script orders to attack the hero (Part 8, Q5lESz4E-dw) | two launchers of `br_b_02`, *v* 40, range 450, no wait | 54 m | twice it comes in on a target that hardly moves, from 205 m to 54, in 5.4 s (3:32.0–3:37.4) and 6.6 s (4:22.0–4:28.6). Its plasma rifles, which score 1 anywhere, fire at 3:34.1, from 178 m, and 3:35.7, and at 4:24.5, from 188 m, 4:26.1 and 4:27.5: 3.2 and 4 s before it is at 54. **No rocket.** |
 | **C01 M03's SWW-2**, `12wel2` (Part 1, 9_rcJkRzgZQ) | two launchers of `br_l_01`, *v* 100, range 250, wait 1.67–3.33 s | 73 m | 12:00.5–12:13.5, 227 m to 27. Its machine gun fires from 12:04.0 on, 170 m off, 4 s before it is at 73. **No rocket.** |
-| **C04 M01's Transformer**, `41_trans` (Part 8) | two launchers of `br_m_01`, *v* 90, range 300, wait 0.5–2 s | 66 m | 6:59.2–7:05.8, 156 m to 66. Its flames, which score 1 anywhere, are lobbed from about 156 m and its cannon fires from 155. **No rocket.** |
+| **C04 M01's Transformer**, `41_trans` (Part 8) | two launchers of `br_m_01`, *v* 90, range 300, no wait | 66 m | 6:59.2–7:05.8, 156 m to 66. Its flames, which score 1 anywhere, are lobbed from about 156 m and its cannon fires from 155. **No rocket.** |
 
 - **That each is attacking** is *read* off its script for the monster (`c4m1p.scr`,
   `ORDER_ROBOT_ATTACK` on the hero). For the other two it is *inferred*, from the attack each takes
@@ -1444,7 +1467,8 @@ out**, since the target and the line are the unit's and not the gun's.
   silence **inside** 73 m is his running and says nothing of free fire. Its silence from
   170 m to 73 is past the bar of a target that stands, and free fire asks neither.
 
-*Measured on openparkan's engine*, the hero held still in the open, on the tree of 2026-12-27:
+*Measured on openparkan's engine*, the hero held still in the open, on the tree of 2026-12-27, when a gun
+with an unlimited magazine still waited 0.5 to 2 s:
 
 | unit | draws that fight | as read | with free fire everywhere |
 |---|---:|---|---|
@@ -1459,8 +1483,9 @@ pins it.
 
 - **The Transformer's cannon** (*v* 250) first flashes at 6:59.30, 155 m off. He runs about
   10.4 m/s across its line, which puts its bar at 157 m; without the crossing it would be 182, which he
-  passed 2.3 s before. So it agrees with the crossing term, and as its longest wait is 2 s it is
-  against free fire as well, by a gun that has its flames for a control only from 156 m on.
+  passed 2.3 s before. So it agrees with the crossing term, and as it has a cannon of each kind, one
+  with no wait and one of 40 rounds with 1.5 s at most, it is against free fire as well, by a gun that
+  has its flames for a control only from 156 m on.
 - **C01 M04's MTW-1** (`c1m3m1`, `bb_m_01`, *v* 300, wait 0.3–0.6 s; Part 2, LjjOqRyCV7o) is in view
   from 244 m at 20:48.0 and first flashes at 20:51.73, 217 m off; its bar is 218. In the engine
   it is on a patrol there, which never fires freely, so this shows the bar and not the rule. The
@@ -1470,7 +1495,15 @@ pins it.
 
 *Not established*: a recording of the other half, a unit on a bridge, a pad or a building's floor
 that fires past its bar. None turned up among the shots looked at, picked by the range and the name
-on the panel from Parts 1 to 3 and 7 to 10, the first 27 minutes of 4 and the first 5 of 6.
+on the panel from Parts 1 to 3 and 7 to 10, the first 27 minutes of 4 and the first 5 of 6. **Nor in
+Part 4 from 27:00, Part 4.5, Part 5 and the seven older recordings** (2026-12-28), gone through whole a
+frame every 5 s, and their fights and bridges every 1 or 2. What would show it is a rocket, whose bar
+is 54 to 73 m and whose range 250 to 450, leaving a unit on such a floor from past the bar. The energy
+bridge of C02 M04 is crossed four times (Part 4, 33:59, 39:29 and 41:19; Part 4.5, 7:38), each time by the
+player alone. In Part 5 what attacks him at the factory he holds is flyers and towers; its
+three warbots stand in the open, and the one by the lava bridge, an MTW-6 120 to 139 m off at 14:14, is
+on the far bank and fires nothing. The control is a wingman's own rocket and its smoke, plain from more than
+200 m off at 2:35 to 2:44.
 
 #### An animal's body — *read*, *seen* and *measured*
 
@@ -1479,8 +1512,9 @@ on the panel from Parts 1 to 3 and 7 to 10, the first 27 minutes of 4 and the fi
 side in the pose it stands in, so its body's turn can be read off by fitting its mesh. While it
 faces him, to 2:38, it spits every 3.1 to 3.5 s: 2:21.9, 2:25.0, 2:28.3, 2:31.7, 2:35.0 and 2:38.0. Then it turns away and
 back, and spits at 2:47.9, 2:53.2 and 3:06.6, and not again by 3:16: gaps of 9.9, 5.3, 13.4 and more
-than 9.5 s, where one firing whichever way it faced would leave 5.3 at most: its gun's 3 s and 0.33 of
-stroke, and a wait of up to 2. Each of the three late spits leaves as
+than 9.5 s, where one firing whichever way it faced would leave 3.33: its gun's 3 s and 0.33 of
+stroke, with no wait on top, which is what it keeps to while it faces him. Each of the three late
+spits leaves as
 the body swings in, with the fit at 57°, 46° and 49° as the stroke starts, give or take 10 to 15°.
 
 **It is not this rule that shows, though, but its gun's gate** (*read*, and *measured*). Its round,
@@ -1490,7 +1524,8 @@ and its barrel goes with its body. An order given it stays, as `CIS_SINGLEFIGHT`
 clears it (`Control.dll:0x1002a09f`). So a spider that turns away with an order on its gun spits the
 moment the gate lets it, at 45.8°, whether the fight module asked it to face him or not. The late
 spits' angles sit on that edge, and each follows a spell inside 31.8° in which its order can have been
-given. In the engine, twelve draws of 45 s with the hero still, 5 m off or more:
+given. In the engine, twelve draws of 45 s with the hero still, 5 m off or more, with that wait on top of
+the 3.33 s until 2026-12-28:
 
 | | spits | median off him | over 32° | over 60° | most |
 |---|---:|---:|---:|---:|---:|
@@ -1512,9 +1547,99 @@ paused, with its back to him (the third row). Since 2026-12-27 a unit's turret t
 last had, and its guns' gates measure to it, until that target is gone from the world
 (`c03_m02s_spider_spits_only_as_its_body_comes_round_to_its_man`).
 
-*Not established*: the 31.8° itself in a recording. An animal whose round has no seeker would show
-it, the tushkan, the bird or the medusa, turned 32° or more from what it attacks; none of the
-parts read shows one attacking.
+#### A medusa holds its spit until it has come round — *seen*, and *measured*
+
+A medusa tells what the small spider cannot: its round has no seeker, its gun no gate on a first target
+and no wait ([above](#how-the-ai-fires--read)), so nothing but the 31.8° can hold it. Hit, it attacks at
+once. Three of the older recordings have the hero shoot medusas from 197 m and more, his beam on each
+from the first hit to its end:
+
+| the medusa | first beam on it | its first spit | after | way off him |
+|---|---|---|---:|---:|
+| The Arrival (GOg6Dy_K-F8), the first | 4:55.8 | 4:58.6 | 2.8 s | not told |
+| the second, 219 to 223 m | 5:10.7 | 5:12.2 | 1.5 s | 15–25° |
+| Outflanking Maneuver (1X-DyyPw0_w), the first, 210 m | 1:30.2 | none, killed at 1:34.5 | over 4.3 s | |
+| the second, 197 to 200 m | 1:36.9 | 1:38.2 | 1.3 s | 15–25° |
+| the third, 215 m | 1:42.3 | 1:44.8 | 2.5 s | 15–25° |
+
+And Training Mission 2's (VUOXXTEuxeQ), after 12 spits 0.83 s apart, spits no more from 3:30.6 until it dies
+at about 3:37, some seven of its gun's cycles, with his beam on it in every half second of them.
+
+- **A spit's way** is fitted to its path over the picture, from the medusa's range on the panel and the
+  round's 90 m/s, and comes out the same within 8° at 97 and 103. Of the 18 that can be told, none leaves
+  more than about 31° off him; the last of the training mission's twelve is the widest, 25 to 31°. The
+  Arrival's first goes behind the satellite map half a second out, and fits 15 to 25° and 135 to 155° alike.
+- **What a medusa not asked to face him would do** (*derived*): its gun's timer says yes at the first
+  asking, so it would spit 0.2 s after the hit, half a stroke, along whatever way its body
+  then stood, and every 0.83 s from there. No silence could come, and a delay before the first spit
+  that is the same for all, a reaction, does not run from 1.3 s to over 4.3.
+- **And by its score** it would not spit at all from here: its bar's distance is 66 m at 0.85, and 121
+  at 0.45.
+
+*Measured on openparkan's engine*, two of C01 M03's medusas under the same steady fire from 210 m,
+the hero in twelve places round each, 8 s a draw; 22 of the 24 draws fight:
+
+| | the first spit | past 0.9 s | spits | over 40° off him | silences over 1.2 s |
+|---|---|---:|---:|---:|---:|
+| the 31.8° asked | 0.2 to 7.1 s after the hit, 0 to 39° off | 14 of 22 | 127 | 0 | 6 |
+| not asked | 0.2 s in 20 of 22, 0 to 177° off | 1 of 22 | 211 | 32 | 0 |
+
+So the rule is seen, and the engine right. The panel draws each of these medusas, but its bell is so nearly
+round that every heading fits the picture within 1 to 5% of overlap, so no body's angle was read off
+one.
+
+~~*Not established*: the 31.8° itself in a recording. An animal whose round has no seeker would show
+it, the tushkan, the bird or the medusa, turned 32° or more from what it attacks.~~ **The facing is
+seen**, here and on the large spider of C03 M02
+([below](#parts-6-and-65-looked-through--seen-measured-and-read)), whose round has a seeker of 3 rad and so
+a gate that holds nothing either. *Not established* is the edge: that it lies at 31.8° is *read*, and the
+recordings put it between the widest of these spits, 25 to 31° off, and the 56 to 64° at which the spider
+holds its fire.
+
+#### A turret stays on a target its unit has lost — *seen*
+
+A pass with no target leaves the turret as it is
+([above](#an-animals-body--read-seen-and-measured)), so it goes on tracing the last one, led, wherever
+that has gone. Three other rules would look different: a turret that swings back ahead, one that keeps
+its angle to the hull, and one that stays on the place it last saw. The target panel draws a unit from
+its own side at a known camera, so the turret's bearing can be read by fitting its mesh to the picture,
+with the hull set by the ground and by the unit's way over the satellite map.
+
+**A wingman's MTW-1, Part 4.5** (C9kZR__WpIQ, 8:11.5 to 9:01.5). It is *[searching]*, and walks from
+(1461, 1340) to (728, 1521) on C02 M04. Its last contact came inside its radar's 350 m at about 7:42 to
+7:46 and is **906 to 1,117 m off** all this while. Over 26 readings, one every 2 s:
+
+| the turret bears on | median off | rms |
+|---|---:|---:|
+| **that target, led by its velocity less the MTW-1's own** | **−2°** | **6°** |
+| that target, led by its velocity alone | −11° | 13° |
+| where that target stands | −8° | 12° |
+| where it was last in reach | +6° | 9° |
+| a fixed angle to the hull | +22° | 35° |
+| ahead | −122° | 124° |
+
+- **It is no fresh target.** A search asks for the nearest contact within 500
+  ([31-packages.md](31-packages.md#the-fire-control--read)), and nothing hostile the map shows is that
+  near on that line. Nor is it an attacker nearing with its guns on another: that asks for the same
+  nearest contact.
+- **What it rules out** is a turret put back ahead or held to the hull. Between the live target led and
+  the place it was last in reach stand 6° and 9° of rms, over readings that follow on one another: that favours
+  the read, and does not prove it alone. So with the lead, whose round is slow enough to weigh it, 100 m/s:
+  the unit's own velocity taken off fits twice as close as the target's alone.
+
+**A second wingman, an MWW-2, Part 4** (Qqs8_i9IeUU, 30:13 to 30:49), whose laser leads by nothing. Two
+enemies were last seen near (1720, 858). It walks from 441 to 849 m off that place, on a radar of 350 m,
+while its hull turns through about 145°. On 18 of 19 readings its turret bears within 7° of the place, 0° in the
+median, and 105° to 180° off its hull's ahead. The 19th, the last, is 35° off on a poor fit. Where the
+enemies really stood is not on the map, so this one tells a kept target from a turret put back ahead
+or held to the hull, and not from a last seen place.
+
+**The controls.** The same reading on the MTW-1 before it had fought (Part 4.5, 1:12 to 1:32) gives
+0°, +3°, −2° and +5° off ahead. And a target that dies is let go: the MWW-2's, an MSW-13, is
+destroyed at 27:58 of Part 4, and from 28:04 to 28:46 its turret looks ahead, until a new contact.
+
+So the engine is right to hold the target, as it has since 2026-12-27. It does not lead at all yet
+(README, M8).
 
 #### Parts 6 and 6.5, looked through — *seen*, *measured* and *read*
 
@@ -2112,8 +2237,8 @@ then reads gun `+0x1c`'s component (`0x10024b5c`–`0x10024b6a`), asks it for pr
   nothing calls — no `call` or `jmp` reaches it and its address appears nowhere in
   the file, in a vtable or otherwise.
 - **So a turret leads for one gun and misleads for the rest** (*derived*). A turret
-  in `CIS_POINTTRACE` aims at where a target moving at its velocity meets a round at
-  the lead speed ([The player's target reaches the turret](#the-players-target-reaches-the-turret--read)),
+  in `CIS_POINTTRACE` aims at where a target moving at its velocity less the unit's own meets a
+  round at the lead speed ([The player's target reaches the turret](#the-players-target-reaches-the-turret--read)),
   and every gun on that turret fires down the same barrel line.
 
 *Measured* over the 458 assemblies: **407 turret records**, 312 of them carrying two
@@ -2391,9 +2516,10 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
 - ~~A seeker's value 2: read by nothing found.~~ Answered: it is the gun's lock
   ([A guided gun waits for a lock](#a-guided-gun-waits-for-a-lock--read-and-measured)).
 - ~~What an AI turret's state word is while it fights.~~ `0x400`, set on every
-  aiming pass, so its unguided guns keep the target and the range gate
-  ([How the AI fires](#how-the-ai-fires--read)). Whether the relink runs
-  between that set and the gun's shot was not followed.
+  aiming pass, ~~so its unguided guns keep the target and the range gate~~ but only after the
+  target is handed over. ~~Whether the relink runs between that set and the gun's shot was not
+  followed.~~ **Read** 2026-12-28: it runs before the set, so the unguided guns have no gate on a
+  unit's first target ([How the AI fires](#how-the-ai-fires--read)).
 - ~~Which matrix `AniMesh` interface `0xb` slot `0x10` hands the effect manager for
   its argument 2, with which the manager keeps a beam's muzzle on the shooter's
   node 0 and carries it back into the world each tick
