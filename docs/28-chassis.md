@@ -238,6 +238,24 @@ wrapping value a step moves by more than a half would play backwards, since a
 step goes the short way round; that needs a rate above 1.11, which no constant
 device has.
 
+**On a computer long on, a fast belt does not keep it** (*read* 2026-12-28, and *measured* over the install's
+records). The end of a step is a sum in singles on the uptime (`0x10022180`), as a machine's state step is
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)), so it is rounded to the
+clock's step while the progress moves by the whole 0.45. How fast each turns for its rate, by how long the
+computer has been on:
+
+| what turns | its step, ms | 1 ms, to 4.7 h | 4 ms, to 18.6 h | 8 ms, to 37.3 h | 16 ms, to 3.1 days | 32 ms, to 6.2 days |
+|---|---:|---:|---:|---:|---:|---:|
+| the S-42t's belts | 4.5 | 1.13 | 1.13 | **0.56** | **0.05** | **0.05** |
+| the M-42t's | 8.75 | 0.97 | 1.09 | 1.09 | 0.55 | **0.09** |
+| the L-42t's | 23.4 | 1.02 | 0.98 | 0.98 | 1.46 | 0.73 |
+| the T-2's rotors | 61.6 | 0.99 | 1.03 | 0.96 | 0.96 | 0.96 |
+| the wheels of `r_l_03` | 64.5, 76.9 | 1.01, 1.00 | 1.01, 1.01 | 1.01, 0.96 | 1.01, 0.96 | 1.01, 1.20 |
+
+The other wheels, the radars and every door, rotor and vane of a building stay within 0.4%. The 0.05 and the
+0.09 are *derived*: a step the clock cannot hold ends where it began, which is under a millisecond, so it
+takes the idle 100 ms, 96 on those clocks. openparkan turns them all at their rate.
+
 ### Every component is stepped, not only a device — *read*, and *measured*
 
 The class a component carries decides what it *is*, not whether it steps. The

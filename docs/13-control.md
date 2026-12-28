@@ -887,6 +887,10 @@ after the foot lands, within the effect manager's 100 ms updates
 - the contact groups hold only action 10 in mode 1 (800 contacts) or actions 10
   and 11 in modes 0 and 1 (368).
 
+*Heard* 2026-12-28: a running hero's steps come once a cycle at 384, 400 or 408 ms by the recording, where
+his strides make it 405, and tell how long the player's computer had been on
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
+
 *Derived* on `r_h_02`, with frame 0's height as the live record's (above): at a
 run, whose cycle takes 12 states, the left foot lands entering states 90 and 78
 and the right entering 78; at a walk, 24 states, the right foot lands entering 9

@@ -522,6 +522,8 @@ The round is created facing its direction with z up (`CreateObject` 9,
   - A seeker's turn comes down with the round's speed along its axis over its top
     (`0x1000ce6c`–`0x1000ce98`): a missile leaving a raider at 12 m/s turns at a
     quarter of its rate until its thrust brings it up.
+  - On a computer long on a round flies faster or slower than its speed, by the clock its steps add up on
+    ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
   - *Against the recording*: the raid in Part 6 has a winged SSM strike 9.7 s after
     leaving a raider 405 m off. The read, the raider closing at 12.7, takes 10.2 s;
     the clamp this page once had, 9.0

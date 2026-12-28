@@ -228,6 +228,144 @@ feet do not slide.
 - **So** a walk cycle at 5 m/s takes 0.49 s, and a run cycle at the hero's
   14 m/s takes 0.405 s (*derived*).
 
+### The state clock is a single — *read*, *measured* and *heard*
+
+**The control system is handed the computer's uptime and keeps it in a single** (*read* 2026-12-28). The
+queue's message 1 and message `0x1c` carry `timeGetTime`'s whole milliseconds less the pauses
+([11-effects.md](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)),
+and the control system loads each as a whole number and stores it in four bytes before it calls its own
+slot 22 or 24 (`Control.dll:0x1000787a`–`0x10007884`, `0x10007cf9`–`0x10007d03`). So the tick's time
+goes by 1 ms on a computer on for under 4.66 hours, by 2 to 9.3, by 4 to 18.6, by 8 to 37.3, by 16 to
+3.1 days and by 32 to 6.2.
+
+**What goes wrong is not the reading but the adding.** The tick's own dt is the difference of two such
+times (`0x1000bcfd`), a whole number of the clock's steps, and what is worked out from it loses nothing:
+each starts where the last ended. A state's step is another matter. Its end is the last end plus its
+length, added in singles (`0x100058b4`–`0x100058ba`; the processor is in single precision,
+[03-terrain.md](03-terrain.md#which-squares-a-buildings-patch-lists--read-and-measured)), so the sum is
+**rounded to the clock's step**, and by the same amount every time. The turn, the pull and the move that
+the step makes take the length as it is, `+0xf0` (`0x100058ae`, `0x100058c0`–`0x10005914`). So a machine
+whose 10 ms step the clock keeps as 8 makes five steps in the time of four, and goes a quarter faster
+than its speed. It adds up without end.
+
+*Measured*, by running those instructions in an emulator on made-up clocks, 400 steps each: what the
+clock makes of a step, and how fast what it plays goes for its speed.
+
+| the step | whose | to 4.7 h | 2 ms, to 9.3 h | 4 ms, to 18.6 h | 8 ms, to 37.3 h | 16 ms, to 3.1 days | 32 ms, to 6.2 days |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 10 ms | the L-7f's fast anchor; the 23 lasers and the one round of 500 m/s | 1.00 | 1.00 | **1.25** | **1.25** | **0.63** | never ends |
+| 14.3 | the three rounds of 350 m/s | 1.02 | 1.02 | 0.89 | 0.89 | 0.89 | never ends |
+| 20 | the two of 250 m/s | 1.00 | 1.00 | 1.00 | **1.25** | **1.25** | **0.63** |
+| 25 | 17 rounds, most of the missiles among them | 1.00 | 1.04 | 1.04 | 1.04 | 0.78 | 0.78 |
+| 32.8 to 34.8 | the hero's run, twelve to a cycle | 1.00 | 1.01 | 0.99 | **1.06** | 1.06 | 1.06 |
+| 35.7 | the Tiny Spider's turn on the spot | 0.99 | 0.99 | 0.99 | 1.12 | 1.12 | 1.12 |
+| 50 | the hero standing, three rounds | 1.00 | 1.00 | 1.04 | 1.04 | 1.04 | 0.78 |
+| 250 | 14 of the 24 `bases.rlb` chassis, every wheeled and tracked one and the flyers but the L-7f | 1.00 | 1.00 | 1.01 | 1.01 | 0.98 | 0.98 |
+
+A round is a machine too, its state's step cut to 5 m of its flight and held to 10 ms at the least
+([above](#playing-a-state--read-and-measured)). A tie goes to the even step of the clock, which is why
+10 ms on a clock of 4 is 8 every time and not 8 and 12 by turns.
+
+**On a computer on for 3.1 days a 10 ms step ends where it began** (*derived* from the same run). The
+tick's loop runs while the clock is not ahead of the time (`0x1000c717`, and a round's at `0x1000cc71`)
+and nothing else ends it but an empty queue, which a round's one state, an anchor with a way back to
+itself, never leaves. So a laser's first tick has no end: the game would hang at the first shot. *Not
+seen*: no recording's computer is known to have been on for so long.
+
+**Five recordings are heard to run by it** (*measured* 2026-12-28). A running hero's feet land at the
+same two states of each cycle ([13-control.md](13-control.md#a-footstep-end-to-end--read-and-measured)),
+and the cycle is twelve steps, 5.675 m, which at 14 m/s are 32.8 to 34.8 ms each and 405.4 in all.
+Rounded, they are **406 on a clock of 1 ms, 400 on one of 2, 408 on one of 4 and 384 on one of 8, 16 or
+32**, by the same run of the game's instructions. The install's own footsteps (`Step_hm`, `Step_hs`,
+`Step_hg`, `Step_ha`, `Step_hf`), laid against each recording's sound, find him running in trains of
+five steps and more, each train's period fitted alone:
+
+| recording | trains | steps | the cycle, ms | the clock's step | on for |
+|---|---:|---:|---:|---:|---|
+| Part 3 (UfyUzq8k2kY) | 1 | 11 | 408.3 ± 1.0 | **4 ms** | 9.3 to 18.6 h |
+| Part 4 (Qqs8_i9IeUU) | 25 of 26 | 167 | **408.1 ± 0.4** | **4 ms** | 9.3 to 18.6 h |
+| Part 4.5 (C9kZR__WpIQ) | 9 | 57 | 406.8 ± 0.7 | 1 or 4 | not told apart |
+| Part 6 (-yNnsqudMzw) | 21 of 23 | 159 | **400.1 ± 0.3** | **2 ms** | 4.7 to 9.3 h |
+| Part 7 (SClHxo5ydjQ) | 9 | 55 | **384.9 ± 0.4** | **8 ms or more** | over 18.6 h |
+| Part 8 (Q5lESz4E-dw) | 8 | 51 | **383.3 ± 0.4** | **8 ms or more** | over 18.6 h |
+| Part 9 (jCwaTHDE8RM) | 2 | 10 | 404.6 ± 1.0 | 1 ms or less | under 4.7 h |
+| Part 10 (hR6FlNr1H38) | 5 | 29 | 406.3 ± 0.8 | 1 ms or less | under 4.7 h |
+
+- **The controls are the two whose clocks were known.** The effects had put Part 6's at 2 ms and Part
+  7's at 8
+  ([11-effects.md](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen)),
+  by sparks and by a plume, and the hero's feet say the same by another road. The hero of Part 7 covers
+  14.8 m a second at a speed of 14.
+- **Part 9's L-7f is a third.** Its fast anchor is the 10 ms one, and it crosses 454 m in the time its
+  28.65 m/s takes, to 0.3 s
+  ([above](#a-driven-machines-step-and-what-holds-a-big-flyer-at-a-creep--read-measured-and-seen)): on a
+  clock of 4 or 8 ms it would have come 3 s early.
+- Where a recording's trains disagree, the ones over 5 ms from the middle are left out, one of Part 4's and
+  two of Part 6's. Parts 1, 2, 5 and 6.5 hold no train long enough.
+
+**And two are seen to hop** (*measured* 2026-12-28). What is drawn between two steps goes by the tick's
+time, so a machine in even motion moves by 16 ms and now and then by a step more. The hero flies the
+same chassis, an L-2f, in two recordings, and how far the ground under it shifts from one frame to the
+next at 60 a second, over the running median, in the stretches where he holds it steady, is:
+
+- **Part 7**, 15:31.5 to 15:39.3: of 162 frames 149 at 0.99 ± 0.03 and 13 above them, 1.45 at the
+  median, one in 12.5. 16 ms and 24 are 1 and 1.5, one in 11.8.
+- **Part 3**, 17:35 to 17:50: of 400 frames 338 at 1.00 ± 0.02 and **62 at 1.24**, one in 6.5. 16 ms and
+  20 are 1 and 1.25, one in 5.9: a clock of 4 ms, as his feet have it.
+
+So a speed or a time read off a recording is that computer's clock's as well. A 250 ms chassis is within
+1% of its own on every one of these; a round, a walker and the L-7f need not be.
+
+**What else keeps the clock, and how** (*read* 2026-12-28, as a sweep). A `DWORD` of milliseconds
+reaches the processor as eight bytes, the upper four zero, and every `fild` of the install's modules,
+1395 in 14 of them, was listed with where its number comes from and where it goes. The controls are the
+two known sites, the effect manager's (`Effect.dll:0x10003d68`) and the control system's.
+
+| what | how it keeps the time | on a clock of 8 ms, and of 32 |
+|---|---|---|
+| a machine's tick, message 1 (`Control.dll:0x1000787a`) | a single; dt a difference of two (`0x1000bcfd`) | 16 and 24 ms at 60 frames a second; 0 and 32. **A tick of under 1 ms returns at once** (`0x1000bd09`), so at 32 every other frame plays nothing |
+| the state clock `+0xdc` (`0x100058b4`, `0x100053d7`) | a sum in singles | the table above |
+| the root's motion, the lean, the camera's jolt | the step's own length, whole | so many a step, and the steps come fast or slow with the clock |
+| the ground contact's dt (`0x1001b41b`), message `0x1c` | the tick's | a fall takes its true time; 0 moves nothing |
+| the Wizard's takt and the behaviour's slot 7 | the state clock, made whole again (`0x1000c2cb`, `0x1000c2e7`) | its walk points come due by the clock, so a unit that goes too fast for them is slowed where it is asked to be |
+| a turret under a target (`0x1002752e`) | its step ends with the state's, and its dt is the difference | it turns at its own rate; the hull under it does not |
+| an item's step: a door, a rotor, a dish (`0x10022180`) | a sum in singles | a building's within 0.4% of its length on any of them. The wheels and rotors within 4% at 8 ms, but the M-42t's belts are 9% fast and the S-42t's, steps of 4.5 ms, turn at 0.56 of their rate; at 32 both all but stop ([28-chassis.md](28-chassis.md#what-a-devices-value-turns--read-and-measured)) |
+| a gun's stroke and its wait (`0x1002a085`) | a sum in singles | within 4.2% on all 152 guns, the 100 ms one's 96 |
+| a gun's lock, the capacitors, the shields, the repair, the burn of the ground | dt, a difference | nothing; the 219 to 281 ms between two power ticks are counted from the last |
+| a radar's scan, a wreck's end (`0x100243e0`, `0x100110c8`) | the time plus a wait, once each | half a step early or late, once |
+| a round's seeker (`0x1000cd83`) | 1000 over dt | **on a tick that has not moved it divides by 0** (below) |
+| the pose of the body, `0x100059a0` | the time less the step's start, over the step's length as it is | the hops above; a step cut short is left at 0.8 or 0.95 of its way and the next begins at its end |
+| the effects | a single | [11-effects.md](11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen) |
+| the behaviours' own takts, their tasks, timers and mines (`Behavior.dll:0x10001696`, `0x10018afc`, `0x1001ae0e`, `0x1002d068` and nine more) | whole; the difference is taken first | nothing |
+| the Wizard's curve (`Wizard.dll:0x10002f5e`) | whole, the same | nothing |
+| the collision pass (`Control.dll:0x1001c040`) | whole, handed on to a building's own pass and used by none | nothing |
+| a key's ramp ([14-controls.md](14-controls.md#a-row-that-stays-down--read)), a material's track, the clans' AI | whole (`World3D.dll:0x10010c86`, `0x1000325c`; `ai.dll:0x100017ae`) | nothing |
+| the sky, its day and its layers, the water, the snow, a door's 5 s, the sounds | whole (`Terrain.dll:0x1007049a`, `0x1007abaf`, `0x1002cbb1`, `0x100735a8`; `Ngi32.dll:0x1000ca49`) | nothing |
+| the briefing's camera and its waits | whole (`services.dll:0x100058cc`, `iron3d.dll:0x1002f165`) | nothing |
+| the menus' fades, the credits and the turning models of the panels | a single, from the timer's slot 2 (`iron3d.dll:0x10006e72` and 32 more) | a wait of 20 ms, the credits', is over a frame early on every frame of 24 |
+
+No number of these is a double, and none is signed. A physical model, the module's third kind of object,
+takes its dt the same way (`0x1003089b`), but no module asks for its maker, `LoadPhysicalModel`.
+
+**A guided missile on a tick that has not moved is asked for a turn that is no number** (*read*, and run
+in an emulator). A round's tick has not the machine's test for 1 ms. Its steering is the angle to its
+target times 1000 over dt, held to the round's turn rate; over 0 that is the full rate about x and z,
+and about its own axis, where the angle is 0, it is 0 times infinity, which the hold lets through
+(`0x1000cd9b`–`0x1000ce3b`). With 8, 16 and 24 ms the third is 0. The next step turns the missile by it
+with no test between (`0x10014b41`–`0x10014deb`). It takes a frame shorter than the clock's step: every
+other one at 60 a second on a computer on for 3.1 days, or any past 125 a second on one on for 18.6
+hours. What the eye would see is *not established*.
+
+**openparkan** adds as the game does since 2026-12-28 where `--uptime HOURS` is given: the state clock
+of every machine, its guns' strokes and waits, and the flight of every round, so that the hero's cycle
+is 400 ms at 7 hours, 408 at 12 and 384 at 24
+(`a_running_heros_cycle_is_as_long_as_the_clocks_step_makes_it`), and he covers 5.6% more ground. Left
+alone it is a computer just switched on, whose clock adds as it is, and nothing differs from before: the
+game's own is within a sixteenth of a millisecond a step for a computer's first 35 minutes. A step the
+clock is too coarse for takes one of the clock's, where the game's has no end. What is drawn between two
+steps goes on the play's own clock, so nothing hops; and the items and a construction's states keep
+their lengths.
+
 ### The state a machine starts in — *read*
 
 The constructor (`0x10006bf0`) puts the state **index** at 0 (`0x10006d19`) and

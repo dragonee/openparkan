@@ -503,9 +503,14 @@ from one frame to the next at 60 frames a second:
   hours.**
 - *The control for the plume*: the same kind of plume in the same player's "Part 5" (PfAg6zSe-yM), 1:22.0 to
   1:25.8, by the same windows. Of 229 frames one goes past 1.28, and the next stands still.
+- **The hero's feet agree with both** (*measured* 2026-12-28): his machine adds up its steps on the same clock in a
+  single, and his running cycle is heard at 384.9 ms in Part 7 and at 400.1 in Part 6, where 8 ms makes it 384 and
+  2 ms 400. By them Parts 3 and 4 ran at 4 ms, a computer on for 9.3 to 18.6 hours, Part 8 at 8 or more, and Parts 9
+  and 10 at 1 or less ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
 
 **openparkan** counts the uptime from 0, a machine just switched on, or from `--uptime HOURS`, and takes a
 stream's stamps off that clock as a single. What an effect *draws* goes on the play's own clock, so nothing hops.
+Since 2026-12-28 its machines, guns and rounds add up their steps on that clock too.
 
 ### Time mode 0 waits for a start — *read*, and *measured*
 
@@ -4712,7 +4717,11 @@ Read one slot either way, none of the seven name witnesses agrees.
   [about 60 a second](#the-construction-rays-clouds-go-up-one-at-a-time--read-measured-and-seen).~~ It drew
   about 60 a second here too, on a clock that went by 8 ms
   ([A still effect's particles turn about](#a-still-effects-particles-turn-about--read-measured-and-seen)).
-- **What else in the game goes by the uptime kept in a single** (raised 2026-12-27). The control system's
+- ~~**What else in the game goes by the uptime kept in a single** (raised 2026-12-27). The control system's
   message 1 puts the same number in one before its takt (`Control.dll:0x1000787a`–`0x10007884`), so a unit's
   motion may step by 8 ms after a day and by 32 after four. That takt was not read for it, nor any recording
-  measured.
+  measured.~~ — **answered** 2026-12-28: every machine, with its guns, its devices and its rounds, and the menus.
+  A machine in even motion hops, as an effect does, and it does not stop at that: the end of a state's step is a sum
+  in singles, so a step of 10 ms is one of 8 on a computer on for a day, and what plays it goes a quarter
+  faster. Five recordings run by it. The behaviours, the sky, the materials and the briefing's camera keep whole
+  numbers ([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).

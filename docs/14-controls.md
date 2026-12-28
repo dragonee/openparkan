@@ -631,7 +631,10 @@ value (`0x1000ec90`), so it never runs twice in one millisecond; and it keeps
 the count of `stdCalculateGame` calls at `+0x1c` (the counter `0x107951a8`,
 advanced at `0x100139c4`) and, when more than one has gone by since, clears
 its state and calls `stdClearKeyboard` (`0x10011830`, `0x1000ecb7`) — so a
-machine that misses a frame's message 1 lets go of every key.
+machine that misses a frame's message 1 lets go of every key. All of it goes by whole
+milliseconds, the ramp's share among them (`0x10010c86`), where the machines it moves
+keep the same clock in a single
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
 
 The context object holds a second ramp for each of walking and turning
 (`+0x3d`/`+0x44`/`+0x4c`/`+0x50` and `+0x3e`/`+0x40`/`+0x48`/`+0x54`). The

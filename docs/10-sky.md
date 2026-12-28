@@ -1484,7 +1484,10 @@ offset of its own (`0x1007b96a`–`0x1007bbab`):
 | the stars', `+0x40` | 15 | (Δ mod 100000) × 1/100000, on both (`0x1007abe0`, `0x1009bf2c`) | 100 s |
 | the clouds', `+0x44` | 3 | (Δ mod 50000) × 1/50000, on the first alone (`0x1007ac20`, `0x1009bf30`) | 50 s |
 
-Δ is that time less the sky's `+8` (`0x1007abaf`, `0x1007abef`, `0x1007ac2f`). So the nebula
+Δ is that time less the sky's `+8` (`0x1007abaf`, `0x1007abef`, `0x1007ac2f`), a difference and a
+remainder of whole numbers, so the slide does not coarsen as the computer stays on, and neither does the
+day (`0x1007049a`), where a machine's steps do
+([24-motion.md](24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)). So the nebula
 slides along the diagonal, a whole tile — the cap's radius, 34142 units — every
 five minutes; the stars slide the same way, a fifteenth of that every 100 s; and
 the clouds blow along +*x*, a third of it every 50 s.

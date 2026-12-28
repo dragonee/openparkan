@@ -30115,3 +30115,75 @@ kind = "site"
 name = "state step: its speed is the largest component of the velocity in the posed body's frame, control +0x2e4, the lean with it"
 doc = "docs/24-motion.md"
 read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000787a"
+kind = "site"
+name = "control message 1: the queue's clock, whole ms of uptime, put into a single and handed to slot 22"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10007cf9"
+kind = "site"
+name = "control message 0x1c: the queue's clock put into a single and handed to slot 24"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000bd09"
+kind = "site"
+name = "machine tick: under 1 ms since the last, it returns with the clock as it was"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x100058b4"
+kind = "site"
+name = "state step: the clock +0xdc = +0xdc + the step in singles, rounded to the uptime's step; +0xf0 keeps the step whole"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1000cd83"
+kind = "site"
+name = "round steering: 1000 / dt with no test of it; a tick whose clock has not moved asks a spin about y that is no number"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002fdc0"
+kind = "function"
+name = "physical model message handler: 1 its takt 0x10030880, 0x1b the push; made by LoadPhysicalModel, which no module imports"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10030880"
+kind = "function"
+name = "physical model takt: dt from the clock kept at +0x2c, forces over the mass (life property 0x68) into velocity and place"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007a30"
+kind = "function"
+name = "queue slot 14: the game time 0x10032a38, whole ms"
+doc = "docs/24-motion.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002d068"
+kind = "site"
+name = "mine takt: dt from whole milliseconds, the difference first"
+doc = "docs/24-motion.md"
+read = true
