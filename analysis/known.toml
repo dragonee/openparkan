@@ -17625,9 +17625,17 @@ read = true
 
 [[entry]]
 module = "Behavior.dll"
+at = "0x10027841"
+kind = "site"
+name = "MakeGoCommand: the way from the unit to its target's own place; the goal point's out block, handed over at 0x10027836, has the same printed offset and is another slot"
+doc = "docs/31-packages.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
 at = "0x10027897"
 kind = "site"
-name = "MakeGoCommand: distance to the point against Attack_MaxFireDistance picks fighting or nearing"
+name = "MakeGoCommand: the distance across the ground to the target itself against Attack_MaxFireDistance picks fighting or nearing"
 doc = "docs/31-packages.md"
 read = true
 

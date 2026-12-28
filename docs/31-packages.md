@@ -1760,7 +1760,8 @@ within the inner radius, 10 s and outer + 20 otherwise.
 
 **An animal's attack** is the ordinary one with the animal's timers (5 + 5 s and
 4 + 4 s), going straight at the target on 30% of its picks. It fires on the target
-(mode 1) from within 200 and on the nearest hostile contact (mode 2) beyond, the
+(mode 1) from within 200 and on the nearest hostile contact (mode 2) beyond, as any other
+unit's does, by the way to the target at its last pick (`0x10027897`, `0x100272c9`), the
 target's place taken from the system map, not the radar. The fire control does
 nothing for an animal whose walker is idle (`0x10024069`): it gives no order, and takes back
 neither the target nor the order its gun has
@@ -1977,8 +1978,15 @@ is only "walk to P at speed S".
   `Attack_LeftRightRange` (80). An animal goes straight at the target on 30%
   of picks (`0x100281e9`). While the task follows its target (`+0x5c`), the
   point is the target's position itself.
-- **The speed**, by the unit's distance to that point against
-  `Attack_MaxFireDistance` (200, `0x10027897`):
+- **The speed**, by the unit's distance ~~to that point~~ **to the target itself**, across the
+  ground, against `Attack_MaxFireDistance` (200, `0x10027897`) — *corrected* 2026-12-28. The
+  two print alike in the listing: the goal point's out block is handed over as
+  `[esp + 0x5c]` with 16 bytes pushed (`0x10027836`), so it lies at `[esp + 0x4c]`, and the
+  `[esp + 0x5c]` the distance is measured from after the call (`0x10027841`–`0x10027853`) is
+  the target's place, copied there at `0x1002780b`. *Measured*: that stretch run in an
+  emulator over 200 made-up pairs answers the way to the target each time, and on 61 of them
+  the point lay on the other side of 200
+  ([09-method.md](09-method.md#one-stack-slot-under-two-names)):
 
   | distance | phase | speed | timer restarted |
   |---|---|---|---|
@@ -2006,8 +2014,8 @@ is only "walk to P at speed S".
   (0.2) are not read by any of the attack task's functions above. Nearing is at
   `Go_SpeedPercent`.
 
-So **an AI attacker never holds still**. Within 200 it circles a point 50–100
-short of its target and up to 80 aside, at 70–100% speed, picking a fresh
+So **an AI attacker never holds still**. Within 200 of its target it circles a point 50–100
+short of it and up to 80 aside, at 70–100% speed, picking a fresh
 point every 8–16 s. The fire control shoots whenever the aim settles
 ([29-weapons.md](29-weapons.md#how-the-ai-fires--read)).
 

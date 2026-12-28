@@ -927,7 +927,8 @@ Feedback on the first chapter's *The Arrival* and *Outflanking Maneuver*.
   attack keeps within 1,000 of where it stood, a patrol's within its guarded ground's limit, a
   follower's within 2 × radius + 20 of its leader, and an attack an interrupt made switches to a
   nearer firer; a migrating animal's runs 10, 20, 25 or 35 s within its pasture's outer radius
-  plus 20, 80 or 100, by where it and the firer stand, and fires on the firer within 200.
+  plus 20, 80 or 100, by where it and the firer stand, and it fires on the firer once a pick of its
+  attack finds it within 200.
 - **And its neighbours** (docs/31, "The call for help"). At every hit the victim, the hero too,
   calls each warrior of its clan within 400: through the same gate, each goes for the hostile
   warrior, builder or transport nearest where the victim was hit, within 3,000 and whatever its

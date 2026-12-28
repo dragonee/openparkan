@@ -60,8 +60,9 @@ pub const BUILDING_BIT: u32 = 0x8000_0000;
 /// holds, and how near its lode across the ground it finds it (`0x10030535`).
 pub const LODE_BIT: u32 = 0x1000_0000;
 pub const LODE_FOUND_WITHIN: f32 = 10.0;
-/// The attack (`0x10027580`): the band short of the target, the reach aside, the distance
-/// under which it fights, its speeds while fighting, and its timers (fixed, random) ms.
+/// The attack (`0x10027580`): the band short of the target, the reach aside, the distance across
+/// the ground to the target itself under which a pick fights (`0x10027841`-`0x10027897`), its
+/// speeds while fighting, and its timers (fixed, random) ms.
 pub const ATTACK_SHORT: (f32, f32) = (50.0, 50.0);
 pub const ATTACK_ASIDE: f32 = 80.0;
 pub const ATTACK_MAX_FIRE_DISTANCE: f32 = 200.0;
@@ -182,9 +183,6 @@ pub const MIGRATE_TRIES: usize = 50;
 /// A clan's pasture timer (`ArealMap.dll:0x10022230`, the words 937 and 1875 at
 /// `Behavior.dll:0x1002ab37`, `0x1002ab3d`, × 64 ms): (fixed, random) ms.
 pub const PASTURE_TIMER_MS: (f64, f64) = (59_968.0, 120_000.0);
-/// An animal's attack fires on its target from within this, and on the nearest hostile
-/// contact beyond (`0x10027580`).
-pub const ANIMAL_FIXED_FIRE: f32 = 200.0;
 
 /// The go task's `Go_SpeedPercent`, and how near its place it is over (`0x1002b670`).
 pub const GO_SPEED: f32 = 1.0;
@@ -2171,8 +2169,10 @@ impl Behaviour {
                     // A building is walked to at the unit's speed and never neared: the pick
                     // clears the nearing flag (`+0x64`, `0x1002777d`), so the fire control holds
                     // the building from the first pick on, at any distance. A unit is fought
-                    // within `Attack_MaxFireDistance` of the point and neared beyond it.
-                    fighting = victim.building || at.distance(point) < ATTACK_MAX_FIRE_DISTANCE;
+                    // within `Attack_MaxFireDistance` of the unit itself across the ground, not of
+                    // the point (`0x10027841`-`0x10027897`), and neared beyond it.
+                    let reach = at.truncate().distance(victim.position.truncate());
+                    fighting = victim.building || reach < ATTACK_MAX_FIRE_DISTANCE;
                     let speed = if fighting && !victim.building {
                         ATTACK_SPEED.0 + self.random() * ATTACK_SPEED.1
                     } else {
@@ -2187,13 +2187,9 @@ impl Behaviour {
                             (true, false) => ATTACK_ANIMAL_NEARING_MS,
                         },
                     );
+                    // The pick asks for the target itself (`0x10027ebc`), an animal's too; from the
+                    // next takt on it is what the pick settled that asks (`0x100272c9`).
                     self.fire = FireMode::Fixed(id);
-                }
-                // An animal fires on its target from within 200, and on the nearest hostile contact
-                // beyond (`0x10027580`).
-                if senses.animal {
-                    let near = victim.position.distance(at) <= ANIMAL_FIXED_FIRE;
-                    self.fire = if near { FireMode::Fixed(id) } else { FireMode::Nearest };
                 }
                 *self.tasks.last_mut()? =
                     Task::Attack { target: Some(id), fighting, next_ms: next, limit, ordered };
@@ -2915,7 +2911,7 @@ mod tests {
 
     /// An attack on a building never nears: the pick clears the nearing flag (`0x1002777d`), so
     /// the fire control holds the building from 600 m off and the unit walks at its own speed.
-    /// A unit target is neared, the fire control on the nearest contact, until the point is
+    /// A unit target is neared, the fire control on the nearest contact, until a pick finds it
     /// within 200. C03 M02's raider fires its winged SSM on the player's bunker from 300 m in
     /// the let's play's Part 6 (13:52).
     #[test]
@@ -2935,6 +2931,40 @@ mod tests {
         a.takt(&senses(&[enemy], 0.0, Vec3::ZERO, true));
         let t = a.takt(&senses(&[enemy], 1000.0, Vec3::ZERO, false));
         assert_eq!(t.target, None, "a unit 600 m off is neared, and nothing hostile is within 500");
+    }
+
+    /// What a pick weighs against `Attack_MaxFireDistance` is the way to the target
+    /// (`Behavior.dll:0x10027841`-`0x10027897`), not to the point it has just drawn 50 to 100 short
+    /// of it: 230 m off, every such point lies within 200 of the unit, and it nears all the same, at
+    /// its whole speed and with its fire control on whatever hostile is nearest. An animal's pick is
+    /// the same, and what it settled holds until the next one, wherever the two have got to.
+    #[test]
+    fn an_attack_nears_until_its_target_itself_is_within_200() {
+        let enemy = |x: f32| Seen { hostile: true, ..unit(7, x, 0.0) };
+        let nearer = Seen { hostile: true, ..unit(8, 0.0, 60.0) };
+        for animal in [false, true] {
+            for seed in 1..=40 {
+                let takt = |a: &mut Behaviour, seen: &[Seen], now: f64, idle: bool| {
+                    a.takt(&Senses { animal, ..senses(seen, now, Vec3::ZERO, idle) })
+                };
+                let mut a = Behaviour::new(seed);
+                a.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(7) });
+                let t = takt(&mut a, &[enemy(230.0), nearer], 0.0, true);
+                let Walk::To(point, speed) = t.walk else { panic!("{t:?}") };
+                assert!(point.length() < 200.0 || point == enemy(230.0).position, "{point}");
+                assert_eq!(speed, 1.0, "seed {seed}: 230 m off its target it nears");
+                assert!(matches!(a.task(), Task::Attack { fighting: false, .. }), "{:?}", a.task());
+                // Between picks: the contact 60 m off, though its own target has come to 150.
+                let t = takt(&mut a, &[enemy(150.0), nearer], 100.0, false);
+                assert_eq!(t.target, Some(8), "seed {seed}");
+                // The next pick finds it at 190 and fights it, out to 230 again until the one after.
+                let t = takt(&mut a, &[enemy(190.0), nearer], 200.0, true);
+                assert!(matches!(t.walk, Walk::To(_, s) if (0.7..=1.0).contains(&s)), "{t:?}");
+                assert!(matches!(a.task(), Task::Attack { fighting: true, .. }), "{:?}", a.task());
+                let t = takt(&mut a, &[enemy(230.0), nearer], 300.0, false);
+                assert_eq!(t.target, Some(7), "seed {seed}");
+            }
+        }
     }
 
     #[test]
@@ -3367,22 +3397,21 @@ mod tests {
                     "50–100 short, up to 80 aside: {point}"
                 );
             }
-            // Within 200 of its point it fights, and picks again 5 to 10 s on.
+            // Within 200 of its target it fights, and picks again 5 to 10 s on.
             let Task::Attack { fighting: true, next_ms, .. } = b.task() else { panic!("{:?}", b.task()) };
             assert!((now + 5000.0..=now + 10_000.0).contains(&next_ms), "{}", next_ms - now);
             now += 100.0;
         }
         let share = straight as f32 / picks as f32;
         assert!((0.27..0.33).contains(&share), "{straight} of {picks}");
-        // Beyond 200 of its point it nears, and picks again 4 to 8 s on.
+        // Beyond 200 of its target it nears, and picks again 4 to 8 s on.
         let mut b = Behaviour::new(7);
         b.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(9) });
         for k in 0..200 {
             let now = f64::from(k) * 100.0;
             b.takt(&Senses { animal: true, ..senses(&[far], now, Vec3::ZERO, true) });
-            if let Task::Attack { fighting: false, next_ms, .. } = b.task() {
-                assert!((now + 4000.0..=now + 8000.0).contains(&next_ms), "{}", next_ms - now);
-            }
+            let Task::Attack { fighting: false, next_ms, .. } = b.task() else { panic!("{:?}", b.task()) };
+            assert!((now + 4000.0..=now + 8000.0).contains(&next_ms), "{}", next_ms - now);
         }
         // Any other unit's timer is 8 to 16 s whichever it does.
         let mut other = Behaviour::new(7);
