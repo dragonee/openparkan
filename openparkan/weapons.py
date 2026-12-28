@@ -382,8 +382,13 @@ def ai_fire_wait(magazine: float, difficulty: float = 1.0) -> tuple[float, float
     ``30 / magazine`` each when the magazine holds more than 2, else 0.5 and
     1.5; both are divided by the difficulty profile's value
     (``Behavior.dll:0x1001b650``).  The gun's own interval still applies.
+
+    The magazine is read as an unsigned number (``0x1001b561``), so an
+    unlimited one, -1, is 4,294,967,295 and there is no wait to speak of.
     """
     difficulty = difficulty if difficulty > 0.0 else 1.0
+    if magazine < 0.0:
+        magazine += 2.0**32
     if magazine > 2.0:
         each = 30.0 / magazine / difficulty
         return each, each

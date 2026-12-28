@@ -2659,7 +2659,13 @@ pub fn distance_score(distance: f32, crossing: f32, round_speed: f32, flags: i32
 /// An AI gun's wait before its next shot (`0x1001b5ec`): 30 ÷ the magazine s plus up to
 /// as much again for a magazine of more than 2, otherwise 0.5 s plus up to 1.5; `random`
 /// 0..1.
+///
+/// The magazine is read as an **unsigned** number (`0x1001b561`-`0x1001b571`, its high word put
+/// to 0 before the load), so an unlimited one, −1, is 4,294,967,295 and waits nothing: a gun with
+/// no magazine fires as fast as its stroke and its interval let it. *Seen*: C00 M02's medusa spits
+/// every 0.83 s (docs/29-weapons.md, "How the AI fires").
 pub fn fire_wait_ms(magazine: i32, random: f32) -> f64 {
+    let magazine = magazine as u32;
     let seconds = if magazine > 2 {
         let base = 30.0 / magazine as f32;
         base + random * base
@@ -4313,7 +4319,8 @@ mod tests {
         // The Small Bunker's lobbed `bf_f_01` (flags 12) and a missile (16) score at any range.
         assert_eq!(distance_score(180.0, 10.0, 45.0, 12, SCORE_RAMP), 1.0);
         assert_eq!(distance_score(900.0, 0.0, 80.0, 16, SCORE_RAMP), 1.1);
-        assert_eq!(fire_wait_ms(-1, 0.0), 500.0);
+        assert_eq!(fire_wait_ms(2, 0.0), 500.0);
+        assert!(fire_wait_ms(-1, 1.0) < 1e-3, "a gun with no magazine waits nothing");
         assert_eq!(fire_wait_ms(10, 1.0), 6000.0);
         // What the target's motion takes off is over the round's speed: 35 of a 350 m/s round's is
         // a tenth.

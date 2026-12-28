@@ -569,7 +569,9 @@ fn interceptions_transports_wear_the_ground_while_the_hero_is_past_150_metres_an
     }
     let hero = play.hero.walker.body.position;
     let mid = (at(&play, transports[0]) + at(&play, transports[1])) / 2.0;
-    let to = mid + (hero - mid).with_z(0.0).normalize() * 100.0;
+    // They walk on, about 10 m/s away from him: 80 m off their middle, the further of the two is
+    // still inside 150 at the end of the 4 s, whichever way its search draws.
+    let to = mid + (hero - mid).with_z(0.0).normalize() * 80.0;
     assert!(play.stand_at(to.x, to.y, std::f32::consts::PI));
     let mut shown = [None; 2];
     for i in 0..(4 * 60) {
