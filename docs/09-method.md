@@ -221,6 +221,72 @@ find.
   slot (`Behavior.dll:0x10024381`, `0x10024422`). A recording 4.7 s off the read showed it. Running the
   few instructions in an emulator on made-up inputs settles such a reading in a minute
   ([29-weapons.md](29-weapons.md#how-the-ai-fires--read)).
+  Every function the docs cite has been swept for others: the next section.
+
+### One stack slot under two names
+
+*Read* and *measured* 2026-12-28. A listing prints `[esp + N]` as the instruction encodes it. Which
+slot that is depends on how much has been pushed by then, so one slot has several printed names and
+one printed name means several slots. A reader who pairs a load with a store by the print gets a
+wrong value that looks like any other. The other shape of it is a **call's out block**: its address
+is taken with arguments already pushed, and after the call a local with the same print is a
+different one.
+
+**How to read past it.** Give every slot one name: the offset it would print with nothing pushed
+inside the function. A listing that prints that name beside each access, with the bytes pushed at
+the time, shows both shapes at once. By hand: at a load, find the last store to the *slot*, not to
+the print; at a call, work out where its out block lies before reading anything after it; and where
+a value decides something, run the stretch in an emulator on made-up inputs.
+
+**The sweep.** It follows `esp` through every function of the 16 modules, and then asks each load
+off `esp` twice where its value was stored: once by the slot, once by the offset as printed, as a
+reader does who forgets the pushes. Where the two answers differ, the load is one that can be
+misread.
+
+| | |
+|---|---:|
+| functions | 17,428 |
+| followed: nothing left on the stack at any `ret`, and every way into a block agreeing | 16,973 |
+| loads off `esp` in them | 137,612 |
+| made with something pushed, so printed under another slot's name | 18,982 |
+| whose two answers differ | 30,956 |
+| functions the docs, the ledger or the engine cite | 3,425 |
+| of those, not followed | 27 |
+
+30,956 is far too many to read, and says nothing about the docs. What discriminates is the
+citations: a load whose value, by either answer, is stored, read or used **at an instruction
+something here cites**. Those are **1,613 loads in 357 functions**, with 330 left out where the answers
+differ only in the constant a slot was first set to, and 836 claims in the docs rest on them. The
+control is the pair above: the load at `Behavior.dll:0x10024dbe` comes out with `0x10024422` for its
+slot and `0x10024381` for its print.
+
+**What it found.** All 836 were read against the slots, and **none is wrong**. The one error was
+outside them, where a page says what a stretch does and the loads it rests on have no address on the
+page: what the AI's attack measures against 200 m is the way to its target, where
+[31-packages.md](31-packages.md#the-attack-tick-by-tick--read) had the way to the point it had drawn.
+It is the out-block shape (`Behavior.dll:0x10027836`, `0x10027841`), and 200 made-up inputs in an
+emulator settled it. A list of that shape alone — a load whose print is the address a call was handed
+under pushes, and whose slot is another — is 519 calls in 264 cited functions. In 68 of them two or
+more of the loads after the call are so. Those were read too: the list finds that error again, and
+no other.
+
+**What it does not say.**
+
+- **714 more cited functions** hold such loads with no citation at one. Of the 148 in `Behavior.dll`
+  and `Control.dll`, 51 were read whole and the rest at those loads; the other 566, 331 of them
+  `iron3d.dll`'s, were not read but for the list above.
+- **A call through a pointer** pops a number the listing does not give. The sweep takes it from what
+  was pushed since the last call, then moves it until every way into a block and every `ret`
+  agree. That is not proof of the middle: with the pops of every *direct* call hidden and worked
+  out the same way, **1.6% of the stack operands come out on a wrong slot in functions that
+  still end at 0** (1,610 of 102,884, in 289 functions). `analysis/filters.py check` tests the
+  end alone, so it says no more than that.
+- **The 27 not followed** were not checked. Those cited four times or more are
+  `iron3d.dll:0x100585b0`, `0x10034900`, `0x100233f0` and `0x10089050`, `Behavior.dll:0x10009cac` and
+  `0x100430d0`, and `Terrain.dll:0x1000df10` and `0x10077300`. The last two keep a frame in `ebp`, as
+  757 of the cited functions do, and a local off `ebp` has one name.
+- **It sees slots, not meaning.** The right slot under a wrong idea of what the call wrote there
+  passes.
 
 ## Reading other people's work
 
