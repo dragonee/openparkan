@@ -205,6 +205,11 @@ Each node of a model has a life, built from its `.ndp` record
   taking a unit's joint as the node of the face its ground contact holds
   (`c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_life`); it had
   the hero rise onto what was left of the tower and live.
+  **So a flyer goes with the building it flies over** (*derived*, 2026-12-28). It hangs on the face under its middle
+  at any height ([31-packages.md](31-packages.md#the-escape--read)), and only a state with the bit `0x8000000`
+  would not, which none of the 540 states of `bases.rlb` has. On openparkan's engine C05 M01's monster, sent to bomb
+  the player's generator, is lost whole, 35 to 50 m aside of it and 70 to 90 m up, as its own bomb takes a stage off the
+  node beneath: in 3 plays of 7 with nobody shooting at it. No recording is known to show it.
 
 What the shipped tables give node 0 (*measured*):
 
