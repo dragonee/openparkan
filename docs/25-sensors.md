@@ -126,7 +126,8 @@ does neither where the sixteen numbers of the matrix are the ones it has (`0x100
 stands still keeps its turn, and among those that move the last to have moved comes last. An object
 on a building is the building's child, found after it in the order it came aboard
 (`PlaceObjectOnWorldFace`, `0x10025fc0`, which changes the parent only where the face's object or part
-is another).
+is another, and the unit's sphere lies inside that object's: a flyer high over a building is the landscape's,
+[26-damage.md](26-damage.md#hit-points--read-and-measured), "What hangs on a node").
 
 *Measured*, on *Interception*: 16 × 16 cells of 174.66 m. The MWW-4 starts in cell (4, 3) and the
 LTC-2 and the MWW-3 in (4, 4). *Seen*: the rows read MWW-4, LTC-2, MWW-3 at 0:59.6 ("Let's Play -

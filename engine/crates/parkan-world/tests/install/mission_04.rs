@@ -610,12 +610,14 @@ fn mission_04s_helicopter_ordered_as_it_escapes_goes_for_the_factory_once_it_is_
 /// (`Behavior.dll:0x10005228`, `0x1002c5df`, `0x1000523a`; docs/31, "The teleport"): it flies on to a
 /// new point. Asked every frame, with the walk emptied first, it was taken for idle in the
 /// generator's hole and walked out of it at 7 m/s for half a minute, and was 114 to 126 s about it.
+/// It is 120 m up by then, far out of the generator's sphere, and hangs yet on the node it was last over
+/// inside it (docs/31, "The escape"); hung on the one under it, it was put down on the hall way on 98
+/// draws of 150.
 #[test]
 #[ignore = "needs the game install"]
 fn mission_04s_helicopter_left_over_a_roof_flies_on_and_does_not_walk_out_of_the_hole() {
     use parkan_sim::behaviour::Task;
     let mut left_in_the_air = 0;
-    // The first is put on the hall way, as 142 of 150 are at their first asking; the rest are left.
     for seed in [7919, 31676, 150461, 205894] {
         let (mut play, m) = mission_04_play();
         let heli = object_target(&play, &m, "tut4_f1.dat");
@@ -640,10 +642,10 @@ fn mission_04s_helicopter_left_over_a_roof_flies_on_and_does_not_walk_out_of_the
         }
         let over = over.expect("its escape ends");
         eprintln!("seed {seed}: the escape is over at {over:.1} s");
-        // 38.7 to 56.4 s over 150 seeds.
+        // 41.0 to 46.5 s over 150 seeds.
         assert!((35.0..60.0).contains(&over), "seed {seed}: over at {over:.1} s");
     }
-    assert!(left_in_the_air > 0, "and no seed had it over a node with no vertex");
+    assert_eq!(left_in_the_air, 4, "each left where it was at its first asking, and once");
 }
 
 /// The Teleport is the player's to take: no order sends a unit for it (reported from play,

@@ -2844,6 +2844,8 @@ fn stood_in_a_building(
                     continue;
                 }
                 w.from = (w.body.position, w.body.yaw);
+                // As a ground contact there leaves it, the building's child at that node.
+                w.hung = Some((b, part, joint));
                 robot.trail.clear();
                 robot.behaviour.tasks = vec![task];
                 return (r, b, part, joint);
@@ -2974,26 +2976,24 @@ fn a_unit_two_points_off_its_walk_on_open_ground_counts_itself_where_it_did_befo
 fn a_unit_with_no_order_is_left_be_on_a_node_that_shows_its_damage_and_escapes_a_whole_one() {
     use parkan_sim::behaviour::Task;
 
-    let (mut play, _) = mission_03_play();
-    let (r, b, part, node) = stood_in_a_building(&mut play, Task::Stop);
-    let hurt = {
+    // A play for each: the node copies its hull's stage, so one written on it falls back in the
+    // same tick, which is the end of whatever hangs on it (docs/26, "What hangs on a node").
+    let after_a_tick = |stages: u8| {
+        let (mut play, _) = mission_03_play();
+        let (r, b, part, node) = stood_in_a_building(&mut play, Task::Stop);
         let life = play.battle.combat.targets[b].parts[part].life.as_mut().expect("the building's life");
         let n = &mut life.nodes[node];
-        n.stages = 2;
-        n.stage = 1;
+        (n.stages, n.stage) = (stages, 1);
         n.life = n.max * 0.4;
-        n.block()
+        let shown = n.block();
+        play.tick(1000.0 / 60.0, [0.0; 2]);
+        (shown, play.robots[r].1.behaviour.task())
     };
-    assert_eq!(hurt, 1);
-    play.tick(1000.0 / 60.0, [0.0; 2]);
-    assert_eq!(play.robots[r].1.behaviour.task(), Task::Stop, "left be");
-
+    assert_eq!(after_a_tick(2), (1, Task::Stop), "left be");
     // A single stage reads whole however hurt: the test cannot hold on it.
-    let life = play.battle.combat.targets[b].parts[part].life.as_mut().unwrap();
-    life.nodes[node].stages = 1;
-    life.nodes[node].stage = 1;
-    play.tick(1000.0 / 60.0, [0.0; 2]);
-    assert!(matches!(play.robots[r].1.behaviour.task(), Task::Leave { .. }), "given the escape");
+    let (shown, task) = after_a_tick(1);
+    assert_eq!(shown, 0);
+    assert!(matches!(task, Task::Leave { .. }), "given the escape: {task:?}");
 }
 
 #[test]
@@ -3017,7 +3017,7 @@ fn letting_go_of_a_bot_on_a_buildings_floor_puts_it_on_the_hall_way_with_an_esca
     let (mut play, _) = mission_03_play();
     let robot = &mut play.robots[r].1;
     robot.behaviour.tasks = vec![Task::Stop];
-    robot.walker.ground = None;
+    (robot.walker.ground, robot.walker.hung) = (None, None);
     let t = play.robots[r].0;
     let before = play.robots[r].1.walker.body.position;
     play.escape_on_release(t);

@@ -894,6 +894,13 @@ fn pose_target(robot: &Robot, target: &mut Target) {
     target.agent_sphere = (robot.collision_centre(), robot.collision.1);
 }
 
+/// The end of a machine's ground contact: what it hangs on from now, by its agent's sphere and the
+/// building's ([`parkan_sim::machine::Walker::hang`]).
+fn hang(robot: &mut Robot, ground: &Ground, targets: &[parkan_sim::combat::Target]) {
+    let sphere = (robot.collision_centre(), robot.collision.1);
+    robot.walker.hang(sphere, ground, |b| targets.get(b).map(|t| t.agent_sphere));
+}
+
 /// The hero as the battle strikes it: each of its parts, posed by [`pose_target`], its sphere
 /// over their level-0 spheres as a placed unit's is, and its `lives`, by part.
 fn hero_target(
@@ -1746,12 +1753,10 @@ impl Play {
         floor.and_then(|(part, node)| part.mesh.nodes.get(node)).is_some_and(|n| n.is_interior())
     }
 
-    /// The building's part and node whose face a machine stands on, which makes it that
-    /// building's child there; `None` on the landscape and off the ground.
+    /// The building's part and node a machine is hung on; `None` for the landscape's child.
     fn floor_of(&self, robot: &Robot) -> Option<(&Part, usize)> {
-        let (b, face) = robot.walker.ground?.solid?;
-        let node = self.ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
-        Some((self.battle.combat.targets.get(b)?.parts.get(node.part)?, node.node))
+        let (b, part, node) = robot.walker.hung?;
+        Some((self.battle.combat.targets.get(b)?.parts.get(part)?, node))
     }
 
     /// What the building machine `t`, or the hero for `None`, stands on shines on it (docs/24,
@@ -2004,6 +2009,7 @@ impl Play {
         w.put(at);
         w.body.yaw = yaw;
         w.follow_ground(&self.ground);
+        w.hung = None;
         w.from = (w.body.position, w.body.yaw);
         w.from_heading = w.body.yaw;
         // The battle strikes the hero where it now stands.
@@ -2689,6 +2695,7 @@ impl Play {
             self.hero.relimit(|p, n| node_share(combat.hero_life(p), n));
             self.collide(from);
             self.hero.robot.contact(dt_ms, &self.ground);
+            hang(&mut self.hero.robot, &self.ground, &self.battle.combat.targets);
             self.footsteps();
             shots
         };
@@ -3065,9 +3072,9 @@ impl Play {
 
     /// Every unit hanging on a node whose stage changed in this takt, killed through its life
     /// system's slot 7 (docs/26, "What hangs on a node goes with its stage"). A unit standing on
-    /// a building's face is the building's child at that face's node: `PlaceObjectOnWorldFace`
-    /// attaches it at the face record's node (`Terrain.dll:0x10026314`), which `SetParent` keeps
-    /// as its joint (`AniMesh.dll:0x10017560`). Every change of a node's stage in play, a rise or
+    /// a building's face is the building's child at that face's node
+    /// ([`parkan_sim::machine::Walker::hang`]), which `SetParent` keeps as its joint
+    /// (`AniMesh.dll:0x10017560`); one that flies over it above its sphere is not. Every change of a node's stage in play, a rise or
     /// a fall, asks the object's children for those whose joint is that node and hands each its
     /// kill (`Control.dll:0x100118ac` → `0x10011af0`): node 0 takes the unit's whole life past its
     /// shield and armour (`0x1000eb70`), unless it is invulnerable. So a hull leaving its first
@@ -3085,13 +3092,7 @@ impl Play {
         if changed.is_empty() {
             return Vec::new();
         }
-        let ground = &self.ground;
-        let joint = |walker: &parkan_sim::machine::Walker| -> Option<(usize, usize, usize)> {
-            let (b, face) = walker.ground?.solid?;
-            let node = ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
-            Some((b, node.part, node.node))
-        };
-        let hung = |walker: &parkan_sim::machine::Walker| joint(walker).is_some_and(|j| changed.contains(&j));
+        let hung = |walker: &parkan_sim::machine::Walker| walker.hung.is_some_and(|j| changed.contains(&j));
         let mut doomed: Vec<usize> = self
             .robots
             .iter()
@@ -3105,8 +3106,8 @@ impl Play {
         doomed.into_iter().flat_map(|t| self.battle.combat.life_kill(t)).collect()
     }
 
-    /// Every building's doors and pod for this tick, with the units standing on it (a unit
-    /// whose ground is the building's face is its child, docs/24): a door or pod that moved
+    /// Every building's doors and pod for this tick, with its children, the units hung on it
+    /// (docs/24, "Finding the ground", step 7): a door or pod that moved
     /// poses its nodes and rebuilds its faces, and a pod that fires runs the capture.
     fn tick_buildings(&mut self, now: f64) {
         let mut children: Vec<(usize, Standing)> = Vec::new();
@@ -3115,7 +3116,7 @@ impl Play {
         // guns it stands where it stood, on the building it stood on.
         if !self.hero_dead()
             && !self.hero_away()
-            && let Some((s, _)) = self.hero.walker.ground.and_then(|h| h.solid)
+            && let Some((s, ..)) = self.hero.walker.hung
         {
             children.push((
                 s,
@@ -3128,7 +3129,7 @@ impl Play {
             ));
         }
         for (t, robot) in &self.robots {
-            if let Some((s, _)) = robot.walker.ground.and_then(|h| h.solid)
+            if let Some((s, ..)) = robot.walker.hung
                 && self.battle.combat.targets.get(*t).is_some_and(|x| x.alive)
             {
                 children.push((
@@ -4423,15 +4424,16 @@ impl Play {
                 Sweep { from: from.0, to: robot.collision_centre(), radius: robot.collision.1 },
                 Sweep { from: from.1, to: robot.pair_centre(), radius: robot.pair.1 },
                 Some(*t),
-                robot.walker.ground.and_then(|h| h.solid).map(|s| s.0),
+                robot.walker.hung.map(|h| h.0),
                 mass,
                 keeps_floors,
             );
             if push.length_squared() >= NO_CONTACT {
                 robot.walker.take_push(push);
             }
-            let target = &mut self.battle.combat.targets[*t];
             robot.contact(dt_ms, &self.ground);
+            hang(robot, &self.ground, &self.battle.combat.targets);
+            let target = &mut self.battle.combat.targets[*t];
             robot.turn_devices(|p, n| node_alive(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
             robot.relimit(|p, n| node_share(target.parts.get(p).and_then(|part| part.life.as_ref()), n));
             if !shots.is_empty() {
@@ -4918,7 +4920,7 @@ impl Play {
             Sweep { from: from.0, to: self.hero.collision_centre(), radius: self.hero.collision.1 },
             Sweep { from: from.1, to: self.hero.pair_centre(), radius: self.hero.pair.1 },
             None,
-            self.hero.walker.ground.and_then(|h| h.solid).map(|s| s.0),
+            self.hero.walker.hung.map(|h| h.0),
             mass,
             self.hero.walker.keeps_floors(),
         );

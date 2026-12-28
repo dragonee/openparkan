@@ -1890,7 +1890,9 @@ and that group picks the step by surface
    (`0x1001b4c3`).
    - **It becomes a child of what it stands on** (*read*,
      `Terrain.dll:0x10025fc0`). The face record names an object and a part. If
-     the machine already hangs on that object and part, nothing happens.
+     the machine already hangs on that object and part, nothing happens, nor where its agent's sphere does not lie
+     wholly inside the object's (`0x100261a0`–`0x100262ae`, *read* 2026-12-28;
+     [26-damage.md](26-damage.md#hit-points--read-and-measured), "What hangs on a node").
      Otherwise the machine's world matrix is kept (`0x100262c8`), its parent
      removes it (slot 5, `0x100262ee`), the face's object adds it at the face's
      part (slot 4, `0x10026314`), and the world matrix is put back

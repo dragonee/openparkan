@@ -736,8 +736,9 @@ is how damaged the node is**, 0 while it is whole. Two things follow:
 - a building's hall-way place on a damaged node is out of use.
 
 **The joint is the node of the face the unit stands on**: the ground contact's face
-record names an object and a node, and the placement hangs the unit on them
-(`Terrain.dll:0x10025fc0`, [24-motion.md](24-motion.md#finding-the-ground--read)).
+record names an object and a node, and the placement hangs the unit on them, where its sphere
+lies inside the object's (`Terrain.dll:0x10025fc0`,
+[24-motion.md](24-motion.md#finding-the-ground--read)).
 
 **Only a node of more than one stage can read as damaged** (*read*, then *measured*).
 *Held below the count* makes the value 0 for good on a node of one stage, however
@@ -806,13 +807,17 @@ tries again in 20 s; the mode setter gives no order at all. And only an escape w
 target has the check, walking, on an object of class 3 (`0x1002c216`–`0x1002c24f`), and
 so on a bridge too.
 
-**Which node a flyer is on is the one under its middle, however high it flies** (*read*
-2026-12-24). The ground contact (`Control.dll:0x1001a450`) drops a line from the centre of the unit's
-node sphere, with no limit to its length, and hangs the unit on the face it meets
-(`0x1001b4a8`–`0x1001b4c3`; the state bit `0x8000000` alone stops it). The joint is that face's
-node, and no reach, no sphere and no neighbour node comes into it. So a flyer over a roof is on
-that roof's node, and whether the takt has a vertex to give it turns on which side of a seam between
-two nodes its centre is, in the game as in the engine.
+**Which node a flyer is on is the last one under its middle while its sphere was inside the
+building's** (*read* 2026-12-28; ~~the one under its middle, however high it flies~~, 2026-12-24). The
+ground contact (`Control.dll:0x1001a450`) drops a line from the centre of the unit's node sphere, with no
+limit to its length, holds the face it meets and hands it to the placement (`0x1001b4a8`–`0x1001b4c3`).
+But the placement hangs the unit there only where the unit's agent's sphere lies wholly inside the
+building's, and leaves it on what it hung on otherwise (`Terrain.dll:0x100261a0`–`0x100262ae`;
+[26-damage.md](26-damage.md#hit-points--read-and-measured), "What hangs on a node", has the heights). So
+- **a flyer that comes over a roof from the open, above that sphere, stands on no building**: it is
+  given no escape there, and none of its own is started over;
+- **one that climbs off a building stands on it still**, at the node it was last over down inside, until
+  the landscape is under it, and whether the takt has a vertex to give it turns on that node.
 
 **When it is asked, and what is left in the air** (*read* 2026-12-24). The check is in the escape's
 takt, which runs only as the unit's own timer fires (`0x10005148` → `0x10005228`), 448 to 896 ms
@@ -833,6 +838,11 @@ walk-out check:
 |---|---|---|
 | its own first point, (488, 415), 150 draws of the takts | 113.8 to 126.4, median 116.5 | 38.7 to 56.4, median 44.8 |
 | 46 first points, 150 draws | 4.5 to 125.0, median 13.7; 13 over 60 | 4.5 to 51.4, median 13.7; none over 60 |
+
+That engine hung the helicopter on the node under it, 121 m up over the Small Generator as its 20 s ran out,
+and on 98 draws of 150 put it down from there on the hall way. It hangs, as read, on node 17, the last it was
+over inside the generator's sphere, which has no vertex: since 2026-12-28 all 150 are left in the air, fly on to
+another point, and are over in 41.0 to 46.5 s, median 41.9 (*measured*; 38.8 to 56.8, median 41.6, on the tree before).
 
 Since 2026-12-27 the helicopter leans as read. The opening escape's median is where it was, and 14 draws of
 150 take over 60 s, 3 on the same draws without the lean
@@ -1066,7 +1076,7 @@ is not reproduced on the engine of today, by this play or by the four before it.
 - **A flyer is in the zone too.** The one state of `r_t_02`, `r_l_02` and
   `r_b_02` (mode `0x150c1`, *measured*) lacks `0x8000000`. So the ground
   contact places a flyer on the face under it, and makes it that face's
-  object's child, as it does a walker
+  object's child, as it does a walker, once its sphere is inside the building's
   ([24-motion.md](24-motion.md#finding-the-ground--read), step 7). That a
   flyer over the pod's floor is a building child the zone test sees is
   *derived*.

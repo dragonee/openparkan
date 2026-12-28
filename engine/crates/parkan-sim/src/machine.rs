@@ -273,8 +273,12 @@ pub struct Walker {
     pub base: f32,
     /// The face the ground contact holds under the body sphere's centre (`+0xa4`), with the
     /// point in it the centre last dropped to (`+0x8c`): the next contact walks from it
-    /// ([`Ground::find`]), and what the machine stands on is its parent.
+    /// ([`Ground::find`]). What the machine hangs on is [`Walker::hung`], which is not always this.
     pub ground: Option<Hit>,
+    /// The building the machine is a child of, by its solid, with the part and the node that are
+    /// its joint there; `None` for the landscape's child ([`Walker::hang`]).
+    #[serde(default)]
+    pub hung: Option<(usize, usize, usize)>,
     /// The face each contact point holds, by its place in the state's contacts (the live
     /// record's `+0x40`, and its point's `+0x28`): each walks from its own, as the body does. The
     /// records are the machine's, not the state's: a state's take leaves them as they were, and
@@ -419,6 +423,7 @@ impl Walker {
             node_radius: radius,
             base,
             ground: None,
+            hung: None,
             footholds: Vec::new(),
             slope_brakes: true,
             feet: None,
@@ -763,6 +768,38 @@ impl Walker {
         self.land();
     }
 
+    /// The end of the ground contact, which hangs the machine on the object of the face it holds, at
+    /// the face's node (`Terrain.dll:0x10025fc0`; docs/24-motion.md, "Finding the ground", step 7):
+    /// `sphere` is the machine's own agent's sphere in the world, and `of` a solid's.
+    ///
+    /// It is hung only where its sphere lies wholly inside the object's: the centres no farther apart
+    /// than the two radii differ (`0x100261fc`-`0x100262a7`). **Otherwise it stays on what it hung on**,
+    /// and so it does with no face held. The landscape answers a sphere of 10,000 about the world's
+    /// origin (`0x1001b6d0`), which holds everything on every shipped map. So a flyer coming in over a
+    /// building from the open stays the landscape's child until it is down among the building's walls,
+    /// and one that rises off a building is its child until the landscape is under it.
+    pub fn hang(
+        &mut self,
+        (centre, radius): (Vec3, f32),
+        ground: &Ground,
+        of: impl Fn(usize) -> Option<(Vec3, f32)>,
+    ) {
+        // A building out of the world has no children.
+        self.hung = self.hung.filter(|h| ground.solids.get(h.0).is_some_and(|s| s.present));
+        let Some(hit) = self.ground else { return };
+        let Some((b, face)) = hit.solid else {
+            self.hung = None;
+            return;
+        };
+        let Some((middle, reach)) = of(b) else { return };
+        if (reach - radius).powi(2) < middle.distance_squared(centre) {
+            return;
+        }
+        if let Some(n) = ground.solids[b].nodes.iter().find(|n| n.faces.contains(&face)) {
+            self.hung = Some((b, n.part, n.node));
+        }
+    }
+
     /// Move the body up by `z`, its step's two ends alike.
     fn shift(&mut self, z: f32) {
         self.from.0.z += z;
@@ -845,7 +882,7 @@ impl Walker {
             .is_some_and(|s| s.mode & STATE_GROUND_CONTACTS != 0);
         // A machine whose parent is a building takes a push that points down whole
         // (`Control.dll:0x1000c9eb`, docs/24, "Collision between objects").
-        let on_building = self.ground.is_some_and(|h| h.solid.is_some());
+        let on_building = self.hung.is_some();
         let whole = !flat || (on_building && push.z <= 0.0);
         let push = if whole { push } else { motion::horizontal(push) };
         self.from.0 += push;
@@ -1176,6 +1213,46 @@ mod tests {
             }],
         });
         g
+    }
+
+    #[test]
+    fn a_machine_hangs_on_a_building_only_inside_its_sphere_and_stays_on_what_it_hung_on() {
+        // `Terrain.dll:0x100261fc`-`0x100262ae`, run in an emulator on 4000 made-up pairs: hung just
+        // where the centres are nearer than the radii differ, and otherwise left as it was.
+        let g = ramp(0);
+        let middle = g.solids[0].centre;
+        let (small, big, bigger) = (2.0, 100.0, 200.0);
+        let mut w = walker(middle, 0.0);
+        let mut at = |up: f32, r: f32| {
+            w.put(middle + Vec3::Z * up);
+            w.contact(0.0, 0.016, &g);
+            assert_eq!(w.ground.and_then(|h| h.solid).map(|s| s.0), Some(0), "the face, {up} up");
+            w.hang((middle + Vec3::Z * up, r), &g, |b| g.solids.get(b).map(|s| (s.centre, s.radius)));
+            w.hung
+        };
+        let on = Some((0, 0, 0));
+        // In from the open: over it, not on it, until it is down inside its 160.
+        assert_eq!(at(170.0, small), None);
+        assert_eq!(at(158.5, small), None);
+        assert_eq!(at(157.5, small), on);
+        // And up again it is the building's still, with nothing else under it.
+        assert_eq!(at(400.0, small), on);
+        // Off the building it is the landscape's.
+        let mut w = walker(Vec3::new(100.0, 100.0, 2.0), 0.0);
+        w.hung = on;
+        w.contact(0.0, 0.016, &g);
+        w.hang((w.body.position, small), &g, |b| g.solids.get(b).map(|s| (s.centre, s.radius)));
+        assert_eq!(w.hung, None);
+        // A big one has less room, and one wider than the building as much as it is wider by.
+        let mut hung = |up: f32, r: f32| {
+            (w.hung, w.ground) = (None, None);
+            w.put(middle + Vec3::Z * up);
+            w.contact(0.0, 0.016, &g);
+            w.hang((middle + Vec3::Z * up, r), &g, |b| g.solids.get(b).map(|s| (s.centre, s.radius)));
+            w.hung
+        };
+        assert_eq!([hung(59.0, big), hung(61.0, big)], [on, None]);
+        assert_eq!([hung(39.0, bigger), hung(41.0, bigger)], [on, None]);
     }
 
     #[test]

@@ -205,11 +205,48 @@ Each node of a model has a life, built from its `.ndp` record
   taking a unit's joint as the node of the face its ground contact holds
   (`c02_m04s_hero_on_the_valley_towers_pod_is_killed_as_the_hull_passes_half_its_life`); it had
   the hero rise onto what was left of the tower and live.
-  **So a flyer goes with the building it flies over** (*derived*, 2026-12-28). It hangs on the face under its middle
-  at any height ([31-packages.md](31-packages.md#the-escape--read)), and only a state with the bit `0x8000000`
-  would not, which none of the 540 states of `bases.rlb` has. On openparkan's engine C05 M01's monster, sent to bomb
-  the player's generator, is lost whole, 35 to 50 m aside of it and 70 to 90 m up, as its own bomb takes a stage off the
-  node beneath: in 3 plays of 7 with nobody shooting at it. No recording is known to show it.
+  **A flyer over a building does not go with it, unless it is down inside the building's sphere** (*read* and
+  *measured* 2026-12-28; it stood for a day as ~~so a flyer goes with the building it flies over~~, *derived* from the
+  two reads above with the test between them unread). The placement asks both objects for their agent's spheres, and
+  **hangs the unit on the face's object only where its sphere lies wholly inside that object's**: the centres no
+  farther apart than the radii differ (`Terrain.dll:0x100261a0`–`0x100262ae`). Otherwise it does nothing, and the
+  unit stays the child of what it hung on before. Run whole in an emulator on 4,000 made-up pairs, it hangs on
+  the 2,030 whose centres are that near and on no other; *the control*, a hero on a floor, hangs. What follows:
+  - **The landscape always takes a unit back.** Its sphere is 10,000 about the world's origin
+    (`0x1001b6d0`), and the farthest corner of the 33 maps lies 5,935 from it. So a flyer that comes in over a
+    building from the open is the landscape's child however long it hangs there, and one that rises off a building
+    is the building's, at the last node it was over inside the sphere, until the landscape is under it.
+  - **How low that is** (*measured* from the files' header spheres). A Small Generator's sphere is 56.9
+    about a point 16.2 over its origin: a small flyer, 2.6 in radius, is hung over its middle below 70 m, C04 M02's
+    monster, 27.9, below 45, and C05 M01's, 43.3, only within 13.6 m of the sphere's own centre. A bunker's is
+    52.1 to 56.3 about 1.3 to 4.6 up; a factory's, 111.0 about 26.6. Of the 66 building assemblies none has its sphere
+    reach more than 107.4 over its highest face, and the AI sends a flyer over a building at 115 over its top
+    ([24-motion.md](24-motion.md#a-flyers-walk-points--read-and-measured)): one on its way is over them all.
+  - **So who goes is who is at the building**: whoever stands in it or on it, a flyer on its way in to the pod or to a
+    dock among them, one just made there, and one low among its walls. A hero is hung wherever he stands: his sphere, 2.18, is
+    inside the building's over the middle of every walkable face of 37 of the 38 buildings told apart by
+    mesh and sphere (*measured*). The other is the Prologue's `mtp_s_n1`, whose sphere ends 1.4 under its origin, in a
+    mission that is its briefing alone. A big robot's stands out near the edge: the L-2f's, 12.26, over up to 18% of
+    a bunker's walkable ground, 21% of a generator's and 27% of a tower's, and there it stays the landscape's if it
+    came from there.
+  - **The recordings show no case either way.** `exp_frt.wav` is the sound of a building's node taking a stage, or of
+    a radar's or a deflector's on one, and nothing else's: two of the 923 effects play it, for 516 nodes of
+    `fortif.rlb` and 46 of `parts.rlb`. It is heard to 250 m. Matched against the sound of all 19 recordings it stands out three times, all in
+    "Part 6" (-yNnsqudMzw): 13:54.33 and 24:42.04, the Small Bunker's hull with the hero in it, and 40:17.14, a part of
+    the same bunker with him at its guns and no mark of his radar within 60 m of it. *The control* is
+    the valley tower at 21:53.6 of "Part 4" (Qqs8_i9IeUU), the best match of that recording, though a faint one. The
+    monster of *The Last Gate* ("Part 10", hR6FlNr1H38) says nothing: it never comes to its generator, and is shot down
+    at 17:39.5 over a hill, its life red on the panel, by the hero and his Transformers. Nor does the second
+    raid of "Part 9" (jCwaTHDE8RM): its monster is under the warbots' fire from about 18:00, and the one blast seen on
+    the base, at 18:10, leaves the warehouse standing. A stage taken out of hearing was not looked for.
+
+  **The engine** hung a flyer on the face under it at any height until 2026-12-28, and killed monsters for free: C05
+  M01's, sent to bomb the player's generator, was lost whole to its own bomb, 35 to 50 m aside of it and 70 to 90 m
+  up, in 3 plays of 7. It keeps what a unit hangs on apart from the face it holds now, as read
+  (`a_flyer_goes_with_the_generators_stage_down_inside_its_sphere_and_flies_on_over_it`,
+  `c05_m01s_monster_bombs_the_generator_down_from_over_it_and_is_whole`), and asks that wherever the game asks a
+  unit's parent: its escape, the doors and the pod, the sun and a room's lamps, the pairs of the collision pass and a
+  push down.
 
 What the shipped tables give node 0 (*measured*):
 
@@ -1035,7 +1072,7 @@ So **a blast is stopped by nothing but distance**:
     whose sphere holds the whole tower, so one blast would do both, as the missile did in Part 6;
     ~~which blast, from what, is not established~~ — none was needed.
 - **A unit in a building's room is reached as one in the open is.** It is the
-  building's child while it stands on a face of it
+  building's child while it stands on a face of it, or hovers inside its sphere
   ([24-motion.md](24-motion.md#walking-into-a-building--read-and-measured)), so
   the walk comes to it through the building's slot 15, and its sphere and its
   nodes' spheres are all that is asked of it: not the roof over it, not the

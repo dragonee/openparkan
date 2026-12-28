@@ -27,8 +27,6 @@ use parkan_sim::behaviour::Task;
 use parkan_sim::orders::{self, Order, Target};
 use parkan_world::keys::Keys;
 use parkan_world::play::{Mode, Play};
-use parkan_world::save::{self, Save};
-use std::path::{Path, PathBuf};
 
 const TICK_MS: f64 = 1000.0 / 60.0;
 
@@ -39,8 +37,6 @@ const fn building(n: i32) -> i32 {
 
 struct Player {
     play: Play,
-    /// The mission it was started on, and at what level, which a load opens again.
-    mission: (String, usize),
     /// The way the hero went into the building it is in, for it to go out by.
     way_in: Vec<Vec3>,
     /// Units of the player's that are kept whole besides.
@@ -56,37 +52,17 @@ impl Player {
     /// `PARKAN_WALK_SEED` starts the walker random elsewhere, to try a plan on other draws than the
     /// play's own: a plan that wins on one stream and loses on the next wins by chance.
     fn at_level(mission: &str, level: usize) -> Player {
-        let mut play = Player::opened(mission, level);
+        let mut play = campaign_play_at(mission, Some(level));
         if let Ok(seed) = std::env::var("PARKAN_WALK_SEED") {
             let seed = seed.parse().expect("PARKAN_WALK_SEED is a number");
             assert_ne!(seed, 0, "a xorshift from 0 stays there");
             play.walk_seed = seed;
         }
-        let mission = (mission.to_owned(), level);
-        let mut player = Player { play, mission, way_in: Vec::new(), kept: Vec::new() };
+        // The engine's own keys, whatever the install or the player has made of them.
+        play.set_keys(Keys::listed()).unwrap();
+        let mut player = Player { play, way_in: Vec::new(), kept: Vec::new() };
         player.wait(1.0);
         player
-    }
-
-    /// The mission as it is opened, under the engine's own keys, whatever the install or the player has
-    /// made of them.
-    fn opened(mission: &str, level: usize) -> Play {
-        let mut play = campaign_play_at(mission, Some(level));
-        play.set_keys(Keys::listed()).unwrap();
-        play
-    }
-
-    /// F7: the game saved, in a file of this run's own.
-    fn save(&self, name: &str) -> PathBuf {
-        let at = std::env::temp_dir().join(format!("openparkan-{name}-{}.sav", std::process::id()));
-        save::write(&at, &self.play, &[], &self.mission.0, name).unwrap();
-        at
-    }
-
-    /// F8: played on from the save at `at`.
-    fn load(&mut self, at: &Path) {
-        let fresh = Player::opened(&self.mission.0, self.mission.1);
-        self.play = Save::read(at).unwrap().resume(fresh).unwrap().0;
     }
 
     /// `order` given to the player's own unit `t`.
@@ -1120,7 +1096,8 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
 /// the generator and stays on the pod, where he is in the way of whoever comes to take it back. The
 /// enemy sends its three small flyers for it one after the other, each as the last is lost. On the
 /// play's own seed and `PARKAN_WALK_SEED` 1, 2, 3, 777, 12345 and 3735928559 the mission is won from
-/// here on six, and lost as its script has it on all seven (2026-12-28). On 12345 the monster has the
+/// here on six, and lost as its script has it on all seven (2026-12-28, played before the monster
+/// stopped going down with the stage it breaks). On 12345 the monster has the
 /// generator down as he comes to the ruin, which is a race he can lose.
 fn the_last_gate() -> Player {
     let mut p = Player::new("MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01");
@@ -1160,24 +1137,19 @@ fn c05_m01_is_won_by_holding_the_generator_and_walking_down_into_the_ruin_to_its
 /// stand over the middle of the map, and `mission.cfg` makes the player three transformers; 150 s on
 /// the monster is ordered onto the generator, and with that destroyed the mission fails.
 ///
-/// A player who means to lose has two things to see to:
+/// A player who means to lose **keeps the transformers back, and calls them back.** Shut down as they
+/// are made, they are sent off again some seconds on: `c5m1p`'s `PBM_BASE_DEFENCE_Start` puts every
+/// battle unit he has on patrol, once, in place of what it was told. Left to it they shoot at the
+/// monster all the while.
 ///
-/// - **He keeps the transformers back, and calls them back.** Shut down as they are made, they are sent off
-///   again some seconds on: `c5m1p`'s `PBM_BASE_DEFENCE_Start` puts every battle unit he has on patrol, once,
-///   in place of what it was told. Left to it they shoot at the monster all the while.
-/// - **He saves before the monster comes, and loads when it goes down with the generator standing.** A
-///   flyer hangs on the face under it however high it flies (docs/31, "The escape"), and goes with that
-///   node's stage (docs/26, "What hangs on a node goes with its stage"). So a pass over the generator as its own
-///   bomb takes a stage off it is the monster's end, whole as it was, and the script has no other to send.
-///   That took 3 plays of 7 on the seeds below. What he does until it is sent again moves the draws
-///   everyone walks by, so each try starts that random elsewhere.
-///
-/// Lost on the play's own walk seed and on 1, 2, 3, 777, 12345 and 3735928559 (`PARKAN_WALK_SEED`). With
-/// neither it was 4 of the 7 before 2026-12-28 and 5 after, though the play's own had been among the 4.
+/// Until 2026-12-28 he had to save before the monster came as well, and load when it went down with the
+/// generator standing: the engine hung a flyer on the building under it at any height, so its own bomb
+/// was the monster's end in 3 plays of 7. It hangs there only inside the building's sphere (docs/26,
+/// "What hangs on a node goes with its stage"), and its own bombs do not take it now
+/// (`campaign::c05_m01s_monster_bombs_the_generator_down_from_over_it_and_is_whole`).
 #[test]
 #[ignore = "needs the game install"]
 fn c05_m01_is_lost_with_its_generator_to_the_monster_the_enemy_sends_once_its_capturers_are_gone() {
-    const TRIES: u32 = 5;
     let mut p = the_last_gate();
     let units = p.play.units.len();
     let made = (0..40).any(|_| {
@@ -1186,56 +1158,32 @@ fn c05_m01_is_lost_with_its_generator_to_the_monster_the_enemy_sends_once_its_ca
     });
     p.say("reinforced");
     assert!(made && (units..units + 3).all(|t| p.mine(t)), "three transformers");
-    let (saved, way_in) = (p.save("the-last-gate"), p.way_in.clone());
     let (monster, generator) = (p.by_id(25), p.by_id(building(5)));
-    let lost = (1..=TRIES).any(|tried| {
-        if tried > 1 {
-            p.load(&saved);
-            p.way_in.clone_from(&way_in);
-            p.play.walk_seed ^= tried;
-        }
-        let kept_back = |p: &mut Player, seconds: f32| {
-            for t in units..units + 3 {
-                if p.alive(t) && p.task(t) != Task::Shutdown {
-                    p.order(t, &Order { code: orders::SHUTDOWN, parameter: 0, target: Target::NotDefined });
-                }
-            }
-            p.wait(seconds);
-        };
-        let sent = (0..30).any(|_| {
-            kept_back(&mut p, 2.0);
-            matches!(p.task(monster), Task::Attack { target: Some(id), .. } if id == building(5))
-        });
-        assert!(sent, "{:?}", p.task(monster));
-        // Out of the generator, which does not fall on him.
-        p.go_out();
-        let mut whole = true;
-        for _ in 0..300 {
-            let life = |p: &Player| {
-                let (left, full) = p.play.battle.combat.targets[monster].life_totals();
-                left / full
-            };
-            if p.alive(monster) {
-                whole = life(&p) > 0.9;
-            }
-            kept_back(&mut p, 1.0);
-            if p.outcome().is_some() || !p.alive(monster) {
-                break;
+    let kept_back = |p: &mut Player, seconds: f32| {
+        for t in units..units + 3 {
+            if p.alive(t) && p.task(t) != Task::Shutdown {
+                p.order(t, &Order { code: orders::SHUTDOWN, parameter: 0, target: Target::NotDefined });
             }
         }
-        if p.outcome().is_some() {
-            return true;
-        }
-        // The one way it may fail him: whole a second ago, and gone over what it was bombing.
-        p.say("the monster gone with the stage it broke");
-        let over = p.at(monster) - p.at(generator);
-        assert!(!p.alive(monster) && whole, "at {over}, whole {whole}, {:?}", p.task(monster));
-        assert!(over.truncate().length() < 60.0 && over.z > 40.0, "over the generator: {over}");
-        false
+        p.wait(seconds);
+    };
+    let sent = (0..30).any(|_| {
+        kept_back(&mut p, 2.0);
+        matches!(p.task(monster), Task::Attack { target: Some(id), .. } if id == building(5))
     });
-    std::fs::remove_file(&saved).unwrap();
+    assert!(sent, "{:?}", p.task(monster));
+    // Out of the generator, which does not fall on him.
+    p.go_out();
+    for _ in 0..300 {
+        kept_back(&mut p, 1.0);
+        if p.outcome().is_some() || !p.alive(monster) {
+            break;
+        }
+    }
+    let over = p.at(monster) - p.at(generator);
+    assert!(p.outcome().is_some() || p.alive(monster), "the monster lost first, {over} from the generator");
     p.say("the generator destroyed");
-    assert!(lost && p.owner(building(5)) == 65534, "{:x}", p.owner(building(5)));
+    assert_eq!(p.owner(building(5)), 65534, "{:x}", p.owner(building(5)));
     assert_eq!(p.outcome(), Some(false));
 }
 

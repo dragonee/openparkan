@@ -3014,9 +3014,9 @@ read = true
 module = "Terrain.dll"
 at = "0x10025fc0"
 kind = "function"
-name = "CWorld::PlaceObjectOnWorldFace"
-doc = "the binary's own assertion text"
-read = false
+name = "CWorld::PlaceObjectOnWorldFace (IWorld slot 11): hangs the object on the face's object at the face's part, where the object's agent's sphere lies wholly inside that object's; else nothing"
+doc = "docs/26-damage.md"
+read = true
 
 [[entry]]
 module = "Terrain.dll"
@@ -30048,7 +30048,7 @@ doc = "docs/31-packages.md"
 module = "Control.dll"
 at = "0x1001b4a8"
 kind = "site"
-name = "ground contact: the unit hung on the face under its node sphere's centre whatever its height, unless state bit 0x8000000"
+name = "ground contact: the held face handed to the placement whatever its height, unless state bit 0x8000000; the placement asks the spheres"
 read = true
 doc = "docs/31-packages.md"
 
@@ -30211,3 +30211,35 @@ kind = "site"
 name = "mine takt: dt from whole milliseconds, the difference first"
 doc = "docs/24-motion.md"
 read = true
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x100261fc"
+kind = "site"
+name = "PlaceObjectOnWorldFace: the two agents' spheres (interface 0x18 slot 9 with 2); (R - r)^2 < distance^2 leaves the object on what it hung on"
+read = true
+doc = "docs/26-damage.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x1001b6d0"
+kind = "function"
+name = "landscape interface 0x18 slot 9: a sphere of 10,000 about the world's origin"
+read = true
+doc = "docs/26-damage.md"
+
+[[entry]]
+module = "Terrain.dll"
+at = "0x10056b40"
+kind = "function"
+name = "CBuilding interface 0x18 slot 9: its mesh's sphere"
+read = true
+doc = "docs/26-damage.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10011af0"
+kind = "function"
+name = "stage change: every child hung at the node (GetChildren, joint by slot 16) is handed its life system's kill, slot 7"
+read = true
+doc = "docs/26-damage.md"

@@ -353,21 +353,15 @@ impl Play {
         graph.as_ref()?.cost_into(from, way, vertex, &over.ways, over.on, over.size, random).ok()
     }
 
-    /// The building a robot stands on and its part and node: the face the ground contact holds
-    /// names them, and the placement hangs the unit there (`Terrain.dll:0x10025fc0`), so they are
-    /// its parent and its joint (docs/31, "The node test").
+    /// The building a robot hangs on and its part and node, its parent and its joint (docs/31, "The
+    /// node test"): what the ground contact last hung it on ([`parkan_sim::machine::Walker::hang`]).
     pub(crate) fn standing_on(&self, r: usize) -> Option<(usize, usize, usize)> {
         self.joint_under(&self.robots.get(r)?.1.walker)
     }
 
-    /// The building a walker stands on, its part and its node.
+    /// The building a walker hangs on, its part and its node.
     pub(crate) fn joint_under(&self, walker: &parkan_sim::machine::Walker) -> Option<(usize, usize, usize)> {
-        let (b, face) = walker.ground.and_then(|h| h.solid)?;
-        if self.units.get(b)?.kind != KIND_BUILDING {
-            return None;
-        }
-        let node = self.ground.solids.get(b)?.nodes.iter().find(|n| n.faces.contains(&face))?;
-        Some((b, node.part, node.node))
+        walker.hung.filter(|h| self.units.get(h.0).is_some_and(|u| u.kind == KIND_BUILDING))
     }
 
     /// Robot `r` put on the vertex of building `b`'s hall way nearest it on node `joint` of its

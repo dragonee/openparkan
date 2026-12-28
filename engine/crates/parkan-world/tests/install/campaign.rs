@@ -4745,6 +4745,99 @@ fn the_heros_breath_is_not_drawn_through_them_in_the_last_gates_briefing() {
     assert!(puffs > 0, "it breathes out");
 }
 
+/// *The Last Gate*'s generator with nothing near it: the play, the generator, and the flyer of
+/// logical id `id`, everything else that flies or walks out of the battle.
+fn the_last_gates_generator_and(id: i32) -> (parkan_world::play::Play, usize, usize) {
+    let mut play = campaign_play("MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01");
+    let by_id = |id: i32| play.units.iter().position(|u| u.logical_id == id).unwrap();
+    let (generator, flyer) = (by_id(i32::MIN | 5), by_id(id));
+    for t in play.robots.iter().map(|r| r.0).filter(|&t| t != flyer).collect::<Vec<_>>() {
+        play.battle.combat.targets[t].alive = false;
+    }
+    (play, generator, flyer)
+}
+
+/// Who goes with a building's stage is who hangs on it, and a flyer over it does only down inside its
+/// sphere (docs/26, "What hangs on a node goes with its stage"; `Terrain.dll:0x100261fc`-`0x100262ae`).
+/// The generator's is 56.9 about a point 16.2 up. The enemy's small flyer, 2.6, hangs on it 40 m up and
+/// dies as the node under it is broken; 80 m up it flies on. The monster is 43.3 itself: over the
+/// very middle it has 13.6 to spare, and at 80 m up it is nobody's but the landscape's.
+#[test]
+#[ignore = "needs the game install"]
+fn a_flyer_goes_with_the_generators_stage_down_inside_its_sphere_and_flies_on_over_it() {
+    use glam::Vec3;
+
+    // The flyer, how high its sphere's centre is put over the generator's own origin, and its fate.
+    for (id, up, goes) in [(10, 40.0, true), (10, 80.0, false), (25, 80.0, false)] {
+        let (mut play, generator, flyer) = the_last_gates_generator_and(id);
+        let (middle, radius) = play.battle.combat.targets[generator].agent_sphere;
+        let origin = play.battle.combat.targets[generator].position;
+        assert!(
+            (radius - 56.95).abs() < 0.01 && (middle.z - origin.z - 16.18).abs() < 0.01,
+            "{middle} {radius}"
+        );
+        let robot = play.robots.iter_mut().find(|(t, _)| *t == flyer).map(|(_, r)| r).unwrap();
+        assert!(robot.walker.keeps_floors(), "it flies");
+        let own = robot.collision.1;
+        assert!((own - if id == 25 { 43.31 } else { 2.62 }).abs() < 0.05, "{own}");
+        robot.walker.put(origin + Vec3::new(0.0, 0.0, up) - robot.collision.0);
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        let walker = &play.robots.iter().find(|(t, _)| *t == flyer).unwrap().1.walker;
+        let (under, face) = walker.ground.and_then(|h| h.solid).expect("a face of the generator under it");
+        assert_eq!(under, generator, "at any height it holds the face under it");
+        let node = play.ground.solids[under].nodes.iter().find(|n| n.faces.contains(&face)).unwrap();
+        let joint = (generator, node.part, node.node);
+        assert_eq!(walker.hung, goes.then_some(joint), "{id} at {up}");
+
+        // The hull that node is of, or copies, broken to its next stage.
+        let life = play.battle.combat.targets[generator].parts[joint.1].life.as_mut().unwrap();
+        let stage = life.nodes[joint.2].stage;
+        let broken: Vec<usize> = (1..life.nodes.len()).filter(|&n| life.nodes[n].max > 1.0).collect();
+        for n in broken {
+            life.lose(n, 0.7 * life.nodes[n].max);
+        }
+        play_for(&mut play, 1.0 / 60.0, |_| {});
+        let life = play.battle.combat.targets[generator].parts[joint.1].life.as_ref().unwrap();
+        assert!(life.nodes[joint.2].stage > stage, "the node under it left its stage");
+        assert_eq!(play.battle.combat.targets[flyer].alive, !goes, "{id} at {up}");
+    }
+}
+
+/// So *The Last Gate*'s monster outlives the generator it bombs, from over it, with nobody shooting at
+/// it: 60 m aside and 85 up, where on one of these two starts it was lost to its own bomb until
+/// 2026-12-28, whole, 12.7 s on.
+#[test]
+#[ignore = "needs the game install"]
+fn c05_m01s_monster_bombs_the_generator_down_from_over_it_and_is_whole() {
+    use glam::Vec3;
+    use parkan_sim::orders::{self, Order, Target};
+
+    for around in [1.0_f32, 2.0] {
+        let (mut play, generator, monster) = the_last_gates_generator_and(25);
+        play_for(&mut play, 1.0, |_| {});
+        play.units[generator].clan = Some(play.player_clan);
+        play.walk_seed ^= around as u32 * 7919;
+        let origin = play.battle.combat.targets[generator].position;
+        let robot = play.robots.iter_mut().find(|(t, _)| *t == monster).map(|(_, r)| r).unwrap();
+        robot.walker.put(origin + Vec3::new(60.0 * around.cos(), 60.0 * around.sin(), 85.0));
+        let order = Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(i32::MIN | 5) };
+        robot.order = Some(order);
+        robot.behaviour.order(&order);
+        let mut over = 0;
+        let down = (0..60 * 60).any(|_| {
+            play_for(&mut play, 1.0 / 60.0, |_| {});
+            assert!(play.battle.combat.targets[monster].alive, "lost over the generator, {around}");
+            let walker = &play.robots.iter().find(|(t, _)| *t == monster).unwrap().1.walker;
+            over += usize::from(walker.ground.and_then(|h| h.solid).is_some_and(|s| s.0 == generator));
+            play.progression.as_ref().unwrap().progress.owner(i32::MIN | 5) == 65534
+        });
+        assert!(down, "the generator destroyed");
+        assert!(over > 60, "{over} ticks over it");
+        let (left, full) = play.battle.combat.targets[monster].life_totals();
+        assert!(left > 0.99 * full, "{left} of {full}");
+    }
+}
+
 const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";
 
 /// A unit's guns count by property 6, each its round's own hit points and its explosion's damage
