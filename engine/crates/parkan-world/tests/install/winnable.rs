@@ -849,6 +849,12 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// on the hero once the others are gone. They fight it out until one is left, and the hero finishes
 /// that one from the neutral warbot near his landing.
 ///
+/// Two may be left, and neither able to end the other: on easy on the play's own seed the Transformer
+/// had lost all eight guns by the second minute and the flyer both its plasma guns, and what it had
+/// left, rockets of 40 m/s, scores too low against anything that walks to be fired but now and then. They
+/// circled one another for thirteen minutes unhurt. So the hero waits for one, or for a minute in
+/// which none has lost anything, and sees to whatever is left, the weakest first.
+///
 /// The one left has been `41_mons`, a flyer, on every level and every walk seed tried. With its
 /// Wizard sampling a state step ahead, as read (docs/24, "How the AI drives a machine"), it keeps
 /// moving between its points as it circles the warbot, at heights of 42 to 173 m. Its one node
@@ -876,6 +882,8 @@ fn c03_m04_is_won_by_the_generator_the_neutral_flyer_over_the_water_and_the_tele
 /// battery no longer filled a laser. It drives round what it does no harm through, as a player would,
 /// and won all 21 (2026-12-24). It lost hard on 3735928559 once a machine's lean steered it, and since a gun
 /// with no magazine waits for nothing it wins 20 again, hard on seed 3 lost (2026-12-28).
+/// Since the fire control picks on its timer it wins 19 with the hero stepping in as above, hard on 3735928559 and medium on
+/// 12345 lost, the flyer's body at 20,577 and 2,366 behind a hill the warbot found no way round.
 fn brute_force(level: usize) {
     let mut p = Player::at_level("MISSIONS/CAMPAIGN/CAMPAIGN.04/Mission.01", level);
     let monsters = [9, 7, 5].map(|id| p.by_id(id));
@@ -886,18 +894,33 @@ fn brute_force(level: usize) {
         p.wait(6.0);
         assert!(!idle(&p, monster), "{} wakes", p.play.units[monster].name);
     }
-    let left = |p: &Player| monsters.into_iter().filter(|&t| p.alive(t)).collect::<Vec<_>>();
+    // Those still standing, the weakest first.
+    let left = |p: &Player| {
+        let life = |t: usize| p.play.battle.combat.targets[t].life_totals().0;
+        let mut up: Vec<_> = monsters.into_iter().filter(|&t| p.alive(t)).map(|t| (t, life(t))).collect();
+        up.sort_by(|a, b| a.1.total_cmp(&b.1));
+        up
+    };
+    // Until one is left, or a minute goes by in which none of them has lost anything.
+    let (mut before, mut quiet) = (left(&p), 0);
     let fought = (0..60).any(|_| {
         p.wait(10.0);
-        left(&p).len() == 1
+        let now = left(&p);
+        let hurt = now.iter().any(|(t, l)| before.iter().any(|(b, was)| b == t && l < was));
+        quiet = if hurt || now.len() < before.len() { 0 } else { quiet + 1 };
+        before = now;
+        before.len() == 1 || quiet == 6
     });
-    assert!(fought, "still standing at level {level}: {:?}", left(&p));
-    p.say("two of the three destroyed by the others");
+    assert!(fought && before.len() < 3, "still standing at level {level}: {before:?}");
+    p.say("the others destroyed by one another, or as good as disarmed");
     assert_eq!(p.outcome(), None);
     let warbot = p.by_id(11);
     assert!(p.enter(warbot) && p.play.mode() == Mode::Driving(warbot), "aboard the neutral warbot");
-    let last = left(&p)[0];
-    assert!(p.spare(last, 100.0, 1500.0), "the last of them, at {}", p.at(last));
+    for (last, _) in before {
+        let held = p.spare(last, 100.0, 1500.0);
+        let body = p.play.battle.combat.targets[last].lives().next().map(|l| l.nodes[0].life);
+        assert!(held, "one that was left, at {}, its body at {body:?}", p.at(last));
+    }
     p.wait(15.0);
     p.say("the last destroyed");
     assert_eq!((p.objectives(), p.outcome()), (vec![1], Some(true)));
@@ -1096,9 +1119,9 @@ fn c04_m02s_monster_brings_the_bunker_down_and_its_command_view_with_it() {
 /// the generator and stays on the pod, where he is in the way of whoever comes to take it back. The
 /// enemy sends its three small flyers for it one after the other, each as the last is lost. On the
 /// play's own seed and `PARKAN_WALK_SEED` 1, 2, 3, 777, 12345 and 3735928559 the mission is won from
-/// here on six, and lost as its script has it on all seven (2026-12-28, played before the monster
-/// stopped going down with the stage it breaks). On 12345 the monster has the
-/// generator down as he comes to the ruin, which is a race he can lose.
+/// here, and lost as its script has it, on all seven (2026-12-28, since the monster no longer goes down
+/// with the stage it breaks). Before, 12345 was not won: the monster had the generator down as he
+/// came to the ruin, which is a race he can lose.
 fn the_last_gate() -> Player {
     let mut p = Player::new("MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.01");
     let generator = p.by_id(building(5));

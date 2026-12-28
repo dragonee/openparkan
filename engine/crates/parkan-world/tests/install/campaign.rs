@@ -4814,38 +4814,48 @@ fn a_flyer_goes_with_the_generators_stage_down_inside_its_sphere_and_flies_on_ov
 }
 
 /// So *The Last Gate*'s monster outlives the generator it bombs, from over it, with nobody shooting at
-/// it: 60 m aside and 85 up, where on one of these two starts it was lost to its own bomb until
-/// 2026-12-28, whole, 12.7 s on.
+/// it. Started 85 m over its middle, or 20 aside, it is over the very node its own bomb takes a
+/// stage off, which until 2026-12-28 was its end, whole.
 #[test]
 #[ignore = "needs the game install"]
 fn c05_m01s_monster_bombs_the_generator_down_from_over_it_and_is_whole() {
     use glam::Vec3;
+    use parkan_sim::combat::Event;
     use parkan_sim::orders::{self, Order, Target};
 
-    for around in [1.0_f32, 2.0] {
+    let mut broken_under_it = 0;
+    for aside in [0.0, 20.0, -20.0] {
         let (mut play, generator, monster) = the_last_gates_generator_and(25);
         play_for(&mut play, 1.0, |_| {});
         play.units[generator].clan = Some(play.player_clan);
-        play.walk_seed ^= around as u32 * 7919;
         let origin = play.battle.combat.targets[generator].position;
         let robot = play.robots.iter_mut().find(|(t, _)| *t == monster).map(|(_, r)| r).unwrap();
-        robot.walker.put(origin + Vec3::new(60.0 * around.cos(), 60.0 * around.sin(), 85.0));
+        robot.walker.put(origin + Vec3::new(0.0, aside, 85.0));
         let order = Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(i32::MIN | 5) };
         robot.order = Some(order);
         robot.behaviour.order(&order);
-        let mut over = 0;
         let down = (0..60 * 60).any(|_| {
-            play_for(&mut play, 1.0 / 60.0, |_| {});
-            assert!(play.battle.combat.targets[monster].alive, "lost over the generator, {around}");
+            let events = play.tick(1000.0 / 60.0, [0.0; 2]);
+            assert!(play.battle.combat.targets[monster].alive, "lost over the generator, {aside} aside");
+            // The part and node of the generator whose face is under it, held however high it is.
             let walker = &play.robots.iter().find(|(t, _)| *t == monster).unwrap().1.walker;
-            over += usize::from(walker.ground.and_then(|h| h.solid).is_some_and(|s| s.0 == generator));
+            let under = walker.ground.and_then(|h| h.solid).filter(|&(b, _)| b == generator);
+            let nodes = &play.ground.solids[generator].nodes;
+            let under = under.and_then(|(_, face)| nodes.iter().find(|n| n.faces.contains(&face)));
+            broken_under_it += events
+                .iter()
+                .filter(|e| {
+                    matches!(e, Event::Staged { target, part, node }
+                        if *target == generator && under.is_some_and(|n| (n.part, n.node) == (*part, *node)))
+                })
+                .count();
             play.progression.as_ref().unwrap().progress.owner(i32::MIN | 5) == 65534
         });
         assert!(down, "the generator destroyed");
-        assert!(over > 60, "{over} ticks over it");
         let (left, full) = play.battle.combat.targets[monster].life_totals();
         assert!(left > 0.99 * full, "{left} of {full}");
     }
+    assert!(broken_under_it > 0, "no stage went under it, so nothing was tried");
 }
 
 const C05_MISSION_02: &str = "MISSIONS/CAMPAIGN/CAMPAIGN.05/Mission.02";
