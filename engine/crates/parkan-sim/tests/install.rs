@@ -4,6 +4,7 @@ use glam::Vec3;
 use parkan_formats::control::CONTACT_SUPPORT;
 use parkan_formats::nres::Archive;
 use parkan_formats::{control, cpt, gamedir, landmesh, mesh, mission};
+use parkan_sim::clock::Uptime;
 use parkan_sim::ground::Ground;
 use parkan_sim::machine::Walker;
 
@@ -566,4 +567,33 @@ fn the_push_out_holds_a_mover_at_a_shut_door_the_cell_walk_leaves_out() {
     }
     assert_eq!((left_out, floors), (356, 148));
     assert_eq!(held, [208, 356], "held at the door, a walker by its walls and a flyer by all of it");
+}
+
+/// The hero's running cycle on computers on for longer and longer: twelve steps of 32.8 to 34.8 ms at
+/// 14 m/s, 405.4 ms, each rounded by the state clock's single (docs/24, "The state clock is a
+/// single"). Each length but the first is one the recordings' footsteps are heard at: 400.1 ms in Part 6,
+/// 408.3 and 408.1 in Parts 3 and 4, 384.9 and 383.3 in Parts 7 and 8. The strides are whole, so
+/// he covers the same 5.675 m in each and runs 5.6% faster on the last.
+#[test]
+#[ignore = "needs the game install"]
+fn a_running_heros_cycle_is_as_long_as_the_clocks_step_makes_it() {
+    for (hours, cycle) in [(0.0, 405.4), (7.0, 400.0), (12.0, 408.0), (24.0, 384.0), (50.0, 384.0)] {
+        let (mut w, ground, _) = hero();
+        w.uptime = Uptime::new(hours * 3_600_000.0);
+        w.body.command = [0.0, 1.0, 0.0];
+        let (mut entered, mut last, mut moved) = (Vec::new(), w.machine.step_start_ms, Vec::new());
+        for frame in 1..=360 {
+            w.advance(f64::from(frame) * 1000.0 / 60.0, &ground);
+            if w.machine.step_start_ms != last && w.machine.current == 78 {
+                entered.push(w.machine.step_start_ms);
+                moved.push(w.from.0.truncate());
+            }
+            last = w.machine.step_start_ms;
+        }
+        let n = entered.len() - 1;
+        let measured = (entered[n] - entered[2]) / (n - 2) as f64;
+        assert!((measured - cycle).abs() < 0.1, "{hours} h: {measured} ms a cycle, not {cycle}");
+        let metres = (moved[n] - moved[n - 1]).length();
+        assert!((5.4..5.7).contains(&metres), "{hours} h: {metres} m a cycle");
+    }
 }

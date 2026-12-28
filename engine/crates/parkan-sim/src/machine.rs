@@ -21,6 +21,7 @@ use parkan_formats::cpt::ControlPoint;
 use parkan_formats::mesh::Mesh;
 use serde::{Deserialize, Serialize};
 
+use crate::clock::Uptime;
 use crate::ground::{Ground, Hit, Stood, contact_radius};
 use crate::motion::{self, Body, GRAVITY, Limits, SLOPE_MODE};
 use crate::wizard::Drive;
@@ -311,6 +312,9 @@ pub struct Walker {
     /// When [`Walker::advance`] last ran, which is the ground contact's dt for a caller that
     /// runs no collision pass between the two.
     advanced_ms: f64,
+    /// The computer's uptime, which says how the state clock rounds the end of a step.
+    #[serde(default)]
+    pub uptime: Uptime,
 }
 
 /// One contact point as the ground contact has just looked at it.
@@ -426,6 +430,7 @@ impl Walker {
             drive: None,
             stride_scale: 1.0,
             advanced_ms: 0.0,
+            uptime: Uptime::default(),
         }
     }
 
@@ -551,7 +556,7 @@ impl Walker {
         let world = self.body.to_world(Vec3::from_array(boxed));
         // The step's speed is the largest component of that velocity in the frame of the body as it
         // stands posed, lean and all (`0x1000541e`-`0x1000545b`, control `+0x2e4`). In ms and f64,
-        // so a 50 ms step is 50 ms on the clock.
+        // so a 50 ms step is 50 ms on the clock of a computer just switched on.
         let posed = motion::leaned(self.body.lean).inverse() * Vec3::from_array(boxed);
         let speed = f64::from(posed.abs().max_element());
         let mut step_ms = f64::from(state.length);
@@ -574,7 +579,9 @@ impl Walker {
         }
         let step_ms = step_ms.clamp(f64::from(STEP_MIN) * 1000.0, f64::from(STEP_MAX) * 1000.0);
         self.machine.step_ms = step_ms;
-        self.machine.clock_ms += step_ms;
+        // The clock rounds the sum and the step does not: `+0xf0`, the turn, the pull and the move
+        // all take the length as it is (`0x100058ae`-`0x100058ba`).
+        self.machine.clock_ms = self.uptime.after(self.machine.clock_ms, step_ms);
         if state.mode & STATE_FIXED != 0 {
             return;
         }

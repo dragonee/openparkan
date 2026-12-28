@@ -9,6 +9,7 @@ pub mod behaviour;
 pub mod briefing;
 pub mod cdt;
 pub mod cells;
+pub mod clock;
 pub mod combat;
 pub mod construct;
 pub mod critical;

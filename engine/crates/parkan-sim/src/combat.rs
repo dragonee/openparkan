@@ -13,9 +13,11 @@ use parkan_formats::mesh::Mesh;
 use parkan_formats::pose::Pose;
 use serde::{Deserialize, Serialize};
 
+use crate::clock::Uptime;
 use crate::damage::{Blow, Change, Life, blast, round_hit, share_loss};
 use crate::ground::Ground;
 use crate::hit::{ROUND_SKIPS_FACE, SIGHT_SKIPS_FACE, Strike, map_edge, swept_spheres};
+use crate::machine::{STEP_MAX, STEP_MIN, VELOCITY_STEP_REACH};
 use crate::shield::Shield;
 
 /// A mode-0 round's sideways speed, in its own frame, bleeds off at this many m/s a
@@ -73,6 +75,10 @@ pub struct RoundKind {
     pub turn_rate: [f32; 3],
     /// Its controller's mode: 3 falls under the world's gravity (docs/24, "Gravity").
     pub mode: i32,
+    /// Its first state's fixed step, ms: what it flies by, cut so that speed × step is 5 m at most
+    /// ([`Round::flown`]).
+    #[serde(default)]
+    pub step_ms: f32,
     /// Its controller's `+92`, ms: how long it lasts once node 0 is destroyed before
     /// `KillGameObject` deletes it (`Control.dll:0x100110b1`–`0x100110ce`, `0x1000d080`).
     pub lasts_ms: f32,
@@ -106,6 +112,15 @@ pub struct RoundNode {
 pub const ROUND_OTHER_NODES: usize = 7;
 
 impl RoundKind {
+    /// The length of its state step at `speed`, ms: the state's own, cut so that speed × step is
+    /// at most 5 m and held to 10 ms at the least (`Control.dll:0x1000550e`, `0x100057d6`).
+    fn step_at(&self, speed: f32) -> f64 {
+        let (step, speed) = (f64::from(self.step_ms), f64::from(speed));
+        let reach = f64::from(VELOCITY_STEP_REACH) * 1000.0;
+        let step = if speed * step > reach { reach / speed } else { step };
+        step.clamp(f64::from(STEP_MIN) * 1000.0, f64::from(STEP_MAX) * 1000.0)
+    }
+
     /// What a gun answers for the round it links (property `0x35`, kept at the gun's `+0x174`,
     /// `Control.dll:0x10029816`, `0x10013620` at a level ratio of 1): its nodes' hit points plus
     /// their explosions' damage (docs/14, "Ids 5 and 6 are damage a second"). A bullet's or a
@@ -176,6 +191,47 @@ pub struct Round {
     /// The other nodes a blast knocked off, or that hang on one it did, a bit each by
     /// [`RoundKind::nodes`]: they never go off (docs/26, "What a blast reaches").
     pub knocked: u8,
+    /// When its state step is up on the battle's clock, and how many milliseconds of flight a
+    /// millisecond of that step is ([`Round::flown`]).
+    #[serde(default)]
+    step_ends_ms: f64,
+    #[serde(default)]
+    pace: f64,
+}
+
+impl Round {
+    /// How many seconds the round flies from `from_ms` to `to_ms` on a computer on for `uptime`.
+    ///
+    /// A round is a machine: it plays a state by steps, and moves its velocity × the step's length
+    /// in each, while the clock its next step waits for is a single and rounds the sum
+    /// ([`Uptime::after`]). So on a computer long on it flies faster or slower than its speed, a
+    /// laser's 10 ms being 8 of the clock's from 9.3 hours to 37.3.
+    fn flown(&mut self, kind: &RoundKind, uptime: Uptime, from_ms: f64, to_ms: f64) -> f64 {
+        if self.pace == 0.0 {
+            self.step_ends_ms = from_ms;
+        }
+        let (mut at, mut flown) = (from_ms, 0.0);
+        while at < to_ms {
+            if self.step_ends_ms <= at {
+                let step = kind.step_at(self.frame_speed());
+                let begun = self.step_ends_ms;
+                self.step_ends_ms = uptime.after(begun, step);
+                self.pace = step / (self.step_ends_ms - begun);
+            }
+            let until = self.step_ends_ms.min(to_ms);
+            flown += (until - at).max(0.0) * self.pace;
+            at = until.max(at);
+        }
+        flown / 1000.0
+    }
+
+    /// The largest component of its velocity in its own frame, which cuts its step
+    /// (`Control.dll:0x100054f5`-`0x10005525`).
+    fn frame_speed(&self) -> f32 {
+        let side = self.forward.cross(Vec3::Z).normalize_or(Vec3::X);
+        let up = side.cross(self.forward).normalize_or(Vec3::Z);
+        [self.forward, side, up].iter().fold(0.0, |most, axis| self.velocity.dot(*axis).abs().max(most))
+    }
 }
 
 /// One mesh of a target, posed.
@@ -597,6 +653,12 @@ pub struct Combat {
     pub walks: Vec<(Round, bool)>,
     /// The shift register the life updates' wait is jittered by (`0x10043228`).
     pub life_jitter: crate::economy::ShiftJitter,
+    /// The computer's uptime, which says how fast a round flies for its speed ([`Round::flown`]),
+    /// and the battle's own time, ms, which a computer just switched on has no use for.
+    #[serde(default)]
+    pub uptime: Uptime,
+    #[serde(default)]
+    pub clock_ms: f64,
 }
 
 /// Part `p`'s socket, as the walk from node 0 treats the node standing in for the part's node 0
@@ -853,6 +915,8 @@ impl Combat {
             dying: None,
             taken: [0.0; ROUND_OTHER_NODES],
             knocked: 0,
+            step_ends_ms: 0.0,
+            pace: 0.0,
         });
         Some(self.fired)
     }
@@ -1130,8 +1194,11 @@ impl Combat {
         // turning toward its target first (`0x1000ccc5`).
         let (targets, hero) = (&self.targets, self.hero.as_ref());
         let target_at = |t: usize| if t == targets.len() { hero } else { targets.get(t) };
+        let (uptime, from_ms) = (self.uptime, self.clock_ms);
+        self.clock_ms += f64::from(dt) * 1000.0;
         for r in &mut self.rounds {
             let k = &self.kinds[r.kind];
+            let dt = if uptime.is_fresh() { dt } else { r.flown(k, uptime, from_ms, self.clock_ms) as f32 };
             if let Some(seeker) = k.seeker
                 && let Some(target) = r.target.and_then(target_at).filter(|t| t.alive)
             {
@@ -2403,7 +2470,7 @@ mod tests {
             invulnerable: Default::default(),
             bursts: Vec::new(),
             walks: Vec::new(),
-            life_jitter: Default::default(),
+            ..Default::default()
         };
         let muzzle = Vec3::new(20.0, 5.0, 1.0);
         for shot in 0..2 {
@@ -2523,7 +2590,7 @@ mod tests {
             invulnerable: Default::default(),
             bursts: Vec::new(),
             walks: Vec::new(),
-            life_jitter: Default::default(),
+            ..Default::default()
         };
         // Fired by the nearer post, from inside it: it passes its owner and flies on.
         c.fire(0, Some(1), Vec3::new(20.0, 11.0, 1.0), Vec3::Y, Vec3::ZERO, 1.0, None);
@@ -2882,6 +2949,50 @@ mod tests {
         let v = c.rounds[0].velocity;
         assert!((v.y - 57.0).abs() < 1e-3, "45 and the shooter's 12: {v}");
         assert!((v.x - 1.25).abs() < 1e-3, "2 across, less 0.75 in a quarter second: {v}");
+    }
+
+    /// A battle on a computer on for `hours` with one round of `speed` just fired, its state's step
+    /// `step_ms` long.
+    fn fired_after(hours: f64, speed: f32, step_ms: f32) -> Combat {
+        let mut c = Combat { uptime: Uptime::new(hours * 3_600_000.0), ..Default::default() };
+        c.kinds = vec![RoundKind { top_speed: speed, step_ms, ..laser() }];
+        c.fire(0, None, Vec3::new(10.0, 5.0, 30.0), Vec3::Y, Vec3::ZERO, 1.0, None);
+        c
+    }
+
+    /// A round's step is 5 m of its flight, or its state's own where that is less, held to 10 ms at
+    /// the least, and it moves by the whole of it while the clock takes the nearest single
+    /// (docs/24, "The state clock is a single"): a laser's 10 ms and a 250 m/s shell's 20 are 8
+    /// and 16 of a clock a day old, so both fly a quarter faster, and a 350 m/s bullet's 14.3 are
+    /// 16. The control is the computer on for three hours, whose clock holds every millisecond.
+    #[test]
+    fn a_round_flies_by_the_clocks_steps_and_not_by_its_speed_alone() {
+        for (speed, step_ms, hours, share) in [
+            (10_000.0, 250.0, 3.0, 1.0),
+            (10_000.0, 250.0, 7.0, 1.0),
+            (10_000.0, 250.0, 12.0, 1.25),
+            (10_000.0, 250.0, 24.0, 1.25),
+            (10_000.0, 250.0, 50.0, 0.625),
+            (250.0, 250.0, 3.0, 1.0),
+            (250.0, 250.0, 24.0, 1.25),
+            (350.0, 250.0, 24.0, 0.893),
+            (100.0, 25.0, 24.0, 1.042),
+        ] {
+            let c = fired_after(hours, speed, step_ms);
+            let mut r = c.rounds[0];
+            let at = |tick: u32| f64::from(tick) * 1000.0 / 60.0;
+            let flown: f64 =
+                (0..120).map(|k| r.flown(&c.kinds[0], c.uptime, at(k), at(k + 1))).sum::<f64>() / 2.0;
+            assert!((flown - share).abs() < 0.01, "{speed} m/s after {hours} h: {flown}");
+        }
+        // Through the battle's own tick: a missile of 45 m/s, whose 50 ms are 48.
+        let g = floor();
+        let flown = [0.0, 24.0].map(|hours| {
+            let mut c = fired_after(hours, 45.0, 50.0);
+            (0..30).for_each(|_| drop(c.tick(1.0 / 60.0, &g)));
+            c.rounds[0].position.y - 5.0
+        });
+        assert!((flown[0] - 22.5).abs() < 0.01 && (flown[1] - 23.4).abs() < 0.1, "{flown:?}");
     }
 
     /// A winged SSM (`bm_m_04`) sets its command at load, (0, 1, 0), so it leaves at its

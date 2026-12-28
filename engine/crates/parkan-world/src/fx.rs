@@ -411,7 +411,8 @@ pub struct Fx {
     pub exploded: HashMap<u64, Exploded>,
     /// How long the machine had been on as the play began, in whole milliseconds: the game's clock
     /// counts from its start, and how coarse a single keeps it goes by that
-    /// ([`Instance::update_after`]).
+    /// ([`Instance::update_after`]). The machines, the guns and the rounds go by it too
+    /// ([`parkan_sim::clock::Uptime`]).
     ///
     /// STAND-IN: docs/11-effects.md#the-clock-is-the-machines-uptime-in-a-single--read-measured-and-seen
     /// -- 0, a machine just switched on, whose clock steps by 1 ms; `--uptime` asks for another's.

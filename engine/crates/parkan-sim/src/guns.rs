@@ -11,6 +11,8 @@ use glam::Vec3;
 use parkan_formats::control::{CHANNEL_FOLLOWS, Channel, Component};
 use serde::{Deserialize, Serialize};
 
+use crate::clock::Uptime;
+
 pub const MAGAZINE: usize = 0;
 pub const CAPACITOR: usize = 1;
 pub const SHOT_ENERGY: usize = 2;
@@ -116,13 +118,13 @@ impl Barrel {
     }
 
     /// Head for `to` from wherever the channel is, at the channel's rate; returns
-    /// when it arrives (`0x10022120`).
-    fn head_for(&mut self, to: f32, t_ms: f64) -> f64 {
+    /// when it arrives (`0x10022120`), as the clock keeps it.
+    fn head_for(&mut self, to: f32, t_ms: f64, uptime: Uptime) -> f64 {
         self.from = self.value(t_ms);
         self.to = to;
         self.start_ms = t_ms;
         let ms = if self.rate > 0.0 { 1000.0 * f64::from((to - self.from).abs() / self.rate) } else { 0.0 };
-        self.end_ms = t_ms + ms;
+        self.end_ms = uptime.after(t_ms, ms);
         self.end_ms
     }
 }
@@ -186,6 +188,10 @@ pub struct Gun {
     start_ms: f64,
     next_ms: f64,
     started: bool,
+    /// The computer's uptime, which says how the clock rounds the end of a stroke and of the wait
+    /// after it.
+    #[serde(default)]
+    pub uptime: Uptime,
 }
 
 impl Gun {
@@ -238,6 +244,7 @@ impl Gun {
             start_ms: 0.0,
             next_ms: 0.0,
             started: false,
+            uptime: Uptime::default(),
         }
     }
 
@@ -471,12 +478,12 @@ impl Gun {
     fn advance(&mut self, b: usize, t: f64, shots: &mut Vec<Shot>) {
         self.barrels[b].step -= 1;
         match self.barrels[b].step {
-            3 => self.next_ms = self.barrels[b].head_for(0.5, t),
+            3 => self.next_ms = self.barrels[b].head_for(0.5, t, self.uptime),
             2 => {
                 shots.push(Shot { barrel: b, t_ms: t });
                 self.next_ms = t;
             }
-            1 => self.next_ms = self.barrels[b].head_for(1.0, t),
+            1 => self.next_ms = self.barrels[b].head_for(1.0, t, self.uptime),
             _ => {
                 let barrel = &mut self.barrels[b];
                 barrel.from = 0.0;
@@ -488,7 +495,7 @@ impl Gun {
                 if self.capacitor > 0.0 && self.charge >= self.shot_energy {
                     self.charge -= self.shot_energy;
                 }
-                self.next_ms = t + f64::from(self.interval_ms);
+                self.next_ms = self.uptime.after(t, f64::from(self.interval_ms));
                 self.report = REPORT_INTERVAL;
                 if !self.salvo {
                     self.current = (self.current + 1) % self.barrels.len();
@@ -589,6 +596,25 @@ mod tests {
         let gaps: Vec<f64> = shots.windows(2).map(|w| w[1] - w[0]).collect();
         assert!(gaps.iter().all(|g| (g - 250.0).abs() < 17.0), "{gaps:?}");
         assert_eq!(cannon.rounds, 497, "the fourth stroke is still finishing");
+    }
+
+    /// The wait after a shot is a sum the clock rounds (`Control.dll:0x1002a085`), so a gun of
+    /// 250 ms waits 248 on a computer on for a day, whose clock steps by 8 ms (docs/24, "The
+    /// state clock is a single"). The control is the fresh one.
+    #[test]
+    fn a_guns_wait_is_rounded_to_the_clocks_step() {
+        let wait = |hours: f64| {
+            let mut g = gun([5000.0, 0.0, 0.0, 250.0], &[0.0]);
+            g.uptime = Uptime::new(hours * 3_600_000.0);
+            g.state = CONTINUE_FIGHT;
+            let shot = (0..100).find(|k| {
+                g.tick(f64::from(k * 8));
+                g.report == REPORT_INTERVAL
+            });
+            assert!(shot.is_some());
+            g.next_ms - g.start_ms
+        };
+        assert_eq!((wait(0.0), wait(24.0)), (250.0, 248.0));
     }
 
     #[test]

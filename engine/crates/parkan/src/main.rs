@@ -65,7 +65,8 @@
 //! world while its voices speak and its subtitles run, until the path ends or Esc skips it.
 //! `--skip-briefing` starts in the cockpit at once, and `--briefing-at SECONDS` draws a
 //! `--screenshot` of the briefing that far in. `--uptime HOURS` has the machine on for that long as the
-//! mission starts: the game's effects go by a clock that grows coarser with it (docs/11).
+//! mission starts: the game's effects go by a clock that grows coarser with it (docs/11), and its
+//! machines and rounds add up their steps on it, so they go faster or slower (docs/24).
 //!
 //! The objectives screen opens as the cockpit first shows and closes 7 s later; F12 opens and
 //! closes it, and Esc closes it. M opens the satellite map, and ] and [ make it more or less
@@ -252,7 +253,8 @@ struct Args {
     /// `--briefing-at SECONDS`: a screenshot of the briefing that far in.
     briefing_at: Option<f64>,
     /// `--uptime HOURS`: how long the machine has been on as the mission starts, which the clock of
-    /// the game's effects counts from (docs/11): 0 when not given, and a save keeps its own.
+    /// the game's effects and machines counts from (docs/11, docs/24): 0 when not given, and a save
+    /// keeps its own.
     uptime: Option<f64>,
     /// `--objectives`, `--map`: a screenshot with the objectives screen up, or the map open.
     objectives: bool,

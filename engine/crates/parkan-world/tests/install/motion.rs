@@ -1713,3 +1713,39 @@ fn ballens_crossings_l_2f_banks_into_a_turn_as_the_recordings_does() {
     assert!((rate - 45.0).abs() < 4.0, "the recording's 45 a second: {rate}");
     assert!(rolls.iter().all(|&r| r > -1.0), "never out of the turn: {rolls:.0?}");
 }
+
+/// Every machine, every gun and the battle go by the computer's uptime through the play, and on one
+/// just switched on, the default, by none: the hero with W held covers 5.6% more ground in the same
+/// two seconds on a computer on for a day, whose state clock takes his twelve steps of 32.8 to
+/// 34.8 ms for 32 each (docs/24, "The state clock is a single").
+#[test]
+#[ignore = "needs the game install"]
+fn the_hero_runs_faster_on_a_computer_on_for_a_day() {
+    let run = |hours: f64| {
+        let (mut play, _) = mission_01_play();
+        assert_eq!(play.fx.uptime_ms, 0.0, "the default is a computer just switched on");
+        play.fx.uptime_ms = hours * 3_600_000.0;
+        play.hero.key("SCAN_W", true);
+        play_for(&mut play, 1.0, |_| {});
+        let fresh = play.hero.walker.uptime.is_fresh()
+            && play.battle.combat.uptime.is_fresh()
+            && (play.robots.iter().chain(&play.emplacements))
+                .all(|(_, r)| r.walker.uptime.is_fresh() && r.guns.iter().all(|g| g.uptime.is_fresh()));
+        let coarse = !play.battle.combat.uptime.is_fresh()
+            && (play.robots.iter().chain(&play.emplacements))
+                .all(|(_, r)| !r.walker.uptime.is_fresh() && r.guns.iter().all(|g| !g.uptime.is_fresh()));
+        assert_eq!((fresh, coarse), (hours == 0.0, hours != 0.0));
+        let mut far = 0.0;
+        let mut at = play.hero.walker.body.position.truncate();
+        play_for(&mut play, 2.0, |play| {
+            let now = play.hero.walker.body.position.truncate();
+            far += now.distance(at);
+            at = now;
+        });
+        far
+    };
+    let (fresh, day) = (run(0.0), run(24.0));
+    let ratio = day / fresh;
+    assert!((fresh - 28.0).abs() < 0.6, "14 m/s: {fresh} m in two seconds");
+    assert!((1.04..1.07).contains(&ratio), "{day} m against {fresh}");
+}

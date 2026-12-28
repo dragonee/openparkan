@@ -19,6 +19,7 @@ use parkan_formats::mesh::{NO_PARENT, NO_SLOT};
 use parkan_formats::mission::{Mission, Value};
 use parkan_formats::pose::{IDENTITY, Pose, multiply, rotate};
 use parkan_sim::behaviour::{Behaviour, Walk};
+use parkan_sim::clock::Uptime;
 use parkan_sim::damage::{GroundDamage, Life};
 use parkan_sim::device::{Item, Motion};
 use parkan_sim::effects::Frame;
@@ -1184,6 +1185,17 @@ impl Robot {
         self.fire_part = None;
         for g in &mut self.guns {
             g.relink(if g.gate.guided() { target } else { None });
+        }
+    }
+
+    /// Have the unit's machine and its guns round their steps as the game's clock does, the
+    /// computer having been on for `uptime_ms` as the unit's own time stood at 0 ([`Uptime`]).
+    pub fn on_for(&mut self, uptime_ms: f64) {
+        if self.walker.uptime.is_fresh() {
+            self.walker.uptime = Uptime::new(uptime_ms);
+        }
+        for gun in &mut self.guns {
+            gun.uptime = self.walker.uptime;
         }
     }
 

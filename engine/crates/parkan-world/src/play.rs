@@ -29,6 +29,7 @@ use parkan_sim::behaviour::{
     SERVICE_MAGAZINE, Search, Seen, Senses, Takt, Task, Usable, Worth, crossing, distance_score, fire_bar,
     fire_line, fire_wait_ms,
 };
+use parkan_sim::clock::Uptime;
 use parkan_sim::combat::{Event, Part, Round, Target};
 use parkan_sim::damage::{
     FLIGHT_MS, KNOCK_OFF_SPINS, KNOCK_OFF_TOP_SPEED, KNOCK_OFF_TOP_SPIN, Life, touching,
@@ -2673,6 +2674,7 @@ impl Play {
         self.hear();
         self.refresh_present();
         self.cut_areals();
+        self.keep_clocks();
         self.tick_robots(dt_ms, mouse);
         self.tick_dummies(dt_ms);
         self.tend_modes();
@@ -4315,6 +4317,27 @@ impl Play {
         let (now, at) = (unit.time_ms, unit.walker.body.position);
         let contacts = unit.radar.scan(now, at, world, &cells).to_vec();
         contacts.iter().filter_map(|&i| self.radar_id(i)).collect()
+    }
+
+    /// Every machine's clock, every gun's and every round's goes by the computer's uptime, as the
+    /// effects' does ([`crate::fx::Fx::uptime_ms`]). On one just switched on there is nothing to do.
+    ///
+    /// STAND-IN: docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard -- what
+    /// is drawn between two steps goes on the play's own clock, so nothing hops by the clock's
+    /// steps; the devices, a unit's and a building's, and a construction's states keep their
+    /// lengths. A building's items are 0.4% off at the most on any clock to 32 ms, its states 2.4%;
+    /// a unit's wheels are within 4% at 8 ms, but the M-42t's belts are 9% fast and the S-42t's turn
+    /// at 0.56 of their rate.
+    fn keep_clocks(&mut self) {
+        let (on, now) = (self.fx.uptime_ms, self.hero.time_ms);
+        if on == 0.0 {
+            return;
+        }
+        self.hero.robot.on_for(on);
+        for (_, robot) in self.robots.iter_mut().chain(&mut self.emplacements) {
+            robot.on_for(on + now - robot.time_ms);
+        }
+        self.battle.combat.uptime = Uptime::new(on);
     }
 
     /// Every other robot's tick: a robot of a clan that thinks, the enemy's too, runs its

@@ -571,6 +571,7 @@ impl Battle {
             }),
             turn_rate: controller.triples[TRIPLE_TURN],
             mode: controller.mode,
+            step_ms: controller.states.first().map_or(0.0, |s| s.length),
             lasts_ms: controller.death_ms as f32,
             node_sphere,
             nodes: round_nodes,
