@@ -1199,6 +1199,20 @@ impl Robot {
         }
     }
 
+    /// The fight module's own hand-over (`Control.dll:0x100280d0`, `0x10028130`): every gun takes
+    /// the turret's `target` and starts its lock again, but an unguided one on a turret still in
+    /// `CIS_MANUALCONTROL` is given none (`0x10028164`). The module hands the target first and
+    /// puts the turret in `CIS_POINTTRACE` after (`Behavior.dll:0x10024b1b`, `0x10024c51`), and
+    /// neither that nor a pass on the same target relinks. **So a unit's unguided guns have no
+    /// target, and no range gate, on the first target it has**, and get both with the next one,
+    /// or with another part of the first ([`parkan_sim::turret::Rig::tracing`]).
+    pub fn relink_for_fight(&mut self, target: Option<usize>) {
+        let tracing = self.rig.tracing;
+        for g in &mut self.guns {
+            g.relink(target.filter(|_| tracing || g.gate.guided()));
+        }
+    }
+
     /// The first half of a tick: game time moves on, the machine's steps due by then run,
     /// and the turret takes the step's strafe offset.
     pub fn advance(&mut self, dt_ms: f64, ground: &Ground) {
@@ -1549,6 +1563,7 @@ impl Robot {
     /// is asked 0.5708 of a turn whatever the point, on a channel that poses nothing
     /// (docs/34-progression.md, "How its gun aims").
     pub fn aim_at(&mut self, point: Vec3) {
+        self.rig.tracing = true;
         let (Some(yc), Some(pc)) = (self.rig.yaw, self.rig.pitch) else { return };
         let (yaw, pitch) = (self.rig.channels[yc], self.rig.channels[pc]);
         let index = |i: i32| usize::try_from(i).ok();

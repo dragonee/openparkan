@@ -1,6 +1,6 @@
 //! The AI's two aims, set against the recordings (docs/29, "The two aims, set against the
-//! recordings"): a unit attacking in the open holds a gun whose score is short of its bar, and an
-//! animal spits only as its body faces its man.
+//! recordings"): a unit attacking in the open holds a gun whose score is short of its bar, an
+//! animal spits only as its body faces its man, and then as fast as its gun lets it.
 
 use super::common::*;
 use super::towers::{hero_alone_against, tick_held, unit};
@@ -107,4 +107,49 @@ fn c03_m02s_spider_spits_only_as_its_body_comes_round_to_its_man() {
     assert!(away > 600 && held_away > 120, "it turns away from him, {away} ticks, {held_away} on an order");
     // The gate's 45.8°, and what the body turns in the half stroke before the round leaves.
     assert!(spits.iter().all(|s| s.1 < 70.0), "{spits:?}");
+}
+
+/// A medusa hit from 235 m spits as fast as its gun lets it, 0.83 s apart: its magazine is unlimited,
+/// and the fight module reads that −1 as an unsigned number, so 30 ÷ it is no wait
+/// (`Behavior.dll:0x1001b561`). And it spits from there though its round, and so its gun's range
+/// gate, reaches 200 m: the module hands the turret its first target before it puts it in
+/// `CIS_POINTTRACE` (`0x10024b1b`, `0x10024c51`), and a relink in `CIS_MANUALCONTROL` gives an
+/// unguided gun none (`Control.dll:0x10028164`). In the recording of Training Mission 2
+/// (VUOXXTEuxeQ, 3:21.45 to 3:30.6) one spits 12 times in 9.1 s, from about 285 m to 200. In the 8 s
+/// here it spits 10 times; with a wait of 0.5 to 2 s it did 5, and with the gate from the start none.
+#[test]
+#[ignore = "needs the game install"]
+fn c01_m03s_medusa_spits_as_fast_as_its_gun_lets_it_and_past_its_rounds_range() {
+    let mut play = campaign_play_at(gamedir::C01_MISSION_03, Some(0));
+    play.god_mode();
+    let medusa = unit(&play, 4);
+    hero_alone_against(&mut play, &[medusa]);
+    let from = play.battle.combat.targets[medusa].position;
+    let at = on_the_ground(&play, from.x - 235.0, from.y);
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..40 {
+        tick_held(&mut play, at, &mut seen);
+    }
+    let kinds = &play.battle.combat.kinds;
+    let mut laser = play.hero.rounds.iter().flatten().copied();
+    let laser = laser.find(|&k| kinds[k].name.starts_with("bl_")).expect("the hero's laser");
+    let eye = play.hero.collision_centre() + Vec3::Z * 2.0;
+    let line = play.battle.combat.targets[medusa].centre - eye;
+    play.battle.combat.fire(laser, None, eye, line, Vec3::ZERO, 1.0, None);
+    let mut spits = Vec::new();
+    for n in 0..8 * 60 {
+        if tick_held(&mut play, at, &mut seen).contains(&medusa) {
+            let off = play.battle.combat.targets[medusa].position.distance(at);
+            spits.push((n as f32 / 60.0, off));
+        }
+    }
+    eprintln!("{spits:.2?}");
+    assert!(spits.len() >= 8 && spits.iter().all(|s| s.1 > 205.0), "from past its gate: {spits:?}");
+    let gaps: Vec<f32> = spits.windows(2).map(|w| w[1].0 - w[0].0).collect();
+    assert!(gaps.iter().all(|g| (0.80..0.95).contains(g)), "its stroke and its interval: {gaps:?}");
+    // Its gun has no target to measure to, and gets one with the next hand-over.
+    let robot = &mut play.robots.iter_mut().find(|r| r.0 == medusa).unwrap().1;
+    assert!(robot.fire_target.is_some() && robot.guns[0].target.is_none());
+    robot.relink_for_fight(robot.fire_target);
+    assert!(robot.guns[0].target.is_some(), "in CIS_POINTTRACE an unguided gun has its target");
 }

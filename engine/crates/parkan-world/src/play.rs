@@ -710,9 +710,7 @@ fn aim_and_fire(
     if target.is_some() && target != robot.fire_target {
         robot.fire_target = target;
         robot.fire_part = None;
-        for g in &mut robot.guns {
-            g.relink(target);
-        }
+        robot.relink_for_fight(target);
     }
     // A pass that finds no target ends before the turret and the guns are touched
     // (`0x100249fe`), and nothing but the module's reset takes a target back (`0x10025107`). So
@@ -721,9 +719,7 @@ fn aim_and_fire(
     let held = robot.fire_target.filter(|i| !battle.combat.gone.contains(i));
     let Some(victim) = held.and_then(|i| battle.combat.target(i)) else {
         if robot.fire_target.take().is_some() {
-            for g in &mut robot.guns {
-                g.relink(None);
-            }
+            robot.relink_for_fight(None);
         }
         robot.target_point = None;
         robot.fire_part = None;
@@ -742,9 +738,7 @@ fn aim_and_fire(
     // node as much as a new target (`Control.dll:0x100280e7`–`0x10028126`), and a relink
     // starts every gun's lock again (`0x1002a160`).
     if robot.fire_part.is_some_and(|held| held != part) {
-        for g in &mut robot.guns {
-            g.relink(target);
-        }
+        robot.relink_for_fight(target);
     }
     let (point, part_radius) = victim.slot_sphere(part).unwrap_or((victim.position, 0.0));
     // The target's outer radius, its variable `0x206` (`0x1000648c`, `0x1000cbe3`): from its

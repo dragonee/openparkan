@@ -365,6 +365,13 @@ pub struct Rig {
     /// target triple (`0x1002874d`, `0x10028933`), so this is what the triple's x holds then,
     /// in place of a yaw ([`Rig::hand_over`]).
     pub traced_x: Option<f32>,
+    /// Whether the turret's state word is `CIS_POINTTRACE` (`0x400`), and not the
+    /// `CIS_MANUALCONTROL` it is built in (`0x10027103`). Every aiming pass of the fight module
+    /// puts it there, **after** it hands the turret its target (`Behavior.dll:0x10024c51` against
+    /// `0x10024b1b`), and only a take puts it back. What the relink under a new target asks of
+    /// an unguided gun is this word (`Control.dll:0x10028164`).
+    #[serde(default)]
+    pub tracing: bool,
     pub shake: Shake,
     /// The strafe offset the control takt hands the turret, in radians (`0x10005ab8`);
     /// the caller keeps it. The yaw channel plays it on top of its value ([`Rig::frame_of`]).
@@ -416,6 +423,7 @@ impl Rig {
             traced: None,
             wanted: None,
             traced_x: None,
+            tracing: false,
             shake: Shake::default(),
             strafe: 0.0,
             channels,
@@ -466,6 +474,7 @@ impl Rig {
         self.traced = None;
         self.wanted = None;
         self.traced_x = None;
+        self.tracing = false;
         let v = lead + 0.5 - held;
         v - v.floor()
     }
