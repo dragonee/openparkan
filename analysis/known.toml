@@ -1500,7 +1500,7 @@ doc = "docs/04-missions.md"
 module = "iron3d.dll"
 at = "0x10081c10"
 kind = "function"
-name = "draws env_mineral at each lode's ground point"
+name = "draws env_mineral over each lode: 17.5 over the land, at a scale of (3, 3, 35), in time mode 2"
 read = true
 doc = "docs/04-missions.md"
 

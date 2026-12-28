@@ -26,9 +26,14 @@ pub const FACTORY: u32 = 0x8000_0010;
 pub const TOWERS: u32 = 0x8030_0000;
 pub const BUNKERS: u32 = 0x8007_0000;
 pub const OTHER_BUILDINGS: u32 = 0x8000_044e;
-/// A lode's plume, and how near a building hides it.
+/// A lode's plume, and how near a building hides it. It stands [`LODE_PLUME_UP`] over the ground
+/// (`iron3d.dll:0x10081e10`), its instance's own scale [`LODE_PLUME_SCALE`] (`0x10081e50`): three
+/// times as wide and thirty-five times as tall as its record, whose outer ray, 10 long about a
+/// place 4.5 up, then runs from the ground to 350 m over it.
 pub const LODE_PLUME: &str = "env_mineral";
 pub const LODE_PLUME_REACH: f32 = 80.0;
+pub const LODE_PLUME_UP: f32 = 17.5;
+pub const LODE_PLUME_SCALE: Vec3 = Vec3::new(3.0, 3.0, 35.0);
 
 /// *"Minerals found..."* and its voice, which `iron3d.dll`'s callback on a behaviour's notice 2
 /// gives (`0x1007e861`).
@@ -357,9 +362,9 @@ impl Play {
         strings.get(&building_name_id(self.units[t].type_word, size)).cloned().unwrap_or_default()
     }
 
-    /// Each found lode's plume, `effects.rlb`'s `env_mineral` on the ground under it, shows while
+    /// Each found lode's plume, `effects.rlb`'s `env_mineral` over the ground under it, shows while
     /// no building of any clan stands strictly within 80 of it (`iron3d.dll:0x10081c10`,
-    /// `0x10081cd1`; docs/32, "The plume").
+    /// `0x10081cd1`; docs/32, "The plume"). It is started in time mode 2 (`0x10081e77`).
     ///
     /// DEPARTURE: docs/32-builder.md#a-mine-must-stand-on-a-lode -- a lode not found shows none. The
     /// game's own function never asks the found word (`+0xc`) and puts a plume on every lode as the
@@ -382,8 +387,13 @@ impl Play {
                 self.fx.retain(|o, _| *o != owner);
             } else if !hidden && !shown {
                 let z = self.ground.below(lode.x, lode.y, 1.0e5).map_or(lode.z, |h| h.point.z);
-                let frame = parkan_sim::effects::Frame::along(Vec3::new(lode.x, lode.y, z), Vec3::X, 1.0);
-                self.fx.start(owner, LODE_PLUME, frame, 1.0, now_ms, None);
+                let [x, y, up] = LODE_PLUME_SCALE.to_array();
+                let frame = parkan_sim::effects::Frame {
+                    origin: Vec3::new(lode.x, lode.y, z + LODE_PLUME_UP),
+                    axes: [Vec3::X * x, Vec3::Y * y, Vec3::Z * up],
+                    points: false,
+                };
+                self.fx.start(owner, LODE_PLUME, frame, 1.0, now_ms, Some(parkan_formats::fxid::TIME_LOOP));
             }
         }
     }

@@ -2679,6 +2679,51 @@ fn c03_m01s_plant_blown_apart_throws_lumps_of_its_own_materials() {
     assert!(lumps.iter().all(|m| wear.contains(m)), "{lumps:?} of {wear:?}");
 }
 
+/// A lode's plume is a column of light into the sky (docs/32, "The plume"): its instance stands 17.5
+/// over the ground at a scale of (3, 3, 35), so its record's outer ray, 4 across and 10 long about a
+/// place 4.5 up, is 12 wide and runs from the ground to 350 over it, the inner one 6 wide to 140, and
+/// the smoke starts at the ground and not 18.5 under it. On Mission 03's recording (DW8XuX10y0U) the
+/// column leaves the top of the picture from far across the valley (2:12) and from above (3:13).
+#[test]
+#[ignore = "needs the game install"]
+fn mission_03s_lode_plume_is_a_column_350_m_tall_from_the_ground() {
+    use parkan_world::fx::Owner;
+
+    let (mut play, _) = mission_03_play();
+    // The looks are resolved before the first tick makes the plume, as a mission's opening has it:
+    // its rays, whose material no other effect of the mission's names, were left without one.
+    let game = gamedir::find(None).expect("a Parkan install: set PARKAN_DIR");
+    let mut store = parkan_world::textures::TextureStore::open(&game).unwrap();
+    play.fx.resolve_looks(&mut store).unwrap();
+    play_for(&mut play, 3.0, |_| {});
+    let lode = play.commander.lodes[0].position;
+    let ground = play.ground.below(lode.x, lode.y, 1.0e5).unwrap().point;
+    let plume = play.fx.owned(Owner::Lode(0)).next().expect("the lode's plume");
+    let mut sprites = Vec::new();
+    let eye = ground + glam::Vec3::new(-300.0, 0.0, 10.0);
+    plume.sprites_from(play.hero.time_ms, Some(eye), true, &mut sprites);
+    let looked = play.fx.sprites(play.hero.time_ms, eye, |_| true);
+    assert_eq!(looked.iter().filter(|(_, s)| s.material == "TOK41_RayR").count(), 2, "both rays drawn");
+    let rays: Vec<_> = sprites.iter().filter(|s| s.material == "TOK41_RayR").collect();
+    let (foot_and_top, across): (Vec<_>, Vec<_>) = rays
+        .iter()
+        .map(|s| {
+            let [up, across, _] = s.matrix.expect("turned about its own length");
+            let middle = s.centre - ground;
+            assert!(up.truncate().length() < 1e-3 && middle.truncate().length() < 1e-3, "upright");
+            ((middle.z - up.z / 2.0, middle.z + up.z / 2.0), across.length())
+        })
+        .unzip();
+    for (got, want) in foot_and_top.iter().zip([(0.0, 350.0), (0.0, 140.0)]) {
+        assert!((got.0 - want.0).abs() < 0.01 && (got.1 - want.1).abs() < 0.01, "{foot_and_top:?}");
+    }
+    assert!(across.iter().zip([12.0, 6.0]).all(|(a, b)| (a - b).abs() < 1e-3), "{across:?}");
+    // The smoke's channel is in metres, whatever the scale, from 18.5 under the instance.
+    let smoke = sprites.iter().filter(|s| s.material == "smoke_r2_add").map(|s| s.centre.z - ground.z);
+    let (low, high) = smoke.fold((f32::MAX, f32::MIN), |(l, h), z| (l.min(z), h.max(z)));
+    assert!((-1.1..3.0).contains(&low) && (60.0..80.0).contains(&high), "{low} to {high}");
+}
+
 /// The crater glow "Let's Play - Parkan: Iron Strategy, Part 5" (PfAg6zSe-yM) shows at 4:19 is
 /// C03 M01's second volcano's, the `s_tree_33` at (745.86, 580.96), seen from (1110.5, 366.8),
 /// where the satellite map and the radar put the hero (docs/11, "The recording looks at the

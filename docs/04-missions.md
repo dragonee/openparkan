@@ -399,7 +399,8 @@ through `IMission` slots 12 and 13. `iron3d.dll:0x10081880` builds one 24-byte
 record per lode — x, y, a zero z, the found flag, the type `0x10001000` and
 the amount — and gives the list to `ArealMap.dll`'s
 `SetMineralLode` (`0x10021db0`); `0x10081c10` then draws `effects.rlb`'s
-`env_mineral` on the ground under each. `0x10001000` is the type the builders'
+`env_mineral` ~~on the ground under~~ over each, a column of light 350 m tall
+([32](32-builder.md#a-mine-must-stand-on-a-lode); *corrected* 2026-12-28). `0x10001000` is the type the builders'
 minerals search looks for, and the search skips a lode whose found flag is set
 and sets it when a unit gets within 10 m ([31-packages.md](31-packages.md)).
 

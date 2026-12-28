@@ -500,6 +500,26 @@ list (`0x100728e0`, any clan, strictly nearer) before drawing each
 (`0x10081cd1`). *Seen*: the plume over *The Field Base*'s lode is there at 194.5 s
 and gone at 195.0 s, as the mine appears beside it (below).
 
+**It is a column of light into the sky** (*read* and *seen* 2026-12-28; the pages had it on the
+ground at its record's own size, and openparkan drew it so). The instance stands **17.5 over** the
+highest land at the lode's x, y (`0x10081e10`, the float at `0x100e65b4`), unturned, and is given a
+scale of its own, **(3, 3, 35)** (`0x10081e50`–`0x10081e6b`, the manager's slot `0x20`), and time
+mode 2 (`0x10081e77`). The record's figures fall in with that:
+
+| emitter | in the record | in the world, over the ground |
+|---|---|---|
+| ray 0 (`TOK41_RayR`, upright) | 4 across, 10 long, its middle 4.5 up | 12 wide, from 0 to 350 |
+| ray 1 | 2 across, 4 long, its middle 1.5 up | 6 wide, from 0 to 140 |
+| two streams of `smoke_r2_add` | from 18.5 down to 60 up, and to 10.5 down | from 1 under to 77.5, and to 7 |
+
+A stream's channel is in metres whatever the scale
+([11-effects.md](11-effects.md#a-sprite-is-drawn-through-its-frame--read)). *Seen* on Mission 03
+(`DW8XuX10y0U`): the column runs out of the top of the picture from across the valley at 2:12 and in
+the command view at 3:13, white at its foot and red about it. The briefing's words are *"the fiery
+plume of hot gases"*. openparkan had the plume at a scale of 1 with its foot on the ground, so its
+smoke rose from 18.5 m under it, and drew neither ray: their material is named by no other effect
+of the mission, and the plume was loaded after the materials were.
+
 The function reads each lode's place and never its found word (`+0xc`), so **a lode nobody has
 found burns too**, from the moment the mission loads (its two callers, `0x10081869` and
 `0x10081975`, are the save's and the mission's load). Every campaign lode starts found; *The

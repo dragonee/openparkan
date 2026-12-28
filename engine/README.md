@@ -508,7 +508,7 @@ the own panel's unit while aboard.
   Esc puts it away with *"Building was cancelled by user"*.
 - The selected units and the unit under the cursor are bracketed in the world in the marking
   rule's colour, the player's named in green, with their class icon and bars. Each lode's
-  plume, `env_mineral`, shows on the ground under it once it is found (the game shows it before
+  plume, `env_mineral`, a column of light 350 m tall, stands over it once it is found (the game shows it before
   that too), until a building stands within 80.
 - Telepresence: a unit page's three drive buttons take the selected unit over (mode 2) with
   its own cockpit and table while the hero stays in the bunker; Esc goes back to the command

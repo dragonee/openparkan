@@ -1502,6 +1502,9 @@ impl Play {
             fx.preload_explosion(e);
         }
         fx.preload_shields(&battle.combat);
+        if !mission.viewpoints.is_empty() {
+            fx.template(crate::selection::LODE_PLUME);
+        }
         tell(Step::Effects);
         let number = |v: Value| match v {
             Value::Int(i) => i64::from(i),
