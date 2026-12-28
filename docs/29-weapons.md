@@ -1516,6 +1516,78 @@ last had, and its guns' gates measure to it, until that target is gone from the 
 it, the tushkan, the bird or the medusa, turned 32° or more from what it attacks; none of the
 parts read shows one attacking.
 
+#### Parts 6 and 6.5, looked through — *seen*, *measured* and *read*
+
+The rest of the footage of C03 M02, both on the easy level (2026-12-28): "Part 6" (-yNnsqudMzw) from
+5:00 to its end and all of "Part 6.5" (9SBZOCWv_vE), in pictures 5 s apart, on the satellite map every
+2 s, and at 4 to 20 frames a second where one of the aims above could show. **One of the three shows:
+an animal holds its fire while it faces away, with nothing but the facing to hold it.** Free fire on a
+building and a turret on a lost target do not.
+
+**The large spider holds its spit for 8.7 s, its enemy off its nose** (Part 6.5, 9:40.0–9:48.7).
+
+- **Its gate cannot hold it** (*measured*). Its round, `ba_b_05`, has a seeker of 3.0 rad, so its gun
+  refuses nothing short of 171.9° off the barrel, where the small spider's stops at 45.8°.
+- **Nor can a wait** (*read*). Its gun has no magazine to count, property `0x800` is −1, and the fight
+  module widens that with a zero high word (`Behavior.dll:0x1001b561`–`0x1001b571`): 30 ÷ 4,294,967,295 s.
+  What is left is its stroke and its interval, 0.33 + 2.5 = **2.83 s** a spit. The clock Part 6.5 ran on
+  stretches that by no more than 2%: over the same half minute the bunker's own gun, 2.25 s by its
+  figures, goes every 2.29.
+- **It is on a patrol, not an attack** (*measured*). `c3m2p` shuts unit 12 down in `Init` and, once the hero
+  is in route 1, orders it to attack him; on the easy level the next lines put a patrol of 20 m about
+  (316, 996) in place of that. An animal under any order but migrate takes no interrupt
+  ([31-packages.md](31-packages.md#a-hit-pulls-a-unit-in--read)), so its fire control stays on the
+  nearest hostile contact. That is MTW-3, at 86 m and nearer; no other enemy is within 150 m.
+
+| time | MTW-3 from it | its body off MTW-3 | error |
+|---|---:|---:|---:|
+| 9:40.4 | 86 m | 64° | 10° |
+| 9:42.8 | 47 m | 59° | 11° |
+| 9:44.4 | 26 m | 57° | 13° |
+| 9:45.0 | 19 m | 56° | 16° |
+| 9:45.6 | 12 m | 48° | 21° |
+| 9:46.4 | 18 m | 36° | 16° |
+| 9:48.4 | 19 m | 43° | 16° |
+
+Its places are the map's, good to 3 m, and its heading is its mesh drawn from the bunker's sight every
+15° and set against the picture, good to 10°. A spider asked nothing would have spat at least once by
+9:45.0 and three times by the end. What else could have held it is ruled out there: its walker is not
+idle, since its feet raise dust and its body turns through 80°; and its line is open, since MTW-3's laser
+strikes it at 9:41.4, 9:43.9 and 9:46.3.
+
+**The control** is its own spit, seen at 10:35.0 and 10:38.1 with an enemy at its nose and no other animal
+left on the map: a glow of 26,000 to 30,000 pixels of the recording with the ground lit under it, which is
+about 10,000 at the distance of the silence. Over the 175 frames of the silence, 20 a second, the glow at
+its nose never passes 2,610, its breath's.
+
+*Measured on openparkan's engine*, the tree of 2026-12-28, the spider on that patrol and an enemy walked
+round it 55 m off, four draws of 30 s: with the 31.8° asked it spits 17 times and is silent for up to
+18.2 s; not asked, 44 times and **never silent for more than 2.8 s**. So the engine is right.
+
+What this does not give is the angle: it holds its fire at 56° to 64°, and that the edge is at 31.8° is
+*read*. Two other silences say nothing. To 9:39.9 it stands in one pose, and an idle walker holds the fire
+of either rule; from 10:21 to 10:34 its nearest enemy is within 6 to 20 m, under its legs, where the map
+cannot give a bearing.
+
+**Free fire on a building is not seen, because nobody looks.** The satellite map, read every 2 s (2828 of
+3105 pictures have it up), has an enemy going along the line of the bridge's deck, (731, 792) to
+(718, 554), in 19 passages:
+
+- Part 6: 28:38, 29:16, 50:02, 53:50, 54:14, 54:38, 55:26, 56:12, 58:10, 58:26 and 60:06;
+- Part 6.5: 19:08, 20:10, 21:34, 22:44, 24:28, 26:36, 28:40 and 29:18.
+
+In none of the 19 is the deck in the player's view. He is indoors, at a command screen, in his bunker over
+500 m off, or fighting elsewhere. The nearest to a case is LTW-45, on the deck from 58:40 to 58:57 of
+Part 6 with the player's warbots about 30 to 170 m from it, while he flies a builder 225 m off and more,
+behind a hill. The large warbots he does meet at the bridge are on the ground: LTW-35 (47:01), first on the
+map 33 m north of the deck; LTW-34 (47:48–48:04), 34 m or more short of its south end until it is 31 m from
+him; and LTW-45 again (63:12), 127 m south-west of it. On a factory's floor he meets only small wheeled warbots (Part 6, 60:48–60:57; Part 6.5, 31:13–31:30), whose taser scores 1 and
+whose missiles score 1.1 at any distance, so that they fire under either rule.
+
+**A turret on a lost target is not seen.** The pictures 5 s apart show no enemy whose last target is alive
+and out of its reach. That is a weak search, since neither the map nor the panel says what a unit's target
+was, and no rule is weighed by it.
+
 ### How far a gun tower fires — *read*, *measured* and *seen*
 
 **By its bar of 0.45, for as long as it stands** (*read*). A tower takes up no task: the
