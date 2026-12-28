@@ -30251,3 +30251,115 @@ kind = "function"
 name = "stage change: every child hung at the node (GetChildren, joint by slot 16) is handed its life system's kill, slot 7"
 read = true
 doc = "docs/26-damage.md"
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028684"
+kind = "site"
+name = "turret point trace: nothing answers the target's id, so the pair (+0x94, +0x98) goes back to (0, -2)"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002763b"
+kind = "site"
+name = "turret takt: a trace with no point steps to the channels' first values, ahead"
+doc = "docs/30-turrets.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10027fb2"
+kind = "site"
+name = "turret takt: relinks the guns when the pair is not the one they were linked with (+0xb0, +0xb4)"
+doc = "docs/30-turrets.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x10028102"
+kind = "site"
+name = "turret set target: the pair stored; the setter's one store of it"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Control.dll"
+at = "0x1002806f"
+kind = "site"
+name = "turret restore from a stream (slot 15, 0x10028040): the pair read back"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "World3D.dll"
+at = "0x10007860"
+kind = "function"
+name = "queue slot 11, GetIGObject: the object by its runtime id, 0 for none"
+doc = "docs/30-turrets.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025320"
+kind = "function"
+name = "fight module playback of a recording's 'Targeting' and 'Fireing': SetTarget (id, 0), 0x400; from the takt's playback branch 0x10004f13 alone"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10025a00"
+kind = "function"
+name = "fight module: aim at the object of logic id +0x64, lead 100; only with +0x5c or +0x60 set, which nothing sets"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x1002519e"
+kind = "site"
+name = "fight module reset: a turret put in CIS_POINTTRACE (0x400)"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10007004"
+kind = "site"
+name = "mode set: ends in the fight module's reset where the unit keeps its fight"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10031b51"
+kind = "site"
+name = "M_Task_Shutdown start: the fight module's reset"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x10024092"
+kind = "site"
+name = "fight module takt: picks a target only when its timer +0x40 is out (words 31 and 15: 1.98 to 2.94 s)"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "Behavior.dll"
+at = "0x100249fe"
+kind = "site"
+name = "fight module takt: a pass with no target ends before the turrets are touched"
+doc = "docs/29-weapons.md"
+read = true
+
+[[entry]]
+module = "iron3d.dll"
+at = "0x10074d8d"
+kind = "site"
+name = "unit record bound: let go to the AI (0x10074ff0 with 0), whose Wizard's words reset the fight module"
+doc = "docs/29-weapons.md"
+read = true

@@ -399,6 +399,12 @@ beam reaches out to a site. Never the other way round: no assembly has a followe
 that would find no gun
 ([The two guns nothing carries](#the-two-guns-nothing-carries--measured)).
 
+**Such a gun never has a target either** (*read* 2026-12-28). The turret keeps its guns in a list of its
+own (`+0xc8`), and the one thing that puts a gun there is the pairing, one for each follower
+(`Control.dll:0x100272a6`–`0x10027370`). The relink goes through that list and no other (`0x10028130`), so a
+gun no follower takes is handed no target, whatever its turret traces, and with none its range is never
+measured and its lock never starts.
+
 ### Where the round leaves, and which way
 
 - **The muzzle** is the barrel channel's control point (+0x14), in world space,
@@ -542,26 +548,31 @@ unit's own seeker.
 
 **The AI and the player's target list set it** (*read*):
 
-- **One writer.** The turret's target is written by its set-target method
-  (`0x100280d0`), and only the stream restore writes it besides.
+- **Four writers.** Of `Control.dll`'s 20 stores at `+0x94` and 16 at `+0x98`, four pairs are the turret's:
+  its constructor's (0, −2) (`0x10027064`, `0x1002706a`), its set-target method's (`0x100280d0`, at
+  `0x10028102`), the restore from a stream (`0x1002806f`), and **the trace's own**, which puts (0, −2) back
+  once nothing in the world answers the id (`0x10028684`). This page had the second and the third alone.
 - **One way in.** That method is reached only through the device interface's
   slot 16, `SetTarget` (`0x1002cb00`), which sets the unit's seeker too.
-- **The AI's calls.** Each call at that slot's offset with a target argument
-  was listed in every module. Five are in `Behavior.dll`'s fight code:
-  - `0x10024b1b` and `0x10024f8f` aim, in the fight module's takt;
+- **Seven callers.** Of the 116 calls at that slot's offset in all the modules, 28 push nothing before
+  it, as this slot takes its pair in a register; read one by one, seven are it and 21 are other
+  interfaces'. Five are in `Behavior.dll`'s fight code:
+  - `0x10024b1b` and `0x10024f8f` aim, in the fight module's takt, both with the pair it has picked;
   - `0x10025107` clears the target with (0, 0) when the module is reset
-    (`0x10025070`, from the mode set once flag `0x20` is on, and from
-    `0x10031b30`);
+    ([below](#when-a-turret-lets-its-target-go--read));
   - `0x100253dc` sits in `0x10025320`, which only the takt's playback branch
-    calls (`0x10004f13`), and `0x10025aa5` in `0x10025a00`, which only the
-    fight takt calls. Neither was read further.
+    calls (`0x10004f13`): it plays a recording's 'Targeting' and 'Fireing' back, with the id the
+    recording names and part 0;
+  - `0x10025aa5` sits in `0x10025a00`, which only the fight takt calls and only with `+0x5c` or `+0x60`
+    set, which nothing ever sets ([31-packages.md](31-packages.md#the-fire-control--read)). It would aim at
+    an object by its logic id, with a lead speed of 100. ~~Neither was read further.~~
 - **The sixth caller** is the gun handing its target to its round
-  (`0x1002a514`).
+  (`0x1002a514`), and the seventh interface `0x202` slot 13 (`0x1002ee10`), the player's way in, below.
 - **The fight module runs only while `MBehaviour` flag `0x40` is set**
   (`Behavior.dll:0x100050c5`). Taking the hero over clears it
   ([above](#who-may-drive-a-units-guns--read)).
 - **The player's target comes in sideways.** `iron3d.dll` never calls slot 16,
-  which is why the search above missed it: it calls **interface `0x202` slot
+  which is why this page's first search missed it: it calls **interface `0x202` slot
   13** (`Control.dll:0x1002edf0`), which passes its (id, part) pair straight to
   the device interface's slot 16 and ignores its own index argument. A machine's
   control system installs that same method (vtable `0x1003d1fc`, constructor
@@ -602,8 +613,59 @@ Whenever the player's target list sets a target (`iron3d.dll:0x10090b6a`,
 into it (`Behavior.dll:0x10024ba2`), and a turret in `CIS_POINTTRACE` aims at
 the point where a target moving at its velocity (property `0x27`) **less the shooter's own**
 (`Control.dll:0x100287fe`–`0x10028830`) meets a round at that speed (`Control.dll:0x10028640`), and
-[a recording bears it out](#a-turret-stays-on-a-target-its-unit-has-lost--seen). Nothing sets it for the
-player.
+[a recording bears it out](#a-turret-follows-the-target-its-unit-has-lost--read-measured-and-seen). Nothing sets
+it for the player.
+
+### When a turret lets its target go — *read*
+
+What a turret holds is the pair and nothing else: no place, no contact's record, no time. Each takt in
+`CIS_POINTTRACE` it looks the object up by that id and asks it where it is
+([30-turrets.md](30-turrets.md#aiming-and-the-camera--read-and-measured)). So what counts is who touches the pair,
+and on which events (2026-12-28):
+
+| the target | the turret |
+|---|---|
+| leaves the unit's radar, or passes 500 m | traces it on: the pass that finds none ends before the turret (`Behavior.dll:0x100249fe`) |
+| changes clan, or is captured | traces it on: the trace asks its owner word for `0xfffe` alone, and no relation |
+| dies | goes back ahead at once (`Control.dll:0x100286c4`), and keeps the pair |
+| has the part the turret holds destroyed | goes back ahead (`0x1002871e`), until a pass hands it another part |
+| is taken out of the world | goes back ahead, and the pair is (0, −2) (`0x10028684`); its guns are relinked to none (`0x10027fb2`) |
+| is the hero, and boards a bot | traces him on, riding with the bot ([39-boarding.md](39-boarding.md#boarding--read)) |
+
+And of the unit itself:
+
+- **The fight module's reset** (`Behavior.dll:0x10025070`) hands every turret (0, 0) and puts it in
+  `0x400` (`0x1002519e`), so it goes back ahead. It has two callers. One is the end of the behaviour's mode
+  set (`0x10007004`, in `0x100067b0`), wherever that leaves the unit its fight: as the unit's record is
+  bound (`iron3d.dll:0x10074d8d`), as the player lets it go or takes it at auto-driver level 2, all through the
+  Wizard's words (`Wizard.dll:0x10002070` → `0x10003890`). The other is a shutdown's start (`0x10031b51`).
+- **Taken by the player** at level 0 or 1 it is in `0x200`, looks ahead, and is handed the player's own target.
+- **A new task, or fire mode 0,** touches nothing: a unit that has stopped fighting looks where its last
+  target is.
+
+**Going ahead** is what a trace that fails comes to: the takt writes the channels' first values and steps
+to them at their rates (`0x1002763b`–`0x100276ca`).
+
+**No last seen place is kept anywhere** (*read*). The radar module's lists and the three pickers keep logic ids
+and look each up as they need it (`Behavior.dll:0x10023240`, `0x100254b0`, `0x100255a0`, `0x100256e0`), and the fire
+control keeps a mode, two ids and a part (`+0x28`, `+0x2c`, `+0x50`, `+0x58`, `+0x68`).
+
+**The fire control picks a target only every 1.98 to 2.94 s** (*read*, and *measured*). Its pick waits on a timer of
+its own (`+0x40`, words 31 and 15, `0x10023eee`–`0x10023ef4`, asked at `0x10024092`), and it goes on with the one it
+has in between, looked up afresh each pass. Neither a contact that leaves the list nor a request for another
+mode or another id starts it sooner. Run in an emulator, the module's own code hands a target that has left the
+list over for up to **2.68 s more**, 1.20 in the mean of 300 losses, and one a task has asked it to drop for up to
+2.72 s, over 200. So a unit looks up at a new enemy as late, 1.2 s in the mean. openparkan picked every takt, and
+since 2026-12-28 keeps the timer (`a_unit_keeps_the_target_its_fire_control_picked_until_the_next_pick`).
+
+**openparkan** traced the live target already, and differed on five of these events, all put right 2026-12-28:
+
+- a dead target was traced as a wreck until it was deleted, and one whose held part was destroyed for as long as
+  no pass picked another;
+- a turret with nothing to trace kept its last angle to the hull;
+- one let go by the player, or shut down, was not reset;
+- the hero aboard a bot was traced where he had boarded;
+- its units' first target was handed over as to a turret never reset ([How the AI fires](#how-the-ai-fires--read)).
 
 ### A guided gun waits for a lock — *read*, and *measured*
 
@@ -1418,17 +1480,37 @@ both of these hold**:
 A turret at 100 m from a hero needs a share of 0.903, within 0.048 of a value of
 what it is asked.
 
-**A unit's unguided guns have no range gate on its first target** (*read*, and *seen*, 2026-12-28).
-Every aiming pass hands the turret its target first (`0x10024b1b`) and puts it in `0x400` after
+**A unit's unguided guns have their range gate from its first target on, and a building's from its second**
+(*read* 2026-12-28). Every aiming pass hands the turret its target first (`0x10024b1b`) and puts it in `0x400` after
 (`0x10024c51`). The relink runs inside the first of the two, and on a turret still in the `0x200` it was
 built in it gives an unguided gun no target (`Control.dll:0x10028164`), so nothing measures its range.
-Neither the state's setter (`0x10028c10`) nor a pass on the same target relinks it; a pass that names
-**another target, or another part of the same one**, does, in `0x400` now, and from then on the gun
-has its target and its gate. ~~Every aiming pass sets the turret to `0x400`, so an AI unit's unguided
-guns get the target, and keep their range gate.~~ *Seen*: Training Mission 2's medusa spits from about
+~~So a unit's unguided guns have no range gate on its first target.~~ That earlier reading took the turret to be
+in `0x200` still, and a unit's is not:
+
+- **A unit's record is bound before it fights**, and that ends in the fight module's reset, which puts the turret in
+  `0x400` ([above](#when-a-turret-lets-its-target-go--read)). Its table of turrets is there by then, built as the
+  behaviour is told its id (message 4, `Behavior.dll:0x10005e60` → `0x1001be10`). *Run in an emulator*, the Wizard's refresh with
+  every word 1 gives the behaviour the bits 15, and its mode set resets the turret to `0x400`.
+- **A building's Wizard hears that message before its behaviour does** (`AniMesh.dll:0x10001a80`), so the reset finds the
+  table empty, and nothing in single play refreshes it again. Its turret stands in `0x200` until its first aiming
+  pass, and gets its guns their gates with **another target, or another part of the same one**.
+
+What was *seen* stands, for another reason. Training Mission 2's medusa spits from about
 285 m to 200, and one each of Outflanking Maneuver's and The Arrival's from 215 and from 219 to 221 on
-the target panel, with a gun whose round, and so whose gate, reaches 200; the rounds burst short of the
-hero. openparkan gave the gate from the start and now follows the read.
+the target panel, with a gun whose round reaches 200; the rounds burst short of the
+hero. **No follower takes a medusa's gun**, so it has no gate on any target, its first or its tenth
+([A gun with no follower is ready from birth](#a-gun-with-no-follower-is-ready-from-birth--read-and-measured)); the
+tushkan's and the bird's are the same.
+
+It matters for a gun whose score passes past its range, which *measured* are 31 of the 48 unguided ones: above all the
+tasers, 90 to 130 m, whose score is 1 out to 5,000, and two flamers, `bf_l_01` of 140 m and `bf_m_01` of 170, whose
+score is 1 at any distance and whose arc reaches 250. (Past its arc a lobbed round's gun is not ready, whatever its
+range: `bf_b_01`'s 40 m/s ends at 160 m of its 200.) *Measured on openparkan's engine*: C02 M01's `21mwlk1`, two `bf_m_01`, sent 22
+flames in 12 s at a hero 205 m off as its first target with its turret not reset, and sends none with it reset, but flames
+him at 100 m (`a_units_unguided_guns_have_their_range_on_its_first_target_and_a_buildings_do_not`). openparkan played the
+first of the two until 2026-12-28. *Not established*: a taser or a flamer seen to hold its fire on a first target past its
+range. C04 M01's Transformer opens with its flames at about 156 m, where its `bf_b_01`'s arc begins to reach, so it tells
+nothing.
 
 *Derived*, from the distance score alone: a laser or taser (10,000 m/s)
 scores fully out to 5,000 m, a 350 m/s cannon to 175 m, and a 70 m/s missile
@@ -1550,13 +1632,13 @@ target ([above](#guided-rounds-follow-the-turrets-target)). **openparkan was
 wrong**: it took the target from the turret and the guns for such a pass, and a gun with no target
 and no lock to wait for fires untargeted, so a spider's held order went off the moment its walk
 paused, with its back to him (the third row). Since 2026-12-27 a unit's turret traces the target it
-last had, and its guns' gates measure to it, until that target is gone from the world
+last had, and its guns' gates measure to it, until that target is gone from the world or its module is reset
 (`c03_m02s_spider_spits_only_as_its_body_comes_round_to_its_man`).
 
 #### A medusa holds its spit until it has come round — *seen*, and *measured*
 
-A medusa tells what the small spider cannot: its round has no seeker, its gun no gate on a first target
-and no wait ([above](#how-the-ai-fires--read)), so nothing but the 31.8° can hold it. Hit, it attacks at
+A medusa tells what the small spider cannot: its round has no seeker, its gun no gate on any target
+and no wait ([above](#how-the-ai-fires--read)), so once it has a target nothing but the 31.8° can hold it. Hit, it attacks at
 once. Three of the older recordings have the hero shoot medusas from 197 m and more, his beam on each
 from the first hit to its end:
 
@@ -1578,7 +1660,11 @@ at about 3:37, some seven of its gun's cycles, with his beam on it in every half
 - **What a medusa not asked to face him would do** (*derived*): its gun's timer says yes at the first
   asking, so it would spit 0.2 s after the hit, half a stroke, along whatever way its body
   then stood, and every 0.83 s from there. No silence could come, and a delay before the first spit
-  that is the same for all, a reaction, does not run from 1.3 s to over 4.3.
+  that is the same for all, a reaction, does not run from 1.3 s to over 4.3. **But the delay is not the same for
+  all** (2026-12-28): the fire control picks its target on a timer, so a medusa hit as it walks may have none for up to
+  2.94 s ([above](#when-a-turret-lets-its-target-go--read)), and the four delays of 1.3 to 2.8 s say nothing by
+  themselves. What still wants the facing is the one with **no spit in 4.3 s**, past the timer and the 0.2 s of
+  stroke, the training mission's silence of about 6 s in mid-fight, and the spits' own ways.
 - **And by its score** it would not spit at all from here: its bar's distance is 66 m at 0.85, and 121
   at 0.45.
 
@@ -1589,6 +1675,9 @@ the hero in twelve places round each, 8 s a draw; 22 of the 24 draws fight:
 |---|---|---:|---:|---:|---:|
 | the 31.8° asked | 0.2 to 7.1 s after the hit, 0 to 39° off | 14 of 22 | 127 | 0 | 6 |
 | not asked | 0.2 s in 20 of 22, 0 to 177° off | 1 of 22 | 211 | 32 | 0 |
+
+Both rows were taken before the fire control's timer was in the engine, which since adds up to 2.94 s to a first
+spit, and nothing to the ways and the silences.
 
 So the rule is seen, and the engine right. The panel draws each of these medusas, but its bell is so nearly
 round that every heading fits the picture within 1 to 5% of overlap, so no body's angle was read off
@@ -1602,11 +1691,27 @@ a gate that holds nothing either. *Not established* is the edge: that it lies at
 recordings put it between the widest of these spits, 25 to 31° off, and the 56 to 64° at which the spider
 holds its fire.
 
-#### A turret stays on a target its unit has lost — *seen*
+#### A turret follows the target its unit has lost — *read*, *measured* and *seen*
 
 A pass with no target leaves the turret as it is
 ([above](#an-animals-body--read-seen-and-measured)), so it goes on tracing the last one, led, wherever
-that has gone. Three other rules would look different: a turret that swings back ahead, one that keeps
+that has gone. **It follows the object itself, and not the place it was last in reach** (*read* 2026-12-28): the pair is an
+id and a node, the trace asks that object for its node's place and its velocity at every takt
+(`Control.dll:0x10028640`), and nothing in the turret, the fire control or the radar module keeps a place
+([When a turret lets its target go](#when-a-turret-lets-its-target-go--read)).
+
+*Measured*, the game's own code in an emulator: the fight module's takt and the turret's, joined, with a target that
+moves all the while and a unit that does too.
+
+| | passes that hand it over | the traced point off the target's led place |
+|---|---:|---:|
+| the target on the radar's list, 200 takts: the control | 100 | under 0.1 mm |
+| off the list, 400 takts, up to 371 m from its last place on it | 0 | under 0.1 mm |
+
+The pair is the same to the end. In the same rig the target of another clan is traced; dead, or with the held
+part destroyed, it is not, the pair kept; gone from the world it is not, the pair (0, −2).
+
+On a recording three other rules would look different: a turret that swings back ahead, one that keeps
 its angle to the hull, and one that stays on the place it last saw. The target panel draws a unit from
 its own side at a known camera, so the turret's bearing can be read by fitting its mesh to the picture,
 with the hull set by the ground and by the unit's way over the satellite map.
@@ -1630,7 +1735,7 @@ with the hull set by the ground and by the unit's way over the satellite map.
   nearest contact.
 - **What it rules out** is a turret put back ahead or held to the hull. Between the live target led and
   the place it was last in reach stand 6° and 9° of rms, over readings that follow on one another: that favours
-  the read, and does not prove it alone. So with the lead, whose round is slow enough to weigh it, 100 m/s:
+  the read, and would not prove it alone. So with the lead, whose round is slow enough to weigh it, 100 m/s:
   the unit's own velocity taken off fits twice as close as the target's alone.
 
 **A second wingman, an MWW-2, Part 4** (Qqs8_i9IeUU, 30:13 to 30:49), whose laser leads by nothing. Two
@@ -1644,8 +1749,29 @@ or held to the hull, and not from a last seen place.
 0°, +3°, −2° and +5° off ahead. And a target that dies is let go: the MWW-2's, an MSW-13, is
 destroyed at 27:58 of Part 4, and from 28:04 to 28:46 its turret looks ahead, until a new contact.
 
-So the engine is right to hold the target, as it has since 2026-12-27. It does not lead at all yet
-(README, M8).
+**No better case was found** (2026-12-28). It wants a unit on the target panel, its turret readable, and 25° or
+more between where its lost enemy is and where it was last in reach, for several seconds. Two searches, over Parts 1,
+2, 3, 4.5, 5, 7, 8, 9 and 10 whole and Part 4 from 27:00:
+
+- **The satellite map's dots**, linked into tracks, for a wingman whose last enemy has moved so, with a reach of 250, 350
+  and 500 m and the map's scale taken as the same on every land, which is true within about a fifth. The seven older
+  recordings were searched too. Only Part 9 has it for long. Part 2 has 4 s of it at 22:09, 25° to 33° with a reach of
+  250 m, and Part 4.5 some seconds at 2:47 and 7:22, at 25° to 28° or by one event, with no such wingman on the panel.
+- **The panel's own enemies**, every 1.5 to 3 s, for one that has lost the hero, whose place is always known, and in
+  Outflanking Maneuver as well. None is seen past its radar's reach with a turret to read while he moves round it.
+
+What came nearest:
+
+- **Part 9** (jCwaTHDE8RM) has the geometry and not the picture. Three of the player's units stand by his bunker from
+  12:30 to 16:20, 370 to 550 m from an enemy last in reach at 12:17 to 12:29, 27° to 67° between its two places. He is
+  in the command view all the while, and it shows none of the three.
+- **Part 4's MTW-1**, 31:57 to 33:53 and 39:02 to 39:59, does not fit at 960 × 720, and where its lost enemies went is not
+  on the map. **Part 4.5's MWW-2**, 5:09 to 5:43 and 6:05 to 6:11, fits and looks ahead within 8°, as one that holds nothing should.
+- **Part 4's MWW-18** goes from 281 to 362 m off between 30:06 and 30:10 with its turret full on the hero and its hull not,
+  but he hardly moves meanwhile, so the two places lie on one line.
+
+openparkan has held the target since 2026-12-27, and lets it go as the game does since 2026-12-28. It does not lead at all
+yet (README, M8).
 
 #### Parts 6 and 6.5, looked through — *seen*, *measured* and *read*
 
@@ -2530,8 +2656,16 @@ assembled nowhere, so "in the tree" and "assembled" are detected apart.
 - ~~What an AI turret's state word is while it fights.~~ `0x400`, set on every
   aiming pass, ~~so its unguided guns keep the target and the range gate~~ but only after the
   target is handed over. ~~Whether the relink runs between that set and the gun's shot was not
-  followed.~~ **Read** 2026-12-28: it runs before the set, so the unguided guns have no gate on a
-  unit's first target ([How the AI fires](#how-the-ai-fires--read)).
+  followed.~~ **Read** 2026-12-28: it runs before the set, but a unit's turret is in `0x400` from the bind of its
+  record on, so its unguided guns have their gate from the first target; a building's from the second
+  ([How the AI fires](#how-the-ai-fires--read)).
+- ~~Whether a turret whose unit has lost its target follows the target itself or the place it was last in reach.~~
+  **Read**, and **measured** in an emulator (2026-12-28): the target itself, live and led. It keeps no place
+  ([A turret follows the target its unit has lost](#a-turret-follows-the-target-its-unit-has-lost--read-measured-and-seen)).
+  The recordings favour it and cannot settle it alone: no passage found has 25° between the two with the unit on
+  the target panel.
+- Whether a gun off its turret's list, a builder's battle-slot gun (`e_gun_lc_03`), is seen to fire past its range: it
+  should, as a medusa's does, and no recording was looked at for one.
 - ~~Which matrix `AniMesh` interface `0xb` slot `0x10` hands the effect manager for
   its argument 2, with which the manager keeps a beam's muzzle on the shooter's
   node 0 and carries it back into the world each tick

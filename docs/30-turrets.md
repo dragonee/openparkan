@@ -247,11 +247,18 @@ it holds (`0x100280e7`–`0x100280f9`).
   `0x10048000`, the module's default that gets the object's node sphere, is
   asked only for a pair with no id or with a node of −1 or −2
   (`0x10028cb4`–`0x10028cc3`), which the setter never leaves it with.
+- **It asks for the object afresh each takt** (*read* 2026-12-28): `0x10028c40` looks the id up in the world's queue
+  (slot 11, `GetIGObject`, `World3D.dll:0x10007860`) and takes the node's sphere where it is now, and its velocity
+  with it. The turret keeps no place, so a target its unit has lost is followed itself, however far it goes
+  ([29-weapons.md](29-weapons.md#a-turret-follows-the-target-its-unit-has-lost--read-measured-and-seen)).
 - **It gives up a dead part** (`0x100286ca`–`0x1002871e`): with an id and a
   node other than −2, it asks the target's `ILifeSystem` for that node's life
   over its maximum, and traces nothing while that is 0 or less. Before that it
   gives up a target whose owner word reads `0xfffe` (`0x100286b0`–`0x100286c4`),
-  and one that is its own unit (`0x1002865f`–`0x1002866c`).
+  and one that is its own unit (`0x1002865f`–`0x1002866c`). These three keep the pair. An id nothing answers any more
+  loses it: the trace puts (0, −2) in its place (`0x10028684`), and the next takt relinks the guns to none
+  (`0x10027fb2`). **It asks no clan, no distance and no radar.** Every event is listed in
+  [29-weapons.md](29-weapons.md#when-a-turret-lets-its-target-go--read).
 - **Who names the node.** The player's target is handed with node 0
   (`iron3d.dll:0x10091b0e`), and an AI unit's with the part its fight module
   picked, a deflector on 435 of the 458 shipped assemblies
@@ -265,10 +272,11 @@ not a yaw and a pitch but the point itself:
   with its own three moves: the point at `0x1002874d`, or at `0x10028933` the place where
   a target moving at its velocity, less the unit's own (`0x100287fe`–`0x10028830`), meets a round at
   the lead speed; a recording bears it out,
-  [29-weapons.md](29-weapons.md#a-turret-stays-on-a-target-its-unit-has-lost--seen). Neither comes near
+  [29-weapons.md](29-weapons.md#a-turret-follows-the-target-its-unit-has-lost--read-measured-and-seen). Neither comes near
   interface `0x202` slot 14. Failing, the takt writes the channels' first values there
   instead (`0x1002763b`–`0x10027683`, 1 − each on an upright turret), and steps toward
-  them at the rate for the one tick, as if in `0x100`.
+  them at the rate for the one tick, as if in `0x100`: **the turret goes back ahead**, and stays there while the
+  trace goes on failing. openparkan left it at its last angle until 2026-12-28.
 - **It asks each channel for an angle** (*read* 2026-12-18). `0x10026e20` takes an axis, an
   origin and two points. Each point less the origin is cut to its part square to the axis
   (`0x10005bb0`, the dot `0x10015fe0`, the scale `0x10013a60`, the divide by the axis's own

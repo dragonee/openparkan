@@ -747,7 +747,7 @@ with the flyer profile `chas_fly.var`, Type `CLASS_ANIMAL`.
 - **The gun** never runs dry and fires every 0.83 s, 0.333 of stroke and 500 ms of interval, with no
   wait of the AI's on top ([29-weapons.md](29-weapons.md#how-the-ai-fires--read)): *seen* here, 12
   spits in 9.1 s (VUOXXTEuxeQ, 3:21.45–3:30.6). Its round, `ba_a_03`, flies at 90 m/s for 200 m and
-  does 400 in a blast of radius 5; the gun itself has no range on the first target the medusa takes, and it is seen to
+  does 400 in a blast of radius 5; no follower takes the gun, so it has no target of its own and no range, and it is seen to
   spit from about 285 m, short.
 - **Its nodes**: 13; node 0 has 2,500 hit points, eleven have 500, one has 1,
   and node 0 blows up with `selfexp_anl_03a.exp`.
@@ -997,10 +997,11 @@ height. Within about 100 m its points fall beside it or behind it, three picks i
 and it holds its spit while it faces away. The tushkan, the bird and the medusa aim nothing across the
 ground but by walking.
 
-*Measured on openparkan's engine* since 2026-12-28, when its gun lost a wait it never had: C01 M02's
-medusa, shot from 154 m and attacking the hero for the 10 s its attack lasts, spits ten times, every
-round along its barrel and across the ground a median 2° off the hero, 0° to 21°
-(`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`). With the wait, over six draws
+*Measured on openparkan's engine* since 2026-12-28, when its gun lost a wait it never had and its fire control
+gained the timer it picks its target by: C01 M02's medusa, shot from 120 m over eight draws, spits 0 to 12 times
+in the attack that follows, 50 in all, every round along its barrel and across the ground a median 13° off the hero.
+Four of the 50 are more than 32° off, 41° to 106°, and each left within 0.6 s of its facing him: an order waits out the
+gun's interval while the body turns on (`c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it`). With the wait, over six draws
 of its stream, it spat 3 to 9 times from there and 0 to 7 from 60 m, never more than 37° off him. Before
 2026-12-24 it was not asked to face him: 9 or 10 on every draw, from 60 m as much as 178° off.
 
