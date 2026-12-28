@@ -29,7 +29,7 @@ use parkan_sim::machine::Walker;
 use parkan_sim::motion::Limits;
 use parkan_sim::solid;
 use parkan_sim::targeting::Radar;
-use parkan_sim::turret::{ARM_FOLD, ARM_UNFOLD, Rig, view};
+use parkan_sim::turret::{ARM_FOLD, ARM_UNFOLD, BUILDER_TYPE, Rig, view};
 use parkan_sim::walker::Trail;
 use parkan_sim::wizard::Wizard;
 use serde::{Deserialize, Serialize};
@@ -1154,6 +1154,37 @@ impl Robot {
             }
         }
         self.next_shot_ms = vec![0.0; self.guns.len()];
+        self.mount_guns(assembly);
+    }
+
+    /// Which guns stand on the turret's list (`0x10027170`): over the parts in the order they load,
+    /// the n-th follower takes the n-th gun or builder's beam, and what is left over none. *Measured*,
+    /// 19 of the 1,034 guns of the shipped assemblies are left over (docs/29, "A gun with no
+    /// follower is ready from birth"): the three animals' that have no follower at all, the gun in a
+    /// builder's battle slot and a builder module's second beam.
+    fn mount_guns(&mut self, assembly: &mut Assembly) {
+        let (mut followers, mut guns) = (0, Vec::new());
+        for p in 0..self.parts.len() {
+            let loaded;
+            let ctl = if p == self.turret_part {
+                &self.turret_controller
+            } else {
+                let Some(ctl) = controller(assembly, &self.parts[p].record.clone()).ok().flatten() else {
+                    continue;
+                };
+                loaded = ctl;
+                &loaded
+            };
+            followers += ctl.channels.iter().filter(|c| parkan_sim::turret::follower(c)).count();
+            let kinds = ctl.components.iter().enumerate();
+            guns.extend(
+                kinds.filter(|(_, c)| [GUN_TYPE, BUILDER_TYPE].contains(&c.type_id)).map(|(i, _)| (p, i)),
+            );
+        }
+        for i in 0..self.guns.len() {
+            let own = (self.gun_part(i), self.guns[i].component);
+            self.guns[i].linked = guns.iter().position(|&g| g == own).is_none_or(|n| n < followers);
+        }
     }
 
     /// A gun's round loaded into `battle`, and what the gun keeps of it: its top speed,
@@ -1199,18 +1230,33 @@ impl Robot {
         }
     }
 
-    /// The fight module's own hand-over (`Control.dll:0x100280d0`, `0x10028130`): every gun takes
-    /// the turret's `target` and starts its lock again, but an unguided one on a turret still in
-    /// `CIS_MANUALCONTROL` is given none (`0x10028164`). The module hands the target first and
-    /// puts the turret in `CIS_POINTTRACE` after (`Behavior.dll:0x10024b1b`, `0x10024c51`), and
-    /// neither that nor a pass on the same target relinks. **So a unit's unguided guns have no
-    /// target, and no range gate, on the first target it has**, and get both with the next one,
-    /// or with another part of the first ([`parkan_sim::turret::Rig::tracing`]).
+    /// The fight module's own hand-over (`Control.dll:0x100280d0`, `0x10028130`): every gun on the
+    /// turret's list takes the turret's `target` and starts its lock again, but an unguided one on a
+    /// turret still in `CIS_MANUALCONTROL` is given none (`0x10028164`). A unit's turret is out of that
+    /// before its first target ([`Robot::reset_fight`]), so its unguided guns have their range gate from
+    /// the first. A building's is not: nothing resets it once its turret is known, and the module hands
+    /// a target over before it sets the state (`Behavior.dll:0x10024b1b`, `0x10024c51`), so its unguided
+    /// guns get theirs with the second target, or with another part of the first.
     pub fn relink_for_fight(&mut self, target: Option<usize>) {
         let tracing = self.rig.tracing;
         for g in &mut self.guns {
             g.relink(target.filter(|_| tracing || g.gate.guided()));
         }
+    }
+
+    /// The fight module's reset (`Behavior.dll:0x10025070`): the turret handed no target, so it looks
+    /// ahead until a pass finds it one, and put in `CIS_POINTTRACE`. The behaviour's mode set ends in it
+    /// wherever it leaves the unit its fight (`0x10006fea`-`0x10007004`): as the unit's record is bound
+    /// (`iron3d.dll:0x10074d8d`, every unit in single play), as the player lets it go or takes it at
+    /// auto-driver level 2, all three through the Wizard's words (`Wizard.dll:0x100020d3`). So does a
+    /// shutdown's start (`0x10031b51`). A turret with no gun is passed over (`0x100250ef`).
+    pub fn reset_fight(&mut self) {
+        self.fire_target = None;
+        self.fire_part = None;
+        self.target_point = None;
+        self.guns.iter_mut().for_each(|g| g.relink(None));
+        self.rig.tracing |= !self.guns.is_empty();
+        self.rig.rest();
     }
 
     /// The first half of a tick: game time moves on, the machine's steps due by then run,

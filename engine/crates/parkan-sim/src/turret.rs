@@ -203,6 +203,12 @@ pub struct Mount {
     pub arm: Option<usize>,
 }
 
+/// Whether a channel is a follower, which a turret drives a gun's mount by (`0x10009120`,
+/// `0x10027170`): flagged 8 and not `0x40`.
+pub fn follower(channel: &Channel) -> bool {
+    channel.flags & CHANNEL_TURRET != 0 && channel.flags & CHANNEL_FOLLOWS == 0
+}
+
 /// `0x10027170`: each channel flagged 8, in load order, less those also flagged
 /// `0x40`, takes the next gun (class 2 or 30) and the next arm (class 24), each
 /// searched from just after the last one taken.
@@ -212,7 +218,7 @@ pub fn mounts(controller: &Controller, arms: &[Arm]) -> Vec<Mount> {
     let (mut gun_from, mut arm_from) = (0, 0);
     let mut out = Vec::new();
     for (c, ch) in controller.channels.iter().enumerate() {
-        if ch.flags & CHANNEL_TURRET == 0 || ch.flags & CHANNEL_FOLLOWS != 0 {
+        if !follower(ch) {
             continue;
         }
         let gun = next(gun_from, &|t| t == GUN_TYPE || t == BUILDER_TYPE);
@@ -366,9 +372,10 @@ pub struct Rig {
     /// in place of a yaw ([`Rig::hand_over`]).
     pub traced_x: Option<f32>,
     /// Whether the turret's state word is `CIS_POINTTRACE` (`0x400`), and not the
-    /// `CIS_MANUALCONTROL` it is built in (`0x10027103`). Every aiming pass of the fight module
-    /// puts it there, **after** it hands the turret its target (`Behavior.dll:0x10024c51` against
-    /// `0x10024b1b`), and only a take puts it back. What the relink under a new target asks of
+    /// `CIS_MANUALCONTROL` it is built in (`0x10027103`). The fight module's reset puts it there
+    /// (`Behavior.dll:0x1002519e`), which a unit has as its record is bound, before it has a target
+    /// at all, and every aiming pass does, **after** it hands the turret its target (`0x10024c51`
+    /// against `0x10024b1b`); only a take puts it back. What the relink under a new target asks of
     /// an unguided gun is this word (`Control.dll:0x10028164`).
     #[serde(default)]
     pub tracing: bool,
@@ -460,6 +467,24 @@ impl Rig {
             return std::f32::consts::PI;
         }
         (1.0 - (self.aim_share() * AIM_SHARE_SCALE).min(1.0)) * std::f32::consts::PI
+    }
+
+    /// The takt of a turret in `CIS_POINTTRACE` whose trace has no point (`0x1002763b`-`0x10027683`):
+    /// no target, one that is dead, or a part of it that is destroyed. Its target triple takes the
+    /// channels' first values, so it goes back to looking ahead at their rates; one under the
+    /// player's hand keeps what the input left it.
+    pub fn rest(&mut self) {
+        self.traced = None;
+        self.wanted = None;
+        self.traced_x = None;
+        if self.tracing {
+            for (axis, channel) in [self.yaw, self.pitch].into_iter().enumerate() {
+                let Some(first) = channel.map(|c| settle(&self.channels[c], self.channels[c].initial)) else {
+                    continue;
+                };
+                self.aim[axis] = if self.upright { 1.0 - first } else { first };
+            }
+        }
     }
 
     /// The turret handed to the player: the manual controller's permission method, told bit 1

@@ -166,6 +166,11 @@ pub struct Gun {
     pub sight: Sight,
     /// The target it hands its rounds (`+0x108`), by the caller's numbering.
     pub target: Option<usize>,
+    /// Whether it is on its turret's list (`+0xc8`), which a mount puts it on (`0x100272a6`): the
+    /// relink goes through that list alone (`0x10028130`), so a gun no follower takes never has a
+    /// target, whatever its turret traces, and never measures one's range.
+    #[serde(default = "on_its_turrets_list")]
+    pub linked: bool,
     /// The lock left, s (`+0x170`), and the report its takt last stored (`+0x11c`).
     pub lock: f32,
     pub report: i32,
@@ -192,6 +197,11 @@ pub struct Gun {
     /// after it.
     #[serde(default)]
     pub uptime: Uptime,
+}
+
+/// What a gun saved before the flag was kept has: all but 19 of the 1,034 fitted are linked.
+fn on_its_turrets_list() -> bool {
+    true
 }
 
 impl Gun {
@@ -233,6 +243,7 @@ impl Gun {
             gate: TargetGate::NONE,
             sight: Sight::default(),
             target: None,
+            linked: true,
             lock: TargetGate::NONE.lock_s,
             report: GATE_NO_TARGET,
             round_flags: 0,
@@ -297,8 +308,11 @@ impl Gun {
     }
 
     /// The turret relinks it with `target` (`0x10028130`, `0x1002a160`): the report 2, the
-    /// share 0 and the lock full again.
+    /// share 0 and the lock full again. One the turret does not have on its list it passes over.
     pub fn relink(&mut self, target: Option<usize>) {
+        if !self.linked {
+            return;
+        }
         self.target = target;
         self.report = GATE_NO_TARGET;
         self.lock_share = 0.0;

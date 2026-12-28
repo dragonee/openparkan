@@ -248,8 +248,16 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
 
     let mut seen = std::collections::HashSet::new();
     let (mut off_barrel, mut off_hero) = (Vec::new(), Vec::new());
-    for _ in 0..(30 * 60) {
+    let across = |v: glam::Vec3| v.truncate().normalize_or_zero();
+    // When it last faced him, and how long after that each round left.
+    let (mut faced, mut late) = (f32::MIN, Vec::new());
+    for n in 0..(30 * 60) {
         play.tick(1000.0 / 60.0, [0.0; 2]);
+        let now = n as f32 / 60.0;
+        let body = &play.robots[r].1.walker.body;
+        if across(body.forward()).dot(across(play.hero.collision_centre() - body.position)) > 0.85 {
+            faced = now;
+        }
         let (mode, _, asked) = own(&mut play);
         if mode == parkan_formats::fxid::TIME_ONCE {
             assert!(asked, "asked back as it is started");
@@ -266,7 +274,7 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
         for round in play.battle.combat.rounds.iter().filter(|x| x.owner == Some(medusa)) {
             if seen.insert(round.id) {
                 off_barrel.push(round.forward.angle_between(barrel).to_degrees());
-                let across = |v: glam::Vec3| v.truncate().normalize_or_zero();
+                late.push(now - faced);
                 off_hero
                     .push(across(round.forward).angle_to(across(hero - round.position)).abs().to_degrees());
             }
@@ -284,8 +292,10 @@ fn c01_m02s_medusa_spits_along_its_barrel_where_its_walk_has_turned_it() {
         off_hero[off_hero.len() - 1]
     );
     assert!(off_barrel.iter().all(|&a| a < 2.0), "along its barrel: {off_barrel:?}");
-    // 31.8° as the shot is asked, and what it turns in the stroke before the round leaves.
-    assert!(off_hero.iter().all(|&a| a < 40.0), "and at the hero: {off_hero:?}");
+    // 31.8° as the shot is asked: the order may wait out the gun's interval of 0.5 s, and the round
+    // leaves half a stroke, 0.17 s, into the shot.
+    assert!(late.iter().all(|&l| l < 0.7), "as it faces him or just after: {late:?}");
+    assert!(off_hero[off_hero.len() / 2] < 31.8, "and at the hero: {off_hero:?}");
 }
 
 /// The Iron Monster's third objective, the enemy's heavy warbot destroyed: the player's script

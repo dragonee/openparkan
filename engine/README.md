@@ -253,7 +253,9 @@ Not yet: boarding a captured bot, and the ambient variations.
   Between orders a unit engages the nearest hostile within 500, and an attack
   circles 50–100 short of its target.
 - A wingman's fire control points its turret at the nearest hostile within 500,
-  or at what its attack is on. Guns fitted as parts of their own are armed, and
+  or at what its attack is on, picking every 2 to 3 s. Its turret follows that target
+  itself after the unit has lost it, and looks ahead once it is dead, gone or taken back
+  (docs/29, "When a turret lets its target go"). Guns fitted as parts of their own are armed, and
   each fires one shot when its AI timer runs out and its score clears the bar,
   or freely while the unit goes, searches or attacks on a building it stands
   on. On Mission 01 both wingmen, sent to seek and destroy, fly to `tut1_e1`

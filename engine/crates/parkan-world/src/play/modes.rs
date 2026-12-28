@@ -462,10 +462,9 @@ impl Play {
             }
             robot.repair_on = d.pilot.switches.repair;
             let_go(robot);
-            // Back to its fire control, which picks its own target; the hero's guns take the
-            // player's again.
-            robot.relink(None);
-            robot.target_point = None;
+            // Back to its fire control, which the Wizard's words reset on the way: its turret looks
+            // ahead until it picks its own target. The hero's guns take the player's again.
+            robot.reset_fight();
             let current = self.targets.current;
             self.hero.relink(current);
             // Its movement goes back to the AI where the player had it: the orders go, and on a
@@ -519,8 +518,12 @@ impl Play {
             robot.trail.put(None);
         }
         take_over(robot, reach == Reach::Whole, !reach.ai_fights());
-        robot.fire_target = None;
-        robot.relink(if reach.ai_fights() { None } else { current });
+        if reach.ai_fights() {
+            robot.reset_fight();
+        } else {
+            robot.fire_target = None;
+            robot.relink(current);
+        }
     }
 
     /// The auto-driver level of the unit the player drives, its record's `+0x9c`, which the

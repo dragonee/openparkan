@@ -248,6 +248,10 @@ pub const CAMOUFLAGE_QUIET_MS: f64 = 10_000.0;
 /// units of 64 ms: the fixed part, and the random share over it.
 pub const UNIT_TAKT: u32 = 7;
 pub const UNIT_CHECK: u32 = 15;
+/// The fire control's own timer between two picks of a target (`+0x39c`, its words 31 and 15,
+/// `0x10023eee`, `0x10023ef4`), in the same units: 1.98 s and up to 0.96 more.
+pub const FIRE_PICK: u32 = 31;
+pub const FIRE_PICK_SHARE: u32 = 15;
 const TIMER_UNIT_MS: f64 = 64.0;
 
 /// Where an upgrade (`M_Task_Upgrade`, docs/32, "Upgrading a building") walks to, about the
@@ -1064,6 +1068,17 @@ pub struct Behaviour {
     takt_ms: f64,
     check_ms: f64,
     timers: ModuleRand,
+    /// The fire control's target (`+0x3ac`), when it next picks one (`+0x39c`), and the stream its
+    /// waits are drawn from ([`Behaviour::pick`]).
+    #[serde(default)]
+    picked: Option<i32>,
+    #[serde(default)]
+    pick_ms: f64,
+    #[serde(default)]
+    picks: ModuleRand,
+    /// A shutdown started since the unit was last asked ([`Behaviour::take_fight_reset`]).
+    #[serde(default)]
+    fight_reset: bool,
     /// A capture's last plan walked in, so a walk refused since is that one.
     walked_in: bool,
     /// The lode its search found since the unit was last asked ([`Behaviour::take_found`]), which
@@ -1093,6 +1108,10 @@ impl Behaviour {
             takt_ms: 0.0,
             check_ms: 0.0,
             timers: ModuleRand(seed | 1),
+            picked: None,
+            pick_ms: 0.0,
+            picks: ModuleRand(seed.rotate_left(16) | 1),
+            fight_reset: false,
             walked_in: false,
             found: None,
             loaded: None,
@@ -1202,6 +1221,13 @@ impl Behaviour {
     fn task_started(&mut self) {
         self.send_camouflage(false);
         self.send_repair(false);
+        self.fight_reset |= self.task() == Task::Shutdown;
+    }
+
+    /// Whether a shutdown has started since this was last asked: its start resets the fight module
+    /// (`0x10031b51` → `0x10025070`), which takes the turret's target back.
+    pub fn take_fight_reset(&mut self) -> bool {
+        std::mem::take(&mut self.fight_reset)
     }
 
     /// The task on top ended, however it did, and the one beneath it starts (`0x10034930`): a
@@ -1332,7 +1358,7 @@ impl Behaviour {
                     }
                     // The fire control does nothing for an animal whose walker is idle
                     // (`0x10024069`).
-                    let target = if senses.animal && senses.walker_idle { None } else { takt.target };
+                    let target = if senses.animal && senses.walker_idle { None } else { self.pick(senses) };
                     // The task fires freely only on or in a building (`0x10024de5`).
                     let fire_freely = takt.fire_freely && senses.on_building.is_some();
                     return Takt { target, fire_freely, ..takt };
@@ -1346,7 +1372,22 @@ impl Behaviour {
                 }
             }
         }
-        Takt { walk: Walk::Clear, target: self.fire_target(senses), fire_freely: false }
+        Takt { walk: Walk::Clear, target: self.pick(senses), fire_freely: false }
+    }
+
+    /// The target the fire control has this pass (`0x1002408f`-`0x100240fc`). It picks one by its
+    /// mode only as a timer of its own runs out, 1.98 to 2.94 s after the last, and keeps it between:
+    /// neither a contact that leaves the radar's list nor a task that asks for another mode or
+    /// another target sooner takes it back. Each pass looks the one it has up again, so one that is
+    /// dead or gone is no target from then on (`0x10024168`, `0x100241d1`).
+    fn pick(&mut self, senses: &Senses) -> Option<i32> {
+        if self.pick_ms == 0.0 || senses.now_ms > self.pick_ms {
+            self.pick_ms = senses.now_ms
+                + f64::from(FIRE_PICK) * TIMER_UNIT_MS
+                + self.picks.timer_share_ms(FIRE_PICK_SHARE);
+            self.picked = self.fire_target(senses);
+        }
+        self.picked.filter(|&id| senses.find(id).is_some())
     }
 
     /// The engagement (`0x10017e70`), inserted as a reason-0 task: whether one was taken up.
@@ -1732,7 +1773,7 @@ impl Behaviour {
         }
     }
 
-    /// The fire control's target (`0x100240a6`): the nearest hostile contact on the unit's own
+    /// What the fire control picks by its mode (`0x100240a6`): the nearest hostile contact on the unit's own
     /// radar list, within 500 (docs/25, "What the AI does with it"). The radar module lists no
     /// buildings, so a picked target is always a unit's (docs/31, "Which objects run a
     /// behaviour"); a target an order names is taken whatever the radar holds.
@@ -2811,6 +2852,7 @@ mod tests {
         );
         let t = b.takt(&senses(&[enemy], 0.0, Vec3::ZERO, true));
         assert_eq!((t.walk, t.target, b.task()), (Walk::Clear, None, Task::Shutdown));
+        assert!(b.take_fight_reset() && !b.take_fight_reset(), "its start resets the fight module, once");
     }
 
     #[test]
@@ -2936,7 +2978,40 @@ mod tests {
         a.order(&Order { code: orders::ATTACK, parameter: 0, target: Target::LogicId(7) });
         a.takt(&senses(&[enemy], 0.0, Vec3::ZERO, true));
         let t = a.takt(&senses(&[enemy], 1000.0, Vec3::ZERO, false));
+        assert_eq!(t.target, Some(7), "its start asked for the unit itself, and the fire control has picked");
+        let t = a.takt(&senses(&[enemy], 3000.0, Vec3::ZERO, false));
         assert_eq!(t.target, None, "a unit 600 m off is neared, and nothing hostile is within 500");
+    }
+
+    /// The fire control picks a target only as a timer of its own runs out, 1.98 to 2.94 s after the
+    /// last (`Behavior.dll:0x1002408f`), so a unit goes on with the one it has for up to that long
+    /// once its radar has dropped it, and looks up from it to a nearer one as late. Dead or gone it is
+    /// no target at once (`0x100241d1`). The module's own code, run in an emulator, hands a lost target
+    /// over for up to 2.7 s more over 300 losses, 1.2 s in the mean.
+    #[test]
+    fn a_unit_keeps_the_target_its_fire_control_picked_until_the_next_pick() {
+        let enemy = |sensed: bool| Seen { hostile: true, sensed, ..unit(7, 300.0, 0.0) };
+        let nearer = Seen { hostile: true, ..unit(8, 0.0, 60.0) };
+        let (mut least, mut most) = (f64::MAX, 0.0f64);
+        for seed in 1..=60 {
+            let mut b = Behaviour::new(seed);
+            let mut held = |seen: &[Seen], now: f64| {
+                // A building's behaviour, which takes up no attack of its own.
+                b.takt(&Senses { building: true, ..senses(seen, now, Vec3::ZERO, true) }).target
+            };
+            assert_eq!(held(&[enemy(true)], 1.0), Some(7));
+            // Lost to its radar, and a nearer one there instead.
+            let mut now = 20.0;
+            while held(&[enemy(false), nearer], now) == Some(7) {
+                now += 20.0;
+            }
+            (least, most) = (least.min(now), most.max(now));
+            assert_eq!(held(&[enemy(false)], now + 20.0), None, "seed {seed}: the nearer one is gone");
+        }
+        assert!(
+            (1984.0..2100.0).contains(&least) && (2800.0..2965.0).contains(&most),
+            "{least} to {most} ms"
+        );
     }
 
     /// What a pick weighs against `Attack_MaxFireDistance` is the way to the target
@@ -2960,14 +3035,15 @@ mod tests {
                 assert!(point.length() < 200.0 || point == enemy(230.0).position, "{point}");
                 assert_eq!(speed, 1.0, "seed {seed}: 230 m off its target it nears");
                 assert!(matches!(a.task(), Task::Attack { fighting: false, .. }), "{:?}", a.task());
-                // Between picks: the contact 60 m off, though its own target has come to 150.
-                let t = takt(&mut a, &[enemy(150.0), nearer], 100.0, false);
+                // Between picks: the contact 60 m off, though its own target has come to 150. The
+                // fire control's own pick comes within 2.94 s.
+                let t = takt(&mut a, &[enemy(150.0), nearer], 3000.0, false);
                 assert_eq!(t.target, Some(8), "seed {seed}");
                 // The next pick finds it at 190 and fights it, out to 230 again until the one after.
-                let t = takt(&mut a, &[enemy(190.0), nearer], 200.0, true);
+                let t = takt(&mut a, &[enemy(190.0), nearer], 3100.0, true);
                 assert!(matches!(t.walk, Walk::To(_, s) if (0.7..=1.0).contains(&s)), "{t:?}");
                 assert!(matches!(a.task(), Task::Attack { fighting: true, .. }), "{:?}", a.task());
-                let t = takt(&mut a, &[enemy(230.0), nearer], 300.0, false);
+                let t = takt(&mut a, &[enemy(230.0), nearer], 6100.0, false);
                 assert_eq!(t.target, Some(7), "seed {seed}");
             }
         }

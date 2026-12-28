@@ -713,9 +713,11 @@ fn aim_and_fire(
         robot.relink_for_fight(target);
     }
     // A pass that finds no target ends before the turret and the guns are touched
-    // (`0x100249fe`), and nothing but the module's reset takes a target back (`0x10025107`). So
-    // the turret traces the target it holds for as long as that stands, by its number
-    // (`Control.dll:0x10028c5e`), and an order a gun's gate held waits on that target still.
+    // (`0x100249fe`), and nothing but the module's reset takes a target back (`0x10025107`,
+    // [`Robot::reset_fight`]). So the turret goes on tracing the target it holds, wherever that has
+    // gone, by its number (`Control.dll:0x10028c5e`): the object itself and no place it was seen at.
+    // Once nothing answers that number the trace lets the pair go, and the guns with it
+    // (`0x10028684`, `0x10027fb2`).
     let held = robot.fire_target.filter(|i| !battle.combat.gone.contains(i));
     let Some(victim) = held.and_then(|i| battle.combat.target(i)) else {
         if robot.fire_target.take().is_some() {
@@ -723,9 +725,7 @@ fn aim_and_fire(
         }
         robot.target_point = None;
         robot.fire_part = None;
-        robot.rig.traced = None;
-        robot.rig.wanted = None;
-        robot.rig.traced_x = None;
+        robot.rig.rest();
         return;
     };
     // The part of the target the fight module hands the turret with it (`0x100241f7`,
@@ -746,6 +746,13 @@ fn aim_and_fire(
     let reach = victim.agent_sphere.0.distance(victim.position) + victim.agent_sphere.1;
     robot.target_point = Some(point);
     robot.fire_part = Some(part);
+    // A target that is dead (an owner word of `0xfffe`, `0x100286c4`) and a part of it with no life
+    // left (`0x1002871e`) give the trace no point, though the turret keeps the pair: it looks ahead
+    // until a pass hands it another target, or another part of this one.
+    if victim.dead() || victim.condition(part) <= 0.0 {
+        robot.rig.rest();
+        return;
+    }
     // STAND-IN: docs/29-weapons.md#the-lead-is-the-turrets-fastest-gun--read-and-measured -- the
     // turret traces the point where the target stands; the game's takes, at `0x10028933`, the
     // place where a target moving at its velocity meets a round at the turret's lead speed, its
@@ -1429,6 +1436,7 @@ impl Play {
                 && let Some(mut robot) = Robot::load(&mut assembly, mission, o)?
             {
                 robot.arm(&mut battle, &mut assembly, &placed.path);
+                robot.reset_fight();
                 robots.push((t, robot));
                 continue;
             } else if placed.kind == KIND_BUILDING
@@ -3556,6 +3564,7 @@ impl Play {
             self.ratio,
         )?;
         robot.arm(&mut self.battle, &mut self.assembly, &placed.path);
+        robot.reset_fight();
         for k in &self.battle.kinds {
             for e in &k.effects {
                 self.fx.template(&e.name);
@@ -3804,11 +3813,17 @@ impl Play {
     }
 
     /// The hero's target follows the hero: its nodes where it stands, struck while it is alive
-    /// and in the world.
+    /// and in the world. Aboard a bot its object is out of the world's tree but still answers its
+    /// number, and rides with the bot ([`Play::hero_place`]): what holds that number, a turret that
+    /// traces it or a seeker on its way, follows it there.
     fn pose_hero(&mut self) {
         let alive = !self.hero_dead() && !self.hero_away();
+        let ride = self.hero_place() - self.hero.walker.body.position;
         let Some(target) = self.battle.combat.hero.as_mut() else { return };
         pose_target(&self.hero.robot, target);
+        if ride != Vec3::ZERO {
+            target.shift(ride);
+        }
         target.alive = alive;
     }
 
@@ -4791,6 +4806,10 @@ impl Play {
         }
         self.walk(r, takt.walk, due);
         let robot = &mut self.robots[r].1;
+        // A shutdown's start resets the fight module before its takt asks for no target.
+        if robot.behaviour.take_fight_reset() {
+            robot.reset_fight();
+        }
         if fights {
             aim_and_fire(robot, t, type_word, &takt, seen, &self.battle, &self.ground, animal, false);
         }
