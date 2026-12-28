@@ -61,11 +61,10 @@ pub const CAMERA_K: f32 = 2.0;
 pub const CAMERA_FOV: f32 = 1.25 * std::f32::consts::FRAC_PI_3;
 pub const CAMERA_NEAR: f32 = 0.5;
 pub const CAMERA_FAR: f32 = 700.0;
-/// The frame in the world: its half-side at a scale of 1, the scale's floor, what a scale
-/// under it becomes, its cap, and the ease.
+/// The frame in the world: its half-side at a scale of 1, the least the scale is and the most
+/// (`0x10041506`, `0x10041521`), and the ease.
 pub const FRAME_HALF_SIDE: f32 = 200.0;
 pub const FRAME_SCALE_FLOOR: f32 = 0.025;
-pub const FRAME_SCALE_LOW: f32 = 0.1;
 pub const FRAME_SCALE_CAP: f32 = 1.1;
 pub const FRAME_EASE_MS: f64 = 1000.0;
 /// The own panel's voices: under 20% life, under 0.2 of the battery, at most once in 20 s.
@@ -609,11 +608,11 @@ pub fn status_order(play: &Play, t: usize) -> i32 {
 /// The scale of the frame about a target whose node sphere is `radius` wide, `distance` off
 /// (`0x100414be`-`0x10041521`): the driven unit's widest field over the one its zoom has reached
 /// (its record's `+0x10` ÷ `+0x14`), over the distance, times the radius, twice that for a unit
-/// and two thirds of it for anything else; a scale under the floor becomes 0.1 and the cap holds.
+/// and two thirds of it for anything else, held between the floor and the cap.
 pub fn frame_scale(zoom: f32, distance: f32, radius: f32, unit: bool) -> f32 {
     let share = if unit { 2.0 } else { 2.0 / 3.0 };
     let s = if distance > 0.0 { zoom / distance * radius * share } else { FRAME_SCALE_CAP };
-    if s < FRAME_SCALE_FLOOR { FRAME_SCALE_LOW } else { s.min(FRAME_SCALE_CAP) }
+    s.clamp(FRAME_SCALE_FLOOR, FRAME_SCALE_CAP)
 }
 
 /// The frame about the target in the world (`0x10041497`–`0x100416f9`): a square outline in its
@@ -752,8 +751,9 @@ mod tests {
         // A unit's is three times the share of its sphere, and the zoom's narrower field grows it.
         assert!((half(1.0, 60.0, 2.2, true) - 200.0 * 2.2 / 30.0).abs() < 1e-3);
         assert!((half(2.0, 127.0, 46.235, false) - 2.0 * half(1.0, 127.0, 46.235, false)).abs() < 1e-3);
-        // Under the floor it is a tenth, and it is held to the cap.
-        assert_eq!(half(1.0, 4_000.0, 2.2, true), 20.0);
+        // It is held to the floor, 5 a side of the target, and to the cap: the hero's sphere of 1.59
+        // at 200 m is under the one.
+        assert_eq!(half(1.0, 200.0, 1.59, true), 5.0);
         assert_eq!(half(1.0, 5.0, 46.0, false), 220.0);
     }
 

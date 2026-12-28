@@ -19627,7 +19627,7 @@ doc = "docs/35-hud.md"
 module = "iron3d.dll"
 at = "0x100414be"
 kind = "site"
-name = "target frame scale: record +0x10 / +0x14 / distance x radius, x2 for kind 4 else x2/3; below 0.025 made 0.1, held to 1.1"
+name = "target frame scale: record +0x10 / +0x14 / distance x radius, x2 for kind 4 else x2/3; held between 0.025 and 1.1"
 read = true
 doc = "docs/35-hud.md"
 

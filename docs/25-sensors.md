@@ -843,7 +843,8 @@ holds decides:
     (`0x100415a8`). Over the first second after the panel's clock (`+0x2c4`)
     restarts, the frame eases in from the middle of the screen, (320, 240).
     After that it is a square of half-side 200 × a scale about the target's
-    projection; a scale below 0.025 is made 0.1, one above 1.1 held to 1.1.
+    projection; a scale below 0.025 is ~~made 0.1~~ held to 0.025 (*corrected* 2026-12-28),
+    one above 1.1 to 1.1.
     The whole panel, the frame's scale included, is read in
     [35-hud.md](35-hud.md#the-target-panel-and-the-players-own-unit).
   - **The sister widget** (`0x10040a40`) shows the driven unit itself, with no

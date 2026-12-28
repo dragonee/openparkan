@@ -1633,7 +1633,8 @@ It is drawn on the target panel only (`0x10041497`–`0x100416f9`).
 **How big it is.** The scale is s = (record `+0x10` ÷ `+0x14`) ÷ distance ×
 radius:
 - × 2 for an object of class 4, a unit, × ⅔ otherwise;
-- **s below 0.025 is made 0.1**, and s above 1.1 is held to 1.1;
+- **s below 0.025 is ~~made 0.1~~ held to 0.025** (*corrected* 2026-12-28: `0x10041506` stores
+  `0x3ccccccd`, the 0.025 it was compared with), and s above 1.1 is held to 1.1;
 - the radius is of the sphere the distance goes to: a building's node sphere, any
   other object's own (`0x100413f4`–`0x1004144b`; *corrected* 2026-12-13, this page had
   interface `0x20`'s for both), or 0 for an object without interface `0x20`.
