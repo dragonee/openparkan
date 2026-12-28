@@ -17,6 +17,10 @@ use crate::robot::ByTarget;
 pub const ICONS: &str = "icons";
 pub const ICON_CELL: f32 = 24.0;
 pub const BUILDING_MARK: f32 = 20.0;
+/// A found lode's mark, a filled square of this side about its place, and its colour
+/// (`0x10081b01`–`0x10081b18`).
+pub const LODE_MARK: f32 = 2.0;
+pub const LODE_COLOUR: u32 = 0xff64_6400;
 
 /// The panel in the cockpit, (x₀, y₀)–(x₁, y₁) on the 640 × 480 screen (`+0x1bc`).
 pub const PANEL: [f32; 4] = [374.0, 0.0, 640.0, 266.0];
@@ -363,9 +367,15 @@ pub fn draw_in(
         line_under(cockpit, ink, play);
     }
 
-    // The marks (`0x10074220`): every building the player may see by its icon, then every unit.
+    // The marks (`0x10074220`): every lode found, every building the player may see by its icon,
+    // then every unit.
     let side = play.ground.world_box().1.truncate().max_element();
     let [sx, sy] = ink.painter.space.scales();
+    for lode in play.commander.lodes.iter().filter(|l| l.found) {
+        let [x, y] = at(map_point(lode.position, side));
+        let h = LODE_MARK / 2.0;
+        ink.painter.fill(Blend::Alpha, [x - h, y - h, LODE_MARK, LODE_MARK], argb(LODE_COLOUR));
+    }
     let known = known_to_player(play);
     if let Some(&page) = cockpit.pages.get(ICONS) {
         for (t, u) in play.units.iter().enumerate() {

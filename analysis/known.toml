@@ -20700,7 +20700,7 @@ doc = "docs/35-hud.md"
 module = "iron3d.dll"
 at = "0x10081a70"
 kind = "function"
-name = "satellite map: the level +0x700 list's entries as 3x3 squares in 0xff646400"
+name = "satellite map: the level +0x700 list's found entries, the lodes, as 2x2 squares in 0xff646400"
 read = true
 doc = "docs/35-hud.md"
 

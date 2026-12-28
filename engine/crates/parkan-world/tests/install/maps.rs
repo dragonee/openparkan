@@ -211,6 +211,24 @@ fn a_selected_units_mark_on_the_map_is_outlined_in_white_with_its_route_from_it(
     assert!(squares(&mut play, &mut screen).is_empty());
 }
 
+/// A found lode's mark is a square two units a side about its place, under the buildings' icons
+/// (docs/35, "The marks"), and one nobody has found has none. Part 9 of the let's play
+/// (jCwaTHDE8RM, 17:21), 4K at 4.46 pixels a unit, shows the Dead City's second lode as nine to ten
+/// pixels of (102, 101, 5).
+#[test]
+#[ignore = "needs the game install"]
+fn a_found_lode_is_a_square_two_units_a_side_on_the_map() {
+    let (mut play, _) = mission_03_play();
+    let mut screen = Screen::open(&play);
+    screen.cockpit.map.open = true;
+    let side = play.ground.world_box().1.truncate().max_element();
+    let [x, y] = map_point(play.commander.lodes[0].position, side);
+    let drawn = screen.frame(&mut play, None);
+    assert_eq!(quads(&drawn, map::LODE_COLOUR), [[x - 1.0, y - 1.0, x + 1.0, y + 1.0]]);
+    play.commander.lodes[0].found = false;
+    assert!(quads(&screen.frame(&mut play, None), map::LODE_COLOUR).is_empty());
+}
+
 /// The clan's list is what its machines' radars last answered, and a radar keeps an answer for
 /// 750 ms: a building stays on the map that long after the last unit of the player's to see it is
 /// out of range, and no longer.

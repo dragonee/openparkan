@@ -602,7 +602,8 @@ Large Factory builds four *SSW-X* in batch, and they beat the patrol: the missio
   marking rule's colour, white for the player's own selected building; another clan's
   buildings and units show only while one of the player's machines, its bunkers and towers among
   them, has them on its radar, whose answer holds 750 ms. A selected unit's mark is outlined in
-  white with a heading line, its route drawn from it.
+  white with a heading line, its route drawn from it. A lode that has been found is a dark yellow square
+  2 × 2 under the marks.
 
 On Mission 04 the helicopter ordered Search and capture from the recording's place takes the
 Large Factory 89 to 93 s after the order. It lands at its ring's vertex 9, comes to rest just

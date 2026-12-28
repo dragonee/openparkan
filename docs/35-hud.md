@@ -2129,12 +2129,16 @@ units, goes to (x₀ + 5 + round(256 x ÷ L), y₁ − 5 − round(256 y ÷ L)).
 
 **The marks** (`0x10074220`), in this order:
 
-1. **Every entry of the level's `+0x700` list** (`0x10081a70`): a 3 × 3 filled
-   square, (x − 1, y − 1)–(x + 2, y + 2), in `0xff646400`. The entry's
+1. **Every entry of the level's `+0x700` list** (`0x10081a70`): a ~~3 × 3~~ 2 × 2 filled
+   square, (x − 1, y − 1)–~~(x + 2, y + 2)~~(x + 1, y + 1) (*corrected* 2026-12-28: `0x10081b06`,
+   `0x10081b0e`), in `0xff646400`. The entry's
    (x, y) is at `+0`, `+4`, and it must answer non-zero at `+0xc`: **a mineral
    lode that has been found** — the list is the lodes, as a save holds them
    ([17-saves.md](17-saves.md#the-mineral-lodes--read-and-measured)), and `+0xc`
-   their found word. Mission 01 has none.
+   their found word. Mission 01 has none. *Seen* in Part 9 of the Let's Play (C04 M02,
+   `jCwaTHDE8RM`, 17:21), 4K at 4.46 pixels a layout unit: the lode at (330.8, 1516.4) is a square
+   10 pixels wide and 9 to 10 tall of (102, 101, 5), where the 3 × 3 squares of the routes beside it
+   are 13 to 14. openparkan drew no lode on its maps until 2026-12-28.
 2. **Every building** (`+0x71c`, `0x100347f0`): an icon by its type, drawn 20 ×
    20 about its place, (x − 10, y − 10)–(x + 10, y + 10).
    - **The colour** is the clan rule's, or white when the player's own
