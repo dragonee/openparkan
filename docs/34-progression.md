@@ -1783,6 +1783,12 @@ Init`), each `fn59` of a delay against the clan's seconds clock:
 and 8 — so no problem can take them away from what it has in mind for them, and
 sends 8 out on patrol to (893, 146).
 
+**The player's own script sets the large spider on him, but not on the easy level** (`c3m2p`; *read*
+2026-12-28). `Init` keeps unit 12, the spider, still, and once the hero is in route 1 `Mission` orders it to
+attack him, `ORDER_ROBOT_ATTACK`. Where `fDifficulty` is 0 the next line puts an `ORDER_ROBOT_PATROL` of 20 m about
+(316, 996) in that order's place. "Part 6" and "Part 6.5" are both on that level
+([29-weapons.md](29-weapons.md#parts-6-and-65-looked-through--seen-measured-and-read)).
+
 **Each raid is one `fn60` behind a latch.** The first, at `dTime1`:
 
 ```

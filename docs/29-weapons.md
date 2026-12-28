@@ -1560,6 +1560,11 @@ left on the map: a glow of 26,000 to 30,000 pixels of the recording with the gro
 about 10,000 at the distance of the silence. Over the 175 frames of the silence, 20 a second, the glow at
 its nose never passes 2,610, its breath's.
 
+**The ball of fire at 9:44.55 is not its** (*seen*). It hangs left of the spider's legs until about 9:46.5, and anyone who
+watches the passage will ask. It starts as a spark beside a second warbot, which stands farther off and is in the
+picture behind the legs before the flash; that is a body's width from the spider's nose, where its own spit
+glows, and it stays beside that warbot while the spider walks on.
+
 *Measured on openparkan's engine*, the tree of 2026-12-28, the spider on that patrol and an enemy walked
 round it 55 m off, four draws of 30 s: with the 31.8° asked it spits 17 times and is silent for up to
 18.2 s; not asked, 44 times and **never silent for more than 2.8 s**. So the engine is right.
