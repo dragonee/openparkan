@@ -247,7 +247,11 @@ class Module:
 
         starts = set(targets) | written | {self.va0}
         for m in PADDING.finditer(self.data):
-            if m.end() < len(self.data):
+            # A run no instruction starts in is an operand: `mov eax, 0xcccccccd`,
+            # the constant of a division by five, cut MBehaviour's state setter in
+            # two at Behavior.dll:0x10009cac.
+            if m.end() < len(self.data) and any(
+                    self.va0 + at in boundary for at in range(m.start(), m.end())):
                 starts.add(self.va0 + m.end())
         self.pe.parse_data_directories(directories=[
             pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_EXPORT"]])
