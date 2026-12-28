@@ -1022,7 +1022,7 @@ the install and flag 16 in one, both the push-out's
 neither flag.** Three of the 34 came in 2026-10-31 and are read
 [below](#the-filters-the-first-enumeration-could-not-see--read); the listing's own count is
 31. `analysis/filters.py` follows `esp` through every function
-(depth zero at every `ret` on 16048 of 17081) so that a store names the same
+(depth zero at every `ret` on 16064 of 17079) so that a store names the same
 stack slot wherever it is made, and lists every call at a face-query slot with
 the eight words of the block it is handed.
 

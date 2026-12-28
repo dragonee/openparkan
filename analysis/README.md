@@ -421,7 +421,7 @@ discriminate.
 It follows `esp` through every function — pushes, pops, what each direct
 callee's `ret` takes off, a guess for a call through a pointer — so that
 `[esp + k]` names one slot wherever it is written. Its own control is that the
-depth it carries is zero at every `ret`: 16048 of 17081 functions. A function
+depth it carries is zero at every `ret`: 16064 of 17079 functions. A function
 that fails is not dropped; its calls are listed apart with every filter-shaped
 block among their arguments, and read by hand. Eight of the 31 filters are in
 such functions: the ground contact's three and five in `Behavior.dll`.

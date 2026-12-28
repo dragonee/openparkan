@@ -22,7 +22,7 @@ register was set, or one of the small constructors' pushed arguments.
     uv run --group analysis python analysis/filters.py sink 0x18:3:2
 
 `check` is the tracker's own control: the depth it carries must be zero at every `ret`, and it
-says for how many functions it is (16048 of 17081).  A call through a pointer pops what its
+says for how many functions it is (16064 of 17079).  A call through a pointer pops what its
 callee says, which the caller does not show; the tracker takes every push since the last call
 or label, less the register saves, and where a `ret` then disagrees the function is marked,
 its calls are listed apart with every filter-shaped block they push, and they are read by hand.
@@ -131,17 +131,32 @@ class Tracker:
         if at in self._pop:
             return self._pop[at]
         self._pop[at] = None
-        out = None
+        out, last = None, None
         for n, ins in enumerate(self.body(at)):
             if ins.mnemonic == "ret":
-                out = ins.operands[0].imm if ins.operands else 0
+                resumed = self._resumed(last) if not ins.operands and depth < 4 else None
+                if resumed is not None:
+                    out = self.callee_pop(resumed, depth + 1)
+                else:
+                    out = ins.operands[0].imm if ins.operands else 0
                 break
             if n == 0 and ins.mnemonic == "jmp" and ins.operands[0].type == X.X86_OP_IMM \
                     and self.m.in_text(ins.operands[0].imm) and depth < 4:
                 out = self.callee_pop(ins.operands[0].imm, depth + 1)
                 break
+            last = ins
         self._pop[at] = out
         return out
+
+    def _resumed(self, ins) -> int | None:
+        """Where a C++ catch block goes on, from the instruction before its `ret`: the block hands
+        the runtime that address in `eax`, and its `ret` is the runtime's and not the function's.
+        Twenty-three callees of the install have one before a `ret` of their own that pops more."""
+        if ins is None or ins.mnemonic != "mov" or ins.operands[0].type != X.X86_OP_REG \
+                or ins.reg_name(ins.operands[0].reg) != "eax" or ins.operands[1].type != X.X86_OP_IMM:
+            return None
+        at = ins.operands[1].imm & 0xFFFFFFFF
+        return at if self.m.in_text(at) else None
 
     def _constructors(self) -> dict[int, int]:
         """Functions that store their k arguments into `this + 4k` and return: address -> k."""
