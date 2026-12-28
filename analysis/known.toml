@@ -17087,6 +17087,14 @@ read = true
 doc = "docs/24-motion.md"
 
 [[entry]]
+module = "AniMesh.dll"
+at = "0x10015d77"
+kind = "site"
+name = "slot-7 walk-face query: a face whose normal has nothing along the query axis is passed over, its only test of the slope"
+read = true
+doc = "docs/24-motion.md"
+
+[[entry]]
 module = "Terrain.dll"
 at = "0x10026314"
 kind = "site"

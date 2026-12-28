@@ -1830,7 +1830,10 @@ and that group picks the step by surface
      face farther than 0.5 is rejected (`0x1000d145`). Direction bit 8 rejects a
      face above the point, bit 4 one below (`0x1000d161`–`0x1000d18f`). The
      nearest remaining face by squared height gap wins.
-   - **Interface `0x18` slot 7** (`0x10013fe0`) does the same with no margin.
+   - **Interface `0x18` slot 7** (`0x10013fe0`) does the same with no margin, and with
+     no limit on the slope (*corrected* 2026-12-28: this gave it slot 2's 0.173648, which
+     only `0x1000d0ef` reads). The one face it passes over for its slope is one that stands
+     along the axis, its normal level (`0x10015d77`).
      The point must lie inside the triangle, projected along the query's axis
      (`0x10015ca0`). It returns its last answer again when asked the same
      question twice.

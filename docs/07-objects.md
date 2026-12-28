@@ -997,10 +997,14 @@ data references for `0x1000ce90`, `0x1000dfe0`, `0x100106d0` and `0x10010dc0` as
 single vtable entries, so it finds pointers where there are any.)
 
 Two narrowings follow. **The walk-face query does not read flag 2**: the face
-test docs/24 already reads (interface `0x25` slot 2, interface `0x18` slot 7 —
-`0x1000d0ef`, `0x10013fe0`, `0x10015ca0`) selects ground by the normal's z
-against `0.173648` with **no triangle-flag test at all**, so the flagged floors
-are chosen for the collision **push-out**, not for the ground search. And the
+tests docs/24 already reads (interface `0x25` slot 2, interface `0x18` slot 7 —
+`0x1000d0ef`, `0x10013fe0`, `0x10015ca0`) ~~select ground by the normal's z
+against `0.173648`~~ pick a face by its plane and its height with **no
+triangle-flag test at all**, so the flagged floors
+are chosen for the collision **push-out**, not for the ground search
+(*corrected* 2026-12-28: `0.173648`, at `AniMesh.dll:0x1002096c`, has one reader,
+`0x1000d0ef`, in the first of the two; slot 7 takes a face however steep and passes
+over only one that stands along the axis it looks down, `0x10015d77`). And the
 six-word filter constructor `Control.dll:0x10013f60` has four call sites —
 `0x10013481`, `0x1001db67`, `0x1001dbb8`, `0x1001dc03` — the last three the
 collision pair query already read, the first writing 0 into both triangle masks.
