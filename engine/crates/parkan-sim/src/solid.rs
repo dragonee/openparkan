@@ -359,36 +359,20 @@ impl Solid {
         face
     }
 
-    /// Interface `0x25` slot 2 (`AniMesh.dll:0x1000ccb0`, `0x1000cfa0`): the walkable face
-    /// under or over `p` nearest by height. A node is visited when `p` lies, in x and y,
-    /// within its sphere's radius plus 0.5. A face steeper than 80° is refused. Inside
-    /// the triangle in x and y the height is its plane's; outside, against the first edge
-    /// `p` lies beyond, the nearer end's height past an end or the height along the edge,
-    /// refused farther than 0.5 off (`0x1000d220`, `0x1000d145`). `up` keeps faces at or
-    /// above `p`, otherwise at or below (`0x1000d161`–`0x1000d18f`). Returns the face and
+    /// Interface `0x25` slot 2 (`AniMesh.dll:0x1000ccb0`, `0x1000cfa0`) as the ground contact asks
+    /// it: the walkable face under or over `p` nearest by height. A node is visited when `p`
+    /// lies, in x and y, within its sphere's radius plus 0.5. A face steeper than 80° is
+    /// refused. Inside the triangle in x and y the height is its plane's; outside, against the
+    /// first edge `p` lies beyond, the nearer end's height past an end or the height along the
+    /// edge, refused farther than 0.5 off (`0x1000d220`, `0x1000d145`). `up` keeps faces at or
+    /// above `p`, otherwise at or below (`0x1000d161`–`0x1000d18f`). It passes a batch flagged
+    /// [`GROUND_SKIPS_BATCH`] and a triangle flagged [`GROUND_SKIPS_FACE`]. Returns the face and
     /// its height.
     ///
     /// A door's leaf is among them, wherever its channel has put it, open or shut: the query
     /// poses the mesh first (`0x1000ccc3`) and asks nothing of the building's doors, where the
-    /// push-out asks `IsDoorOpen` (`0x1000dd13`). This asks with nothing shut out, as a
-    /// lightning strike's query does; the ground contact's is [`Solid::ground_face`].
-    pub fn walk_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
-        self.nearest_face(p, up, 0, 0)
-    }
-
-    /// [`Solid::walk_face`] as the ground contact asks it: passing a batch flagged
-    /// [`GROUND_SKIPS_BATCH`] and a triangle flagged [`GROUND_SKIPS_FACE`].
+    /// push-out asks `IsDoorOpen` (`0x1000dd13`).
     pub fn ground_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
-        self.nearest_face(p, up, GROUND_SKIPS_BATCH, GROUND_SKIPS_FACE)
-    }
-
-    /// [`Solid::walk_face`] as a knocked-off part's flight end asks it: passing a batch flagged
-    /// [`COLLISION_SKIPS_BATCH`], the query's one excluded world flag (`Control.dll:0x10013481`).
-    pub fn flight_face(&self, p: Vec3, up: bool) -> Option<(usize, f32)> {
-        self.nearest_face(p, up, COLLISION_SKIPS_BATCH, 0)
-    }
-
-    fn nearest_face(&self, p: Vec3, up: bool, skip_batch: u32, skip_face: u16) -> Option<(usize, f32)> {
         let mut best: Option<(usize, f32)> = None;
         for node in &self.nodes {
             if node.centre.truncate().distance(p.truncate()) > node.radius + WALK_MARGIN {
@@ -397,8 +381,8 @@ impl Solid {
             for f in node.faces.clone() {
                 let face = &self.walked(node, f);
                 if face.normal.z < WALKABLE_NORMAL_Z
-                    || face.batch_flags & skip_batch != 0
-                    || face.triangle_flags & skip_face != 0
+                    || face.batch_flags & GROUND_SKIPS_BATCH != 0
+                    || face.triangle_flags & GROUND_SKIPS_FACE != 0
                 {
                     continue;
                 }
@@ -413,6 +397,35 @@ impl Solid {
         }
         best
     }
+
+    /// Interface `0x18` slot 7 (`AniMesh.dll:0x10013fe0`) asked along z, which is all `IWorld`
+    /// slot 8 asks of an object (`Terrain.dll:0x10025c03`): the height of every face over or under
+    /// `(x, y)`, in the nodes whose spheres lie over the point (`0x10015b60`). It is not
+    /// [`Solid::ground_face`]'s visit: the point has to lie inside the triangle, with no margin,
+    /// and a face is taken **however steep and whichever way it faces**, all but one whose normal
+    /// lies level (`0x10015d77`). A batch with a bit of `skip_batch` is passed.
+    pub fn column(&self, x: f32, y: f32, skip_batch: u32) -> impl Iterator<Item = f32> + '_ {
+        let at = glam::Vec2::new(x, y);
+        self.nodes
+            .iter()
+            .filter(move |n| n.centre.truncate().distance(at) <= n.radius)
+            .flat_map(move |n| n.faces.clone().map(move |f| self.walked(n, f)))
+            .filter(move |f| f.normal.z != 0.0 && f.batch_flags & skip_batch == 0)
+            .filter_map(move |f| height_over(&f, x, y))
+    }
+}
+
+/// The height of a face's plane at `(x, y)`, if the point lies inside its triangle seen along z.
+fn height_over(f: &SolidFace, x: f32, y: f32) -> Option<f32> {
+    let (a, b, c) = (f.a, f.b, f.c);
+    let den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+    if den.abs() < 1e-9 {
+        return None;
+    }
+    let l1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / den;
+    let l2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / den;
+    let l3 = 1.0 - l1 - l2;
+    (l1 >= -1e-5 && l2 >= -1e-5 && l3 >= -1e-5).then_some(l1 * a.z + l2 * b.z + l3 * c.z)
 }
 
 /// The height a face gives at `p`'s x and y: its plane's inside the triangle, and
@@ -896,13 +909,28 @@ mod tests {
     #[test]
     fn a_deck_answers_the_walk_face_query_above_or_below_and_half_a_metre_past_its_edge() {
         let deck = quad(3.0, Vec3::Z);
-        assert_eq!(deck.walk_face(Vec3::new(5.0, 5.0, 1.0), true).map(|(_, z)| z), Some(3.0));
-        assert_eq!(deck.walk_face(Vec3::new(5.0, 5.0, 1.0), false), None, "nothing below");
-        assert_eq!(deck.walk_face(Vec3::new(5.0, 5.0, 4.0), false).map(|(_, z)| z), Some(3.0));
-        assert!(deck.walk_face(Vec3::new(10.4, 5.0, 4.0), false).is_some(), "0.4 past the edge");
-        assert!(deck.walk_face(Vec3::new(10.6, 5.0, 4.0), false).is_none(), "0.6 past it");
+        assert_eq!(deck.ground_face(Vec3::new(5.0, 5.0, 1.0), true).map(|(_, z)| z), Some(3.0));
+        assert_eq!(deck.ground_face(Vec3::new(5.0, 5.0, 1.0), false), None, "nothing below");
+        assert_eq!(deck.ground_face(Vec3::new(5.0, 5.0, 4.0), false).map(|(_, z)| z), Some(3.0));
+        assert!(deck.ground_face(Vec3::new(10.4, 5.0, 4.0), false).is_some(), "0.4 past the edge");
+        assert!(deck.ground_face(Vec3::new(10.6, 5.0, 4.0), false).is_none(), "0.6 past it");
         let wall = quad(3.0, Vec3::X);
-        assert!(wall.walk_face(Vec3::new(5.0, 5.0, 4.0), false).is_none(), "steeper than 80 degrees");
+        assert!(wall.ground_face(Vec3::new(5.0, 5.0, 4.0), false).is_none(), "steeper than 80 degrees");
+    }
+
+    /// Interface `0x18` slot 7 is not slot 2 of `0x25`: no margin, no limit on the slope and no
+    /// side (`AniMesh.dll:0x10015ca0`; its one test of the normal, `0x10015d77`).
+    #[test]
+    fn a_column_takes_a_face_however_steep_and_from_either_side_but_none_past_its_edge() {
+        let at = |s: &Solid, x: f32| s.column(x, 5.0, 0).next();
+        for normal in [Vec3::Z, -Vec3::Z, Vec3::new(1.0, 0.0, 0.01), Vec3::new(1.0, 0.0, -0.01)] {
+            let deck = quad(3.0, normal);
+            assert_eq!([at(&deck, 5.0), at(&deck, 10.4)], [Some(3.0), None], "{normal}");
+        }
+        assert_eq!(at(&quad(3.0, Vec3::X), 5.0), None, "a normal that lies level");
+        let mut small = quad(3.0, Vec3::Z);
+        small.nodes[0].radius = 2.0;
+        assert_eq!([at(&small, 6.9), at(&small, 7.4)], [Some(3.0), None], "outside the node's sphere");
     }
 
     #[test]

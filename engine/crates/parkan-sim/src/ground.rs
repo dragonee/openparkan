@@ -9,7 +9,7 @@ use parkan_formats::landmesh::{FLAGS_LIQUID_BED_BIT, LandMesh};
 use serde::{Deserialize, Serialize};
 
 use crate::insertion::{FaceId, Overlay};
-use crate::solid::{NO_LINK, Solid};
+use crate::solid::{COLLISION_SKIPS_BATCH, NO_LINK, Solid};
 
 /// The landscape face flags bit its face source turns into class 2 (`Terrain.dll:0x1002030c`).
 pub const LANDSCAPE_CLASS_2: u16 = 0x8000;
@@ -657,7 +657,8 @@ impl Ground {
     /// bed, each the first face of the cell's run that holds the point, and keeps the second
     /// only where it is nearer. From the floor the bed is the nearer, so **over a lake a
     /// strike is measured to the bed, not the sheet**. A building's footing stands where it
-    /// cut the landscape away, and a solid answers with its walk face either way.
+    /// cut the landscape away. A solid answers with every face over the point, a wall that leans
+    /// and a ceiling among them ([`Solid::column`](crate::solid::Solid::column)).
     pub fn strike_floor(&self, x: f32, y: f32) -> Option<f32> {
         let floor = self.world.0[2];
         let gap = |z: f32| (z - floor) * (z - floor);
@@ -684,15 +685,9 @@ impl Ground {
         for h in self.footing_faces(x, y) {
             best = nearer(best, h.point.z);
         }
-        let p = Vec3::new(x, y, floor);
         for s in self.solids.iter().filter(|s| s.present) {
-            if s.centre.truncate().distance(p.truncate()) > s.radius + crate::solid::WALK_MARGIN {
-                continue;
-            }
-            for up in [true, false] {
-                if let Some((_, z)) = s.walk_face(p, up) {
-                    best = nearer(best, z);
-                }
+            for z in s.column(x, y, 0) {
+                best = nearer(best, z);
             }
         }
         best
@@ -730,13 +725,8 @@ impl Ground {
             best = nearer(best, h.point.z);
         }
         for s in self.solids.iter().filter(|s| s.present && s.ground) {
-            if s.centre.truncate().distance(p.truncate()) > s.radius + crate::solid::WALK_MARGIN {
-                continue;
-            }
-            for up in [true, false] {
-                if let Some((_, z)) = s.flight_face(p, up) {
-                    best = nearer(best, z);
-                }
+            for z in s.column(p.x, p.y, COLLISION_SKIPS_BATCH) {
+                best = nearer(best, z);
             }
         }
         best
@@ -754,21 +744,7 @@ impl Ground {
             .iter()
             .enumerate()
             .filter(|&(i, s)| s.present && keep(i) && s.centre.truncate().distance(p) <= s.radius)
-            .flat_map(|(_, s)| s.nodes.iter().map(move |n| (s, n)))
-            .filter(|(_, n)| n.centre.truncate().distance(p) <= n.radius)
-            .flat_map(|(s, n)| n.faces.clone().map(move |f| s.walked(n, f)))
-            .filter(|f| f.normal.z != 0.0 && f.batch_flags & 0x400 == 0)
-            .filter_map(|f| {
-                let (a, b, c) = (f.a, f.b, f.c);
-                let den = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
-                if den.abs() < 1e-9 {
-                    return None;
-                }
-                let l1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / den;
-                let l2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / den;
-                let l3 = 1.0 - l1 - l2;
-                (l1 >= -1e-5 && l2 >= -1e-5 && l3 >= -1e-5).then_some(l1 * a.z + l2 * b.z + l3 * c.z)
-            })
+            .flat_map(|(_, s)| s.column(x, y, 0x400))
             .reduce(f32::max)
     }
 
@@ -1095,7 +1071,7 @@ pub(crate) mod tests {
             assert_eq!(g.query(p, true).map(|h| h.point.z), None, "nothing over it for the contact");
         }
         let portal = deck(0x8, 0);
-        assert_eq!(portal.walk_face(p, true).map(|(_, z)| z), Some(3.0), "the strike's query takes it");
+        assert_eq!(portal.column(p.x, p.y, 0).next(), Some(3.0), "the strike's query takes it");
     }
 
     /// `Control.dll:0x1001a7bb`-`0x1001a82b`: with nothing walkable the face above is held and
@@ -1477,6 +1453,9 @@ pub(crate) mod tests {
             Some(2.0),
             "a face 2 from the floor, under ground 6 from it"
         );
+        assert_eq!(pit.strike_floor(20.3, 10.0), Some(6.0), "0.3 past that face's edge");
+        pit.solids[0].faces.iter_mut().for_each(|f| f.normal = -Vec3::Z);
+        assert_eq!(pit.strike_floor(10.0, 10.0), Some(2.0), "the same face, looking down");
     }
 
     /// A knocked-off part's flight end asks the same vertical query from the part's own sphere
@@ -1539,7 +1518,10 @@ pub(crate) mod tests {
         g.solids.push(roof(0));
         assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(8.0), "the roof, a metre over it");
         assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 5.0)), Some(3.0), "the ground, two under it");
-        g.solids[0] = roof(crate::solid::COLLISION_SKIPS_BATCH);
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 20.3, 7.0)), Some(3.0), "0.3 past the roof's edge");
+        g.solids[0].faces.iter_mut().for_each(|f| f.normal = -Vec3::Z);
+        assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(8.0), "a ceiling, looking down");
+        g.solids[0] = roof(COLLISION_SKIPS_BATCH);
         assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(3.0), "a doorway batch is passed");
         g.solids[0] = Solid { ground: false, ..roof(0) };
         assert_eq!(g.flight_floor(Vec3::new(30.0, 10.0, 7.0)), Some(3.0), "a unit's faces are not asked");

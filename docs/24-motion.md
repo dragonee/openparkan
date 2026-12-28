@@ -1833,7 +1833,10 @@ and that group picks the step by surface
    - **Interface `0x18` slot 7** (`0x10013fe0`) does the same with no margin, and with
      no limit on the slope (*corrected* 2026-12-28: this gave it slot 2's 0.173648, which
      only `0x1000d0ef` reads). The one face it passes over for its slope is one that stands
-     along the axis, its normal level (`0x10015d77`).
+     along the axis, its normal level (`0x10015d77`), and it takes one looking down like one
+     looking up. `IWorld` slot 8 asks objects this and nothing else (`Terrain.dll:0x10025c03`), so a
+     lightning strike and a knocked-off part in the air meet a building's leaning walls and
+     its ceilings, and openparkan, which asked slot 2's question for both, does so since 2026-12-28.
      The point must lie inside the triangle, projected along the query's axis
      (`0x10015ca0`). It returns its last answer again when asked the same
      question twice.
