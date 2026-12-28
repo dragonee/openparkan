@@ -2425,6 +2425,48 @@ clean. Clippy 1.98 with `-D warnings` stopped at a 6.28 in a new unit test, whic
 and 14 of 150 opening escapes of Mission 04's helicopter take over a minute, where 3 did. The recordings have one flight of each,
 which cannot tell how common either is.
 
+The thirty-fifth round was worked on **2026-12-28** on all three lines but the network protocol, which the player left out, by four agents: one each for the
+uptime and the stack slots, and two for the AI's aims, whose footage was split between them.
+
+**All three closed**: what else goes by the machine's uptime in a single, whether any other read takes one stack slot for two, and whether a recording shows the
+rest of the AI's aims. Four new lines came out of it: which speeds read off a recording carry its computer's clock, whether a turret follows a lost target or the place it was last seen,
+the functions the slots' sweep could not vouch for, and whether a flyer goes down with the building it flies over. The queue goes from 4 lines to 5.
+
+**The engine changed in four places**, and all but the last reach most missions:
+- an attack weighs the way to its target against 200 m, and not to the point it has drawn;
+- a gun with no magazine waits for nothing but its stroke and its interval, 258 of the 551 guns the missions place;
+- a unit's unguided guns have no range gate on the first target it takes;
+- with `--uptime` every machine, gun and round adds up its steps on the clock the effects go by. The default, a computer just switched on, is the player's word and plays as before.
+
+It was right on all three aims.
+
+**One negative carries its controls**: free fire on a building is in no recording on hand. The map has an enemy on C03 M02's bridge in 19 passages, and the deck is in view in none; a wingman's rocket is plain
+from over 200 m. And the slots' sweep finds none of 836 claims wrong, with the pair it was made for coming out.
+
+**Seven premises were corrected**, each where it stands:
+- [31-packages](docs/31-packages.md)'s 200 m, which was the way to the drawn point: a call's out block read under pushes, the round before's trap in another shape;
+- the same page's fire of an animal by a rule of its own within 200;
+- [29-weapons](docs/29-weapons.md)'s wait of 0.5 to 2 s for a gun with no magazine, and with it the waits the last round weighed two silences by, which are the stronger for having none;
+- the same page's *an AI unit's unguided guns keep their range gate*;
+- its lead, which takes the unit's own velocity off;
+- the queue's *an animal whose round has no seeker*: one of 3.0 rad holds nothing either, and it was the large spider that told;
+- and [11-effects](docs/11-effects.md)'s *a unit's motion may step*: it goes at another speed.
+
+The coordinator's brief gave the calls of `timeGetTime` in two modules as 7 and 9, which are 4 and 2, the others being another clock's.
+
+*Read since the stand-in was written* stays at 58 rows and *Settled* at 21, the uptime's row widened; the departures gain one, for a hang of the game's that is not copied.
+
+The coordinator re-read the attack's slots with both callees' pops, the state clock's sum and the length beside it, the −1's load, the two hand-overs of a target and its setter; worked the uptime's steps out again from the
+rule; found the hero's cycle in three recordings by the beat of the sound alone; and looked at the medusa's spits and at the large spider's silence, where a ball of fire in the middle of it had gone unsaid and is a second warbot's.
+
+**The merged tree failed one mission at first**, and not by a fault of the round's: C05 M01's *loss*, which was a matter of the draw. It was lost as it should be on 4 of the 7 walk seeds before the round and on 5 after, and the play's own
+had changed sides. The three transformers the test held back were sent off again by the player's own script; and in 3 plays of 7 the monster dies over the generator it bombs. The player calls them back now, and saves and loads, and
+loses on all 7. **Nobody had played the seven seeds since 2026-12-24.** Played now over every plan, three lose one seed each: Brute Force on hard (3), Dead City (2) and The Last Gate's win (12345), 18 plays of their 21, as before the
+round on other seeds. They are left, and their comments say so.
+
+**Then the tree passed every check**: `winnable::`' 13 missions, 12 at the first run and the thirteenth with its plan mended; the engine's 86 slow tests and its 1425 in `quick`; 417 tests and 1193 of 1193 checks; `rustfmt`, `ruff`, and
+clippy 1.98 with `-D warnings`.
+
 ## Sky and rendering
 
 [10-sky](docs/10-sky.md#not-resolved), [02-texm](docs/02-texm.md),
@@ -5068,6 +5110,22 @@ which cannot tell how common either is.
   one. The engine keeps it there, as read. One step of the reset it had wrong: with no vertex to go to, the unit
   takes back the place it held before the points it dropped (`0x1003c9a3`–`0x1003c9ec`)
   ([24-motion](docs/24-motion.md#a-flyer-shut-out-of-a-pod-room--read-and-measured)).
+- [x] ~~What else in the game goes by the uptime kept in a single.~~ — closed 2026-12-28, raised 2026-12-27 from the briefing's
+  flame: **every machine, with its guns, its devices and its rounds, and it is not a hop but a wrong speed.** The control system puts the
+  queue's milliseconds in a single (`Control.dll:0x1000787a`), and a state's step ends at a sum in singles (`0x100058b4`), rounded by
+  the same amount each time, while the turn, the pull and the move take the step's length as it is (`+0xf0`, `0x100058ae`). So a step of 10 ms is one of 8 on a
+  computer on for a day, and a laser flies 1.25 times as fast; the two rounds of 250 m/s do too, the hero runs 1.06, and the 14 chassis of 250 ms stay within
+  1%. *Heard*: the running hero's cycle, 405.4 ms by his strides, is 384.9 ± 0.4 ms in "Part 7", 383.3 in "Part 8", 400.1 in "Part 6" and 408.1 in "Part 4",
+  where clocks of 8, 8, 2 and 4 ms make it 384, 384, 400 and 408. *Seen*: the ground under the same L-2f hops by 1.45 on 13 frames of 162 in Part 7 and by
+  1.24 on 62 of 400 in Part 3. **The controls**: the effects had put Part 6 at 2 ms and Part 7 at 8 by another road; and the sweep, 1395 `fild` in 14 modules,
+  returns both known sites. The behaviours, the Wizard's curve, the clans, the sky, the water, the snow and the briefing's camera take the difference in whole
+  numbers and lose nothing. Past 3.1 days a 10 ms step ends where it began and nothing ends the tick's loop (`0x1000c717`): the game would hang at the first
+  laser shot, which is *derived* and in no recording. The engine had only the effects on that clock; `--uptime` has the machines, guns and rounds on it now, and
+  the default, a computer just switched on, plays as before. *Left out of the queue*, as no recording's computer is known to have been on so long: what a guided missile
+  does on a tick that has not moved, which asks it for a turn that is no number (`0x1000cd83`).
+  *Coordinator re-read*: the sum, the length beside it, the tick's dt and both loops; worked the steps out again from the rule; and found the hero's cycle by
+  the beat of the sound alone, with none of the game's own samples: 383.5 ms in Parts 7 and 8, 400.0 in Part 6
+  ([24-motion](docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
 
 ## Turrets, weapons and camera
 
@@ -6630,15 +6688,36 @@ which cannot tell how common either is.
   longer than the longest wait a gun can draw cannot happen under free fire, and another gun of the same unit firing meanwhile shows it has its
   target and its line. C04 M01's monster, which `c4m1p.scr` orders to attack, comes in twice on a target that hardly moves ("Part 8",
   Q5lESz4E-dw, 3:32.0 to 3:37.4 and 4:22.0 to 4:28.6), from 205 m to 54: it fires its plasma from 178 and 188 m and no rocket, whose bar is 54 m,
-  over 3.2 and 4 s on a wait of 2 at the most. C01 M03's SWW-2 holds its launchers from 170 m to 73 for 4 s on 3.33, its machine gun firing, and
-  C04 M01's Transformer from 156 m to 66 for 6.6 s on 2, its flames and cannon firing. **The controls**: the monster's launchers do fire, at 36 and 40 m;
+  over 3.2 and 4 s ~~on a wait of 2 at the most~~ with no wait at all (corrected 2026-12-28: a magazine of −1 is read unsigned). C01 M03's SWW-2 holds its launchers from 170 m to 73 for 4 s on 3.33, its machine gun firing, and
+  C04 M01's Transformer from 156 m to 66 for 6.6 s on ~~2~~ none, its flames and cannon firing. **The controls**: the monster's launchers do fire, at 36 and 40 m;
   and with free fire put back the engine's three send their first rocket from 147 to 200 m on every draw that fights. That the last two are attacking is
   *inferred*, from the task they take up in openparkan. The engine was right. **The second aim is not told apart**: C03 M02's small spider ("Part 6",
   2:20 to 3:16) does hold its spit while it faces away, for up to 13.4 s, but its round has a seeker of 0.8 rad, and its gun's own gate holds it past
   45.8° with the 31.8° or without. **Looking for it found a fault beside it, and the engine was wrong there**: a pass of the fight module that finds no target ends before the turret and
   the guns are touched (`Behavior.dll:0x100249fe`), and only its reset takes a target back (`0x10025107`). openparkan took it at every such pass, and a
-  spider's held order went off untargeted as its walk paused, up to 176° from the hero. What is left of the two is queued.
+  spider's held order went off untargeted as its walk paused, up to 176° from the hero. What is left of the two ~~is queued~~ closed 2026-12-28, below.
   *Coordinator re-read*: the pass's end, the idle animal's, the reset and the one other setter, which only a playback reaches; and looked at the monster's first way in
+  ([29-weapons](docs/29-weapons.md#the-two-aims-set-against-the-recordings--seen-measured-and-read)).
+- [x] ~~Whether a recording shows the rest of the AI's aims~~, an animal's 31.8°, free fire on a building, and a turret on a lost
+  target — closed 2026-12-28, raised 2026-12-24, with every recording on hand now looked through: **two are seen, and the third is in none.**
+  - **An animal fires only at what it faces: seen, twice over.** Five medusas under the hero's steady beam from 197 m and more spit first after 1.3 to 2.8 s, or not
+    in 4.3 ("The Arrival", GOg6Dy_K-F8, 4:55.8 and 5:10.7; "Outflanking Maneuver", 1X-DyyPw0_w, 1:30.2, 1:36.9 and 1:42.3), where a gun not asked to face spits 0.2 s after
+    the hit; and of 18 spits whose way can be told none leaves more than about 31° off him. C03 M02's large spider spits nothing for 8.7 s ("Part 6.5", 9SBZOCWv_vE, 9:40.0 to
+    9:48.7) with its enemy 56° to 64° off its nose, where its gun alone would go every 2.83 s and its round's seeker of 3.0 rad holds nothing. **The control** is its own
+    spits at 10:35.0 and 10:38.1. The edge at 31.8° (`Behavior.dll:0x10024f3f`) stays *read*, the recordings putting it between 31° and 56°.
+  - **A turret stays on a target its unit has lost: seen.** A wingman's MTW-1 walks for 50 s with its turret on an enemy 906 to 1,117 m off, its radar's reach 350 ("Part 4.5",
+    C9kZR__WpIQ, 8:11.5 to 9:01.5): 6° rms over 26 readings against 124° for one put back ahead and 35° for one held to the hull; an MWW-2 does it at 441 to 849 m ("Part 4", 30:13 to 30:49).
+    **The controls**: the same reading before it had fought gives 0, +3, −2 and +5° off ahead, and a target that dies is let go. Whether it follows the target or the place it was last seen is queued.
+  - **Free fire on a building: in no recording, for want of looking.** The map has an enemy on C03 M02's bridge in 19 passages and the deck is in view in none; C02 M04's energy bridge
+    is crossed four times, by the player alone. The control is a wingman's rocket, plain from over 200 m. The rule stays *read*.
+
+  The engine was right on all three. **It was wrong on two things beside them, and both reach most missions.** *A gun with no magazine waits for nothing*: the module reads the −1 as an unsigned number
+  (`0x1001b561`–`0x1001b571`), where the engine had it wait 0.5 to 2 s on top of its stroke and its interval. Training Mission 2's medusa (VUOXXTEuxeQ, 3:21.45 to 3:30.6) spits 12 times 0.83 s apart. 258 of the 551
+  guns the missions place are such, on 162 of 268 units and buildings in 27 missions of 29. *And an unguided gun has no range gate on the first target its unit takes*: the turret is handed it (`0x10024b1b`) before it is
+  put in `0x400` (`0x10024c51`), and the relink gives such a gun none (`Control.dll:0x10028164`); the same medusa spits from 285 m to 200 with a round that reaches 200. The lead is reckoned from the target's
+  velocity less the unit's own (`0x100287fe`–`0x10028830`), which the docs had not; the engine does not lead yet (the README's M8).
+  *Coordinator re-read*: the −1's load, the two hand-overs in their order, the relink, and the target's setter, which does nothing on the same target and part; and looked at the medusa's spits, at the spider's silence, where a
+  ball of fire turned out to be a second warbot's, and at its easy-level patrol in `c3m2p`
   ([29-weapons](docs/29-weapons.md#the-two-aims-set-against-the-recordings--seen-measured-and-read)).
 
 ## Mission progression
@@ -8212,3 +8291,12 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   queue, since many of the 61 had been reworded or had left. 39 of the 92 under *what is unknown* still
   are, and the 18 of those with no line have one; 36 were read already, 13 can never close and 4 went
   ([the README](engine/README.md#stand-ins)).
+- [x] ~~Whether any other read in the docs takes one stack slot for two.~~ — closed 2026-12-28, raised 2026-12-27 from C03 M03's Light Tower: **one more does,
+  and the engine had followed it.** What an AI attack weighs against `Attack_MaxFireDistance`, 200, is the way to its *target* across the ground, and not to the point it has just drawn 50 to
+  100 short of it. The point's out block is handed over as `[esp + 0x5c]` with 16 bytes pushed (`Behavior.dll:0x10027836`), so it lies at `[esp + 0x4c]`, and the `[esp + 0x5c]` read after the call (`0x10027841`) is the target's
+  place. The stretch run in an emulator on 200 made-up pairs answers the way to the target to 6e-5 m, and 61 of them fall on the other side of 200. So a unit 200 to about 290 m off its target nears it at its whole speed
+  with its guns on the nearest hostile, where the engine had it fight; and an animal has no rule of its own there. **The sweep** follows `esp` through 16,973 of 17,428 functions and asks each load twice where its value was stored, by the
+  slot and by the print: 30,956 of 137,612 differ, 1,613 of them meet something cited, and of the 836 claims that rest on those **none is wrong**. **The control**, the pair behind the AI's score, comes out. The one
+  error lay outside, where a page describes a stretch and cites no load of it. What the sweep could not vouch for is queued.
+  *Coordinator re-read*: the pushes from the target's copy to the compare, both callees' own pops, and the takt that picks the fire by what the last pick settled
+  ([09-method](docs/09-method.md#one-stack-slot-under-two-names), [31-packages](docs/31-packages.md#the-attack-tick-by-tick--read)).
