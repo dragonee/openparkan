@@ -43,21 +43,12 @@ The two Part 10 raised on 2026-12-24, the hero's breath and the ground a lamp le
 [24-motion](docs/24-motion.md#not-established), [13-control](docs/13-control.md#not-established),
 [14-controls](docs/14-controls.md), [28-chassis](docs/28-chassis.md#not-established)
 
-- [ ] Which speeds and times the docs read off a recording carry its computer's clock. *Raised 2026-12-28.* Every machine, gun and
-  round adds up its steps on the uptime kept in a single, so on a computer long on it goes faster or slower than its figures
-  ([24-motion](docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)). By the hero's footsteps "Part 6" ran on a clock of 2 ms,
-  Parts 3 and 4 on 4, and Parts 7 and 8 on 8 or more, where a laser and a round of 250 m/s go 1.25 times as fast, one of 350 m/s 0.89, the hero
-  1.06, and a wheeled, a tracked and most flying chassis within 1%. The docs hold such measurements against openparkan's clock, which rounds
-  nothing: a round's flight, a walker's pace or an L-7f's in those parts wants reckoning again, or a run with `--uptime`. Part 5's clock,
-  6.5's beyond its 2%, and the older recordings' are not known.
+- [ ] What becomes of a unit hung on a building that is taken out of the world. *Raised 2026-12-28 from the flyer's line.* openparkan gives it back to the landscape, which is
+  a guess its code says in a comment (`Walker::hang`). A building is never deleted for dying ([27-ownership](docs/27-ownership.md)), so first whether it can happen at all in single play: a
+  construction refused or called off, a building taken down. `World3D.dll:DeleteGameObject` (`0x100087e0`) and the object's slot 1 are where to look.
 
-- [ ] Whether a flyer really goes down with the building it flies over. *Raised 2026-12-28 from C05 M01's lost plan.* As read, a flyer hangs on the face
-  under it at any height, and whatever hangs on a node dies as the node's stage changes, so a bomber over what it bombs is killed by its own bomb: on
-  openparkan's engine C05 M01's monster is, whole, in 3 plays of 7 ([26-damage](docs/26-damage.md#hit-points--read-and-measured)). It is *derived* from two reads and
-  no recording is known to show it or to speak against it. "Part 9" (jCwaTHDE8RM) has C04 M02's monster bring the bunker down at 230.30 s of the video, and
-  "Part 10" (hR6FlNr1H38) is C05 M01: where the flyer stands as a stage goes, and whether it flies on, would tell.
-
-Before these, nothing was open since 2026-12-24, when the flyer beside the pod room's wall and the seam under Mission 04's
+Before it, the two of 2026-12-28 closed the same day: which speeds read off a recording carry its computer's clock, and whether a flyer goes down with the building it
+flies over. Before those, nothing was open since 2026-12-24, when the flyer beside the pod room's wall and the seam under Mission 04's
 helicopter closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#motion-ground-and-controls)).
 
@@ -66,7 +57,15 @@ helicopter closed
 [29-weapons](docs/29-weapons.md#not-established), [30-turrets](docs/30-turrets.md#not-established),
 [28-chassis](docs/28-chassis.md#not-established), [25-sensors](docs/25-sensors.md#not-established)
 
-Nothing open since 2026-12-23, when what folds the Transformer's turret closed
+- [ ] Why a winged SSM of Part 6's raid strikes half a second sooner than its thrust has it. *Raised 2026-12-28 from the recordings' clocks.* A pair leaves a raider about 405 m off and strikes 9.7 s
+  later; as read, leaving at the raider's velocity and thrusting at 10 m/s² to 45, it takes 10.2 with the raider closing at 12.7
+  ([29-weapons](docs/29-weapons.md#the-rounds-start)). That computer's clock is not the cause: it went by 2 ms, which holds the missile's step of 50 whole. How well the 405 m and
+  the two instants are known has not been weighed against the half second, nor the missile's own way set against the picture frame by frame.
+- [ ] Whether a recording shows the two rules of an unguided gun's range. *Raised 2026-12-28 from the turret's line.* As read, a unit's taser or flamer holds its fire on its first target past its range, and a
+  gun no follower takes, a builder's battle-slot `e_gun_lc_03` among the 19, has no range at all, as a medusa's is seen to have none
+  ([29-weapons](docs/29-weapons.md#how-the-ai-fires--read)). C02 M01's `21mwlk1`, two flamers of 170 m, is the first to look for.
+
+Before these, nothing was open since 2026-12-23, when what folds the Transformer's turret closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#turrets-weapons-and-camera)).
 
 ## AI, scripts, packages and economy
@@ -74,13 +73,8 @@ Nothing open since 2026-12-23, when what folds the Transformer's turret closed
 [15-behaviour](docs/15-behaviour.md#what-is-not-read-here), [31-packages](docs/31-packages.md#not-established),
 [23-economy](docs/23-economy.md#not-established), [32-builder](docs/32-builder.md#not-established)
 
-- [ ] Whether a turret whose unit has lost its target follows the target itself or the place it was last in reach. *Raised 2026-12-28 from
-  the AI's aims.* It is read as the target itself, led (`Behavior.dll:0x100249fe`), and a wingman's MTW-1 fits that at 6° rms against 9° for
-  the last place, over 26 readings that follow on one another ("Part 4.5", 8:11.5 to 9:01.5), which favours it and does not prove it
-  ([29-weapons](docs/29-weapons.md#a-turret-stays-on-a-target-its-unit-has-lost--seen)). Not fitted, and each a wingman on its way: Part 4,
-  31:55 to 36:15 and 39:00 to 39:55, and Part 4.5, 5:09 to 6:23. One whose lost enemy drove well off the line to where it was last seen would tell.
-
-Before it, nothing was open since 2026-12-23, when what function 3 answers a clan at its first takt closed
+Nothing open since 2026-12-28, when whether a turret follows its lost target or the place it was last in reach closed; before it, since 2026-12-23, when what function 3 answers a
+clan at its first takt closed
 ([COMPLETED-QUESTIONS](COMPLETED-QUESTIONS.md#ai-scripts-packages-and-economy)).
 
 ## Mission progression
@@ -114,8 +108,3 @@ thirty-first round closed its last two lines
 ## Not looked at at all
 
 - [ ] The network protocol.
-- [ ] The functions the sweep for a mistaken stack slot could not vouch for. *Raised 2026-12-28.* 566 functions the docs cite hold loads that can be
-  misread so, with no citation at the load, 331 of them `iron3d.dll`'s, and were read only where a call's out block is in play; and 27 more could not be
-  followed, `iron3d.dll:0x100585b0`, `0x10034900`, `0x100233f0`, `0x10089050`, `Behavior.dll:0x10009cac`, `0x100430d0`, `Terrain.dll:0x1000df10` and
-  `0x10077300` the most cited. The one error found lay in just such a place, a stretch a page describes and cites no load of
-  ([09-method](docs/09-method.md#one-stack-slot-under-two-names)).

@@ -2435,7 +2435,7 @@ the functions the slots' sweep could not vouch for, and whether a flyer goes dow
 **The engine changed in four places**, and all but the last reach most missions:
 - an attack weighs the way to its target against 200 m, and not to the point it has drawn;
 - a gun with no magazine waits for nothing but its stroke and its interval, 258 of the 551 guns the missions place;
-- a unit's unguided guns have no range gate on the first target it takes;
+- ~~a unit's unguided guns have no range gate on the first target it takes~~ (overturned by the thirty-sixth round: a building's have none; a unit's have);
 - with `--uptime` every machine, gun and round adds up its steps on the clock the effects go by. The default, a computer just switched on, is the player's word and plays as before.
 
 It was right on all three aims.
@@ -2465,6 +2465,45 @@ loses on all 7. **Nobody had played the seven seeds since 2026-12-24.** Played n
 round on other seeds. They are left, and their comments say so.
 
 **Then the tree passed every check**: `winnable::`' 13 missions, 12 at the first run and the thirteenth with its plan mended; the engine's 86 slow tests and its 1425 in `quick`; 417 tests and 1193 of 1193 checks; `rustfmt`, `ruff`, and
+clippy 1.98 with `-D warnings`.
+
+The thirty-sixth round was worked on **2026-12-28 and 29**, on all four lines but the network protocol, which the player left out, by five agents: one each for the recordings' clocks, the flyer and the turret, and
+two for the functions the slots' sweep could not vouch for, `iron3d.dll`'s and the other modules'.
+
+**All four closed.** Three new lines came out of them: what becomes of a unit hung on a building that is taken out of the world, why a missile of Part 6's raid strikes half a second early, and whether a recording shows the two rules of
+an unguided gun's range. The queue goes from 5 lines to 4.
+
+**The engine changed in eight places**, the first three in most missions:
+- the fire control picks a target every 1.98 to 2.94 s, and not at every takt;
+- a unit's unguided guns have their range from its first target on, which the round before had taken away, and a gun no follower takes has none;
+- a turret looks ahead once its target is dead, gone or taken back, and follows the hero aboard a bot;
+- **a flyer hangs on a building only down inside its sphere**, so a bomber over what it bombs flies on;
+- a lode's plume is a column of light 350 m tall, and a found lode is on the maps;
+- the frame about a far target is held to a scale of 0.025 and does not jump to 0.1;
+- a lightning strike and a knocked-off part in the air meet every face over the point;
+- with `--uptime` a gun wakes by the clock's own time.
+
+**What was negative carries its controls**: of 662 functions one page had named a stack slot by its print, with the planted pair coming out and twenty claims passed as right going over again; no constant was fitted to a recording whose clock skews it, over 49
+measurements, with two parts' clocks known beforehand; no recording has a flyer over a building as its stage goes, with Part 4's valley tower found by the same sound; and none shows a turret's lost target 25° off where it was last in reach.
+
+**Three premises of the round before were overturned**, each where it stands:
+- *a flyer goes down with the building it flies over*, which was *derived* from two reads with an unread third between them, marked unread in the ledger all the while;
+- *a unit's unguided guns have no range gate on the first target it takes*, which its coordinator had re-read: the reset that runs before the first target was not looked for;
+- and the plan of C05 M01's loss, which saved and loaded its way round the first of these. **The test was right and the engine wrong**, and a workaround had been written in place of asking why.
+
+And of earlier ones: [32-builder](docs/32-builder.md)'s property `0x202`; the slope limit of a query that has none ([24-motion](docs/24-motion.md)); [35-hud](docs/35-hud.md)'s square and scale; the medusas' late first spits as a sign that they turn first; and Part 6.5's clock.
+A `CC CC CC` inside a constant had cut one function in two.
+
+*Read since the stand-in was written* goes from 58 rows to 59, for the marker over a building; *Settled* stays at 21.
+
+The coordinator re-read the sphere's radius, the placement's test, the frame's floor, the plume, the square, the turret's reset and what its bind asks, the pick's timer and the gun's driver; timed the hero's cannon by its own sound with no period assumed;
+looked at the plume and the lode in their recordings; built the slots' sweep again on the merged tree; and found the seventh of the engine's changes by asking which query a corrected page was about.
+
+**The merged tree failed two tests at first**, neither on any branch alone. The flyer's new test had its monster over the generator by luck, and with the pick on its timer it went another way: it starts over the middle now, counts the stages broken *under* it, and fails on the
+rule of before. And Brute Force on easy waited for a fight that could not end: the Transformer had lost its eight guns and the flyer its two best, and they circled each other for thirteen minutes. The hero steps in now where a minute goes by with nobody hurt. **All plans
+were played on the seven seeds**: 88 plays of 91 are won, Brute Force lost on hard (3735928559) and medium (12345) and Dead City on 2; The Last Gate, which lost one before, wins all seven.
+
+**Then the tree passed every check**: `winnable::`' 13 missions, 12 at the first run and all 13 with Brute Force's plan mended; the engine's 86 slow tests and its 1437 in `quick`; 417 tests and 1193 of 1193 checks; `rustfmt`, `ruff`, and
 clippy 1.98 with `-D warnings`.
 
 ## Sky and rendering
@@ -5087,7 +5126,9 @@ clippy 1.98 with `-D warnings`.
 - [x] ~~Which side of a seam Mission 04's helicopter is on as its first escape runs out.~~ — closed 2026-12-24,
   raised the same day from the monster's line, and **the engine was wrong, though not about the seam**. The
   seam is the game's: the ground contact drops a line from the node sphere's centre, however high the unit flies,
-  and hangs it on the face it meets (`Control.dll:0x1001a450`, `0x1001b4a8`), and a hall way answers only a
+  and ~~hangs it on~~ holds the face it meets (`Control.dll:0x1001a450`, `0x1001b4a8`; *corrected* 2026-12-28: it is hung there only
+  inside the building's sphere, so the helicopter, 121 m up, is on the node it was last over down inside, 17, on every draw, and
+  its escape is over at 41.0 to 46.5 s, 41.9 at the median), and a hall way answers only a
   vertex on that face's node (`ArealMap.dll:0x1000be50`). On the wrong side of it a flyer loses nothing: the
   escape's 20 s are asked in the unit's own takt (`Behavior.dll:0x10005148`, `0x10005228`), and with no vertex
   the task is started again in the same tick (`0x1002c5df`), so neither walk-out check beside it finds the unit
@@ -5126,6 +5167,31 @@ clippy 1.98 with `-D warnings`.
   *Coordinator re-read*: the sum, the length beside it, the tick's dt and both loops; worked the steps out again from the rule; and found the hero's cycle by
   the beat of the sound alone, with none of the game's own samples: 383.5 ms in Parts 7 and 8, 400.0 in Part 6
   ([24-motion](docs/24-motion.md#the-state-clock-is-a-single--read-measured-and-heard)).
+- [x] ~~Which speeds and times the docs read off a recording carry its computer's clock.~~ — closed 2026-12-28, raised the same day: **49 of them go by it, two
+  are skewed by it, and it misled no constant.** The hero's figure on his own panel is drawn in the pose he stands in, so its legs go round once a run cycle, and
+  they tell the clock of a recording whose steps cannot be heard. With his feet and with a held gun's shots all nineteen are known: 1 ms or less in Parts 9 and
+  10; 2 in Parts 5 and 6, the four training missions and *The Arrival*; 4 in Parts 1 to 4.5; 8 in Parts 7 and 8 and *Outflanking Maneuver*; 8 or 16 in Part 6.5;
+  8 or more in *Unstable Equilibrium*. **The controls** are Parts 6 and 7, known before from sparks and a plume, which come out at 400.0 and 384.0 ms, and Part 9's L-7f over its 454 m.
+  Of the 49, 31 are within 1% (two perhaps within 2.3), 9 are the hero on foot, 1.4% fast or 0.6 slow, 6 are guns, which are late by their frames and not by the clock, and one is his cycle, the control. **Two are 5.6%
+  fast**: his 14.8 m/s round the Light Tower is the 14.0 he can do, and his 10.4 across the Transformer's line is 9.8, which puts its bar at 158 m and not 157. Neither changes what was concluded.
+  The engine's 98 comments that name a recording and a time, and its stand-ins, hold no constant fitted to one that is skewed.
+  **A held gun loses what its frames leave over** (*read* and *heard*): a step with no length ends where it began and the next begins at the tick (`Control.dll:0x1002d2ad`–`0x1002d2d3`), so the hero's
+  cannon, 250 ms by its figures, fires every 266.88 ± 0.03 (Part 10, 660 shots), and every 280 on a clock of 8. The engine fired so already, but for `--uptime`, which set the
+  rounded ends against a time that was not; the default is unchanged.
+  *Left out of the queue*: 8 ms from 16 in Part 6.5, and from more in *Unstable Equilibrium*, on which no measurement turns.
+  *Coordinator checked*: the driver's instructions; and the cannon's shots by its own sound with no period assumed, 266.7 to 267.0 ms in Parts 10 and 6 and 278.9 to 280.5 in 7 and 8
+  ([24-motion](docs/24-motion.md#a-held-gun-loses-what-its-frames-leave-over--read-measured-and-heard)).
+- [x] ~~Whether a flyer really goes down with the building it flies over.~~ — closed 2026-12-28, raised the same day from C05 M01's lost plan: **it does not, and the engine was killing
+  monsters for free.** Between the two reads the claim was *derived* from lies a third, unread and marked so in the ledger. The placement asks the unit and the face's object for their agent's spheres and hangs the one
+  on the other only where the first lies **wholly inside** the second, the centres no farther apart than the radii differ; otherwise it returns, and the unit stays on what it hung on
+  (`Terrain.dll:0x100261a0`–`0x100262ae`). Run whole in an emulator on 4,000 made-up pairs it hangs the 2,030 that are so and no other; **the control**, a hero on a floor, hangs. The landscape's
+  sphere is 10,000 (`0x1001b6d0`) and takes everything back. C05 M01's monster, 43.3 in radius, is hung on the generator only within 13.6 m of its sphere's centre, and flies 70 to 90 m up; no building's sphere of
+  66 reaches more than 107.4 m over its top, and the AI flies over one at 115. So who goes with a stage is who is in the building or low among its walls. **No recording shows it either way**: `exp_frt.wav`, which only
+  a building's stage plays, stands out three times in the nineteen soundtracks, all in Part 6 and none with a flyer over it; the control is Part 4's valley tower, found, though faintly; and Part 10's monster never
+  comes to its generator, but is shot down at 17:39.5. The engine keeps what a unit hangs on apart from the face it holds, and asks that for the kill, the escape, the doors, the pod, the light of a room
+  and the collision pass. Mission 04's helicopter, 121 m over its generator as its 20 s run out, is never put down on the hall way now, where it was on 98 draws of 150.
+  *Coordinator re-read*: the spheres' two words, the difference, the square and the branch
+  ([26-damage](docs/26-damage.md#hit-points--read-and-measured), "What hangs on a node").
 
 ## Turrets, weapons and camera
 
@@ -6707,18 +6773,33 @@ clippy 1.98 with `-D warnings`.
     spits at 10:35.0 and 10:38.1. The edge at 31.8° (`Behavior.dll:0x10024f3f`) stays *read*, the recordings putting it between 31° and 56°.
   - **A turret stays on a target its unit has lost: seen.** A wingman's MTW-1 walks for 50 s with its turret on an enemy 906 to 1,117 m off, its radar's reach 350 ("Part 4.5",
     C9kZR__WpIQ, 8:11.5 to 9:01.5): 6° rms over 26 readings against 124° for one put back ahead and 35° for one held to the hull; an MWW-2 does it at 441 to 849 m ("Part 4", 30:13 to 30:49).
-    **The controls**: the same reading before it had fought gives 0, +3, −2 and +5° off ahead, and a target that dies is let go. Whether it follows the target or the place it was last seen is queued.
+    **The controls**: the same reading before it had fought gives 0, +3, −2 and +5° off ahead, and a target that dies is let go. Whether it follows the target or the place it was last seen ~~is queued~~ closed 2026-12-28, below: the target.
   - **Free fire on a building: in no recording, for want of looking.** The map has an enemy on C03 M02's bridge in 19 passages and the deck is in view in none; C02 M04's energy bridge
     is crossed four times, by the player alone. The control is a wingman's rocket, plain from over 200 m. The rule stays *read*.
 
   The engine was right on all three. **It was wrong on two things beside them, and both reach most missions.** *A gun with no magazine waits for nothing*: the module reads the −1 as an unsigned number
   (`0x1001b561`–`0x1001b571`), where the engine had it wait 0.5 to 2 s on top of its stroke and its interval. Training Mission 2's medusa (VUOXXTEuxeQ, 3:21.45 to 3:30.6) spits 12 times 0.83 s apart. 258 of the 551
-  guns the missions place are such, on 162 of 268 units and buildings in 27 missions of 29. *And an unguided gun has no range gate on the first target its unit takes*: the turret is handed it (`0x10024b1b`) before it is
+  guns the missions place are such, on 162 of 268 units and buildings in 27 missions of 29. *And ~~an unguided gun has no range gate on the first target its unit takes~~* (*corrected* later the same day, below: a building's has none, and a unit's has): the turret is handed it (`0x10024b1b`) before it is
   put in `0x400` (`0x10024c51`), and the relink gives such a gun none (`Control.dll:0x10028164`); the same medusa spits from 285 m to 200 with a round that reaches 200. The lead is reckoned from the target's
   velocity less the unit's own (`0x100287fe`–`0x10028830`), which the docs had not; the engine does not lead yet (the README's M8).
   *Coordinator re-read*: the −1's load, the two hand-overs in their order, the relink, and the target's setter, which does nothing on the same target and part; and looked at the medusa's spits, at the spider's silence, where a
   ball of fire turned out to be a second warbot's, and at its easy-level patrol in `c3m2p`
   ([29-weapons](docs/29-weapons.md#the-two-aims-set-against-the-recordings--seen-measured-and-read)).
+- [x] ~~Whether a turret whose unit has lost its target follows the target itself or the place it was last in reach.~~ — closed 2026-12-28, raised the same day from the
+  AI's aims: **the target itself, live and led.** A turret holds an id and a node (`+0x94`, `+0x98`), and asks that object for its place and its velocity at every takt (`Control.dll:0x10028640`).
+  Four stores write the pair and seven calls of 116 at the slot's offset hand it one, all modules swept; and nothing in the turret, the fire control or the radar module keeps a place. The game's own
+  code, both takts joined in an emulator, keeps the point under 0.1 mm off the target's led place for 400 takts off the radar's list, up to 371 m from the last place on it. **The control** is 200 takts
+  on the list, the same. *The recordings favour it and settle nothing*: a passage that would tell wants 25° between the two places with the unit on the target panel, and none is in Parts 1 to 3, 4.5, 5 and 7 to 10, nor in Part 4 from
+  27:00; Part 9 has the angle from 12:30 to 16:20 and shows none of the three units. *Left out of the queue*: the two stretches of Part 4 named for it could not be fitted, and the read does not need them.
+  **The engine followed the live target already, and let it go wrongly.** A dead one, or one whose held part was destroyed, was still traced, and now the turret goes back ahead (`0x100286c4`, `0x1002871e`, `0x1002763b`); so does one let go by
+  the player or shut down (`Behavior.dll:0x10025070`), and the hero aboard a bot is followed with it. **The fire control picks a target every 1.98 to 2.94 s** (`0x10024092`), where the engine picked at every takt, so a unit
+  turns on a new enemy about 1.2 s later in the mean.
+  **It overturns the round before's range rule.** A *unit's* turret is not in `0x200` at its first target: its record's bind lets it go to the AI, which resets the fight module and leaves the turret in `0x400` (`iron3d.dll:0x10074d8d`,
+  `Behavior.dll:0x1002519e`), so its unguided guns have their range from the first target; only a *building's* have not. The medusa that had borne the old rule out spits past 200 m because no follower takes its gun, so
+  that it never has a target at all (19 guns of 1,034). C02 M01's flamers, 170 m, sent 22 flames in 12 s at a hero 205 m off, and send none. And the medusas' first spits, 1.3 to 2.8 s after a hit, say nothing of their facing by
+  themselves, the timer being enough; the one with none in 4.3 s, the silence of 6 s and the spits' own ways still do.
+  *Coordinator re-read*: the reset, its condition, the setter and the relink, the timer's words, and the bind, whose test is of the number of the *computer* that made the object, so that it lets every unit go in single play, the
+  enemy's among them ([29-weapons](docs/29-weapons.md#when-a-turret-lets-its-target-go--read)).
 
 ## Mission progression
 
@@ -8300,3 +8381,14 @@ to *Sky and rendering* and *AI, scripts, packages and economy*. [40-command-mode
   error lay outside, where a page describes a stretch and cites no load of it. What the sweep could not vouch for is queued.
   *Coordinator re-read*: the pushes from the target's copy to the compare, both callees' own pops, and the takt that picks the fire by what the last pick settled
   ([09-method](docs/09-method.md#one-stack-slot-under-two-names), [31-packages](docs/31-packages.md#the-attack-tick-by-tick--read)).
+- [x] ~~The functions the sweep for a mistaken stack slot could not vouch for.~~ — closed 2026-12-28, raised the same day: **662 read, and one page had named a slot by its
+  print.** A building's property `0x202` is its construction sphere's *radius*, where the page had the height of the sphere's centre (`Behavior.dll:0x1000a5ec`: a register popped between the call and the load); run on three
+  made-up spheres it answers the radius. Its two askers want it above 0, so a sphere whose centre lies under 0 refuses all the same, as the engine has it. Of the rest 283 rest no claim on such a load, 375 are right,
+  and three are wrong some other way. **The first test had a hole**: it asked for a load *at* a cited instruction, and this one is cited at the head of its case. Pairing each cited address with the loads after it, 509 pairs in 210 functions the
+  test had passed, finds no other slot and three claims wrong otherwise. **The controls**: the planted pair comes out, and twenty claims drawn from those passed as right hold by another road, seventeen of
+  them in an emulator. Of the 27 cited functions not followed 8 are left, read by hand, five of them the C runtime's: a catch block's `ret` had been taken for the function's, and one function was no function.
+  **Three things the engine drew wrong came of setting pages beside code**: a lode's plume is a column of light 350 m tall, on the ground at its record's size before, its two rays not drawn at all; a found lode is a dark yellow square
+  2 × 2 on the maps, where there was none; and the frame about a far target is held to a scale of 0.025, where it jumped to 0.1. The plume and the square are *seen* (DW8XuX10y0U, 2:12 and 3:13; jCwaTHDE8RM, 17:21). And a fourth thing it asked wrongly: a
+  lightning strike and a knocked-off part in the air meet every face over the point, steep ones and ceilings, and none past its edge.
+  *Coordinator checked*: the `pop`, the 0.025, the plume's height and scale, the square's corners and the one reader of cos 80°; looked at both recordings; and built the sweep again on the merged tree
+  ([09-method](docs/09-method.md#one-stack-slot-under-two-names), [32-builder](docs/32-builder.md#a-mine-must-stand-on-a-lode)).
